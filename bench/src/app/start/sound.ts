@@ -25,16 +25,16 @@ export class Sound {
   }
   cue(what: Cue) {
     const at = this.c.currentTime + .004;
-    if (what === "down") this.air(at, "bandpass", 240, .8, .16, .3, .22, { to: 900, bend: .42 });
+    if (what === "down") this.air(at, "bandpass", 240, .8, .5, .3, .22, { to: 900, bend: .42 });
     else if (what === "in") this.plug(at, 1);
-    else if (what === "along") this.air(at, "bandpass", 420, 1.4, .3, .12, .22, { to: 2400, bend: .3, side: .15 });
+    else if (what === "along") this.air(at, "bandpass", 420, 1.4, .7, .12, .22, { to: 2400, bend: .3, side: .15 });
     else if (what === "joined") {
       this.plug(at, .8, .15);
       // Both ends are in, so there is a note: an open fifth, with one more above it, that opens and dies away slowly.
       [[73.42, .3], [146.83, .2], [220, .15], [329.63, .1], [440, .055]].forEach(([hz, top], i) => { for (const off of [-1, 1]) this.tone(at + .03 + i * .035, hz! * (1 + off * .0016), top! * .6, .09 + i * .03, 2.1 - i * .15, { kind: i ? "triangle" : "sine", side: off * .35 }); });
     }
-    else if (what === "back") this.air(at, "bandpass", 1500, .7, .2, .2, .4, { to: 380, bend: .6, side: -.2 });
-    else if (what === "off") this.air(at, "highpass", 3800, .7, .07, .03, .22, { to: 7000, bend: .2, side: -.35 });
+    else if (what === "back") this.air(at, "bandpass", 1500, .7, .42, .2, .4, { to: 380, bend: .6, side: -.2 });
+    else if (what === "off") this.air(at, "highpass", 3800, .7, .13, .03, .22, { to: 7000, bend: .2, side: -.35 });
     else { const i = Number(what[4]); this.plug(at, .32, -.35); this.tone(at + .015, [587.33, 739.99, 880][i]!, .15, .003, .75, { side: -.25 }); this.tone(at + .015, [1174.66, 1479.98, 1760][i]!, .04, .002, .4, { side: -.25 }); }
   }
   /** Somebody went on before it was over. */

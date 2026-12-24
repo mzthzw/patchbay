@@ -17,7 +17,7 @@ export class Leads {
     this.t += dt * 1000; const { t, short } = this; if (off) this.began ||= t;
     this.all.forEach((l, i) => {
       const to = this.to[i]!;
-      if (!l.left) { l.x.x = from.x; l.y.x = from.y; if (this.began && !this.fast && t >= this.began + i * (short ? 10 : 65)) { l.left = true; l.x.v = (to.x - from.x) * 2; l.y.v = 260; } }
+      if (!l.left) { l.x.x = from.x; l.y.x = from.y; if (this.began && !this.fast && t >= this.began + i * (short ? 10 : 105)) { l.left = true; l.x.v = (to.x - from.x) * 2; l.y.v = 260; } }
       if (l.left && !this.going) {
         // It stops just short of its place until there is something to plug in to.
         const has = ready[i]!; l.x.to = to.x + (has ? 0 : 9); l.y.to = to.y - (has ? 0 : 9); const near = Math.hypot(l.x.x - to.x, l.y.x - to.y); if (near < 46) l.shown.to = 1;
