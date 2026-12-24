@@ -13,7 +13,7 @@ function faults(p: Path, l: Layout): string[] {
     for (let i = 1; i < r.points.length; i++) { const [a, b] = [r.points[i - 1]!, r.points[i]!]; if (Math.abs(a[0] - b[0]) > .6 && Math.abs(a[1] - b[1]) > .6) out.push(`${r.id} is askew at ${i}: ${a} ${b}`); const s = { x: Math.min(a[0], b[0]), y: Math.min(a[1], b[1]), w: Math.abs(a[0] - b[0]), h: Math.abs(a[1] - b[1]) }; for (const q of l.placed) if (q.id !== r.line.from && q.id !== r.line.to && !(q.ground && (g.by.get(r.line.from)!.id.startsWith(q.id) || r.line.to.startsWith(q.id))) && hit({ x: s.x - .5, y: s.y - .5, w: s.w + 1, h: s.h + 1 }, { x: q.x - 9, y: q.y - 9, w: 18, h: 18 })) out.push(`${r.id} goes through ${q.id}`); }
     if (r.points.some((q) => !q.every(Number.isFinite))) out.push(`${r.id} is nowhere`);
   }
-  for (const id of new Set(p.stations.map((s) => s.id))) { const s = g.by.get(id)!; if (s.kind === "end" && !s.at) continue; const shut = (function up(x: string): boolean { const i = g.by.get(x)!.in; return !!i && (!l.by.get(i)?.ground || up(i)); })(id); if (!shut && !l.by.has(id)) out.push(`${id} is not in the picture`); }
+  for (const id of new Set(p.stations.map((s) => s.id))) { const s = g.by.get(id)!; if (s.kind === "end" && !s.at) continue; const shut = (function up(x: string): boolean { const i = g.by.get(x)!.in; return !!i && (!l.by.get(i)?.ground || up(i)); })(id); if (!shut && !l.by.has(id) && !l.ways.has(id)) out.push(`${id} is not in the picture`); }
   for (const x of p.lines) { const a = l.by.get(x.from), b = l.by.get(x.to); if (a && b && !l.routes.some((r) => r.id === x.id) && !a.outs.some((o) => o.line.id === x.id) && x.kind !== "back" && !(x.free && b.station.by === "free")) out.push(`${x.id} is not drawn`); }
   return out;
 }
@@ -41,4 +41,13 @@ for (const [name, open] of [["at first", unfolded], ["all unfolded", all]] as co
 test("a line goes right to the mark it leads to, and the choices are broken into rows that fill a wide panel", () => {
   let whole = 0; for (const c of CASES) { const p = path(c.b, { ...(c.books ? { books: c.books } : {}), ...(c.agents ? { agents: c.agents } : {}) }), open = unfolded(p), fit = arrange(p, open, 1404, 520), one = layout(p, open), l = layout(p, open, fit), near = (x: Layout) => Math.min(1404 / x.w, 520 / x.h); assert.ok(near(l) >= Math.min(REST, near(one)) - .001 || l.w <= one.w, c.ask); if (near(l) >= REST) whole++; for (const r of l.routes) { const q = l.by.get(r.line.to), e = r.points.at(-1)!; if (q && !(q.ground && r.line.kind === "back")) assert.ok(Math.hypot(e[0] - q.x, e[1] - q.y) < SIZE.mark + 4 || Math.abs(e[0] - q.x) < 1, `${c.ask}: ${r.id} ends ${Math.hypot(e[0] - q.x, e[1] - q.y).toFixed(0)} short`); } }
   assert.ok(whole > CASES.length * .45, `${whole} of ${CASES.length} stand whole at full size`);
+});
+const known = (c: (typeof CASES)[number]) => ({ ...(c.books ? { books: c.books } : {}), ...(c.agents ? { agents: c.agents } : {}) }), everything = (p: Path) => { const open = all(p); for (let n = -1; n !== open.size;) { n = open.size; for (const f of layout(p, open, { rows: 1, air: 0, down: 354 }).ways.values()) for (const w of f.ways) open.add(w); } return open; };
+for (const [name, open] of [["at first", unfolded], ["with every way and thing unfolded", everything], ["all folded", () => new Set<string>()]] as const) test(`from top to bottom ${name}: nothing on top of anything, and no wider than its room`, () => {
+  const bad: string[] = []; for (const c of [...CASES.map((c) => ({ name: c.ask, p: path(c.b, known(c)) })), { name: "large", p: path(large(200)) }]) for (const down of [354, 480]) { const l = layout(c.p, open(c.p), { rows: 1, air: 0, down }); assert.equal(l.w, down); for (const f of [...faults(c.p, l), ...smudged(l)]) bad.push(`${c.name} ${down}: ${f}`); }
+  assert.equal(bad.length, 0, `${bad.length}\n${bad.slice(0, 30).join("\n")}`);
+});
+test("from top to bottom the usual way runs straight down, and every other way is told at the step it leaves from", () => {
+  for (const c of CASES) { const p = path(c.b, known(c)), l = layout(p, new Set(), { rows: 1, air: 0, down: 354 }), on = p.usual[0]!.stations.filter((id) => l.by.has(id)).map((id) => l.by.get(id)!); assert.equal(new Set(on.map((q) => q.x)).size, 1, c.ask); on.forEach((q, i) => { if (i) assert.ok(q.y > on[i - 1]!.y, `${c.ask}: ${q.id}`); });
+    for (const [id, f] of l.ways) if (!l.by.has(id)) assert.ok(l.placed.some((q) => q.outs.some((o) => o.way && f.ways.includes(o.way))), `${c.ask}: no way to unfold ${id}`); }
 });

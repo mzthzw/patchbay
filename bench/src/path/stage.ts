@@ -48,7 +48,7 @@ function frame(dt: number): boolean {
   for (const i of under) { const a = f?.plugs.get(i.key), x = W.w - i.w - 8 + i.jack.x; engine.pieceAt(i.key, lerp(i.x, W.x + W.w - i.w - 8, t), lerp(i.y, W.y + W.h + LOW, t)); engine.plugAt(i.key, lerp(a?.x ?? r.w / 2, x, t), lerp(a?.y ?? r.h - 15, W.h - 9 * k - 6, t), 0, 1, 1, lerp(-3, 1, u)); }
   return on;
 }
-const first = (i: Item) => { const id = uses.get(i.as ?? i.key)?.[0], q = id ? plate.plan?.by.get(id) : undefined; return q ? q.x : 1e9; };
+const first = (i: Item) => { const id = uses.get(i.as ?? i.key)?.[0], q = id ? plate.plan?.by.get(id) : undefined; return q ? plate.down ? q.y : q.x : 1e9; };
 /** Where on the panel it is used: the first place in sight, or the side the nearest one is off. */
 function near(i: Item): number | null { const ids = uses.get(i.as ?? i.key); if (!ids?.length) return null; let best: number | null = null; for (const id of ids) { const x = plate.where(id)?.[0]; if (x === undefined) continue; if (x > 24 && x < plate.wide.w - 24) return x; best ??= x; } return best; }
 /** How long a piece is, logo and name. */

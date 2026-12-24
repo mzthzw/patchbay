@@ -16,7 +16,7 @@ export function desk(): Desk | null {
 export const failed = new Set<() => void>();
 export const nextNumber = () => ++count; export const numbered = (p: Path, n: number) => { numbers.set(p, n); }; export const numberOf = (p: Path) => numbers.get(p);
 
-const key = (r: Room, n = face.get().n) => `${n}|${Math.round(r.w)}|${Math.round(r.h)}|${r.flat}|${r.room ? `${r.room.rows},${r.room.air},${r.room.wide}` : ""}|${r.open.toSorted()}`;
+const key = (r: Room, n = face.get().n) => `${n}|${Math.round(r.w)}|${Math.round(r.h)}|${r.flat}|${r.room ? `${r.room.rows},${r.room.air},${r.room.wide},${r.room.down}` : ""}|${r.open.toSorted()}`;
 export function keep(p: Path, l: Laid, n?: number) { let m = kept.get(p); if (!m) kept.set(p, m = new Map()); if (m.size > 10) m.delete(m.keys().next().value!); m.set(key(l.room, n), l); }
 export const had = (p: Path, r: Room): Laid | undefined => kept.get(p)?.get(key(r));
 /** The same things unfolded in another room, to show until it is arranged for this one. */

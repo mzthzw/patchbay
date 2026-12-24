@@ -1,11 +1,16 @@
 // Where everything on a path stands. Fixed work runs left to right, the usual way on one straight line, other ways below it.
 // What a model may choose from hangs from a rail, each on a contact of its own. The same path always gives the same picture,
 // and nothing here knows of a screen: the board, the page and the picture that goes with the agent are all drawn from this.
+import { downwards } from "./down.ts";
 import { around, graph, longest, WRONG } from "./graph.ts";
 import type { Hold, Line, Path, Station } from "./types.ts";
 
 export type Point = [number, number];
 export interface Words { x: number; y: number; lines: string[] }
+/** A way out that is told at the step it leaves from. on, up: drawn as well, to a step further down or back up. way: a way of its own, folded here or unfolded. */
+export interface Out { line: Line; x: number; y: number; words: Words; ends: "back" | "person" | "fine" | "bad" | "undo" | "on" | "up" | "way"; /** What is told of it, where that is not its reason alone. */ says?: string; /** To unfold it: this goes with what is open. */ way?: string; opened?: true }
+/** On which folded ways a step stands, the outermost first, and where the last of them leaves. */
+export interface Fold { ways: string[]; from: string }
 export interface Placed {
   id: string; station: Station;
   /** Middle of its mark. */
@@ -20,7 +25,7 @@ export interface Placed {
   /** Gates left out for want of room. */
   more: number;
   /** Ways out that leave the picture here, each with its reason: the model is told, a person hears, or it ends. */
-  outs: { line: Line; x: number; y: number; words: Words; ends: "back" | "person" | "fine" | "bad" | "undo" }[];
+  outs: Out[];
   /** Unfolded: the ground its insides stand on. */
   ground?: { x: number; y: number; w: number; h: number };
   /** It has insides that are folded away. */
@@ -30,12 +35,12 @@ export interface Route { id: string; line: Line; points: Point[]; label?: Words;
 /** What has to come first, drawn above the rail. */
 export interface Need { from: string; to: string; says: string; kind: "value" | "rule" | "yes"; points: Point[]; label: Words }
 export interface Rail { station: string; from: Point; to: Point }
-export interface Layout { w: number; h: number; placed: Placed[]; routes: Route[]; needs: Need[]; rails: Rail[]; by: Map<string, Placed> }
+export interface Layout { w: number; h: number; placed: Placed[]; routes: Route[]; needs: Need[]; rails: Rail[]; by: Map<string, Placed>; /** From top to bottom: what stands on a way that can be folded. */ ways: Map<string, Fold> }
 
 /** Sizes, in points at full size. Words are 14 high on a line of 18. */
 export const SIZE = { font: 14, line: 18, char: 7.2, title: 7.7, mark: 15, wide: 170, gate: 138, pitch: 14, gutter: 34, label: 134, pad: 20, lever: 40, gates: 4 };
 /** How it is arranged for the room there is: on how many rows a model's choices stand, and how much more air there is between things. */
-export interface Fit { rows: number; air: number; /** How wide words may be. */ wide?: number; /** Words broken before, for the next arrangement of the same. */ had?: Map<string, string[]>; /** How wide these words are, where that can be measured. */ measure?: (s: string, bold: boolean) => number }
+export interface Fit { rows: number; air: number; /** From top to bottom, in this width. */ down?: number; /** How wide words may be. */ wide?: number; /** Words broken before, for the next arrangement of the same. */ had?: Map<string, string[]>; /** How wide these words are, where that can be measured. */ measure?: (s: string, bold: boolean) => number }
 
 /** Words broken into lines of at most `wide` points, the last cut where there are too many. */
 export function wrap(s: string, wide: number, most = 2, by: number | ((s: string) => number) = SIZE.char): string[] {
@@ -69,16 +74,21 @@ const HEAD = "<", EXIT = ">";
 /** What fills a panel of this size best. Words as wide as they can be while all of it is still in sight at full size, choices
     in as many rows as there is height for, then spread out to use the height. What cannot all be seen at once keeps to the height. */
 export function arrange(p: Path, open: ReadonlySet<string>, w: number, h: number, measure?: Fit["measure"]): Fit {
-  const by = { had: new Map<string, string[]>(), ...(measure ? { measure } : {}) }; if (w < 40 || h < 40) return { rows: 1, air: 0, ...by }; if (p.stations.length > 80) return { rows: 1, air: 0, wide: 140, ...by };
+  const by = { had: new Map<string, string[]>(), ...(measure ? { measure } : {}) }; if (w < 40 || h < 40) return { rows: 1, air: 0, ...by }; if (w < NARROW) return { rows: 1, air: 0, down: Math.round(w), ...by }; if (p.stations.length > 80) return { rows: 1, air: 0, wide: 140, ...by };
   let best: Fit = { rows: 1, air: 0, ...by }, l: Layout | undefined, most = -1; const score = (x: Layout) => { const all = Math.min(w / x.w, h / x.h); return all >= REST ? 10 + Math.min(1, all) : 1.6 * Math.min(1, h / x.h) + Math.min(1, w / x.w); }; // going along it one way is easier than two
   for (const wide of [SIZE.wide, 146, 124, 104]) if (most < 10.97) for (let rows = 1; rows < 5; rows++) { const x = layout(p, open, { rows, air: 0, wide, ...by }), n = score(x); if (!x.w) return best; if (n > most + .02) { most = n; best = { rows, air: 0, wide, ...by }; l = x; } if (!x.rails.length || x.w <= w || most > 10.97) break; } // more rows only make it higher
   const z = Math.max(REST, Math.min(1.25, w / l!.w, h / l!.h)), want = h * .92 / z - l!.h; if (want > 20) { const more = layout(p, open, { ...best, air: 20 }).h - l!.h; if (more > 0) best.air = Math.min(46, want / more * 20); } return best;
 }
+/** Where it runs from top to bottom: the ways each step stands on, whatever is unfolded, the outermost first. */
+export function folds(p: Path): Map<string, Fold> { let m = folds_.get(p); if (!m) { const g = graph(p), open = new Set(p.stations.filter((s) => g.kids.has(s.id)).map((s) => s.id)); for (let n = -1; n !== open.size;) { n = open.size; m = layout(p, open, { rows: 1, air: 0, down: 354 }).ways; for (const f of m.values()) for (const w of f.ways) open.add(w); } folds_.set(p, m!); } return m!; }
+const folds_ = new WeakMap<Path, Map<string, Fold>>();
+/** With less width than this it runs from top to bottom. */
+export const NARROW = 560;
 /** As far away as it may be with every word still in its place. */
 export const REST = .93;
 export function layout(p: Path, open: ReadonlySet<string> = unfolded(p), fit: Fit = { rows: 1, air: 0 }): Layout {
   const { air, measure } = fit, CHAR = measure ? (t: string) => measure(t, false) : SIZE.char, TITLE = measure ? (t: string) => measure(t, true) : SIZE.title, wrapped = (t: string, wide: number, most: number, by = CHAR) => { if (!fit.had) return wrap(t, wide, most, by); const key = `${by === CHAR ? 0 : 1}${most}|${wide}|${t}`; let l = fit.had.get(key); if (!l) fit.had.set(key, l = wrap(t, wide, most, by)); return l; }, WIDE = fit.wide ?? SIZE.wide, LABEL = Math.min(SIZE.label, WIDE), LEVER = SIZE.lever + air * .5;
-  const g = graph(p), out: Layout = { w: 0, h: 0, placed: [], routes: [], needs: [], rails: [], by: new Map() }, pieces = new Map<string, { points: Point[]; label?: Words; contact?: Point; lead?: Point[] }[]>(), usual = new Set(p.usual.flatMap((u) => u.stations));
+  const g = graph(p), out: Layout = { w: 0, h: 0, placed: [], routes: [], needs: [], rails: [], by: new Map(), ways: new Map() }, pieces = new Map<string, { points: Point[]; label?: Words; contact?: Point; lead?: Point[] }[]>(), usual = new Set(p.usual.flatMap((u) => u.stations));
   const isEnd = (id: string) => { const s = g.by.get(id); return s?.kind === "end" && !s.at && id !== "end"; }, last = (id: string) => id.includes(".undo.") || id.endsWith(".stuck");
   const isOpen = (id: string) => open.has(id) && (g.kids.get(id)?.length ?? 0) > 0;
   /** The nearest thing on show: a station inside something folded is where that is. */
@@ -86,16 +96,16 @@ export function layout(p: Path, open: ReadonlySet<string> = unfolded(p), fit: Fi
   // Where many steps end in one place of last resort, the first of them is joined to it and the others only say so.
   const joins = new Set<string>(); for (const s of p.stations) if (last(s.id)) { const into = (g.into.get(s.id) ?? []).filter((l) => l.from !== s.id); if (into.length && into.every((l) => WRONG.has(l.kind))) { const one = into.find((l) => !last(l.from) && g.by.get(l.from)?.in === s.in); if (one) joins.add(one.id); } }
   /** A way out that is written at the station and not drawn across the picture. */
-  const stub = (l: Line): Placed["outs"][number]["ends"] | undefined => { const from = g.by.get(l.from)!, to = g.by.get(l.to)!; if (isEnd(l.to)) return to.bad ? "bad" : l.to === "end.person" || l.to === "end.told" ? "person" : "fine"; if (!WRONG.has(l.kind) && l.kind !== "else") return undefined; if (l.to === from.in && (to.kind === "think" || to.kind === "agent") || l.to === "think") return "back"; if (joins.has(l.id)) return undefined; if (WRONG.has(l.kind) && last(l.to)) return l.to.endsWith(".stuck") ? "person" : "undo"; return undefined; };
+  const stub = (l: Line): Out["ends"] | undefined => { const from = g.by.get(l.from)!, to = g.by.get(l.to)!; if (isEnd(l.to)) return to.bad ? "bad" : l.to === "end.person" || l.to === "end.told" ? "person" : "fine"; if (!WRONG.has(l.kind) && l.kind !== "else") return undefined; if (l.to === from.in && (to.kind === "think" || to.kind === "agent") || l.to === "think") return "back"; if (joins.has(l.id)) return undefined; if (WRONG.has(l.kind) && last(l.to)) return l.to.endsWith(".stuck") ? "person" : "undo"; return undefined; };
   const drawn = p.lines.filter((l) => !stub(l) && l.from !== l.to), outsOf = (id: string) => (g.out.get(id) ?? []).flatMap((l) => { const ends = stub(l) ?? (l.from === l.to ? "back" as const : undefined); return ends ? [{ line: l, ends }] : []; });
   const WORD: Record<Line["kind"], string> = { usual: "", else: "otherwise", no: "the answer is no", late: "nobody answers", failed: "it does not work", empty: "nothing is found", back: "", refused: "a rule stops it", handed: "a person is wanted" };
 
   const long = (l: string[], by = CHAR) => Math.max(0, ...l.map((x) => typeof by === "number" ? x.length * by : by(x)));
-  function place(s: Station, dir: "h" | "v", wide: number, tells = true): Cell & { put: Placed } {
-    const h = dir === "h", title = wrapped(s.title, wide, 4, TITLE), told_ = !tells || s.id === "think" || !s.says || s.says === s.title ? [] : wrapped(s.says, wide, 3), says = told_.length > 2 ? [] : told_, gates = s.holds.slice(0, s.holds.length > SIZE.gates ? SIZE.gates - 1 : SIZE.gates), more = s.holds.length - gates.length, outs = outsOf(s.id).map((o) => ({ ...o, words: wrapped(o.line.when ?? WORD[o.line.kind], wide - 18, 7) })).filter((o) => o.words.length);
+  function place(s: Station, dir: "h" | "v", wide: number, tells = true, ways: Omit<Out, "x" | "y" | "words">[] = []): Cell & { put: Placed } {
+    const h = dir === "h", title = wrapped(s.title, wide, 4, TITLE), told_ = !tells || s.id === "think" || !s.says || s.says === s.title ? [] : wrapped(s.says, wide, 3), says = told_.length > 2 ? [] : told_, gates = s.holds.slice(0, s.holds.length > SIZE.gates ? SIZE.gates - 1 : SIZE.gates), more = s.holds.length - gates.length, outs = [...outsOf(s.id).filter((o) => !ways.some((w) => w.line === o.line)), ...ways].map((o: Omit<Out, "x" | "y" | "words">) => ({ ...o, words: wrapped(o.says ?? o.line.when ?? WORD[o.line.kind], wide - 18, 7), by: o.way ? 6 : 0 })).filter((o) => o.words.length);
     // Rules stand above, each on as many lines as it needs, the last of them lowest: each its own flag on its own pole.
     const told = gates.map((x) => wrapped(x.short, wide, 3)), tall = (told.reduce((n, x) => n + x.length, 0) + (more ? 1 : 0)) * SIZE.line;
-    const front = h && gates.length ? 4 + gates.length * 9 : 0, low = h ? SIZE.mark + 8 : -4, list = outs.reduce((n, o) => n + o.words.length * SIZE.line + 4, 0), down = low + (title.length + says.length) * SIZE.line + (outs.length ? 7 + list : 0) + 9;
+    const front = h && gates.length ? 4 + gates.length * 9 : 0, low = h ? SIZE.mark + 8 : fit.down ? -9 : -4, list = outs.reduce((n, o) => n + o.words.length * SIZE.line + 4 + 2 * o.by, 0), down = low + (title.length + says.length) * SIZE.line + (outs.length ? 7 + list : 0) + 9;
     // As wide as its words are, and no wider.
     const words = Math.max(long(title, TITLE), long(says), ...outs.map((o) => 18 + long(o.words))), right = h ? Math.max(SIZE.mark + 2, words - SIZE.mark + 4, ...told.map((x, i) => long(x) - 8 - (gates.length - i) * 9)) : SIZE.mark + 12 + Math.max(words, ...told.map((x) => long(x)));
     const put: Placed = { id: s.id, station: s, x: 0, y: 0, dir, box: { x: 0, y: 0, w: 0, h: 0 }, title: { x: 0, y: 0, lines: title }, gates: [], more, outs: [], ...((g.kids.get(s.id)?.length ?? 0) > 0 && !isOpen(s.id) ? { folded: true as const } : {}) };
@@ -103,7 +113,7 @@ export function layout(p: Path, open: ReadonlySet<string> = unfolded(p), fit: Fi
     return { left, right, up, down, out: SIZE.mark, in: SIZE.mark, put, emit(x, y) {
       put.x = x; put.y = y; put.box = { x: x - left, y: y - up, w: left + right, h: up + down }; const tx = h ? x - SIZE.mark + 1 : x + SIZE.mark + 8; let ty = y + low + SIZE.font;
       put.title = { x: tx, y: ty, lines: title }; ty += title.length * SIZE.line; if (says.length) { put.says = { x: tx, y: ty, lines: says }; ty += says.length * SIZE.line; } ty += 7;
-      put.outs = outs.map((o) => { const at = { line: o.line, ends: o.ends, x: tx, y: ty, words: { x: tx + 18, y: ty, lines: o.words } }; ty += o.words.length * SIZE.line + 4; return at; });
+      put.outs = outs.map(({ words, by, ...o }) => { ty += by; const at = { ...o, x: tx, y: ty, words: { x: tx + 18, y: ty, lines: words } }; ty += words.length * SIZE.line + 4 + by; return at; });
       let foot = h ? y - 23 : y - SIZE.mark - 5; const at = gates.map(() => 0); gates.map((_, i) => gates.length - 1 - i).forEach((i) => { foot -= (told[i]!.length - 1) * SIZE.line; at[i] = foot; foot -= SIZE.line; });
       put.gates = gates.map((hold, i) => h ? { hold, x: x - SIZE.mark - 10 - (gates.length - 1 - i) * 9, y, words: { x: x - SIZE.mark - 4 - (gates.length - 1 - i) * 9, y: at[i]!, lines: told[i]! } } : { hold, x, y: at[i]! - 4, words: { x: x + SIZE.mark + 8, y: at[i]!, lines: told[i]! } });
       out.placed.push(put); out.by.set(s.id, put);
@@ -227,7 +237,8 @@ export function layout(p: Path, open: ReadonlySet<string> = unfolded(p), fit: Fi
     if (rank.has(EXIT) && !out_.includes(EXIT)) out_.push(EXIT); return out_;
   }
 
-  const top = p.stations.filter((s) => (!s.in || !g.by.has(s.in)) && !isEnd(s.id)), rep = (id: string) => { const all = around(g, id); return all.at(-1) ?? id; }, edges: Edge[] = [];
+  if (fit.down) downwards({ p, g, out, open, drawn, usual, word: WORD, line: SIZE.line, mark: SIZE.mark, isOpen, isEnd, last, shown, stub, around: (id) => around(g, id), wrapped: (t, wide, most) => wrapped(t, wide, most), piece, place: (s, wide, tells, ways) => place(s, "v", wide, tells, ways) }, fit.down);
+  const top = fit.down ? [] : p.stations.filter((s) => (!s.in || !g.by.has(s.in)) && !isEnd(s.id)), rep = (id: string) => { const all = around(g, id); return all.at(-1) ?? id; }, edges: Edge[] = [];
   for (const l of drawn) { const a = rep(l.from), b = rep(l.to); if (a !== b) edges.push({ line: l, from: a, to: b }); }
   if (top.length) { const c = layered(top.map((s) => ({ key: s.id, cell: cell(s), last: last(s.id) })), edges), M = 22; c.emit(M + c.left, M + c.up); out.w = c.left + c.right + 2 * M; out.h = c.up + c.down + 2 * M; }
   for (const l of p.lines) { const all = pieces.get(l.id); if (!all) continue; const points: Point[] = []; all.sort((a, b) => order(l, a) - order(l, b)); for (const q of all) for (const z of q.points) { const e = points.at(-1); if (!e || Math.abs(e[0] - z[0]) > .5 || Math.abs(e[1] - z[1]) > .5) points.push(z); } const label = all.find((q) => q.label)?.label, own = all.find((q) => q.contact); out.routes.push({ id: l.id, line: l, points, ...(label ? { label } : {}), ...(own ? { contact: own.contact!, lead: own.lead! } : {}) }); }

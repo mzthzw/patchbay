@@ -53,7 +53,7 @@ export function Against({ two, scene, on, small, jack = 0 }: { two: Two; scene: 
   if (!is) return null; const step = (by: number) => go(at < 0 ? by > 0 ? 0 : n - 1 : (at + by + n) % n), told = bad ? bad : !b ? "Laying them over each other" : id ? `${title}. ${b.says[id]!.join(". ")}` : counted(b);
   return <div ref={box} className="path-dock" data-on role="group" aria-label="Two versions over each other" style={{ height: high, ...(small ? {} : { paddingRight: jack }) }}><div className="dock-row dock-two">
     <Compare agent={two.agent} says={`Now, over ${when}`} className="dock-cases dock-first" />
-    <span className="dock-count" title={told}>{id && b ? <><b>{at + 1} of {n}: {title}</b> <span>{b.says[id]!.join(". ")}</span></> : <b>{told}</b>}</span>
+    <span className="dock-count" title={told} style={small && jack ? { paddingRight: jack } : undefined}>{id && b ? <><b>{at + 1} of {n}: {title}</b> <span>{b.says[id]!.join(". ")}</span></> : <b>{told}</b>}</span>
     {n > 0 && <span className="dock-keys">{([["The difference before", -1, "left"], ["The next difference", 1, "right"]] as const).map(([says, by, icon]) => <Tip key={says} says={says}><button type="button" className="dock-press" aria-label={says} onClick={() => step(by)}><Icon name={icon} /></button></Tip>)}</span>}
     <Tip says="Only as it is now"><button type="button" className="dock-press" aria-label="Only as it is now" onClick={() => { next = "compare"; two.stop(); }}><Icon name="close" /></button></Tip>
   </div><p className="sr" role="status">{told}</p></div>;

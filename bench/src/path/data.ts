@@ -5,6 +5,7 @@ import { path, type Known, type Path, type Taken } from "../../../src/path/index
 import type { PathFull } from "../../../src/server/api.ts";
 import type { Blueprint, Logo } from "../data/api.ts";
 import { api } from "../data/api.ts";
+import { lists, want as wantEvents, type EventRow } from "../app/flow/happen.ts";
 import { data, platform } from "../data/state.ts";
 import { ui } from "../data/ui.ts";
 import { store } from "../lib/store.ts";
@@ -19,7 +20,17 @@ export async function learn(agent: string, revision: string, anew = false) {
   try { const res = await fetch(`/api/agents/${encodeURIComponent(agent)}/path`); if (!res.ok) throw new Error(String(res.status)); const got = await res.json() as PathFull; const was = paths.get().of[agent]?.known, known = was && JSON.stringify(was) === JSON.stringify(got.known) ? was : got.known; paths.set((s) => ({ of: { ...s.of, [agent]: { revision, known, taken: got.taken } }, bad: "" })); }
   catch (e) { asked.delete(key); paths.set({ bad: e instanceof Error ? e.message : String(e) }); }
 }
-const NAMED: Known = {};
+const NAMED: Known = {}, speaks = new WeakMap<Blueprint, string[]>(), fuller = new WeakMap<Known, { from: unknown[]; known: Known }>();
+/** Platforms whose events it begins with or waits for, by the name it gives them. */
+function hears(b: Blueprint): string[] {
+  let l = speaks.get(b); if (l) return l; const all = new Set<string>(), look = (x: unknown): void => { if (Array.isArray(x)) x.forEach(look); else if (x && typeof x === "object") { const o = x as Record<string, unknown>; if (typeof o.event === "string") { if (typeof o.platform === "string") all.add(o.platform); else if (o.event.includes(".")) all.add(o.event.split(".")[0]!); } Object.values(o).forEach(look); } }; look({ ...b, tests: [] }); speaks.set(b, l = [...all]); return l;
+}
+const idIn = (b: Blueprint, name: string) => b.platforms.find((p) => (p.alias ?? p.id) === name)?.id ?? name;
+/** With each platform's own words for its events, where its list is here. The same object as long as nothing of it changed. */
+function worded(b: Blueprint, k: Known, of: Record<string, EventRow[]>): Known {
+  const names = hears(b), from = names.map((n) => of[idIn(b, n)]); if (!from.some((l) => l?.length)) return k; const had = fuller.get(k); if (had && had.from.length === from.length && had.from.every((x, i) => x === from[i])) return had.known;
+  const known: Known = { ...k, events: { ...k.events, ...Object.fromEntries(names.flatMap((n, i) => from[i]?.length ? [[n, Object.fromEntries(from[i].map((r) => [r.id, r.says]))]] : [])) } }; fuller.set(k, { from, known }); return known;
+}
 /** The last few, by what they say: an agent that is come back to is there at once. */
 const kept: { text: string; known: Known; path: Path }[] = [], same = new WeakMap<Blueprint, { known: Known; path: Path }>(), texts = new WeakMap<Blueprint, string>();
 const textOf = (b: Blueprint) => { let t = texts.get(b); if (t === undefined) texts.set(b, t = JSON.stringify(b)); return t; };
@@ -57,7 +68,7 @@ const still = () => new Promise<void>((go) => { const ask = globalThis.requestId
 /** The agents at the top of the list are made ready one after another while nothing else is going on, so that a first visit waits for nothing. */
 async function ahead() {
   const d = desk(); if (going || !d) return; going = true; try { await d.begun;
-    for (const { name } of (data.get().agents ?? []).slice(0, 6)) { if (met.has(name) || name === data.get().name) continue; met.add(name); await still(); const full = await api.agent(name); await learn(name, full.revision); const known = paths.get().of[name]?.known; await still(); if (known && !found(full.blueprint, known)) await new Promise<void>((go) => want(full.blueprint, known, () => go())); }
+    for (const { name } of (data.get().agents ?? []).slice(0, 6)) { if (met.has(name) || name === data.get().name) continue; met.add(name); await still(); const full = await api.agent(name); await learn(name, full.revision); const told = paths.get().of[name]?.known, known = told && worded(full.blueprint, told, lists.get().of); await still(); if (known && !found(full.blueprint, known)) await new Promise<void>((go) => want(full.blueprint, known, () => go())); }
   } catch { /* It is made when it is opened. */ } finally { going = false; }
 }
 if (typeof window !== "undefined") { let had: unknown = null; const look = () => { const { agents } = data.get(); if (agents && agents !== had) { had = agents; void ahead(); } }; data.on(look); look(); }
@@ -65,7 +76,8 @@ if (typeof window !== "undefined") { let had: unknown = null; const look = () =>
 export function usePath(): { path: Path | null; blueprint: Blueprint | null } {
   const agent = data.use((s) => s.agent), sketch = data.use((s) => s.sketch), name = data.use((s) => s.name), revision = agent?.revision ?? "", b = sketch?.blueprint ?? agent?.blueprint ?? null, told = paths.use((s) => s.of[name]?.known), rows = data.use((s) => s.platforms);
   useEffect(() => { if (name && revision) void learn(name, revision); }, [name, revision]);
-  const known = useMemo<Known>(() => told ?? { platforms: Object.fromEntries((b?.platforms ?? []).map((p) => [p.alias ?? p.id, platform(p.id)?.name ?? p.id])) }, [told, rows, b?.platforms]);
+  const own = useMemo<Known>(() => told ?? { platforms: Object.fromEntries((b?.platforms ?? []).map((p) => [p.alias ?? p.id, platform(p.id)?.name ?? p.id])) }, [told, rows, b?.platforms]), events = lists.use((s) => s.of), known = b ? worded(b, own, events) : own;
+  useEffect(() => { if (b) for (const n of hears(b)) wantEvents(idIn(b, n)); }, [b]);
   // The panel is there at once; what is on it comes when it is made.
   const p = useMade(b, known), coming = !!b && !p && !cannot.has(b); useLayoutEffect(() => { document.documentElement.toggleAttribute("data-path-coming", coming); }, [coming]); return { path: p, blueprint: b };
 }

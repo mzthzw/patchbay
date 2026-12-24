@@ -1,7 +1,7 @@
 // The way through an agent, drawn. Shut it is the face of the panel on the board, open it fills the width, and in between it
 // is the same drawing on its way: every mark and every line has a place in both, and is somewhere between the two. One
 // canvas, one frame loop; it knows nothing of React and does nothing while nothing moves.
-import { alters, type Both, type Mark as News, GLYPH, GAP, OUT, REST, SIZE, trace, unfolded, wanted, wrap, type Beat, type Fit, type Layout, type Path, type Placed, type Point, type Route, type Station, type Taken } from "../../../src/path/index.ts";
+import { alters, type Both, type Mark as News, GLYPH, folds, GAP, NARROW, OUT, REST, SIZE, trace, unfolded, wanted, wrap, type Beat, type Fit, type Layout, type Path, type Placed, type Point, type Route, type Station, type Taken } from "../../../src/path/index.ts";
 import type { Ground } from "../lib/colour.ts";
 import { width } from "../lib/measure.ts";
 import { advance, spring, type Spring } from "../lib/spring.ts";
@@ -58,7 +58,19 @@ export class Scene {
   under_(h: number) { const d = h - this.foot; if (!d) return; this.foot = h; const by = d / 2 / this.z.x; this.cy.x -= by; this.cy.to -= by; this.touch(); }
   setTried(t: Taken | null) { if (t === this.tried) return; this.tried = t; this.never = new Set(t?.never); if (this.plan) this.words(); this.touch(); }
   /** Unfolds whatever has to be open for these to be seen. */
-  reveal(ids: string[]) { if (!this.path) return; const by = new Map(this.path.stations.map((s) => [s.id, s])), n = this.open.size; for (const id of ids) for (let s = by.get(id), k = 0; s?.in && k < 20; k++, s = by.get(s.in)) this.open.add(s.in); if (this.open.size !== n) this.lay(false); }
+  reveal(ids: string[]) { if (!this.path) return; const by = new Map(this.path.stations.map((s) => [s.id, s])), n = this.open.size; const ways = this.folds(), told = (id: string) => { for (const w of ways?.get(id)?.ways ?? []) this.open.add(w); }; for (const id of ids) { told(id); for (let s = by.get(id), k = 0; s?.in && k < 20; k++, s = by.get(s.in)) { this.open.add(s.in); told(s.in); } } if (this.open.size !== n) this.lay(false); }
+  /** Into view, whatever it is folded in. */
+  bring(id: string) { this.reveal([id]); this.ready(() => this.show(id)); }
+  /** Where it runs from top to bottom, the ways each step stands on. */
+  private folds() { return this.path && this.wide.w >= 40 && this.wide.w < NARROW ? folds(this.path) : undefined; } get down() { return !!this.room_.down; }
+  /** Unfolds another way at the step it leaves from, or folds it. Asked for from a step further on, it is gone to. */
+  turn(way: string, by: string) {
+    const all = [...this.folds() ?? []], mine = all.filter(([, f]) => f.ways.at(-1) === way), first = mine[0]; if (!first) return;
+    if (first[1].from !== by && !(this.open.has(way) && this.plan!.by.get(by)?.outs.some((o) => `way:${o.line.id}` === way))) return this.bring(first[0]);
+    if (this.open.has(way)) for (const x of [way, ...all.filter(([, f]) => f.ways.includes(way)).flatMap(([, f]) => f.ways.slice(f.ways.indexOf(way)))]) this.open.delete(x); else this.open.add(way); this.hold(by); this.lay(false);
+  }
+  /** Where all of its width is on show it moves up and down only. */
+  private across(x: number, z: number) { const l = this.plan; return l && this.room_.down && l.w * z <= this.view().w + 1 ? l.w / 2 : x; }
   /** How long a line is in the picture. */
   long(id: string) { const r = this.ways.get(id)?.r; if (!r) return 0; const p = r.lead ? [...r.lead, ...r.points] : r.points; let n = 0; for (let i = 1; i < p.length; i++) n += Math.abs(p[i]![0] - p[i - 1]![0]) + Math.abs(p[i]![1] - p[i - 1]![1]); return n; }
   /** Where the signal is: along its lines while it goes, else at its place. */
@@ -67,7 +79,7 @@ export class Scene {
     const shares = lengths(pts), run: Point[] = []; for (let i = 0; i < pts.length && shares[i]! < t.share; i++) run.push(pts[i]!); const to = at(pts, shares, t.share); run.push(to); return { to, run };
   }
   /** Keeps the signal in sight, moving only once it nears an edge. */
-  follow() { const q = this.signal(); if (!q) return; const v = this.view(), z = this.z.to = Math.max(this.z.to, .62), hw = v.w / 2 / z, hh = v.h / 2 / z, x = clamp(q.to[0] - hw + v.w * .3 / z, this.cx.to, q.to[0] + hw - v.w * .14 / z), y = clamp(q.to[1] - hh + 90 / z, this.cy.to, q.to[1] + hh - 80 / z); if (x !== this.cx.to || y !== this.cy.to) { this.anchor = this.pin = null; this.flung = null; this.cx.to = x; this.cy.to = y; } }
+  follow() { const q = this.signal(); if (!q) return; const v = this.view(), z = this.z.to = Math.max(this.z.to, .62), hw = v.w / 2 / z, hh = v.h / 2 / z, x = this.across(clamp(q.to[0] - hw + v.w * .3 / z, this.cx.to, q.to[0] + hw - v.w * .14 / z), z), y = clamp(q.to[1] - hh + 90 / z, this.cy.to, q.to[1] + hh - 80 / z); if (x !== this.cx.to || y !== this.cy.to) { this.anchor = this.pin = null; this.flung = null; this.cx.to = x; this.cy.to = y; } }
   touch() { this.dirty = true; this.wake(); }
   private size() { if (!this.canvas) return; this.dpr = globalThis.devicePixelRatio || 1; this.dots(this.dpr); this.touch(); }
   private dots(res: number) { const c = this.canvas!, W = Math.ceil(Math.max(this.wide.w, this.shut.w)), H = Math.ceil(Math.max(this.wide.h, this.shut.h)), w = Math.round(W * res), h = Math.round(H * res); this.res = res; if (c.width === w && c.height === h) return; c.width = w; c.height = h; c.style.width = `${W}px`; c.style.height = `${H}px`; this.drawn = null; }
@@ -82,7 +94,7 @@ export class Scene {
   has(id: string) { return this.kids.get(id) ?? 0; }
   /** Unfolds a thing where it stands, or folds it: what is inside comes out of it, and it stays under the hand. */
   fold(id: string, on = !this.open.has(id)) { if (on === this.open.has(id)) return; if (on) this.open.add(id); else for (const x of [...this.open]) if (x === id || this.inside(x, id)) this.open.delete(x); this.hold(id); this.lay(false); }
-  all(on: boolean) { this.open = on ? new Set(this.path?.stations.filter((s) => this.has(s.id)).map((s) => s.id)) : unfolded(this.path!); this.lay(false, true, () => this.fit()); }
+  all(on: boolean) { this.open = on ? new Set([...this.path!.stations.filter((s) => this.has(s.id)).map((s) => s.id), ...[...this.folds()?.values() ?? []].flatMap((f) => f.ways)]) : unfolded(this.path!); this.lay(false, true, () => this.fit()); }
   private inside(id: string, box: string) { for (let s = this.path?.stations.find((x) => x.id === id), n = 0; s && n < 20; n++) { if (s.in === box) return true; s = this.path!.stations.find((x) => x.id === s!.in); } return false; }
   private hold(id: string) { const q = this.where(id); this.pin = q ? { id, sx: q[0], sy: q[1] } : null; }
 
@@ -105,12 +117,13 @@ export class Scene {
     this.kids.clear(); for (const s of p.stations) if (s.in) this.kids.set(s.in, (this.kids.get(s.in) ?? 0) + 1);
     for (const u of p.usual) for (let i = 1; i < u.stations.length; i++) usual.add(`${u.stations[i - 1]}>${u.stations[i]}`);
     /** Where something new comes out of: what it is inside, or what leads to it. */
-    const source = (id: string): Point | undefined => { for (let s = by.get(id), n = 0; s && n < 20; n++, s = s.in ? by.get(s.in) : undefined) { const q = old.get(s.id); if (q) return q; } for (const x of p.lines) if (x.to === id && old.has(x.from)) return old.get(x.from); return undefined; };
+    const source = (id: string): Point | undefined => { for (let s = by.get(id), n = 0; s && n < 20; n++, s = s.in ? by.get(s.in) : undefined) { const f = l.ways.get(s.id)?.from, q = old.get(s.id) ?? (f ? old.get(f) : undefined); if (q) return q; } for (const x of p.lines) if (x.to === id && old.has(x.from)) return old.get(x.from); return undefined; };
     // What is folded over something different says so in its place.
     this.news = new Map(Object.entries(this.over?.stations ?? {})); if (this.over) for (const id of this.over.order) for (let s = by.get(id)?.in, n = 0; s && n < 20; n++, s = by.get(s)?.in) if (!this.open.has(s) && !this.news.has(s)) this.news.set(s, "changed");
+    const ways_ = this.over && this.folds(); if (ways_) for (const id of this.over!.order) for (let s: string | undefined = id, n = 0; s && n < 20; n++, s = by.get(s)?.in) { const shut = ways_.get(s)?.ways.find((w) => !this.open.has(w)), from = shut && [...ways_.values()].find((f) => f.ways.at(-1) === shut)?.from; if (from && !this.news.has(from)) this.news.set(from, "changed"); }
     const next = new Map<string, Mark>(); for (const q of l.placed) { const to: Point = [q.x, q.y], had = this.marks.get(q.id); next.set(q.id, { s: q.station, put: q, from: still ? to : old.get(q.id) ?? source(q.id) ?? to, to, a: still ? 1 : had ? lerp(had.a, had.b, k) : 0, b: 1, r: q.station.kind === "end" ? 9 : SIZE.mark }); }
     // What has gone goes back into what it was part of.
-    if (!still) for (const [id, m] of this.marks) if (!next.has(id)) { const a = lerp(m.a, m.b, k); if (a < .02) continue; let home: Point | undefined; for (let s: Station | undefined = m.s, n = 0; s && n < 20; n++, s = s.in ? by.get(s.in) : undefined) { const q = l.by.get(s.id); if (q) { home = [q.x, q.y]; break; } } next.set(id, { ...m, from: old.get(id)!, to: home ?? old.get(id)!, a, b: 0 }); }
+    if (!still) for (const [id, m] of this.marks) if (!next.has(id)) { const a = lerp(m.a, m.b, k); if (a < .02) continue; let home: Point | undefined; for (let s: Station | undefined = m.s, n = 0; s && n < 20; n++, s = s.in ? by.get(s.in) : undefined) { const q = l.by.get(s.id) ?? l.by.get(l.ways.get(s.id)?.from ?? ""); if (q) { home = [q.x, q.y]; break; } } next.set(id, { ...m, from: old.get(id)!, to: home ?? old.get(id)!, a, b: 0 }); }
     this.marks = next; const ways = new Map<string, Way>();
     for (const r of l.routes) { const had = was.get(r.id), from = still ? undefined : had ? this.bent(had, k) : r.points.map(() => source(r.line.from) ?? r.points[0]!); ways.set(r.id, { r, ...(from ? pair(from, r.points) : { shares: lengths(r.points), from: r.points, to: r.points }), a: still ? 1 : had ? lerp(had.a, had.b, k) : 0, b: 1, main: usual.has(`${r.line.from}>${r.line.to}`) }); }
     if (!still) for (const [id, w] of was) if (!ways.has(id)) { const a = lerp(w.a, w.b, k); if (a < .02) continue; const now = this.bent(w, k), end = next.get(w.r.line.from)?.to ?? now[0]!; ways.set(id, { ...w, ...pair(now, now.map(() => end)), a, b: 0 }); }
@@ -121,15 +134,17 @@ export class Scene {
 
   private words() {
     const p = this.path!, l = this.plan!, short = new Set(p.short), usual = new Set(p.usual.flatMap((u) => u.stations)), was = new Map(this.labels.map((x) => [x.key, x.a])), out: Label[] = [];
+    // From top to bottom it stands behind the name where there is room, else in the place of what is said of it.
+    const after = (q: Placed, tried: string): Point => { const n = q.title.lines.length - 1, x = q.title.x + measure(q.title.lines[n]!, true) + 10, y = q.title.y + n * SIZE.line; return x + measure(tried, false) < l.w - 14 ? [x - q.x, y - q.y] : [q.title.x - q.x, q.title.y - q.y - SIZE.line]; };
     const add = (x: Omit<Label, "a" | "to" | "lines" | "whole"> & { lines: string[] }) => out.push({ ...x, whole: x.lines, a: was.get(x.key) ?? 0, to: 1 });
     for (const q of l.placed) {
       const s = q.station, most = this.room_.wide ?? SIZE.wide, wide = most - (q.dir === "v" ? 10 : 0), news = this.news.has(s.id), rank = short.has(s.id) ? 100 : s.kind === "start" || s.kind === "answer" ? 90 : wanted(s) ? 80 : news ? 70 : usual.has(s.id) ? 60 : 45;
       add({ key: `t:${s.id}`, of: s.id, kind: "title", text: s.title, lines: q.title.lines, wide, most: 2, at: [q.x, q.y], off: [q.title.x - q.x, q.title.y - q.y], weight: 600, ink: "ink", rank, up: false });
-      const tried = this.tried ? took(this.tried.stations[s.id]) : "", /* Over the name where that stands beside the mark, else over the line that leaves it: the ways out are under it. */ beside = q.title.x > q.x + SIZE.mark / 4; if (tried) add({ key: `s:${s.id}`, of: s.id, kind: "says", text: tried, lines: [tried], wide, most: 1, at: [q.x, q.y], off: beside ? [q.title.x - q.x, q.title.y - q.y - SIZE.line] : [SIZE.mark * 1.9, -7], weight: 400, ink: "soft", rank: 50, up: false });
+      const tried = this.tried ? took(this.tried.stations[s.id]) : "", /* Over the name where that stands beside the mark, else over the line that leaves it: the ways out are under it. */ beside = q.title.x > q.x + SIZE.mark / 4; if (tried) add({ key: `s:${s.id}`, of: s.id, kind: "says", text: tried, lines: [tried], wide, most: 1, at: [q.x, q.y], off: beside ? this.room_.down ? after(q, tried) : [q.title.x - q.x, q.title.y - q.y - SIZE.line] : [SIZE.mark * 1.9, -7], weight: 400, ink: "soft", rank: 50, up: false });
       else if (q.says) add({ key: `s:${s.id}`, of: s.id, kind: "says", text: s.says ?? "", lines: q.says.lines, wide, most: 2, at: [q.x, q.y], off: [q.says.x - q.x, q.says.y - q.y], weight: 400, ink: news ? "ink" : "soft", rank: news ? 40 : 8, up: false });
       for (const [i, x] of q.gates.entries()) add({ key: `g:${s.id}:${i}`, of: s.id, kind: "gate", text: x.hold.short, lines: x.words.lines, wide, most: 2, at: [x.x, x.y], off: [x.words.x - x.x, x.words.y - x.y], weight: 400, ink: x.hold.does === "asks" ? "person" : "soft", rank: 30, up: true });
       const top = q.gates.reduce<Placed["gates"][number] | undefined>((a, x) => !a || x.words.y < a.words.y ? x : a, undefined); if (q.more && top) add({ key: `g:${s.id}:more`, of: s.id, kind: "gate", text: `and ${q.more} more`, lines: [`and ${q.more} more`], wide, most: 1, at: [top.x, top.y], off: [top.words.x - top.x, top.words.y - SIZE.line - top.y], weight: 400, ink: "soft", rank: 28, up: true });
-      for (const x of q.outs) add({ key: `o:${x.line.id}`, of: s.id, kind: "out", text: x.line.when ?? "", lines: x.words.lines, wide: wide - 18, most: 3, at: [q.x, q.y], off: [x.words.x - q.x, x.words.y - q.y], weight: 400, ink: x.ends === "bad" ? "ink" : "soft", rank: 24, up: false, line: x.line.id });
+      for (const x of q.outs) add({ key: `o:${x.line.id}`, of: s.id, kind: "out", text: x.says ?? x.line.when ?? x.words.lines.join(" "), lines: x.words.lines, wide: wide - 18, most: 3, at: [q.x, q.y], off: [x.words.x - q.x, x.words.y - q.y], weight: 400, ink: x.ends === "bad" ? "ink" : "soft", rank: 24, up: false, line: x.line.id });
     }
     for (const r of l.routes) if (r.label) add({ key: `w:${r.id}`, kind: "way", text: r.line.when ?? "", lines: r.label.lines, wide: SIZE.label, most: 3, at: [r.label.x, r.label.y], off: [0, 0], weight: 400, ink: "soft", rank: 36, up: false, line: r.id });
     for (const [i, x] of l.needs.entries()) add({ key: `n:${x.from}:${x.to}:${i}`, kind: "need", text: x.says, lines: x.label.lines, wide: 240, most: 1, at: [x.label.x, x.label.y], off: [0, 0], weight: 400, ink: "soft", rank: 20, up: false });
@@ -173,7 +188,7 @@ export class Scene {
   /** All of it, however far that is. */
   see() { const l = this.plan; if (l) this.look(l.w / 2, l.h / 2, this.whole()); }
   fit(now = false) { const l = this.plan; if (!l) return; const z = this.first(), v = this.view(); this.look(l.w * z <= v.w ? l.w / 2 : v.w / 2 / z, l.h * z <= v.h ? l.h / 2 : v.h / 2 / z, z, now); }
-  look(x: number, y: number, z: number, now = false) { this.anchor = null; this.pin = null; this.flung = null; this.cx.to = x; this.cy.to = y; this.z.to = z; if (now || this.calm) { this.cx.x = x; this.cy.x = y; this.z.x = z; this.cx.v = this.cy.v = this.z.v = 0; } this.touch(); }
+  look(x: number, y: number, z: number, now = false) { x = this.across(x, z); this.anchor = null; this.pin = null; this.flung = null; this.cx.to = x; this.cy.to = y; this.z.to = z; if (now || this.calm) { this.cx.x = x; this.cy.x = y; this.z.x = z; this.cx.v = this.cy.v = this.z.v = 0; } this.touch(); }
   /** Brings a station into view, moving no more than it must. */
   show(id: string, z = Math.max(this.z.to, .8)) { const m = this.marks.get(id); if (!m) return; const v = this.view();
     // Where there is little room it comes to the left third, with its name and all that is said under it.
@@ -185,14 +200,14 @@ export class Scene {
   pan(dx: number, dy: number) { this.byHand(); this.anchor = null; this.pin = null; this.flung = null; this.cx.x -= dx / this.z.x; this.cy.x -= dy / this.z.x; this.keep(); this.z.to = this.z.x; this.z.v = 0; this.touch(); }
   /** Let go while moving: it runs on and slows. */
   fling(vx: number, vy: number) { if (!this.calm && Math.hypot(vx, vy) > 60) { this.flung = [vx, vy]; this.touch(); } }
-  private keep() { const l = this.plan; if (!l) return; const v = this.view(), z = this.z.x, mx = v.w / 2 / z - 90 / z, my = v.h / 2 / z - 60 / z; this.cx.x = this.cx.to = clamp(Math.min(-mx, l.w / 2), this.cx.x, Math.max(l.w + mx, l.w / 2)); this.cy.x = this.cy.to = clamp(Math.min(-my, l.h / 2), this.cy.x, Math.max(l.h + my, l.h / 2)); this.cx.v = this.cy.v = 0; }
+  private keep() { const l = this.plan; if (!l) return; const v = this.view(), z = this.z.x, mx = v.w / 2 / z - 90 / z, my = v.h / 2 / z - 60 / z; this.cx.x = this.cx.to = clamp(Math.min(-mx, l.w / 2), this.cx.x, Math.max(l.w + mx, l.w / 2)); this.cy.x = this.cy.to = clamp(Math.min(-my, l.h / 2), this.cy.x, Math.max(l.h + my, l.h / 2)); this.cx.x = this.cx.to = this.across(this.cx.x, z); this.cx.v = this.cy.v = 0; }
   /** Nearer or further, with what is under the point staying there. True when it was already as far as it goes. */
   near(by: number, sx = this.wide.w / 2, sy = this.wide.h / 2, now = false): boolean { this.byHand(); const z = clamp(this.least(), this.z.to * by, 2.4), end = by < 1 && this.z.to <= this.least() * 1.001; const [wx, wy] = this.under(sx, sy); this.anchor = { sx, sy, wx, wy }; this.pin = null; this.flung = null; this.z.to = z; if (now || this.calm) { this.z.x = z; this.z.v = 0; } this.touch(); return end; }
-  private hung() { const v = this.view(); if (this.anchor) { const a = this.anchor; this.cx.x = this.cx.to = a.wx - (a.sx - v.w / 2) / this.z.x; this.cy.x = this.cy.to = a.wy - (a.sy - this.band - v.h / 2) / this.z.x; } else if (this.pin) { const m = this.marks.get(this.pin.id); if (m) { const p = this.world(m, this.m.x); this.cx.x = this.cx.to = p[0] - (this.pin.sx - v.w / 2) / this.z.x; this.cy.x = this.cy.to = p[1] - (this.pin.sy - this.band - v.h / 2) / this.z.x; } } }
+  private hung() { const v = this.view(); if (this.anchor) { const a = this.anchor; this.cx.x = this.cx.to = a.wx - (a.sx - v.w / 2) / this.z.x; this.cy.x = this.cy.to = a.wy - (a.sy - this.band - v.h / 2) / this.z.x; } else if (this.pin) { const m = this.marks.get(this.pin.id); if (m) { const p = this.world(m, this.m.x); this.cx.x = this.cx.to = p[0] - (this.pin.sx - v.w / 2) / this.z.x; this.cy.x = this.cy.to = p[1] - (this.pin.sy - this.band - v.h / 2) / this.z.x; } } if (this.anchor || this.pin) this.cx.x = this.cx.to = this.across(this.cx.x, this.z.x); }
   /** The mark or the line at a point of the open panel. */
-  pick(sx: number, sy: number): { station?: string; /** Its name was meant, not its mark. */ named?: true; line?: string } | null {
+  pick(sx: number, sy: number): { station?: string; /** Its name was meant, not its mark. */ named?: true; line?: string; /** Another way that is folded, or unfolds, at the step `by`. */ way?: string; by?: string } | null {
     let best: string | undefined, d = 1e9; for (const [id, m] of this.marks) { if (!m.b) continue; const [x, y] = this.to(m.to), r = this.radius(m, this.z.x) + 7, q = Math.hypot(sx - x, sy - y); if (q < r && q < d) { d = q; best = id; } } if (best) return { station: best };
-    const z = this.z.x, fs = this.scale(z); for (const x of this.labels) if (x.of && x.kind !== "out" && x.to) { const [ox, oy] = this.off(x, z, fs), [ax, ay] = this.to(x.at), w = Math.max(...x.lines.map((s) => width(s, x.weight) * FS)) * fs; if (sx > ax + ox - 3 && sx < ax + ox + w + 3 && sy > ay + oy - 13 * fs && sy < ay + oy + (x.lines.length - 1) * SIZE.line * fs + 5) return { station: x.of, named: true }; }
+    const z = this.z.x, fs = this.scale(z); for (const x of this.labels) if (x.of && x.to) { const out = x.kind === "out", up = out ? 3 : 0, [ox, oy] = this.off(x, z, fs), [ax, ay] = this.to(x.at), w = Math.max(...x.lines.map((s) => width(s, x.weight) * FS)) * fs; if (sx > ax + ox - (out ? 21 * fs : 3) && sx < ax + ox + w + 3 && sy > ay + oy - 13 * fs - up && sy < ay + oy + (x.lines.length - 1) * SIZE.line * fs + 5 + up) { if (!out) return { station: x.of, named: true }; const way = this.plan!.by.get(x.of)?.outs.find((o) => o.line.id === x.line)?.way; return { line: x.line!, ...(way ? { way, by: x.of } : {}) }; } }
     let line: string | undefined; d = 9; for (const [id, w] of this.ways) { if (!w.b) continue; for (let i = 1; i < w.to.length; i++) { const [ax, ay] = this.to(w.to[i - 1]!), [bx, by] = this.to(w.to[i]!), l2 = (bx - ax) ** 2 + (by - ay) ** 2, t = l2 ? clamp(0, ((sx - ax) * (bx - ax) + (sy - ay) * (by - ay)) / l2, 1) : 0, q = Math.hypot(sx - ax - (bx - ax) * t, sy - ay - (by - ay) * t); if (q < d) { d = q; line = id; } } } return line ? { line } : null;
   }
 
@@ -275,14 +290,14 @@ export class Scene {
     if (never) pen.setLineDash([2, 6]); else if (mine === "gone") pen.setLineDash([7, 6]);
     if (!free) { stroke(trace(pts, 7 * Math.min(1.3, z))); pen.setLineDash([]); return; }
     // An open contact: the model closes it, or does not.
-    const [x, y] = pts[0]!, s = clamp(.5, z, 1.6), up = y + GAP.from * s, down = y + GAP.to * s; stroke([[x, y], [x, up]]); const rest = pts.filter(([, q], i) => i && q > down); if (rest.length) stroke(trace([[x, down], ...rest], 7 * Math.min(1.3, z))); pen.setLineDash([]);
-    pen.strokeStyle = pen.fillStyle = INK.line; pen.lineWidth = 1.9 * Math.sqrt(s); const shut = this.shutAt(id); stroke([[x, down], [x + 8 * s * (1 - shut), up + 2 * s * (1 - shut)]]); pen.beginPath(); pen.arc(x, down, 2.4 * s, 0, 7); pen.fill();
+    const [x, y] = pts[0]!, flat = Math.abs(w.to[0]![1] - (w.to.find((p) => p[0] !== w.to[0]![0] || p[1] !== w.to[0]![1]) ?? w.to[0]!)[1]) < .5, s = clamp(.5, z, 1.6), on = (along: number, off = 0): Point => flat ? [x + along * s, y - off * s] : [x + off * s, y + along * s], end = on(GAP.to); stroke([[x, y], on(GAP.from)]); const rest = pts.filter(([p, q], i) => i && (flat ? p > end[0] || q > y + 1 : q > end[1])); if (rest.length) stroke(trace([end, ...rest], 7 * Math.min(1.3, z))); pen.setLineDash([]);
+    pen.strokeStyle = pen.fillStyle = INK.line; pen.lineWidth = 1.9 * Math.sqrt(s); const shut = this.shutAt(id); stroke([end, on(GAP.from + 2 * (1 - shut), 8 * (1 - shut))]); pen.beginPath(); pen.arc(...end, 2.4 * s, 0, 7); pen.fill();
   }
   /** How far a contact is closed: the model closes it by going that way. */
   private shutAt(line: string) { const t = this.trail; return !t ? 0 : t.done.has(line) ? 1 : t.lines.includes(line) ? Math.min(1, t.share * 6) : 0; }
   private gates(pen: CanvasRenderingContext2D, m: Mark, dx: number, dy: number, h: { x: number; y: number }, a: number, z: number, told: number) {
     const s = clamp(.5, z, 1.4), fs = this.scale(z); pen.globalAlpha = a; for (const [i, x] of m.put.gates.entries()) { const [gx, gy] = this.at([x.x + dx, x.y + dy], h), upright = m.put.dir === "h"; pen.strokeStyle = x.hold.does === "asks" ? INK.person : INK.line; pen.lineWidth = 2.2 * Math.sqrt(s); pen.beginPath(); if (upright) { pen.moveTo(gx, gy - 8 * s); pen.lineTo(gx, gy + 8 * s); } else { pen.moveTo(gx - 7 * s, gy); pen.lineTo(gx + 7 * s, gy); } pen.stroke(); const l = upright ? this.byKey.get(`g:${m.s.id}:${i}`) : undefined; if (l && l.a > .02) { pen.globalAlpha = a * l.a * told; pen.strokeStyle = INK.dim; pen.lineWidth = 1; pen.beginPath(); pen.moveTo(gx, gy - 9 * s); pen.lineTo(gx, gy + (x.words.y - x.y - 11) * fs); pen.stroke(); pen.globalAlpha = a; } }
-    for (const o of m.put.outs) { const l = this.byKey.get(`o:${o.line.id}`); if (!l || l.a < .02) continue; const [ox, oy] = this.off(l, z, fs), [mx, my] = this.at([m.to[0] + dx, m.to[1] + dy], h); pen.save(); pen.globalAlpha = a * l.a * told; pen.translate(mx + ox - 18 * fs, my + oy - 4.5 * fs); pen.scale(fs, fs); pen.strokeStyle = this.lit(o.line.id) ? INK.ink : o.ends === "person" ? INK.person : INK.way; pen.lineWidth = 1.5; pen.stroke(this.glyph(OUT[o.ends](0, 0))); pen.restore(); }
+    for (const o of m.put.outs) { const l = this.byKey.get(`o:${o.line.id}`); if (!l || l.a < .02) continue; const [ox, oy] = this.off(l, z, fs), [mx, my] = this.at([m.to[0] + dx, m.to[1] + dy], h); pen.save(); pen.globalAlpha = a * l.a * told; pen.translate(mx + ox - 18 * fs, my + oy - 4.5 * fs); pen.scale(fs, fs); pen.strokeStyle = this.lit(o.line.id) ? INK.ink : o.ends === "person" ? INK.person : INK.way; pen.lineWidth = 1.5; pen.stroke(this.glyph(OUT[o.opened ? "open" : o.ends](0, 0))); pen.restore(); }
   }
   private mark(pen: CanvasRenderingContext2D, m: Mark, k: number, z: number, e: number, seen: (x: number, y: number) => boolean, ground: string) {
     const s = m.s, f = this.face, row = f?.rows.find((r) => r.station === s.id), a = lerp(m.a, m.b, k) * (row || e >= 1 ? 1 : this.shown(s.id, e)); if (a <= .01) return; const d_ = this.drift(s.id), [x_, y_] = this.at(this.world(m, k), this.home(s.id)), x = x_ + d_[0], y = y_ + d_[1]; if (!seen(x, y)) return; if (d_[0] || d_[1]) { /* The place it came out of stays open. */ pen.globalAlpha = a * .8; pen.fillStyle = ground; pen.strokeStyle = INK.dim; pen.lineWidth = 1.3; pen.beginPath(); pen.arc(x_, y_, this.radius(m, z) * .8, 0, 7); pen.fill(); pen.stroke(); } const way = this.trail, here = way?.here === s.id && way.share >= 1, became = here ? way.state : way?.states.get(s.id), news = this.news.get(s.id), dim = this.over ? news ? 1 : .5 : way && !here && !became ? lerp(1, .45, this.faded.x) : 1;
@@ -293,7 +308,7 @@ export class Scene {
     if (news && e > .5 && r > 7) this.badge(pen, news, r, a * smooth(.5, 1, e)); if (this.spot === s.id) { pen.globalAlpha = a; pen.strokeStyle = INK.ink; pen.lineWidth = 2; pen.beginPath(); pen.arc(0, 0, r + 4.5, 0, 7); pen.stroke(); } if (this.over) pen.globalAlpha = a * dim * (news === "gone" ? .7 : 1);
     if (this.ring === s.id) { pen.strokeStyle = "#fff"; pen.lineWidth = 2; pen.beginPath(); pen.arc(0, 0, r + 6.5, 0, 7); pen.stroke(); }
     const logo = s.platform ? this.logo(s.platform) : null, tiny = r < 7.5; if (logo && !tiny) { const q = r * 1.16; pen.globalAlpha = a * (this.over ? dim * (news === "gone" ? .7 : 1) : 1) * (row ? smooth(.25, .7, e) : 1); pen.drawImage(logo, -q / 2, -q / 2, q, q); }
-    else if (!tiny || s.kind === "end") { pen.scale(u, u); pen.strokeStyle = pen.fillStyle = colour; pen.lineWidth = 1.7; if (g.line) pen.stroke(this.glyph(g.line)); if (g.fill) pen.fill(this.glyph(g.fill)); } else { pen.fillStyle = colour; pen.beginPath(); pen.arc(0, 0, r * .3, 0, 7); pen.fill(); }
+    else if (!tiny || s.kind === "end") { pen.scale(u, u); if (s.kind === "end" && m.put.dir === "v") pen.rotate(Math.PI / 2); pen.strokeStyle = pen.fillStyle = colour; pen.lineWidth = 1.7; if (g.line) pen.stroke(this.glyph(g.line)); if (g.fill) pen.fill(this.glyph(g.fill)); } else { pen.fillStyle = colour; pen.beginPath(); pen.arc(0, 0, r * .3, 0, 7); pen.fill(); }
     pen.restore();
   }
   /** Around a place: how long it took, that it did not go well, or that the case stands here now. */

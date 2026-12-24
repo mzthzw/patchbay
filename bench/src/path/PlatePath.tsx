@@ -13,7 +13,7 @@ import { logoFor, useLook, usePath } from "./data.ts";
 import { faceOf, type Face } from "./face.ts";
 import { Dock, DOCK } from "./Dock.tsx";
 import { orderOf } from "./edit.ts";
-import { Over } from "./Over.tsx";
+import { Over, type OverProps } from "./Over.tsx";
 import { StationSheet } from "./Station.tsx";
 import { baseAt, HEAD, lead, LOW, place, plate, ROW, type Item } from "./stage.ts";
 import { data } from "../data/state.ts";
@@ -58,13 +58,13 @@ export function PlatePath({ stood, plan: p, agent }: { stood: Stood; plan: Plan;
   // What is played goes over the cables as well: out to a platform and back, in from the front, and the answer away.
   const calls = useMemo(() => { const of = new Map(items.map((i) => [i.as ?? i.key, i.key])), front = items.find((i) => i.side === "right")?.key; return (b: Beat, how: "in" | "out", s: Station | undefined) => { const key = s?.platform && of.get(s.platform); if (key && s.kind !== "ask") engine.pulse(key, "play", how === "in" ? "out" : b.state === "failed" ? "fail" : b.state === "refused" ? "no" : "back"); else if (front && how === "out" && s?.kind === "start" && s.on === "message") engine.pulse(front, "play", "in"); else if (front && how === "in" && s?.kind === "answer") engine.pulse(front, "play", "away"); }; }, [items]);
   const host = items.find((i) => i.side === "under");
-  const pressed = (at: { station?: string; named?: true; line?: string }) => { const id = at.station ?? at.line; if (!id || two.press(id)) return; if (at.line && plate.tried?.never.includes(at.line)) return setWay(at.line); if (at.station && !at.named && plate.has(id)) plate.fold(id); else setNear(id); };
+  const pressed: OverProps["pressed"] = (at) => { if (at.way) return plate.turn(at.way, at.by!); const id = at.station ?? at.line; if (!id || two.press(id)) return; if (at.line && plate.tried?.never.includes(at.line)) return setWay(at.line); if (at.station && !at.named && plate.has(id)) plate.fold(id); else setNear(id); };
   return <div ref={box} className="path" data-open={open || undefined}>
     <canvas ref={canvas} aria-hidden />
     {open ? <div className="path-hand" style={{ top: plate.band, width: to.w, height: to.h - plate.band }}><Over scene={plate} path={shows} label={`The whole way through ${path.title}`} pressed={pressed} order={two.rev ? undefined : (id) => orderOf(sheet, path, id)} out={() => setOpen(false)} first={!was.current} />{small && <Nearer scene={plate} />}</div>
       : <button ref={opener} type="button" className="path-opener" aria-label={`Open the whole way through ${path.title}. ${path.short.map((id) => path.stations.find((s) => s.id === id)?.title).join(", then ")}`} onClick={() => setOpen(true)}><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden><path d="M9.500 3H13v3.500M13 3 9.200 6.800M6.500 13H3V9.500M3 13l3.800-3.800" /></svg></button>}
     {shown.current && <div className="path-low" style={{ width: to.w, height: to.h }}><Dock scene={plate} path={path} blueprint={sheet} on={open && !two.rev} small={small || to.w < 760} reached={calls} line={way} jack={host ? host.w / 2 + 30 * p.k : 0} /><Against two={two} scene={plate} on={open} small={small || to.w < 760} jack={host ? host.w / 2 + 30 * p.k : 0} /></div>}
-    <StationSheet path={shows} blueprint={sheet} id={near} agent={agent} close={() => setNear(null)} go={(id) => { plate.show(id); setNear(id); }} />
+    <StationSheet path={shows} blueprint={sheet} id={near} agent={agent} close={() => setNear(null)} go={(id) => { plate.bring(id); setNear(id); }} />
   </div>;
 }
 
