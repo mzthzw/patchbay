@@ -44,7 +44,8 @@ vendor's paths alone, so it stays the same when the catalogue is made again. The
   the rest only from the path.
 - **scopes**: the rights it needs, as the vendor states them. Any one of the list is enough, the least first. Rights needed
   together are one entry, joined by ` + `: `read:packages + write:packages`. `src/catalogue/scopes.ts` has `enough` to check
-  them and `scopesFor` for the fewest that cover a set of calls. No `scopes` means the vendor states none, not that none are
+  them and `scopesFor` for the fewest that cover a set of calls. Rights a vendor has split since its description was written
+  stand in `catalogue/rights.json`, with the page that says so; the new ones come first. No `scopes` means the vendor states none, not that none are
   needed.
 - **params**: with `list` where a list is written in one go: `","` for commas, `"[]"` for `name[]=`. Without it the name is
   repeated.

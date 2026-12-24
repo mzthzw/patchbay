@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { fold, make, ownReadings, place, realOrigin } from "../../tools/compile.ts";
 import { faultsIn, mustFaults } from "../../tools/faults.ts";
 import { kindWords } from "../../tools/record.ts";
-import { fromExtensions, fromSecurity, fromWords, leastFirst } from "../../tools/scopes.ts";
+import { fromExtensions, fromSecurity, either, fromWords, leastFirst } from "../../tools/scopes.ts";
 import { enough, scopesFor } from "../../src/catalogue/scopes.ts";
 import { pack } from "../../src/catalogue/store.ts";
 import { compiled, OPENAPI, platform, reading, source, SWAGGER, WSDL } from "./kit.ts";
@@ -120,4 +120,12 @@ test("files people put in own/<platform>/ are read by what is in them", () => {
     assert.deepEqual(list.map((l) => [l.source.api, l.source.kind, l.reading.operations.length]), [["leave", "wsdl", 2], ["more-orders", "swagger", 3]]);
     assert.ok(list.every((l) => !l.source.redistribute));
   } finally { rmSync(dir, { recursive: true }); }
+});
+
+test("a right beside its own read-only twin: either for a read, the wider one for a write", () => {
+  assert.deepEqual(leastFirst(["acorn.orders + acorn.orders.read"], "read", "order"), ["acorn.orders.read", "acorn.orders"]);
+  assert.deepEqual(leastFirst(["acorn.orders + acorn.orders.read"], "create", "order"), ["acorn.orders"]);
+  assert.deepEqual(either("orders.read + orders.write", "create"), ["orders.read + orders.write"]);
+  assert.deepEqual(either("orders.read + people.read", "read"), ["orders.read + people.read"]);
+  assert.deepEqual(either("orders + orders.read + people.read", "read"), ["orders.read + people.read", "orders + people.read"]);
 });

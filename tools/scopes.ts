@@ -26,7 +26,7 @@ const KEYS = [/^x-[\w.-]*(scopes?|auth-scopes)$/i, /^x-[\w.-]*(permissions?(-?re
 const NOT = /connect-scope|scope-?(type|level|description|group)|dependent-scopes|data-security|enum-perm|securitypermission|encryption-scope|user-permission|scope-requirement|role-requirement|supports|-ms-/i;
 const READ = /^(read|readonly|readbasic|view|viewer|list|get|r|ro|search)$/, WRITE = /^(write|readwrite|rw|edit|editor|modify|create|update|delete|manage|send|post|insert|w|execute|run|publish|upload|change|control)$/, BROAD = /^(admin|administrator|full|root|owner|all|everything|platform|superuser|\*)$/;
 /** "people:read" and "people:manage" are two strengths of one right, so either will do. */
-const oneThing = (list: string[]) => new Set(list.map((s) => words(s).filter((w) => !READ.test(w) && !WRITE.test(w) && w !== "only").join(" "))).size === 1;
+const oneThing = (list: string[]) => new Set(list.map(thing)).size === 1;
 const ANY = /^(any|or|one)(_|\b)/i;
 
 export function fromExtensions(op: Record<string, unknown>): string[] {
@@ -74,8 +74,26 @@ export function fromWords(text: unknown): string[] {
   return [];
 }
 
+const thing = (s: string) => words(s).filter((w) => !READ.test(w) && !WRITE.test(w) && w !== "only").join(" ");
+/** Vendors list "invoices" and "invoices.read" in one requirement, which by the letter asks for both. A read needs either;
+ *  a write needs the one that is not only for reading. "invoices.read" beside "invoices.write" on a write stays as it is written. */
+export function either(alternative: string, effect: Effect): string[] {
+  const groups = new Map<string, string[]>();
+  for (const p of alternative.split(BOTH)) groups.set(thing(p), [...(groups.get(thing(p)) ?? []), p]);
+  let out: string[][] = [[]];
+  for (const list of groups.values()) {
+    const reads = list.filter((s) => { const w = words(s); return w.some((x) => READ.test(x)) && !w.some((x) => WRITE.test(x)); }), wide = list.filter((s) => !reads.includes(s));
+    const plain = wide.some((s) => !words(s).some((x) => WRITE.test(x)));
+    const ways = !reads.length || !wide.length ? [list] : effect === "read" ? [...reads, ...wide].map((s) => [s]) : plain ? wide.map((s) => [s]) : [list];
+    out = out.flatMap((o) => ways.map((w) => [...o, ...w]));
+    if (out.length > 8) return [alternative];
+  }
+  return out.map((o) => o.sort().join(BOTH));
+}
+
 /** Least first: for a read, rights that only read; for a write, rights that write this record before wider ones. */
-export function leastFirst(scopes: string[], effect: Effect, about: string): string[] {
+export function leastFirst(stated: string[], effect: Effect, about: string): string[] {
+  const scopes = [...new Set(stated.flatMap((s) => either(s, effect)))];
   if (scopes.length < 2) return scopes;
   const topic = new Set(words(about).map(stem));
   const rank = (alternative: string) => {

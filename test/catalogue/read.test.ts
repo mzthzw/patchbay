@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { make } from "../../tools/compile.ts";
 import { read, sniff } from "../../tools/read/index.ts";
+import { partsOf } from "../../tools/pull.ts";
+import { readOpenapi } from "../../tools/read/openapi.ts";
 import { definitions, linked } from "../../tools/read/pages.ts";
 import { compiled, DISCOVERY, GRAPHQL, ODATA, OPENAPI, platform, POSTMAN, reading, SMITHY, source, SWAGGER, WSDL } from "./kit.ts";
 
@@ -168,4 +170,16 @@ test("the kind of a file is told from its text", () => {
   const all = { openapi: JSON.stringify(OPENAPI), swagger: SWAGGER, discovery: JSON.stringify(DISCOVERY), wsdl: WSDL, graphql: GRAPHQL, odata: ODATA, smithy: JSON.stringify(SMITHY), postman: JSON.stringify(POSTMAN) };
   for (const [kind, text] of Object.entries(all)) assert.equal(sniff(text), kind);
   assert.equal(sniff("<html></html>"), undefined);
+});
+
+test("openapi: a part written as a file on the writer's own machine is taken from the vendor's site", () => {
+  const at = "https://acorn.example/spec/", part = { get: { summary: "One charge", responses: { 200: { description: "ok", schema: { $ref: "http://127.0.0.1:10000/spec/charges.json#/definitions/charge" } } } } };
+  const texts: Record<string, string> = {
+    [`${at}all.json`]: JSON.stringify({ swagger: "2.0", host: "api.acorn.example", paths: { "/charges/{id}": { $ref: "http://127.0.0.1:10000/spec/charges.json#/one" } } }),
+    [`${at}charges.json`]: JSON.stringify({ one: part, definitions: { charge: { type: "object", properties: { amount: { type: "integer" } } } } }),
+  };
+  assert.deepEqual(partsOf(texts[`${at}all.json`]!, `${at}all.json`, "swagger"), [`${at}charges.json`]);
+  const r = readOpenapi({ main: `${at}all.json`, text: (u) => texts[u] });
+  assert.equal(r.operations.length, 1);
+  assert.ok(JSON.stringify(r.shapes).includes("amount"));
 });

@@ -12,6 +12,7 @@ import { mayFetch, pauses } from "./robots.ts";
 import { sniff } from "./read/index.ts";
 import { load } from "./read/openapi.ts";
 import { linked } from "./read/pages.ts";
+import { partAt } from "./read/openapi.ts";
 import { importOf } from "./read/typescript.ts";
 import { unzip } from "./zip.ts";
 import type { Source } from "../src/catalogue/types.ts";
@@ -84,7 +85,7 @@ function refsIn(text: string): string[] {
 /** Addresses of the other files this one is made of, on the same site. `main`: the file it all starts from. */
 export function partsOf(text: string, url: string, kind: Source["kind"], main = url): string[] {
   const found = new Set<string>();
-  const add = (ref: string) => { try { const u = new URL(ref, url); u.hash = ""; if (u.origin === new URL(url).origin && u.href !== url) found.add(u.href); } catch { /* not an address */ } };
+  const add = (ref: string) => { try { const u = new URL(partAt(ref, url)); u.hash = ""; if (u.origin === new URL(url).origin && u.href !== url) found.add(u.href); } catch { /* not an address */ } };
   if (kind === "wsdl") for (const m of text.matchAll(/<(?:[\w.-]+:)?(?:import|include|redefine)\b[^>]*?\b(?:schemaLocation|location)\s*=\s*["']([^"']+)["']/g)) add(m[1]!.replace(/&amp;/g, "&"));
   if (kind === "openapi" || kind === "swagger") for (const ref of refsIn(text)) add(ref);
   if (kind === "pages") return url === main ? linked(text, url) : [];

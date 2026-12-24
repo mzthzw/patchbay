@@ -27,14 +27,15 @@ export function kindWords(ref: string): string[] {
 /** The kinds a call answers with or is sent. A list or a wrapper is looked into. */
 function kinds(top: Stored | undefined, shapes: Record<string, Stored>): string[] {
   const out: string[] = [];
-  const at = (s: Stored | undefined, deep: number) => {
-    if (!s || deep > 2) return;
-    if (s.items) return at(s.items, deep);
+  // A list of lists, or a shape that is a list of itself, is not followed for ever.
+  const at = (s: Stored | undefined, deep: number, lists = 0) => {
+    if (!s || deep > 2 || lists > 4) return;
+    if (s.items) return at(s.items, deep, lists + 1);
     if (s.ref !== undefined) out.push(s.ref);
     const fields = s.fields ?? (s.ref !== undefined ? shapes[s.ref]?.fields : undefined);
-    if (!fields) { if (s.ref !== undefined && shapes[s.ref]?.items) at(shapes[s.ref]!.items, deep); return; }
-    const names = Object.keys(fields), lists = names.filter((n) => fields[n]!.items || (HOLDS.test(n) && (fields[n]!.ref !== undefined || fields[n]!.fields)));
-    if (lists.length && (lists.length === 1 || lists.some((n) => HOLDS.test(n)))) at(fields[lists.find((n) => HOLDS.test(n)) ?? lists[0]!], deep + 1);
+    if (!fields) { if (s.ref !== undefined && shapes[s.ref]?.items) at(shapes[s.ref]!.items, deep, lists + 1); return; }
+    const names = Object.keys(fields), inside = names.filter((n) => fields[n]!.items || (HOLDS.test(n) && (fields[n]!.ref !== undefined || fields[n]!.fields)));
+    if (inside.length && (inside.length === 1 || inside.some((n) => HOLDS.test(n)))) at(fields[inside.find((n) => HOLDS.test(n)) ?? inside[0]!], deep + 1);
   };
   at(top, 0);
   return out;

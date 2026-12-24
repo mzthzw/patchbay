@@ -17,6 +17,9 @@ export function load(text: string): any {
   return parse(clean, { maxAliasCount: -1, uniqueKeys: false, logLevel: "silent" });
 }
 
+/** The address of a part. One written as a file on the writer's own machine is in the same place on the vendor's site. */
+export const partAt = (ref: string, from: string): string => new URL(ref.trim().replace(/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(?=\/)/i, ""), from).href;
+
 export function readOpenapi(files: Files, source?: Source): Reading {
   let main = load(files.text(files.main) ?? "");
   if (!isObject(main)) throw new Error("not an OpenAPI file");
@@ -35,7 +38,7 @@ export function readOpenapi(files: Files, source?: Source): Reading {
     const file = hash < 0 ? ref : ref.slice(0, hash);
     const path = hash < 0 ? "" : ref.slice(hash + 1);
     let url = files.main;
-    if (file) { try { url = new URL(file, files.main).href; } catch { return; } }
+    if (file) { try { url = partAt(file, files.main); } catch { return; } }
     let value = document(url);
     const steps = path.split("/").slice(1).map((s) => { try { return decodeURIComponent(s).replace(/~1/g, "/").replace(/~0/g, "~"); } catch { return s; } });
     for (const step of steps) { if ((!isObject(value) && !Array.isArray(value)) || !Object.hasOwn(value, step)) return; value = (value as any)[step]; }
@@ -52,7 +55,7 @@ export function readOpenapi(files: Files, source?: Source): Reading {
     if (done.has(value)) return done.get(value);
     const out: any = Array.isArray(value) ? [] : {};
     done.set(value, out);
-    for (const [k, v] of Object.entries(value)) out[k] = k === "$ref" && typeof v === "string" ? new URL(v, url).href : absolute(v, url);
+    for (const [k, v] of Object.entries(value)) out[k] = k === "$ref" && typeof v === "string" ? partAt(v, url) : absolute(v, url);
     return out;
   }
   const follow = (value: any): any => {

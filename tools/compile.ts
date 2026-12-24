@@ -10,6 +10,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { extname, join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { BOTH } from "../src/catalogue/scopes.ts";
 import { effectOf } from "./effect.ts";
 import { idOf, name, settle, titleOf, vendorTitle, type Entry } from "./name.ts";
 import { records, type Known } from "./record.ts";
@@ -151,6 +152,16 @@ interface Made { stated: Stated; operations: KeptOperation[]; shapes: Kept[]; pe
 /** Whether a note only says the title again: "Creates an invoice" under "Create an invoice". */
 const sameWords = (a: string, b: string) => { const f = (s: string) => wordsOf(s).map(stem).join(" "); return a.length < b.length * 1.4 + 12 && f(a) === f(b); };
 
+let renewals: Record<string, { now: [path: string, was: string, now: string][] }> | undefined;
+/** Rights a vendor has split since, and that its description does not know yet (catalogue/rights.json). The new ones come first; the old stay, for those who have them. */
+function renewed(source: string, path: string, scopes: string[] | undefined): string[] | undefined {
+  renewals ??= existsSync(join(CATALOGUE, "rights.json")) ? JSON.parse(readFileSync(join(CATALOGUE, "rights.json"), "utf8")) as NonNullable<typeof renewals> : {};
+  const rule = scopes && renewals[source]?.now.find(([at]) => new RegExp(at).test(path));
+  if (!rule) return scopes;
+  const fresh = scopes.flatMap((s) => { const all = s.split(BOTH).map((p) => (p === rule[1] || p === `${rule[1]}.read` ? p.replace(rule[1], rule[2]) : p)).join(BOTH); return all === s ? [] : [all]; });
+  return [...fresh, ...scopes];
+}
+
 /** Drops every word of the vendor's from a shape. */
 function bare(s: Stored): Stored {
   const { note: _, fields, items, other, ...rest } = s;
@@ -220,7 +231,7 @@ export function make(platform: Platform, list: { source: Source; reading: Readin
     const cut = strip.get(source.id)!;
     const { record, known } = kindOf.get(e)!;
     how[known]++;
-    const effect = effectOf(d, e.named, platform.category), rights = d.scopes ?? source.scopes, scopes = rights && (d.ordered ? rights : leastFirst(rights, effect, `${record} ${e.named.nouns.join(" ")}`));
+    const effect = effectOf(d, e.named, platform.category), rights = d.scopes ?? source.scopes, scopes = renewed(source.id, d.path, rights && (d.ordered ? rights : leastFirst(rights, effect, `${record} ${e.named.nouns.join(" ")}`)));
     const { path, base } = place(d, source, platform);
     const title = (!cut && vendorTitle(d.summary, e.named, d.method)) || titleOf(e.named, record);
     const note = cut || !d.note || sameWords(d.note, title) ? undefined : d.note;
@@ -281,7 +292,9 @@ function main() {
         try { list.push({ source, reading: reading(source) }); }
         catch (e) { failed++; console.log(`  ${source.id}: could not be read: ${(e as Error).message}`); list.push({ source, reading: { operations: [], shapes: {}, skipped: [{ where: source.url, why: (e as Error).message.slice(0, 200) }] } }); }
       }
-      const made = make(platform, list, "shippable");
+      let made: Made;
+      // One platform that cannot be put together does not stop the rest; what was made of it before stays.
+      try { made = make(platform, list, "shippable"); } catch (e) { failed++; console.log(`  ${platform.id}: could not be put together: ${(e as Error).message}`); continue; }
       const data: PlatformFile = { format: 1, platform: platform.id, shapes: made.shapes, operations: made.operations };
       const bytes = pack(data);
       writeFileSync(file(platform.id), bytes);
