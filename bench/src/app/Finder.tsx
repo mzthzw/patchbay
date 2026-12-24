@@ -9,7 +9,7 @@ import { Mark } from "../ui/Mark.tsx";
 import { callsAs, finder, near, shut, type Found } from "./finder.ts";
 import { ahead } from "./load.ts";
 
-const ORDER = ["Places", "Agents", "Do", "Platforms", "Calls", "Rules", "Settings", "Runs"], MOST: Record<string, number> = { Platforms: 6, Calls: 8, Agents: 8 };
+const ORDER = ["Places", "Agents", "Do", "Platforms", "Calls", "Rules", "Settings"], MOST: Record<string, number> = { Platforms: 6, Calls: 8, Agents: 8 };
 
 export function Finder() {
   const on = finder.use((s) => s.open), box = useRef<HTMLDialogElement>(null), [n, again] = useState(0);

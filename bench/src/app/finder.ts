@@ -1,11 +1,12 @@
 // What the search over everything looks through. Places, agents, platforms and things to do are known to the page already;
-// calls, rules, settings and runs are asked of the server as the words are typed.
+// calls, rules and settings are asked of the server as the words are typed.
 import { data, platform } from "../data/state.ts";
 import { ui, setDrawer, setGround } from "../data/ui.ts";
 import type { Logo } from "../data/api.ts";
-import { guideAt, to, where } from "../lib/route.ts";
+import { to, where } from "../lib/route.ts";
 import { store } from "../lib/store.ts";
 import { PLACES } from "./screens.ts";
+import { homeOf } from "./way.ts";
 
 export type Scope = "" | "menu" | "agents";
 export const finder = store({ open: false, scope: "" as Scope });
@@ -35,7 +36,7 @@ const doing = (): Omit<Found, "score">[] => {
 export function near(q: string, scope: Scope): Found[] {
   const { agents, platforms } = data.get(), out: Found[] = [], add = (f: Omit<Found, "score">, more = "", lift = 0) => { const score = fits(q, f.title, more); if (score) out.push({ ...f, score: score + lift }); };
   if (scope !== "agents") for (const p of PLACES) add({ key: `place:${p.id}`, group: "Places", title: p.name, to: p.path }, "", 2);
-  for (const a of agents ?? []) add({ key: `agent:${a.name}`, group: "Agents", title: a.title, sub: a.job, marks: a.platforms, to: guideAt(a.name) }, a.job, 1);
+  for (const a of agents ?? []) add({ key: `agent:${a.name}`, group: "Agents", title: a.title, sub: a.job, marks: a.platforms, to: homeOf(a.name) }, a.job, 1);
   if (scope !== "agents") for (const d of doing()) add(d, d.sub);
   if (q.trim() && scope !== "agents") for (const p of platforms ?? []) { const f = fits(q, p.name, `${p.vendor} ${p.category}`); if (f >= 1.5) out.push({ key: `platform:${p.id}`, group: "Platforms", title: p.name, sub: p.does, logo: p.logo, to: to("platform", { platform: p.id }), score: f }); }
   return out.sort((a, b) => b.score - a.score);

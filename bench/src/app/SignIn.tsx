@@ -3,7 +3,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import type { Connection, SignIn as Way } from "../../../src/server/connect.ts";
 import { data, nameOf, notice } from "../data/state.ts";
-import { guideAt } from "../lib/route.ts";
 import { ago } from "../lib/words.ts";
 import { Check, Choices } from "../ui/Choice.tsx";
 import { CopyLine } from "../ui/Copy.tsx";
@@ -14,6 +13,7 @@ import { Failed } from "../ui/Parts.tsx";
 import { from } from "./api.ts";
 import { Slow } from "./Pages.tsx";
 import { loadJoined, loadOne, signing } from "./state.ts";
+import { homeOf } from "./way.ts";
 
 export const HOW: Record<Connection["state"], string> = { connected: "Signed in", practice: "On practice", waiting: "Waiting for somebody", broken: "Signed out" };
 type Stage = { is: "form" } | { is: "busy" } | { is: "away"; open: string; since: number } | { is: "code"; code: string; open: string; since: number };
@@ -56,7 +56,7 @@ function Account({ c, name, load, again }: { c: Connection; name: string; load: 
       <div><dt>Whose rights</dt><dd>{c.as ?? (c.whose === "person" ? "A person's own" : "An account of its own")}<small>{c.whose === "person" ? "An agent can do there what this person can" : "Whoever talks to the agent has its rights"}</small></dd></div>
       {c.state === "connected" && <div><dt>Until</dt><dd>{c.until ? day(c.until) : c.renews ? "Renewed by itself" : "Not stated"}{c.until && <small>{c.renews ? "Renewed by itself before then" : "Then somebody has to sign in again"}</small>}</dd></div>}
       {(lacks > 0 || !!c.given?.length) && <div><dt>Rights</dt><dd>{lacks > 0 && <span><b>Missing: </b><code>{c.missing!.join(", ")}</code></span>}{!!c.given?.length && <span>{lacks > 0 && "Given: "}<code>{c.given.join(", ")}</code></span>}</dd></div>}
-      <div><dt>Tried by</dt><dd>{c.agents.length ? c.agents.map((a) => <Link key={a} className="text" to={guideAt(a)}>{agents?.find((x) => x.name === a)?.title ?? a}</Link>) : "No agent yet"}</dd></div>
+      <div><dt>Tried by</dt><dd>{c.agents.length ? c.agents.map((a) => <Link key={a} className="text" to={homeOf(a)}>{agents?.find((x) => x.name === a)?.title ?? a}</Link>) : "No agent yet"}</dd></div>
       {!!c.saved?.length && <div><dt>Kept in the keychain</dt><dd>{c.saved.map((s) => <span key={s.name}>{s.name}<small>Since {day(s.at)}</small></span>)}</dd></div>}</dl>
     <div className="signin-go">{c.state === "connected" && <><button type="button" className="button button-2 signin-check" onClick={check} aria-busy={busy || undefined}>{busy ? "Asking" : "Check it now"}</button>{again && <button type="button" className="button button-2" onClick={again}>{lacks ? "Sign in with more rights" : "Sign in again"}</button>}</>}
       <Sure says={c.state === "connected" ? "Sign out" : "Remove"} ask={`Sign out and remove what is kept?${c.agents.length ? " Its agents can then be tried on practice accounts only." : ""}`} yes={c.state === "connected" ? "Sign out" : "Remove"} act={() => void from.signOut(id, c.whose).then(() => { load(); void loadJoined(); notice(`Signed out of ${name}`); }, bad)} /></div>

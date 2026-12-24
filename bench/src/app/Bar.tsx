@@ -3,17 +3,20 @@ import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { data } from "../data/state.ts";
+import { Strip } from "../basic/Strip.tsx";
 import { guide } from "../data/guide.ts";
 import { setGround, ui, useSmall } from "../data/ui.ts";
 import { face } from "../lib/measure.ts";
 import { at, guideAt, STEPS, type Route } from "../lib/route.ts";
 import { advance, spring } from "../lib/spring.ts";
 import { cx } from "../lib/words.ts";
+import { Choices } from "../ui/Choice.tsx";
 import { Icon } from "../ui/Icon.tsx";
 import { Link } from "../ui/Link.tsx";
 import { finder, open } from "./finder.ts";
 import { PLACES } from "./screens.ts";
 import { chat, side, turnSide } from "./side.ts";
+import { cross, wayOf } from "./way.ts";
 
 const MAC = typeof navigator !== "undefined" && /mac/i.test(navigator.platform);
 const Sign = () => <svg width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="2.8" aria-hidden><path d="M5.6 22.1C5.6 46.1 26.4 -14.1 26.4 9.9" /><circle cx="5.6" cy="18.4" r="3.7" fill="currentColor" /><circle cx="26.4" cy="13.6" r="3.7" /></svg>;
@@ -44,18 +47,22 @@ function Dot({ at }: { at: string }) {
   return <span ref={el} className="place-dot" data-at={PLACES.some((p) => p.place !== "home" && p.place === at) ? at : ""} aria-hidden />;
 }
 
-/** The steps of one agent. Each has a jack: open while something is left to do there, filled when nothing is. */
+/** Under the bar, inside an agent: which one, its steps or its basic pages, and the way over to the other of the two. */
 export function Strand({ route }: { route: Route }) {
-  return <AnimatePresence initial={false}>{route.agent && route.screen && <m.div key="strand" className="strand" initial={{ y: -56 }} animate={{ y: 0 }} exit={{ y: -56 }} transition={{ type: "spring", stiffness: 480, damping: 44 }}><Steps route={route} /></m.div>}</AnimatePresence>;
+  const small = useSmall(), side = wayOf(route), other = side === "basic" ? "advanced" : "basic";
+  return <AnimatePresence initial={false}>{route.agent && route.screen && <m.div key="strand" className="strand" initial={{ y: -56 }} animate={{ y: 0 }} exit={{ y: -56 }} transition={{ type: "spring", stiffness: 480, damping: 44 }}>{!small && <Which name={route.agent} />}{side === "basic" ? <Strip route={route} /> : <Steps route={route} />}{small ? <button type="button" className="text strand-way" onClick={() => cross(other)}>{WAYS.find((w) => w.id === other)!.says}</button> : <Choices className="strand-way" look="line" label="How much is shown" value={side} onChange={cross} options={WAYS} />}</m.div>}</AnimatePresence>;
 }
+const WAYS = [{ id: "basic" as const, says: "Basic" }, { id: "advanced" as const, says: "Advanced" }];
+function Which({ name }: { name: string }) { const title = data.use((s) => s.name === name && s.agent ? s.agent.blueprint.title : s.agents?.find((a) => a.name === name)?.title ?? name); return <button type="button" className="which" onClick={() => open("agents")} aria-haspopup="dialog" title="Open another agent"><span className="sr">Agent: </span><b>{title}</b><Icon name="down" /></button>; }
 const Y = 14, MID = 7;
 const sag = (gap: number) => Math.min(9, gap * .12);
 /** The cable between two jacks hangs as one curve. */
 const curve = (xs: number[]) => xs.length < 2 ? "" : `M${xs[0]} ${Y}` + xs.slice(1).map((x, i) => `Q${(xs[i]! + x) / 2} ${Y + 2 * sag(x - xs[i]!)} ${x} ${Y}`).join("");
 const hang = (xs: number[], x: number) => { const i = xs.findIndex((v) => v >= x); if (i <= 0) return Y; const a = xs[i - 1]!, b = xs[i]!, t = (x - a) / (b - a); return Y + 4 * t * (1 - t) * sag(b - a); };
 
+/** Each step has a jack: open while something is left to do there, filled when nothing is. */
 function Steps({ route }: { route: Route }) {
-  const name = route.agent, here = route.view === "step" ? route.step : route.view; const agent = data.use((s) => s.name === name ? s.agent : null), title = data.use((s) => s.agents?.find((a) => a.name === name)?.title), small = useSmall(), w = guide.use((s) => s.name === name ? s.where : null), asks = here === "guide" ? w?.next?.step : undefined;
+  const name = route.agent, here = route.view === "step" ? route.step : route.view; const agent = data.use((s) => s.name === name ? s.agent : null), w = guide.use((s) => s.name === name ? s.where : null), asks = here === "guide" ? w?.next?.step : undefined;
   const list = useMemo(() => [{ id: "guide", name: "Guide", to: guideAt(name, route.step || undefined) }, ...STEPS.map((s) => ({ id: s.id as string, name: s.name, to: at(name, s.id) }))], [name, route.step]);
   const row = useRef<HTMLUListElement>(null), plug = useRef<HTMLSpanElement>(null), x = useRef(spring(-1)), frame = useRef(0), n = face.use((s) => s.n), [xs, setXs] = useState<number[]>([]), on = list.findIndex((s) => s.id === here);
   useLayoutEffect(() => {
@@ -70,14 +77,11 @@ function Steps({ route }: { route: Route }) {
     return () => cancelAnimationFrame(frame.current);
   }, [xs, on]);
   const total = xs.length ? xs.at(-1)! + 60 : 0;
-  return <>
-    {!small && <button type="button" className="which" onClick={() => open("agents")} aria-haspopup="dialog" title="Open another agent"><span className="sr">Agent: </span><b>{agent?.blueprint.title ?? title ?? name}</b><Icon name="down" /></button>}
-    <nav className="steps" aria-label="Steps"><ul ref={row}>
+  return <nav className="steps" aria-label="Steps"><ul ref={row}>
       <svg className="strand-line" width={total} height="30" aria-hidden><path d={curve(xs)} /></svg>
       {list.map((s) => { const left = s.id === "guide" ? [] : agent?.problems.filter((p) => (p.step as string) === s.id) ?? [], count = s.id === "guide" ? w?.left ?? 0 : left.length, open = !agent || count > 0; return <li key={s.id}><Link to={s.to} aria-current={s.id === here ? "step" : undefined} className={cx("bead", asks === s.id && "bead-asks", open && "bead-open")} title={left.map((p) => p.says).join("\n") || undefined}><span className="bead-jack" aria-hidden />{count > 0 && <span className="left" style={{ marginLeft: MID }}><span className="sr">, </span>{count}<span className="sr">{s.id === "guide" ? " questions left" : " to finish"}</span></span>}<span className="bead-name">{s.name}</span></Link></li>; })}
       <span ref={plug} className="plug" aria-hidden hidden={on < 0} />
-    </ul></nav>
-  </>;
+    </ul></nav>;
 }
 
 /** One key, from anywhere. A page with a search of its own keeps "/" for that. */

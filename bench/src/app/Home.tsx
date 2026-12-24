@@ -3,13 +3,14 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { data, loadAgents, nameOf } from "../data/state.ts";
 import { useSmall } from "../data/ui.ts";
 import { say } from "../reading/bring.ts";
-import { go, guideAt } from "../lib/route.ts";
+import { go } from "../lib/route.ts";
 import { cx, many } from "../lib/words.ts";
 import { Link } from "../ui/Link.tsx";
 import { Failed } from "../ui/Parts.tsx";
 import { from } from "./api.ts";
 import { joined, loadHome, shelf } from "./state.ts";
 import { unfinished, ways } from "./ways.ts";
+import { homeOf } from "./way.ts";
 
 export default function Home() {
   const agents = data.use((s) => s.agents), bad = data.use((s) => s.agentsBad), connections = joined.use((s) => s.all), library = shelf.use((s) => s.at); data.use((s) => s.platforms); useEffect(() => { void loadHome(); }, []);
@@ -26,5 +27,5 @@ function Ask() {
 function Carry() {
   const one = data.use((s) => s.agents ? unfinished(s.agents)[0] : undefined), name = one?.name, [left, set] = useState<{ name: string; n: number } | null>(null);
   useEffect(() => { if (!name) return; let on = true; from.where(name).then((w) => { if (on) set({ name, n: w.left }); }, () => { if (on) set({ name, n: 0 }); }); return () => { on = false; }; }, [name]);
-  return <p className="hub-carry">{one && left?.name === name && <span>Carry on with <Link to={guideAt(one.name)} className="text">{one.title}</Link>{left!.n > 0 && `, ${many(left!.n, "question")} left`}</span>}</p>;
+  return <p className="hub-carry">{one && left?.name === name && <span>Carry on with <Link to={homeOf(one.name)} className="text">{one.title}</Link>{left!.n > 0 && `, ${many(left!.n, "question")} left`}</span>}</p>;
 }
