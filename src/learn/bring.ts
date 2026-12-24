@@ -178,6 +178,15 @@ const share = (s: string) => createHash("sha256").update(s).digest().readUInt32B
 /** Under this many conversations none is kept back, and nothing found is said to be tested. */
 export const ENOUGH = 10, SHARE = 0.3;
 
+/** Which are kept back: always the same ones for the same files. One already read is never moved over when more come. */
+export function heldBack<T>(all: { is: T; held?: boolean | undefined; by: string }[]): Set<T> {
+  const out = new Set(all.filter((x) => x.held).map((x) => x.is)), fresh = all.filter((x) => x.held === undefined).map((x) => ({ ...x, n: share(x.by) })).sort((a, b) => a.n - b.n);
+  if (all.length < ENOUGH) return out;
+  const want = Math.min(Math.round(all.length * SHARE) - out.size, Math.ceil(fresh.length / 2));
+  for (const x of fresh.slice(0, Math.max(0, want))) out.add(x.is);
+  return out;
+}
+
 export function settle(pieces: Piece[], kept: Kept = new Map(), people: { staff?: string[] } = {}): Settled[] {
   const talks = pieces.filter((p) => p.talk), seen = new Map<string, number>(), ours = ownNames(talks.map((p) => p.talk!));
   for (const p of talks) for (const l of new Set(p.talk!.turns.map((t) => fold(t.label)))) seen.set(l, (seen.get(l) ?? 0) + 1);
@@ -189,7 +198,7 @@ export function settle(pieces: Piece[], kept: Kept = new Map(), people: { staff?
     return { title: p.title, ...(p.on ? { on: p.on } : {}), lines: p.talk.turns.map((t) => ({ words: t.words, label: t.label, who: t.inside ? "staff" : t.who === "machine" ? "machine" : who.get(t.label) ?? "unknown" })) };
   });
   const hidden: Hid[] = hide(rough, people), next = new Map<string, number>(), ids = new Set([...kept.values()].map((k) => k.id));
-  const enough = talks.length >= ENOUGH;
+  const back = heldBack(talks.map((p) => ({ is: p, held: kept.get(keyOf(p))?.held, by: keyOf(p) + p.talk!.turns.map((t) => t.words).join("").slice(0, 400) })));
 
   return pieces.map((p, i): Settled => {
     const h = hidden[i]!, was = kept.get(keyOf(p)), kind = was?.kind ?? p.kind;
@@ -202,7 +211,7 @@ export function settle(pieces: Piece[], kept: Kept = new Map(), people: { staff?
       state: p.failed ? "failed" : "waiting", ...(p.failed ? { says: p.failed } : {}),
       ...(p.failed ? {} : { parts: p.talk ? { of: "turns", n: p.talk.turns.length } : p.steps ? { of: "steps", n: p.steps } : p.columns ? { of: "rows", n: lines.length - 1 } : p.pages ? { of: "pages", n: p.pages } : { of: "lines", n: lines.length } }),
       ...(speakers ? { speakers } : {}), ...(Object.keys(h.hidden).length ? { hidden: h.hidden } : {}),
-      ...(p.talk ? { held: was?.held ?? (enough && share(keyOf(p) + p.talk.turns.map((t) => t.words).join("").slice(0, 400)) < SHARE), strip: lines.map((l) => [l.who ?? "unknown", l.at, l.words.split(/\s+/).length] as [Line["who"] & string, string, number]) } : {}),
+      ...(p.talk ? { held: back.has(p), strip: lines.map((l) => [l.who ?? "unknown", l.at, l.words.split(/\s+/).length] as [Line["who"] & string, string, number]) } : {}),
     };
     return { source, opened: { source: id, lines }, ...(p.columns ? { columns: p.columns } : {}), ...(p.notes ? { notes: p.notes } : {}) };
   });

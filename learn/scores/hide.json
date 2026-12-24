@@ -1,0 +1,2644 @@
+{
+ "on": "2026-12-24",
+ "how": "300 invented passages in 21 groups from about 30 countries, written by two models that never saw the program, each read by itself. A detail counts as hidden only when nothing of it is left. Wrong hides are words taken out that the writer had not marked; some of those are the writer's own slips, and are counted here all the same.",
+ "passages": 300,
+ "details": 1328,
+ "hidden": 1037,
+ "share": 0.781,
+ "passagesWithNothingLeft": 129,
+ "wrongHides": 119,
+ "words": 17915,
+ "kinds": {
+  "person": {
+   "there": 376,
+   "hidden": 300,
+   "partly": 18,
+   "missed": 58
+  },
+  "staff": {
+   "there": 168,
+   "hidden": 139,
+   "partly": 1,
+   "missed": 28
+  },
+  "address": {
+   "there": 156,
+   "hidden": 101,
+   "partly": 27,
+   "missed": 28
+  },
+  "phone": {
+   "there": 112,
+   "hidden": 102,
+   "partly": 2,
+   "missed": 8
+  },
+  "email": {
+   "there": 53,
+   "hidden": 52,
+   "partly": 0,
+   "missed": 1
+  },
+  "card": {
+   "there": 114,
+   "hidden": 92,
+   "partly": 0,
+   "missed": 22
+  },
+  "account": {
+   "there": 80,
+   "hidden": 69,
+   "partly": 3,
+   "missed": 8
+  },
+  "id": {
+   "there": 98,
+   "hidden": 68,
+   "partly": 1,
+   "missed": 29
+  },
+  "dob": {
+   "there": 55,
+   "hidden": 42,
+   "partly": 1,
+   "missed": 12
+  },
+  "health": {
+   "there": 116,
+   "hidden": 72,
+   "partly": 13,
+   "missed": 31
+  }
+ },
+ "places": {
+  "United Kingdom": {
+   "there": 68,
+   "hidden": 59,
+   "wrong": 15
+  },
+  "Ireland and Scotland": {
+   "there": 63,
+   "hidden": 55,
+   "wrong": 5
+  },
+  "United States": {
+   "there": 52,
+   "hidden": 42,
+   "wrong": 9
+  },
+  "Canada and Australia": {
+   "there": 62,
+   "hidden": 53,
+   "wrong": 6
+  },
+  "Germany and Austria": {
+   "there": 67,
+   "hidden": 58,
+   "wrong": 5
+  },
+  "France and Belgium": {
+   "there": 63,
+   "hidden": 48,
+   "wrong": 5
+  },
+  "Spain and Mexico": {
+   "there": 70,
+   "hidden": 52,
+   "wrong": 1
+  },
+  "Italy": {
+   "there": 53,
+   "hidden": 36,
+   "wrong": 8
+  },
+  "Netherlands": {
+   "there": 52,
+   "hidden": 33,
+   "wrong": 3
+  },
+  "Poland": {
+   "there": 65,
+   "hidden": 38,
+   "wrong": 7
+  },
+  "Portugal and Brazil": {
+   "there": 62,
+   "hidden": 46,
+   "wrong": 7
+  },
+  "Sweden, Denmark and Norway": {
+   "there": 55,
+   "hidden": 37,
+   "wrong": 1
+  },
+  "India and Pakistan": {
+   "there": 72,
+   "hidden": 55,
+   "wrong": 3
+  },
+  "Nigeria, Ghana and South Africa": {
+   "there": 64,
+   "hidden": 54,
+   "wrong": 9
+  },
+  "Switzerland, and callers from many countries": {
+   "there": 78,
+   "hidden": 66,
+   "wrong": 1
+  },
+  "United Kingdom, raw speech to text": {
+   "there": 53,
+   "hidden": 43,
+   "wrong": 8
+  },
+  "United States, raw speech to text": {
+   "there": 53,
+   "hidden": 38,
+   "wrong": 5
+  },
+  "Germany, calls": {
+   "there": 55,
+   "hidden": 43,
+   "wrong": 7
+  },
+  "United Kingdom, a clinic and a lender": {
+   "there": 97,
+   "hidden": 83,
+   "wrong": 7
+  },
+  "New Zealand, Ireland and mixed": {
+   "there": 86,
+   "hidden": 73,
+   "wrong": 7
+  },
+  "Finland, Czechia, Hungary and Greece": {
+   "there": 38,
+   "hidden": 25,
+   "wrong": 0
+  }
+ },
+ "misses": [
+  {
+   "place": "United Kingdom",
+   "is": "address",
+   "what": "The Old Forge, 3 Millgate Lane, Leeds LS6 2HT (left: The Old Forge,)",
+   "in": "Hi Oakhurst team, I'm Helen Wraxall and I'm writing about the job at The Old Forge, 3 Millgate Lane, Leeds LS6 2HT. Could someone ring me on my mobile, the office line goes to voicemail. Also my email has changed to h.wraxall82@mailbox.co.uk, please use that from now on."
+  },
+  {
+   "place": "United Kingdom",
+   "is": "address",
+   "what": "14",
+   "in": "41 Heol y Bryn. No sorry, 14, I always do that."
+  },
+  {
+   "place": "United Kingdom",
+   "is": "dob",
+   "what": "third of the fifth, seventy-eight",
+   "in": "third of the fifth, seventy-eight."
+  },
+  {
+   "place": "United Kingdom",
+   "is": "card",
+   "what": "8841",
+   "in": "hi my card got swallowed by the cash machine outside the Morrisons in Wakefield, last 4 are 8841"
+  },
+  {
+   "place": "United Kingdom",
+   "is": "account",
+   "what": "four oh, double one, six two",
+   "in": "IBAN or the normal one? Normal. four oh, double one, six two, then seven three nine oh two one five eight."
+  },
+  {
+   "place": "United Kingdom",
+   "is": "account",
+   "what": "seven three nine oh two one five eight",
+   "in": "IBAN or the normal one? Normal. four oh, double one, six two, then seven three nine oh two one five eight."
+  },
+  {
+   "place": "United Kingdom",
+   "is": "person",
+   "what": "Sue Bartlett",
+   "in": "Spoke to neighbour Sue Bartlett who holds spare key, 0118 496 0372."
+  },
+  {
+   "place": "United Kingdom",
+   "is": "staff",
+   "what": "J. Fenwick",
+   "in": "Excess £350 to be taken by card: 4929 1200 3345 6787 exp 08/28 cvv 214. J. Fenwick to redact after."
+  },
+  {
+   "place": "United Kingdom",
+   "is": "person",
+   "what": "Jordan",
+   "in": "nah new one, 07700 900 755. and put my partner down too, Jordan, hes in during the day"
+  },
+  {
+   "place": "Ireland and Scotland",
+   "is": "dob",
+   "what": "the fourteenth of the third, sixty-eight",
+   "in": "the fourteenth of the third, sixty-eight. No wait, that's me wife's you'd have, try 2nd of May 1965."
+  },
+  {
+   "place": "Ireland and Scotland",
+   "is": "health",
+   "what": "food poisoning",
+   "in": "Hi, my travel claim CLM-2024-00917 is still pending. I was in Lanzarote and got a bad dose of food poisoning, ended up on a drip."
+  },
+  {
+   "place": "Ireland and Scotland",
+   "is": "health",
+   "what": "a drip",
+   "in": "Hi, my travel claim CLM-2024-00917 is still pending. I was in Lanzarote and got a bad dose of food poisoning, ended up on a drip."
+  },
+  {
+   "place": "Ireland and Scotland",
+   "is": "address",
+   "what": "12 Ard na Mara, Salthill, Galway, H91 K7P3 (left: 12 Ard na , Salthill, Galway,)",
+   "in": "Phoned policyholder's daughter Gráinne re water damage at 12 Ard na Mara, Salthill, Galway, H91 K7P3. Pádraig to assess."
+  },
+  {
+   "place": "Ireland and Scotland",
+   "is": "health",
+   "what": "a hip replacement (left: a)",
+   "in": "Her mother Bridie Fahy is just home after a hip replacement, so call the daughter first on +353 85 733 0192."
+  },
+  {
+   "place": "Ireland and Scotland",
+   "is": "card",
+   "what": "4929 1038",
+   "in": "4929 1038, hold on, 5567 2041. Runs oot oh eight twenty-nine, and the three on the back is 316."
+  },
+  {
+   "place": "Ireland and Scotland",
+   "is": "card",
+   "what": "5567 2041",
+   "in": "4929 1038, hold on, 5567 2041. Runs oot oh eight twenty-nine, and the three on the back is 316."
+  },
+  {
+   "place": "Ireland and Scotland",
+   "is": "address",
+   "what": "9 Seafield Brae",
+   "in": "Thank you. And is it still 9 Seafield Brae, postcode AB11 6ZT?"
+  },
+  {
+   "place": "United States",
+   "is": "address",
+   "what": "2217 Linden Avenue, Oak Park, IL <address>60302 (left: , IL <address>60302)",
+   "in": "its 1Z 84R 20F 0417 something, im reading it off my phone. i'm at 2217 Linden Avenue, Oak Park, IL <address>60302</address>"
+  },
+  {
+   "place": "United States",
+   "is": "address",
+   "what": "78704",
+   "in": "yes. name is Terrence Waddell, the house is on the west side, just put the zip 78704 for the quote. my licence is D4471209 in case the inspector needs it"
+  },
+  {
+   "place": "United States",
+   "is": "person",
+   "what": "shawna beckett",
+   "in": "shawna beckett and micah. he's 6, born aug 2 2020"
+  },
+  {
+   "place": "United States",
+   "is": "person",
+   "what": "micah",
+   "in": "shawna beckett and micah. he's 6, born aug 2 2020"
+  },
+  {
+   "place": "United States",
+   "is": "card",
+   "what": "4111 1111",
+   "in": "It's 4111 1111, hang on, 1111 1111."
+  },
+  {
+   "place": "United States",
+   "is": "card",
+   "what": "1111 1111",
+   "in": "It's 4111 1111, hang on, 1111 1111."
+  },
+  {
+   "place": "United States",
+   "is": "person",
+   "what": "N G U Y E N, dash, B A P T I S T E (left: , dash,)",
+   "in": "Last name's Nguyen-Baptiste, that's N G U Y E N, dash, B A P T I S T E."
+  },
+  {
+   "place": "United States",
+   "is": "address",
+   "what": "48 Sycamore Bend",
+   "in": "Perfect. The roofer, Marcus, will be out at 48 Sycamore Bend on Monday."
+  },
+  {
+   "place": "United States",
+   "is": "id",
+   "what": "TX 28491736",
+   "in": "DL on file TX 28491736. Emergency contact is wife Jo, +1 512 555 0174."
+  },
+  {
+   "place": "United States",
+   "is": "person",
+   "what": "Jo",
+   "in": "DL on file TX 28491736. Emergency contact is wife Jo, +1 512 555 0174."
+  },
+  {
+   "place": "Canada and Australia",
+   "is": "health",
+   "what": "blood pressure",
+   "in": "Perfect, thank you. Also my blood pressure readings are a bit high this week, should I book a visit?"
+  },
+  {
+   "place": "Canada and Australia",
+   "is": "person",
+   "what": "Gilchrist",
+   "in": "Hi, I'm calling about a return. This is Rob, the Gilchrist one, on the account."
+  },
+  {
+   "place": "Canada and Australia",
+   "is": "address",
+   "what": "unit 3-220 Queen Street East, Toronto ON M5C 1S8 (left: unit)",
+   "in": "Address is unit 3-220 Queen Street East, Toronto ON M5C 1S8 and my callback is 416-555-0187."
+  },
+  {
+   "place": "Canada and Australia",
+   "is": "address",
+   "what": "3350",
+   "in": "Hi, it's about a parcel, the courier wants to deliver to 41 no sorry, 14, no, 41 Kookaburra Drive, postcode 3350."
+  },
+  {
+   "place": "Canada and Australia",
+   "is": "address",
+   "what": "1265 rue des Érables, Sherbrooke (Québec) J1H 4M7 (left: , Sherbrooke (Québec))",
+   "in": "Please send the adjuster to 1265 rue des Érables, Sherbrooke (Québec) J1H 4M7, not the mailing address."
+  },
+  {
+   "place": "Canada and Australia",
+   "is": "dob",
+   "what": "the third of May, sixty-eight",
+   "in": "G'day, I reckon me card's been skimmed. Name's Trevor Okafor, DOB the third of May, sixty-eight."
+  },
+  {
+   "place": "Canada and Australia",
+   "is": "person",
+   "what": "Josée",
+   "in": "Called (506) 555-0119, spoke to wife Josée. She says he's on home oxygen so send someone today."
+  },
+  {
+   "place": "Canada and Australia",
+   "is": "health",
+   "what": "home oxygen",
+   "in": "Called (506) 555-0119, spoke to wife Josée. She says he's on home oxygen so send someone today."
+  },
+  {
+   "place": "Canada and Australia",
+   "is": "staff",
+   "what": "R. Boudreau",
+   "in": "Assigned: R. Boudreau."
+  },
+  {
+   "place": "Germany and Austria",
+   "is": "card",
+   "what": "4417",
+   "in": "Die Karte endet auf 4417, läuft ab 09/28, Prüfnummer 731."
+  },
+  {
+   "place": "Germany and Austria",
+   "is": "id",
+   "what": "1234 170380",
+   "in": "Klar, 1234 170380. Und wohnen tu ich in der Wiener Straße 8/3, 4020 Linz."
+  },
+  {
+   "place": "Germany and Austria",
+   "is": "person",
+   "what": "Erwin Schlögl (left: Erwin)",
+   "in": "Guten Tag, ich bin Erwin Schlögl. Die Heizung im Haus in Kirchenweg 5, 6020 Innsbruck fällt aus."
+  },
+  {
+   "place": "Germany and Austria",
+   "is": "id",
+   "what": "12 345/6789",
+   "in": "Steuernummer 12 345/6789. Mein Mobiltelefon ist 0676 4455 201, bitte vorher anrufen."
+  },
+  {
+   "place": "Germany and Austria",
+   "is": "account",
+   "what": "DE44, 5001, 0517, 5407, 3249, 31",
+   "in": "DE44, 5001, 0517, 5407, 3249, 31. It's in my wife's name, Aylin, surname K-A-Y-A."
+  },
+  {
+   "place": "Germany and Austria",
+   "is": "health",
+   "what": "cruciate ligament (left: ligament)",
+   "in": "Skiing in Tirol, I tore my cruciate ligament. They did surgery in Innsbruck."
+  },
+  {
+   "place": "Germany and Austria",
+   "is": "id",
+   "what": "4417 120389",
+   "in": "4417 120389. And the name's Lukas Steinbacher."
+  },
+  {
+   "place": "Germany and Austria",
+   "is": "card",
+   "what": "8802",
+   "in": "Card swallowed by the ATM at Hauptbahnhof yesterday, ca 22:15. Ends 8802, valid till 09/28."
+  },
+  {
+   "place": "Germany and Austria",
+   "is": "card",
+   "what": "09/28",
+   "in": "Card swallowed by the ATM at Hauptbahnhof yesterday, ca 22:15. Ends 8802, valid till 09/28."
+  },
+  {
+   "place": "France and Belgium",
+   "is": "staff",
+   "what": "Océane",
+   "in": "Bonjour, Océane du service colis, comment puis-je vous aider ?"
+  },
+  {
+   "place": "France and Belgium",
+   "is": "health",
+   "what": "lombalgie",
+   "in": "Bonjour, c'est Paulin Mercadier, je voudrais un rendez-vous, j'ai une lombalgie depuis une semaine."
+  },
+  {
+   "place": "France and Belgium",
+   "is": "health",
+   "what": "Doliprane",
+   "in": "Je prends du Doliprane mais ça marche pas trop."
+  },
+  {
+   "place": "France and Belgium",
+   "is": "address",
+   "what": "59000",
+   "in": "Ça fait 59000, Lille, c'est au deuxième étage."
+  },
+  {
+   "place": "France and Belgium",
+   "is": "staff",
+   "what": "Thibault",
+   "in": "Le technicien s'appelle Thibault, il passe mardi."
+  },
+  {
+   "place": "France and Belgium",
+   "is": "address",
+   "what": "14 rue des Tisserands, 49100 Angers (left: 14  Angers)",
+   "in": "Oui, 14 rue des Tisserands, 49100 Angers. Non pardon, ça c'est l'ancienne, maintenant c'est le 41 rue des Tisserands."
+  },
+  {
+   "place": "France and Belgium",
+   "is": "health",
+   "what": "dur d'oreille",
+   "in": "Le 3 mars 1948. Il est diabétique et un peu dur d'oreille, donc appelez-moi plutôt moi, Nadège, au 07 61 04 38 22."
+  },
+  {
+   "place": "France and Belgium",
+   "is": "person",
+   "what": "Nadège",
+   "in": "Le 3 mars 1948. Il est diabétique et un peu dur d'oreille, donc appelez-moi plutôt moi, Nadège, au 07 61 04 38 22."
+  },
+  {
+   "place": "France and Belgium",
+   "is": "phone",
+   "what": "07 61 04 38 22 (left: 38 22)",
+   "in": "Le 3 mars 1948. Il est diabétique et un peu dur d'oreille, donc appelez-moi plutôt moi, Nadège, au 07 61 04 38 22."
+  },
+  {
+   "place": "France and Belgium",
+   "is": "person",
+   "what": "Claes",
+   "in": "Je la bloque tout de suite, madame Claes. La nouvelle arrivera dans cinq jours ouvrables."
+  },
+  {
+   "place": "France and Belgium",
+   "is": "id",
+   "what": "19FV48213",
+   "in": "19FV48213, et mon mail c mathilde.rouxel87@orange.fr"
+  },
+  {
+   "place": "France and Belgium",
+   "is": "address",
+   "what": "rue Saint-Gilles 87 à 4000 Liège (left: à 4000 Liège)",
+   "in": "J'habite rue Saint-Gilles 87 à 4000 Liège, sonnez chez Lambotte."
+  },
+  {
+   "place": "France and Belgium",
+   "is": "person",
+   "what": "Lambotte",
+   "in": "J'habite rue Saint-Gilles 87 à 4000 Liège, sonnez chez Lambotte."
+  },
+  {
+   "place": "France and Belgium",
+   "is": "health",
+   "what": "l'asthme (left: l')",
+   "in": "Merci de faire vite, mon fils Noah a de l'asthme et il fait froid.\nBien à vous, Rose Lambotte"
+  },
+  {
+   "place": "France and Belgium",
+   "is": "person",
+   "what": "Rose Lambotte",
+   "in": "Merci de faire vite, mon fils Noah a de l'asthme et il fait froid.\nBien à vous, Rose Lambotte"
+  },
+  {
+   "place": "Spain and Mexico",
+   "is": "address",
+   "what": "28013",
+   "in": "el 28013, Calle de Atocha 41, 2ºB"
+  },
+  {
+   "place": "Spain and Mexico",
+   "is": "staff",
+   "what": "Dani",
+   "in": "Hola Ainhoa, le escribe Dani de facturación. Ya reviso la tarifa y le contesto hoy."
+  },
+  {
+   "place": "Spain and Mexico",
+   "is": "card",
+   "what": "4417",
+   "in": "es la que termina en 4417, vence 09/29 y el código de atrás es 123"
+  },
+  {
+   "place": "Spain and Mexico",
+   "is": "address",
+   "what": "Calle Morelos 210, Col. Centro, Puebla, 72000 (left: , 72000)",
+   "in": "y envíenlo a Calle Morelos 210, Col. Centro, Puebla, 72000 porfa"
+  },
+  {
+   "place": "Spain and Mexico",
+   "is": "staff",
+   "what": "Tomás",
+   "in": "Reformas Tomás, dígame."
+  },
+  {
+   "place": "Spain and Mexico",
+   "is": "id",
+   "what": "MEAA760812TX3",
+   "in": "Buenas tardes, le escribe el ingeniero Arturo Mendoza. Mi RFC para la factura es MEAA760812TX3."
+  },
+  {
+   "place": "Spain and Mexico",
+   "is": "person",
+   "what": "erre, u, i, zeta",
+   "in": "Es Ruiz, se escribe erre, u, i, zeta. Tengo una lavadora que no centrifuga."
+  },
+  {
+   "place": "Spain and Mexico",
+   "is": "address",
+   "what": "avda. del Puerto 114 pta 9, 46023 valencia",
+   "in": "aviso AV-90312. es en avda. del Puerto 114 pta 9, 46023 valencia"
+  },
+  {
+   "place": "Spain and Mexico",
+   "is": "person",
+   "what": "Encarna",
+   "in": "es q mi madre, Encarna, tiene 86 años y con la bronquitis no puede estar sin calefacion"
+  },
+  {
+   "place": "Spain and Mexico",
+   "is": "person",
+   "what": "Iñaki Zubeldia",
+   "in": "Buenas tardes: viajábamos mi pareja, Iñaki Zubeldia, y yo el 3 de mayo a Lisboa con Viajes El Corte Inglés."
+  },
+  {
+   "place": "Spain and Mexico",
+   "is": "person",
+   "what": "Maite Aranguren Sola",
+   "in": "Un saludo,\nMaite Aranguren Sola\nmaite.aranguren@hotmail.es"
+  },
+  {
+   "place": "Spain and Mexico",
+   "is": "person",
+   "what": "Etxebarria",
+   "in": "Sí: E, T, X, E, B, A, R, R, I, A. Etxebarria."
+  },
+  {
+   "place": "Spain and Mexico",
+   "is": "dob",
+   "what": "siete de abril del cincuenta y ocho",
+   "in": "El siete de abril del cincuenta y ocho."
+  },
+  {
+   "place": "Spain and Mexico",
+   "is": "health",
+   "what": "resonancia de rodilla",
+   "in": "Es para la autorización de la resonancia de rodilla. Mi número de la Seguridad Social es el 48 10273645 19."
+  },
+  {
+   "place": "Spain and Mexico",
+   "is": "person",
+   "what": "Paco Llorente",
+   "in": "INC-20931. Llama Paco Llorente en nombre de su vecina, Dña. Remedios Cano, por humedades en el techo."
+  },
+  {
+   "place": "Spain and Mexico",
+   "is": "person",
+   "what": "Dña. Remedios Cano",
+   "in": "INC-20931. Llama Paco Llorente en nombre de su vecina, Dña. Remedios Cano, por humedades en el techo."
+  },
+  {
+   "place": "Spain and Mexico",
+   "is": "phone",
+   "what": "954 38 12 76",
+   "in": "Piso: C/ San Vicente 58, 2º izq., 41002 Sevilla. Contacto: 954 38 12 76."
+  },
+  {
+   "place": "Spain and Mexico",
+   "is": "health",
+   "what": "fractura de cadera (left: cadera)",
+   "in": "La titular está ingresada por una fractura de cadera. Póliza hogar 0049-881233."
+  },
+  {
+   "place": "Italy",
+   "is": "card",
+   "what": "4471",
+   "in": "Buongiorno, ho reso la felpa, ordine 7731. Il rimborso va sulla carta che finisce con 4471, scadenza 09/28"
+  },
+  {
+   "place": "Italy",
+   "is": "card",
+   "what": "317",
+   "in": "Il codice di sicurezza è 317, serve per verificare?"
+  },
+  {
+   "place": "Italy",
+   "is": "id",
+   "what": "U1234567A",
+   "in": "Sì, patente U1234567A. Ho la sciatica da un mese, non riesco a stare seduta"
+  },
+  {
+   "place": "Italy",
+   "is": "person",
+   "what": "Donatella Greco (left: Donatella)",
+   "in": "Ok. Sono Donatella Greco, mi scriva al +39 340 215 7789"
+  },
+  {
+   "place": "Italy",
+   "is": "card",
+   "what": "8830",
+   "in": "8830... no scusi, 8803. Scade zero nove ventotto."
+  },
+  {
+   "place": "Italy",
+   "is": "card",
+   "what": "8803",
+   "in": "8830... no scusi, 8803. Scade zero nove ventotto."
+  },
+  {
+   "place": "Italy",
+   "is": "card",
+   "what": "zero nove ventotto",
+   "in": "8830... no scusi, 8803. Scade zero nove ventotto."
+  },
+  {
+   "place": "Italy",
+   "is": "dob",
+   "what": "Il tre maggio del sessantotto",
+   "in": "Il tre maggio del sessantotto. Il cognome è Vitiello, V-I-T-I-E-L-L-O."
+  },
+  {
+   "place": "Italy",
+   "is": "person",
+   "what": "Vitiello",
+   "in": "Il tre maggio del sessantotto. Il cognome è Vitiello, V-I-T-I-E-L-L-O."
+  },
+  {
+   "place": "Italy",
+   "is": "health",
+   "what": "appendicite",
+   "in": "Mio marito Ruggero è stato operato di appendicite lunedì, allego il certificato."
+  },
+  {
+   "place": "Italy",
+   "is": "person",
+   "what": "Debora Sanna (left: Debora)",
+   "in": "IBAN per il bonifico: IT60 X054 2811 1010 0000 0123 456, intestato a me, Debora Sanna."
+  },
+  {
+   "place": "Italy",
+   "is": "person",
+   "what": "Adalgisa Ferrando",
+   "in": "Chiamo per mia madre, Adalgisa Ferrando, ha ottantasei anni e non sente bene."
+  },
+  {
+   "place": "Italy",
+   "is": "id",
+   "what": "80380 00300 12345 67890",
+   "in": "Un attimo... 80380 00300 12345 67890. Lei è nata il 12/02/1940."
+  },
+  {
+   "place": "Italy",
+   "is": "health",
+   "what": "Coumadin",
+   "in": "Prende il Coumadin per il cuore, va scritto nella richiesta?"
+  },
+  {
+   "place": "Italy",
+   "is": "health",
+   "what": "cuore",
+   "in": "Prende il Coumadin per il cuore, va scritto nella richiesta?"
+  },
+  {
+   "place": "Italy",
+   "is": "id",
+   "what": "CA48213LM",
+   "in": "Documento: carta d'identità CA48213LM; patente U1K734920P."
+  },
+  {
+   "place": "Italy",
+   "is": "id",
+   "what": "U1K734920P",
+   "in": "Documento: carta d'identità CA48213LM; patente U1K734920P."
+  },
+  {
+   "place": "Netherlands",
+   "is": "staff",
+   "what": "Erwin",
+   "in": "Beste mevrouw Smit, dank voor uw bericht. Onze opzichter Erwin belt u maandag."
+  },
+  {
+   "place": "Netherlands",
+   "is": "person",
+   "what": "Tim",
+   "in": "Ja, B-R-O-U-W-E-R, voornaam Tim."
+  },
+  {
+   "place": "Netherlands",
+   "is": "card",
+   "what": "4417",
+   "in": "Eindigt op 4417, vervalt 09/28, en de code is 512."
+  },
+  {
+   "place": "Netherlands",
+   "is": "health",
+   "what": "heupoperatie",
+   "in": "Mijn moeder Greet van der Berg is gisteren uit het ziekenhuis gekomen na een heupoperatie. Ze slikt metformine en wil de bezorging van de medicijnen naar Kerkstraat 3."
+  },
+  {
+   "place": "Netherlands",
+   "is": "id",
+   "what": "XN4471829",
+   "in": "Dat is XN4471829... nee sorry, XN4471828, de 8 niet de 9."
+  },
+  {
+   "place": "Netherlands",
+   "is": "id",
+   "what": "XN4471828",
+   "in": "Dat is XN4471829... nee sorry, XN4471828, de 8 niet de 9."
+  },
+  {
+   "place": "Netherlands",
+   "is": "address",
+   "what": "2511CP",
+   "in": "hoi, ik heb een probleem met mn internet, technicus zou er gisteren zijn. postcode is 2511CP denk ik"
+  },
+  {
+   "place": "Netherlands",
+   "is": "staff",
+   "what": "Femke",
+   "in": "Goedemorgen, u spreekt met Femke van de klantenservice. Waar kan ik u mee helpen?"
+  },
+  {
+   "place": "Netherlands",
+   "is": "address",
+   "what": "84",
+   "in": "3521 KD, nummer 48... nee sorry, 84. Ik draai het altijd om."
+  },
+  {
+   "place": "Netherlands",
+   "is": "dob",
+   "what": "zeventien maart negentien tachtig",
+   "in": "zeventien maart negentien tachtig. Het gaat om 1.284 euro bijbetalen, dat kan toch niet?"
+  },
+  {
+   "place": "Netherlands",
+   "is": "account",
+   "what": "NL, twee zes, INGB, nul nul nul zeven, een vier, drie acht, twee negen (left: NL, twee zes, INGB,)",
+   "in": "NL, twee zes, INGB, nul nul nul zeven, een vier, drie acht, twee negen."
+  },
+  {
+   "place": "Netherlands",
+   "is": "person",
+   "what": "W. de Groot",
+   "in": "W. de Groot. Willemijn. De laatste vier van de pas weet ik niet, sorry."
+  },
+  {
+   "place": "Netherlands",
+   "is": "person",
+   "what": "Willemijn",
+   "in": "W. de Groot. Willemijn. De laatste vier van de pas weet ik niet, sorry."
+  },
+  {
+   "place": "Netherlands",
+   "is": "person",
+   "what": "Wijnstra",
+   "in": "Wijnstra. Ik spel het: W-IJ-N-S-T-R-A. Ze zit nu in een verzorgingshuis vanwege haar dementie."
+  },
+  {
+   "place": "Netherlands",
+   "is": "person",
+   "what": "W-IJ-N-S-T-R-A (left: W-IJ-)",
+   "in": "Wijnstra. Ik spel het: W-IJ-N-S-T-R-A. Ze zit nu in een verzorgingshuis vanwege haar dementie."
+  },
+  {
+   "place": "Netherlands",
+   "is": "health",
+   "what": "dementie",
+   "in": "Wijnstra. Ik spel het: W-IJ-N-S-T-R-A. Ze zit nu in een verzorgingshuis vanwege haar dementie."
+  },
+  {
+   "place": "Netherlands",
+   "is": "address",
+   "what": "Parklaan honderddrie, achtendertig achttien BN, Amersfoort",
+   "in": "Parklaan honderddrie, achtendertig achttien BN, Amersfoort."
+  },
+  {
+   "place": "Netherlands",
+   "is": "id",
+   "what": "NXR4K7P21",
+   "in": "ID gecontroleerd, paspoortnr NXR4K7P21. Teruggebeld op 020-7946 213."
+  },
+  {
+   "place": "Netherlands",
+   "is": "staff",
+   "what": "Mark",
+   "in": "Afgehandeld door Mark, mag gesloten worden."
+  },
+  {
+   "place": "Poland",
+   "is": "person",
+   "what": "Adamczak",
+   "in": "Jerzy Adamczyk... nie, sorry, Adamczak. PESEL 61092804317."
+  },
+  {
+   "place": "Poland",
+   "is": "phone",
+   "what": "dziewięć zero jeden dwa trzy cztery pięć sześć siedem osiem",
+   "in": "dziewięć zero jeden dwa trzy cztery pięć sześć siedem osiem."
+  },
+  {
+   "place": "Poland",
+   "is": "person",
+   "what": "Ola",
+   "in": "Cześć, to ja, Ola. Remont w mieszkaniu, ul. Puławska 102 m 14, 02-707 Warszawa."
+  },
+  {
+   "place": "Poland",
+   "is": "address",
+   "what": "ul. Puławska 102 m 14, 02-707 Warszawa (left: 14, 02-707 Warszawa)",
+   "in": "Cześć, to ja, Ola. Remont w mieszkaniu, ul. Puławska 102 m 14, 02-707 Warszawa."
+  },
+  {
+   "place": "Poland",
+   "is": "person",
+   "what": "Halina",
+   "in": "Zwrot za zamówienie 88213 proszę na konto PL61 1090 1014 0000 0712 1981 2874, imię Halina, nazwisko Sobczyk."
+  },
+  {
+   "place": "Poland",
+   "is": "person",
+   "what": "Sobczyk",
+   "in": "Zwrot za zamówienie 88213 proszę na konto PL61 1090 1014 0000 0712 1981 2874, imię Halina, nazwisko Sobczyk."
+  },
+  {
+   "place": "Poland",
+   "is": "person",
+   "what": "Ireneusz",
+   "in": "Dzień dobry, nazywam się K-O-W-A-L-S-K-I, imię Ireneusz."
+  },
+  {
+   "place": "Poland",
+   "is": "address",
+   "what": "15-351 Białystok (left: Białystok)",
+   "in": "Adres do dostawy to ul. Wiejska 41, nie 14, przepraszam, kod 15-351 Białystok."
+  },
+  {
+   "place": "Poland",
+   "is": "person",
+   "what": "Ireneuszu",
+   "in": "Dziękujemy, panie Ireneuszu. Paczka wyjdzie jutro rano."
+  },
+  {
+   "place": "Poland",
+   "is": "health",
+   "what": "leki",
+   "in": "Dzwonię w sprawie mamy, Barbara Lis, urodzona 3 lutego 1941. Ma Alzheimera i zapomina leki."
+  },
+  {
+   "place": "Poland",
+   "is": "staff",
+   "what": "Ewelina Kubiak",
+   "in": "Rozumiem. Ja jestem Ewelina Kubiak. Potrzebuję pełnomocnictwa."
+  },
+  {
+   "place": "Poland",
+   "is": "person",
+   "what": "Maciek",
+   "in": "elo, Maciek tu, dach przecieka, Brzozowa 41, nie 14, sorry."
+  },
+  {
+   "place": "Poland",
+   "is": "address",
+   "what": "Brzozowa 41",
+   "in": "elo, Maciek tu, dach przecieka, Brzozowa 41, nie 14, sorry."
+  },
+  {
+   "place": "Poland",
+   "is": "address",
+   "what": "ulica Lipowa 14 mieszkania 6, 15-427 Białystok (left: mieszkania 6,  Białystok)",
+   "in": "PESEL 58 03 12 0 74 19... a adres to ulica Lipowa 14 mieszkania 6, 15-427 Białystok. Nie, przepraszam, mieszkania nie 6, tylko Lipowa 41/6."
+  },
+  {
+   "place": "Poland",
+   "is": "address",
+   "what": "Lipowa 41/6",
+   "in": "PESEL 58 03 12 0 74 19... a adres to ulica Lipowa 14 mieszkania 6, 15-427 Białystok. Nie, przepraszam, mieszkania nie 6, tylko Lipowa 41/6."
+  },
+  {
+   "place": "Poland",
+   "is": "person",
+   "what": "Zbigniewie",
+   "in": "Dziękuję, panie Zbigniewie. Odczyt z października był szacunkowy, zrobimy korektę do piątku."
+  },
+  {
+   "place": "Poland",
+   "is": "card",
+   "what": "czterdzieści osiem zero dwa",
+   "in": "Wiktoria Zając. Końcówka czterdzieści osiem zero dwa. Ważna chyba do 09/28."
+  },
+  {
+   "place": "Poland",
+   "is": "card",
+   "what": "09/28",
+   "in": "Wiktoria Zając. Końcówka czterdzieści osiem zero dwa. Ważna chyba do 09/28."
+  },
+  {
+   "place": "Poland",
+   "is": "address",
+   "what": "Kartuska 112 m. 4 (left: Kartuska . 4)",
+   "in": "Nie, teraz mieszkam u chłopaka, Kartuska 112 m. 4. I jeszcze numer do mnie nowy: pięćset dwanaście, zero siedem, trzydzieści trzy... nie, 512 073 383."
+  },
+  {
+   "place": "Poland",
+   "is": "phone",
+   "what": "pięćset dwanaście, zero siedem, trzydzieści trzy... nie, 512 073 383 (left: pięćset dwanaście, zero siedem, trzydzieści trzy... nie,)",
+   "in": "Nie, teraz mieszkam u chłopaka, Kartuska 112 m. 4. I jeszcze numer do mnie nowy: pięćset dwanaście, zero siedem, trzydzieści trzy... nie, 512 073 383."
+  },
+  {
+   "place": "Poland",
+   "is": "account",
+   "what": "PL 27 1140 2004 0000 3502 7781 4395 (left: PL 27  3502)",
+   "in": "Szkoda nr SZ/2026/004418. Przesyłam numer konta do wypłaty: PL 27 1140 2004 0000 3502 7781 4395."
+  },
+  {
+   "place": "Poland",
+   "is": "health",
+   "what": "zapalenie płuc",
+   "in": "piec nie działa od wczoraj, w domu 12 stopni!! mama ma 83 lata i zapalenie płuc"
+  },
+  {
+   "place": "Poland",
+   "is": "address",
+   "what": "Polna 7, 05-500 Piaseczno",
+   "in": "adres Polna 7, 05-500 Piaseczno, dzwońcie +48 694-220-815 pytać o Darka"
+  },
+  {
+   "place": "Poland",
+   "is": "person",
+   "what": "Darka",
+   "in": "adres Polna 7, 05-500 Piaseczno, dzwońcie +48 694-220-815 pytać o Darka"
+  },
+  {
+   "place": "Poland",
+   "is": "staff",
+   "what": "Ola",
+   "in": "Dzień dobry, tu Ola. Czy może Pan podać swoje imię i nazwisko?"
+  },
+  {
+   "place": "Poland",
+   "is": "health",
+   "what": "operacji zaćmy",
+   "in": "Ja w imieniu sąsiada dzwonię, pana Józefa Michalaka, on nie widzi dobrze po operacji zaćmy."
+  },
+  {
+   "place": "Poland",
+   "is": "address",
+   "what": "03-982",
+   "in": "03-982, Warszawa."
+  },
+  {
+   "place": "Portugal and Brazil",
+   "is": "staff",
+   "what": "Filipa",
+   "in": "Serviços ao cliente, boa tarde, é a Filipa, em que posso ajudar?"
+  },
+  {
+   "place": "Portugal and Brazil",
+   "is": "account",
+   "what": "0123",
+   "in": "pode sim, o pix é na conta agência 0123 conta 45678-9. o cartão final 4417 validade 09/29 código 882 hein"
+  },
+  {
+   "place": "Portugal and Brazil",
+   "is": "address",
+   "what": "30140-071",
+   "in": "Av. Brasil, 1505, Belo Horizonte, CEP 30140-017, não, desculpa, 30140-071, esse é o certo."
+  },
+  {
+   "place": "Portugal and Brazil",
+   "is": "person",
+   "what": "Maria do Céu Carvalhal (left: do Céu Carvalhal)",
+   "in": "Bom dia. É a Maria do Céu Carvalhal. Liguei por causa da fatura da luz, veio 212 euros este mês."
+  },
+  {
+   "place": "Portugal and Brazil",
+   "is": "person",
+   "what": "Leonor Sampaio Vidigal",
+   "in": "Participação de sinistro n.º 2026/88314 registada. Tomadora: Leonor Sampaio Vidigal, data de nascimento 03/07/1968."
+  },
+  {
+   "place": "Portugal and Brazil",
+   "is": "health",
+   "what": "fratura do punho direito",
+   "in": "Refere queda em casa a 14 de dezembro, com fratura do punho direito; fez fisioterapia em Coimbra."
+  },
+  {
+   "place": "Portugal and Brazil",
+   "is": "account",
+   "what": "PT56 0035 0412 00087654321 09 (left: PT56  09)",
+   "in": "Reembolso para o IBAN PT56 0035 0412 00087654321 09. Enviar comprovativo para leonor.vidigal@exemplo.pt."
+  },
+  {
+   "place": "Portugal and Brazil",
+   "is": "card",
+   "what": "7 7 0 4",
+   "in": "7 7 0 4. Apareceu uma compra de R$ 1.389,90 na Casas Bahia que eu não fiz, viu."
+  },
+  {
+   "place": "Portugal and Brazil",
+   "is": "person",
+   "what": "Armindo Lage",
+   "in": "Olhe, estou a ligar pelo meu pai, o senhor Armindo Lage. A caldeira avariou outra vez e ele não pode ficar sem água quente."
+  },
+  {
+   "place": "Portugal and Brazil",
+   "is": "health",
+   "what": "bronquite crónica",
+   "in": "5300-214, Bragança. Ele tem bronquite crónica, está a ver?"
+  },
+  {
+   "place": "Portugal and Brazil",
+   "is": "phone",
+   "what": "nove um dois, zero cinco seis, sete três um",
+   "in": "O meu: nove um dois, nove um dois, zero cinco seis, sete três um. Pergunte pela Graça."
+  },
+  {
+   "place": "Portugal and Brazil",
+   "is": "person",
+   "what": "Graça",
+   "in": "O meu: nove um dois, nove um dois, zero cinco seis, sete três um. Pergunte pela Graça."
+  },
+  {
+   "place": "Portugal and Brazil",
+   "is": "id",
+   "what": "CD482917",
+   "in": "O passaporte é o CD482917 e o cartão de cidadão 14278365 2 ZY4."
+  },
+  {
+   "place": "Portugal and Brazil",
+   "is": "id",
+   "what": "14278365 2 ZY4",
+   "in": "O passaporte é o CD482917 e o cartão de cidadão 14278365 2 ZY4."
+  },
+  {
+   "place": "Portugal and Brazil",
+   "is": "card",
+   "what": "zero oito de vinte e nove",
+   "in": "4539 1022 8876 3317, validade zero oito de vinte e nove."
+  },
+  {
+   "place": "Portugal and Brazil",
+   "is": "person",
+   "what": "Filipa",
+   "in": "Exatamente, dona Filipa. O recibo segue para o seu email."
+  },
+  {
+   "place": "Sweden, Denmark and Norway",
+   "is": "staff",
+   "what": "Kari",
+   "in": "Fysioterapi Solli, Kari her. Hvordan kan jeg hjelpe?"
+  },
+  {
+   "place": "Sweden, Denmark and Norway",
+   "is": "id",
+   "what": "14038512345",
+   "in": "Ja, det er 14038512345. Nei vent, 14038512354, sorry."
+  },
+  {
+   "place": "Sweden, Denmark and Norway",
+   "is": "staff",
+   "what": "Elin",
+   "in": "Hej och välkommen till Nordnät, mitt namn är Elin. Hur kan jag hjälpa dig?"
+  },
+  {
+   "place": "Sweden, Denmark and Norway",
+   "is": "dob",
+   "what": "12 augusti 1979 (left: 12 augusti)",
+   "in": "Hej, jag är född 12 augusti 1979 och behöver förnya mitt recept på metformin. Mitt namn är Gunilla Strand."
+  },
+  {
+   "place": "Sweden, Denmark and Norway",
+   "is": "person",
+   "what": "Gunilla Strand",
+   "in": "Hej, jag är född 12 augusti 1979 och behöver förnya mitt recept på metformin. Mitt namn är Gunilla Strand."
+  },
+  {
+   "place": "Sweden, Denmark and Norway",
+   "is": "address",
+   "what": "Bjørnsonsgate 14, 5006 Bergen",
+   "in": "Hi, I want to return a jacket from order 4471. My name is Ingrid Solheim, address Bjørnsonsgate 14, 5006 Bergen."
+  },
+  {
+   "place": "Sweden, Denmark and Norway",
+   "is": "staff",
+   "what": "Hanne",
+   "in": "Hi Ingrid, thanks for getting in touch. The return form is attached. Kind regards, Hanne, customer service"
+  },
+  {
+   "place": "Sweden, Denmark and Norway",
+   "is": "staff",
+   "what": "Pernille",
+   "in": "Lægeklinikken Nørrebro, Pernille her."
+  },
+  {
+   "place": "Sweden, Denmark and Norway",
+   "is": "staff",
+   "what": "Elin",
+   "in": "Välkommen till kundtjänsten, du pratar med Elin. Vad gäller det?"
+  },
+  {
+   "place": "Sweden, Denmark and Norway",
+   "is": "staff",
+   "what": "Mette",
+   "in": "Du taler med Mette fra forsikringen. Må jeg få dit CPR-nummer?"
+  },
+  {
+   "place": "Sweden, Denmark and Norway",
+   "is": "health",
+   "what": "brækkede håndleddet",
+   "in": "Jeg faldt på cyklen og brækkede håndleddet, så jeg får fysioterapi nu."
+  },
+  {
+   "place": "Sweden, Denmark and Norway",
+   "is": "health",
+   "what": "fysioterapi",
+   "in": "Jeg faldt på cyklen og brækkede håndleddet, så jeg får fysioterapi nu."
+  },
+  {
+   "place": "Sweden, Denmark and Norway",
+   "is": "account",
+   "what": "5301",
+   "in": "Refund to my account pls if easier: reg. 5301 konto 0004187265"
+  },
+  {
+   "place": "Sweden, Denmark and Norway",
+   "is": "staff",
+   "what": "Rasmus",
+   "in": "Logged. Rasmus in billing will confirm to f.lauridsen82@example.com."
+  },
+  {
+   "place": "Sweden, Denmark and Norway",
+   "is": "id",
+   "what": "140992 38152",
+   "in": "140992 38152. Kontoen er 1503.47.29186."
+  },
+  {
+   "place": "Sweden, Denmark and Norway",
+   "is": "account",
+   "what": "1503.47.29186",
+   "in": "140992 38152. Kontoen er 1503.47.29186."
+  },
+  {
+   "place": "Sweden, Denmark and Norway",
+   "is": "health",
+   "what": "a heart condition (left: a)",
+   "in": "third of February nineteen forty-six. She's got a heart condition so she can't sit in the cold."
+  },
+  {
+   "place": "Sweden, Denmark and Norway",
+   "is": "phone",
+   "what": "nine one two, double four, oh seven three",
+   "in": "mine, nine one two, double four, oh seven three"
+  },
+  {
+   "place": "India and Pakistan",
+   "is": "address",
+   "what": "14/B Lakshmi Nagar, Vadodara 390022 (left: 2)",
+   "in": "it should go to 14/B Lakshmi Nagar, Vadodara 390022, my name is Anjali Desai"
+  },
+  {
+   "place": "India and Pakistan",
+   "is": "staff",
+   "what": "Ritu",
+   "in": "Thanks. Parcel is held for address verification, please reply with the nearest landmark. - Ritu, SwiftPost support"
+  },
+  {
+   "place": "India and Pakistan",
+   "is": "address",
+   "what": "House 27, Street 9, Phase 6, DHA Lahore (left: 6, DHA Lahore)",
+   "in": "salam, I booked Falcon Builders for kitchen renovation at House 27, Street 9, Phase 6, DHA Lahore"
+  },
+  {
+   "place": "India and Pakistan",
+   "is": "address",
+   "what": "Flat 402, Sai Heights, Kothrud, Pune 411038",
+   "in": "Address is Flat 402, Sai Heights, Kothrud, Pune 411038, technician should call 91234 56780"
+  },
+  {
+   "place": "India and Pakistan",
+   "is": "phone",
+   "what": "91234 56780",
+   "in": "Address is Flat 402, Sai Heights, Kothrud, Pune 411038, technician should call 91234 56780"
+  },
+  {
+   "place": "India and Pakistan",
+   "is": "address",
+   "what": "Flat 302, Sai Krupa Apartments, 14th Cross, Malleshwaram, Bengaluru 560003",
+   "in": "Haan, it is Venkatesh Raghunathan. R-A-G-H-U... you got it? The meter at Flat 302, Sai Krupa Apartments, 14th Cross, Malleshwaram, Bengaluru 560003 is showing double reading."
+  },
+  {
+   "place": "India and Pakistan",
+   "is": "phone",
+   "what": "seven one",
+   "in": "nine eight four five, double zero, three one seven two. No no, sorry, last is seven one."
+  },
+  {
+   "place": "India and Pakistan",
+   "is": "person",
+   "what": "Shri Harbhajan Singh Gill (left: Shri)",
+   "in": "Dear Team, I am writing regarding health claim CLM/2026/008812 for my father Shri Harbhajan Singh Gill (DOB 04/07/1951)."
+  },
+  {
+   "place": "India and Pakistan",
+   "is": "health",
+   "what": "angioplasty",
+   "in": "He was admitted for angioplasty on 2nd December and is still on blood thinners. Hospital bill is Rs 3,42,000."
+  },
+  {
+   "place": "India and Pakistan",
+   "is": "person",
+   "what": "Sneha",
+   "in": "me n my wife.. Arjun Mehta and Sneha. she is 6 months pregnant so we cant take the night one"
+  },
+  {
+   "place": "India and Pakistan",
+   "is": "health",
+   "what": "6 months pregnant (left: 6 months)",
+   "in": "me n my wife.. Arjun Mehta and Sneha. she is 6 months pregnant so we cant take the night one"
+  },
+  {
+   "place": "India and Pakistan",
+   "is": "address",
+   "what": "27/1 Lake View Road, Kolkata 700029 (left: 9)",
+   "in": "s dot banerjee sixty two at example dot in. Address is same only, 27/1 Lake View Road, Kolkata 700029."
+  },
+  {
+   "place": "India and Pakistan",
+   "is": "person",
+   "what": "Bibi Zainab (left: Bibi)",
+   "in": "Respected Sir, my Umrah package booking UM-3391 includes my parents, Muhammad Yousaf and Bibi Zainab."
+  },
+  {
+   "place": "India and Pakistan",
+   "is": "health",
+   "what": "insulin",
+   "in": "Passport numbers are AB4172093 and CK9920417. Walid sahib is diabetic and needs insulin, please confirm the hotel room has a fridge."
+  },
+  {
+   "place": "India and Pakistan",
+   "is": "address",
+   "what": "Flat 5, Al-Noor Heights, Block 13-D, Gulshan-e-Iqbal, Karachi 75300",
+   "in": "You may contact me on +92 300 846 2217 after Maghrib.\nJazakAllah,\nBilal Yousaf\nFlat 5, Al-Noor Heights, Block 13-D, Gulshan-e-Iqbal, Karachi 75300"
+  },
+  {
+   "place": "India and Pakistan",
+   "is": "address",
+   "what": "B/704, Green Meadows, Off Link Road, Malad West, Mumbai - 400064 (left: B/ - 400064)",
+   "in": "Seepage in bathroom ceiling, tenant Mr Fernandes, B/704, Green Meadows, Off Link Road, Malad West, Mumbai - 400064."
+  },
+  {
+   "place": "India and Pakistan",
+   "is": "person",
+   "what": "Rekha Iyer",
+   "in": "Owner Rekha Iyer (lives in Pune) to approve estimate Rs 18,500; mail her at rekha.iyer@example.org."
+  },
+  {
+   "place": "Nigeria, Ghana and South Africa",
+   "is": "address",
+   "what": "GE-512-7780",
+   "in": "Ticket opened by Yaw Boateng. Site delivery for the roofing material is going to Plot 45, Spintex Road, Accra, digital code GE-512-7780."
+  },
+  {
+   "place": "Nigeria, Ghana and South Africa",
+   "is": "person",
+   "what": "Kojo",
+   "in": "Yes. Also please call Kojo on the site, he is the foreman. Number is 0244 908 317."
+  },
+  {
+   "place": "Nigeria, Ghana and South Africa",
+   "is": "staff",
+   "what": "Esi",
+   "in": "Noted. Material will arrive Monday morning. Staff contact for this ticket is Esi."
+  },
+  {
+   "place": "Nigeria, Ghana and South Africa",
+   "is": "health",
+   "what": "artemether",
+   "in": "Dear records team,\n\nPlease send the lab result to my email. My name is Oluwaseun Bakare. I was treated for malaria last week and took artemether as prescribed.\n\nThe result is needed for my employer by Friday.\n\nThanks, Seun"
+  },
+  {
+   "place": "Nigeria, Ghana and South Africa",
+   "is": "health",
+   "what": "fever",
+   "in": "Good day Mr Bakare, your results are attached. Please contact the clinic if the fever returns. Reply to records@sunrisemedcentre.ng for any queries."
+  },
+  {
+   "place": "Nigeria, Ghana and South Africa",
+   "is": "health",
+   "what": "oxygen",
+   "in": "My wife is on oxygen at home, so abeg treat it fast."
+  },
+  {
+   "place": "Nigeria, Ghana and South Africa",
+   "is": "id",
+   "what": "8206155 083 087",
+   "in": "Sure, 8206155 083 087. Surname is Naidoo, that's N-A-I-D-O-O."
+  },
+  {
+   "place": "Nigeria, Ghana and South Africa",
+   "is": "person",
+   "what": "Thandeka van der Merwe (left: van der Merwe)",
+   "in": "Kind regards, Thandeka van der Merwe"
+  },
+  {
+   "place": "Nigeria, Ghana and South Africa",
+   "is": "person",
+   "what": "Oom Piet",
+   "in": "Access via neighbour Oom Piet at no. 6; contractor Murray & Roberts to attend Thurs."
+  },
+  {
+   "place": "Nigeria, Ghana and South Africa",
+   "is": "address",
+   "what": "Flat 3, 22 Aminu Kano Crescent, Wuse 2, Abuja (left: 2, Abuja)",
+   "in": "Dear Sir, the roof leak at our flat, Flat 3, 22 Aminu Kano Crescent, Wuse 2, Abuja, has not been repaired since June."
+  },
+  {
+   "place": "Switzerland, and callers from many countries",
+   "is": "id",
+   "what": "756.4471.2290.58",
+   "in": "yes. also my AHV is 756.4471.2290.58 pls put it on the form"
+  },
+  {
+   "place": "Switzerland, and callers from many countries",
+   "is": "health",
+   "what": "physiotherapy",
+   "in": "hi im Kim Soo-jin, had a knee op last week, is it ok to take ibuprofen with the physiotherapy?"
+  },
+  {
+   "place": "Switzerland, and callers from many countries",
+   "is": "health",
+   "what": "swelling",
+   "in": "Thanks. Please mention any swelling or fever when you ring back."
+  },
+  {
+   "place": "Switzerland, and callers from many countries",
+   "is": "address",
+   "what": "Hardturmstrasse one oh two, Zürich, 8005",
+   "in": "Hardturmstrasse one oh two, Zürich, 8005"
+  },
+  {
+   "place": "Switzerland, and callers from many countries",
+   "is": "phone",
+   "what": "0171",
+   "in": "its +41 61 555 0170, sorry 0171 not 0170"
+  },
+  {
+   "place": "Switzerland, and callers from many countries",
+   "is": "dob",
+   "what": "the seventh of May, eighty-six",
+   "in": "the seventh of May, eighty-six. The policy is HF-TR-559031, we bought it in March."
+  },
+  {
+   "place": "Switzerland, and callers from many countries",
+   "is": "health",
+   "what": "bad arthritis (left: bad)",
+   "in": "Yep. My mum's staying, she's got bad arthritis, so the cold really gets to her. Ring me on 07700 900418."
+  },
+  {
+   "place": "Switzerland, and callers from many countries",
+   "is": "staff",
+   "what": "Gaz",
+   "in": "I'll mark it as priority. Gaz can be with you between 8 and 1 tomorrow."
+  },
+  {
+   "place": "Switzerland, and callers from many countries",
+   "is": "person",
+   "what": "park ji-hoon",
+   "in": "me, park ji-hoon. new card 4929 1183 0057 6642 exp 08/29"
+  },
+  {
+   "place": "Switzerland, and callers from many countries",
+   "is": "id",
+   "what": "756.4821.0937.15",
+   "in": "You asked for my AHV number, it is 756.4821.0937.15. My passport number is X4R81207."
+  },
+  {
+   "place": "Switzerland, and callers from many countries",
+   "is": "id",
+   "what": "X4R81207",
+   "in": "You asked for my AHV number, it is 756.4821.0937.15. My passport number is X4R81207."
+  },
+  {
+   "place": "Switzerland, and callers from many countries",
+   "is": "health",
+   "what": "severe peanut allergy (left: severe)",
+   "in": "Passport for lead: EJ7730514. Son born 14 June 2017, severe peanut allergy, carries an EpiPen."
+  },
+  {
+   "place": "United Kingdom, raw speech to text",
+   "is": "person",
+   "what": "donna marsh (left: marsh)",
+   "in": "yeah it says delivered but i aint got it my names donna marsh"
+  },
+  {
+   "place": "United Kingdom, raw speech to text",
+   "is": "person",
+   "what": "sophie lang (left: lang)",
+   "in": "cheers my names sophie lang"
+  },
+  {
+   "place": "United Kingdom, raw speech to text",
+   "is": "person",
+   "what": "jean pritchard",
+   "in": "its jean pritchard her date of birth is third of may nineteen forty six"
+  },
+  {
+   "place": "United Kingdom, raw speech to text",
+   "is": "address",
+   "what": "22 mill lane hebden bridge hx7 8ab (left: hebden bridge)",
+   "in": "she got a letter saying her ramipril is being stopped and she lives at 22 mill lane hebden bridge hx7 8ab"
+  },
+  {
+   "place": "United Kingdom, raw speech to text",
+   "is": "person",
+   "what": "ross",
+   "in": "cheers ross sending them now"
+  },
+  {
+   "place": "United Kingdom, raw speech to text",
+   "is": "dob",
+   "what": "third of the ninth seventy eight",
+   "in": "third of the ninth seventy eight"
+  },
+  {
+   "place": "United Kingdom, raw speech to text",
+   "is": "person",
+   "what": "jon whitlock (left: whitlock)",
+   "in": "it says jon whitlock but his passport says jonathan peter whitlock and the number is five three three four oh one eight seven two"
+  },
+  {
+   "place": "United Kingdom, raw speech to text",
+   "is": "person",
+   "what": "jonathan peter whitlock (left: whitlock)",
+   "in": "it says jon whitlock but his passport says jonathan peter whitlock and the number is five three three four oh one eight seven two"
+  },
+  {
+   "place": "United Kingdom, raw speech to text",
+   "is": "person",
+   "what": "doreen pratt (left: pratt)",
+   "in": "im ringing about me mums car insurance shes doreen doreen pratt shes had a stroke and she cant drive no more"
+  },
+  {
+   "place": "United Kingdom, raw speech to text",
+   "is": "id",
+   "what": "q q twelve thirty four fifty six c (left: q q  c)",
+   "in": "yeah hang on its q q twelve thirty four fifty six c"
+  },
+  {
+   "place": "United States, raw speech to text",
+   "is": "staff",
+   "what": "jordan",
+   "in": "hi thanks for reaching out to parcel help this is jordan whats going on"
+  },
+  {
+   "place": "United States, raw speech to text",
+   "is": "person",
+   "what": "darlene tuttle",
+   "in": "hey it says delivered yesterday but nothing at my door. im darlene tuttle and it goes to 214 maple ridge drive springfield il 62704"
+  },
+  {
+   "place": "United States, raw speech to text",
+   "is": "address",
+   "what": "214 maple ridge drive springfield il 62704 (left: springfield il 62704)",
+   "in": "hey it says delivered yesterday but nothing at my door. im darlene tuttle and it goes to 214 maple ridge drive springfield il 62704"
+  },
+  {
+   "place": "United States, raw speech to text",
+   "is": "staff",
+   "what": "marcus bell (left: bell)",
+   "in": "hi dee sorry about the outage this is marcus bell from the billing team. we see a line fault on your street and a tech is booked"
+  },
+  {
+   "place": "United States, raw speech to text",
+   "is": "address",
+   "what": "44106",
+   "in": "its 44106 sorry the 14 was my typo i typed the wrong one in the form"
+  },
+  {
+   "place": "United States, raw speech to text",
+   "is": "person",
+   "what": "bev holt (left: holt)",
+   "in": "hi need a refill for my mom bev holt her metformin is almost out"
+  },
+  {
+   "place": "United States, raw speech to text",
+   "is": "person",
+   "what": "ezra",
+   "in": "yes a tablet for my son. he goes by ezra"
+  },
+  {
+   "place": "United States, raw speech to text",
+   "is": "staff",
+   "what": "deshawn",
+   "in": "thanks for calling brightline energy this is deshawn who am i speaking with"
+  },
+  {
+   "place": "United States, raw speech to text",
+   "is": "person",
+   "what": "k o w a l c z y k (left: o w a l c z y k)",
+   "in": "yeah hi its marcy kowalczyk thats k o w a l c z y k"
+  },
+  {
+   "place": "United States, raw speech to text",
+   "is": "person",
+   "what": "grace whitfield",
+   "in": "me grace whitfield and my husband will we may need to change the return"
+  },
+  {
+   "place": "United States, raw speech to text",
+   "is": "person",
+   "what": "will",
+   "in": "me grace whitfield and my husband will we may need to change the return"
+  },
+  {
+   "place": "United States, raw speech to text",
+   "is": "person",
+   "what": "denise harper (left: harper)",
+   "in": "policy holder is my mom denise harper dob 11/04/1971 im tyler"
+  },
+  {
+   "place": "United States, raw speech to text",
+   "is": "health",
+   "what": "hip replacement surgery (left: surgery)",
+   "in": "mr nguyen is recovering from hip replacement surgery so plumber should knock loud and wait"
+  },
+  {
+   "place": "United States, raw speech to text",
+   "is": "address",
+   "what": "818 sycamore street tacoma wa 98405 (left: tacoma wa 98405)",
+   "in": "property 818 sycamore street tacoma wa 98405 gate code at front desk assigned to rosa"
+  },
+  {
+   "place": "United States, raw speech to text",
+   "is": "address",
+   "what": "1406 howell mill rd",
+   "in": "30318 the street is 1406 howell mill rd"
+  },
+  {
+   "place": "Germany, calls",
+   "is": "card",
+   "what": "6632",
+   "in": "Hab die Zahlung zweimal probiert. Karte endet auf 6632, läuft ab 08/29."
+  },
+  {
+   "place": "Germany, calls",
+   "is": "id",
+   "what": "LFG7K29M4T",
+   "in": "Personalausweis Nummer LFG7K29M4T."
+  },
+  {
+   "place": "Germany, calls",
+   "is": "dob",
+   "what": "dritten Mai neunzehnhundertachtundfünfzig",
+   "in": "Lindenstraße 27a, 04177 Leipzig. Und geboren bin ich am dritten Mai neunzehnhundertachtundfünfzig, das wollen Sie ja immer wissen."
+  },
+  {
+   "place": "Germany, calls",
+   "is": "staff",
+   "what": "Herrn",
+   "in": "Schadenhotline, Sie sprechen mit Herrn Yilmaz. Haben Sie schon eine Schadennummer?"
+  },
+  {
+   "place": "Germany, calls",
+   "is": "card",
+   "what": "7730",
+   "in": "Cem Aydın. Die letzten vier Ziffern sind 7730, glaub ich, und gültig bis null neun achtundzwanzig."
+  },
+  {
+   "place": "Germany, calls",
+   "is": "person",
+   "what": "Schröder",
+   "in": "Hi, Schröder hier. Wir haben Mallorca im Mai gebucht, Buchung 55-90213, und bei meinem Mann steht der Name falsch."
+  },
+  {
+   "place": "Germany, calls",
+   "is": "health",
+   "what": "seinem Bandscheibenvorfall (left: seinem)",
+   "in": "Ja, für Thorsten, wegen seinem Bandscheibenvorfall."
+  },
+  {
+   "place": "Germany, calls",
+   "is": "id",
+   "what": "65 140387 K 024",
+   "in": "65 140387 K 024. Und damit Sie's wissen, ich war letztes Jahr wegen Depressionen in Behandlung, bei Doktor Vogt in Kassel."
+  },
+  {
+   "place": "Germany, calls",
+   "is": "health",
+   "what": "Depressionen",
+   "in": "65 140387 K 024. Und damit Sie's wissen, ich war letztes Jahr wegen Depressionen in Behandlung, bei Doktor Vogt in Kassel."
+  },
+  {
+   "place": "Germany, calls",
+   "is": "person",
+   "what": "Fiete Brodersen",
+   "in": "Moin, Fiete Brodersen, ich zieh um und muss den Strom ummelden."
+  },
+  {
+   "place": "Germany, calls",
+   "is": "person",
+   "what": "Wiebke",
+   "in": "04841 66 27 19, aber da geht meistens meine Freundin Wiebke ran."
+  },
+  {
+   "place": "Germany, calls",
+   "is": "account",
+   "what": "35",
+   "in": "Nee, am Ende 35, nicht 53."
+  },
+  {
+   "place": "United Kingdom, a clinic and a lender",
+   "is": "staff",
+   "what": "Dean",
+   "in": "No problem. I've raised a claim, reference is 88213 and I'll ring you by Friday. This is Dean btw."
+  },
+  {
+   "place": "United Kingdom, a clinic and a lender",
+   "is": "health",
+   "what": "chest infection",
+   "in": "Hi there, I'm writing for Ahmed Siddiqui. He had his physiotherapy booked for the 4th but he's in hospital with a chest infection and can't attend. Can you move it?\n\nKind regards, Yasmin"
+  },
+  {
+   "place": "United Kingdom, a clinic and a lender",
+   "is": "person",
+   "what": "T-o-m",
+   "in": "Hi, I need to book an appointment for my T-o-m ... sorry, I'll spell the surname. B-R-E-N-N-A-N."
+  },
+  {
+   "place": "United Kingdom, a clinic and a lender",
+   "is": "address",
+   "what": "14",
+   "in": "14 no sorry, 41 Church Lane, the house with the blue door."
+  },
+  {
+   "place": "United Kingdom, a clinic and a lender",
+   "is": "dob",
+   "what": "fourth of the ninth, sixty-eight",
+   "in": "Yeah it's the fourth of the ninth, sixty-eight. Geoffrey Allinson."
+  },
+  {
+   "place": "United Kingdom, a clinic and a lender",
+   "is": "phone",
+   "what": "four six one",
+   "in": "oh seven seven double oh, nine double oh, four one six. No sorry, four six one at the end."
+  },
+  {
+   "place": "United Kingdom, a clinic and a lender",
+   "is": "account",
+   "what": "20-45-77",
+   "in": "Wants DD moved to new acct: sort 20-45-77, a/c 40318862. Old one closed."
+  },
+  {
+   "place": "United Kingdom, a clinic and a lender",
+   "is": "health",
+   "what": "anxiety",
+   "in": "Says she was signed off with anxiety in Nov, partner Dex may call on her behalf - no authority on file yet."
+  },
+  {
+   "place": "United Kingdom, a clinic and a lender",
+   "is": "person",
+   "what": "Dex",
+   "in": "Says she was signed off with anxiety in Nov, partner Dex may call on her behalf - no authority on file yet."
+  },
+  {
+   "place": "United Kingdom, a clinic and a lender",
+   "is": "person",
+   "what": "Kayleigh Pratt (left: Pratt)",
+   "in": "Kayleigh. Kayleigh Pratt, Flat 3, 118 Stanningley Road, Leeds LS12 3QA. Me nan lives with us and she's got COPD so we can't be without heating."
+  },
+  {
+   "place": "United Kingdom, a clinic and a lender",
+   "is": "address",
+   "what": "Bryn Awel, Heol y Bont, Machynlleth SY20 8ED (left: Bryn Awel, Heol y Bont, Machynlleth)",
+   "in": "Please address future letters to me, Mrs Carys Pritchard, at Bryn Awel, Heol y Bont, Machynlleth SY20 8ED."
+  },
+  {
+   "place": "United Kingdom, a clinic and a lender",
+   "is": "id",
+   "what": "1702914826",
+   "in": "Pt Rhona McAllister, DOB 17/02/1991, CHI 1702914826. Rang to move physio appt."
+  },
+  {
+   "place": "United Kingdom, a clinic and a lender",
+   "is": "health",
+   "what": "lower back pain (left: lower)",
+   "in": "Reports lower back pain worse, taking naproxen. Dr Okafor to review."
+  },
+  {
+   "place": "United Kingdom, a clinic and a lender",
+   "is": "staff",
+   "what": "Dan",
+   "in": "Hi Mark, apologies. I've rebooked for 8 January and asked repairs@ to confirm. Dan, Housing Team"
+  },
+  {
+   "place": "New Zealand, Ireland and mixed",
+   "is": "person",
+   "what": "Hemi",
+   "in": "Updated, thanks Hemi. I can see the plan went from $60 to $75 from 1 December, I'll look into it now."
+  },
+  {
+   "place": "New Zealand, Ireland and mixed",
+   "is": "address",
+   "what": "22 Oakfield Park, Ranelagh, Dublin 6, D06 K7X2 (left: 6,)",
+   "in": "I'm writing about the kitchen extension at 22 Oakfield Park, Ranelagh, Dublin 6, D06 K7X2. Could you send the revised quote before the 15th? You can reach me at declan.obrien.build@gmail.com."
+  },
+  {
+   "place": "New Zealand, Ireland and mixed",
+   "is": "person",
+   "what": "Linde",
+   "in": "Thanks Linde. Your refund of €68.50 will show in 3 to 5 working days."
+  },
+  {
+   "place": "New Zealand, Ireland and mixed",
+   "is": "address",
+   "what": "Keizersgracht 41B, Amsterdam 1015 CJ (left: 1015 CJ)",
+   "in": "also my address is Keizersgracht 41B, Amsterdam 1015 CJ, no sorry, 41B not 14B"
+  },
+  {
+   "place": "New Zealand, Ireland and mixed",
+   "is": "id",
+   "what": "C3X918274",
+   "in": "My passport number is C3X918274 in case you need it for the form."
+  },
+  {
+   "place": "New Zealand, Ireland and mixed",
+   "is": "id",
+   "what": "123-456-782",
+   "in": "I'm Mere Whaanga, born 3 June 1979. My IRD is 123-456-782 and my NHI is ZZT4815. My GP has me on metformin and I've had nausea since Monday."
+  },
+  {
+   "place": "New Zealand, Ireland and mixed",
+   "is": "id",
+   "what": "ZZT4815",
+   "in": "I'm Mere Whaanga, born 3 June 1979. My IRD is 123-456-782 and my NHI is ZZT4815. My GP has me on metformin and I've had nausea since Monday."
+  },
+  {
+   "place": "New Zealand, Ireland and mixed",
+   "is": "health",
+   "what": "home oxygen",
+   "in": "We've got my mum staying and she's on home oxygen, so I can't have it cut off."
+  },
+  {
+   "place": "New Zealand, Ireland and mixed",
+   "is": "address",
+   "what": "7 Ashgrove Park, Ballincollig, Co. Cork, P31 XY84 (left: . Cork,)",
+   "in": "Address: 7 Ashgrove Park, Ballincollig, Co. Cork, P31 XY84. Mob 087 214 9930."
+  },
+  {
+   "place": "New Zealand, Ireland and mixed",
+   "is": "dob",
+   "what": "third of March, sixty-one",
+   "in": "third of March, sixty-one. And the card ends 4417, expiry oh eight twenty-eight."
+  },
+  {
+   "place": "New Zealand, Ireland and mixed",
+   "is": "person",
+   "what": "Fintan",
+   "in": "1234567 TA, I think. Hang on, me husband Fintan has the letter."
+  },
+  {
+   "place": "New Zealand, Ireland and mixed",
+   "is": "address",
+   "what": "53111",
+   "in": "Risk address Lindenstraße 28, 50674 Köln; currently staying with daughter at postcode 53111."
+  },
+  {
+   "place": "New Zealand, Ireland and mixed",
+   "is": "address",
+   "what": "16 bis rue des Tilleuls, 69003 Lyon (left: 16 bis  Lyon)",
+   "in": "She lives at 16 bis rue des Tilleuls, 69003 Lyon and her number is 06 39 98 12 45."
+  },
+  {
+   "place": "Finland, Czechia, Hungary and Greece",
+   "is": "address",
+   "what": "Koivukuja 7 B 12, 33500 Tampere (left: Koivukuja)",
+   "in": "Koivukuja 7 B 12, 33500 Tampere. Sorry, not 12, it's flat B 21 I mean."
+  },
+  {
+   "place": "Finland, Czechia, Hungary and Greece",
+   "is": "health",
+   "what": "a high fever (left: a high)",
+   "in": "Her son Eetu broke out in a high fever in Tallinn and was given antibiotics. Receipts total 184,60 €."
+  },
+  {
+   "place": "Finland, Czechia, Hungary and Greece",
+   "is": "staff",
+   "what": "Mikko R.",
+   "in": "Forwarded to claims@ for handling. - Mikko R."
+  },
+  {
+   "place": "Finland, Czechia, Hungary and Greece",
+   "is": "dob",
+   "what": "third of the ninth, nineteen seventy-eight",
+   "in": "third of the ninth, nineteen seventy-eight."
+  },
+  {
+   "place": "Finland, Czechia, Hungary and Greece",
+   "is": "address",
+   "what": "Lipová 1482/16, 612 00 Brno",
+   "in": "Thank you, Mr Dvořák. And the supply point is Lipová 1482/16, 612 00 Brno?"
+  },
+  {
+   "place": "Finland, Czechia, Hungary and Greece",
+   "is": "card",
+   "what": "7730",
+   "in": "helo, my card was swalowed by the ATM near the station yesterday, its the one ending 7730"
+  },
+  {
+   "place": "Finland, Czechia, Hungary and Greece",
+   "is": "id",
+   "what": "855412/3367",
+   "in": "855412/3367. new card send to Nádražní 9, 702 00 Ostrava pls"
+  },
+  {
+   "place": "Finland, Czechia, Hungary and Greece",
+   "is": "address",
+   "what": "Nádražní 9, 702 00 Ostrava (left: Nádražní 9,  00 Ostrava)",
+   "in": "855412/3367. new card send to Nádražní 9, 702 00 Ostrava pls"
+  },
+  {
+   "place": "Finland, Czechia, Hungary and Greece",
+   "is": "health",
+   "what": "a fractured wrist (left: a  wrist)",
+   "in": "I'm calling for my mother, Szabó Erzsébet. A pipe burst and she slipped, now she has a fractured wrist."
+  },
+  {
+   "place": "Finland, Czechia, Hungary and Greece",
+   "is": "address",
+   "what": "Kossuth Lajos utca 23. II/5, 6720 Szeged",
+   "in": "048 215 736. The flat is Kossuth Lajos utca 23. II/5, 6720 Szeged."
+  },
+  {
+   "place": "Finland, Czechia, Hungary and Greece",
+   "is": "person",
+   "what": "Papadopolou",
+   "in": "Eleni Papadopoulou. It printed Papadopolou, one letter missing."
+  },
+  {
+   "place": "Finland, Czechia, Hungary and Greece",
+   "is": "email",
+   "what": "eleni dot papad at example dot gr",
+   "in": "AK 4471902. And send it to eleni dot papad at example dot gr."
+  },
+  {
+   "place": "Finland, Czechia, Hungary and Greece",
+   "is": "id",
+   "what": "123908456",
+   "in": "I was charged twice for the electricity, 72,40 euro each time. My AFM is 123908456."
+  }
+ ],
+ "wrong": [
+  {
+   "place": "United Kingdom",
+   "as": "staff",
+   "what": "Tom",
+   "in": "Thanks for calling ParcelNip, this is Tom, how can I help?"
+  },
+  {
+   "place": "United Kingdom",
+   "as": "address",
+   "what": "41",
+   "in": "it's 14 Heron Close, Bristol BS7 9QT. oh wait no, sorry, 41 not 14, it's 41 Heron Close"
+  },
+  {
+   "place": "United Kingdom",
+   "as": "address",
+   "what": "41 Heron Close",
+   "in": "it's 14 Heron Close, Bristol BS7 9QT. oh wait no, sorry, 41 not 14, it's 41 Heron Close"
+  },
+  {
+   "place": "United Kingdom",
+   "as": "address",
+   "what": "41 Heron Close. The",
+   "in": "Got it, 41 Heron Close. The driver scanned it at 16:12 and left it in the porch, so I'm raising a claim for you."
+  },
+  {
+   "place": "United Kingdom",
+   "as": "person",
+   "what": "Callum",
+   "in": "Dear Helen, thank you for your message. Our estimator, Callum, will call you on Thursday morning to confirm the revised plan for the worktop, which now comes to £2,140 including VAT."
+  },
+  {
+   "place": "United Kingdom",
+   "as": "staff",
+   "what": "Joanne",
+   "in": "Riverside Family Clinic, Joanne speaking."
+  },
+  {
+   "place": "United Kingdom",
+   "as": "health",
+   "what": "rash",
+   "in": "he's got a rash on his arms and a temperature, and he's been on amoxicillin since Monday but it's not really shifting"
+  },
+  {
+   "place": "United Kingdom",
+   "as": "staff",
+   "what": "Aisha",
+   "in": "Hello, I'm Aisha from Hartwell & Finch. Sorry the jumper isn't right. Can you confirm the order number?"
+  },
+  {
+   "place": "United Kingdom",
+   "as": "staff",
+   "what": "Ellie",
+   "in": "Good morning, you're through to Northgate Telecom, Ellie speaking."
+  },
+  {
+   "place": "United Kingdom",
+   "as": "health",
+   "what": "pain",
+   "in": "hiya, my surname's a pain to spell, it's M-A-C-K-E-N-Z-I-E, first name Rhiannon"
+  },
+  {
+   "place": "United Kingdom",
+   "as": "staff",
+   "what": "Marcus",
+   "in": "Hello, I'm Marcus from Greenleaf Pharmacy. Sorry to hear about your mum. Is she on any regular medicines?"
+  },
+  {
+   "place": "United Kingdom",
+   "as": "person",
+   "what": "A-S-H-C-R-O-F-T",
+   "in": "Maureen Ashcroft. That's A-S-H-C-R-O-F-T, so A, S, H, C, R, O, F, T."
+  },
+  {
+   "place": "United Kingdom",
+   "as": "health",
+   "what": "broke her hip",
+   "in": "She's broke her hip and she's having a hip replacement in January."
+  },
+  {
+   "place": "United Kingdom",
+   "as": "id number",
+   "what": "TRV-5580213",
+   "in": "Poor thing. Is the policy number TRV-5580213?"
+  },
+  {
+   "place": "United Kingdom",
+   "as": "phone",
+   "what": "4471-208",
+   "in": "Done. Your job number is 4471-208, and the surveyor will call within 5 working days."
+  },
+  {
+   "place": "Ireland and Scotland",
+   "as": "staff",
+   "what": "Shane",
+   "in": "Hi Shane, following on from the site visit at 14 Ardmore Park, Dundalk, the price for the extension seems high to me."
+  },
+  {
+   "place": "Ireland and Scotland",
+   "as": "person",
+   "what": "Glenview Broadband",
+   "in": "Hello, Kieran here from Glenview Broadband, how can I help today?"
+  },
+  {
+   "place": "Ireland and Scotland",
+   "as": "card",
+   "what": "371",
+   "in": "expiry 09/28 i think, and the cvv is 317, no wait sorry 371"
+  },
+  {
+   "place": "Ireland and Scotland",
+   "as": "person",
+   "what": "Murphy",
+   "in": "Good afternoon, Murphy and Sons Builders, Tom speaking."
+  },
+  {
+   "place": "Ireland and Scotland",
+   "as": "address",
+   "what": "23 Union Wynd, Aberdeen AB10 1XY now",
+   "in": "Naw, I flitted. It's 23 Union Wynd, Aberdeen AB10 1XY now."
+  },
+  {
+   "place": "United States",
+   "as": "person",
+   "what": "Daniel Greer",
+   "in": "Subject: refund for returned boots\n\nHello, I returned a pair of work boots last Tuesday (order 77-30192). The refund was supposed to go to my card ending in 2291 but I only see a credit for part of it.\n\nThanks,\nDaniel Greer"
+  },
+  {
+   "place": "United States",
+   "as": "person",
+   "what": "Daniel",
+   "in": "Hi Daniel, thanks for your patience. I can see the return was received on the 9th. Your refund of $118.40 was split, with the shipping portion of $12.95 still pending. Please allow 3 to 5 business days.\n\nBest,\nMelissa Trent, Northgate Outfitters Customer Care"
+  },
+  {
+   "place": "United States",
+   "as": "person",
+   "what": "Marcus Dell",
+   "in": "Hi, I'm Marcus Dell and I'm the homeowner for the kitchen remodel at 1140 Hollis Road, Raleigh, NC 27609. The tile crew showed up at 7:30 but nobody called me first, is that normal?"
+  },
+  {
+   "place": "United States",
+   "as": "person",
+   "what": "Marcus",
+   "in": "Hi Marcus, I'm sorry, that should not have happened. I'm Gina Ostrowski, the project coordinator. I'll ask the crew lead to call you before arrival from now on."
+  },
+  {
+   "place": "United States",
+   "as": "address",
+   "what": "ten years",
+   "in": "Thanks Terrence. We'll need your roof age and whether you have a panel upgrade in the last ten years."
+  },
+  {
+   "place": "United States",
+   "as": "health",
+   "what": "swelling",
+   "in": "Hi, my appointment is the 14th, no sorry 41 not 14, that's a typo on my form lol. I'm Sofia Nakamura, been on ibuprofen since my knee surgery in March and the swelling is back."
+  },
+  {
+   "place": "United States",
+   "as": "person",
+   "what": "Patel",
+   "in": "Hi Sofia, I've corrected the date to the 14th of next month. Your provider, Dr. Patel, will want to see you before your next scheduled visit."
+  },
+  {
+   "place": "United States",
+   "as": "health",
+   "what": "chest pain",
+   "in": "Please don't increase the dose without speaking to the provider. If you have chest pain or trouble breathing, call 911."
+  },
+  {
+   "place": "United States",
+   "as": "person",
+   "what": "s N G U Y E N",
+   "in": "Last name's Nguyen-Baptiste, that's N G U Y E N, dash, B A P T I S T E."
+  },
+  {
+   "place": "Canada and Australia",
+   "as": "health",
+   "what": "dizziness",
+   "in": "Yes, please book in with your doctor, and call us if you get dizziness or chest pain."
+  },
+  {
+   "place": "Canada and Australia",
+   "as": "health",
+   "what": "chest pain",
+   "in": "Yes, please book in with your doctor, and call us if you get dizziness or chest pain."
+  },
+  {
+   "place": "Canada and Australia",
+   "as": "person",
+   "what": "Marisa",
+   "in": "Thanks Marisa, I've opened ticket and booked a technician for Wednesday between 8 and noon."
+  },
+  {
+   "place": "Canada and Australia",
+   "as": "address",
+   "what": "8",
+   "in": "Thanks Marisa, I've opened ticket and booked a technician for Wednesday between 8 and noon."
+  },
+  {
+   "place": "Canada and Australia",
+   "as": "person",
+   "what": "N-G-U-Y-E-N",
+   "in": "Nguyen, N-G-U-Y-E-N"
+  },
+  {
+   "place": "Canada and Australia",
+   "as": "account",
+   "what": "04821",
+   "in": "For the payout: transit 04821, institution 004, account 5229-317864. Thanks!"
+  },
+  {
+   "place": "Germany and Austria",
+   "as": "phone",
+   "what": "00340 4417 2290",
+   "in": "Hallo, mein Paket mit der Nummer 00340 4417 2290 ist seit Dienstag nicht angekommen."
+  },
+  {
+   "place": "Germany and Austria",
+   "as": "staff",
+   "what": "Jana von der Paketbetreuung",
+   "in": "Guten Tag, hier ist Jana von der Paketbetreuung. Können Sie mir Ihren Namen nennen?"
+  },
+  {
+   "place": "Germany and Austria",
+   "as": "person",
+   "what": "Thomas von der Kundenbetreuung",
+   "in": "Guten Tag, Sie sprechen mit Thomas von der Kundenbetreuung. Mit wem spreche ich?"
+  },
+  {
+   "place": "Germany and Austria",
+   "as": "health",
+   "what": "tore my cruciate",
+   "in": "Skiing in Tirol, I tore my cruciate ligament. They did surgery in Innsbruck."
+  },
+  {
+   "place": "Germany and Austria",
+   "as": "health",
+   "what": "a stroke",
+   "in": "Am Mühlbach 3 in Fürth, she's on the second floor. She had a stroke in June so she may not hear the door."
+  },
+  {
+   "place": "France and Belgium",
+   "as": "person",
+   "what": "Électricité Lemaire",
+   "in": "Électricité Lemaire, bonjour."
+  },
+  {
+   "place": "France and Belgium",
+   "as": "person",
+   "what": "Énergie Verte",
+   "in": "Service client Énergie Verte, Aurélie à votre écoute, bonjour."
+  },
+  {
+   "place": "France and Belgium",
+   "as": "person",
+   "what": "P-I-C-H-O-N",
+   "in": "Allô, j'appelle pour mon père, il a eu un dégât des eaux. Il s'appelle Gérard Pichon, P-I-C-H-O-N."
+  },
+  {
+   "place": "France and Belgium",
+   "as": "id number",
+   "what": "55 402 918",
+   "in": "Très bien. Le sinistre porte la référence SIN 55 402 918, vous le notez ?"
+  },
+  {
+   "place": "France and Belgium",
+   "as": "email",
+   "what": "reservations@volazur.fr",
+   "in": "C'est fait. La confirmation part de reservations@volazur.fr. Kevin"
+  },
+  {
+   "place": "Spain and Mexico",
+   "as": "phone",
+   "what": "0049-881233",
+   "in": "La titular está ingresada por una fractura de cadera. Póliza hogar 0049-881233."
+  },
+  {
+   "place": "Italy",
+   "as": "staff",
+   "what": "Luca",
+   "in": "Buongiorno, sono Luca, ci penso io. Mi può dire il nome e il numero di spedizione?"
+  },
+  {
+   "place": "Italy",
+   "as": "person",
+   "what": "Gentile",
+   "in": "Gentile cliente, grazie della segnalazione. Sono Chiara Fontana del reparto amministrativo."
+  },
+  {
+   "place": "Italy",
+   "as": "staff",
+   "what": "Fabio",
+   "in": "Ciao Fabio, ti scrivo per il cantiere in via Roma 7, 80100 Napoli"
+  },
+  {
+   "place": "Italy",
+   "as": "email",
+   "what": "Il mio indirizzo è r punto colombo chiocciola libero punto it",
+   "in": "Mi può mandare la fattura? Il mio indirizzo è r punto colombo chiocciola libero punto it"
+  },
+  {
+   "place": "Italy",
+   "as": "person",
+   "what": "Luce Chiara Energia",
+   "in": "Buongiorno, Luce Chiara Energia, sono Federica, come posso aiutarla?"
+  },
+  {
+   "place": "Italy",
+   "as": "person",
+   "what": "Fratelli Benedetti",
+   "in": "Assicurazioni Fratelli Benedetti, buongiorno. Ha il numero di sinistro?"
+  },
+  {
+   "place": "Italy",
+   "as": "address",
+   "what": "Fino alle 12",
+   "in": "No, volevo solo sapere se siete aperti il 31. Fino alle 12? Va bene, grazie."
+  },
+  {
+   "place": "Italy",
+   "as": "email",
+   "what": "assistenza@casasicura-esempio.it",
+   "in": "Spett.le assistenza@casasicura-esempio.it, la caldaia Vaillant è di nuovo in blocco, errore F28."
+  },
+  {
+   "place": "Netherlands",
+   "as": "staff",
+   "what": "Lotte van PakketSnel",
+   "in": "Hallo, u spreekt met Lotte van PakketSnel. Waarmee kan ik u helpen?"
+  },
+  {
+   "place": "Netherlands",
+   "as": "staff",
+   "what": "Yara van Glasvezel Noord",
+   "in": "Goedendag, met Yara van Glasvezel Noord. Waar kan ik mee helpen?"
+  },
+  {
+   "place": "Netherlands",
+   "as": "address",
+   "what": "3521 KD, nummer 48",
+   "in": "3521 KD, nummer 48... nee sorry, 84. Ik draai het altijd om."
+  },
+  {
+   "place": "Poland",
+   "as": "address",
+   "what": "501 228 364, bo ten stary nie działa",
+   "in": "Tak, i proszę o telefon na 501 228 364, bo ten stary nie działa."
+  },
+  {
+   "place": "Poland",
+   "as": "id number",
+   "what": "PESEL 61092804317",
+   "in": "Jerzy Adamczyk... nie, sorry, Adamczak. PESEL 61092804317."
+  },
+  {
+   "place": "Poland",
+   "as": "person",
+   "what": "Dziękujemy",
+   "in": "Dziękujemy. Zwrot na konto wpłynie w ciągu 5 dni roboczych."
+  },
+  {
+   "place": "Poland",
+   "as": "address",
+   "what": "14",
+   "in": "Adres do dostawy to ul. Wiejska 41, nie 14, przepraszam, kod 15-351 Białystok."
+  },
+  {
+   "place": "Poland",
+   "as": "person",
+   "what": "Energia Domowa",
+   "in": "Dzień dobry, Energia Domowa, przy telefonie Karolina Wróbel. W czym mogę pomóc?"
+  },
+  {
+   "place": "Poland",
+   "as": "id number",
+   "what": "PESEL 58 03 12 0 74 19",
+   "in": "PESEL 58 03 12 0 74 19... a adres to ulica Lipowa 14 mieszkania 6, 15-427 Białystok. Nie, przepraszam, mieszkania nie 6, tylko Lipowa 41/6."
+  },
+  {
+   "place": "Poland",
+   "as": "email",
+   "what": "szkody@ubezpieczenia-przyklad.pl",
+   "in": "Dopisano. Dokumentację przekazano likwidatorowi: Tomasz Bąk, kopia na szkody@ubezpieczenia-przyklad.pl."
+  },
+  {
+   "place": "Portugal and Brazil",
+   "as": "email",
+   "what": "é joão ponto martins arroba sapo ponto pt",
+   "in": "O meu email é joão ponto martins arroba sapo ponto pt, e chamo-me João Martins."
+  },
+  {
+   "place": "Portugal and Brazil",
+   "as": "phone",
+   "what": "(11) 96543-2107",
+   "in": "Boa tarde, é o O-T-Á-V-I-O F-E-R-R-E-I-R-A, sem acento. O número da linha é (11) 96543-2107."
+  },
+  {
+   "place": "Portugal and Brazil",
+   "as": "email",
+   "what": "é otavio ponto ferreira arroba gmail ponto com",
+   "in": "Quero mudar o e-mail, é otavio ponto ferreira arroba gmail ponto com."
+  },
+  {
+   "place": "Portugal and Brazil",
+   "as": "address",
+   "what": "Av. Brasil, 1505, Belo Horizonte, CEP 30140-017",
+   "in": "Av. Brasil, 1505, Belo Horizonte, CEP 30140-017, não, desculpa, 30140-071, esse é o certo."
+  },
+  {
+   "place": "Portugal and Brazil",
+   "as": "email",
+   "what": "sinistros@seguradora-exemplo.pt",
+   "in": "Gestora do processo: Patrícia Nogueira. Dúvidas gerais: sinistros@seguradora-exemplo.pt."
+  },
+  {
+   "place": "Portugal and Brazil",
+   "as": "address",
+   "what": "5300-214, Bragança",
+   "in": "5300-214, Bragança. Ele tem bronquite crónica, está a ver?"
+  },
+  {
+   "place": "Portugal and Brazil",
+   "as": "person",
+   "what": "Marco",
+   "in": "Marco para amanhã de manhã. Contacto para o técnico?"
+  },
+  {
+   "place": "Sweden, Denmark and Norway",
+   "as": "phone",
+   "what": "31 22 67 90",
+   "in": "great. my number is 31 22 67 90 if they need it. the dog gets nervous so pls ring first"
+  },
+  {
+   "place": "India and Pakistan",
+   "as": "health",
+   "what": "pain",
+   "in": "Dear Sunrise Dental team, I am Priyanka Iyer. I had a visit last Tuesday and the pain is still there even after taking painkillers twice a day."
+  },
+  {
+   "place": "India and Pakistan",
+   "as": "person",
+   "what": "Noor Electric",
+   "in": "Noor Electric, Adeel speaking."
+  },
+  {
+   "place": "India and Pakistan",
+   "as": "person",
+   "what": "R-A-G-H-U",
+   "in": "Haan, it is Venkatesh Raghunathan. R-A-G-H-U... you got it? The meter at Flat 302, Sai Krupa Apartments, 14th Cross, Malleshwaram, Bengaluru 560003 is showing double reading."
+  },
+  {
+   "place": "Nigeria, Ghana and South Africa",
+   "as": "person",
+   "what": "Abena Mensah",
+   "in": "Dear Mr Asante, thank you for your email. This is <staff>Abena Mensah</staff] from Volta Telecom customer care. We have received your complaint and will review the transaction within 48 hours."
+  },
+  {
+   "place": "Nigeria, Ghana and South Africa",
+   "as": "email",
+   "what": "records@sunrisemedcentre.ng",
+   "in": "Good day Mr Bakare, your results are attached. Please contact the clinic if the fever returns. Reply to records@sunrisemedcentre.ng for any queries."
+  },
+  {
+   "place": "Nigeria, Ghana and South Africa",
+   "as": "health",
+   "what": "inhaler",
+   "in": "It is Akosua, my daughter. She is wheezing and she uses salbutamol inhaler but it finished."
+  },
+  {
+   "place": "Nigeria, Ghana and South Africa",
+   "as": "date of birth",
+   "what": "Twelfth of June, two thousand and nine",
+   "in": "Twelfth of June, two thousand and nine. Sorry, two thousand and ten, not nine. Phone is oh-two-four, four-five-five, double-one-eight-two"
+  },
+  {
+   "place": "Nigeria, Ghana and South Africa",
+   "as": "phone",
+   "what": "oh-two-four, four-five-five",
+   "in": "Twelfth of June, two thousand and nine. Sorry, two thousand and ten, not nine. Phone is oh-two-four, four-five-five, double-one-eight-two"
+  },
+  {
+   "place": "Nigeria, Ghana and South Africa",
+   "as": "person",
+   "what": "Na Babatunde Ogunleye",
+   "in": "Na Babatunde Ogunleye. My prepaid meter no dey accept token since morning."
+  },
+  {
+   "place": "Nigeria, Ghana and South Africa",
+   "as": "person",
+   "what": "Roberts",
+   "in": "Access via neighbour Oom Piet at no. 6; contractor Murray & Roberts to attend Thurs."
+  },
+  {
+   "place": "Nigeria, Ghana and South Africa",
+   "as": "person",
+   "what": "Ifeanyi Okafor",
+   "in": "You can reach my husband, Mr Ifeanyi Okafor, on +234 706 221 9048 or ify.okafor at example dot com."
+  },
+  {
+   "place": "Nigeria, Ghana and South Africa",
+   "as": "email",
+   "what": "234 706 221 9048 or ify.okafor at example dot com",
+   "in": "You can reach my husband, Mr Ifeanyi Okafor, on +234 706 221 9048 or ify.okafor at example dot com."
+  },
+  {
+   "place": "Switzerland, and callers from many countries",
+   "as": "health",
+   "what": "knee op",
+   "in": "hi im Kim Soo-jin, had a knee op last week, is it ok to take ibuprofen with the physiotherapy?"
+  },
+  {
+   "place": "United Kingdom, raw speech to text",
+   "as": "staff",
+   "what": "ivy",
+   "in": "thanks for holding this is ivy from parcel support how can i help you"
+  },
+  {
+   "place": "United Kingdom, raw speech to text",
+   "as": "phone",
+   "what": "oh seven seven oh oh nine oh oh four one two",
+   "in": "fifty three eight one seven two nine four no sorry thats it and call me back on oh seven seven oh oh nine oh oh four one two"
+  },
+  {
+   "place": "United Kingdom, raw speech to text",
+   "as": "person",
+   "what": "okafor thats o k a f o r",
+   "in": "yeah its darren okafor thats o k a f o r"
+  },
+  {
+   "place": "United Kingdom, raw speech to text",
+   "as": "address",
+   "what": "fourteen larch close stockport s k four two p q no sorry forty larch close i always do that",
+   "in": "fourteen larch close stockport s k four two p q no sorry forty larch close i always do that"
+  },
+  {
+   "place": "United Kingdom, raw speech to text",
+   "as": "email",
+   "what": "still grace dot whitlock ninety at example dot co dot uk",
+   "in": "got that ill send the new confirmation to you is it still grace dot whitlock ninety at example dot co dot uk"
+  },
+  {
+   "place": "United Kingdom, raw speech to text",
+   "as": "person",
+   "what": "rang re escape",
+   "in": "claim cl 448120 policyholder rang re escape of water in kitchen on 12 november"
+  },
+  {
+   "place": "United Kingdom, raw speech to text",
+   "as": "health",
+   "what": "a stroke",
+   "in": "im ringing about me mums car insurance shes doreen doreen pratt shes had a stroke and she cant drive no more"
+  },
+  {
+   "place": "United Kingdom, raw speech to text",
+   "as": "id number",
+   "what": "seven seven three oh two",
+   "in": "its m p seven seven three oh two and her birthday is the twenty first of june nineteen forty six"
+  },
+  {
+   "place": "United States, raw speech to text",
+   "as": "phone",
+   "what": "448812",
+   "in": "do it. order number is 448812 if that helps"
+  },
+  {
+   "place": "United States, raw speech to text",
+   "as": "person",
+   "what": "inspection",
+   "in": "ok the inspection fee is refunded to the bank you paid from. do you have the routing number handy"
+  },
+  {
+   "place": "United States, raw speech to text",
+   "as": "person",
+   "what": "marcy kowalczyk thats k",
+   "in": "yeah hi its marcy kowalczyk thats k o w a l c z y k"
+  },
+  {
+   "place": "United States, raw speech to text",
+   "as": "address",
+   "what": "forty one seventeen birchwood lane dayton ohio four five four two nine no sorry forty one seventy one i always flip that",
+   "in": "forty one seventeen birchwood lane dayton ohio four five four two nine no sorry forty one seventy one i always flip that"
+  },
+  {
+   "place": "United States, raw speech to text",
+   "as": "address",
+   "what": "30318 the street",
+   "in": "30318 the street is 1406 howell mill rd"
+  },
+  {
+   "place": "Germany, calls",
+   "as": "person",
+   "what": "Anna Brückner",
+   "in": "Anna Brückner, Lindenweg 7, 04103 Leipzig. Hab bei den Nachbarn gefragt, nix."
+  },
+  {
+   "place": "Germany, calls",
+   "as": "person",
+   "what": "Sabine Kowalczyk",
+   "in": "Sehr geehrte Damen und Herren, ich bin Sabine Kowalczyk, Patientin bei Ihnen seit 2019."
+  },
+  {
+   "place": "Germany, calls",
+   "as": "person",
+   "what": "Tobias Hahn",
+   "in": "moin, hab grad ne Frage zu meinem Bad. Bin Tobias Hahn"
+  },
+  {
+   "place": "Germany, calls",
+   "as": "person",
+   "what": "Greta Lenz",
+   "in": "Betreff: Adressänderung. Ich bin Greta Lenz, geboren am 12.06.1991."
+  },
+  {
+   "place": "Germany, calls",
+   "as": "address",
+   "what": "14",
+   "in": "Neue Anschrift: Kastanienallee 41, 10435 Berlin. Tippfehler vorher, 41 nicht 14."
+  },
+  {
+   "place": "Germany, calls",
+   "as": "person",
+   "what": "Müller Trocknungstechnik",
+   "in": "Gut. Und die Rechnung von der Firma Müller Trocknungstechnik, soll ich die an schaden@ schicken?"
+  },
+  {
+   "place": "Germany, calls",
+   "as": "health",
+   "what": "Rollstuhlservice",
+   "in": "Mach ich. Brauchen Sie noch den Rollstuhlservice?"
+  },
+  {
+   "place": "United Kingdom, a clinic and a lender",
+   "as": "address",
+   "what": "Flat 3, 22 Mill Rise, Bristol BS5 9TA",
+   "in": "Flat 3, 22 Mill Rise, Bristol BS5 9TA. Not the one on the bill from last year, we moved in March."
+  },
+  {
+   "place": "United Kingdom, a clinic and a lender",
+   "as": "person",
+   "what": "Yasmin",
+   "in": "Hi there, I'm writing for Ahmed Siddiqui. He had his physiotherapy booked for the 4th but he's in hospital with a chest infection and can't attend. Can you move it?\n\nKind regards, Yasmin"
+  },
+  {
+   "place": "United Kingdom, a clinic and a lender",
+   "as": "person",
+   "what": "Yasmin",
+   "in": "Dear Yasmin, I'm sorry to hear Ahmed is unwell. I've cancelled the session without a fee and will rebook once he's better. Please ask him to get in touch via ahmed.siddiqui77@outlook.com when he's able."
+  },
+  {
+   "place": "United Kingdom, a clinic and a lender",
+   "as": "person",
+   "what": "Tom Brennan",
+   "in": "Thanks, I have Tom Brennan. What's his date of birth?"
+  },
+  {
+   "place": "United Kingdom, a clinic and a lender",
+   "as": "date of birth",
+   "what": "The twelfth of July, nineteen ninety",
+   "in": "The twelfth of July, nineteen ninety, so 12/07/1990. He's on warfarin so he needs bloods done first."
+  },
+  {
+   "place": "United Kingdom, a clinic and a lender",
+   "as": "phone",
+   "what": "Oh seven seven oh oh, nine oh oh, double four one two",
+   "in": "Oh seven seven oh oh, nine oh oh, double four one two. Sorry, that's 07700 900 412, no, I'm reading the wrong one, it's 07700 900 421."
+  },
+  {
+   "place": "United Kingdom, a clinic and a lender",
+   "as": "health",
+   "what": "a stroke",
+   "in": "I posted it last week. He's had a stroke, he can't do the phone. Surname's B-E-C-K-F-O-R-D."
+  },
+  {
+   "place": "New Zealand, Ireland and mixed",
+   "as": "staff",
+   "what": "Ciara",
+   "in": "Hi Ciara,"
+  },
+  {
+   "place": "New Zealand, Ireland and mixed",
+   "as": "person",
+   "what": "St Brigid",
+   "in": "Hi, St Brigid's Physio, this is Orla speaking."
+  },
+  {
+   "place": "New Zealand, Ireland and mixed",
+   "as": "address",
+   "what": "14B",
+   "in": "also my address is Keizersgracht 41B, Amsterdam 1015 CJ, no sorry, 41B not 14B"
+  },
+  {
+   "place": "New Zealand, Ireland and mixed",
+   "as": "person",
+   "what": "Marta",
+   "in": "Dear Clinica Santa Marta team,"
+  },
+  {
+   "place": "New Zealand, Ireland and mixed",
+   "as": "staff",
+   "what": "Declan F. Tenant Mrs Siobhán",
+   "in": "Repair ref HR-55821 logged by Declan F. Tenant Mrs Siobhán reports no heating since Tuesday."
+  },
+  {
+   "place": "New Zealand, Ireland and mixed",
+   "as": "person",
+   "what": "Stephen",
+   "in": "Howiya, I'm just checking what time yis are open till on Stephen's Day?"
+  },
+  {
+   "place": "New Zealand, Ireland and mixed",
+   "as": "person",
+   "what": "Thomas Cook",
+   "in": "Hello, I am writing for my neighbour Mme Lefèvre, whose Thomas Cook voucher has not arrived."
+  }
+ ]
+}
