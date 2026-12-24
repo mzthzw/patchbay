@@ -63,6 +63,7 @@ export function shelf(): Shelf {
     near: (id, o = {}) => [...ops.values()].filter((x) => x.id.startsWith(id.split(".")[0]!) && (!o.effects || o.effects.includes(x.effect))).sort((a, b) => score(id, b) - score(id, a)).slice(0, o.limit ?? 3).map((x) => x.id),
     related: (id) => (id === "ledger.invoices.create" ? [{ needs: "body.customerId", required: true, id: "ledger.customers.list", title: "List customers", record: "Customer" } as never] : []),
     facts: (p) => facts[p],
+    products: () => all.map((p) => ({ platform: p.id, name: p.name, says: [p.name] })), named: () => [],
   };
 }
 

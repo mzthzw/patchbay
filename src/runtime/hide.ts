@@ -18,9 +18,9 @@ export const inText = (s: string): string => s
   .replace(/(?<![\w.-])(?:\+\d{1,3}[ -]?(?:\(0\))?|0)(?:\d[ -]?){8,11}\d(?![\w-])/g, "[phone]");
 function luhn(d: string): boolean { let t = 0; for (let i = 0; i < d.length; i++) { let n = Number(d[d.length - 1 - i]); if (i % 2) n = n > 4 ? n * 2 - 9 : n * 2; t += n; } return t % 10 === 0; }
 
-export interface Hiding { /** Names of fields on top of the usual. */ names?: string[] | undefined; /** Secrets in use now, taken out wherever they stand. */ secrets?: Iterable<string> }
+export interface Hiding { /** Names of fields on top of the usual. */ names?: string[] | undefined; /** Secrets in use now, taken out wherever they stand. */ secrets?: Iterable<string>; /** Everybody in it is invented, so only secrets and the names given above are taken out. */ open?: true }
 
-export function hider({ names = [], secrets = [] }: Hiding = {}) {
+export function hider({ names = [], secrets = [], open }: Hiding = {}) {
   const own = new Set(names.map(plain));
   const list = () => [...secrets].filter((s) => s.length >= 6).flatMap((s) => [...new Set([s, encodeURIComponent(s), Buffer.from(s).toString("base64")])]);
   /** Takes secrets out and leaves the rest: for what a person or a model reads. */
@@ -28,9 +28,9 @@ export function hider({ names = [], secrets = [] }: Hiding = {}) {
   const walk = (v: unknown, from: string[], name: string | undefined, deep: number): unknown => {
     if (name !== undefined && v !== null && v !== undefined && v !== "") {
       if (typeof v !== "object" && SECRET.test(name)) return "[secret]";
-      if (own.has(plain(name)) || (PERSONAL.has(plain(name)) && typeof v !== "boolean")) return "[hidden]";
+      if (own.has(plain(name)) || (!open && PERSONAL.has(plain(name)) && typeof v !== "boolean")) return "[hidden]";
     }
-    if (typeof v === "string") { const s = inText(scrub(v, from)); return s.length > MOST ? `${s.slice(0, MOST)} … (${s.length} characters)` : s; }
+    if (typeof v === "string") { const s = open ? scrub(v, from) : inText(scrub(v, from)); return s.length > MOST ? `${s.slice(0, MOST)} … (${s.length} characters)` : s; }
     if (v instanceof Uint8Array) return `[${v.length} bytes]`;
     if (Array.isArray(v)) { const out: unknown[] = v.slice(0, 50).map((x) => walk(x, from, undefined, deep + 1)); return v.length > 50 ? [...out, `… and ${v.length - 50} more`] : out; }
     if (!isObject(v)) return v;

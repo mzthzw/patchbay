@@ -1,0 +1,204 @@
+// Trying an agent while it is being made: said something to, set going, its tests played, or one call of it made. A conversation
+// lives in this process, on practice platforms of its own; what happened in it is kept in the agent's folder, the last hundred.
+import { randomBytes } from "node:crypto";
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { agentsIn, openAgent } from "../blueprint/agents.ts";
+import type { Shelf } from "../blueprint/shelf.ts";
+import type { Blueprint, Test, Turn } from "../blueprint/types.ts";
+import { madeOf } from "../blueprint/used.ts";
+import { nearest } from "../blueprint/words.ts";
+import { Mistake, type Told } from "../cli/types.ts";
+import { Busy, NotTheirs, TooLate, type Turned } from "../runtime/agent.ts";
+import { find, send, settingsOf, Stopped } from "../runtime/doing.ts";
+import { ModelError, scripted, type ModelPort } from "../runtime/model.ts";
+import type { Person } from "../runtime/ports.ts";
+import type { On, RunFull, Waiting } from "../runtime/run.ts";
+import { startSays, beginStart } from "../runtime/starts.ts";
+import { practiceWorld, runTest, type Made, type Tested } from "../runtime/trial.ts";
+import type { Out } from "../runtime/world.ts";
+import { WireError } from "../runtime/wire.ts";
+import type { Tried1, TryFull, TryRow } from "./api.ts";
+import type { Models } from "./models.ts";
+import { begins, testOf } from "./keep.ts";
+import { plainModel } from "./plain.ts";
+
+const MOST = 100;
+type World = Awaited<ReturnType<typeof practiceWorld>>;
+interface Going { id: string; agent: string; made: Made; world: World; by: string; on: On; stop?: AbortController; hear: { tell?: (o: Out) => void }; /** The try each run is kept as: one that waited and went on is still one. */ kept: Map<string, string> }
+export interface SayOptions { conversation?: string; text?: string; as?: string; on?: On; files?: { name: string; type: string; data: Uint8Array }[]; approve?: string; yes?: boolean; says?: string; stop?: true }
+
+export const idNow = () => `${Date.now().toString(36)}${randomBytes(3).toString("hex")}`;
+
+export class Tries {
+  #root: string; #shelf: Shelf; #models: Models; #tell: (e: Told) => void; #going = new Map<string, Going>();
+  constructor(o: { root: string; shelf: Shelf; models: Models; tell?: (e: Told) => void }) { this.#root = o.root; this.#shelf = o.shelf; this.#models = o.models; this.#tell = o.tell ?? (() => {}); }
+
+  // ---- kept
+  #dir(agent: string) { return join(openAgent(this.#root, agent).path, ".tries"); }
+  list(agent: string, o: { kind?: string; limit?: number } = {}): TryRow[] {
+    const dir = this.#dir(agent);
+    return (existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith(".json")).sort().reverse() : []).flatMap((f) => { try { const { runs: _, tested: __, waiting: ___, ...row } = JSON.parse(readFileSync(join(dir, f), "utf8")) as TryFull; return !o.kind || row.kind === o.kind ? [row] : []; } catch { return []; } }).slice(0, o.limit ?? MOST);
+  }
+  get(agent: string, id: string): TryFull {
+    const at = join(this.#dir(agent), `${id}.json`);
+    if (!/^[\w-]+$/.test(id) || !existsSync(at)) throw new Mistake(`${agent} has no try "${id}"`, [`patchbay try list ${agent}`]);
+    return JSON.parse(readFileSync(at, "utf8")) as TryFull;
+  }
+  remove(agent: string, id: string): void { this.get(agent, id); rmSync(join(this.#dir(agent), `${id}.json`), { force: true }); }
+  #keep(agent: string, t: TryFull): TryFull {
+    const dir = this.#dir(agent), at = join(dir, `${t.id}.json`); mkdirSync(dir, { recursive: true });
+    writeFileSync(`${at}.part`, JSON.stringify(t)); renameSync(`${at}.part`, at);
+    for (const f of readdirSync(dir).filter((f) => f.endsWith(".json")).sort().reverse().slice(MOST)) rmSync(join(dir, f), { force: true });
+    return t;
+  }
+  async #kept(g: Going, kind: TryRow["kind"], run: RunFull): Promise<TryFull> {
+    const all = (await Promise.all((await g.world.store.list("run/")).map(async (k) => (await g.world.store.get(k))!.value as RunFull))).filter((r) => r.began >= run.began).sort((a, b) => a.began.localeCompare(b.began));
+    const runs = [run, ...all.filter((r) => r.id !== run.id && r.agent !== run.agent)];
+    const id = g.kept.get(run.id) ?? idNow(); g.kept.set(run.id, id);
+    return this.#keep(g.agent, { id, kind, says: run.start.says, at: new Date().toISOString(), on: g.on, state: run.state, conversation: g.id, revision: g.made.version, calls: runs.reduce((n, r) => n + r.calls, 0), writes: runs.reduce((n, r) => n + r.writes, 0), by: g.by, runs, waiting: await g.world.agent.waiting() });
+  }
+
+  /** A test that holds it to what came of a try. Nothing is saved: it goes into the agent like any other change. */
+  testOf(agent: string, id: string, name?: string): Test { const t = this.get(agent, id); if (t.tested) throw new Mistake("That was a test already"); return testOf(t.runs, openAgent(this.#root, agent).sheet.blueprint, name ? { name } : {}); }
+
+  // ---- going
+  async #open(agent: string, on: On = "practice", port?: ModelPort): Promise<Going> {
+    if (on !== "practice") throw new Mistake(`Nobody has signed in to a ${on === "live" ? "real" : "sandbox"} account for this yet`, ["patchbay connect <platform>"]);
+    const made = madeOf(this.#root, agent, this.#shelf), b = made.blueprint, model = port ?? (await this.#models.portOf(b)) ?? plainModel(b), hear: Going["hear"] = {};
+    const world = await practiceWorld(made, begins(b), model, { open: true, tell: (o) => hear.tell?.(o) });
+    const g: Going = { id: idNow(), agent, made, world, by: model.name, on, hear, kept: new Map() };
+    this.#going.set(g.id, g);
+    // Conversations nobody has gone back to for a while are let go.
+    for (const id of [...this.#going.keys()].slice(0, -40)) if (!this.#going.get(id)!.stop) this.#going.delete(id);
+    return g;
+  }
+  #of(agent: string, id: string): Going { const g = this.#going.get(id); if (g?.agent !== agent) throw new Mistake("That conversation has ended here. Begin a new one; what was said is kept with its tries.", [`patchbay try list ${agent}`]); return g; }
+  #person(g: Going, as?: string): Person {
+    if (!as || as === g.world.me.name || as === g.world.me.id) return g.world.me;
+    const p = g.world.people[as] ?? Object.values(g.world.people).find((x) => x.name === as || x.id === as || x.email === as);
+    if (!p) { const all = [g.world.me.name, ...Object.keys(g.world.people)]; throw new Mistake(`Its tests know no "${as}"; they know ${all.join(", ")}`); }
+    return p;
+  }
+  /** Puts what goes on into events, and the text of an answer together as it comes. */
+  #listen(g: Going, more?: (o: Out) => void): () => void {
+    let id = idNow(), text = "", part = 0;
+    const say = (done: boolean) => { if (text) this.#tell({ type: "say", agent: g.agent, conversation: g.id, id, text, done }); if (done) { id = idNow(); text = ""; } };
+    g.hear.tell = (o) => {
+      more?.(o);
+      if (o.type === "text") { text += o.text; say(false); }
+      else if (o.type === "break") say(true);
+      else if (o.type === "part") { say(true); this.#tell({ type: "part", agent: g.agent, conversation: g.id, id: `${id}p${++part}`, part: o.part }); }
+      else if (o.type === "waiting") this.#tell({ type: "waiting", agent: g.agent, waiting: o.waiting, state: "asked" });
+      else if (o.type === "run") {
+        this.#tell({ type: "ran", agent: g.agent, run: o.run, ...(o.step ? { step: o.step } : {}) });
+        const s = o.step;
+        if (s?.kind === "call" && s.call) this.#tell({ type: "call", agent: g.agent, conversation: g.id, id: s.id, call: s.call, platform: s.platform ?? s.call.split(".")[0]!, effect: s.effect ?? "read", state: s.state === "passed over" || !s.state ? "done" : s.state, ...(s.send === undefined ? {} : { send: s.send }), ...(s.got === undefined ? {} : { got: s.got }), ...(s.ms === undefined ? {} : { ms: s.ms }), ...(s.says ? { says: s.says } : {}) });
+      }
+    };
+    return () => { say(true); delete g.hear.tell; };
+  }
+  async #within<T>(g: Going, work: (signal: AbortSignal) => Promise<T>, more?: (o: Out) => void): Promise<T> {
+    if (g.stop) throw new Mistake("It is still working on the last message. Wait, or stop it.");
+    const c = (g.stop = new AbortController()), end = this.#listen(g, more);
+    try { return await work(c.signal); } catch (e) { throw plainly(e); } finally { end(); delete g.stop; }
+  }
+
+  async say(agent: string, o: SayOptions, hear?: (o: Out) => void): Promise<{ conversation: string; run: string; turned?: Turned; full?: TryFull }> {
+    if (o.stop) { const g = this.#of(agent, o.conversation ?? ""); g.stop?.abort(new Error("stopped by the person")); return { conversation: g.id, run: "" }; }
+    const g = o.conversation ? this.#of(agent, o.conversation) : await this.#open(agent, o.on), person = this.#person(g, o.as);
+    const turned = await this.#within(g, async (signal) => {
+      if (o.approve) {
+        const w = (await g.world.agent.waiting()).find((x) => x.id === o.approve);
+        const r = await g.world.agent.answer(o.approve, { person, yes: o.yes === true, ...(o.says ? { says: o.says } : {}) }, g.hear.tell);
+        if (w) this.#tell({ type: "waiting", agent, waiting: w, state: o.yes ? "yes" : "no" });
+        return r;
+      }
+      if (!o.text?.trim()) throw new Mistake("There is nothing to say");
+      return g.world.agent.say({ talk: g.id, text: o.text, person, signal, ...(Object.keys(g.world.people).length ? { shared: true } : {}), ...(o.files?.length ? { files: o.files.map((f) => ({ ...f, bytes: f.data.byteLength })) as never } : {}) }, g.hear.tell);
+    }, hear);
+    const full = await this.#kept(g, "say", turned.run);
+    return { conversation: g.id, run: full.id, turned, full };
+  }
+  /** Everybody a conversation knows, whoever began it first. */
+  whoIn(agent: string, conversation: string): string[] { const g = this.#of(agent, conversation); return [g.world.me.name, ...Object.keys(g.world.people)]; }
+  /** What still waits in a conversation. */
+  async waiting(agent: string, conversation: string): Promise<Waiting[]> { return this.#of(agent, conversation).world.agent.waiting(); }
+
+  async start(agent: string, start: number, o: { event?: unknown; on?: On } = {}): Promise<{ conversation: string; run: string; turned: Turned } | { says: string }> {
+    const g = await this.#open(agent, o.on), s = g.made.blueprint.starts[start];
+    if (!s) throw new Mistake(`${agent} has ${g.made.blueprint.starts.length} starts, counted from 0`);
+    if (s.on === "message" || s.on === "agent") throw new Mistake(s.on === "message" ? "That start is a message: say something to it" : "That start is another agent's");
+    const r = await this.#within(g, (signal) => beginStart(g.world.agent, start, { ...(o.event === undefined ? {} : { event: o.event }), fresh: true, signal }, g.hear.tell));
+    if (!r) return { says: `There was no reason to start: ${startSays(s)}.` };
+    const full = await this.#kept(g, "start", r.run);
+    return { conversation: g.id, run: full.id, turned: r };
+  }
+
+  /** Plays tools by name, with no model in between. */
+  async plays(agent: string, turns: Turn[], o: { yes?: boolean } = {}): Promise<{ turned: Turned[]; full: TryFull; waiting: Waiting[] }> {
+    const g = await this.#open(agent, "practice", scripted([...turns, { say: "" }])), all: Turned[] = [];
+    all.push(await this.#within(g, (signal) => g.world.agent.say({ talk: g.id, text: turns.map((t) => ("use" in t ? t.use : "say" in t ? t.say : t.platform)).join(", "), person: g.world.me, signal }, g.hear.tell)));
+    if (o.yes !== undefined) for (let i = 0; i < 12; i++) { const [w] = await g.world.agent.waiting(); if (!w) break; const said = { id: w.who, name: w.who, email: w.who, groups: [w.who] }; for (const p of [g.world.me, ...Object.values(g.world.people), said]) try { all.push(await this.#within(g, () => g.world.agent.answer(w.id, { person: p, yes: o.yes! }, g.hear.tell))); break; } catch (e) { if (p === said) throw e; } }
+    return { turned: all, full: await this.#kept(g, "say", all.at(-1)!.run), waiting: await g.world.agent.waiting() };
+  }
+
+  async test(agent: string, o: { tests?: string[]; model?: boolean; signal?: AbortSignal; seed?: string; each?: (t: Tested) => void } = {}): Promise<{ tested: Tested[]; by: string }> {
+    const made = madeOf(this.#root, agent, this.#shelf), all = made.blueprint.tests ?? [];
+    if (!all.length) throw new Mistake(`${agent} has no tests`, ["Write one under `tests` in its agent.yaml"]);
+    const picked = o.tests?.length ? o.tests.map((n) => all.find((t) => t.name === n) ?? all.find((t) => t.name.toLowerCase().includes(n.toLowerCase())) ?? (() => { throw new Mistake(`${agent} has no test "${n}"; it has ${nearest(n, all.map((t) => t.name), 4, 0).map((x) => `"${x}"`).join(", ")}`); })()) : all;
+    const model = o.model ? await this.#models.portOf(made.blueprint) : undefined;
+    if (o.model && !model) throw new Mistake("No model is signed in, so the tests can only be played from their scripts", ["patchbay connect anthropic", `patchbay test ${agent}`]);
+    const out: Tested[] = [];
+    for (const t of picked) {
+      if (o.signal?.aborted) break;
+      this.#tell({ type: "test", agent, name: t.name, state: "running" });
+      const r = !model && !t.script?.length && t.say?.length ? { test: t.name, ok: false, by: "script", met: [{ then: { answer: "" }, ok: false, says: "It has no `script`, so it can only be played with a real model" }], runs: [], said: [], notes: [], ms: 0 } satisfies Tested
+        : await runTest(made, t, { open: true, ...(model ? { model } : {}), ...(o.signal ? { signal: o.signal } : {}), ...(o.seed ? { seed: o.seed } : {}) });
+      out.push(r); o.each?.(r);
+      const wrong = r.met.find((m) => !m.ok);
+      this.#tell({ type: "test", agent, name: t.name, state: r.ok ? "passed" : "failed", ...(wrong ? { says: wrong.says } : {}) });
+      const run = r.runs[0], id = `${idNow()}t`;
+      this.#keep(agent, { id, kind: "test", says: t.name, at: new Date().toISOString(), on: "practice", ok: r.ok, state: run?.state ?? "failed", conversation: id, revision: made.version, calls: r.runs.reduce((n, x) => n + x.calls, 0), writes: r.runs.reduce((n, x) => n + x.writes, 0), by: r.by, runs: r.runs, tested: r, waiting: [] });
+    }
+    this.#sum(agent, made.version, all, out);
+    return { tested: out, by: model?.name ?? "script" };
+  }
+  /** How its tests stand: by name, for the version they were last played on. */
+  #sum(agent: string, revision: string, all: Test[], out: Tested[]): void {
+    const at = join(this.#dir(agent), "tests"), had = this.tests(agent), now = had?.revision === revision ? had.by : {};
+    for (const t of out) now[t.test] = t.ok;
+    mkdirSync(this.#dir(agent), { recursive: true });
+    writeFileSync(at, JSON.stringify({ revision, of: all.length, by: Object.fromEntries(Object.entries(now).filter(([n]) => all.some((t) => t.name === n))) }));
+  }
+  tests(agent: string): { revision: string; of: number; by: Record<string, boolean> } | undefined { const at = join(this.#dir(agent), "tests"); try { return existsSync(at) ? JSON.parse(readFileSync(at, "utf8")) as { revision: string; of: number; by: Record<string, boolean> } : undefined; } catch { return undefined; } }
+
+  /** One call of an agent, on its practice platforms, exactly as it would be sent. */
+  async one(agent: string, call: string, given: Record<string, unknown>): Promise<Tried1> {
+    const made = madeOf(this.#root, agent, this.#shelf, { anyway: true });
+    return tryCall({ ...made, calls: { ...made.calls, get: (id) => made.calls.get(id) ?? this.#shelf.get(id) } }, call, given);
+  }
+  async close(): Promise<void> { for (const g of this.#going.values()) g.stop?.abort(new Error("Patchbay was closed")); this.#going.clear(); }
+  /** Agents with nothing that stops them, for a check of the whole folder. */
+  agents(): string[] { return agentsIn(this.#root); }
+}
+
+export async function tryCall(made: Made, call: string, given: Record<string, unknown>): Promise<Tried1> {
+  const { agent, practice } = await practiceWorld(made, {}, scripted([])), w = agent.w, hit = find(w, call);
+  if (!hit) throw new Mistake(`There is no call "${call}" on its platforms`, ["patchbay find <words>"]);
+  const line = w.line, seen: { method: string; url: string; body?: unknown }[] = [], began = Date.now();
+  w.line = (p) => { const t = line(p); return { send: (wire, op) => { seen.push({ method: wire.method, url: wire.url, ...(wire.body === undefined ? {} : { body: opened(wire.body) }) }); return t.send(wire, op); } }; };
+  const scene = { w, person: { id: "jo.hale", name: "Jo Hale", email: "jo.hale@brightwater.example" }, settings: settingsOf(w) };
+  const last = () => practice.log().at(-1), sent = () => seen.at(-1) ?? { method: hit.op.call.method, url: hit.op.call.path };
+  try { const { value } = await send(scene, hit.op, hit.use, given, { key: idNow() }); return { ms: Date.now() - began, sent: sent(), status: last()?.status ?? 200, got: value }; } catch (e) {
+    if (e instanceof Stopped || e instanceof WireError) return { ms: Date.now() - began, sent: sent(), status: last()?.status ?? 0, got: null, says: e.message };
+    throw e;
+  }
+}
+const opened = (body: unknown) => { if (typeof body !== "string") return body instanceof Uint8Array ? `${body.byteLength} bytes` : body; try { return JSON.parse(body) as unknown; } catch { return body; } };
+export function plainly(e: unknown): unknown {
+  if (e instanceof Mistake) return e;
+  if (e instanceof ModelError) return new Mistake(e.message, e.next ? [e.next] : []);
+  if (e instanceof Busy || e instanceof NotTheirs || (e instanceof TooLate && !e.waiting)) return new Mistake(e.message);
+  return e;
+}

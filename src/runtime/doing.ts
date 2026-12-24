@@ -5,8 +5,8 @@ import type { Blueprint, CallUse, PlatformUse, Tool } from "../blueprint/types.t
 import type { Operation } from "../catalogue/types.ts";
 import { openRules } from "../rules/index.ts";
 import type { RuleBook, Ruling, Who } from "../rules/types.ts";
-import { may, seen, sending, useOf, type May } from "./access.ts";
-import { fixed, isObject, isSetting, listAt, misfits } from "./calls.ts";
+import { may, seen, sending, type May } from "./access.ts";
+import { fixed, isObject, isSetting, listAt, misfits, undoes } from "./calls.ts";
 import { dayIn } from "./clock.ts";
 import { breaks } from "./facts.ts";
 import { nameOf, whoseFor, type Login } from "./logins.ts";
@@ -220,10 +220,10 @@ export async function make(scene: Scene, looked: Looked): Promise<unknown> {
 }
 
 const LIMIT = 30_000, MOST_WAIT = 60_000;
-interface Sending { key: string; pages?: number; file?: boolean; signal?: AbortSignal | undefined }
+export interface Sending { key: string; pages?: number; file?: boolean; signal?: AbortSignal | undefined }
 
 /** Sends a call, again where that is safe, and follows its pages. */
-async function send(scene: Pick<Scene, "w" | "person" | "settings"> & Partial<Pick<Scene, "signal">>, op: Operation, use: PlatformUse, given: Record<string, unknown>, o: Sending): Promise<{ value: unknown; login: Login; status: number; reply: Reply; more?: true }> {
+export async function send(scene: Pick<Scene, "w" | "person" | "settings"> & Partial<Pick<Scene, "signal">>, op: Operation, use: PlatformUse, given: Record<string, unknown>, o: Sending): Promise<{ value: unknown; login: Login; status: number; reply: Reply; more?: true }> {
   const { w, person } = scene, platform = w.calls.platform(use.id), name = platform?.name ?? nameOf(use), whose = whoseFor(use, person), facts = w.calls.facts(use.id), clock = clockOf(w);
   if (!platform) throw new Stopped("failed", `${use.id} is not in the catalogue of this agent.`);
   if (typeof whose === "object" && "says" in whose) throw new Stopped("sign in", whose.says, { use });
@@ -299,7 +299,11 @@ async function send(scene: Pick<Scene, "w" | "person" | "settings"> & Partial<Pi
       rows.push(...found);
     }
     value = placed(value, op, rows);
-  } else if (list && nextPage(op, sent, first.got, list.length)) more = true;
+  } else if (list && nextPage(op, sent, first.got, list.length)) {
+    // Where pages are only counted and nobody said how long one is, a list of three is a whole list: no page is that short.
+    const counted = op.pages && (op.pages.how === "page" || op.pages.how === "offset") && !first.got.next && !(op.pages.size && sent[op.pages.size]);
+    if (!counted || (list.length >= 10 && list.length % 5 === 0)) more = true;
+  }
   // The same record twice in one list is one record.
   const all = listOf(op, value);
   if (all && all.length > 1) { const keys = new Set<string>(), one = all.filter((r) => { if (!isObject(r)) return true; const k = JSON.stringify(r); return keys.has(k) ? false : (keys.add(k), true); }); if (one.length < all.length) value = placed(value, op, one); }
@@ -351,11 +355,11 @@ export function whatOf(op: Operation, given: unknown, got: unknown): string {
 
 /** The call that takes a write back, ready filled in, or why there is none. */
 function undoOf(scene: Scene, op: Operation, use: PlatformUse, given: Record<string, unknown>, got: unknown): { undo?: { call: string; with: Record<string, unknown>; says: string }; cannot?: string } {
-  const { w } = scene, head = op.id.slice(0, op.id.lastIndexOf(".")), name = platformName(w, use);
+  const { w } = scene, name = platformName(w, use);
   if (op.effect === "money") return { cannot: `Money has moved. It is taken back in ${name}, by whoever looks after it there.` };
   if (op.effect === "delete") return { cannot: "What was deleted cannot be made again as it was." };
   if (op.effect === "create" || op.effect === "send") {
-    const call = w.calls.calls(use.id).find((o) => o.effect === "delete" && o.id.slice(0, o.id.lastIndexOf(".")) === head && o.record === op.record && /\.(delete|remove)$/.test(o.id)), del = call && w.calls.get(call.id);
+    const call = undoes(op, w.calls.calls(use.id)), del = call && w.calls.get(call.id);
     if (!del) return { cannot: op.effect === "send" ? "A message that was sent cannot be called back." : `${name} has no call that deletes ${op.record.toLowerCase()}.` };
     const with_: Record<string, unknown> = {}, kind = op.record.toLowerCase().replace(/[^a-z]/g, "");
     for (const p of [...del.params.filter((p) => p.required && !isSetting(p)), ...(del.body?.required ?? []).map((n) => ({ name: n }))]) {

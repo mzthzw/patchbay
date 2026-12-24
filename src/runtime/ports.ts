@@ -60,7 +60,7 @@ export interface Verdict {
 export interface RuleKeeper {
   /** What the model is told of the rules, the same on every turn so it can be cached. */
   prompt: string;
-  /** Before a tool, a call, or an answer is sent. Never throws for a rule that cannot be judged: it asks a person. */
+  /** Before a tool, a call, or an answer is sent. Never throws: a rule that cannot be worked out stops, with the reason. */
   judge(moment: Moment): Promise<Verdict>;
   /** After it was done, so limits count what happened and not what was tried. */
   done(moment: Moment, got: unknown): Promise<void>;

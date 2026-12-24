@@ -7,6 +7,12 @@ export const WRITES: Effect[] = ["create", "change", "delete", "send", "money", 
 /** From least to most serious. A tool is as serious as its most serious call. */
 export const strongest = (effects: Effect[]): Effect => { const order: Effect[] = ["read", "create", "change", "send", "delete", "access", "money"]; return effects.reduce((m, e) => (order.indexOf(e) > order.indexOf(m) ? e : m), "read" as Effect); };
 
+/** The call that takes back what this one made, where the platform has one. */
+export function undoes<T extends { id: string; effect: Effect; record: string }>(op: Pick<Operation, "id" | "effect" | "record">, among: readonly T[]): T | undefined {
+  const head = op.id.slice(0, op.id.lastIndexOf("."));
+  return op.effect === "create" || op.effect === "send" ? among.find((o) => o.effect === "delete" && o.record === op.record && o.id.slice(0, o.id.lastIndexOf(".")) === head && /\.(delete|remove)$/.test(o.id)) : undefined;
+}
+
 export interface Placed { path: Record<string, unknown>; query: Record<string, unknown>; header: Record<string, unknown>; body?: unknown; unknown: string[] }
 
 /** Splits `with` into parameters and body. A name that is both goes to both. `body` stands for the whole body where the call has no field of that name. */

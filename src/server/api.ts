@@ -76,12 +76,14 @@ export interface Suggestion { id: string; step: StepId; label: string; why: stri
  * are kept in the agent's own folder, git-ignored, the last hundred.
  *
  * GET /api/agents/:name/tries?kind=&limit= gives TryRow[], newest first. GET …/tries/:id gives TryFull. DELETE takes one away. POST …/tries/:id/stop.
+ * GET …/tries/:id/test?name= gives the Test that holds it to what came of that try, and saves nothing. The page puts it in like any other change.
  * POST /api/agents/:name/say { conversation?, text, as?, on?, files? } gives { conversation, run }. `as`: a name from its tests' people.
  * POST /api/agents/:name/say { conversation, approve, yes, says?, as? } answers what it asked there. 409 with { waiting } when what would be written has changed since.
  * POST /api/agents/:name/say { conversation, stop: true }.
  * POST /api/agents/:name/start { start: number, event?, on? } plays work that begins by itself. It gives { conversation, run }, or { says } when there was no reason to start.
  * POST /api/agents/:name/test { tests?: string[], model?: true } plays its tests, from their scripts or with the real model. The events "ran" and "test" tell how it goes.
  * POST /api/agents/:name/try { call, with } makes one call on the practice platform and gives Tried1.
+ * On practice everybody is invented, so the record keeps their addresses; secrets and what `rules.hide` names are out of it everywhere.
  * `on`: "practice", the usual, or "sandbox" or "live" for a platform signed in to under Connections. On live every write asks, whatever the agent says.
  */
 export interface TryRow { id: string; kind: "say" | "start" | "test"; says: string; at: string; on: On; /** A test: whether it passed. */ ok?: boolean; state: RunRow["state"]; conversation: string; revision: string; calls: number; writes: number; /** "script" or a model. */ by: string }
@@ -134,7 +136,8 @@ export interface AccessRecord {
   /** Something is set on it or on one of its calls. */
   set: boolean;
 }
-export interface AccessCall { id: string; title: string; effect: Effect; scopes?: string[]; may: Pick<May, "go" | "from" | "says">; set?: Allow | CallUse; tools: string[]; deprecated?: true }
+/** POST /api/agents/:name/tool { call } : the Tool that would make one call, named and with its fields, saved by nobody. */
+export interface AccessCall { id: string; title: string; effect: Effect; method: string; path: string; record: string; scopes?: string[]; may: Pick<May, "go" | "from" | "says">; set?: Allow | CallUse; tools: string[]; deprecated?: true }
 /** What a sign-in asks for, worked out from the calls that are on. */
 export interface Rights {
   scopes: { id: string; says?: string; calls: number }[];

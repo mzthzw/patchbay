@@ -6,3 +6,9 @@ out/
 .DS_Store
 catalogue/local/
 own/
+# made on this machine while agents are tried
+agents/*/.tries/
+agents/.versions/
+agents/.removed/
+rules/.versions/
+rules/.draft/

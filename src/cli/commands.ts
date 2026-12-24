@@ -1,0 +1,232 @@
+// Patchbay's own commands. Every other part keeps its own in src/<part>/commands.ts.
+import { spawn, spawnSync } from "node:child_process";
+import { existsSync, statSync, writeFileSync } from "node:fs";
+import { dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { stringify } from "yaml";
+import { agentsIn, booksIn, makeAgent, openAgent, patchAgent } from "../blueprint/agents.ts";
+import { keyOf } from "../blueprint/file.ts";
+import type { Blueprint } from "../blueprint/types.ts";
+import { problemsOf } from "../blueprint/used.ts";
+import { nearest } from "../blueprint/words.ts";
+import { hitsText } from "../catalogue/index.ts";
+import type { Effect } from "../catalogue/types.ts";
+import { lay, whole } from "../guide/lay.ts";
+import { plan } from "../guide/plan.ts";
+import { loose, path, picture, play, planned, print, type Known } from "../path/index.ts";
+import { knownFor } from "../server/paths.ts";
+import { shopOf } from "./engine.ts";
+import { brief, count, problemLines, runLines, testLines, waitingLines } from "./tell.ts";
+import { Mistake, type Command, type Here } from "./types.ts";
+
+const EFFECTS: Effect[] = ["read", "create", "change", "delete", "send", "money", "access"];
+const name = { name: "name", about: "The agent's name, which is its folder in agents/", type: "text" as const, place: true, required: true };
+const json = (s: unknown, what: string): any => { if (typeof s !== "string") return s; try { return JSON.parse(s); } catch (e) { throw new Mistake(`${what} is not JSON: ${(e as Error).message}`); } };
+
+/** A part of a blueprint by its name: "tools.chase.steps.tell". */
+export function partOf(b: unknown, at: string): unknown {
+  let v = b, done: string[] = [];
+  for (const k of at.split(".")) {
+    const next = Array.isArray(v) ? v.find((x, i) => keyOf(x) === k || String(i) === k) : typeof v === "object" && v !== null && Object.hasOwn(v, k) ? (v as Record<string, unknown>)[k] : undefined;
+    if (next === undefined) { const there = Array.isArray(v) ? v.map((x, i) => keyOf(x) ?? String(i)) : typeof v === "object" && v !== null ? Object.keys(v) : []; throw new Mistake(`there is no "${k}" in ${done.join(".") || "it"}${there.length ? `; it has ${nearest(k, there, 12, 0).join(", ")}` : ""}`); }
+    v = next; done.push(k);
+  }
+  return v;
+}
+/** A file a person or a coding agent named, which has to be in the repo for anyone but a person. */
+export function outAt(here: Pick<Here, "root" | "caller">, to: string): string {
+  const at = isAbsolute(to) ? to : resolve(here.root, to), rel = relative(here.root, at);
+  if (here.caller !== "person" && (rel.startsWith("..") || isAbsolute(rel) || !rel)) throw new Mistake(`"${to}" is outside this repo`);
+  return at;
+}
+
+/** Runs one of the catalogue's tools, passing on what it says. */
+export function tool(here: Pick<Here, "root" | "note" | "signal">, file: string, args: string[]): Promise<{ code: number; out: string }> {
+  return new Promise((done, fail) => {
+    const p = spawn(process.execPath, [join(here.root, "tools", file), ...args], { cwd: here.root, stdio: ["ignore", "pipe", "pipe"], signal: here.signal });
+    let out = "";
+    for (const s of [p.stdout, p.stderr]) s.setEncoding("utf8").on("data", (d: string) => { out += d; for (const l of d.split("\n")) if (l.trim()) here.note(l); });
+    p.on("error", fail); p.on("close", (code) => done({ code: code ?? 1, out }));
+  });
+}
+
+export const commands: Command[] = [
+  {
+    name: "find", about: "Find calls of any platform by what they do, in plain words. Gives their ids; read one with `show` before using it", does: "read",
+    args: [{ name: "words", about: "What it should do: \"email an invoice\"", type: "text", place: true, required: true }, { name: "platform", about: "Only these platforms", type: "list" }, { name: "effect", about: "Only calls with these effects", type: "list", choices: EFFECTS }, { name: "limit", about: "How many; 12 if left out", type: "number" }],
+    async run(g, here) {
+      const { shelf } = await shopOf(here);
+      for (const p of g.platform ?? []) if (!shelf.platform(p)) throw new Mistake(`there is no platform "${p}"; nearest: ${nearest(p, shelf.platforms().map((x) => x.id), 3, 0).join(", ")}`, ["patchbay platforms"]);
+      const hits = here.catalogue.find(g.words, { ...(g.platform ? { platforms: g.platform } : {}), ...(g.effect ? { effects: g.effect } : {}), limit: g.limit ?? 12 });
+      return { text: hitsText(hits), data: hits, ok: true, ...(hits[0] ? { next: [`patchbay show ${hits[0].id}`] } : { next: ["patchbay platforms"] }) };
+    },
+  },
+  {
+    name: "show", about: "Read one call in full (what it takes, what comes back, its limits), or a platform, or an agent", does: "read",
+    args: [{ name: "id", about: "A call's id from `find`, a platform's, or an agent's name", type: "text", place: true, required: true }, { name: "part", about: "Only a part of a call: \"body.lines\", \"result.Invoices\"", type: "text", place: true }],
+    async run(g, here) {
+      const { shelf } = await shopOf(here), id = String(g.id);
+      if (shelf.get(id)) return { text: here.catalogue.text(id, g.part), data: g.part ? here.catalogue.get(id, g.part) : shelf.get(id) };
+      const p = shelf.platform(id);
+      if (p) {
+        const s = here.catalogue.summary(id), f = shelf.facts(id);
+        return { text: [`${p.name}  (${p.id})`, s ? `${count(s.operations, "call")}: ${EFFECTS.filter((e) => s.effects[e]).map((e) => `${s.effects[e]} ${e}`).join(", ")}` : "Its calls are not here yet", `Signs in with: ${p.auth.map((a) => a.kind).join(", ")}`, ...(f ? [`Facts: ${brief(f, 2500)}`] : [])].join("\n"), data: { platform: p, summary: s ?? null, facts: f ?? null }, next: s ? [`patchbay find "..." --platform ${id}`] : [`patchbay pull ${id}`] };
+      }
+      if (agentsIn(here.root).includes(id)) return reads(here, id, g.part);
+      const near = shelf.near(id), others = nearest(id, [...agentsIn(here.root), ...shelf.platforms().map((x) => x.id)], 3, 0.5);
+      throw new Mistake(`there is no call, platform or agent "${id}"${near.length || others.length ? `; nearest: ${[...near, ...others].slice(0, 5).join(", ")}` : ""}`, [`patchbay find "${id.split(".").slice(1).join(" ").replace(/-/g, " ") || id}"`]);
+    },
+  },
+  {
+    name: "platforms", about: "Which platforms are known, and how many calls each has here", does: "read", args: [{ name: "words", about: "Only those whose name holds this", type: "text", place: true }],
+    async run(g, here) {
+      const { shelf } = await shopOf(here), all = shelf.platforms().filter((p) => !g.words || `${p.id} ${p.name}`.toLowerCase().includes(String(g.words).toLowerCase())).map((p) => ({ id: p.id, name: p.name, calls: here.catalogue.summary(p.id)?.operations ?? 0 }));
+      const have = all.filter((p) => p.calls), not = all.filter((p) => !p.calls);
+      return { text: [...have.map((p) => `${p.id.padEnd(22)}${String(p.calls).padStart(6)}  ${p.name}`), ...(not.length ? [`Not fetched yet: ${not.map((p) => p.id).join(", ")}`] : [])].join("\n") || "None.", data: all, ...(not[0] && !have.length ? { next: [`patchbay pull ${not[0].id}`] } : {}) };
+    },
+  },
+  {
+    name: "new", about: "Make an agent from one sentence that says what it is for. It is a first layout to go on from, never a finished one", does: "files",
+    args: [name, { name: "job", about: "What it should do, in the person's own words", type: "text", required: true }, { name: "platforms", about: "Platforms it uses, where the sentence does not say", type: "list" }, { name: "empty", about: "Only its name and job, with nothing laid out", type: "yes/no" }],
+    async run(g, here) {
+      const { shelf } = await shopOf(here);
+      for (const p of g.platforms ?? []) if (!shelf.platform(p)) throw new Mistake(`there is no platform "${p}"; nearest: ${nearest(p, shelf.platforms().map((x) => x.id), 3, 0).join(", ")}`);
+      const by = here.caller === "person" ? "person" as const : "agent" as const, zone = Intl.DateTimeFormat().resolvedOptions().timeZone, base = { name: g.name, title: titled(g.name), job: g.job, asked: g.job };
+      const p = g.empty ? undefined : plan(g.job, shelf, { ...(g.platforms ? { uses: g.platforms } : {}), zone });
+      let b = whole(base as Partial<Blueprint>);
+      if (p) { const { patched } = await import("../blueprint/file.ts"); b = patched(b, lay(p, shelf, { base: b, by, zone, now: new Date().toISOString() })) as Blueprint; }
+      makeAgent(here.root, g.name, b);
+      const all = problemsOf(here.root, g.name, shelf).problems;
+      const can = (p?.cannot ?? []).map((c) => `cannot: ${c.what}. ${c.why}${c.instead ? ` Instead: ${c.instead}` : ""}`), asks = (p?.asks ?? []).slice(0, 6).map((a) => `ask the person: ${(a as { says?: string; title?: string }).says ?? (a as { title?: string }).title ?? ""}`);
+      return { text: [`Made agents/${g.name}/agent.yaml`, ...can, ...asks, all.length ? problemLines(g.name, all) : "Nothing wrong with it."].join("\n"), data: { name: g.name, plan: p ?? null, problems: all }, next: [`patchbay agent read ${g.name}`, `patchbay check ${g.name}`] };
+    },
+  },
+  {
+    name: "agent list", about: "The agents in this repo, with how each stands", does: "read", args: [],
+    async run(_, here) {
+      const { shelf, tries } = await shopOf(here), all = agentsIn(here.root).map((n) => { const s = problemsOf(here.root, n, shelf), t = tries.tests(n), b = s.agent.sheet.blueprint, now = t?.revision === s.agent.sheet.revision ? t : undefined; return { name: n, title: b.title, job: b.job, stops: s.problems.filter((p) => p.level === "stop").length, notes: s.problems.filter((p) => p.level === "note").length, tests: b.tests?.length ?? 0, passed: now ? Object.values(now.by).filter(Boolean).length : null }; });
+      return { text: all.map((a) => `${a.name}  ${a.stops ? `${count(a.stops, "problem")}` : "checks out"}, ${a.tests ? (a.passed === null ? `${count(a.tests, "test")} not run since it changed` : `${a.passed} of ${a.tests} tests pass`) : "no tests"}\n  ${a.job}`).join("\n") || "There are no agents yet.", data: all, next: all.length ? [`patchbay agent read ${all[0]!.name}`] : ['patchbay new <name> --job "..."'] };
+    },
+  },
+  { name: "agent read", about: "An agent's agent.yaml, or one part of it, with the revision a change is made from", does: "read", args: [name, { name: "part", about: "\"tools.send_reminder\", \"rules\", \"tests\"", type: "text", place: true }], run: (g, here) => reads(here, g.name, g.part) },
+  {
+    name: "agent change", about: "Change an agent. Give only what changes, as JSON: lists of named things are changed by name, null takes something out. Refused if somebody changed it since", does: "files",
+    args: [name, { name: "patch", about: "{\"rules\":{\"ask\":{\"send\":\"always\"}}} or {\"tools\":{\"old_tool\":null}}", type: "text", place: true, required: true }, { name: "from", about: "The revision it was read at", type: "text", required: true }, { name: "because", about: "Why, in a few words a person will read", type: "text", required: true }],
+    async run(g, here) {
+      const { shelf } = await shopOf(here), before = new Set(problemsOf(here.root, g.name, shelf).problems.map((p) => `${p.at} ${p.says}`));
+      const r = patchAgent(here.root, g.name, json(g.patch, "the patch"), g.from, { by: here.caller === "person" ? "terminal" : here.caller, why: g.because }), all = problemsOf(here.root, g.name, shelf).problems, fresh = all.filter((p) => !before.has(`${p.at} ${p.says}`));
+      if (r.changed.length) here.tell({ type: "changed", agent: g.name, revision: r.agent.sheet.revision, files: r.changed, by: here.caller === "person" ? "terminal" : here.caller } as never);
+      return { text: [r.changed.length ? `Changed ${r.changed.map((f) => `agents/${g.name}/${f}`).join(", ")}` : "Nothing was different, so nothing was written.", `revision ${r.agent.sheet.revision}`, fresh.length ? `New since this change:\n${problemLines(g.name, fresh)}` : "", all.length > fresh.length ? `${count(all.length - fresh.length, "thing")} it already had to put right` : ""].filter(Boolean).join("\n"), data: { changed: r.changed, revision: r.agent.sheet.revision, problems: all }, next: [`patchbay check ${g.name}`, `patchbay test ${g.name}`] };
+    },
+  },
+  {
+    name: "check", about: "Hold an agent against the vendors' own descriptions: wrong calls, missing fields, scopes, limits, ways out that nothing deals with. Each with its file, line and a fix", does: "read", args: [{ ...name, required: false, about: "One agent; all of them if left out" }],
+    async run(g, here) {
+      const { shelf } = await shopOf(here), names = g.name ? [String(g.name)] : agentsIn(here.root), all = names.map((n) => ({ name: n, problems: problemsOf(here.root, n, shelf).problems }));
+      const stops = all.flatMap((a) => a.problems).filter((p) => p.level === "stop").length, notes = all.flatMap((a) => a.problems).length - stops;
+      return { text: [...all.filter((a) => a.problems.length).map((a) => problemLines(a.name, a.problems)), names.length ? (stops || notes ? `${count(stops, "stop")}, ${count(notes, "note")}` : `${names.join(", ")}: nothing wrong`) : "There are no agents yet."].join("\n"), data: all, ok: !stops, ...(names.length === 1 ? { next: stops ? [`patchbay agent change ${names[0]} '<patch>' --from <revision> --because "..."`] : [`patchbay test ${names[0]}`] } : {}) };
+    },
+  },
+  {
+    name: "try", about: "Try an agent on practice platforms: say something to it, play one of its tools, or make one call. Nothing real is touched", does: "files",
+    args: [name, { name: "say", about: "What a person says to it", type: "text", place: true }, { name: "then", about: "What they say next; several apart by //", type: "text" }, { name: "approve", about: "What is answered each time it asks", type: "text", choices: ["yes", "no"] }, { name: "as", about: "One of the people its tests know", type: "text" }, { name: "tool", about: "Play this tool, with no model", type: "text" }, { name: "call", about: "Make this one call", type: "text" }, { name: "with", about: "What the tool or call is given, as JSON", type: "text" }, { name: "start", about: "Set it going by its start with this number, from 0", type: "number" }, { name: "event", about: "What the start brings, as JSON", type: "text" }, { name: "values", about: "Show all that was sent and came back", type: "yes/no" }],
+    async run(g, here) {
+      const { tries } = await shopOf(here), given = g.with === undefined ? {} : json(g.with, "--with"), n = String(g.name);
+      if (g.call) { const r = await tries.one(n, g.call, given); return { text: `${r.sent.method} ${r.sent.url}\n${r.sent.body === undefined ? "" : `sent ${brief(r.sent.body, 3000)}\n`}${r.says ? `not done: ${r.says}` : `${r.status} in ${r.ms} ms\ngot ${brief(r.got, 4000)}`}`, data: r, ok: !r.says }; }
+      if (g.tool) {
+        const b = openAgent(here.root, n).sheet.blueprint, t = b.tools.find((x) => x.name === g.tool);
+        if (!t) throw new Mistake(`${n} has no tool "${g.tool}"; it has ${b.tools.map((x) => x.name).join(", ") || "none"}`);
+        const r = await tries.plays(n, [{ use: g.tool, with: given }], g.approve ? { yes: g.approve === "yes" } : {}), runs = r.turned.map((t) => t.run);
+        return { text: [runs.map((x) => runLines(x, { values: g.values })).join("\n"), waitingLines(r.waiting)].filter(Boolean).join("\n"), data: r.full, ok: runs.at(-1)?.state !== "failed" };
+      }
+      const show: string[] = [], runs: unknown[] = [];
+      let c: string | undefined, by = "", ok = true;
+      const after = async (id: string) => {
+        for (let i = 0; g.approve && i < 12; i++) { const [w] = await tries.waiting(n, id); if (!w) break; show.push(waitingLines([w]), `answered ${g.approve}`); const r = await answering(tries, n, id, w, g.approve === "yes"); if (r.turned) { show.push(runLines(r.turned.run, { values: g.values })); runs.push(r.turned.run); ok &&= r.turned.run.state !== "failed"; } }
+        const left = await tries.waiting(n, id); if (left.length) show.push(waitingLines(left), `Say what is answered with --approve yes or --approve no.`);
+      };
+      if (g.start !== undefined) {
+        const r = await tries.start(n, g.start, g.event === undefined ? {} : { event: json(g.event, "--event") });
+        if (!("turned" in r)) return { text: r.says, data: r };
+        show.push(runLines(r.turned.run, { values: g.values })); runs.push(r.turned.run); ok = r.turned.run.state !== "failed"; await after(r.conversation);
+      } else {
+        if (!g.say) throw new Mistake("Say something to it, or name a --tool, a --call or a --start", [`patchbay try ${n} "..."`]);
+        for (const text of [String(g.say), ...String(g.then ?? "").split("//").map((x) => x.trim()).filter(Boolean)]) {
+          const r = await tries.say(n, { text, ...(c ? { conversation: c } : {}), ...(g.as ? { as: g.as } : {}) });
+          c = r.conversation; by = r.full?.by ?? by; show.push(runLines(r.turned!.run, { values: g.values })); runs.push(r.turned!.run); ok &&= r.turned!.run.state !== "failed"; await after(c);
+        }
+      }
+      return { text: [...(by === "no model" ? ["No model is signed in: tools were picked by matching words. Run its tests to see it as written."] : []), ...show].filter(Boolean).join("\n"), data: { conversation: c, runs }, ok, next: [`patchbay try list ${n}`] };
+    },
+  },
+  { name: "try list", about: "What was tried with an agent, newest first", does: "read", args: [name, { name: "limit", about: "How many; 20 if left out", type: "number" }], async run(g, here) { const { tries } = await shopOf(here), all = tries.list(g.name, { limit: g.limit ?? 20 }); return { text: all.map((t) => `${t.id}  ${t.at.slice(0, 16).replace("T", " ")}  ${t.kind}  ${t.ok === undefined ? t.state : t.ok ? "pass" : "FAIL"}  ${brief(t.says, 90)}`).join("\n") || "Nothing has been tried yet.", data: all, ...(all[0] ? { next: [`patchbay try show ${g.name} ${all[0].id}`] } : { next: [`patchbay test ${g.name}`] }) }; } },
+  { name: "try show", about: "One try in full: every call with what was sent and what came back", does: "read", args: [name, { name: "id", about: "From `try list`", type: "text", place: true, required: true }], async run(g, here) { const { tries } = await shopOf(here), t = tries.get(g.name, g.id); return { text: [`${t.kind}: ${t.says}`, ...t.runs.map((r) => runLines(r, { values: true })), ...(t.tested ? [testLines(t.tested as never)] : [])].join("\n"), data: t }; } },
+  {
+    name: "test", about: "Run an agent's tests on practice platforms, from their scripts, or with a real model", does: "files",
+    args: [{ ...name, required: false, about: "One agent; all of them if left out" }, { name: "only", about: "One test, by its name or a part of it", type: "text", place: true }, { name: "model", about: "Play them with the real model, which costs money", type: "yes/no" }],
+    async run(g, here) {
+      if (g.model && here.caller !== "person") throw new Mistake("A test with the real model costs money, so a person runs it", [`Ask them to run: patchbay test ${g.name ?? ""} --model`]);
+      const { tries } = await shopOf(here), names = g.name ? [String(g.name)] : agentsIn(here.root), out: { name: string; by: string; tested: Awaited<ReturnType<typeof tries.test>>["tested"] }[] = [];
+      for (const n of names) { if (!g.name && !openAgent(here.root, n).sheet.blueprint.tests?.length) continue; out.push({ name: n, ...(await tries.test(n, { ...(g.only ? { tests: [g.only] } : {}), ...(g.model ? { model: true } : {}), signal: here.signal, each: (t) => here.note(`${n}: ${t.ok ? "pass" : "FAIL"} ${t.test}`) })) }); }
+      const all = out.flatMap((o) => o.tested), bad = all.filter((t) => !t.ok).length;
+      return { text: [...out.map((o) => `${o.name}, ${o.by === "script" ? "from the scripts, with no model" : `with ${o.by}`}\n${o.tested.map(testLines).join("\n")}`), all.length ? `${all.length - bad} of ${count(all.length, "test")} pass` : "There are no tests."].join("\n"), data: out, ok: !bad, ...(g.name ? { next: bad ? [`patchbay try list ${g.name}`] : [`patchbay path ${g.name}`] } : {}) };
+    },
+  },
+  {
+    name: "path", about: "An agent's path: every way from what sets it going to each end, with what is held at every step", does: "files",
+    args: [name, { name: "all", about: "With what is folded away", type: "yes/no" }, { name: "to", about: "Write it as a picture to this .svg file", type: "text" }, { name: "ground", about: "What the picture stands on", type: "text", choices: ["light", "dark"] }],
+    async run(g, here) {
+      const { p, known } = await pathOf(here, g.name), left = loose(p);
+      if (g.to) { const at = outAt(here, g.to.endsWith(".svg") ? g.to : `${g.to}.svg`); if (!existsSync(dirname(at))) throw new Mistake(`there is no folder ${dirname(at)}`); writeFileSync(at, picture(p, { ground: g.ground ?? "light" })); return { text: `Wrote ${at}, ${statSync(at).size.toLocaleString("en-GB")} bytes`, data: { file: at } }; }
+      return { text: [print(p, { known, all: g.all === true, width: 110 }), left.length ? problemLines(g.name, left) : ""].filter(Boolean).join("\n\n"), data: { path: p, loose: left }, next: [`patchbay path play ${g.name}`] };
+    },
+  },
+  {
+    name: "path play", about: "Run one of an agent's tests and show the way it took through the path", does: "files",
+    args: [name, { name: "test", about: "The test, by its name or a part of it; the first if left out", type: "text", place: true }, { name: "expected", about: "Only the way it is written to take, without running it", type: "yes/no" }],
+    async run(g, here) {
+      const { p, known, b } = await pathOf(here, g.name), t = b.tests?.find((x) => !g.test || x.name.toLowerCase().includes(String(g.test).toLowerCase()));
+      if (!t) throw new Mistake(b.tests?.length ? `${g.name} has no test "${g.test}"; it has ${b.tests.map((x) => `"${x.name}"`).join(", ")}` : `${g.name} has no tests`);
+      if (g.expected) { const way = planned(p, t); return { text: print(p, { known, play: way, width: 110 }), data: way }; }
+      const { tries } = await shopOf(here), { tested } = await tries.test(g.name, { tests: [t.name], signal: here.signal }), way = play(p, tested[0]!.runs[0]!);
+      return { text: `${testLines(tested[0]!)}\n\n${print(p, { known, play: way, width: 110 })}`, data: { tested: tested[0], play: way }, ok: tested[0]!.ok };
+    },
+  },
+  {
+    name: "pull", about: "Fetch a vendor's published description again and read it into the catalogue", does: "outside",
+    args: [{ name: "platform", about: "The platform's id, from `platforms`", type: "text", place: true, required: true }],
+    async run(g, here) {
+      const { shelf } = await shopOf(here);
+      if (!shelf.platform(g.platform)) throw new Mistake(`there is no platform "${g.platform}"; nearest: ${nearest(g.platform, shelf.platforms().map((x) => x.id), 3, 0).join(", ")}`, ["patchbay platforms"]);
+      for (const f of ["pull.ts", "compile.ts"]) { const r = await tool(here, f, ["--only", g.platform]); if (r.code) throw new Mistake(`${f === "pull.ts" ? "It could not be fetched" : "It was fetched and could not be read"}: ${r.out.trim().split("\n").slice(-3).join(" ")}`); }
+      const n = JSON.parse((await import("node:fs")).readFileSync(join(here.root, "catalogue/index.json"), "utf8")).platforms.find((x: { id: string }) => x.id === g.platform)?.operations ?? 0;
+      return { text: `${g.platform}: ${count(n, "call")}`, data: { platform: g.platform, calls: n }, next: [`patchbay find "..." --platform ${g.platform}`] };
+    },
+  },
+  {
+    name: "doctor", about: "What is ready on this machine and what is not, each with what to do about it", does: "read", args: [],
+    async run(_, here) {
+      const { shelf, models, vault } = await shopOf(here), [major = 0, minor = 0] = process.versions.node.split(".").map(Number), rows: { what: string; ok: boolean; says: string }[] = [];
+      rows.push({ what: "node", ok: major > 22 || (major === 22 && minor >= 18), says: `${process.versions.node}${major > 22 || (major === 22 && minor >= 18) ? "" : ". It needs 22.18 or newer"}` });
+      const have = shelf.platforms().filter((p) => here.catalogue.summary(p.id)); rows.push({ what: "catalogue", ok: have.length > 0, says: have.length ? `${have.reduce((n, p) => n + here.catalogue.summary(p.id)!.operations, 0).toLocaleString("en-GB")} calls of ${count(have.length, "platform")}` : "Empty. Run: npm run compile" });
+      const names = agentsIn(here.root), bad = names.filter((n) => problemsOf(here.root, n, shelf).problems.some((p) => p.level === "stop")); rows.push({ what: "agents", ok: !bad.length, says: names.length ? `${names.length}${bad.length ? `, of which ${bad.join(", ")} cannot run yet. Run: patchbay check` : ", all check out"}` : 'None yet. Run: patchbay new <name> --job "..."' });
+      rows.push({ what: "rule books", ok: true, says: String(booksIn(here.root).length || "None") });
+      const m = await models.state(), ready = m.filter((x) => x.state === "ready"); rows.push({ what: "model", ok: ready.length > 0, says: ready.length ? `ready through ${ready.map((x) => x.through).join(", ")}` : "None is signed in, so tests play from their scripts. A person runs: patchbay connect anthropic" });
+      const coders = ["claude", "codex"].flatMap((c) => { const r = spawnSync(c, ["--version"], { encoding: "utf8", timeout: 10_000 }); return r.status === 0 ? [`${c} ${r.stdout.trim().split("\n")[0]!.replace(/^codex-cli |\s*\(Claude Code\)$/g, "")}`] : []; }); rows.push({ what: "coding agent", ok: coders.length > 0, says: coders.join(", ") || "Neither claude nor codex is installed, so suggestions come from search alone" });
+      rows.push({ what: "secrets", ok: true, says: await vault.where() });
+      return { text: rows.map((r) => `${r.ok ? "ok " : "no "} ${r.what.padEnd(14)}${r.says}`).join("\n"), data: rows, ok: rows.every((r) => r.ok || r.what === "model" || r.what === "coding agent") };
+    },
+  },
+];
+
+const titled = (n: string) => { const s = n.replace(/-/g, " "); return s[0]!.toUpperCase() + s.slice(1); };
+async function reads(here: Here, n: string, part?: string) {
+  const a = openAgent(here.root, n), v = part ? partOf(a.sheet.blueprint, part) : undefined;
+  return { text: `${part ? stringify(v, { lineWidth: 0 }).trimEnd() : (a.folder.read("agent.yaml") ?? "").trimEnd()}\n\nrevision ${a.sheet.revision}`, data: { name: n, revision: a.sheet.revision, ...(part ? { part, value: v } : { blueprint: a.sheet.blueprint }) }, next: [`patchbay check ${n}`] };
+}
+async function pathOf(here: Here, n: string) { const { shelf } = await shopOf(here), a = openAgent(here.root, n), b = a.sheet.blueprint, known: Known = knownFor(here.root, a, shelf); return { b, known, p: path(b, known) }; }
+/** Whoever has to say yes says it: somebody its tests know, or else the one it names. */
+async function answering(tries: Awaited<ReturnType<typeof shopOf>>["tries"], n: string, conversation: string, w: { id: string }, yes: boolean) {
+  let last: unknown;
+  for (const as of tries.whoIn(n, conversation)) try { return await tries.say(n, { conversation, approve: w.id, yes, as }); } catch (e) { last = e; }
+  throw last;
+}

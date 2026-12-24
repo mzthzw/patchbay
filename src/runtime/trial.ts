@@ -1,5 +1,6 @@
 // Runs an agent's tests on the practice platforms. A test plays the turns it was written with, or a real model where one is
 // given; everything else is the agent as it will run: the same loop, rules, questions, limits and record.
+import { hider } from "./hide.ts";
 import type { Actor, Blueprint, Expect, Test } from "../blueprint/types.ts";
 import type { RuleBook } from "../rules/types.ts";
 import { Practice, PRACTICE_DAY, tokenFor } from "../practice/index.ts";
@@ -25,7 +26,7 @@ export interface Made {
   code?(file: string): Promise<(given: Scope) => unknown>;
   team?(name: string): Promise<Made | undefined>;
 }
-export interface How { /** A real model in place of the script. */ model?: ModelPort; tell?: Tell; signal?: AbortSignal; /** Different invented records. */ seed?: string }
+export interface How { /** A real model in place of the script. */ model?: ModelPort; tell?: Tell; signal?: AbortSignal; /** Different invented records. */ seed?: string; /** Keep the addresses and numbers of invented people in the record, for whoever looks at it. */ open?: true }
 export interface Met { then: Expect; ok: boolean; /** What happened instead, or what was seen. */ says: string }
 export interface Tested {
   test: string; ok: boolean;
@@ -93,7 +94,7 @@ export async function practiceWorld(made: Made, given: Pick<Test, "given" | "tod
     line: (p) => practice.transport(p),
     ...(m.knowledge ? { knowledge: m.knowledge } : {}), ...(m.outside ? { outside: m.outside } : {}), ...(m.house ? { house: m.house } : {}), ...(m.told ? { told: m.told } : {}), ...(m.code ? { code: m.code } : {}),
     team: async (name) => { const t = name === made.blueprint.name ? made : team.get(name); return t && world(t); },
-    ...(how.tell ? { tell: how.tell } : {}),
+    ...(how.tell ? { tell: how.tell } : {}), ...(how.open ? { hider: hider({ open: true, names: m.blueprint.rules?.hide, secrets: [tokenFor(), ...all.map((p) => tokenFor(p.id))] }) } : {}),
   }, { ...(m.books ? { books: m.books } : {}), model }));
   const w = await world(made);
   return { agent: new Agent(w), notes, practice, clock, me: asPerson(me), people: Object.fromEntries(Object.entries(others).map(([k, p]) => [k, asPerson(p)])) as Record<string, Person>, store };

@@ -3,7 +3,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { Catalogue, type Hit, type Related } from "../catalogue/index.ts";
+import { Catalogue, type Hit, type Product, type Related } from "../catalogue/index.ts";
 import type { Facts } from "../catalogue/facts.ts";
 import type { Effect, Operation, Platform, Shape } from "../catalogue/types.ts";
 import { taught, type Lesson } from "../runtime/facts.ts";
@@ -26,6 +26,9 @@ export interface Shelf {
   /** The reads that find the ids a call needs. */
   related(id: string): Related[];
   facts(platform: string): Facts | undefined;
+  /** Every name a platform or a part of one goes by, and those a sentence says. */
+  products(): Product[];
+  named(sentence: string): { platform: string; name: string; in?: string[] }[];
 }
 
 /** Operation ids begin with their platform's. */
@@ -64,6 +67,8 @@ export function shelfOf(catalogue: Catalogue, from: { facts: string; learned?: s
       return [...score].sort((a, b) => b[1] - a[1]).slice(0, limit).map(([n]) => n);
     },
     related: (id) => catalogue.related(id),
+    products: () => catalogue.products(),
+    named: (sentence) => catalogue.named(sentence),
     facts(platform) {
       if (!rules.has(platform)) rules.set(platform, safe(platform) ? json<Facts>(join(from.facts, `${platform}.json`)) : undefined);
       return rules.get(platform);

@@ -16,7 +16,7 @@ import type { Moment, Person } from "./ports.ts";
 import { around, plainOutside, systemOf } from "./prompt.ts";
 import { Recorder, runId } from "./record.ts";
 import type { RunFull, Waiting } from "./run.ts";
-import { freshen, keyOf, nothingYet, runSteps, type Kept, type Planned, type Yeses } from "./steps.ts";
+import { freshen, nothingYet, runSteps, type Kept, type Planned, type Yeses } from "./steps.ts";
 import { fill, text, ValueError, type Scope } from "./values.ts";
 import type { FileValue } from "./wire.ts";
 import { counts, needsFor, type Need } from "./who.ts";

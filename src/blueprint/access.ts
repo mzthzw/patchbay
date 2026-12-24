@@ -53,7 +53,7 @@ export function accessCalls(b: Blueprint, shelf: Shelf, name: string, want: { re
   return some.slice(0, limit).map((op) => {
     const m = may(b, op, how(use, o)), names = namesOf(op, use);
     const own = Object.entries(use.access?.calls ?? {}).find(([k]) => names.includes(k)) ?? Object.entries(use.access?.calls ?? {}).find(([k]) => names.some((n) => matches(k, n)));
-    return { id: op.id, title: op.title, effect: op.effect, ...(op.scopes ? { scopes: op.scopes } : {}), may: { go: m.go, from: m.from, says: m.says }, ...(own ? { set: own[1] } : {}), tools: [...(o.by?.get(op.id) ?? [])], ...(op.deprecated ? { deprecated: true as const } : {}) };
+    return { id: op.id, title: op.title, effect: op.effect, method: op.call.method, path: op.call.path, record: op.record, ...(op.scopes ? { scopes: op.scopes } : {}), may: { go: m.go, from: m.from, says: m.says }, ...(own ? { set: own[1] } : {}), tools: [...(o.by?.get(op.id) ?? [])], ...(op.deprecated ? { deprecated: true as const } : {}) };
   });
 }
 /** Which tools make each call, turned round from what the checker gives. */

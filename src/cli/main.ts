@@ -1,0 +1,42 @@
+// `patchbay`: what was typed goes to one command, and what comes of it is said on the terminal.
+import { join } from "node:path";
+import { hereFor, runCommand, shopAt } from "./engine.ts";
+import { helpOf, typed, usage } from "./parse.ts";
+import { Mistake, type Caller, type Command } from "./types.ts";
+
+export const ROOT = join(import.meta.dirname, "../..");
+
+/** The commands, in the order somebody meets them. */
+const ORDER = ["find", "show", "platforms", "pull", "new", "guide", "agent", "check", "try", "test", "path", "write"];
+export function listOf(commands: Command[], under = ""): string {
+  const rank = (c: Command) => { const i = ORDER.indexOf(c.name.split(" ")[0]!); return i < 0 ? ORDER.length : i; };
+  const some = commands.filter((c) => !under || c.name.startsWith(`${under} `) || c.name === under).sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name)), wide = Math.max(...some.map((c) => c.name.length)) + 2;
+  return `${under ? "" : "patchbay makes agents: one file each, agents/<name>/agent.yaml, held against the vendors' own descriptions.\n\n"}${some.map((c) => `  ${c.name.padEnd(wide)}${c.about}`).join("\n")}${under ? "" : "\n\n  patchbay                opens the application\n  patchbay mcp            the same commands over MCP, for a coding agent\n  patchbay help <command> says what it takes. Every command takes --json."}`;
+}
+
+/** Who is typing: `work` and the chat say so for what they start; anybody else is a person. */
+const callerNow = (): Caller => (process.env.PATCHBAY_CHAT ? "chat" : process.env.PATCHBAY_WORK || process.env.CLAUDECODE || process.env.CODEX_SANDBOX ? "coding agent" : "person");
+
+export async function main(argv: string[]): Promise<number> {
+  const out = (s: string) => new Promise<void>((done) => process.stdout.write(s.endsWith("\n") ? s : `${s}\n`, () => done())), err = (s: string) => process.stderr.write(`${s}\n`), asJson = argv.includes("--json");
+  const stop = new AbortController(); let twice = false;
+  process.on("SIGINT", () => { if (twice) process.exit(130); twice = true; stop.abort(new Error("stopped")); });
+  try {
+    const shop = await shopAt(ROOT);
+    if (!argv.length) { const { open } = await import("../server/start.ts"); return await open(shop, stop.signal); }
+    // For a coding agent, which starts it by itself: `claude mcp add patchbay -- ./patchbay mcp`.
+    if (argv[0] === "mcp" && argv.length === 1) { const { serve } = await import("../mcp/server.ts"); await serve(shop); return 0; }
+    const t = typed(argv, shop.commands);
+    if ("list" in t) { if (asJson) await out(JSON.stringify(shop.commands.map((c) => ({ name: c.name, about: c.about, usage: usage(c), does: c.does })), null, 1)); else await out(listOf(shop.commands, t.list)); return 0; }
+    if (t.help) { await out(helpOf(t.command)); return 0; }
+    const here = await hereFor(shop, { caller: callerNow(), signal: stop.signal, note: (l) => { if (!t.json) err(l); } });
+    const r = await runCommand(t.command, t.given, here);
+    await out(t.json ? JSON.stringify({ ok: r.ok !== false, text: r.text, data: r.data, ...(r.next?.length ? { next: r.next } : {}) }, null, 1) : `${r.text}${r.next?.length ? `\n\nnext: ${r.next.join("\n      ")}` : ""}`);
+    return r.ok === false ? 1 : 0;
+  } catch (e) {
+    const mine = e instanceof Mistake, says = stop.signal.aborted && !mine ? "stopped" : (e as Error).message ?? String(e), next = mine ? e.next : [];
+    if (asJson) await out(JSON.stringify({ ok: false, error: says, ...(next.length ? { next } : {}) }, null, 1));
+    else { err(says); if (next.length) err(`\nnext: ${next.join("\n      ")}`); if (!mine && !stop.signal.aborted && process.env.PATCHBAY_TRACE) err((e as Error).stack ?? ""); }
+    return 2;
+  }
+}

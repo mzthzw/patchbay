@@ -52,9 +52,10 @@ export function fits(shown: unknown, now: unknown): boolean {
   return Object.is(shown, now);
 }
 const plainly = (v: unknown) => JSON.parse(JSON.stringify(v ?? null));
+// A rule's asking takes the place of the agent's own, so a yes to the first is a yes to the second.
 const covered = (w: Planned, yes?: Yeses): boolean => {
   const was = yes?.writes.find((x) => x.at === w.at && x.call === w.call && !x.open);
-  return !!was && fits(was.given, plainly(w.given)) && w.asks.every((a) => was.asks.some((b) => b.rule === a.rule));
+  return !!was && fits(was.given, plainly(w.given)) && w.asks.every((a) => was.asks.some((b) => b.rule === a.rule) || (a.rule.startsWith("setting:") && was.asks.length > 0));
 };
 
 class Going {

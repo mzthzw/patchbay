@@ -7,7 +7,7 @@ import type { Who } from "../rules/types.ts";
 import { kindsOf, type Kinds } from "../practice/kinds.ts";
 import { isObject, listAt, misfits, paramShape, place, shapeAt, strongest } from "../runtime/calls.ts";
 import { isZone, nextTime, readCron } from "../runtime/clock.ts";
-import { may, namesOf, rights, scopesFor, sending, shown, type Asked } from "../runtime/access.ts";
+import { may, namesOf, rights, scopesFor, sending, shown } from "../runtime/access.ts";
 import { about as concerns, breaks } from "../runtime/facts.ts";
 import { OWN } from "../runtime/names.ts";
 import { inReach, isPattern, matches } from "../runtime/rules.ts";
@@ -44,6 +44,9 @@ export interface Inspection {
   reach: Reached[];
   open: Open[];
 }
+
+/** Words that begin like the name of a step or an input, with the root left off. */
+const strayed = (v: unknown, around: { steps: Map<string, unknown>; input: object }): string | undefined => { const m = typeof v === "string" ? /^([\w-]+)(\.[A-Za-z_]|\[(?:\d|\*))/.exec(v) : null; return !m || /\s/.test(v as string) || reading(v as string).kind !== "text" ? undefined : around.steps.has(m[1]!) ? `steps.${v as string}` : Object.hasOwn(around.input, m[1]!) ? `input.${v as string}` : undefined; };
 
 /** Tools the runtime adds by itself. A blueprint's own may not take their names. */
 const OWN_TOOLS = { reach: OWN.reach, memory: OWN.memory, knowledge: OWN.knowledge, plan: OWN.plan };
@@ -82,7 +85,7 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
     let node: any = b;
     return path.map((p) => { const name = Array.isArray(node) && typeof p === "number" ? keyOf(node[p]) ?? String(p) : String(p); node = Array.isArray(node) && typeof p === "string" ? node.find((x) => keyOf(x) === p) : node?.[p]; return name; }).join(".");
   };
-  const say = (path: Path, level: Problem["level"], says: string, fixes: Fix[] = [], more: { step?: StepId; from?: string; open?: Problem["open"] } = {}) => {
+  const say = (path: Path, level: Problem["level"], says: string, fixes: Fix[] = [], more: { step?: StepId; from?: string; open?: NonNullable<Problem["open"]> } = {}) => {
     const at = show(path);
     if (said.has(`${at}\0${says}`)) return;
     said.add(`${at}\0${says}`);
@@ -220,8 +223,12 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
       const want = wantAt(op, e.at), value = valueAt(given, e.at.map(index));
       if (typeof value === "string" && reading(value).kind === "value" && got && want && !suits(got, want)) say(spot, "stop", `${id}: "${e.at.at(-1)}" is ${kindName(want)}, and ${e.source} is ${kindName(got)}`);
     }
+    // "get.Invoices[0].Id" is plain words, and somebody meant the step called get.
+    const meant = new Set<string>();
+    for (const [p, v] of leaves(given)) { const s = strayed(v, around); if (s) { meant.add(p.join(".")); say([...withAt, ...p.map(index)], "stop", `"${String(v)}" would be sent as those very words; what a step gave begins with steps`, [put([...withAt, ...p.map(index)], s, `Use ${s}`)]); } }
     // Only the customer's own account knows these.
     for (const o of openAt(op, given, facts, known)) {
+      if (meant.has(o.at.join("."))) continue;
       open.push({ ...o, call: id });
       const spot: Path = [...withAt, ...o.at.map(index)], name = inputName(o.name);
       const find = o.kind === "code" ? shelf.related(op.id).find((x) => x.needs.split(".").at(-1) === o.name) : undefined;
@@ -407,7 +414,8 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
     effects.set(tool.name, around.did);
 
     for (const [name, source] of Object.entries(isObject(tool.give) ? tool.give : {})) if (typeof source === "string") {
-      if (reading(source).kind === "text") say([...at, "give", name], "stop", `"${source}" reads nothing; write where it comes from, e.g. steps.${tool.steps.at(-1)?.id ?? "find"}.${name}`);
+      const meant = strayed(source, around);
+      if (reading(source).kind === "text") say([...at, "give", name], "stop", `"${source}" reads nothing; write where it comes from, ${meant ? meant : `e.g. steps.${tool.steps.at(-1)?.id ?? "find"}.${name}`}`, meant ? [put([...at, "give", name], meant, `Use ${meant}`)] : []);
       else expression(source, [...at, "give", name], around);
     }
     if (isObject(tool.ask) && typeof tool.ask.field === "string") expression(tool.ask.field, [...at, "ask", "field"], around);
@@ -485,7 +493,7 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
         if ("do" in s && Array.isArray(s.do)) { const inner = { ...around, steps: new Map(around.steps) }; steps(s.do, [...sp, "do"], inner); gives = { type: "object", fields: Object.fromEntries(list<Step>(s.do).map((x) => [x.id, inner.steps.get(x.id) ?? ({ type: "any" } as Shape)])) }; }
         else if ("think" in s) {
           for (const e of expressions(s.think)) expression(e.source, [...sp, "think"], around);
-          for (const [n, t] of (s.tools ?? []).entries()) if (!names.has(t)) { const c = nearest(t, names, 2, 0.3); say([...sp, "tools", n], "stop", `there is no tool "${t}"${c.length ? `; nearest: ${c.join(", ")}` : ""}`, c.map((x) => put([...sp, "tools", n], x))); }
+          for (const [n, t] of (s.tools ?? []).entries()) if (!names.has(t)) { const c = nearest(t, names, 2, 0.3); say([...sp, "tools", n], "stop", `there is no tool "${t}"${c.length ? `; nearest: ${c.join(", ")}` : ""}`, [...c.filter((x) => !s.tools!.includes(x)).map((x) => put([...sp, "tools", n], x)), put([...sp, "tools"], s.tools!.filter((x) => x !== t), "Leave it out")]); }
           for (const [n, t] of (s.bases ?? []).entries()) if (!list<{ base: string }>(b.knowledge).some((k) => k.base === t)) say([...sp, "bases", n], "stop", `the agent does not use a base called "${t}"`, [{ label: `Add ${t} to its knowledge`, patch: { knowledge: { [t]: { base: t } } } }]);
           if (s.agent && !list<{ agent: string }>(b.team?.members).some((m) => m.agent === s.agent)) say([...sp, "agent"], "stop", `"${s.agent}" is not in its team`);
           gives = { type: "object", fields: Object.fromEntries(Object.entries(s.gives ?? {}).map(([k, f]) => [k, fieldShape(f.type)])) };
