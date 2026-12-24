@@ -5,7 +5,7 @@ import { BLUEPRINT } from "../blueprint/schema.ts";
 import type { Shelf } from "../blueprint/shelf.ts";
 import type { Allow, Blueprint, Front, FrontId, HostId, PlatformUse, Start, Tool } from "../blueprint/types.ts";
 import type { Effect } from "../catalogue/types.ts";
-import type { Handover, Place, Spend, Watch } from "../live/types.ts";
+import type { Handover, Place, Watch } from "../live/types.ts";
 import { EXACT, FRONTS, frontFace, HOSTS, hostFace, NAMES, platformName, system, SYSTEMS, type SystemId, WORK } from "./known.ts";
 import { alone, asking, callOf, followUp, joined, lay, outside, rights, talked, toolOf, useOf, whole, withCalls, without as drop } from "./lay.ts";
 import { companyOf, weekCron } from "../options/company.ts";
@@ -15,6 +15,8 @@ import { read, timesIn, untimed, type Reading } from "./read.ts";
 import { jobOf, titleOf } from "./say.ts";
 import type { Ask, Choice, Done, Seen } from "./types.ts";
 import { all, cap, cut, lead, plural, spaced, uniq } from "./words.ts";
+/** The part of a limit on use that is asked for here; whatever else stands beside it is left as it is. */
+interface Spend { day?: number; in: string; zone?: string }
 
 export interface Question {
   ask: Ask;
@@ -223,7 +225,7 @@ export function questions(seen: Seen, shelf: Shelf): Question[] {
   if (place("watch") && lone) {
     const w = (b as { watch?: Watch }).watch, is = w && spots.find((s) => JSON.stringify(s.at) === JSON.stringify(w.tell.where))?.id, by = spots.filter((s) => !("tool" in s.at));
     q({ id: "watch", step: "guards", ask: "Who is told when it is not well?", why: "It works with nobody watching. This person hears when a run fails, does nothing, or never starts.", kind: "one", choices: by.map((s) => ({ id: s.id, label: s.label, about: s.about })), other: "A channel or an email address", pick: { value: by[0]!.id, why: by[0]!.why }, before: "write" }, 81,
-      { now: is, group: "use", did: (v) => `Tells ${lead(spot(v).label)} when something is wrong`, set: (v) => { const s = spot(v), x = copy() as Blueprint & { watch?: Watch }; x.watch = { ...w, tell: { who: s.who, where: s.at } }; return x; } });
+      { now: is, group: "use", did: (v) => `Tells ${lead(spot(v).label)} when something is wrong`, set: (v) => { const s = spot(v), x = copy() as Blueprint & { watch?: Watch }; x.watch = { ...w, about: w?.about ?? {}, tell: { who: s.who, where: s.at } }; return x; } });
   }
   if (place("spend")) {
     const s = (b as { spend?: Spend }).spend;
