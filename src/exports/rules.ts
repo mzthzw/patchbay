@@ -1,0 +1,77 @@
+// What an agent may do, as JavaScript for any target that runs code: its rule books, the limits set on single calls, and for
+// each call whether it goes ahead or asks. src/exports/code/check.js takes calls past them.
+import type { Operation } from "../catalogue/types.ts";
+import type { PlatformUse } from "../blueprint/types.ts";
+import type { Rule, RuleBook, Who } from "../rules/types.ts";
+import { may } from "../runtime/access.ts";
+import { approver } from "../runtime/doing.ts";
+import { value } from "./code/values.ts";
+import { bookJs } from "./code/js.ts";
+import { callOf, howOf, inline, nameOf, rulesOn, toolCode, type ToolCode } from "./tool.ts";
+import type { Whole } from "./types.ts";
+
+const text = (v: unknown) => JSON.stringify(v);
+/** One call that the rules themselves make, to know a fact or to find who must say yes. */
+export interface RuleRead { id: string; op: Operation; use: PlatformUse; how: Record<string, unknown> }
+export interface RulesCode {
+  js: string; reads: RuleRead[];
+  /** Everybody who may be asked, by the key the question carries: "person", "keeper", "credit-managers". */
+  asked: { key: string; label: string; about?: string; people?: string[] }[];
+  /** Whether anything is counted, looked at by a second model, or cut by who asks. */
+  counts: boolean; reader: boolean; only: boolean;
+}
+
+/** `when`, `most` and the guards of a blueprint, as rules of a book of its own. */
+export function ownBook(whole: Whole, ids: string[]): RuleBook | undefined {
+  const b = whole.blueprint, rules: Rule[] = [];
+  for (const id of ids) {
+    const { op, use } = callOf(whole, id), m = may(b, op, { platform: nameOf(use) }), n = rules.length;
+    if (m.when) rules.push({ id: `ACCESS-${n + 1}`, says: `${op.title}: only when ${m.when}`, on: op.id, when: `not (${m.when})`, then: { do: "stop", tell: `This call is on only when ${m.when}.` } });
+    if (m.most) rules.push({ id: `ACCESS-${n + 2}`, says: `${op.title}: at most ${m.most.n} for each ${m.most.per}`, on: op.id, then: { do: "limit", most: m.most.n, of: "calls", per: m.most.per } });
+  }
+  b.guards?.own?.forEach((o, i) => rules.push({ id: `OWN-${i + 1}`, says: `"${o.field}" must be the person's own.`, on: o.call, when: `${o.field} is empty or ${o.is} is empty or ${o.field} != ${o.is}`, then: { do: "stop", tell: `"${o.field}" must be the person's own` } }));
+  b.guards?.limits?.forEach((l, i) => {
+    if (l.calls !== undefined) rules.push({ id: `LIMIT-${i + 1}`, says: `At most ${l.calls} calls for each ${l.per}.`, on: "*", then: { do: "limit", most: l.calls, of: "calls", per: l.per } });
+    if (l.writes !== undefined) rules.push({ id: `LIMIT-${i + 1}-WRITES`, says: `At most ${l.writes} writes for each ${l.per}.`, on: "write", then: { do: "limit", most: l.writes, of: "calls", per: l.per } });
+  });
+  return rules.length ? { patchbay: 1, name: "own", title: "Limits set on single calls", about: "", rules } : undefined;
+}
+
+/** Everybody a rule book may name. */
+const whoIn = (who: Who): Exclude<Who, Who[]>[] => (Array.isArray(who) ? who.flatMap(whoIn) : [who]);
+
+export function rulesCode(whole: Whole, tools: ToolCode[] = whole.blueprint.tools.map((t) => toolCode(whole, t))): RulesCode {
+  const b = whole.blueprint, made = [...new Map(tools.flatMap((t) => t.calls).map((c) => [c.id, c])).values()], own = ownBook(whole, made.map((c) => c.id));
+  // Only the rules that can come up: those on a call it makes, on a tool of its own, on an answer or a start.
+  const books = whole.books.map((k) => ({ ...k, rules: k.rules.filter((r) => [r.on].flat().some((on) => typeof on === "string" && /^(answer|start)$|^tool /.test(on.trim())) || made.some((c) => rulesOn({ ...whole, books: [{ ...k, rules: [r] }] }, c.op, c.use).length)) }));
+  const all = [...(own ? [{ ...own, own: true }] : []), ...books], acts = books.flatMap((k) => k.rules.map((r) => r.then));
+
+  const reads = new Map<string, RuleRead>(), people: string[] = [], asked = new Map<string, RulesCode["asked"][number]>();
+  const read = (id: string, given: unknown) => { const { op, use } = callOf(whole, id), had = reads.get(id); if (!had) reads.set(id, { id, op, use, how: howOf(whole, op, use, may(b, op, { platform: nameOf(use) }), 1, given) }); };
+  // A read for a rule takes the same fields whichever fact asks.
+  for (const k of books) for (const [name, f] of Object.entries(k.facts ?? {})) for (const r of f.read === undefined ? [] : typeof f.read.call === "string" ? [f.read as { call: string; with?: unknown }] : Object.values(f.read as unknown as Record<string, { call: string; with?: unknown }>)) if (k.rules.some((x) => text(x).includes(name)) || text([k.words, k.tables]).includes(name)) read(r.call, r.with ?? {});
+  const last = approver(b), named = [...(made.some((c) => c.may.go === "ask") ? [last] : []), ...acts.flatMap((t) => (t.do === "ask" ? [t.who, ...(t.late?.do === "ask" ? [t.late.who] : [])] : []))].flatMap(whoIn);
+  const tables = books.flatMap((k) => (k.tables ?? []).flatMap((t) => t.out.filter((o) => o.type === "who").flatMap((o) => t.rows.flatMap((r) => String(r.then[o.name] ?? "").split(",").map((x) => x.trim()).filter(Boolean)))));
+  const groups = Object.assign({}, ...books.map((k) => k.groups ?? {})) as NonNullable<RuleBook["groups"]>;
+  for (const w of [...named, ...tables.map((g): Exclude<Who, Who[]> => (g === "person" ? "person" : { group: g }))]) {
+    if (w === "person") { asked.set("person", { key: "person", label: "the person who asked" }); if (b.starts.some((s) => s.on !== "message") || b.flows?.length) asked.set("keeper", { key: "keeper", label: "whoever looks after it", about: "Asked when it began by itself and nobody is there." }); } else if ("group" in w) { const g = groups[w.group]; asked.set(w.group.toLowerCase(), { key: w.group.toLowerCase(), label: w.group, ...(g?.about ? { about: g.about } : {}), ...(g?.people?.length ? { people: g.people } : {}) }); } else if ("call" in w) {
+      const at = `${w.call}#${people.length + 1}`;
+      read(w.call, w.with ?? {});
+      people.push(`    ${text(at)}: { who: ${text(JSON.stringify(w))}, call: ${text(w.call)}, with: ({ person, setting, today }) => (${value(w.with ?? {}, 2)}), field: ${text(w.field.replace(/^result\./, ""))} },`);
+    }
+  }
+  const line = (id: string, op: Operation, use: PlatformUse, more: Record<string, unknown>) => `    ${text(id)}: ${inline({ id: op.id, ...more, platform: whole.platforms[use.id]!.name, record: op.record, effect: op.effect })},`;
+  const table = made.map((c) => { const m = may(b, c.op, { platform: nameOf(c.use) }); return line(c.id, c.op, c.use, { title: c.op.title, go: m.go, level: m.level, from: m.from || m.level, says: m.says[0]!.toUpperCase() + m.says.slice(1), ...(m.send ? { send: m.send } : {}) }); });
+  for (const r of reads.values()) if (!made.some((c) => c.id === r.id)) table.push(`    ${text(r.id)}: ${inline(r.how)},`); else { const i = made.findIndex((c) => c.id === r.id); table[i] = table[i]!.replace(/ \},$/, `, ...${inline(r.how)} },`); }
+  const uses = [`    // ${made.length ? "Each call it may make: whether it goes ahead or asks, and the setting that says so." : "It makes no calls."}`];
+  const js = [
+    ...all.map((k, i) => bookJs(k, i || !own ? `book${all.length > (own ? 2 : 1) ? i + (own ? 0 : 1) : ""}` : "limits")),
+    `const rules = {`,
+    `  books: [${all.map((k, i) => (i || !own ? `book${all.length > (own ? 2 : 1) ? i + (own ? 0 : 1) : ""}` : "{ ...limits, own: true }")).join(", ")}],`,
+    ...(last === "person" ? [] : [`  approver: ${text(last)},`]),
+    `  calls: {`, ...uses, ...table, `  },`,
+    `  people: {${people.length ? `\n${people.join("\n")}\n  ` : ""}},`,
+    `};`,
+  ].join("\n");
+  return { js, reads: [...reads.values()], asked: [...asked.values()], counts: !!own?.rules.some((r) => r.then.do === "limit") || acts.some((t) => t.do === "limit"), reader: books.some((k) => k.rules.some((r) => r.held === "read" || (r.when === undefined && [r.on].flat().includes("answer") && ["stop", "ask"].includes(r.then.do)))), only: acts.some((t) => t.do === "only") };
+}

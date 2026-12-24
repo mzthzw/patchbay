@@ -1,0 +1,35 @@
+patchbay: 1
+name: credit-control
+title: Credit control
+about: When a customer may be chased, and who agrees to it.
+currency: GBP
+groups:
+  credit-managers: { about: People who run credit control, people: [tom@bramwell.example] }
+facts:
+  on_hold:
+    type: yes/no
+    about: The customer has a dispute open, which shows in the account number
+    read: { call: xero.accounting.invoices.get, with: { InvoiceID: "= InvoiceID" }, give: "Invoices[0].Contact.AccountNumber like \"HOLD*\"" }
+    else: false
+  owed:
+    type: number
+    about: What is owed on the invoice, in pounds
+    read: { call: xero.accounting.invoices.get, with: { InvoiceID: "= InvoiceID" }, give: "Invoices[0].AmountDue" }
+rules:
+  - id: CC-02
+    says: A customer with a dispute open is not chased.
+    from: { file: credit-policy.md, at: "2.1" }
+    on: xero.accounting.invoices.email
+    when: on_hold
+    then: { do: stop, tell: The customer has a dispute open and is on hold }
+  - id: CC-05
+    says: A reminder for more than 5,000 pounds is agreed by a credit manager.
+    from: { file: credit-policy.md, at: "3.4" }
+    on: xero.accounting.invoices.email
+    when: owed > 5000
+    then: { do: ask, who: { group: credit-managers }, within: 2 working days, late: { do: stop } }
+  - id: CC-06
+    says: No more than 40 reminders go out in a day.
+    from: { file: credit-policy.md, at: "3.6" }
+    on: xero.accounting.invoices.email
+    then: { do: limit, most: 40, of: calls, per: day }

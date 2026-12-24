@@ -61,17 +61,17 @@ export const expression = (source: string): string => write(tree(source.trim()),
 /** One condition, as true or false. */
 export const condition = (source: string): string => { const n = tree(source.trim()); return isYes(n) ? write(n, []) : `truthy(${write(n, [])})`; };
 
-/** A value of any shape, filled in as the engine fills it: what comes to nothing is left out when it is sent. */
-export function value(v: unknown, deep = 0): string {
+/** A value of any shape, filled in as the engine fills it: what comes to nothing is left out when it is sent. `wrap` puts something around single expressions. */
+export function value(v: unknown, deep = 0, wrap: (js: string, source: string) => string = (js) => js): string {
   if (typeof v === "string") {
     const r = reading(v);
     if (r.kind === "text") return text(r.text);
-    if (r.kind === "value") return expression(r.source);
-    return `\`${r.parts.map((p) => (typeof p === "string" ? p.replace(/[\\`]|\$\{/g, "\\$&") : `\${text(${expression(p.source)})}`)).join("")}\``;
+    if (r.kind === "value") return wrap(expression(r.source), r.source);
+    return `\`${r.parts.map((p) => (typeof p === "string" ? p.replace(/[\\`]|\$\{/g, "\\$&") : `\${text(${wrap(expression(p.source), p.source)})}`)).join("")}\``;
   }
   const open = (items: string[], a: string, z: string) => { const one = `${a}${a === "{" ? " " : ""}${items.join(", ")}${a === "{" ? " " : ""}${z}`; return one.length + deep * 2 < 110 ? one : `${a}\n${items.map((x) => "  ".repeat(deep + 1) + x).join(",\n")},\n${"  ".repeat(deep)}${z}`; };
-  if (Array.isArray(v)) { const items = v.map((x) => value(x, deep + 1)); return v.length ? `${open(items, "[", "]")}${v.some((x) => typeof x === "string" && reading(x).kind === "value") ? ".filter((x) => x !== undefined)" : ""}` : "[]"; }
-  if (v && typeof v === "object") { const all = Object.entries(v); return all.length ? open(all.map(([k, x]) => `${key(k)}: ${value(x, deep + 1)}`), "{", "}") : "{}"; }
+  if (Array.isArray(v)) { const items = v.map((x) => value(x, deep + 1, wrap)); return v.length ? `${open(items, "[", "]")}${v.some((x) => typeof x === "string" && reading(x).kind === "value") ? ".filter((x) => x !== undefined)" : ""}` : "[]"; }
+  if (v && typeof v === "object") { const all = Object.entries(v); return all.length ? open(all.map(([k, x]) => `${key(k)}: ${value(x, deep + 1, wrap)}`), "{", "}") : "{}"; }
   return text(v) ?? "undefined";
 }
 

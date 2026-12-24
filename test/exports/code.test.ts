@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { bookJs, helpersFor } from "../../src/exports/code/js.ts";
 import { finder, ready } from "../../src/rules/book.ts";
 import type { Place } from "../../src/rules/place.ts";
+import type { RuleBook } from "../../src/rules/types.ts";
 import { context, type Case } from "../../src/rules/work.ts";
 import { openKeeper, type RuleMoment } from "../../src/rules/judge.ts";
 import type { Moment, Store } from "../../src/runtime/ports.ts";
@@ -78,8 +79,8 @@ function store(used: Record<string, number>): Store {
 type Judged = { go: string; read?: { key: string; call: string; with: Record<string, unknown>; count?: true }[]; check?: { rules: { id: string }[] }; count?: { key: string; n: number }[] };
 
 /** Judges every case at every place on both sides. `spoil` changes the compiled side first. */
-async function judged(spoil: (helpers: string) => string = (h) => h) {
-  const payables = { ...book, rules: acts }, source = `const books = [];\n${bookJs(payables)}\nbooks.push(book);`;
+async function judged(spoil: (helpers: string) => string = (h) => h, more: Partial<RuleBook> = {}) {
+  const payables: RuleBook = { ...book, rules: acts, ...more }, source = `const books = [];\n${bookJs(payables)}\nbooks.push(book);`;
   const made = new Function(`${source}\n${spoil(helpersFor(source, ["judge"]))}\nreturn (m) => judge(books, m);`)() as (m: unknown) => Judged;
   const suppliers: Record<string, unknown> = { "c-1": { Contacts: [{ IsNew: false, IsSupplier: true }] }, "c-2": { Contacts: [{ IsNew: true }] }, "c-3": { Contacts: [] } };
   const places: Moment["on"][] = [place, { ...place, call: "xero.accounting.payments.create", record: "Payment", effect: "money" }, { ...place, call: "xero.accounting.contacts.get", record: "Contact", effect: "read" }, { tool: "pay_supplier" }, { answer: "The bill for account 60-11-22 is in. We will pay on Friday." }, { answer: "Done." }, { start: true }];
@@ -118,10 +119,17 @@ test("whole calls and answers are judged alike: what stops, asks, sets, hides, s
   for (const o of ["allowed", "stopped", "asked", "changed", "told", "hidden", "beaten", "stopped, unclear"]) assert.ok((outcomes.get(o) ?? 0) > 5, `${o}: ${outcomes.get(o) ?? 0}`);
 });
 
+test("rules and tables of the day a bill was due, where the book says so", async () => {
+  const levels = (book.tables ?? []).find((t) => t.id === "approvals")!, older = { ...levels, ends: "2026-06-20" }, newer = { ...levels, starts: "2026-07-01", rows: [{ if: {}, then: { level: 1, ask: "directors" } }] };
+  const { n, differ } = await judged(undefined, { day: "due", tables: [older, newer, ...(book.tables ?? []).filter((t) => t !== levels)] });
+  assert.equal(differ.length, 0, `${differ.length} of ${n} differ:\n${differ.slice(0, 3).join("\n")}`);
+  assert.ok((await judged((h) => { assert.ok(h.includes("day >= x.starts"), "versions"); return h.replace("day >= x.starts", "true").replace("day <= x.ends", "true"); }, { day: "due", tables: [older, newer, ...(book.tables ?? []).filter((t) => t !== levels)] })).differ.length);
+});
+
 test("that comparison sees a judge that is a little wrong", async () => {
   const wrong: [string, string][] = [
     ["const good = said.filter((y) => !barred.some(", "const good = said.filter((y) => true || !barred.some("], [">= (Array.isArray(w) ? w.length : 1)", ">= 1"],
-    ["all <= t.most", "all < t.most"], ["s.fields = next; s.known.clear();", "s.known.clear();"], ["r.ends && c.today > r.ends", "false"],
+    ["all <= t.most", "all < t.most"], ["s.fields = next; s.known.clear();", "s.known.clear();"], ["r.ends && day > r.ends", "false"],
     ["if (toRead.length && !stops.length)", "if (toRead.length)"], ["if (n < 0) n = 0;", ""], ['if (f.found === "broken") broken.push(a); else cannot(a, f.why);', ""],
     ["(b.r.id === id && ", "(false && "], ["String(v).length > 3", "false"], ["if (!t.that) return true;", "return true;"],
   ];

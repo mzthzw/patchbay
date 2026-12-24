@@ -14,6 +14,7 @@ export const book: Omit<RuleBook, "rules"> = {
     "supplier.new": { type: "yes/no", about: "Whether we have paid them before", read: { call: "xero.accounting.contacts.get", with: { ContactID: "= Contact.ContactID" }, give: "Contacts[0].IsNew" } },
     supplier: { type: "text", about: "What the supplier is called", at: "Contact.Name", else: "nobody" },
     lines: { type: "list", about: "The lines", at: "LineItems", of: { amount: { type: "money", about: "Line total", currency: "GBP" }, code: { type: "text", about: "Account" }, share: { type: "number", about: "Part", range: [0, 1], else: 0 } } },
+    updated: { type: "moment", about: "When it was last touched", at: "Updated" },
     count: { type: "whole", about: "How many", range: [0, 50] },
   },
   words: { "small bill": "amount < 500", "far away": "country not in [\"GB\", \"IE\"]", "odd bill": "far away and not small bill" },
@@ -100,6 +101,18 @@ month(due) == 6 and year(due) == 2026 and day(due) > 15
 month_end(due) == due
 date(Updated) == 2026-06-14
 Updated < now
+updated < now
+updated + 2 hours > now
+now - updated > 1 day
+2 hours + now > updated
+updated == due
+due + 2 * 1 day > today
+count * 1 day > 3 days
+2 hours + due > today
+country in ("GB", "IE")
+country = "GB"
+country == "FR" and Nope > 5
+country == "GB" and Nope > 5
 Updated > 2026-06-01
 largest(due, today) == due
 smallest(amount, 1000 GBP) < 1000 GBP

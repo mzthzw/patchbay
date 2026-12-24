@@ -214,6 +214,7 @@ function asKind(name, f, v, zone) {
     return unclear(n) ? bad("an amount") : !f.currency ? new Unclear("kind", `${name} is ${show(v)} with no currency`, name) : kept(n, money(n, f.currency));
   }
   if (f.type === "date") return isDate(v) ? dayOf(v, zone) : bad("a date");
+  if (f.type === "moment") return isDate(v) ? new Date(stamp(v, zone)).toISOString() : bad("a time");
   if (f.type === "yes/no") return typeof v === "boolean" ? v : ["true", "yes", "Yes"].includes(v) ? true : ["false", "no", "No"].includes(v) ? false : bad("yes or no");
   if (f.type === "choice") {
     if (typeof v !== "string" && typeof v !== "number") return bad(`one of ${f.choices?.join(", ")}`);
@@ -607,16 +608,32 @@ function fitsCall(pattern, id) { return pattern.includes("*") ? like(id, pattern
 
 /** A value as a table counts it: days as numbers, money in the column's currency. */
 function asCell(c, column, v) {
-  const k = asKind(column.name, column, v, c.book.zone);
+  let k = asKind(column.name, column, v, c.book.zone);
+  if (isMoney(k) && column.currency && k.currency !== column.currency && c.book.rates) k = inCurrency(c, k, column.currency);
   if (unclear(k)) return k;
   if (column.type === "date") return dayNumber(k);
   if (isMoney(k)) return column.currency && k.currency !== column.currency ? new Unclear("kind", `${column.name} is ${say(k)}, and the table is in ${column.currency}`, column.name) : k.amount;
   return typeof k === "boolean" ? (k ? "yes" : "no") : typeof k === "number" ? k : String(k);
 }
 
+/** The day whose rules hold for this case: today, unless the book names another, such as the day a bill came in. */
+function ruleDay(c) {
+  if (!c.book.day) return c.today;
+  if (c.day !== undefined && !(unclear(c.day) && c.day.kind === "unread")) return c.day;
+  const { saw } = c, v = c.book.day(c);
+  c.saw = saw;
+  return c.day = unclear(v) ? new Unclear(v.kind, `the day whose rules hold is not known: ${v.why}`, v.name) : isDate(v) ? dayOf(v, c.book.zone) : wrong(`the day whose rules hold comes to ${say(v)}, which is not a date`);
+}
+
 /** The rows of a table that fit. `given`: columns whose value the rule itself names. */
 function rowsOf(c, id, given = {}) {
-  const t = c.book.tables[id];
+  let t = c.book.tables[id];
+  if (Array.isArray(t)) {
+    const day = ruleDay(c);
+    if (unclear(day)) return { got: day, rows: [] };
+    t = t.find((x) => (!x.starts || day >= x.starts) && (!x.ends || day <= x.ends));
+    if (!t) return { got: new Unclear("unknown", `no version of the table "${id}" holds on ${day}`, id), rows: [] };
+  }
   if (!t) return { got: new Unclear("unknown", `there is no table "${id}"`, id), rows: [] };
   const values = [], { bare } = c;
   c.bare = false;

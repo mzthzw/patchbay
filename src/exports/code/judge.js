@@ -137,7 +137,7 @@ function judge(books, moment) {
   const go = stops.length ? "stop" : asks.length ? "ask" : "yes";
   return {
     go, rulings, looked,
-    ...(stops.length ? { tell: stops.join("\n") } : {}), ...(go === "ask" ? { ask: asks } : {}), ...(changed && Object.keys(changed).length ? { set: changed } : {}),
+    ...(stops.length ? { tell: told(stops) } : {}), ...(go === "ask" ? { ask: asks } : {}), ...(changed && Object.keys(changed).length ? { set: changed } : {}),
     ...(hide.size ? { hide: [...hide] } : {}), ...(tells.length ? { say: tells } : {}), ...(free && go === "yes" ? { free } : {}), ...(counts.length && go !== "stop" ? { count: counts } : {}),
   };
 }
@@ -200,8 +200,12 @@ function settle(rules, s) {
     for (const { r, book } of rules) {
       if (!cases.has(book)) cases.set(book, caseFor(book, s));
       const c = cases.get(book);
-      if ((r.starts && c.today < r.starts) || (r.ends && c.today > r.ends)) continue;
       const a = { r, book, c, state: "yes", saw: {} };
+      if (r.starts || r.ends) {
+        const day = ruleDay(c);
+        if (unclear(day)) { a.state = day; out.push(a); wanted(book, c); continue; }
+        if ((r.starts && day < r.starts) || (r.ends && day > r.ends)) continue;
+      }
       if (!r.when) { out.push(a); continue; }
       c.saw = a.saw;
       const v = truth(r.when(c));
@@ -235,7 +239,8 @@ function readFact(book, name, s) {
   if (has(got, "unread")) return broken(got.unread);
   const c = openCase(book, { ...s.m, fields: ownFields(got.is), known: {} }, s.place);
   c.bare = true;
-  known[name] = how.give(c);
+  const v = how.give(c);
+  known[name] = unclear(v) ? new Unclear(v.kind, v.kind === "missing" ? `${name} is not there: ${how.call} gave no ${how.gives}` : `${name}: ${v.why}`, name) : v;
 }
 
 /** A value of any shape, or the first thing in it that could not be worked out. */
@@ -330,3 +335,5 @@ function hiddenValues(fields, before) {
   if (names.size) for (const b of before) walk(b.got, false, 0);
   return [...out].sort((a, b) => b.length - a.length);
 }
+/** The first few reasons in full, then how many more there are. */
+function told(stops) { const each = [...new Set(stops)]; return each.length > 7 ? `${each.slice(0, 6).join("\n")}\nand ${each.length - 6} more rules stopped it.` : each.join("\n"); }

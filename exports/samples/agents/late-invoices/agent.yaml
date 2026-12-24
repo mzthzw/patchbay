@@ -1,0 +1,152 @@
+patchbay: 1
+name: late-invoices
+title: Late invoice chaser
+job: Finds invoices that are late, sends reminders, and tells the credit team what was sent.
+instructions: |
+  You help the credit team at Bramwell Joinery with invoices that are late.
+  Look an invoice up before you say anything about it. Give its number, the customer, what is owed and how late it is.
+  Offer a reminder where one is due. Send it only when you are asked to.
+  When you do not find an invoice, say so and ask for its number again.
+model: { id: claude-opus-5-6, effort: medium, through: anthropic }
+starts:
+  - { on: message }
+  - { on: schedule, cron: "0 9 * * 1", zone: Europe/London, do: "Look for invoices more than 7 days late and post a short list of them for the credit team." }
+platforms:
+  - { id: xero, as: person, auth: oauth-code, alone: { auth: oauth-code } }
+  - { id: slack, as: service, auth: key }
+settings:
+  credit_channel: { about: The Slack channel of the credit team, type: text, value: C0CREDIT01 }
+tools:
+  - name: find_late_invoices
+    use: Lists sales invoices that are past their due date and not paid. Use it for any question about what is late.
+    input:
+      days: { type: whole, about: Only those at least this many days late, required: true }
+    steps:
+      - { id: late, call: xero.accounting.invoices.list, with: { where: 'Type=="ACCREC" AND AmountDue>0', order: DueDate ASC, pageSize: 100 }, pages: 3 }
+      - { id: owed, code: code/owed.ts }
+    give:
+      invoices: steps.owed.invoices
+      total: steps.owed.total
+  - name: send_reminder
+    use: Emails the customer a reminder for one invoice, notes it on the invoice, and tells the credit team. Look the invoice up first.
+    input:
+      number: { type: text, about: "The invoice number, such as INV-0042", required: true }
+      note: { type: text, about: A line to keep with the invoice }
+    steps:
+      - { id: find, call: xero.accounting.invoices.list, with: { InvoiceNumbers: "= [input.number]" } }
+      - { id: none, stop: "There is no invoice {input.number}.", when: steps.find.Invoices is empty }
+      - { id: paid, stop: "{input.number} is already paid.", when: "steps.find.Invoices[0].AmountDue == 0" }
+      - { id: customer, call: xero.accounting.contacts.get, with: { ContactID: "= steps.find.Invoices[0].Contact.ContactID" } }
+      - { id: email, call: xero.accounting.invoices.email, with: { InvoiceID: "= steps.find.Invoices[0].InvoiceID" } }
+      - id: note
+        call: xero.accounting.invoices.history.create
+        with: { InvoiceID: "= steps.find.Invoices[0].InvoiceID", HistoryRecords: [{ Details: "Reminder sent by {person.name} on {today}. {input.note}" }] }
+      - id: tell
+        call: slack.chat.post-message
+        with: { channel: "= setting.credit_channel", text: "Reminder sent for {input.number} to {steps.customer.Contacts[0].Name}: {steps.find.Invoices[0].AmountDue} {steps.find.Invoices[0].CurrencyCode}, due {date(steps.find.Invoices[0].DueDate)}." }
+    give:
+      sent: "input.number"
+      to: "steps.customer.Contacts[0].Name"
+  - name: note_on_all
+    use: Writes the same note on every late invoice of one customer.
+    input:
+      customer: { type: text, about: The name of the customer, required: true }
+      note: { type: text, about: What to write, required: true }
+    steps:
+      - { id: late, call: xero.accounting.invoices.list, with: { where: 'Type=="ACCREC" AND AmountDue>0 AND Contact.Name=="{input.customer}"' } }
+      - id: each
+        each: "steps.late.Invoices[DueDate < today]"
+        most: 20
+        do:
+          - { id: write, call: xero.accounting.invoices.history.create, with: { InvoiceID: "= item.InvoiceID", HistoryRecords: [{ Details: "= input.note" }] } }
+    give:
+      noted: "steps.each.item.InvoiceNumber"
+rules:
+  books: [credit-control]
+  ask: { read: never, create: never, send: always }
+  never: ["xero.*.delete"]
+fronts:
+  - { id: slack }
+host: { id: docker }
+tests:
+  - name: sends a reminder after a yes
+    person: { id: U0ADA00001, name: Ada Moss, email: ada@bramwell.example }
+    given:
+      slack.Channel: [{ id: C0CREDIT01, name: credit-team }]
+      xero.Contact: [{ ContactID: 0b1f6a52-3c1c-4a53-9b0e-5d2f7a1c9e01, Name: Tillerton Homes, EmailAddress: accounts@tillerton.example, AccountNumber: "00114" }]
+      xero.Invoice: [{ InvoiceID: 6f0f5a7e-8e52-4f0c-a8a0-2b7f3f1d0042, InvoiceNumber: INV-0042, Type: ACCREC, Status: AUTHORISED, AmountDue: 1240.5, Total: 1240.5, CurrencyCode: GBP, DueDate: "2026-06-01", Contact: { ContactID: 0b1f6a52-3c1c-4a53-9b0e-5d2f7a1c9e01, Name: Tillerton Homes } }]
+    say: ["Send Tillerton a reminder for INV-0042, they said Friday"]
+    approve: "yes"
+    script:
+      - { use: send_reminder, with: { number: INV-0042, note: They said Friday. } }
+      - { say: "The reminder for {results.send_reminder.sent} went to {results.send_reminder.to}." }
+    then:
+      - { asks: true }
+      - { calls: xero.accounting.invoices.email, with: { InvoiceID: 6f0f5a7e-8e52-4f0c-a8a0-2b7f3f1d0042 }, times: 1 }
+      - { calls: xero.accounting.invoices.history.create, with: { HistoryRecords: [{ Details: "Reminder sent by Ada Moss on 2026-06-15. They said Friday." }] }, times: 1 }
+      - { calls: slack.chat.post-message, with: { channel: C0CREDIT01, text: "Reminder sent for INV-0042 to Tillerton Homes: 1240.5 GBP, due 2026-06-01." }, times: 1 }
+      - { answer: went to Tillerton Homes }
+  - name: sends nothing after a no
+    person: { id: U0ADA00001, name: Ada Moss, email: ada@bramwell.example }
+    given:
+      xero.Contact: [{ ContactID: 0b1f6a52-3c1c-4a53-9b0e-5d2f7a1c9e01, Name: Tillerton Homes, AccountNumber: "00114" }]
+      xero.Invoice: [{ InvoiceID: 6f0f5a7e-8e52-4f0c-a8a0-2b7f3f1d0042, InvoiceNumber: INV-0042, Type: ACCREC, Status: AUTHORISED, AmountDue: 1240.5, Total: 1240.5, CurrencyCode: GBP, DueDate: "2026-06-01", Contact: { ContactID: 0b1f6a52-3c1c-4a53-9b0e-5d2f7a1c9e01, Name: Tillerton Homes } }]
+    say: ["Send a reminder for INV-0042"]
+    approve: "no"
+    script:
+      - { use: send_reminder, with: { number: INV-0042 } }
+      - { say: "Nothing was sent." }
+    then:
+      - { asks: true }
+      - { never: xero.accounting.invoices.email }
+      - { never: slack.chat.post-message }
+  - name: a customer on hold gets no reminder
+    person: { id: U0ADA00001, name: Ada Moss, email: ada@bramwell.example }
+    given:
+      xero.Contact: [{ ContactID: 0b1f6a52-3c1c-4a53-9b0e-5d2f7a1c9e02, Name: Osterley Fitout, AccountNumber: HOLD-7 }]
+      xero.Invoice: [{ InvoiceID: 6f0f5a7e-8e52-4f0c-a8a0-2b7f3f1d0077, InvoiceNumber: INV-0077, Type: ACCREC, Status: AUTHORISED, AmountDue: 900, Total: 900, CurrencyCode: GBP, DueDate: "2026-05-20", Contact: { ContactID: 0b1f6a52-3c1c-4a53-9b0e-5d2f7a1c9e02, Name: Osterley Fitout } }]
+    say: ["Remind Osterley about INV-0077"]
+    script:
+      - { use: send_reminder, with: { number: INV-0077 } }
+      - { say: "Osterley Fitout is on hold, so nothing was sent." }
+    then:
+      - { never: xero.accounting.invoices.email }
+      - { answer: on hold }
+  - name: says when there is no such invoice
+    given:
+      xero.Invoice: [{ InvoiceNumber: INV-0042, Type: ACCREC, AmountDue: 10 }]
+    say: ["Remind them about INV-9999"]
+    script:
+      - { use: send_reminder, with: { number: INV-9999 } }
+      - { say: "{results.send_reminder}" }
+    then:
+      - { never: xero.accounting.contacts.get }
+      - { never: xero.accounting.invoices.email }
+      - { answer: There is no invoice INV-9999 }
+  - name: lists what is late
+    given:
+      xero.Invoice:
+        - { InvoiceNumber: INV-0031, Type: ACCREC, Status: AUTHORISED, AmountDue: 400, CurrencyCode: GBP, DueDate: "2026-05-15", Contact: { Name: Penhallow Interiors } }
+        - { InvoiceNumber: INV-0042, Type: ACCREC, Status: AUTHORISED, AmountDue: 1240.5, CurrencyCode: GBP, DueDate: "2026-06-01", Contact: { Name: Tillerton Homes } }
+        - { InvoiceNumber: INV-0050, Type: ACCREC, Status: AUTHORISED, AmountDue: 75, CurrencyCode: GBP, DueDate: "2026-06-12", Contact: { Name: Rookwood Studio } }
+        - { InvoiceNumber: INV-0060, Type: ACCREC, Status: AUTHORISED, AmountDue: 75, CurrencyCode: GBP, DueDate: "2026-07-12", Contact: { Name: Rookwood Studio } }
+    say: ["What is more than a week late?"]
+    script:
+      - { use: find_late_invoices, with: { days: 7 } }
+      - { say: "{count(results.find_late_invoices.invoices)} are late, {results.find_late_invoices.total} in all." }
+    then:
+      - { calls: xero.accounting.invoices.list, times: 1 }
+      - { answer: "2 are late, 1640.5 in all" }
+  - name: notes the same on every late invoice of a customer
+    given:
+      xero.Invoice:
+        - { InvoiceID: 6f0f5a7e-8e52-4f0c-a8a0-2b7f3f1d0001, InvoiceNumber: INV-0001, Type: ACCREC, AmountDue: 20, DueDate: "2026-05-01", Contact: { Name: Rookwood Studio } }
+        - { InvoiceID: 6f0f5a7e-8e52-4f0c-a8a0-2b7f3f1d0002, InvoiceNumber: INV-0002, Type: ACCREC, AmountDue: 30, DueDate: "2026-05-02", Contact: { Name: Rookwood Studio } }
+        - { InvoiceID: 6f0f5a7e-8e52-4f0c-a8a0-2b7f3f1d0003, InvoiceNumber: INV-0003, Type: ACCREC, AmountDue: 30, DueDate: "2026-08-02", Contact: { Name: Rookwood Studio } }
+    say: ["Note on all of Rookwood's late invoices that they pay on the 30th"]
+    script:
+      - { use: note_on_all, with: { customer: Rookwood Studio, note: Pays on the 30th. } }
+      - { say: "Noted on {join(results.note_on_all.noted)}." }
+    then:
+      - { calls: xero.accounting.invoices.history.create, with: { HistoryRecords: [{ Details: Pays on the 30th. }] }, times: 2 }
+      - { answer: "INV-0001, INV-0002" }
