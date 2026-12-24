@@ -12,6 +12,7 @@ import { Books } from "./books.ts";
 import { connections } from "./connections.ts";
 import { door } from "./door.ts";
 import { Events } from "./events.ts";
+import { workersHere } from "./parts.ts";
 import { peopleAt } from "./people.ts";
 import type { Route, World } from "./route.ts";
 import { rules } from "./rules.ts";
@@ -48,7 +49,7 @@ export async function serve(shop: Shop, o: ServeOptions = {}): Promise<Running> 
 interface There { port: number; pid: number; root: string; key: string }
 const noteAt = (shop: Shop) => join(shop.vault.home, "server.json");
 /** One that runs already, for this folder. */
-async function running(shop: Shop): Promise<There | undefined> {
+export async function running(shop: Shop): Promise<There | undefined> {
   let s: There; try { s = JSON.parse(readFileSync(noteAt(shop), "utf8")) as There; process.kill(s.pid, 0); } catch { return undefined; }
   if (s.root !== shop.root) return undefined;
   try { const r = await fetch(`http://127.0.0.1:${s.port}/api/me`, { headers: { cookie: `patchbay-${s.port}=${s.key}` }, signal: AbortSignal.timeout(2000) }); return r.ok ? s : undefined; } catch { return undefined; }
@@ -75,6 +76,8 @@ async function stay(shop: Shop, s: Running, signal: AbortSignal, ready: () => vo
   const note = noteAt(shop);
   if (!(await running(shop))) { mkdirSync(shop.vault.home, { recursive: true, mode: 0o700 }); writeFileSync(`${note}.part`, JSON.stringify({ port: s.port, pid: process.pid, root: shop.root, key: s.key } satisfies There), { mode: 0o600 }); renameSync(`${note}.part`, note); }
   await ready();
+  // Asked of other programs, which takes half a second. The first page to want them then has them.
+  void workersHere(); void shop.models.state().catch(() => {});
   await new Promise<void>((done) => { if (signal.aborted) done(); signal.addEventListener("abort", () => done(), { once: true }); process.once("SIGTERM", () => done()); });
   try { if ((JSON.parse(readFileSync(note, "utf8")) as There).pid === process.pid) rmSync(note, { force: true }); } catch { /* It is gone. */ }
   await s.close(); return 0;

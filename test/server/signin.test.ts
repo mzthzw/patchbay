@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, beforeEach, test } from "node:test";
@@ -7,6 +7,8 @@ import type { Shelf } from "../../src/blueprint/shelf.ts";
 import type { Facts } from "../../src/catalogue/facts.ts";
 import type { Operation, Platform } from "../../src/catalogue/types.ts";
 import type { Told } from "../../src/cli/types.ts";
+import { hereFor, shopAt } from "../../src/cli/engine.ts";
+import { connect } from "../../src/server/commands.ts";
 import { netOf } from "../../src/runtime/oauth.ts";
 import { SignIns } from "../../src/server/signin.ts";
 import { Vault, type Keychain } from "../../src/server/vault.ts";
@@ -33,6 +35,12 @@ beforeEach(() => {
   s = new SignIns({ root: home, shelf, vault, tell: (e) => { told.push(e); }, wait: async () => {} }); s.back = "http://localhost:8800/connect/back";
 });
 const USE = { id: "ledgerly", as: "person", auth: "oauth-code" } as const;
+/** At the terminal, where a person types and a coding agent looks on. */
+async function terminal(caller: "person" | "coding agent", typed: string[], g: Record<string, unknown>) {
+  const root = mkdtempSync(join(tmpdir(), "patchbay-t-")); mkdirSync(join(root, "agents")); symlinkSync(join(import.meta.dirname, "../../catalogue"), join(root, "catalogue")); const shop = await shopAt(root, { vault }); shop.signins = s;
+  const said: string[] = [], here = await hereFor(shop, { caller }), r = await connect(g, here, typed.length ? { ask: async (l) => { said.push(l); return typed.shift() ?? ""; }, say: (l) => { said.push(l); if (l.startsWith(v.at)) void v.approve(l).then((u) => fetch(u, { redirect: "manual" })); } } : undefined);
+  return { ...r, said };
+}
 const app = { client_id: APP.id, client_secret: APP.secret };
 const begin = async (more: object = {}) => { const r = await s.start("ledgerly", { way: "oauth-code-0", to: "live", fields: app, ...more }); assert.ok("open" in r); return r.open; };
 const signIn = async () => { const back = await v.approve(await begin()); const page = await s.came(back.searchParams); assert.equal(page.ok, true, page.says); return s.list({ platform: "ledgerly" })[0]!; };
@@ -106,5 +114,12 @@ test("no secret is in a file, an event, an error, an address or anything shown",
   for (const f of readdirSync(home)) heard.push(readFileSync(join(home, f), "latin1")); const refresh = v.seen.find((x) => x.form.refresh_token)!.form.refresh_token!;
   for (const x of [APP.secret, token, refresh, "wrong-key-55120"]) for (const h of heard) { assert.equal(h.includes(x), false, h.slice(0, 300)); assert.equal(h.includes(Buffer.from(x).toString("base64")), false); }
   if (process.platform !== "win32") for (const f of ["secrets", "connections.json"]) assert.equal(statSync(join(home, f)).mode & 0o077, 0, f); rmSync(home, { recursive: true });
+});
+test("connect at the terminal goes to the browser and back; a coding agent sees how things stand and no secret", async (t) => {
+  process.env.PATCHBAY_WINDOW = "none"; t.after(() => { delete process.env.PATCHBAY_WINDOW; });
+  let r; try { r = await terminal("person", [APP.id, APP.secret], { platform: "ledgerly", way: "oauth-code-0", to: "live" }); } catch (e) { if (/has port 8800/.test((e as Error).message)) return t.skip("port 8800 is taken on this machine"); throw e; }
+  assert.equal(r.ok, true); assert.match(r.text, /signed in to the real one as Northwind Office Supplies, ana\.reyes/); assert.ok(r.said.some((l) => l.includes("Redirect address: http://localhost:8800/connect/back"))); assert.equal(JSON.stringify([r.said, r.data, r.text]).includes(APP.secret), false);
+  const agent = await terminal("coding agent", [], { platform: "ledgerly" }), all = JSON.stringify(agent), token = (await mine())!.credential.token!; assert.match(agent.text, /signed in/); for (const x of [APP.secret, token]) assert.equal(all.includes(x), false);
+  await assert.rejects(terminal("coding agent", [], { platform: "ledgerly", forget: true }), /Only a person/);
 });
 test("a sign-in is only sent over https, or to this machine", async () => { await assert.rejects(netOf()("http://ledgerly.example/token", { method: "POST", headers: {} }), /begin with https/); });
