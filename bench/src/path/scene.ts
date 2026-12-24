@@ -1,12 +1,14 @@
 // The way through an agent, drawn. Shut it is the face of the panel on the board, open it fills the width, and in between it
 // is the same drawing on its way: every mark and every line has a place in both, and is somewhere between the two. One
 // canvas, one frame loop; it knows nothing of React and does nothing while nothing moves.
-import { alters, arrange, GLYPH, GAP, layout, OUT, REST, SIZE, trace, unfolded, wanted, wrap, type Beat, type Fit, type Layout, type Path, type Placed, type Point, type Route, type Station, type Taken } from "../../../src/path/index.ts";
+import { alters, GLYPH, GAP, OUT, REST, SIZE, trace, unfolded, wanted, wrap, type Beat, type Fit, type Layout, type Path, type Placed, type Point, type Route, type Station, type Taken } from "../../../src/path/index.ts";
 import type { Ground } from "../lib/colour.ts";
-import { face as letters, width } from "../lib/measure.ts";
+import { width } from "../lib/measure.ts";
 import { advance, spring } from "../lib/spring.ts";
+import { away, had, here, measure, nearly } from "./desk.ts";
 import type { Face } from "./face.ts";
 import { room, type Box, type Say } from "./labels.ts";
+import type { Laid, Room } from "./work.ts";
 
 export interface Rect { x: number; y: number; w: number; h: number }
 const INK = { ink: "#fafafa", soft: "#adadad", line: "#ececec", way: "#8d8d8d", dim: "#5a5a5a", person: "#f0b040" }, PLATE: Record<Ground, string> = { light: "#141414", dark: "#222222" };
@@ -17,7 +19,7 @@ interface Way { r: Route; from: Point[]; to: Point[]; shares: number[]; a: numbe
 type Ink = "ink" | "soft" | "person";
 interface Label { key: string; of?: string; kind: "title" | "says" | "way" | "gate" | "out" | "need"; text: string; lines: string[]; wide: number; most: number; at: Point; off: Point; weight: number; ink: Ink; rank: number; up: boolean; /** As the layout has them. */ whole: string[]; a: number; to: number; /** Drawn from its first line down, or standing on its last. */ line?: string }
 
-const FS = SIZE.font, measure = (s: string, bold: boolean) => width(s, bold ? 600 : 400) * FS;
+const FS = SIZE.font;
 const lengths = (p: Point[]) => { const out = [0]; for (let i = 1; i < p.length; i++) out.push(out[i - 1]! + Math.abs(p[i]![0] - p[i - 1]![0]) + Math.abs(p[i]![1] - p[i - 1]![1])); const all = out.at(-1) || 1; return out.map((v) => v / all); };
 function at(p: Point[], shares: number[], s: number): Point { let i = 1; while (i < p.length - 1 && shares[i]! < s) i++; if (p.length < 2) return p[0] ?? [0, 0]; const a = shares[i - 1]!, b = shares[i]!, t = b > a ? clamp(0, (s - a) / (b - a), 1) : 1; return [lerp(p[i - 1]![0], p[i]![0], t), lerp(p[i - 1]![1], p[i]![1], t)]; }
 /** Two lines cut at the same shares of their length, so one can turn into the other and each is itself at its end. */
@@ -27,12 +29,7 @@ function pair(a: Point[], b: Point[]) { const la = lengths(a), lb = lengths(b), 
 export const seconds = (ms: number) => ms < 950 ? `${Math.max(1, Math.round(ms / 10) * 10)} ms` : ms < 59500 ? `${(ms / 1000).toFixed(ms < 9950 ? 1 : 0)} s` : `${Math.round(ms / 60000)} min`;
 const took = (t: Taken["stations"][string] | undefined) => t && t.tries ? [t.ms.middle >= 20 ? seconds(t.ms.middle) : "", t.failed ? `${t.failed} of ${t.tries} failed` : ""].filter(Boolean).join(", ") : "";
 
-/** How a path was arranged in the room it had, so coming back to it costs nothing. */
-const arranged = new WeakMap<Path, Map<string, Fit>>();
-function settle(p: Path, open: Set<string>, w: number, h: number): Fit {
-  let had = arranged.get(p); if (!had) arranged.set(p, had = new Map()); const key = `${letters.get().n}|${Math.round(w)}|${Math.round(h)}|${[...open].sort()}`; let fit = had.get(key); if (!fit) { fit = arrange(p, open, w, h, measure); if (had.size > 6) had.clear(); had.set(key, fit); } return { ...fit };
-}
-
+let scenes = 0;
 export class Scene {
   path: Path | null = null; plan: Layout | null = null; open = new Set<string>(); face: Face | null = null;
   /** The panel on the board, shut and open. */
@@ -70,7 +67,7 @@ export class Scene {
   touch() { this.dirty = true; this.wake(); }
   private size() { if (!this.canvas) return; this.dpr = globalThis.devicePixelRatio || 1; this.dots(this.dpr); this.touch(); }
   private dots(res: number) { const c = this.canvas!, W = Math.ceil(Math.max(this.wide.w, this.shut.w)), H = Math.ceil(Math.max(this.wide.h, this.shut.h)), w = Math.round(W * res), h = Math.round(H * res); this.res = res; if (c.width === w && c.height === h) return; c.width = w; c.height = h; c.style.width = `${W}px`; c.style.height = `${H}px`; this.drawn = null; }
-  rooms(shut: Rect, wide: Rect) { const same = (a: Rect, b: Rect) => a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h; if (same(shut, this.shut) && same(wide, this.wide)) return; const fitted = this.fitted(), other = Math.abs(wide.w - this.wide.w) > 12 || this.most === null && Math.abs(wide.h - this.wide.h) > 12; this.shut = shut; this.wide = wide; this.size(); if (other && this.path) this.lay(true, true); if (fitted) this.fit(this.t.x < .02); }
+  rooms(shut: Rect, wide: Rect) { const same = (a: Rect, b: Rect) => a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h; if (same(shut, this.shut) && same(wide, this.wide)) return; const was = this.wide, fitted = this.fitted(), other = Math.abs(wide.w - this.wide.w) > 12 || this.most === null && Math.abs(wide.h - this.wide.h) > 12; this.shut = shut; this.wide = wide; this.size(); const bare = !was.w && this.t.x === 1; if (bare) { this.plan = null; this.marks.clear(); this.ways.clear(); this.labels = []; } const after = () => { if (fitted) this.fit(this.t.x < .02 || bare); }; if (other && this.path) this.lay(true, true, after); else after(); }
   setFace(f: Face | null) { this.face = f; this.touch(); }
   setGround(g: Ground) { this.ground = g; this.touch(); }
 
@@ -80,22 +77,32 @@ export class Scene {
   tall(): number { const l = this.plan, m = this.most ?? this.wide.h; if (!l?.w || !this.wide.w) return m; const z = Math.min(this.wide.w / l.w, m / l.h, 1.25); return Math.round(Math.min(m, l.h * (z >= REST ? z : 1))); }
 
   // The path itself.
-  setPath(p: Path) { if (p === this.path) return; const first = !this.path || this.path.agent !== p.agent; this.path = p; if (first) { this.open = unfolded(p); this.marks.clear(); this.ways.clear(); } this.lay(first, true); if (first) this.fit(true); }
+  setPath(p: Path) { if (p === this.path) return; const first = !this.path || this.path.agent !== p.agent; this.path = p; if (first) { this.open = unfolded(p); this.marks.clear(); this.ways.clear(); this.labels = []; this.byKey.clear(); this.plan = null; this.asked = null; } this.lay(first, true, first ? () => this.fit(true) : undefined); }
   /** Measured again, once the page's own letters are there. */
-  again() { if (!this.path) return; const fitted = this.fitted(); this.lay(true, true); if (fitted) this.fit(true); }
+  again() { if (!this.path) return; const fitted = this.fitted(); this.lay(true, true, () => { if (fitted) this.fit(true); }); }
   has(id: string) { return this.kids.get(id) ?? 0; }
   /** Unfolds a thing where it stands, or folds it: what is inside comes out of it, and it stays under the hand. */
   fold(id: string, on = !this.open.has(id)) { if (on === this.open.has(id)) return; if (on) this.open.add(id); else for (const x of [...this.open]) if (x === id || this.inside(x, id)) this.open.delete(x); this.hold(id); this.lay(false); }
-  all(on: boolean) { this.open = on ? new Set(this.path?.stations.filter((s) => this.has(s.id)).map((s) => s.id)) : unfolded(this.path!); this.lay(false, true); this.fit(); }
-  /** Shut, nobody sees how it is arranged: that is worked out when the page has nothing else to do, or at the latest when it opens. */
-  idle: ((then: () => void) => void) | null = null; private rough = false;
-  sure() { if (!this.rough || !this.path) return; const had = this.idle; this.idle = null; this.lay(true, true); this.idle = had; this.fit(true); }
+  all(on: boolean) { this.open = on ? new Set(this.path?.stations.filter((s) => this.has(s.id)).map((s) => s.id)) : unfolded(this.path!); this.lay(false, true, () => this.fit()); }
   private inside(id: string, box: string) { for (let s = this.path?.stations.find((x) => x.id === id), n = 0; s && n < 20; n++) { if (s.in === box) return true; s = this.path!.stations.find((x) => x.id === s!.in); } return false; }
   private hold(id: string) { const q = this.where(id); this.pin = q ? { id, sx: q[0], sy: q[1] } : null; }
 
-  private lay(instant: boolean, anew = false) {
-    if (anew && this.idle && this.t.x === 0 && this.t.to === 0) { this.room_ = arrange(this.path!, this.open, 0, 0, measure); if (!this.rough) { this.rough = true; this.idle(() => this.sure()); } }
-    else if (anew) { this.rough = false; this.room_ = settle(this.path!, this.open, this.wide.w, (this.most ?? this.wide.h) - this.band); if (this.most !== null) this.room_.air = 0; } const p = this.path!, l = layout(p, this.open, this.room_), k = this.m.x, still = instant || this.calm, old = new Map([...this.marks].map(([id, m]) => [id, this.world(m, k)])), was = this.ways, usual = new Set<string>(), by = new Map(p.stations.map((s) => [s.id, s])); this.plan = l; this.version++;
+  /** What it needs for an arrangement, for whoever works one out ahead. */
+  need(open: Iterable<string>, anew = true): Room { return { open: [...open], w: this.wide.w, h: (this.most ?? this.wide.h) - this.band, flat: this.most !== null, ...(anew ? {} : { room: this.room_ }) }; }
+  private lane = `scene ${++scenes}`; private asked: { n: number; instant: boolean; anew: boolean; then: (() => void)[] } | null = null; private n = 0;
+  /** Once what was asked for is laid out: at once where nothing is on its way. */
+  ready(then: () => void) { if (this.asked) this.asked.then.push(then); else then(); }
+  /** Laid out again. Where a worker does that the picture stays as it is until the answer comes, and only the newest answer counts. */
+  private lay(instant: boolean, anew = false, then?: () => void) {
+    const p = this.path!, was = this.asked, all = { n: ++this.n, instant: instant && (was?.instant ?? true), anew: anew || !!was?.anew, then: [...was?.then ?? [], ...(then ? [then] : [])] }, r = this.need(this.open, all.anew), done = (l: Laid) => { this.asked = null; this.put(l, all.instant); for (const f of all.then) f(); };
+    const l = had(p, r); if (l) return done(l); this.asked = all; const got = (x: Laid) => { if (this.asked === all && this.path === p) done(x); };
+    if (this.drew !== p && this.drew?.agent === p.agent || !away(this.lane, p, r, got)) return done(here(p, r));
+    // Something to go on with: a panel that is shut shows the same whatever room there is.
+    if (!this.plan && this.t.x === 0) { const near = nearly(p, r); if (near) this.put(near, true); }
+  }
+  private drew: Path | null = null;
+  private put(laid: Laid, instant: boolean) {
+    this.room_ = laid.fit; this.drew = this.path; const p = this.path!, l = laid.plan, k = this.m.x, still = instant || this.calm, old = new Map([...this.marks].map(([id, m]) => [id, this.world(m, k)])), was = this.ways, usual = new Set<string>(), by = new Map(p.stations.map((s) => [s.id, s])); this.plan = l; this.version++;
     this.kids.clear(); for (const s of p.stations) if (s.in) this.kids.set(s.in, (this.kids.get(s.in) ?? 0) + 1);
     for (const u of p.usual) for (let i = 1; i < u.stations.length; i++) usual.add(`${u.stations[i - 1]}>${u.stations[i]}`);
     /** Where something new comes out of: what it is inside, or what leads to it. */
@@ -171,7 +178,7 @@ export class Scene {
   pan(dx: number, dy: number) { this.anchor = null; this.pin = null; this.flung = null; this.cx.x -= dx / this.z.x; this.cy.x -= dy / this.z.x; this.keep(); this.z.to = this.z.x; this.z.v = 0; this.touch(); }
   /** Let go while moving: it runs on and slows. */
   fling(vx: number, vy: number) { if (!this.calm && Math.hypot(vx, vy) > 60) { this.flung = [vx, vy]; this.touch(); } }
-  private keep() { const l = this.plan!, v = this.view(), z = this.z.x, mx = v.w / 2 / z - 90 / z, my = v.h / 2 / z - 60 / z; this.cx.x = this.cx.to = clamp(Math.min(-mx, l.w / 2), this.cx.x, Math.max(l.w + mx, l.w / 2)); this.cy.x = this.cy.to = clamp(Math.min(-my, l.h / 2), this.cy.x, Math.max(l.h + my, l.h / 2)); this.cx.v = this.cy.v = 0; }
+  private keep() { const l = this.plan; if (!l) return; const v = this.view(), z = this.z.x, mx = v.w / 2 / z - 90 / z, my = v.h / 2 / z - 60 / z; this.cx.x = this.cx.to = clamp(Math.min(-mx, l.w / 2), this.cx.x, Math.max(l.w + mx, l.w / 2)); this.cy.x = this.cy.to = clamp(Math.min(-my, l.h / 2), this.cy.x, Math.max(l.h + my, l.h / 2)); this.cx.v = this.cy.v = 0; }
   /** Nearer or further, with what is under the point staying there. True when it was already as far as it goes. */
   near(by: number, sx = this.wide.w / 2, sy = this.wide.h / 2, now = false): boolean { const z = clamp(this.least(), this.z.to * by, 2.4), end = by < 1 && this.z.to <= this.least() * 1.001; const [wx, wy] = this.under(sx, sy); this.anchor = { sx, sy, wx, wy }; this.pin = null; this.flung = null; this.z.to = z; if (now || this.calm) { this.z.x = z; this.z.v = 0; } this.touch(); return end; }
   private hung() { const v = this.view(); if (this.anchor) { const a = this.anchor; this.cx.x = this.cx.to = a.wx - (a.sx - v.w / 2) / this.z.x; this.cy.x = this.cy.to = a.wy - (a.sy - this.band - v.h / 2) / this.z.x; } else if (this.pin) { const m = this.marks.get(this.pin.id); if (m) { const p = this.world(m, this.m.x); this.cx.x = this.cx.to = p[0] - (this.pin.sx - v.w / 2) / this.z.x; this.cy.x = this.cy.to = p[1] - (this.pin.sy - this.band - v.h / 2) / this.z.x; } } }
@@ -188,7 +195,7 @@ export class Scene {
     on = advance(this.t, dt, 11.5, .94, .0006) || on; on = advance(this.m, dt, 13, .96, .001) || on;
     if (this.flung) { const f = this.flung, z = this.z.x; this.cx.x -= f[0] * dt / z; this.cy.x -= f[1] * dt / z; const e = Math.exp(-dt * 4.2); f[0] *= e; f[1] *= e; this.keep(); on = true; if (Math.hypot(f[0], f[1]) < 12) this.flung = null; }
     const zoom = advance(this.z, dt, 22, 1, .0004); on = zoom || on; if (this.anchor || this.pin) { this.hung(); if (this.anchor && !zoom) this.anchor = null; if (this.pin && this.m.x === this.m.to) this.pin = null; } else { on = advance(this.cx, dt, 15, 1, .05) || on; on = advance(this.cy, dt, 15, 1, .05) || on; }
-    if (this.t.x > .02) this.say(this.z.x); for (const x of this.labels) if (x.a !== x.to) { x.a = Math.abs(x.to - x.a) < .03 ? x.to : x.a + (x.to - x.a) * (1 - Math.exp(-dt * 16)); on = true; }
+    if (this.t.x > .02 && this.plan) this.say(this.z.x); for (const x of this.labels) if (x.a !== x.to) { x.a = Math.abs(x.to - x.a) < .03 ? x.to : x.a + (x.to - x.a) * (1 - Math.exp(-dt * 16)); on = true; }
     // Where frames come late it draws fewer dots while it moves, and all of them once it stands.
     this.late = on ? this.late + (dt - this.late) * .3 : 1 / 60; const res = on && (this.res < this.dpr || this.late > .0225) ? this.dpr > 1 ? 1 : .7 : this.dpr; if (this.canvas && res !== this.res) { this.dots(res); this.dirty = true; }
     const go = on || this.dirty; this.dirty = false; if (go) { const t0 = performance.now(); this.draw(); this.worst = Math.max(this.worst, performance.now() - t0); this.moved(); } return on;
@@ -208,7 +215,7 @@ export class Scene {
     const seen = (x: number, y: number, by = 220) => x > -by && y > -by && x < R.w + by && y < R.h + by, stroke = (pts: Point[]) => { pen.beginPath(); pts.forEach(([x, y], i) => i ? pen.lineTo(x, y) : pen.moveTo(x, y)); pen.stroke(); };
     // The face's own line, from its first step to its last.
     if (f && e < .4 && f.rows.length > 1) { pen.globalAlpha = 1 - smooth(.02, .4, e); pen.strokeStyle = INK.line; pen.lineWidth = 2 * Math.sqrt(f.k); stroke([[f.rows[0]!.x, f.rows[0]!.y], [f.rows.at(-1)!.x, f.rows.at(-1)!.y]]); }
-    if (g1 > 0) {
+    if (g1 > 0 && this.plan) {
       pen.lineWidth = 1; pen.strokeStyle = INK.dim; for (const m of this.marks.values()) if (m.put.ground && m.b) { const q = m.put.ground, dx = this.world(m, k)[0] - m.to[0], dy = this.world(m, k)[1] - m.to[1], [x, y] = this.at([q.x + dx, q.y + dy], this.home(m.s.id)), a = lerp(m.a, m.b, k); pen.globalAlpha = a * g1 * smooth(.6, 1, e); pen.strokeRect(Math.round(x) + .5, Math.round(y) + .5, Math.round(q.w * z), Math.round(q.h * z)); }
       const l = this.plan!, s1 = g1 * smooth(.55, 1, k); if (s1 > 0) {
         // What the model chooses from hangs on one line, which is the way itself going through.

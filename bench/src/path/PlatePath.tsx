@@ -8,7 +8,7 @@ import { useParam, where } from "../lib/route.ts";
 import type { Blueprint } from "../data/api.ts";
 import type { Plan } from "../board/plan.ts";
 import { Icon, Tip } from "../ui/index.ts";
-import { idle, logoFor, useLook, usePath } from "./data.ts";
+import { logoFor, useLook, usePath } from "./data.ts";
 import { faceOf, type Face } from "./face.ts";
 import { Over } from "./Over.tsx";
 import { StationSheet } from "./Station.tsx";
@@ -41,10 +41,10 @@ export function PlatePath({ stood, plan: p, agent }: { stood: Stood; plan: Plan;
   // Where it opens to: from edge to edge under the bars, with the pieces in a row above it and the controls below.
   const layer = () => box.current?.closest<HTMLElement>(".board-layer"), [to, setTo] = useState({ x: 0, y: 0, w: 800, h: 500, left: 0, all: 800 });
   useLayoutEffect(() => { const el = layer(), bay = el?.closest<HTMLElement>(".bay"); if (!el || !bay) return; const look = () => { const a = el.getBoundingClientRect(), b = bay.getBoundingClientRect(); if (!b.width) return; const edge = b.width < 700 ? 8 : 18, y = ROW + HEAD(p.k), foot = BAR + (drawer ? drawerHeight(tall) : 0) + Math.max(62 * p.k, 56) + LOW + 8; setTo((was) => { const now = { x: b.left - a.left + edge, y, w: b.width - 2 * edge, h: Math.max(220, b.height - y - foot), left: b.left - a.left, all: b.width }; return Object.entries(now).every(([k, v]) => was[k as keyof typeof was] === v) ? was : now; }); }; look(); const seen = new ResizeObserver(look); seen.observe(bay); return () => seen.disconnect(); }, [p, drawer, tall, wide]);
-  useLayoutEffect(() => { plate.idle = open ? null : idle; plate.setPath(path); plate.setFace(face); plate.rooms({ x: p.agent.x, y: p.agent.y, w: p.agent.w, h: p.agent.h }, to); place(items, p.k); }, [path, face, items, p, to]);
+  useLayoutEffect(() => { plate.setPath(path); plate.setFace(face); plate.rooms({ x: p.agent.x, y: p.agent.y, w: p.agent.w, h: p.agent.h }, to); place(items, p.k); }, [path, face, items, p, to]);
   const was = useRef(open), ever = useRef(false); ever.current ||= open;
   useLayoutEffect(() => {
-    if (open) plate.sure(); if (open && plate.t.x < .02) plate.fit(true); plate.t.to = open ? 1 : 0; if (!was.current && open || was.current && !open) { /* on its way */ } else plate.t.x = plate.t.to; plate.touch(); const page = document.querySelector<HTMLElement>("[data-page]"), l = layer(); l?.toggleAttribute("data-path", open); page?.toggleAttribute("inert", open); if (was.current && !open) opener.current?.focus({ preventScroll: true }); was.current = open; if (!open) { setNear(null); plate.hot = plate.line = plate.ring = null; }
+    if (open && plate.t.x < .02) plate.fit(true); plate.t.to = open ? 1 : 0; if (!was.current && open || was.current && !open) { /* on its way */ } else plate.t.x = plate.t.to; plate.touch(); const page = document.querySelector<HTMLElement>("[data-page]"), l = layer(); l?.toggleAttribute("data-path", open); page?.toggleAttribute("inert", open); if (was.current && !open) opener.current?.focus({ preventScroll: true }); was.current = open; if (!open) { setNear(null); plate.hot = plate.line = plate.ring = null; }
     return () => { page?.removeAttribute("inert"); l?.removeAttribute("data-path"); };
   }, [open]);
   const tab = ui.use((s) => s.tab), small = useSmall(); useEffect(() => { if (open && small && tab !== "board") setOpen(false); }, [tab]);

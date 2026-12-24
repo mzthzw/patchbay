@@ -7,6 +7,7 @@
 .plate .socket.socket-hid { box-shadow: none; background: none; z-index: 1; } .board-layer[data-path] .plate .socket { visibility: hidden; }
 
 .board-layer .add { transition: transform 240ms cubic-bezier(.2, .8, .25, 1), color var(--quick), opacity 160ms ease, visibility 0s; } .board-layer[data-path] .add { opacity: 0; visibility: hidden; transition: opacity 120ms ease, visibility 0s 120ms; } .board-layer[data-path] .piece-words small { opacity: 0; } .piece-words small { transition: opacity 160ms ease; }
+html[data-path-coming] .plate .socket, html[data-path-coming] .plate-words { visibility: hidden; }
 /* Without its second line a name stands on the middle of its logo. */
 .board-layer[data-path]:not(.board-small) .piece-words:has(small) b, .board-layer[data-path] .piece-under .piece-words:has(small) b { transform: translateY(calc(8.1px * var(--k))); }
 .path-ground { position: absolute; top: 0; bottom: 0; right: 0; left: calc(-1 * var(--guide)); background: var(--ground); opacity: 0; visibility: hidden; transition: opacity 260ms ease, visibility 0s 260ms; } .path-ground[data-on] { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity 220ms ease 40ms, visibility 0s; }
