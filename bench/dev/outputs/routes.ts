@@ -5,6 +5,7 @@ import type { Blueprint } from "../../../src/blueprint/types.ts";
 import type { Operation } from "../../../src/catalogue/types.ts";
 import type { Carry, OutId, Whole, Written } from "../../../src/exports/types.ts";
 import type { Event, Logo } from "../../../src/server/api.ts";
+import { exporterOf } from "../../../src/exports/all.ts";
 import { carriesOf, loginsOf, nextOf } from "./carries.ts";
 import { filesOf } from "./files.ts";
 import { LOGO, OUTS } from "./targets.ts";
@@ -22,7 +23,8 @@ export function outputs(has: Has) {
     const m = path.match(/^\/api\/agents\/([^/]+)\/outs(?:\/([^/]+)(?:\/(written|save))?)?$/); if (!m) return false;
     const send = (v: unknown, status = 200) => { res.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(v)); return true; }, [, name, id, what] = m, h = has.agents.get(name!); if (!h) return send({ error: "No such agent" }, 404);
     const whole = wholeOf(h.blueprint), out = OUTS.find((o) => o.id === id), key = `${name}/${id}`;
-    if (!id) return send(OUTS.map((o) => { const w = told(kept.get(`${name}/${o.id}`)?.now); return { ...o, logo: o.id === "handbook" || o.id === "openapi" ? { colour: "#8a8a8a" } : has.logo(LOGO[o.id] ?? o.id), carries: count(carriesOf(o, whole)), ...(w ? { written: w } : {}) }; }));
+    const cannot = (x: string) => x === "flowise" ? "Two of its actions have the same name once Flowise has shortened them. Rename one of them." : "";
+    if (!id) return send(OUTS.map((o) => { const w = told(kept.get(`${name}/${o.id}`)?.now); return { ...o, logo: o.id === "handbook" ? { colour: "#8a8a8a" } : has.logo(LOGO[o.id] ?? o.id), carries: cannot(o.id) ? count([]) : count(carriesOf(o, whole)), ...(cannot(o.id) ? { cannot: cannot(o.id) } : {}), ...(w ? { written: w } : {}) }; }));
     if (!out) return send({ error: "Nothing is written for that yet." }, 404); const at = kept.get(key), carries = carriesOf(out, whole);
     if (what === "written") return at ? send({ ...at.now, ...(at.before ? { before: { at: at.before.at, revision: at.before.revision, files: at.before.files, carries: at.before.carries } } : {}) }) : send({ error: "It has not been written yet." }, 404);
     if (what === "save") { const b = (await body()) as { to?: string; over?: boolean }; if (!at) return send({ error: "Write it first." }, 409); if (!/^[~/]/.test(b.to ?? "")) return send({ error: "Give the whole path of the folder, from ~ or /." }, 422); if (/again/.test(b.to!) && !b.over) return send({ error: "Files are there already.", clash: at.now.files.slice(0, 3).map((f) => f.path) }, 409); return send({ path: b.to, files: at.now.files.length }); }
@@ -31,6 +33,7 @@ export function outputs(has: Has) {
       const now: Kept = { at: new Date().toISOString(), revision: String(h.revision), path: `out/${name}/${id as OutId}`, files, carries, logins: loginsOf(out, whole), next: nextOf(out, name!, files.map((f) => f.path)), checked: [out.proved.level === "run" ? { how: "run", says: `The ${h.blueprint.tests.length} tests of this agent were run in ${out.for}, against practice platforms` } : out.proved.level === "opened" ? { how: "opened", says: `${out.name} took the files in without an error. Nothing was run there` } : { how: "shape", says: `The files fit ${out.name}'s published description. They have not been brought in or run there` }] };
       kept.set(key, { now, ...(at ? { before: at.now } : {}) }); has.tell({ type: "wrote", agent: name!, out: id as OutId, path: now.path, files: files.map((f) => ({ path: f.path, bytes: f.text.length })), next: [], secrets: [] }); return send(now);
     }
-    return send({ out, carries, options: [], logins: loginsOf(out, whole), ...(at ? { written: told(at.now) } : {}) });
+    if (cannot(id)) return send({ error: cannot(id), problems: [] }, 422);
+    return send({ out, carries, options: (exporterOf(id)?.options ?? []).map(({ usual, ...o }) => ({ ...o, usual: usual.is, why: usual.why, used: true })), logins: loginsOf(out, whole), ...(at ? { written: told(at.now) } : {}) });
   };
 }
