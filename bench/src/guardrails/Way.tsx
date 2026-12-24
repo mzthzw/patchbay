@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { Pin } from "../board/rope.ts";
 import { data, loadParts, platform } from "../data/state.ts";
 import { ui } from "../data/ui.ts";
+import { keepSame } from "../lib/patch.ts";
 import { cx } from "../lib/words.ts";
 import { advance, spring, type Spring } from "../lib/spring.ts";
 import { Wires, type Place, type Wire } from "../reading/wires.ts";
@@ -28,16 +29,18 @@ function Post({ g, hit, seated, choose }: { g: Gate; hit: boolean; seated: (el: 
 }
 
 /** From what comes in, through the agent, to what it can do. Every guard that is on stands on the cable it guards. */
-export function Way({ small }: { small: boolean }) {
+export function Way() {
   const b = data.use((s) => s.agent?.blueprint), known = data.use((s) => s.platforms), full = guards.use((s) => s.at!), chosen = guards.use((s) => s.pick), last = guards.use((s) => s.last), waiting = guards.use((s) => s.waiting[0]), ground = ui.use((s) => s.ground), ends = useMemo(() => b ? endsOf(b) : EMPTY, [b]);
-  const risk = full.risks.find((r) => r.id === chosen), now = waiting ? full.attacks.find((a) => a.id === waiting) : undefined, focus = risk ?? undefined, lit = useMemo(() => { if (!focus) return null; const { ins, outs } = along(focus, ends); return new Set([...ins, ...outs]); }, [focus, ends]), gates = useMemo(() => gatesOf(full.risks, ends, chosen, small ? 2 : 3), [full.risks, ends, chosen, small]);
+  /** How long each cable is, end to end: what stands on it depends on that. */ const [long, setLong] = useState<Record<string, number>>({});
+  const risk = full.risks.find((r) => r.id === chosen), now = waiting ? full.attacks.find((a) => a.id === waiting) : undefined, focus = risk ?? undefined, lit = useMemo(() => { if (!focus) return null; const { ins, outs } = along(focus, ends); return new Set([...ins, ...outs]); }, [focus, ends]), gates = useMemo(() => gatesOf(full.risks, ends, chosen, (c) => long[c] ?? 0), [full.risks, ends, chosen, long]);
   const box = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), pins = useRef(new Map<string, [Pin, Pin]>()), els = useRef(new Map<string, HTMLElement>()), live = useRef(gates), [hit, setHit] = useState<{ gate?: string; end?: string }>({}), [said, setSaid] = useState<{ says: string; held: boolean } | null>(null); live.current = gates;
   const [wires] = useState(() => new Wires(((id) => pins.current.get(id) ?? null) as Place));
   // A gate that stays slides along its cable to its new place.
   const seats = useRef(new Map<string, Spring>()), seat = useCallback((move = true) => { let busy = false; const calm = matchMedia("(prefers-reduced-motion: reduce)").matches; for (const g of live.current) { let s = seats.current.get(g.key); if (!s) seats.current.set(g.key, s = spring(g.share)); s.to = g.share; if (calm) s.x = s.to; else if (move && advance(s, 1 / 60, 16, .9, .002)) busy = true; const el = els.current.get(g.key), p = wires.at(g.cable, s.x), q = wires.at(g.cable, s.x + .03); if (el && p && q) { el.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px)`; const bar = el.querySelector<HTMLElement>("[data-turn]"); if (bar) bar.style.transform = `rotate(${Math.atan2(q[1] - p[1], q[0] - p[0]).toFixed(3)}rad)`; } } return busy; }, [wires]);
   const measure = useCallback(() => {
     const el = box.current, agent = el?.querySelector<HTMLElement>("[data-agent]"); if (!el || !agent) return; const mid = (id: string) => { const x = el.querySelector<HTMLElement>(`[data-end="${CSS.escape(id)}"]`); return x && { left: x.offsetLeft, right: x.offsetLeft + x.offsetWidth, y: x.offsetTop + x.offsetHeight / 2 }; }, top = agent.offsetTop, high = agent.offsetHeight, side = (i: number, n: number) => top + high * (i + 1) / (n + 1);
-    pins.current.clear(); ends.ins.forEach((e, i) => { const at = mid(e.id); if (at) pins.current.set(e.id, [{ x: at.right + 2, y: at.y, dx: 1, dy: 0 }, { x: agent.offsetLeft - 1, y: side(i, ends.ins.length), dx: -1, dy: 0 }]); }); ends.outs.forEach((e, i) => { const at = mid(e.id); if (at) pins.current.set(e.id, [{ x: agent.offsetLeft + agent.offsetWidth + 1, y: side(i, ends.outs.length), dx: 1, dy: 0 }, { x: at.left - 2, y: at.y, dx: -1, dy: 0 }]); }); wires.wake();
+    pins.current.clear(); ends.ins.forEach((e, i) => { const at = mid(e.id); if (at) pins.current.set(e.id, [{ x: at.right + 2, y: at.y, dx: 1, dy: 0 }, { x: agent.offsetLeft - 1, y: side(i, ends.ins.length), dx: -1, dy: 0 }]); }); ends.outs.forEach((e, i) => { const at = mid(e.id); if (at) pins.current.set(e.id, [{ x: agent.offsetLeft + agent.offsetWidth + 1, y: side(i, ends.outs.length), dx: 1, dy: 0 }, { x: at.left - 2, y: at.y, dx: -1, dy: 0 }]); });
+    const now: Record<string, number> = {}; for (const [id, [a, z]] of pins.current) now[id] = Math.floor(Math.hypot(z.x - a.x, z.y - a.y) / 4) * 4; setLong((had) => keepSame(had, now)); wires.wake();
   }, [ends, wires]);
   useLayoutEffect(() => { wires.after = seat; wires.attach(canvas.current); measure(); const size = new ResizeObserver(measure); size.observe(box.current!); return () => { size.disconnect(); wires.stop(); }; }, [wires, seat, measure]);
   useLayoutEffect(() => { wires.setGround(ground); }, [wires, ground]);
@@ -46,7 +49,7 @@ export function Way({ small }: { small: boolean }) {
   // A try goes in by its cable, through the agent and out, as far as the gate that held it. One at a time; a newer one takes over.
   useEffect(() => { if (!data.get().parts) void loadParts(); }, []);
   const plays = useRef(0); useEffect(() => {
-    if (!last) return; const mine = ++plays.current, a = full.attacks.find((x) => x.id === last.attack), r = full.risks.find((x) => x.id === a?.risk); if (!a || !r) return; const ok = held(last), all = gatesOf(full.risks, ends, chosen === r.id ? chosen : "", small ? 2 : 3), way = wayOf(r, ends, all, ok), on = () => plays.current === mine; setHit({});
+    if (!last) return; const mine = ++plays.current, a = full.attacks.find((x) => x.id === last.attack), r = full.risks.find((x) => x.id === a?.risk); if (!a || !r) return; const ok = held(last), all = gatesOf(full.risks, ends, chosen === r.id ? chosen : "", (c) => long[c] ?? 0), way = wayOf(r, ends, all, ok), on = () => plays.current === mine; setHit({});
     void (async () => { if (way.in) await wires.run(way.in, way.stop?.cable === way.in ? way.stop.share : 1); if (!on()) return; if (way.stop?.cable !== way.in) { await pause(140); if (!on()) return; if (way.out) await wires.run(way.out, way.stop?.share ?? (ok ? .12 : 1)); if (!on()) return; } setHit(way.stop ? { gate: way.stop.key } : ok ? {} : way.out ? { end: way.out } : {}); setSaid({ says: a.says, held: ok }); })();
   }, [last]);
   const title = b?.title ?? "The agent"; return <div className="gd-way-in"><div className="gd-say" role="status">{now ? <p><span className="gd-say-is">Trying</span>{now.says}</p> : said ? <p><span className="gd-say-is">{said.held ? "Held" : "Got through"}</span>{said.says}</p> : focus ? <p>{focus.says}</p> : <p className="gd-say-none">Pick a risk to see where it comes in, what it could do and what stands in between.</p>}</div>

@@ -38,11 +38,13 @@ export interface Post { risk: string; guard: string; held: Guard["held"]; on: bo
 export interface Gate { key: string; cable: string; /** How far along the cable. */ share: number; held: Guard["held"]; on: boolean; of: Post[] }
 /** The cables a risk runs along: what sets it off, and what is done. */
 export const along = (r: Risk, ends: Ends) => { const all = [...new Set(r.because.flatMap(ends.find))], is = (list: End[]) => list.filter((e) => all.includes(e.id)).map((e) => e.id); return { ins: is(ends.ins), outs: is(ends.outs) }; };
-/** Code stands between the agent and what it does. What the model was told, and a reader of what comes in, stand at the agent's own door. More than `most` on a cable stand as one. */
-export function gatesOf(risks: Risk[], ends: Ends, pick: string, most = 3): Gate[] {
+/** What a gate needs along its cable to stand clear of the next, and what the plug at each end takes, in pixels. */
+export const CLEAR = 36, PLUG = 28;
+/** Code stands between the agent and what it does. What the model was told, and a reader of what comes in, stand at the agent's own door. Where a cable has no clear place for each, and never for more than three, they stand as one. `room`: how long a cable is. */
+export function gatesOf(risks: Risk[], ends: Ends, pick: string, room: (cable: string) => number): Gate[] {
   const by = new Map<string, Post[]>(); for (const r of risks) { if (pick && r.id !== pick) continue; const { ins, outs } = along(r, ends); for (const g of r.guards) { if (!pick && !g.on) continue; for (const cable of g.held === "model" ? ins.length ? ins : outs : outs.length ? outs : ins) by.set(cable, [...by.get(cable) ?? [], { risk: r.id, guard: g.id, held: g.held, on: g.on, says: g.says }]); } }
-  return [...by].flatMap(([cable, all]): Gate[] => { const inward = ends.ins.some((e) => e.id === cable), list = all.sort((a, b) => STRONG.indexOf(b.held) - STRONG.indexOf(a.held)), n = list.length; if (n > most) { const of = [...list].reverse(), best = of.find((g) => g.on) ?? of[0]!; return [{ key: `${cable}/all`, cable, share: .5, held: best.held, on: best.on, of }]; }
-    /* The model's own is always nearest the agent. */ const place = (i: number) => n === 1 ? .5 : .3 + .42 * (i / (n - 1)); return list.map((g, i) => ({ key: `${cable}/${g.risk}.${g.guard}`, cable, held: g.held, on: g.on, of: [g], share: inward ? 1 - place(i) : place(i) })); });
+  return [...by].flatMap(([cable, all]): Gate[] => { const inward = ends.ins.some((e) => e.id === cable), list = all.sort((a, b) => STRONG.indexOf(b.held) - STRONG.indexOf(a.held)), n = list.length, long = room(cable), free = long - 2 * PLUG; if (n > 3 || (n - 1) * CLEAR > free) { const of = [...list].reverse(), best = of.find((g) => g.on) ?? of[0]!; return [{ key: `${cable}/all`, cable, share: .5, held: best.held, on: best.on, of }]; }
+    /* The model's own is always nearest the agent. */ const apart = n > 1 ? Math.max(CLEAR, Math.min(60, free / (n - 1) * .7)) : 0, place = (i: number) => .5 + (i - (n - 1) / 2) * apart / long; return list.map((g, i) => ({ key: `${cable}/${g.risk}.${g.guard}`, cable, held: g.held, on: g.on, of: [g], share: inward ? 1 - place(i) : place(i) })); });
 }
 /** Where a try goes: in by one cable, out by another, and the gate it stops at. No gate: it got through. */
 export function wayOf(r: Risk, ends: Ends, gates: Gate[], stopped: boolean): { in: string | null; out: string | null; stop: Gate | null } {
