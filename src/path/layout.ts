@@ -1,0 +1,196 @@
+// Where everything on a path stands. Fixed work runs left to right, the usual way on one straight line, other ways below it.
+// What a model may choose from hangs from a rail, each on a contact of its own. The same path always gives the same picture,
+// and nothing here knows of a screen: the board, the page and the picture that goes with the agent are all drawn from this.
+import { around, graph, longest, WRONG, type Graph } from "./graph.ts";
+import type { Hold, Line, Path, Station } from "./types.ts";
+
+export type Point = [number, number];
+export interface Words { x: number; y: number; lines: string[] }
+export interface Placed {
+  id: string; station: Station;
+  /** Middle of its mark. */
+  x: number; y: number;
+  /** All it takes up, words too. */
+  box: { x: number; y: number; w: number; h: number };
+  /** h: the line goes through it from left to right. v: it hangs from a rail. */
+  dir: "h" | "v";
+  title: Words; says?: Words;
+  /** Rules, standing on the line in front of it. */
+  gates: { hold: Hold; x: number; y: number; words: Words }[];
+  /** Gates left out for want of room. */
+  more: number;
+  /** Ways out that leave the picture here, each with its reason: the model is told, a person hears, or it ends. */
+  outs: { line: Line; x: number; y: number; words: Words; ends: "back" | "person" | "fine" | "bad" | "undo" }[];
+  /** Unfolded: the ground its insides stand on. */
+  ground?: { x: number; y: number; w: number; h: number };
+  /** It has insides that are folded away. */
+  folded?: true;
+}
+export interface Route { id: string; line: Line; points: Point[]; label?: Words; /** A contact the model closes. */ contact?: Point }
+/** What has to come first, drawn above the rail. */
+export interface Need { from: string; to: string; says: string; kind: "value" | "rule" | "yes"; points: Point[]; label: Words }
+export interface Rail { station: string; from: Point; to: Point }
+export interface Layout { w: number; h: number; placed: Placed[]; routes: Route[]; needs: Need[]; rails: Rail[]; by: Map<string, Placed> }
+
+/** Sizes, in points at full size. Words are 13 high on a line of 17. */
+export const SIZE = { line: 17, char: 6.7, title: 7.1, mark: 15, wide: 158, gate: 122, pitch: 14, gutter: 34, label: 124, pad: 22, lever: 40, gates: 4 };
+
+/** Words broken into lines of at most `wide` points, the last cut where there are too many. */
+export function wrap(s: string, wide: number, most = 2, char = SIZE.char): string[] {
+  const fit = Math.max(6, Math.floor(wide / char)), out: string[] = []; let line = "";
+  for (let word of s.split(/\s+/).filter(Boolean)) { while (word.length > fit) { if (line) { out.push(line); line = ""; } out.push(`${word.slice(0, fit - 1)}-`); word = word.slice(fit - 1); } if (line && line.length + word.length + 1 > fit) { out.push(line); line = word; } else line = line ? `${line} ${word}` : word; }
+  if (line) out.push(line); if (out.length > most) { const last = out[most - 1]!; out.length = most; out[most - 1] = `${last.length > fit - 1 ? last.slice(0, fit - 1).trimEnd() : last}…`; } return out;
+}
+
+/** Everything unfolded that a first look has room for: what the model may do and what repeats, but not what is inside one tool. */
+export function unfolded(p: Path): Set<string> {
+  const g = graph(p), out = new Set<string>(), kids = (id: string) => g.kids.get(id)?.length ?? 0, flows = p.stations.filter((s) => s.kind === "flow" && kids(s.id));
+  if (kids("think")) out.add("think"); if (flows.length === 1 || p.stations.length <= 40) for (const f of flows) out.add(f.id);
+  for (const s of p.stations) if ((s.kind === "each" || s.kind === "together") && kids(s.id) && around(g, s.id).every((x) => out.has(x))) out.add(s.id); return out;
+}
+
+/** Something to be stood on a line: how far it reaches each way from the point where the line meets it. */
+interface Cell { left: number; right: number; up: number; down: number; /** Where a line that leaves it begins, and one that comes in ends. */ out: number; in: number; emit(x: number, y: number): void }
+interface Node { key: string; cell: Cell; last?: boolean }
+interface Edge { line: Line; from: string; to: string }
+const HEAD = "<", EXIT = ">";
+
+export function layout(p: Path, open: ReadonlySet<string> = unfolded(p)): Layout {
+  const g = graph(p), out: Layout = { w: 0, h: 0, placed: [], routes: [], needs: [], rails: [], by: new Map() }, pieces = new Map<string, { points: Point[]; label?: Words; contact?: Point }[]>(), usual = new Set(p.usual.flatMap((u) => u.stations));
+  const isEnd = (id: string) => { const s = g.by.get(id); return s?.kind === "end" && !s.at && id !== "end"; }, last = (id: string) => id.includes(".undo.") || id.endsWith(".stuck");
+  const isOpen = (id: string) => open.has(id) && (g.kids.get(id)?.length ?? 0) > 0;
+  /** The nearest thing on show: a station inside something folded is where that is. */
+  const shown = (id: string): string => { const boxes = around(g, id); for (let i = boxes.length - 1; i >= 0; i--) if (!isOpen(boxes[i]!)) return boxes[i]!; return id; };
+  /** A way out that is written at the station and not drawn across the picture. */
+  const stub = (l: Line): Placed["outs"][number]["ends"] | undefined => { const from = g.by.get(l.from)!, to = g.by.get(l.to)!; if (isEnd(l.to)) return to.bad ? "bad" : l.to === "end.person" || l.to === "end.told" ? "person" : "fine"; if (!WRONG.has(l.kind) && l.kind !== "else") return undefined; if (l.to === from.in && (to.kind === "think" || to.kind === "agent") || l.to === "think") return "back"; if (WRONG.has(l.kind) && last(l.to)) return l.to.endsWith(".stuck") ? "person" : "undo"; return undefined; };
+  const drawn = p.lines.filter((l) => !stub(l) && l.from !== l.to), outsOf = (id: string) => (g.out.get(id) ?? []).flatMap((l) => { const ends = stub(l) ?? (l.from === l.to ? "back" as const : undefined); return ends ? [{ line: l, ends }] : []; });
+  const WORD: Record<Line["kind"], string> = { usual: "", else: "otherwise", no: "the answer is no", late: "nobody answers", failed: "it does not work", empty: "nothing is found", back: "", refused: "a rule stops it", handed: "a person is wanted" };
+
+  function place(s: Station, dir: "h" | "v", wide: number): Cell & { put: Placed } {
+    const title = wrap(s.title, wide, 2, SIZE.title), says = s.id === "think" || !s.says || s.says === s.title ? [] : wrap(s.says, wide, 2), gates = s.holds.slice(0, s.holds.length > SIZE.gates ? SIZE.gates - 1 : SIZE.gates), more = s.holds.length - gates.length, outs = outsOf(s.id).map((o) => ({ ...o, words: wrap(o.line.when ?? WORD[o.line.kind], wide - 18, 2) }));
+    const h = dir === "h", front = h && gates.length ? SIZE.gate + 8 : 0, low = h ? SIZE.mark + 8 : -4, right = h ? wide - SIZE.mark : wide + SIZE.mark + 10, list = outs.reduce((n, o) => n + o.words.length * SIZE.line + 3, 0), down = low + (title.length + says.length) * SIZE.line + (outs.length ? 6 + list : 0) + 8;
+    const put: Placed = { id: s.id, station: s, x: 0, y: 0, dir, box: { x: 0, y: 0, w: 0, h: 0 }, title: { x: 0, y: 0, lines: title }, gates: [], more, outs: [], ...((g.kids.get(s.id)?.length ?? 0) > 0 && !isOpen(s.id) ? { folded: true as const } : {}) };
+    const up = h ? Math.max(SIZE.mark + 6, gates.length ? 14 + (gates.length + (more ? 1 : 0)) * SIZE.line : 0) : SIZE.mark + 6 + (gates.length + (more ? 1 : 0)) * SIZE.line, left = SIZE.mark + front;
+    return { left, right, up, down, out: SIZE.mark, in: SIZE.mark, put, emit(x, y) {
+      put.x = x; put.y = y; put.box = { x: x - left, y: y - up, w: left + right, h: up + down }; const tx = h ? x - SIZE.mark + 1 : x + SIZE.mark + 8; let ty = y + low + 13;
+      put.title = { x: tx, y: ty, lines: title }; ty += title.length * SIZE.line; if (says.length) { put.says = { x: tx, y: ty, lines: says }; ty += says.length * SIZE.line; } ty += 6;
+      put.outs = outs.map((o) => { const at = { line: o.line, ends: o.ends, x: tx, y: ty, words: { x: tx + 18, y: ty, lines: o.words } }; ty += o.words.length * SIZE.line + 3; return at; });
+      put.gates = gates.map((hold, i) => h ? { hold, x: x - SIZE.mark - 10 - (gates.length - 1 - i) * 9, y, words: { x: x - left + 4, y: y - 14 - (gates.length - 1 - i) * SIZE.line, lines: wrap(hold.short, SIZE.gate, 1) } } : { hold, x, y: y - SIZE.mark - 8 - (gates.length - 1 - i) * SIZE.line, words: { x: x + SIZE.mark + 8, y: y - SIZE.mark - 4 - (gates.length - 1 - i) * SIZE.line, lines: wrap(hold.short, wide, 1) } });
+      out.placed.push(put); out.by.set(s.id, put);
+    } };
+  }
+  const piece = (id: string, x: { points: Point[]; label?: Words; contact?: Point }) => { const l = pieces.get(id); if (l) l.push(x); else pieces.set(id, [x]); };
+
+  /** A station with, where it is unfolded, all that is inside it. */
+  function cell(s: Station, wide = SIZE.wide): Cell {
+    if (!isOpen(s.id)) return place(s, "h", wide); const kids = g.kids.get(s.id)!, free = kids.some((k) => k.by === "free") && s.kind !== "flow";
+    return grounded(s, free ? choice(s, kids) : row(s, kids));
+  }
+  function grounded(s: Station, inner: Cell): Cell {
+    const c: Cell = { left: inner.left + SIZE.pad, right: inner.right + SIZE.pad, up: inner.up + SIZE.pad, down: inner.down + SIZE.pad, in: inner.left + SIZE.pad, out: inner.right + SIZE.pad, emit(x, y) { inner.emit(x, y); const at = out.by.get(s.id)!; at.ground = { x: x - c.left, y: y - c.up, w: c.left + c.right, h: c.up + c.down }; } }; return c;
+  }
+  /** Fixed work inside a thing: its own mark first, then each step, and a way out at the right edge. */
+  function row(s: Station, kids: Station[]): Cell {
+    const own = new Set(kids.map((k) => k.id)), rep = (id: string): string => id === s.id ? HEAD : own.has(id) ? id : around(g, id).find((x) => own.has(x)) ?? EXIT, nodes: Node[] = [{ key: HEAD, cell: place(s, "h", SIZE.wide) }, ...kids.map((k) => ({ key: k.id, cell: cell(k), last: last(k.id) })), { key: EXIT, cell: { left: 0, right: 0, up: 0, down: 0, in: 0, out: 0, emit: () => {} } }], edges: Edge[] = [];
+    const within = (id: string) => id === s.id || rep(id) !== EXIT;
+    for (const l of drawn) { const a = within(l.from), b = within(l.to); if (!a && !b) continue; const from = a ? rep(l.from) : HEAD, to = b ? rep(l.to) : EXIT; if (from === to || (!a && to === HEAD) || (from === HEAD && to === EXIT)) continue; edges.push({ line: l, from, to }); }
+    // What goes on from the thing as a whole does so at the right edge, after the last of what is inside.
+    const inner = layered(nodes, edges), on = drawn.filter((l) => l.from === s.id && !within(l.to));
+    if (!on.length) return inner; const tail = edges.some((e) => e.to === EXIT); return { ...inner, emit(x, y) { inner.emit(x, y); if (!tail) { const ends = kids.filter((k) => !last(k.id)).map((k) => out.by.get(k.id)!).filter((q) => q && Math.abs(q.y - y) < 1), far = ends.sort((a, b) => b.x - a.x)[0]; if (far) { const c = far.ground ? far.ground.x + far.ground.w : far.x + SIZE.mark; for (const l of on) piece(l.id, { points: [[c, y], [x + inner.right, y]] }); } } } };
+  }
+
+  /** What a model may choose from: a rail with a contact for each, in an order in which each could come after what it needs. */
+  function choice(s: Station, kids: Station[]): Cell {
+    const head = place(s, "h", SIZE.wide), own = new Set(kids.map((k) => k.id)), asks = kids.filter((k) => k.kind === "ask"), rest = kids.filter((k) => k.kind !== "ask"), depth = new Map<string, number>();
+    const deep = (id: string, been: string[] = []): number => { const had = depth.get(id); if (had !== undefined) return had; const k = g.by.get(id); const n = !k?.after?.length || been.includes(id) ? 0 : 1 + Math.max(0, ...k.after.filter((a) => own.has(a.station)).map((a) => deep(a.station, [...been, id]))); depth.set(id, n); return n; };
+    const members = rest.toSorted((a, b) => deep(a.id) - deep(b.id)), taken = new Set<string>();
+    /** Whoever has to say yes stands on the way down to what they say yes to. */
+    const units = members.map((m) => { const mine: Station[] = [], back = (id: string) => { for (const l of g.into.get(id) ?? []) { const a = asks.find((x) => x.id === l.from); if (a && !taken.has(a.id)) { taken.add(a.id); back(a.id); mine.push(a); } } }; back(m.id); return hung(s, m, mine); });
+    const needs = members.flatMap((m, i) => (m.after ?? []).flatMap((a) => { const j = members.findIndex((x) => x.id === a.station); return j >= 0 && j !== i ? [{ from: j, to: i, a }] : []; })), tracks: [number, number][][] = [], at = needs.map((n) => { const lo = Math.min(n.from, n.to), hi = Math.max(n.from, n.to); let t = tracks.findIndex((x) => x.every(([a, b]) => hi <= a || lo >= b)); if (t < 0) { t = tracks.length; tracks.push([]); } tracks[t]!.push([lo, hi]); return t; });
+    const xs: number[] = []; let x = head.right + SIZE.gutter; for (const u of units) { xs.push(x + u.left); x += u.left + u.right + 18; }
+    const STEP = 30, over = tracks.length ? tracks.length * STEP + 14 : 0;
+    return { left: head.left, right: Math.max(x, head.right + SIZE.gutter), up: Math.max(head.up, over), down: Math.max(head.down, ...units.map((u) => u.down)), in: head.in, out: 0, emit(x0, y) {
+      head.emit(x0, y); out.rails.push({ station: s.id, from: [x0 + SIZE.mark, y], to: [x0 + Math.max(x, head.right + SIZE.gutter) + SIZE.pad, y] }); units.forEach((u, i) => u.emit(x0 + xs[i]!, y));
+      needs.forEach((n, i) => { const a = x0 + xs[n.from]! + 5, b = x0 + xs[n.to]! - 5, t = y - 14 - at[i]! * STEP - 8; out.needs.push({ from: members[n.from]!.id, to: members[n.to]!.id, says: n.a.says, kind: n.a.kind, points: [[a, y], [a, t], [b, t], [b, y]], label: { x: Math.min(a, b) + 6, y: t - 5, lines: wrap(n.a.says, Math.max(120, Math.abs(b - a) - 12), 1) } }); });
+    } };
+  }
+  /** One thing on its contact, with whoever is asked above it. */
+  function hung(s: Station, m: Station, asks: Station[]): Cell {
+    const ids = new Set([...asks.map((a) => a.id), m.id]), into = (id: string) => (g.into.get(id) ?? []).filter((l) => ids.has(l.from) && !stub(l)), rank = new Map<string, number>(), deep = (id: string, n = 0): number => { const had = rank.get(id); if (had !== undefined) return had; const r = n > 9 ? 0 : Math.max(-1, ...into(id).map((l) => deep(l.from, n + 1))) + 1; rank.set(id, r); return r; }; for (const id of ids) deep(id); if (asks.length) rank.set(m.id, Math.max(...asks.map((a) => rank.get(a.id)!)) + 1);
+    const wide = SIZE.wide - 14, cells = new Map(asks.map((a) => [a.id, place(a, "v", wide)])), col = new Map<string, number>(), used: number[] = []; for (const a of asks.toSorted((x, y) => rank.get(x.id)! - rank.get(y.id)!)) { const r = rank.get(a.id)!, before = into(a.id).map((l) => col.get(l.from)).find((c) => c !== undefined), c = Math.max(before ?? 0, used[r] ?? 0); col.set(a.id, c); used[r] = c + 1; }
+    const lines = drawn.filter((l) => ids.has(l.to) && (l.from === s.id || ids.has(l.from))), direct = lines.filter((l) => l.from === s.id && l.to === m.id), side = asks.length > 0 && direct.length > 0, cols = Math.max(1, ...used.map((n) => n ?? 0)), pitch = SIZE.mark * 2 + 10 + wide + 10, shift = side ? SIZE.gutter + 78 : 0;
+    const label = (l: Line) => l.when && l.when !== "yes" ? wrap(l.when, l.from === s.id && l.to === m.id ? shift - 8 : wide, 2) : [], top = Math.max(0, ...lines.filter((l) => l.from === s.id).map((l) => label(l).length)) * SIZE.line;
+    // Down from the rail: the contact, each asking, and the thing itself.
+    const rows = asks.length ? Math.max(...asks.map((a) => rank.get(a.id)!)) + 1 : 0, ys: number[] = []; let y = SIZE.lever + top; for (let r = 0; r < rows; r++) { const here = asks.filter((a) => rank.get(a.id) === r).map((a) => cells.get(a.id)!); y += Math.max(...here.map((c) => c.up)); ys.push(y); y += Math.max(...here.map((c) => c.down)) + 6; }
+    const box = isOpen(m.id), body = box ? cell(m) : place(m, "v", wide), turn = asks.length ? 14 : 0; y += body.up + turn; const my = y, inset = box ? body.left - SIZE.mark - SIZE.pad : 0;
+    return { left: SIZE.mark + (asks.length > 1 ? 14 : 0), right: Math.max(shift + cols * pitch - SIZE.mark, box ? inset + SIZE.pad + SIZE.mark + body.right : shift + body.right), up: 0, down: my + body.down, in: 0, out: 0, emit(x, y0) {
+      const px = (id: string) => x + shift + (col.get(id) ?? 0) * pitch, mx = box ? x + body.left - SIZE.mark : x; for (const a of asks) cells.get(a.id)!.emit(px(a.id), y0 + ys[rank.get(a.id)!]!); body.emit(mx, y0 + my);
+      const end = y0 + my - (box ? body.up : SIZE.mark), tx = box ? x : mx; for (const l of lines) {
+        const from = l.from === s.id ? undefined : l.from, to = l.to === m.id ? undefined : l.to, a: Point = from ? [px(from), y0 + ys[rank.get(from)!]! + SIZE.mark] : [to ? px(to) : tx, y0], b: Point = to ? [px(to), y0 + ys[rank.get(to)!]! - SIZE.mark] : [tx, end], beside = asks.some((q) => q.id !== from && q.id !== to && px(q.id) === a[0] && y0 + ys[rank.get(q.id)!]! > a[1] && y0 + ys[rank.get(q.id)!]! < b[1]), bend = b[1] - turn / 2 - 4 - (to ? 0 : body.up - SIZE.mark > 20 && !box ? body.up - SIZE.mark - 14 : 0), lab = label(l);
+        const words = lab.length ? { x: a[0] + 9, y: a[1] + SIZE.lever - 4 + 13, lines: lab } : undefined;
+        piece(l.id, { points: beside ? [a, [a[0], a[1] + 8], [a[0] - 24, a[1] + 8], [a[0] - 24, bend], [b[0], bend], b] : a[0] === b[0] ? [a, b] : [a, [a[0], bend], [b[0], bend], b], ...(words ? { label: words } : {}), ...(from ? {} : { contact: [a[0], a[1] + 16] as Point }) });
+      }
+    } };
+  }
+
+  /** Stations in columns by what comes before them, the usual way on one row, with room kept between for every line. */
+  function layered(nodes: Node[], edges: Edge[]): Cell {
+    const at = new Map(nodes.map((n, i) => [n.key, i])), main = nodes.filter((n) => !n.last), low = nodes.filter((n) => n.last), ahead = edges.filter((e) => at.get(e.to)! > at.get(e.from)! && !nodes[at.get(e.to)!]!.last && !nodes[at.get(e.from)!]!.last), rank = new Map<string, number>(main.map((n) => [n.key, 0])), rowOf = new Map<string, number>();
+    for (const n of main) for (const e of ahead) if (e.from === n.key) rank.set(e.to, Math.max(rank.get(e.to)!, rank.get(n.key)! + 1));
+    if (rank.has(EXIT)) rank.set(EXIT, Math.max(...rank.values()) + (main.some((n) => n.key !== EXIT && rank.get(n.key) === rank.get(EXIT)) ? 1 : 0));
+    const last_ = main.find((n) => n.key === "end"); if (last_) rank.set("end", Math.max(...main.map((n) => rank.get(n.key)! + (n === last_ ? 0 : 1))));
+    const ranks = Math.max(0, ...rank.values()) + 1, full: Set<number>[] = [], has = (r: number, a: number, b: number) => { for (let i = a; i <= b; i++) if (full[r]?.has(i)) return true; return false; }, sit = (k: string, r: number, a = rank.get(k)!) => { rowOf.set(k, r); for (let i = a; i <= rank.get(k)!; i++) (full[r] ??= new Set()).add(i); };
+    // The straight line first, then each other way under where it leaves.
+    const lead = straight(main, ahead, rank); for (const k of lead) sit(k, 0);
+    for (const n of main.filter((x) => !rowOf.has(x.key)).sort((a, b) => rank.get(a.key)! - rank.get(b.key)! || at.get(a.key)! - at.get(b.key)!)) { const from = ahead.filter((e) => e.to === n.key && rowOf.has(e.from)).map((e) => e.from).sort((a, b) => rank.get(b)! - rank.get(a)!)[0], r0 = from ? rowOf.get(from)! : 0, a = from ? Math.min(rank.get(n.key)!, rank.get(from)! + 1) : rank.get(n.key)!; let r = Math.max(1, r0); while (has(r, a, rank.get(n.key)!)) r++; sit(n.key, r, a); }
+    // What puts things right again runs back along the bottom, each under what it undoes.
+    if (low.length) { const r = full.length; low.forEach((n) => { const of = n.key.endsWith(".stuck") ? undefined : main.find((m) => n.key.startsWith(`${m.key}.undo`)); let c = of ? rank.get(of.key)! : Math.min(1, ranks - 1), q = r; while (full[q]?.has(c)) if (++c >= ranks) { c = 0; q++; } rank.set(n.key, c); sit(n.key, q); }); }
+    const rows = Math.max(1, full.length), byKey = new Map(nodes.map((n) => [n.key, n.cell]));
+
+    // Which gaps between columns and rows each line goes through.
+    interface Way { e: Edge; kind: "straight" | "drop" | "rise" | "via"; g1: number; g2: number; ch: number; t1: number; t2: number; tc: number }
+    const gaps: { key: string; a: number; b: number }[][][] = Array.from({ length: ranks + 1 }, () => []), halls: { key: string; a: number; b: number; words: number }[][][] = Array.from({ length: rows + 1 }, () => []), wide: number[] = Array.from({ length: ranks + 1 }, () => 0);
+    const track = <T extends { key: string; a: number; b: number }>(all: T[][], x: T): number => { const lo = Math.min(x.a, x.b), hi = Math.max(x.a, x.b); let t = all.findIndex((l) => l.every((y) => y.key === x.key || hi < y.a || lo > y.b)); if (t < 0) { t = all.length; all.push([]); } all[t]!.push({ ...x, a: lo, b: hi }); return t; };
+    const ways: Way[] = edges.map((e) => {
+      const r1 = rank.get(e.from)!, r2 = rank.get(e.to)!, a = rowOf.get(e.from)!, b = rowOf.get(e.to)!, lines = e.line.when && e.line.when !== "yes" ? wrap(e.line.when, SIZE.label, 3).length : e.line.when ? 1 : 0, w: Way = { e, kind: "straight", g1: r1 + 1, g2: r2, ch: 0, t1: 0, t2: 0, tc: 0 };
+      if (r2 > r1 && a === b && !between(a, r1, r2)) { if (lines) wide[r1 + 1] = Math.max(wide[r1 + 1]!, SIZE.label + 14); return w; }
+      if (r2 > r1 && a !== b) { const down = !between(b, r1, r2), up = !between(a, r1, r2); if (down && (b > a || !up)) { w.kind = "drop"; w.t1 = track(gaps[r1 + 1]!, { key: `s:${e.from}`, a, b }); if (lines) wide[r1 + 1] = Math.max(wide[r1 + 1]!, SIZE.label + 14); return w; } if (up) { w.kind = "rise"; w.t2 = track(gaps[r2]!, { key: `t:${e.to}`, a, b }); if (lines) wide[r1 + 1] = Math.max(wide[r1 + 1]!, SIZE.label + 14); return w; } }
+      w.kind = "via"; const back = r2 <= r1; w.ch = back ? Math.min(a, b) : a === b ? a + 1 : Math.max(a, b); w.t1 = track(gaps[r1 + 1]!, { key: `s:${e.from}:${w.ch}`, a, b: w.ch - .5 }); w.t2 = track(gaps[r2]!, { key: `t:${e.to}`, a: w.ch - .5, b }); w.tc = track(halls[w.ch]!, { key: `t:${e.to}`, a: Math.min(r1 + 1, r2), b: Math.max(r1 + 1, r2), words: lines }); return w;
+    });
+    function between(r: number, a: number, b: number) { for (const [k, x] of rowOf) if (x === r && rank.get(k)! > a && rank.get(k)! < b) return true; return false; }
+
+    // Then how large everything is.
+    const left: number[] = Array(ranks).fill(0), right: number[] = Array(ranks).fill(0), up: number[] = Array(rows).fill(0), down: number[] = Array(rows).fill(0); for (const n of nodes) { const r = rank.get(n.key)!, w = rowOf.get(n.key)!; left[r] = Math.max(left[r]!, n.cell.left); right[r] = Math.max(right[r]!, n.cell.right); up[w] = Math.max(up[w]!, n.cell.up); down[w] = Math.max(down[w]!, n.cell.down); }
+    const gx: number[] = [], xs: number[] = []; let x = 0; for (let i = 0; i <= ranks; i++) { const t = gaps[i]!.length; gx.push(x); if (i || t) x += Math.max(i && i < ranks ? SIZE.gutter : 0, t * SIZE.pitch + 12) + wide[i]!; if (i < ranks) { x += left[i]!; xs.push(x); x += right[i]!; } }
+    const hy: number[][] = [], ys: number[] = []; let y = 0; for (let i = 0; i <= rows; i++) { hy.push(halls[i]!.map((l) => { y += SIZE.pitch + Math.max(0, ...l.map((s) => s.words)) * SIZE.line; return y; })); if (halls[i]!.length) y += 10; if (i < rows) { y += up[i]! + (i ? 12 : 0); ys.push(y); y += down[i]!; } }
+    const x0 = xs[0]!, y0 = ys[0]!; return { left: x0, right: x - x0, up: y0, down: y - y0, in: x0, out: x - x0, emit(ox, oy) {
+      const X = (k: string) => ox + xs[rank.get(k)!]! - x0, Y = (k: string) => oy + ys[rowOf.get(k)!]! - y0, lane = (i: number, t: number) => ox + gx[i]! - x0 + 8 + t * SIZE.pitch; for (const n of nodes) n.cell.emit(X(n.key), Y(n.key));
+      for (const w of ways) {
+        const { from, to, line } = w.e, y1 = Y(from), y2 = Y(to), a: Point = [X(from) + byKey.get(from)!.out, y1], b: Point = [to === EXIT ? ox + x - x0 : X(to) - byKey.get(to)!.in, y2], first = lane(w.g1, w.t1), points: Point[] = w.kind === "straight" ? [a, b] : w.kind === "drop" ? [a, [first, y1], [first, y2], b] : w.kind === "rise" ? [a, [lane(w.g2, w.t2), y1], [lane(w.g2, w.t2), y2], b] : [a, [first, y1], [first, oy + hy[w.ch]![w.tc]! - y0], [lane(w.g2, w.t2), oy + hy[w.ch]![w.tc]! - y0], [lane(w.g2, w.t2), y2], b];
+        const lines = line.when ? wrap(line.when, SIZE.label, 3) : [], tracks = gaps[w.g1]!.length * SIZE.pitch + 10, lx = ox + gx[w.g1]! - x0 + tracks, ly = w.kind === "straight" || w.kind === "rise" ? y1 : w.kind === "drop" ? y2 : oy + hy[w.ch]![w.tc]! - y0;
+        // Words stand above the first part of the line that is its own. On a line that runs back they stand at its left end.
+        const wx = w.kind === "via" ? Math.min(first, lane(w.g2, w.t2)) + 8 : lx; piece(line.id, { points: points.filter((q, i) => !i || q[0] !== points[i - 1]![0] || q[1] !== points[i - 1]![1]), ...(lines.length ? { label: { x: wx, y: ly - 6 - (lines.length - 1) * SIZE.line, lines } } : {}) });
+      }
+    } };
+  }
+  /** The stations on the straight line: the usual way where it is known, and no two in one column. */
+  function straight(nodes: Node[], ahead: Edge[], rank: Map<string, number>): string[] {
+    const first = nodes.find((n) => n.key === HEAD || g.by.get(n.key)?.kind === "start") ?? nodes[0]; if (!first) return []; const like = new Set(p.usual[0]?.stations), here = longest(g, first.key), out_: string[] = []; let now: string | undefined = first.key; const been = new Set<string>();
+    while (now && !been.has(now)) { been.add(now); out_.push(now); const next: Edge[] = ahead.filter((e) => e.from === now && !been.has(e.to)), of = (e: Edge) => (like.has(e.to) ? 4 : 0) + (usual.has(e.to) ? 2 : 0) + (here.includes(e.to) ? 1 : 0) + (e.to === EXIT ? -1 : 0) + (e.line.free ? -8 : 0) + (WRONG.has(e.line.kind) ? -4 : 0) + (e.line.kind === "usual" ? .5 : 0) - rank.get(e.to)! / 1e4; now = next.sort((a, b) => of(b) - of(a))[0]?.to; }
+    if (rank.has(EXIT) && !out_.includes(EXIT)) out_.push(EXIT); return out_;
+  }
+
+  const top = p.stations.filter((s) => (!s.in || !g.by.has(s.in)) && !isEnd(s.id)), rep = (id: string) => { const all = around(g, id); return all.at(-1) ?? id; }, edges: Edge[] = [];
+  for (const l of drawn) { const a = rep(l.from), b = rep(l.to); if (a !== b) edges.push({ line: l, from: a, to: b }); }
+  if (top.length) { const c = layered(top.map((s) => ({ key: s.id, cell: cell(s), last: last(s.id) })), edges), M = 28; c.emit(M + c.left, M + c.up); out.w = c.left + c.right + 2 * M; out.h = c.up + c.down + 2 * M; }
+  for (const l of p.lines) { const all = pieces.get(l.id); if (!all) continue; const points: Point[] = []; all.sort((a, b) => order(l, a) - order(l, b)); for (const q of all) for (const z of q.points) { const e = points.at(-1); if (!e || Math.abs(e[0] - z[0]) > .5 || Math.abs(e[1] - z[1]) > .5) points.push(z); } const label = all.find((q) => q.label)?.label, contact = all.find((q) => q.contact)?.contact; out.routes.push({ id: l.id, line: l, points, ...(label ? { label } : {}), ...(contact ? { contact } : {}) }); }
+  /** Pieces of one line from the inside out, then in again. */
+  function order(l: Line, q: { points: Point[] }): number { const from = out.by.get(shown(l.from)), a = q.points[0]!; return from ? Math.abs(a[0] - from.x) + Math.abs(a[1] - from.y) : 0; }
+  return out;
+}
+
+/** Where a signal is after a share of the way along a line. */
+export function along(points: Point[], share: number): Point {
+  let all = 0; for (let i = 1; i < points.length; i++) all += Math.abs(points[i]![0] - points[i - 1]![0]) + Math.abs(points[i]![1] - points[i - 1]![1]);
+  let left = all * Math.min(1, Math.max(0, share)); for (let i = 1; i < points.length; i++) { const a = points[i - 1]!, b = points[i]!, d = Math.abs(b[0] - a[0]) + Math.abs(b[1] - a[1]); if (left <= d && d) return [a[0] + (b[0] - a[0]) * left / d, a[1] + (b[1] - a[1]) * left / d]; left -= d; } return points.at(-1) ?? [0, 0];
+}

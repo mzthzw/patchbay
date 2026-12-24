@@ -301,7 +301,7 @@ export function path(blueprint: Blueprint, known: Known = {}): Path {
 
   // ---- work with a run of its own
   function flow(cx0: Cx, f: Flow, i: number, headed: boolean): void {
-    const base = placed(cx0, `flows.${f.id ?? i}`), all = Array.isArray(f.steps) ? f.steps : [], entries = new Map<string, string>(), jumps: { from: string; to: string; kind: Line["kind"]; when?: string | undefined; if?: string }[] = [], order = new Map<string, number>(), holds: Hold[] = [], fails: { from: string; kind: Line["kind"]; when?: string | undefined; if?: string; step: number }[] = [], undos: { step: number; first: string; last: string[] }[] = []; let stuck: string | undefined, now = 0;
+    const base = placed(cx0, `flows.${f.id ?? i}`), all = Array.isArray(f.steps) ? f.steps : [], entries = new Map<string, string>(), jumps: { from: string; to: string; kind: Line["kind"]; when?: string | undefined; if?: string }[] = [], order = new Map<string, number>(), holds: Hold[] = [], fails: { from: string; kind: Line["kind"]; when?: string | undefined; if?: string; step: number; says?: string }[] = [], unput: { from: string; kind: Line["kind"]; when: string; step: number }[] = [], undos: { step: number; first: string; last: string[] }[] = []; let stuck: string | undefined, now = 0;
     if (f.most?.days) holds.push({ id: "most.days", says: `Stops after ${many(f.most.days, "day")}`, short: `up to ${many(f.most.days, "day")}`, does: "limits", open: `flows.${f.id}.most.days` });
     if (f.most?.calls) holds.push({ id: "most.calls", says: `Stops after ${many(f.most.calls, "call")}`, short: `up to ${many(f.most.calls, "call")}`, does: "limits", open: `flows.${f.id}.most.calls` });
     if (f.most?.spend) holds.push({ id: "most.spend", says: `Stops at ${f.most.spend.amount} ${f.most.spend.currency}`, short: `up to ${f.most.spend.amount.toLocaleString("en-GB")} ${f.most.spend.currency}`, does: "limits", open: `flows.${f.id}.most.spend` });
@@ -324,7 +324,7 @@ export function path(blueprint: Blueprint, known: Known = {}): Path {
           if (one) {
             const r = call(cxs, id, at, title, one.call, one.with, g.pend); enter(r.first); cx.steps.set(sid, r.id); stations.get(r.id)!.holds.push(...again); pend = [...r.pend, ...g.past];
             // What is said about it after it has been used comes too late.
-            const st = stations.get(r.id)!, rest = list.slice(n + 1), first = rest.findIndex((x) => uses(callsWith(x), sid)); if (st.effect === "read" && first >= 0 && !reads(sid, rest.slice(0, first + 1))) { const l = join(r.id, bad(), "empty", `no ${st.gives[0] ?? "answer"} found`); tell({ line: l.id, station: r.id, at, says: `Nothing says what happens when "${title}" finds nothing` }); }
+            const st = stations.get(r.id)!, rest = list.slice(n + 1), first = rest.findIndex((x) => uses(callsWith(x), sid)); if (st.effect === "read" && first >= 0 && !reads(sid, rest.slice(0, first + 1))) { fails.push({ from: r.id, kind: "empty", when: `no ${st.gives[0] ?? "answer"} found`, step: mine, says: `Nothing says what happens when "${title}" finds nothing` }); }
           } else {
             const inner = [...new Set(callsIn(parts).map((c) => look(cxs, c).known.effect))], e = put({ id, kind: inner.length ? kindOf(strongest(inner)) : "work out", title, at, by: "fixed", ...(inner.length ? { effect: strongest(inner) } : {}), holds: again }, cxs); meet(g.pend, e.id); enter(e.id);
             pend = [...steps({ ...cxs, in: e.id, steps: new Map(cx.steps), asked: { yes: false } }, parts, id, `${at}.do`, on(e.id)), ...g.past];
@@ -339,7 +339,7 @@ export function path(blueprint: Blueprint, known: Known = {}): Path {
           const said = (from: string) => { no.push(from); }, gives = s.form ? Object.keys(s.form).map(plain) : [];
           const tooLate = (from: string, w: string) => {
             if (!s.within) return late(from, "nobody answers", at, title);
-            if (!s.late) { const l = join(from, bad(), "late", w); tell({ line: l.id, station: from, at, says: `Nothing says what happens when nobody answers "${title}" in ${span(s.within)}` }); return; }
+            if (!s.late) { fails.push({ from, kind: "late", when: w, step: mine, says: `Nothing says what happens when nobody answers "${title}" in ${span(s.within)}` }); return; }
             if ("go" in s.late) jumps.push({ from, to: s.late.go, kind: "late", when: w });
             else if ("stop" in s.late) { const e = put({ id: `${id}.late`, kind: "end", title: brief(filled(s.late.stop)), says: filled(s.late.stop), at: `${at}.late`, by: "fixed" }, cxs); join(from, e.id, "late", w); }
             else { const r = people(cxs, `${id}.late`, `${at}.late`, s.late.ask, [{ from, kind: "late", when: w }], { title: `Asks ${whoWords(s.late.ask)}`, says: filled(s.ask), no: said, gives, late: (x) => late(x, "nobody answers", `${at}.late`, title) }); passed.push(...r.pend); }
@@ -347,13 +347,15 @@ export function path(blueprint: Blueprint, known: Known = {}): Path {
           const r = people(cxs, id, at, s.who, g.pend, { title, says: filled(s.ask), within: s.within, no: said, late: tooLate, gives, takes: taken(cx, s.ask) }); enter(r.first); const st = stations.get(r.first)!;
           if (s.remind?.length) st.holds.push({ id: "remind", says: `Reminds after ${listed(s.remind)}`, short: `reminds after ${listed(s.remind)}`, does: "tells", open: `${at}.remind` });
           // A no that a later step reads goes on. One that nothing reads ends there, and nobody planned for it.
-          if (hears) { for (const l of r.pend) if (fills) l.when = "filled in"; else delete l.when; for (const x of [...passed]) if (!fills) delete x.when; }
-          else for (const x of no) { const l = join(x, bad(), "no", "the answer is no"); tell({ line: l.id, station: x, at, says: `Nothing says what happens when the answer to "${title}" is no` }); }
+          const planned = (s as { no?: { go: string } | { stop: string } }).no;
+          if (planned) for (const x of no) { if ("go" in planned) jumps.push({ from: x, to: planned.go, kind: "no", when: "the answer is no" }); else { const e = put({ id: `${id}.no`, kind: "end", title: brief(filled(planned.stop)), says: filled(planned.stop), at: `${at}.no`, by: "fixed" }, cxs); join(x, e.id, "no", "the answer is no"); } }
+          else if (hears) { for (const l of r.pend) if (fills) l.when = "filled in"; else delete l.when; for (const x of [...passed]) if (!fills) delete x.when; }
+          else for (const x of no) { fails.push({ from: x, kind: "no", when: "the answer is no", step: mine, says: `Nothing says what happens when the answer to "${title}" is no` }); }
           pend = [...r.pend, ...passed, ...g.past];
         } else if ("wait" in s && s.wait && typeof s.wait === "object") {
           const w = s.wait, t = "for" in w ? `Waits ${w.for}` : "until" in w ? `Waits until ${condition(w.until)}` : `Waits for ${plain(w.event)}`, home = "event" in w && w.event.includes(".") ? homeOf(cx.b, w.event) : undefined;
           const e = put({ id, kind: "wait", title: s.title ?? t, says: `${t}${"that" in w && w.that ? `, where ${condition(w.that)}` : ""}.`, at, by: "fixed", ...(home?.use ? { platform: home.use.alias ?? home.use.id } : {}) }, cxs); meet(g.pend, e.id); enter(e.id);
-          if ("event" in w) { const say = w.within ? `not in ${span(w.within)}` : "it never comes"; if (w.within && w.late) jumps.push({ from: e.id, to: w.late.go, kind: "late", when: say }); else if (w.within) { const l = join(e.id, bad(), "late", say); tell({ line: l.id, station: e.id, at, says: `Nothing says what happens when "${title}" takes longer than ${span(w.within)}` }); } else late(e.id, say, at, title); }
+          if ("event" in w) { const say = w.within ? `not in ${span(w.within)}` : "it never comes"; if (w.within && w.late) jumps.push({ from: e.id, to: w.late.go, kind: "late", when: say }); else if (w.within) { fails.push({ from: e.id, kind: "late", when: say, step: mine, says: `Nothing says what happens when "${title}" takes longer than ${span(w.within)}` }); } else late(e.id, say, at, title); }
           pend = [...on(e.id), ...g.past];
         } else if ("choose" in s) {
           const e = put({ id, kind: "choose", title, at, by: "fixed", takes: (s.choose ?? []).flatMap((c) => taken(cx, `= ${c.when}`)).filter((x, k, l) => l.findIndex((y) => y.name === x.name) === k) }, cxs); meet(g.pend, e.id); enter(e.id);
@@ -373,7 +375,7 @@ export function path(blueprint: Blueprint, known: Known = {}): Path {
           const e = put({ id, kind: "end", title: s.title ?? brief(filled(s.stop)), says: filled(s.stop), at, by: "fixed" }, cxs); meet(g.pend, e.id); enter(e.id); pend = g.past;
         }
         if (Array.isArray(s.undo) && s.undo.length) {
-          const cu: Cx = { ...cxs, steps: new Map(cx.steps), asked: { yes: true }, out: (from, kind) => { if (kind === "failed") join(from, isStuck(), "failed", "it cannot be put right"); else if (kind === "refused") join(from, isStuck(), "refused", "a rule stops it"); else join(from, isStuck(), kind, kind === "no" ? "the answer is no" : undefined); } };
+          const cu: Cx = { ...cxs, steps: new Map(cx.steps), asked: { yes: true }, out: (from, kind) => { if (kind === "failed" || kind === "refused") unput.push({ from, kind, when: kind === "failed" ? "it cannot be put right" : "a rule stops it", step: mine }); else join(from, isStuck(), kind, kind === "no" ? "the answer is no" : undefined); } };
           const before = stations.size, last = steps(cu, s.undo, `${id}.undo`, `${at}.undo`, []), first = [...stations.keys()].slice(before).find((x) => x.startsWith(`${id}.undo`)); if (first) undos.push({ step: mine, first, last: last.map((p) => p.from) });
         }
       }
@@ -389,7 +391,9 @@ export function path(blueprint: Blueprint, known: Known = {}): Path {
     // What fails for good puts right what came before it, the last first, and then a person hears.
     undos.sort((a, b) => a.step - b.step);
     undos.forEach((u, k) => { for (const x of u.last) join(x, k ? undos[k - 1]!.first : isStuck()); });
-    for (const x of fails) { const u = undos.findLast((y) => y.step < x.step); join(x.from, u ? u.first : isStuck(), x.kind, x.when, undefined, x.if); }
+    // One that cannot be put right does not keep the others from it.
+    for (const x of unput) { const u = undos.findLast((y) => y.step < x.step); join(x.from, u ? u.first : isStuck(), x.kind, x.when); }
+    for (const x of fails) { const u = undos.findLast((y) => y.step < x.step), l = join(x.from, u ? u.first : isStuck(), x.kind, x.when, undefined, x.if); if (x.says) tell({ line: l.id, station: x.from, at: stations.get(x.from)!.at, says: x.says }); }
     if (f.stuck === undefined && stuck) tell({ station: stuck, at: `flows.${f.id ?? i}`, says: `Nobody hears when "${f.title ?? f.id}" cannot go on`, level: "stop" });
   }
   const callsWith = (v: unknown): unknown[] => Array.isArray(v) ? v.flatMap(callsWith) : v && typeof v === "object" ? [...("call" in v && "with" in v ? [(v as { with: unknown }).with] : []), ...Object.values(v).flatMap(callsWith)] : [];

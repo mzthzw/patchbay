@@ -8,3 +8,4 @@ export { loose, sound } from "./check.ts";
 export { knownFrom } from "./known.ts";
 export { print, tell, told, type Told } from "./tell.ts";
 export { around, between, graph, inside, longest, platformsOf, whole, WRONG, type Graph } from "./graph.ts";
+export { along, layout, unfolded, wrap, SIZE, type Layout, type Need, type Placed, type Point, type Rail, type Route, type Words } from "./layout.ts";
