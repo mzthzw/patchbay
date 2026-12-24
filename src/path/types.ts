@@ -94,7 +94,7 @@ export interface Known {
   revision?: string;
   calls?: Record<string, KnownCall>;
   /** Names people know them by. */
-  platforms?: Record<string, string>; fronts?: Record<string, string>;
+  platforms?: Record<string, string>; /** A platform's own sentence for each of its events: { shopify: { "orders/fulfilled": "An order is fulfilled" } }. */ events?: Record<string, Record<string, string>>; fronts?: Record<string, string>;
   books?: RuleBook[];
   bases?: Record<string, string>;
   /** Blueprints of the agents in its team. */

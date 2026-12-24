@@ -41,11 +41,40 @@ export function times(cron: string): string {
 export const nameOf = (id: string, k: Known) => { const n = k.platforms?.[id]; return n && n !== id ? n : human(id); };
 export const frontName = (id: string, k: Known) => k.fronts?.[id] ?? ({ "google-chat": "Google Chat", teams: "Teams", sms: "SMS", web: "a web page", widget: "a chat on a site", api: "an API", mcp: "MCP", a2a: "other agents", cli: "the terminal", voice: "a phone call", email: "email", whatsapp: "WhatsApp" } as Record<string, string>)[id] ?? upper(id);
 
+// ---- names that machines use, said as people would
+
+const BY_ITSELF: Record<string, string> = { failed: "fails", succeeded: "succeeds", expired: "expires", arrived: "arrives", started: "starts", ended: "ends", finished: "ends", joined: "joins", left: "leaves", answered: "is answered" };
+const BARE: Record<string, string> = { create: "created", update: "updated", delete: "deleted", remove: "removed", add: "added", cancel: "cancelled", close: "closed", complete: "completed", approve: "approved", decline: "declined", reject: "rejected", void: "voided", sign: "signed", send: "sent", pay: "paid", refund: "refunded", publish: "published", fulfill: "fulfilled" };
+const DONE = /(?:[a-z]{2}ed|sent|paid|done|made|lost|won|set|put|read|held|late|overdue|due|ready|open|given|taken|written|chosen)$/;
+const MASS = new Set(["mail", "email", "stock", "inventory", "feedback", "work", "money", "data"]);
+const one = (s: string) => /(?:ss|us|is)$/.test(s) ? s : /ies$/.test(s) ? `${s.slice(0, -3)}y` : /(?:ch|sh|x|ss)es$/.test(s) ? s.slice(0, -2) : /[^s]s$/.test(s) ? s.slice(0, -1) : s;
+const a = (s: string) => MASS.has(s.split(" ").at(-1)!) ? s : `${/^(?:[aeio]|u(?!ni|se))/.test(s) ? "an" : "a"} ${s}`;
+/** What happened, where its name can be read as that: "orders/fulfilled" is "an order is fulfilled". */
+function happened(id: string): string | undefined {
+  const w = plain(id.replace(/[/:]+/g, " ")).split(" ").filter(Boolean), last = w.at(-1) ?? "", what = w.slice(0, -1); if (w[0] === "new" && w.length > 1) return `${a(w.join(" "))} arrives`; if (!what.length) return undefined;
+  const does = BY_ITSELF[last] ?? (BARE[last] ? `is ${BARE[last]}` : DONE.test(last) ? `is ${last}` : undefined); return does && `${a([...what.slice(0, -1), one(what.at(-1)!)].join(" "))} ${does}`;
+}
+/** "orders/fulfilled" is "An order is fulfilled", "newChatMessage" is "A new chat message arrives". What cannot be read so is given as words. */
+export const eventSays = (id: string): string => upper(happened(id) ?? plain(id.replace(/[/:]+/g, " ")));
+/** The same with the platform it comes from, by its own sentence where there is one: "An order is fulfilled in Shopify". */
+export const eventIn = (platform: string, event: string, k: Known): string => `${k.events?.[platform]?.[event] ?? eventSays(event)} in ${nameOf(platform, k)}`;
+/** What a wait for it is called. `from`: it begins with the platform it comes from. */
+export function waitsFor(event: string, k: Known, from = false): string { const at = from ? event.indexOf(".") : -1, home = event.slice(0, Math.max(0, at)), name = event.slice(at + 1), own = k.events?.[home]?.[name], it = own ? lower(own) : happened(name), where = home ? ` in ${nameOf(home, k)}` : ""; return it ? `Waits until ${it}${where}` : `Waits for ${plain(name)}${where}`; }
+
+const KNOWN: Record<string, string> = { hr: "HR", it: "IT", pr: "PR", qa: "QA", ceo: "CEO", cfo: "CFO", coo: "COO", vip: "VIP" };
+const WORK = /^(?:sales|ops|operations|logistics|accounts|payments|claims|returns|facilities|admissions|communications|comms|orders|bookings|events|contracts|premises|payables|receivables|treasury|benefits|legal|order)$/;
+const THEM = /(?:[a-z]{2}(?:er|or|ers|ors|ant|ants|ist|ists|ian|ians)|nurses?|leads?|heads?|clerks?|partners?|officers?|desk|team|board|committee|staff|people|office|crew|group|squad|chair|teams|directors?|reps?|agents?|students?|parents?)$/;
+/** "shop" is "the shop team", "finance-director" is "the finance director". An address stands as it is, or for the one it belongs to. */
+export function groupSays(id: string, nameOf?: (mail: string) => string | undefined): string {
+  if (id.includes("@")) return nameOf?.(id) ?? id; const w = plain(id).split(" ").map((x) => KNOWN[x] ?? x), last = w.at(-1) ?? ""; if (!last) return "nobody yet";
+  return `${w[0] === "the" ? "" : "the "}${w.join(" ")}${!WORK.test(last) && THEM.test(last) ? "" : " team"}`;
+}
+
 export function startWords(s: Start, k: Known): { title: string; says?: string } {
   switch (s.on) {
     case "message": return { title: "Someone writes" };
     case "schedule": return { title: times(s.cron), says: s.do };
-    case "event": return { title: `${brief(human(s.event), 34)} in ${nameOf(s.platform, k)}`, says: s.do };
+    case "event": return { title: eventIn(s.platform, s.event, k), says: s.do };
     case "webhook": return { title: `A call to /${s.path.replace(/^\//, "")}`, says: s.do };
     case "email": return { title: `Mail to ${s.address}`, says: s.do };
     case "file": return { title: `A file in ${s.where}`, says: s.do };
@@ -59,7 +88,7 @@ export function startWords(s: Start, k: Known): { title: string; says?: string }
 export function whoWords(w: Who | undefined, tables?: (id: string) => string[] | undefined): string {
   if (!w || w === "person") return "the person asking";
   if (Array.isArray(w)) return listed(w.map((x) => whoWords(x, tables)), "then");
-  if (typeof w === "object" && "group" in w) return plain(w.group);
+  if (typeof w === "object" && "group" in w) return groupSays(w.group);
   if (typeof w === "object" && "table" in w) { const names = tables?.(w.table); return names?.length ? listed(names, "or") : `whoever ${plain(w.table)} names`; }
   if (typeof w !== "object" || typeof w.field !== "string") return "somebody it does not name";
   const field = w.field.replace(/\[.*?\]/g, "").split(".").filter((x) => !/^(\d+|id|email|email address|mail|name|result|data|value|userPrincipalName|\*)$/i.test(x)).at(-1);

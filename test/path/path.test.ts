@@ -51,7 +51,7 @@ test("no order is made up where the model decides, and what has to come first is
 });
 test("who is asked stands in front of what is done, with the amount that calls for it", () => {
   const p = path(CASES[0]!.b), yes = at(p, "tools.send_quote.steps.make.yes"); assert.equal(yes.who, "the person asking"); assert.ok(p.lines.some((l) => l.to === yes.id && l.when === "over 500 GBP"), JSON.stringify(p.lines.filter((l) => l.to === yes.id))); assert.ok(p.lines.some((l) => l.to === "tools.send_quote.steps.make" && l.when === "otherwise")); assert.deepEqual(from(p, yes.id).map((l) => l.kind).sort(), ["late", "no", "usual"]);
-  const h = of("farming-and-food/medicine-book"); assert.equal(at(h, "tools.write_down.rule.MED-02").who, "vet"); assert.ok(from(h, "tools.write_down.rule.MED-02").some((l) => l.kind === "late")); assert.ok(from(h, "tools.mark_sold").some((l) => l.kind === "refused"));
+  const h = of("farming-and-food/medicine-book"); assert.equal(at(h, "tools.write_down.rule.MED-02").who, "the vet team"); assert.ok(from(h, "tools.write_down.rule.MED-02").some((l) => l.kind === "late")); assert.ok(from(h, "tools.mark_sold").some((l) => l.kind === "refused"));
 });
 test("every way out is there, and one nobody dealt with is said and ends badly", () => {
   const p = of("tax-and-audit/reverse-charge-sort"), ask = "flows.invoice.steps.ask_again"; const no = from(p, ask).find((l) => l.kind === "no")!, late = from(p, ask).find((l) => l.kind === "late")!; assert.equal(no.to, "flows.invoice.stuck"); assert.ok(p.loose.some((l) => l.line === no.id)); assert.equal(at(p, late.to).bad, true);

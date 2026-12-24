@@ -14,3 +14,8 @@ test("a step put in is new, the same step taken out has gone, and nothing around
   }
 });
 test("two quite different agents can be laid over each other without anything being lost", () => { for (let i = 1; i < CASES.length; i++) { const a = made(CASES[i - 1]!.b, CASES[i - 1]!), z = made(CASES[i]!.b, CASES[i]!), b = both(a, z), ids = new Set(b.path.stations.map((s) => s.id)); assert.equal(ids.size, b.path.stations.length); assert.ok(b.path.lines.every((l) => ids.has(l.from) && ids.has(l.to))); whole(b.path); } });
+test("a question and what it guards are one difference", () => {
+  const c = CASES.find((x) => x.b.tools.length && made(x.b, x).stations.some((s) => /^tools\.\w+\.yes$/.test(s.id)))!, z = made(c.b, c), ask = z.stations.find((s) => /^tools\.\w+\.yes$/.test(s.id))!, tool = ask.id.replace(/\.yes$/, ""), a = made({ ...c.b, tools: c.b.tools.filter((t) => `tools.${t.name}` !== tool) } as typeof c.b, c);
+  const put = both(a, z); assert.ok(put.order.includes(tool) && !put.order.includes(ask.id)); assert.deepEqual(put.says[tool], ["New, asks first"]); assert.equal(put.stations[ask.id], "new"); assert.deepEqual(both(z, a).says[tool], ["Taken out, asked first"]);
+  const free = { ...z, stations: z.stations.filter((s) => s.id !== ask.id), lines: z.lines.filter((l) => l.from !== ask.id && l.to !== ask.id) }, now = both(free, z); assert.ok(now.says[tool]!.some((x) => /^Asks .+ first now$/.test(x)), JSON.stringify(now.says[tool])); assert.ok(!now.order.includes(ask.id));
+});

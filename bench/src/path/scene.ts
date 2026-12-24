@@ -175,7 +175,13 @@ export class Scene {
   fit(now = false) { const l = this.plan; if (!l) return; const z = this.first(), v = this.view(); this.look(l.w * z <= v.w ? l.w / 2 : v.w / 2 / z, l.h * z <= v.h ? l.h / 2 : v.h / 2 / z, z, now); }
   look(x: number, y: number, z: number, now = false) { this.anchor = null; this.pin = null; this.flung = null; this.cx.to = x; this.cy.to = y; this.z.to = z; if (now || this.calm) { this.cx.x = x; this.cy.x = y; this.z.x = z; this.cx.v = this.cy.v = this.z.v = 0; } this.touch(); }
   /** Brings a station into view, moving no more than it must. */
-  show(id: string, z = Math.max(this.z.to, .8)) { const m = this.marks.get(id); if (!m) return; const v = this.view(), mx = Math.min(180, v.w / 4) / z, my = Math.min(110, v.h / 4) / z, hw = v.w / 2 / z, hh = v.h / 2 / z; this.look(clamp(m.to[0] - hw + mx + 40 / z, this.cx.to, m.to[0] + hw - mx), clamp(m.to[1] - hh + my + 40 / z, this.cy.to, m.to[1] + hh - my), z); }
+  show(id: string, z = Math.max(this.z.to, .8)) { const m = this.marks.get(id); if (!m) return; const v = this.view();
+    // Where there is little room it comes to the left third, with its name and all that is said under it.
+    if (v.w < 700) {
+      const b = m.put.box, hw = v.w / 2 / z, hh = v.h / 2 / z, by = 12 / z, h = Math.min(b.h, 2 * hh - 2 * by), inX = b.x > this.cx.to - hw + 8 / z && b.x + b.w < this.cx.to + hw - 8 / z, inY = b.y > this.cy.to - hh + 8 / z && b.y + h < this.cy.to + hh - 8 / z;
+      return this.look(inX ? this.cx.to : Math.min(Math.max(m.to[0] + hw * .4, b.x + b.w + by - hw), b.x - by + hw), inY ? this.cy.to : b.y + h / 2, z);
+    }
+    const mx = Math.min(180, v.w / 4) / z, my = Math.min(110, v.h / 4) / z, hw = v.w / 2 / z, hh = v.h / 2 / z; this.look(clamp(m.to[0] - hw + mx + 40 / z, this.cx.to, m.to[0] + hw - mx), clamp(m.to[1] - hh + my + 40 / z, this.cy.to, m.to[1] + hh - my), z); }
   pan(dx: number, dy: number) { this.byHand(); this.anchor = null; this.pin = null; this.flung = null; this.cx.x -= dx / this.z.x; this.cy.x -= dy / this.z.x; this.keep(); this.z.to = this.z.x; this.z.v = 0; this.touch(); }
   /** Let go while moving: it runs on and slows. */
   fling(vx: number, vy: number) { if (!this.calm && Math.hypot(vx, vy) > 60) { this.flung = [vx, vy]; this.touch(); } }

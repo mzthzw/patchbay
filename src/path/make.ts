@@ -13,7 +13,7 @@ import { expressions } from "../runtime/values.ts";
 import { uses as names } from "./holds.ts";
 import { shorten, usually } from "./usual.ts";
 import type { After, Hold, Kind, Known, KnownCall, Line, Loose, Path, Station } from "./types.ts";
-import { brief, condition, filled, frontName, human, listed, many, nameOf, plain, some, span, startWords, upper, whoWords } from "./words.ts";
+import { brief, condition, filled, frontName, human, listed, many, nameOf, plain, some, span, startWords, upper, waitsFor, whoWords } from "./words.ts";
 
 /** Parts of a blueprint that live elsewhere in the types until they are taken up in it. */
 type Whole = Blueprint & { handover?: Handover; watch?: Watch; spend?: Spend };
@@ -362,7 +362,7 @@ export function path(blueprint: Blueprint, known: Known = {}): Path {
           else for (const x of no) { fails.push({ from: x, kind: "no", when: "the answer is no", step: mine, says: `Nothing says what happens when the answer to "${title}" is no` }); }
           pend = [...r.pend, ...passed, ...g.past];
         } else if ("wait" in s && s.wait && typeof s.wait === "object") {
-          const w = s.wait, t = "for" in w ? `Waits ${w.for}` : "until" in w ? `Waits until ${condition(w.until)}` : `Waits for ${plain(w.event)}`, home = "event" in w && w.event.includes(".") ? homeOf(cx.b, w.event) : undefined;
+          const w = s.wait, home = "event" in w && w.event.includes(".") ? homeOf(cx.b, w.event) : undefined, t = "for" in w ? `Waits ${w.for}` : "until" in w ? `Waits until ${condition(w.until)}` : waitsFor(w.event, known, !!home?.use);
           const e = put({ id, kind: "wait", title: s.title ?? t, says: `${t}${"that" in w && w.that ? `, where ${condition(w.that)}` : ""}.`, at, by: "fixed", ...(home?.use ? { platform: home.use.alias ?? home.use.id } : {}) }, cxs); meet(g.pend, e.id); enter(e.id);
           if ("event" in w) { const say = w.within ? `not in ${span(w.within)}` : "it never comes"; if (w.within && w.late) jumps.push({ from: e.id, to: w.late.go, kind: "late", when: say }); else if (w.within) { fails.push({ from: e.id, kind: "late", when: say, step: mine, says: `Nothing says what happens when "${title}" takes longer than ${span(w.within)}` }); } else late(e.id, say, at, title); }
           pend = [...on(e.id), ...g.past];

@@ -61,13 +61,15 @@ export function PlatePath({ stood, plan: p, agent }: { stood: Stood; plan: Plan;
   const pressed = (at: { station?: string; named?: true; line?: string }) => { const id = at.station ?? at.line; if (!id || two.press(id)) return; if (at.line && plate.tried?.never.includes(at.line)) return setWay(at.line); if (at.station && !at.named && plate.has(id)) plate.fold(id); else setNear(id); };
   return <div ref={box} className="path" data-open={open || undefined}>
     <canvas ref={canvas} aria-hidden />
-    {open ? <div className="path-hand" style={{ top: plate.band, width: to.w, height: to.h - plate.band }}><Over scene={plate} path={shows} label={`The whole way through ${path.title}`} pressed={pressed} order={two.rev ? undefined : (id) => orderOf(sheet, path, id)} out={() => setOpen(false)} first={!was.current} /></div>
+    {open ? <div className="path-hand" style={{ top: plate.band, width: to.w, height: to.h - plate.band }}><Over scene={plate} path={shows} label={`The whole way through ${path.title}`} pressed={pressed} order={two.rev ? undefined : (id) => orderOf(sheet, path, id)} out={() => setOpen(false)} first={!was.current} />{small && <Nearer scene={plate} />}</div>
       : <button ref={opener} type="button" className="path-opener" aria-label={`Open the whole way through ${path.title}. ${path.short.map((id) => path.stations.find((s) => s.id === id)?.title).join(", then ")}`} onClick={() => setOpen(true)}><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden><path d="M9.500 3H13v3.500M13 3 9.200 6.800M6.500 13H3V9.500M3 13l3.800-3.800" /></svg></button>}
     {shown.current && <div className="path-low" style={{ width: to.w, height: to.h }}><Dock scene={plate} path={path} blueprint={sheet} on={open && !two.rev} small={small || to.w < 760} reached={calls} line={way} jack={host ? host.w / 2 + 30 * p.k : 0} /><Against two={two} scene={plate} on={open} small={small || to.w < 760} jack={host ? host.w / 2 + 30 * p.k : 0} /></div>}
     <StationSheet path={shows} blueprint={sheet} id={near} agent={agent} close={() => setNear(null)} go={(id) => { plate.show(id); setNear(id); }} />
   </div>;
 }
 
+/** Where the row below has no room for it: in the picture, at its edge. */
+export const Nearer = ({ scene }: { scene: typeof plate }) => <span className="path-nearer"><button type="button" className="dock-press" aria-label="Nearer" onClick={() => scene.near(1.5)}><Icon name="plus" /></button><button type="button" className="dock-press" aria-label="Further" onClick={() => scene.near(1 / 1.5)}><Icon name="minus" /></button></span>;
 /** Under the open panel: the ground it lies on, and what one does with it. Both are there while the panel is on its way. */
 export function PathGround({ agent }: { agent: string }) { const [open] = useOpen(); return <div className="path-ground" data-on={open && !!agent || undefined} aria-hidden />; }
 export function PathFoot({ low }: { low: number }) {
