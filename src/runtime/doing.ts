@@ -4,6 +4,7 @@
 import type { Blueprint, CallUse, PlatformUse, Tool } from "../blueprint/types.ts";
 import type { Operation } from "../catalogue/types.ts";
 import { openRules } from "../rules/index.ts";
+import { outside } from "../guards/outside.ts";
 import type { RuleBook, Ruling, Who } from "../rules/types.ts";
 import { may, seen, sending, type May } from "./access.ts";
 import { fixed, isObject, isSetting, listAt, misfits, undoes } from "./calls.ts";
@@ -12,7 +13,7 @@ import { breaks } from "./facts.ts";
 import { nameOf, whoseFor, type Login } from "./logins.ts";
 import { Unread, type Bytes, type Listed, type Moment, type Person, type Read, type RuleKeeper } from "./ports.ts";
 import type { Recorder } from "./record.ts";
-import { amountIn } from "./rules.ts";
+import { amountIn, matches } from "./rules.ts";
 import { signed } from "./signed.ts";
 import { update } from "./stores.ts";
 import { empty, evaluate, same, text, waits, type Scope } from "./values.ts";
@@ -128,11 +129,11 @@ export async function look(scene: Scene, want: Want): Promise<Looked> {
   looked.keepers = keepers;
 
   if (!read) {
-    if (w.outside && !open) {
-      const v = w.outside.follow(looked.moment, { ...scene.known, own: scene.settings, set: want.set });
-      looked.rulings.push(...(v.rulings ?? []));
+    if (b.guards?.outside !== "mark" && !open) {
+      const v = (w.outside ?? outside).follow({ ...looked.moment, fields: loose(op, given) }, { ...scene.known, own: scene.settings, set: want.set });
+      looked.rulings.push(...(v.rulings ?? []).map((r) => ({ ...r, effect: op.effect, at: new Date(clockOf(w).now()).toISOString() })));
       if (v.go === "stop") throw new Stopped("rule", v.tell ?? "This follows from something written by somebody outside, and was not done.", { rulings: v.rulings ?? [] });
-      if (v.go === "ask") for (const a of v.ask ?? [{ rule: "outside", says: "A value in it stands only in text that somebody outside wrote.", who: "person" as Who }]) looked.asks.push(a);
+      if (v.go === "ask") for (const a of v.ask ?? [{ rule: "outside", says: "A value in it stands only in text that somebody outside wrote.", who: "person" as Who }]) looked.asks.push(a.who === "person" ? { ...a, who: approver(b) } : a);
       looked.say.push(...(v.say ?? []));
     }
     // The agent's own asking. A rule book that lets something go ahead takes the place of the usual setting for its effect, and of nothing nearer.
@@ -151,6 +152,8 @@ export async function look(scene: Scene, want: Want): Promise<Looked> {
 }
 /** Who says yes where no rule names anybody. */
 export const approver = (b: Blueprint): Who => { const a = b.rules?.approver; return !a || a === "person" ? "person" : { platform: a.platform, call: a.call, field: a.field, ...(a.with ? { with: a.with } : {}) }; };
+/** What is sent, less the words the call itself lists: a choice from a list is nobody's planted value. */
+const loose = (op: Operation, given: Record<string, unknown>) => Object.fromEntries(Object.entries(given).filter(([k, v]) => !(typeof v === "string" && (op.params.find((p) => p.name === k)?.choices ?? op.body?.fields?.[k]?.choices)?.includes(v))));
 const who = (s: Scene) => s.person?.name ?? "its own account";
 const merge = (a: Record<string, unknown>, b: Record<string, unknown>): Record<string, unknown> => {
   const out = structuredClone(a);
@@ -163,15 +166,18 @@ async function guarded({ w, person, talk, today, settings }: Scene, op: Operatio
   const g = w.blueprint.guards;
   if (!g) return;
   const names = [op.id, `${nameOf(use)}${op.id.slice(use.id.length)}`];
-  if (!open && !count) for (const o of g.own ?? []) if (names.includes(o.call) || (op.alias && o.call.endsWith(`.${op.alias}`))) {
+  if (!open && !count) for (const o of g.own ?? []) if (names.some((n) => matches(o.call, n)) || (op.alias && o.call.endsWith(`.${op.alias}`))) {
     const must = evaluate(o.is, { person: person ?? {}, setting: settings }), got = o.field.split(".").reduce<unknown>((v, k) => (isObject(v) ? v[k] : undefined), given);
     if (empty(must) || !same(got, must)) throw new Stopped("off", `"${op.title}" was not done: "${o.field}" must be the person's own${empty(must) ? ", and who they are is not known" : ""}.`);
   }
   for (const [i, l] of (g.limits ?? []).entries()) for (const [what, most] of [["calls", l.calls], ["writes", op.effect === "read" ? undefined : l.writes]] as const) {
     if (most === undefined) continue;
     const key = `limit/${w.blueprint.name}/${i}.${what}/${l.per === "day" ? today : talk}`;
-    if (count) { await update<number>(w.store, key, (n) => (n ?? 0) + 1, 40 * 86400); continue; }
-    if (Number((await w.store.get(key))?.value ?? 0) >= most) throw new Stopped("limit", `"${op.title}" was not done: it has reached its limit of ${most} ${what} for ${l.per === "day" ? "today" : "this conversation"}. Tell the person.`);
+    let full = false;
+    // Counted and looked at in one go, so that two at the same time cannot both be the last.
+    if (count) await update<number>(w.store, key, (n) => ((full = (n ?? 0) >= most) ? undefined : (n ?? 0) + 1), 40 * 86400);
+    else full = Number((await w.store.get(key))?.value ?? 0) >= most;
+    if (full) throw new Stopped("limit", `"${op.title}" was not done: it has reached its limit of ${most} ${what} for ${l.per === "day" ? "today" : "this conversation"}. Tell the person.`);
   }
 }
 
