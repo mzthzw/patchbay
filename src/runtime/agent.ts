@@ -38,6 +38,8 @@ interface Talk {
   system: string; tools: ToolShape[]; messages: Message[];
   before: Moment["before"]; read: Known["read"]; said: string[]; event?: unknown;
   results: Record<string, unknown>; shut: Scene["shut"]; day: string; who?: string;
+  /** What the model wants back with the next turn. */
+  kit?: Record<string, unknown>;
   /** Answers of the turn under way, until all of its tools have one. */
   open?: { run: string; uses: string[]; results: Record<string, Block>; pending: Pending[] };
   /** What each tool of the turn under way has done so far, for when it is cut short. */
@@ -204,7 +206,7 @@ export class Agent {
       const id = rec.step({ kind: "think", state: "running" });
       let a;
       try {
-        a = await w.model.turn({ system: talk.system, tools: talk.tools, messages: talk.messages, model: w.blueprint.model, abilities: w.blueprint.abilities, key: talk.id, most, results: talk.results }, (s) => { if (!held) out({ type: "text", text: s }); }, signal);
+        a = await w.model.turn({ system: talk.system, tools: talk.tools, messages: talk.messages, model: w.blueprint.model, abilities: w.blueprint.abilities, key: talk.id, most, results: talk.results, kept: talk.kit }, (s) => { if (!held) out({ type: "text", text: s }); }, signal);
       } catch (e) {
         if (!(e instanceof ModelError)) { rec.more(id, { state: "failed", says: signal?.aborted ? "It was stopped." : (e as Error).message }); if (signal?.aborted) return this.#end(talk, rec, out, "stopped", "It was stopped.", parts); throw e; }
         rec.more(id, { state: "failed", says: e.message });
@@ -212,6 +214,7 @@ export class Agent {
         return this.#end(talk, rec, out, "failed", e.message, parts);
       }
       rec.used(a.used, a.model);
+      if (a.kept) talk.kit = { ...talk.kit, ...a.kept };
       rec.more(id, { state: "done", says: a.model });
       for (const f of a.files ?? []) { const url = await this.#keepFile(talk, f); out({ type: "part", part: { kind: "file", name: f.name, type: f.type, bytes: f.data.length, url } }); }
       const said = a.content.filter((c): c is Block & { type: "text"; text: string } => c.type === "text").map((c) => c.text).join("\n\n").trim();
@@ -246,6 +249,11 @@ export class Agent {
         continue;
       }
 
+      if (!["end_turn", "stop_sequence", "max_tokens", "tool_use", "pause_turn"].includes(a.stop)) {
+        const says = /context/.test(a.stop) ? "This conversation has become too long for me. Begin a new one, and tell me what matters from this one." : "I could not finish that answer. Try again.";
+        out({ type: "part", part: { kind: "problem", says } });
+        return this.#end(talk, rec, out, "failed", `The model stopped early: ${a.stop}.`, parts);
+      }
       const judged = await this.#judged(scene, rec, said);
       if ("again" in judged) {
         if (sent++ < 2) { talk.messages.push({ role: "user", content: [{ type: "text", text: `[This answer was not sent. ${judged.again} Write it again so that it can be.]` }] }); continue; }

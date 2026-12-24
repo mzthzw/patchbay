@@ -20,6 +20,8 @@ export interface Ask {
   messages: Message[];
   model: Pick<Model, "id" | "effort">;
   abilities?: Abilities | undefined;
+  /** What the last turn of this conversation asked to be given back. */
+  kept?: Record<string, unknown> | undefined;
   /** The answer is to be these fields and nothing else, as JSON. */
   gives?: Record<string, Field>;
   /** The conversation, for what must be kept between its turns. */
@@ -35,6 +37,8 @@ export interface Answered {
   used: Used; model: string;
   /** Why it would not. */
   why?: string;
+  /** To be given with every later turn of the same conversation. */
+  kept?: Record<string, unknown>;
   /** Files it made. */
   files?: { name: string; type: string; data: Uint8Array }[];
 }
