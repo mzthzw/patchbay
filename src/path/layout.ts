@@ -75,7 +75,7 @@ export function layout(p: Path, open: ReadonlySet<string> = unfolded(p)): Layout
       put.x = x; put.y = y; put.box = { x: x - left, y: y - up, w: left + right, h: up + down }; const tx = h ? x - SIZE.mark + 1 : x + SIZE.mark + 8; let ty = y + low + 13;
       put.title = { x: tx, y: ty, lines: title }; ty += title.length * SIZE.line; if (says.length) { put.says = { x: tx, y: ty, lines: says }; ty += says.length * SIZE.line; } ty += 6;
       put.outs = outs.map((o) => { const at = { line: o.line, ends: o.ends, x: tx, y: ty, words: { x: tx + 18, y: ty, lines: o.words } }; ty += o.words.length * SIZE.line + 3; return at; });
-      put.gates = gates.map((hold, i) => h ? { hold, x: x - SIZE.mark - 10 - (gates.length - 1 - i) * 9, y, words: { x: x - left + 4, y: y - 14 - (gates.length - 1 - i) * SIZE.line, lines: wrap(hold.short, SIZE.gate, 1) } } : { hold, x, y: y - SIZE.mark - 8 - (gates.length - 1 - i) * SIZE.line, words: { x: x + SIZE.mark + 8, y: y - SIZE.mark - 4 - (gates.length - 1 - i) * SIZE.line, lines: wrap(hold.short, wide, 1) } });
+      put.gates = gates.map((hold, i) => h ? { hold, x: x - SIZE.mark - 10 - (gates.length - 1 - i) * 9, y, words: { x: x - left + 4, y: y - 14 - i * SIZE.line, lines: wrap(hold.short, SIZE.gate, 1) } } : { hold, x, y: y - SIZE.mark - 8 - (gates.length - 1 - i) * SIZE.line, words: { x: x + SIZE.mark + 8, y: y - SIZE.mark - 4 - (gates.length - 1 - i) * SIZE.line, lines: wrap(hold.short, wide, 1) } });
       out.placed.push(put); out.by.set(s.id, put);
     } };
   }
@@ -193,4 +193,9 @@ export function layout(p: Path, open: ReadonlySet<string> = unfolded(p)): Layout
 export function along(points: Point[], share: number): Point {
   let all = 0; for (let i = 1; i < points.length; i++) all += Math.abs(points[i]![0] - points[i - 1]![0]) + Math.abs(points[i]![1] - points[i - 1]![1]);
   let left = all * Math.min(1, Math.max(0, share)); for (let i = 1; i < points.length; i++) { const a = points[i - 1]!, b = points[i]!, d = Math.abs(b[0] - a[0]) + Math.abs(b[1] - a[1]); if (left <= d && d) return [a[0] + (b[0] - a[0]) * left / d, a[1] + (b[1] - a[1]) * left / d]; left -= d; } return points.at(-1) ?? [0, 0];
+}
+
+/** A line with its corners cut, as a track on a circuit board has them. */
+export function trace(points: Point[], cut = 7): Point[] {
+  const out: Point[] = []; points.forEach((p, i) => { const a = points[i - 1], b = points[i + 1]; if (!a || !b) return void out.push(p); const d1 = Math.hypot(p[0] - a[0], p[1] - a[1]), d2 = Math.hypot(b[0] - p[0], b[1] - p[1]), c = Math.min(cut, d1 / 2, d2 / 2); if (!c || (a[0] === b[0]) || (a[1] === b[1])) return void out.push(p); out.push([p[0] + (a[0] - p[0]) * c / d1, p[1] + (a[1] - p[1]) * c / d1], [p[0] + (b[0] - p[0]) * c / d2, p[1] + (b[1] - p[1]) * c / d2]); }); return out;
 }
