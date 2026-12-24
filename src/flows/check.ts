@@ -40,9 +40,9 @@ const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "obj
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 const WRITES = (e: string | undefined) => e !== undefined && e !== "read";
 /** Steps after which a run may go on: the next, or where it says. `gives` is no where the step was left with nothing. */
-export interface Way { to: string; kind: "next" | "choose" | "late" | "no"; when?: string; gives: boolean }
+export interface Way { to: string; kind: "next" | "choose" | "late" | "no"; when?: string; gives: boolean; /** Which choice, counted from 1. */ n?: number }
 export function ways(s: FlowStep, next: string): Way[] {
-  if ("choose" in s) return [...s.choose.map((c): Way => ({ to: c.go, kind: "choose", when: c.when, gives: true })), { to: s.else, kind: "choose", when: "else", gives: true }];
+  if ("choose" in s) return [...s.choose.map((c, i): Way => ({ to: c.go, kind: "choose", when: c.when, gives: true, n: i + 1 })), { to: s.else, kind: "choose", when: "else", gives: true }];
   if ("stop" in s) return [];
   const out: Way[] = [{ to: s.then ?? next, kind: "next", gives: true }];
   const late = "wait" in s ? ("event" in s.wait ? s.wait.late : undefined) : "ask" in s || "hand" in s ? s.late : undefined;
@@ -54,7 +54,7 @@ const near = (x: string, among: Iterable<string>): string[] => [...among].map((y
 function apart(a: string, b: string): number { let row = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { const next = [i]; for (let j = 1; j <= b.length; j++) next[j] = Math.min(next[j - 1]! + 1, row[j]! + 1, row[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1)); row = next; } return row[b.length]!; }
 
 /** Every name a condition reads, and whether it copes with it not being there. */
-function reads(n: Node, safe = false, inside = false): { path: string[]; safe: boolean; inside: boolean }[] {
+export function reads(n: Node, safe = false, inside = false): { path: string[]; safe: boolean; inside: boolean }[] {
   const at = dotted(n);
   if (at) return [{ path: at, safe, inside }];
   switch (n.k) {
@@ -168,7 +168,7 @@ export function checkFlow(flow: Flow, known: FlowKnown = {}): FlowFinding[] {
     const at = new Map(steps.map((s, i) => [s.id, i])), n = steps.length, into: { from: number; gives: boolean }[][] = Array.from({ length: n + 1 }, () => []), from: number[][] = Array.from({ length: n + 1 }, () => []);
     steps.forEach((s, i) => {
       for (const w of ways(s, steps[i + 1]?.id ?? "end")) {
-        const j = w.to === "end" ? n : at.get(w.to), key = w.kind === "next" ? ["then"] : w.kind === "choose" ? ["choose"] : [w.kind, "go"];
+        const j = w.to === "end" ? n : at.get(w.to), key = w.kind === "next" ? ["then"] : w.kind === "choose" ? (w.n ? ["choose", String(w.n), "go"] : ["else"]) : [...("wait" in s ? ["wait"] : []), w.kind, "go"];
         if (j === undefined) { const other = all.has(w.to); add("name", "stop", ["steps", s.id, ...key], other ? `"${w.to}" is not in the same list of steps, and it can only go to one that is` : `there is no step "${w.to}" to go to`, other ? [] : near(w.to, at.keys())); continue; }
         into[j]!.push({ from: i, gives: w.gives && s.when === undefined }); from[i]!.push(j);
         // One passed over goes to where it would have gone.
@@ -248,7 +248,7 @@ export function checkFlow(flow: Flow, known: FlowKnown = {}): FlowFinding[] {
       else { if (!/^[\w-]+\.\S+$/.test(w.event)) add("name", "stop", [...at, "wait", "event"], `"${w.event}" should be a platform and an event, such as docusign.envelope-completed`); if (w.that) condition(w.that, [...at, "wait", "that"], a, ["event"]); else add("condition", "note", [...at, "wait"], "any event of that name will do, whatever it is about; say which with that"); if (w.within) time(w.within, [...at, "wait", "within"]); else { if (w.late) add("shape", "stop", [...at, "wait", "late"], "say how long to wait first: within"); if (!flow.most?.days) add("waits", "note", at, "if the event never comes it waits for ever; add within, or give the flow most.days"); } }
     }
     if ("pauses" in s) for (const c of s.pauses ?? []) if (!clocks[c]) add("name", "stop", [...at, "pauses"], `it has no clock called "${c}"`, near(c, Object.keys(clocks)));
-    if ("choose" in s) s.choose.forEach((c, i) => condition(c.when, [...at, "choose", String(i + 1)], a));
+    if ("choose" in s) s.choose.forEach((c, i) => condition(c.when, [...at, "choose", String(i + 1), "when"], a));
     if ("together" in s) { if (typeof s.need === "number" && (s.need > s.together.length || s.need < 1)) add("shape", "stop", [...at, "need"], `it needs ${s.need} of ${count(s.together.length, "line")}`); for (const l of s.together) list(l, a); }
     if ("each" in s) { condition(s.each, [...at, "each"], a); list(s.steps, { ...a, item: true }); }
     if ("run" in s) {
@@ -266,7 +266,7 @@ export function checkFlow(flow: Flow, known: FlowKnown = {}): FlowFinding[] {
 
   const none: Around = { always: new Map(), some: new Map(), item: false, was: false }, whole: Around = { ...none, some: new Map([...all].map(([k, v]) => [k, v.s])), always: new Map([...all].map(([k, v]) => [k, v.s])) };
   if (flow.one !== undefined) condition(flow.one, ["one"], none);
-  for (const [k, d] of Object.entries(dates)) condition(d.is, ["dates", k], whole);
+  for (const [k, d] of Object.entries(dates)) condition(d.is, ["dates", k, "is"], whole);
   for (const [k, c] of Object.entries(clocks)) {
     time(c.lasts, ["clocks", k, "lasts"]);
     if (c.from) condition(c.from, ["clocks", k, "from"], whole);

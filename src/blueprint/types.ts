@@ -239,13 +239,17 @@ export interface Test {
   approve?: "yes" | "no" | "wait" | { by: string; yes: boolean };
   /** What the model does when the test runs without one: the tools it calls and what it says, in order. */
   script?: Turn[];
+  /** What happens to its flows afterwards, in order. Questions no line here answers are answered as `approve` says. Absent: time runs from one due moment to the next until the runs end or wait for something that does not come. */
+  later?: Later[];
   /** What must be true afterwards. */
   then: Expect[];
 }
+/** Time passes, somebody answers a step that asked them, something happens elsewhere, or one of a flow's dates moves. */
+export type Later = { after: string } | { until: string } | { answers: string; by?: string; yes?: boolean; form?: Record<string, unknown> } | { event: string; body?: unknown } | { moves: string; to: string };
 /** Somebody in a test. `rights`: what they may do in each platform, whatever the agent may, as the platform itself would hold them to. */
 export interface Actor { id?: string; name?: string; email?: string; groups?: string[]; rights?: Record<string, Access & { /** Records they cannot see: "Invoice INV-0042". */ not?: string[] }> }
 /** `use` is a tool's name. Values may refer to earlier answers as `results.<tool>`. `platform` turns the weather from there on; "is well" ends it. */
-export type Turn = { use: string; with?: Record<string, unknown> } | { say: string } | (Omit<Weather, "does" | "from"> & { does: Weather["does"] | "is well" });
+export type Turn = { use: string; with?: Record<string, unknown> } | { say: string } | { /** What a thinking step of a flow gives back. */ give: Record<string, unknown> } | (Omit<Weather, "does" | "from"> & { does: Weather["does"] | "is well" });
 /**
  * What a practice platform can be made to do to an agent.
  *   is slow            answers after 45 seconds, by the test's own clock
@@ -264,4 +268,6 @@ export type Expect =
   | { refused: string }
   /** "xero.Invoice INV-0042": platform, kind of record, and its id, number or name. */
   | { record: string; is: Record<string, unknown> }
-  | { answer: string };
+  | { answer: string }
+  /** Where a run of a flow got to. */
+  | { run: string; is: "running" | "waiting" | "done" | "stuck" | "stopped"; at?: string; says?: string };

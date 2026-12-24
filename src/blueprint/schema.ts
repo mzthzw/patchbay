@@ -31,7 +31,7 @@ export const HOSTS = ["azure-container-apps", "azure-functions", "aws-lambda", "
 export const TOOL_NAME = "^[a-z][a-z0-9_]{0,63}$";
 const NAME = "^[a-z][a-z0-9]*(-[a-z0-9]+)*$";
 const ID = "^[A-Za-z][A-Za-z0-9_]*$";
-export const SPAN = "^\\d+ ?(minutes?|hours?|days?|weeks?|working days?)$";
+export const SPAN = "^\\d+ ?(minutes?|hours?|days?|weeks?|months?|years?|working hours?|working days?)$";
 const ask = one(["never", "always"]);
 const when = text("Only when this holds, e.g. steps.find.Invoices is not empty");
 
@@ -51,6 +51,7 @@ const field = object({
   from: text("A read whose answers are the choices"),
 }, ["type", "about"]);
 
+const day = text(undefined, { pattern: "^\\d{4}-\\d\\d-\\d\\d$" });
 const whoSays: Schema = { oneOf: [] };
 const span = text("e.g. 3 days, 2 hours", { pattern: SPAN });
 whoSays.oneOf!.push(
@@ -60,17 +61,21 @@ whoSays.oneOf!.push(
   object({ table: text() }, ["table"]),
   list(whoSays),
 );
-const flowStep: Schema = { oneOf: [], tell: ["do", "think", "ask", "wait", "choose", "together", "each", "run", "stop"] };
-const flowPart = (own: Record<string, Schema>, needs: string[]) => object({ id: text(undefined, { pattern: ID }), title: text("As a person sees it"), when, undo: list(step), again: object({ times: whole(undefined, 1), wait: span }, ["times", "wait"]), ...own }, ["id", "title", ...needs]);
+const flowStep: Schema = { oneOf: [], tell: ["do", "think", "ask", "wait", "choose", "together", "each", "run", "hand", "clock", "stop"] };
+const goOrStop = (more: Schema[] = [], d?: string): Schema => ({ oneOf: [object({ go: text("A step's id") }, ["go"]), ...more, object({ stop: text() }, ["stop"])], ...(d ? { description: d } : {}) });
+const lateness = goOrStop([object({ ask: whoSays }, ["ask"])]), refusal = goOrStop([], "What happens after a no"), pauses = list(text("One of the flow's clocks"), "Clocks that stand still meanwhile");
+const flowPart = (own: Record<string, Schema>, needs: string[]) => object({ id: text(undefined, { pattern: ID }), title: text("As a person sees it"), when, then: text("The step after it, where that is not the next one; end for the end of the list"), undo: list(step), moved: list(step, "Runs if one of the flow's dates moves after this was done"), again: object({ times: whole(undefined, 1), wait: span }, ["times", "wait"]), ...own }, ["id", "title", ...needs]);
 flowStep.oneOf!.push(
   flowPart({ do: list(step) }, ["do"]),
   flowPart({ think: text("What a model does here"), agent: text(), tools: list(text()), bases: list(text()), gives: map(field) }, ["think", "gives"]),
-  flowPart({ ask: text(), who: whoSays, form: map(field), remind: list(span), within: span, late: { oneOf: [object({ go: text() }, ["go"]), object({ ask: whoSays }, ["ask"]), object({ stop: text() }, ["stop"])] } }, ["ask", "who"]),
-  flowPart({ wait: { oneOf: [object({ for: span }, ["for"]), object({ until: text() }, ["until"]), object({ event: text(), that: text(), within: span, late: object({ go: text() }, ["go"]) }, ["event"])] } }, ["wait"]),
+  flowPart({ ask: text(), who: whoSays, form: map(field), remind: list(span), within: span, late: lateness, no: refusal, pauses }, ["ask", "who"]),
+  flowPart({ wait: { oneOf: [object({ for: span }, ["for"]), object({ until: text() }, ["until"]), object({ event: text(), that: text(), within: span, late: object({ go: text() }, ["go"]) }, ["event"])] }, pauses }, ["wait"]),
   flowPart({ choose: list(object({ when: text(), go: text() }, ["when", "go"])), else: text() }, ["choose", "else"]),
   flowPart({ together: list(list(flowStep)), need: { oneOf: [one(["all", "any"]), whole(undefined, 1)] } }, ["together", "need"]),
   flowPart({ each: text(), steps: list(flowStep), at: whole(undefined, 1), most: whole(undefined, 1) }, ["each", "steps", "most"]),
-  flowPart({ run: text("Another flow"), with: map() }, ["run"]),
+  flowPart({ run: text("Another flow"), with: map(), ends: { type: "boolean", description: "Waits for that run to end" } }, ["run"]),
+  flowPart({ hand: text("What passes on, worked out, e.g. input.parcel"), to: whoSays, from: text("Who should have it now. Absent: whoever took it last"), say: text(), form: map(field), remind: list(span), within: span, late: lateness, no: refusal }, ["hand", "to", "say"]),
+  flowPart({ clock: text("One of the flow's clocks"), set: one(["start", "pause", "go on", "stop"]) }, ["clock", "set"]),
   flowPart({ stop: text() }, ["stop"]),
 );
 
@@ -103,9 +108,14 @@ const start: Schema = { oneOf: [
   object({ on: one(["condition"]), call: text("The read that gives the figure"), with: map(), figure: text("e.g. result.balance"), over: { type: "number" }, under: { type: "number" }, every: span, do: text() }, ["on", "call", "figure", "every", "do"]),
   object({ on: one(["agent"]), from: list(text()) }, ["on"]),
 ] };
+/** Where a flow is started by itself, `input` says what from the event it takes. Absent: the agent reads the event and starts it. */
+const flowStart: Schema = { oneOf: start.oneOf!.map((s) => (s.properties!.do ? { ...s, properties: { ...s.properties, input: map(true, "The flow's input, e.g. { order: = event.data.id }") } } : s)) };
 const flow = object({
-  id: text(undefined, { pattern: "^[a-z][a-z0-9_]*$" }), title: text(), about: text("What it does and when to start it"), starts: list(start), input: map(field), one: text("One run at a time for each value, e.g. input.invoice"),
+  id: text(undefined, { pattern: "^[a-z][a-z0-9_]*$" }), title: text(), about: text("What it does and when to start it"), starts: list(flowStart), input: map(field), one: text("One run at a time for each value, e.g. input.invoice"),
   steps: list(flowStep), most: object({ days: whole(undefined, 1), calls: whole(undefined, 1), spend: object({ amount: { type: "number", minimum: 0 }, currency: text(undefined, { pattern: "^[A-Z]{3}$" }) }, ["amount", "currency"]) }), stuck: whoSays,
+  calendar: object({ zone: text("e.g. Europe/London"), week: text("e.g. mon-fri"), hours: text("e.g. 09:00-17:00"), off: list(day, "Days nobody works") }, ["zone"], "Absent: Monday to Friday, UTC"),
+  dates: map(object({ about: text(), is: text("e.g. input.start_date") }, ["about", "is"]), "Days the work hangs on, that may move. Read as dates.<name>"),
+  clocks: map(object({ about: text(), lasts: span, from: text("The day it counts from. Absent: when it is started"), warn: object({ before: list(span), who: whoSays }, ["before", "who"]), out: goOrStop([object({ tell: whoSays }, ["tell"])], "What happens when it runs out") }, ["about", "lasts", "out"]), "Time allowed, counted only while the clock runs. Read as clocks.<name>.left"),
 }, ["id", "title", "about", "starts", "input", "steps", "stuck"]);
 
 export const BLUEPRINT: Schema = object({
@@ -144,7 +154,7 @@ export const BLUEPRINT: Schema = object({
     voice: object({ in: { type: "boolean" }, out: { type: "boolean" }, language: text() }),
   }),
   flows: list(flow),
-  team: object({ how: one(["lead", "pass", "side"], "lead: one plans and hands out parts. pass: the conversation moves. side: all at once"), members: list(object({ agent: text(), when: text("When to pass work to it"), gives: map(field), most: object({ calls: whole(undefined, 1), minutes: whole(undefined, 1) }) }, ["agent", "when"])), shares: list(text()) }, ["how", "members"]),
+  team: object({ how: one(["lead", "pass", "side"], "lead: one plans and hands out parts. pass: the conversation moves. side: all at once"), members: list(object({ agent: text(), when: text("When to pass work to it"), gives: map(field), most: object({ calls: whole(undefined, 1), minutes: whole(undefined, 1) }) }, ["agent", "when"])), shares: list(text()), passes: whole("pass: how often one piece of work may change hands", 1) }, ["how", "members"]),
   rules: object({
     books: list(text("A file in rules/, without .yaml")),
     ask: object(Object.fromEntries(EFFECTS.map((e) => [e, ask])), [], "What each kind of effect needs. Absent: read never, the rest always"),
@@ -167,14 +177,22 @@ export const BLUEPRINT: Schema = object({
     person: actor, people: map(actor), say: list({ oneOf: [text(), object({ by: text("One of people"), say: text() }, ["by", "say"])] }), event: any,
     weather: list(weather(WEATHER, { from: whole("From this call on, counted from 1", 1) }), "Platforms that are slow, down or odd while it runs"),
     approve: { oneOf: [one(["yes", "no", "wait"]), object({ by: text("One of people"), yes: { type: "boolean" } }, ["by", "yes"])] },
-    script: list({ oneOf: [object({ use: text("A tool's name"), with: map() }, ["use"]), object({ say: text() }, ["say"]), weather([...WEATHER, "is well"])] }),
-    then: list({ oneOf: [
+    script: list({ oneOf: [object({ use: text("A tool's name"), with: map() }, ["use"]), object({ say: text() }, ["say"]), object({ give: map(true, "What a thinking step of a flow gives back") }, ["give"]), weather([...WEATHER, "is well"])] }),
+    later: list({ oneOf: [
+      object({ after: span }, ["after"]),
+      object({ until: day }, ["until"]),
+      object({ answers: text("The flow's step that asked"), by: text("One of people"), yes: { type: "boolean" }, form: map() }, ["answers"]),
+      object({ event: text("e.g. docusign.envelope-completed"), body: any }, ["event"]),
+      object({ moves: text("One of the flow's dates"), to: day }, ["moves", "to"]),
+    ] }, "What happens to its flows afterwards, in order. Absent: questions are answered as approve says and time runs until they end"),
+    then: list({ tell: ["calls", "never", "asks", "refused", "record", "answer", "run"], oneOf: [
       object({ calls: text("A call's id"), with: map(), times: whole() }, ["calls"]),
       object({ never: text() }, ["never"]),
       object({ asks: { type: "boolean" } }, ["asks"]),
       object({ refused: text("A call the platform gave them no right to") }, ["refused"]),
       object({ record: text("e.g. xero.Invoice INV-0042"), is: map() }, ["record", "is"]),
       object({ answer: text("Words that must be in what it says") }, ["answer"]),
+      object({ run: text("A flow"), is: one(["running", "waiting", "done", "stuck", "stopped"]), at: text("The step it is at"), says: text("Words that must be in why it is stuck or was stopped") }, ["run", "is"]),
     ] }),
   }, ["name", "then"])),
   guide: map(object({ by: one(["person", "guide", "known", "agent"]), why: text(), value: any, since: text(), kept: text() }, ["by"]), "Who put in what, and why: the guide's questions, and the parts of the agent by name"),

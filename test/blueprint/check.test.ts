@@ -103,6 +103,46 @@ test("flows: steps that go nowhere, answers that are not there, and approvals th
   assert.match(at(flow([{ id: "a", title: "A", ask: "Close it?", who: "person", late: { stop: "No answer" } }]), "flows.close.steps.a.late").says, /how long to wait/);
   assert.match(at(flow([{ id: "a", title: "A", think: "Is it fine?", tools: ["chse"], gives: { ok: { type: "yes/no", about: "Fine" } } }]), "flows.close.steps.a.tools.0").says, /nearest: chase/);
 });
+/** A flow with every part a flow can have. */
+const LONG = {
+  id: "collect", title: "Collect a late invoice", about: "Follows one late invoice until it is paid or handed on", one: "input.invoice", stuck: "person",
+  starts: [{ on: "event", platform: "ledger", event: "invoice.overdue", do: "Collect it", input: { invoice: "= event.data.id", due: "= event.data.due" } }],
+  input: { invoice: { type: "text", about: "Its id", required: true }, due: { type: "date", about: "The day it was due", required: true } },
+  calendar: { zone: "Europe/London", week: "mon-fri", hours: "09:00-17:00", off: ["2026-08-31"] },
+  dates: { due: { about: "The day it is due", is: "input.due" } },
+  clocks: { reply: { about: "Time to answer", lasts: "1 month", from: "dates.due", warn: { before: ["3 working days"], who: "person" }, out: { go: "write_off" } } },
+  most: { days: 60 },
+  steps: [
+    { id: "look", title: "Look it up", do: [{ id: "it", call: "ledger.invoices.get", with: { invoiceId: "= input.invoice" } }], moved: [{ id: "tell", call: "chat.messages.send", with: { channel: "= setting.channel", text: "It was due on {was.due} and is now due on {dates.due}" } }] },
+    { id: "count", title: "Start counting", clock: "reply", set: "start" },
+    { id: "dispute", title: "Ask the customer's manager", ask: "Is {steps.look.it.number} in dispute, with {steps.look.it.amountDue} still owed?", who: "person", form: { why: { type: "text", about: "What it is about", required: true } }, within: "5 working days", remind: ["2 working days"], late: { go: "chase" }, no: { go: "chase" }, pauses: ["reply"] },
+    { id: "paper", title: "Pass the file to the clerk", hand: "\"file \" + input.invoice", to: { group: "clerks" }, say: "Do you have the file for {steps.look.it.number}?", within: "2 days", late: { stop: "Nobody took the file" }, no: { stop: "{steps.paper.who} does not have it" }, then: "stop_count" },
+    { id: "chase", title: "Chase it", do: [{ id: "say", call: "chat.messages.send", with: { channel: "= setting.channel", text: "{steps.look.it.number} was due on {dates.due}" } }] },
+    { id: "week", title: "Give it a week", wait: { for: "5 working days" }, pauses: ["reply"] },
+    { id: "stop_count", title: "Stop counting", clock: "reply", set: "stop" },
+    { id: "after", title: "Look again later", run: "again", with: { invoice: "= input.invoice" }, ends: true, then: "end" },
+    { id: "write_off", title: "Say that it ran out", stop: "Nobody answered in time" },
+  ],
+};
+const AGAIN = { id: "again", title: "Look again", about: "Looks at an invoice once more", starts: [], input: { invoice: { type: "text", about: "Its id", required: true } }, stuck: "person", steps: [{ id: "see", title: "See", do: [{ id: "it", call: "ledger.invoices.get", with: { invoiceId: "= input.invoice" } }] }] };
+const OWN = { ledger: { alone: { auth: "key" } }, chat: { alone: { auth: "oauth-client" } } };
+const USED = { platforms: OWN, tests: { "over three weeks": { name: "over three weeks", event: { data: { id: "i-1", due: "2026-06-01" } }, later: [{ answers: "dispute", form: { why: "The price" } }, { after: "3 working days" }, { answers: "paper", yes: false }, { moves: "due", to: "2026-07-01" }, { event: "ledger.invoice.paid" }], then: [{ run: "collect", is: "stopped" }, { run: "again", is: "done" }] } } };
+test("flows: a file with every part a flow can have is accepted", () => assert.deepEqual(found({ flows: [LONG, AGAIN], ...USED }).map((x) => `${x.level} ${x.at}: ${x.says}`), []));
+test("flows: what the flow's own checks find is said at its place, once", () => {
+  const bend = (step: string, more: Record<string, unknown>) => ({ flows: [{ ...LONG, steps: LONG.steps.map((x) => (x.id === step ? { ...x, ...more } : x)) }, AGAIN], ...USED });
+  const once = (patch: unknown, place: string, says: RegExp) => { const all = found(patch).filter((x) => x.at === place || x.at.startsWith(`${place}.`)); assert.equal(all.length, 1, all.map((x) => `${x.at}: ${x.says}`).join(" | ") || `nothing at ${place}`); assert.match(all[0]!.says, says); return all[0]!; };
+  once(bend("week", { pauses: ["replies"] }), "flows.collect.steps.week.pauses", /no clock called "replies"/);
+  assert.deepEqual(once(bend("count", { clock: "repy" }), "flows.collect.steps.count.clock", /no clock called "repy"/).fixes?.[0]?.label, "Use reply");
+  once(bend("dispute", { no: { go: "chaise" } }), "flows.collect.steps.dispute.no.go", /no step "chaise" to go to/);
+  once(bend("paper", { then: "nowhere" }), "flows.collect.steps.paper.then", /no step "nowhere"/);
+  once(bend("after", { with: {} }), "flows.collect.steps.after.with", /"again" needs invoice/);
+  once(bend("dispute", { ask: "Is {steps.look.it.numbr} in dispute?" }), "flows.collect.steps.dispute.ask", /nearest: number/);
+  once(bend("week", { wait: { until: "dates.dew + 1 day" } }), "flows.collect.steps.week.wait.until", /no date called "dew"/);
+  once({ flows: [{ ...LONG, calendar: { zone: "Europe/Lundon" } }, AGAIN], ...USED }, "flows.collect.calendar", /Lundon/);
+  once({ flows: [{ ...LONG, starts: [{ ...LONG.starts[0], input: { invoice: "= event.data.id" } }] }, AGAIN], ...USED }, "flows.collect.starts.ledger.input.due", /needs "due" to start/);
+  assert.match(at({ flows: [LONG, AGAIN], tests: { t: { ...USED.tests["over three weeks"], name: "t", later: [{ answers: "disputes" }] } } }, "tests.t.later.0.answers").says, /nearest: dispute|no step "disputes"/);
+});
+
 test("the outside of the file: unknown parts, wrong kinds and what is missing", () => {
   assert.match(at({ plaforms: [] }, "plaforms").says, /platforms/);
   assert.match(at({ model: { effort: "huge" } }, "model.effort").says, /"low"/);

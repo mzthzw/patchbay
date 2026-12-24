@@ -142,7 +142,7 @@ export class Tries {
   /** Plays tools by name, with no model in between. */
   async plays(agent: string, turns: Turn[], o: { yes?: boolean } = {}): Promise<{ turned: Turned[]; full: TryFull; waiting: Waiting[] }> {
     const g = await this.#open(agent, "practice", scripted([...turns, { say: "" }])), all: Turned[] = [];
-    all.push(await this.#within(g, (signal) => g.world.agent.say({ talk: g.id, text: turns.map((t) => ("use" in t ? t.use : "say" in t ? t.say : t.platform)).join(", "), person: g.world.me, signal }, g.hear.tell)));
+    all.push(await this.#within(g, (signal) => g.world.agent.say({ talk: g.id, text: turns.map((t) => ("use" in t ? t.use : "say" in t ? t.say : "give" in t ? "what it thought" : t.platform)).join(", "), person: g.world.me, signal }, g.hear.tell)));
     if (o.yes !== undefined) for (let i = 0; i < 12; i++) { const [w] = await g.world.agent.waiting(); if (!w) break; const r = await this.say(agent, { conversation: g.id, approve: w.id, yes: o.yes }); if (r.turned) all.push(r.turned); }
     return { turned: all, full: await this.#kept(g, "say", all.at(-1)!.run), waiting: await g.world.agent.waiting() };
   }

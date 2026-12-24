@@ -2,6 +2,7 @@
 // given; everything else is the agent as it will run: the same loop, rules, questions, limits and record.
 import { hider } from "./hide.ts";
 import type { Actor, Blueprint, Expect, Test } from "../blueprint/types.ts";
+import type { Run } from "../flows/types.ts";
 import type { RuleBook } from "../rules/types.ts";
 import { Practice, PRACTICE_DAY, tokenFor } from "../practice/index.ts";
 import { Agent, NotTheirs, TooLate, type Turned } from "./agent.ts";
@@ -176,6 +177,11 @@ export async function runTest(made: Made, test: Test, how: How = {}): Promise<Te
       if (!got) return { then, ok: false, says: `There is no ${then.record}` };
       const off = differ(got, then.is);
       return { then, ok: holds(got, then.is), says: holds(got, then.is) ? `${then.record} is so` : `${then.record} has ${short(off)}` };
+    }
+    if ("run" in then) {
+      const all = runs.flatMap((r) => (r.flow?.flow === then.run ? [r.flow] : [])), fits = (r: Run) => r.state === then.is && (!then.at || r.at.includes(then.at)) && (!then.says || plain(r.says ?? "").includes(plain(then.says)));
+      const hit = all.find(fits), one = hit ?? all[0];
+      return { then, ok: !!hit, says: one ? `${then.run} is ${one.state}${one.at.length ? `, at ${one.at.join(" and ")}` : ""}${one.says ? `: ${one.says}` : ""}` : `No run of ${then.run} was started` };
     }
     const ok = said.some((s) => plain(s).includes(plain(then.answer)));
     return { then, ok, says: ok ? "It said so" : said.length ? `It said: ${said.at(-1)!.slice(0, 300)}` : "It said nothing" };

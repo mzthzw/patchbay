@@ -10,7 +10,7 @@ import type { Calendar, Who } from "../rules/types.ts";
 export interface Flow {
   id: string; title: string; about: string;
   /** What starts a run. A tool of the same name lets the agent start one in a conversation. */
-  starts: Start[];
+  starts: FlowStart[];
   input: Record<string, Field>;
   /** One run at a time for each value: "input.invoice". A second start joins the first. */
   one?: string;
@@ -26,6 +26,9 @@ export interface Flow {
   /** Time allowed that is counted only while the clock runs, such as a legal time limit. Read as `clocks.reply.left`, `.due`, `.state`. */
   clocks?: Record<string, Clock>;
 }
+
+/** `input`: what the run takes from the event, "= event.data.id". Absent, and the flow needs something: the agent reads the event and starts it. */
+export type FlowStart = Start & { input?: Record<string, unknown> };
 
 export interface Clock {
   about: string;

@@ -7,6 +7,7 @@ import { Mistake } from "../cli/types.ts";
 import { inspect, type CheckOptions, type Inspection } from "./check.ts";
 import { marks } from "../guide/parts.ts";
 import { change, insideOnly, MAIN, patched, read, write, type Folder, type Sheet } from "./file.ts";
+import type { Team } from "../flows/types.ts";
 import type { Shelf } from "./shelf.ts";
 import type { Blueprint } from "./types.ts";
 import { clashOf, shelfOfCopies, type By, type Clash } from "./versions.ts";
@@ -73,9 +74,16 @@ export function openAgent(root: string, name: string): Agent {
   return { name, path, folder, sheet: read(folder) };
 }
 
+/** The teams under an agent's own, by who leads them. One that cannot be read leads nobody. */
+function teamsOf(root: string, agent: Agent): Record<string, Team> {
+  const out: Record<string, Team> = {}, visit = (name: string, sheet: Sheet | undefined) => { const team = (sheet?.blueprint as Partial<Blueprint> | undefined)?.team; if (!team || out[name] || !Array.isArray(team.members)) return; out[name] = team; for (const m of team.members) if (typeof m?.agent === "string") { let next: Sheet | undefined; try { next = openAgent(root, m.agent).sheet; } catch { continue; } visit(m.agent, next); } };
+  visit(agent.name, agent.sheet);
+  return out;
+}
+
 /** What a blueprint is held against besides the catalogue. */
 export function around(root: string, agent?: Agent): CheckOptions {
-  return { agents: agentsIn(root), books: booksIn(root), bases: basesIn(root), ...(agent ? { folder: agent.name, where: agent.sheet.where, has: (f) => agent.folder.read(f) !== undefined } : {}) };
+  return { agents: agentsIn(root), books: booksIn(root), bases: basesIn(root), ...(agent ? { ...((agent.sheet.blueprint as Partial<Blueprint> | undefined)?.team ? { teams: teamsOf(root, agent) } : {}), folder: agent.name, where: agent.sheet.where, has: (f) => agent.folder.read(f) !== undefined } : {}) };
 }
 
 export function inspectAgent(root: string, name: string, shelf: Shelf): Inspection & { agent: Agent } {

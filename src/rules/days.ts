@@ -142,6 +142,6 @@ function addHours(at: number, n: number, w: Working): number {
   return NaN;
 }
 
-const SPAN = /^\s*(\d+(?:\.\d+)?)\s+(working day|working hour|minute|hour|day|week|month|year)s?\s*$/;
+const SPAN = /^\s*(\d+(?:\.\d+)?)\s*(working day|working hour|minute|hour|day|week|month|year)s?\s*$/;
 export function readSpan(text: string): Span | undefined { const m = SPAN.exec(text); return m ? { n: Number(m[1]), unit: m[2] as Unit } : undefined; }
 export const spanText = (s: Span): string => `${s.n} ${s.unit}${Math.abs(s.n) === 1 ? "" : "s"}`;
