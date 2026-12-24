@@ -29,8 +29,10 @@ export function usePath(): { path: Path | null; blueprint: Blueprint | null } {
 
 // Logos, drawn once at the size they are used and kept.
 const pictures = new Map<string, HTMLCanvasElement | "coming" | "none">();
+/** The platform behind a name the open blueprint gives it. */
+export const named = (id: string) => { const s = data.get(), b = s.sketch?.blueprint ?? s.agent?.blueprint; return b?.platforms.find((p) => (p.alias ?? p.id) === id)?.id ?? id; };
 /** A platform's own mark for the panel, which is dark on either ground. Null until it is there. */
-export function logoFor(scene: Scene, alias: (id: string) => string = (id) => id) {
+export function logoFor(scene: Scene, alias: (id: string) => string = named) {
   return (id: string): CanvasImageSource | null => {
     const row = platform(alias(id)), logo = row?.logo as Logo | undefined, file = logo?.dark ?? logo?.file; if (!file) return null; const had = pictures.get(file); if (had && typeof had !== "string") return had; if (had) return null; pictures.set(file, "coming");
     const img = new Image(); img.onload = () => { const c = document.createElement("canvas"), n = 96; c.width = c.height = n; const pen = c.getContext("2d")!, w = img.naturalWidth || n, h = img.naturalHeight || n, tile = !!logo?.tile && !logo.dark, room = tile ? n * .78 : n, s = Math.min(room / w, room / h); if (tile) { pen.fillStyle = "#fff"; pen.beginPath(); pen.roundRect(0, 0, n, n, 14); pen.fill(); } pen.drawImage(img, (n - w * s) / 2, (n - h * s) / 2, w * s, h * s); pictures.set(file, c); scene.touch(); };
