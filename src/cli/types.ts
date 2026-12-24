@@ -1,6 +1,7 @@
 // A command, as the terminal and the MCP server both offer it. Rules, knowledge and flows each keep their own in
 // src/<part>/commands.ts and export them as `commands`; they are found and mounted from there, with no list to add to.
 import type { Catalogue } from "../catalogue/index.ts";
+import type { ReadOptions } from "../runtime/ports.ts";
 import type { Event } from "../server/api.ts";
 
 export interface Command {
@@ -44,8 +45,8 @@ export interface Here {
   /** The repo, as an absolute path. Files are read and written under it and nowhere else. */
   root: string;
   catalogue: Catalogue;
-  /** Runs one call of a platform and gives its answer, on the practice platform unless a person has connected it and says otherwise. `as`: the email of the person asking. */
-  call(id: string, given?: Record<string, unknown>, options?: { on?: "practice" | "sandbox" | "live"; as?: string }): Promise<unknown>;
+  /** Runs one call of a platform and gives its answer (paged reads and files as in src/runtime/ports.ts, and failed reads as `Unread`), on the practice platform unless a person has connected it and says otherwise. `as`: the email of the person asking. */
+  call(id: string, given?: Record<string, unknown>, options?: { on?: "practice" | "sandbox" | "live"; as?: string } & ReadOptions): Promise<unknown>;
   /** Asks a model for some fields back. Absent when none can be reached: do what can be done without, and say so. */
   think?(ask: { system: string; say: string; gives: Record<string, unknown> }): Promise<Record<string, unknown>>;
   /** Progress, for a person waiting. Never part of the result. */

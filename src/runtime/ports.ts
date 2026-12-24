@@ -17,8 +17,18 @@ export interface Store {
   /** Keys that start so, in order. */
   list(prefix: string): Promise<string[]>;
 }
-/** One read of a platform, signed in as the agent is. Refuses anything that is not a read. */
-export type Read = (call: string, given: Record<string, unknown>, as?: Person) => Promise<unknown>;
+/**
+ * One read of a platform, signed in as the agent is, or as the person where the platform is connected so. Refuses anything
+ * that is not a read. Throws `Unread` when the platform says no or nothing answers.
+ */
+export type Read = (call: string, given: Record<string, unknown>, as?: Person, options?: ReadOptions) => Promise<unknown>;
+/** `pages`: follow the call's paging up to that many, and give `Listed`. `file`: the bytes as they came, as `Bytes`. */
+export interface ReadOptions { pages?: number; file?: true }
+/** `more`: there was another page and it was not read, so what is not here may still exist. */
+export interface Listed { list: unknown[]; more?: true }
+export interface Bytes { name?: string; type?: string; data: Uint8Array }
+/** `status` is the platform's own, or 0 where nothing answered. 403 and 404 mean not for this person; the rest mean try later. */
+export class Unread extends Error { override name = "Unread"; status: number; constructor(says: string, status: number) { super(says); this.status = status; } }
 /** Asks a model for some fields back, with nothing else in its view. */
 export type Think = (ask: { system: string; say: string; gives: Record<string, Field> }) => Promise<Record<string, unknown>>;
 
@@ -59,11 +69,16 @@ export type OpenRules = (books: RuleBook[], uses: { store: Store; read: Read; th
 
 // ---- src/knowledge/index.ts: export const openKnowledge: OpenKnowledge
 
+export type Known = "yes" | "partly" | "no";
 export interface KnowledgeKeeper {
   /** Which bases there are and when to look in each. */
   prompt: string;
+  /** Put among the agent's tools as it is. It has no field for who is asking. */
+  tool: { name: "look_up"; use: string; input: Record<string, Field> };
+  /** Runs that tool. `text` is what the model is given, marked as something to read and not to obey. `person` comes from the sign-in, never from the model. */
+  look(input: Record<string, unknown>, person: Person): Promise<{ text: string; pieces: Piece[]; found: Known }>;
   /** Only what this person may read. `says`: nothing was found, or a warning that goes with it. */
-  ask(ask: { ask: string; base?: string; give?: number; person: Person }): Promise<{ pieces: Piece[]; says?: string }>;
+  ask(ask: { ask: string; base?: string | string[]; give?: number; person: Person }): Promise<{ pieces: Piece[]; found: Known; says?: string }>;
   /** Brings bases up to date where it is time to. Called by the host's timer. */
   tick(now: Date): Promise<void>;
 }
