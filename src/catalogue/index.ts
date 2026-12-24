@@ -30,6 +30,16 @@ const DEEP = 4;
 
 const loosely = (id: string) => words(id).map(singular).join(" ");
 
+/** Part of the catalogue is not on this machine. The message says what, and the command that gets it. */
+export class CatalogueMissing extends Error {
+  constructor(name: string) {
+    super(/^(platforms|sources)\.json$/.test(name)
+      ? `The list of platforms is missing (catalogue/${name}). It comes with Patchbay. Get it back with: git checkout -- catalogue`
+      : `The catalogue has not been built on this machine (catalogue/${name} is missing). Build it with: npm run pull -- --all, and then: npm run compile. For a few platforms only, end both with: -- --only xero,slack`);
+    this.name = "CatalogueMissing";
+  }
+}
+
 export class Catalogue {
   #dir: string;
   #loaded = new Map<string, Loaded | undefined>();
@@ -42,7 +52,11 @@ export class Catalogue {
 
   /** `local: false` leaves out what was made on this machine: the vendors' own words and your own files. */
   constructor(dir = join(import.meta.dirname, "../../catalogue"), options: { local?: boolean } = {}) { this.#dir = dir; this.#mine = options.local !== false; }
-  #json<T>(name: string): T { return JSON.parse(readFileSync(join(this.#dir, name), "utf8")) as T; }
+  #json<T>(name: string): T {
+    const at = join(this.#dir, name);
+    if (!existsSync(at)) throw new CatalogueMissing(name);
+    return JSON.parse(readFileSync(at, "utf8")) as T;
+  }
 
   /** The shared ones, and those you added yourself (tools/own.ts). */
   platforms(): Platform[] {
