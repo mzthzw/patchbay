@@ -28,7 +28,7 @@ test("answers twice: a write is done though its answer is lost, and a key keeps 
   const count = (p: Practice) => p.records("chat.Message").filter((r) => r.made).length;
   const bare = world(); bare.weather({ platform: "chat", does: "answers twice" });
   await assert.rejects(say(bare), /fetch failed/); await say(bare); assert.equal(count(bare), 2);
-  const keyed = world(); keyed.weather({ platform: "chat", does: "answers twice" });
+  const keyed = new Practice({ uses: [{ id: "chat" }], platforms: [chat], operations: operations.filter((o) => o.id.startsWith("chat.")), facts: { chat: { platform: "chat", read: "2026-06-01", before: [], ways: [], holds: [], ...(facts as Record<string, object>).chat, repeat: { header: "Idempotency-Key", on: { methods: ["POST"] }, says: "", from: "" } } as never } }); keyed.weather({ platform: "chat", does: "answers twice" });
   await assert.rejects(say(keyed, { "idempotency-key": "k1" }), /fetch failed/); await say(keyed, { "idempotency-key": "k1" }); assert.equal(count(keyed), 1);
   const p = world(); const once = JSON.parse((await get(p)).body).invoices; p.weather({ platform: "ledger", does: "answers twice" });
   const twice = JSON.parse((await get(p)).body).invoices; assert.equal(twice.length, once.length + 1); assert.deepEqual(twice[0], twice[1]);

@@ -142,6 +142,7 @@ describe("when platforms misbehave", () => {
     const w = await on(made((b) => { quick(b); pay(b); }), model({ use: "pay", with: { invoice: "i-1", amount: 120 } }, { say: "Paid." }), { weather: [{ platform: "ledger", call: "ledger.payments.create", does: "answers twice" }] }), r = await w.say("Pay it");
     assert.equal(w.practice.on("ledger").records("Payment").filter((x) => x.made).length, 1);
     assert.equal(r.run.writes, 1);
+    assert.equal(r.run.steps.find((x) => x.call === "ledger.payments.create")!.state, "done");
   });
   it("says so when a platform is down", async () => {
     const port = model(chase, { say: "Ledger is not answering." }), w = await on(made(quick), port, { weather: [{ platform: "ledger", does: "is down" }] });

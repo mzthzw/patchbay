@@ -45,7 +45,7 @@ export const facts: Record<string, Facts> = {
       { on: "Invoice", field: "reference", most: 20, says: "A reference is at most 20 characters.", from: "https://ledger.example/docs/invoices" },
       { on: "Payment", after: "Invoice", says: "Only an approved invoice can be paid.", from: "https://ledger.example/docs/payments" },
     ],
-    repeat: { header: "Idempotency-Key", says: "Send a key with each payment.", from: "https://ledger.example/docs/repeat" },
+    repeat: { header: "Idempotency-Key", on: { effects: ["money"] }, says: "Send a key with each payment.", from: "https://ledger.example/docs/repeat" } as Facts["repeat"],
   } as unknown as Facts,
 };
 

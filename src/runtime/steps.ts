@@ -5,11 +5,12 @@ import { createHash } from "node:crypto";
 import type { Step, Tool } from "../blueprint/types.ts";
 import type { Effect } from "../catalogue/types.ts";
 import { isObject } from "./calls.ts";
-import { find, look, make, onOf, Stopped, whatOf, type Asking, type Looked, type Scene, type Want } from "./doing.ts";
+import { clockOf, find, look, make, onOf, Stopped, whatOf, type Asking, type Looked, type Scene, type Want } from "./doing.ts";
+import { repeatOf } from "./repeat.ts";
 import { evaluate, fill, isLater, Later, truthy, ValueError, waits, type Scope } from "./values.ts";
 
 /** What is remembered of one run of the steps. Kept between a question and its answer, and after each write. */
-export interface Kept { done: Record<string, { got: unknown; read?: true }>; /** Writes that were begun, so one that was cut short is known. */ begun: Record<string, true> }
+export interface Kept { done: Record<string, { got: unknown; read?: true }>; /** Writes that were begun, so one that was cut short is known. */ begun: Record<string, /** When. */ number> }
 export const nothingYet = (): Kept => ({ done: {}, begun: {} });
 
 /** One write that waits for a yes. `open`: it hangs on an answer that is not there yet, so its values cannot be shown. */
@@ -133,8 +134,10 @@ class Going {
     if (this.planning && (!read || looked.asks.length)) { this.writes.push(this.planned(looked, at, place, turn)); return new Later(step.id); }
     if (looked.asks.length && !covered(this.planned(looked, at, place, turn), this.yes)) throw new Again();
     if (!read) {
-      if (s.kept.begun[at] && !scene.w.calls.facts(use.id)?.repeat) throw new Stopped("not known", `It is not known whether "${op.title}" was done: this was cut short while it was being sent. Do not do it again: look first whether it is there.`);
-      s.kept.begun[at] = true;
+      const was = s.kept.begun[at], again = repeatOf(op, scene.w.calls.facts(use.id)), now = clockOf(scene.w).now();
+      // Sent before, and cut short: again only while the service still knows it for the same.
+      if (was !== undefined && !(again && now - was < again.lasts * 60_000)) throw new Stopped("not known", `It is not known whether "${op.title}" was done: this was cut short while it was being sent. Do not do it again: look first whether it is there.`);
+      s.kept.begun[at] = was ?? now;
       await s.save?.();
     }
     let got: unknown;

@@ -17,6 +17,7 @@ import { signed } from "./signed.ts";
 import { update } from "./stores.ts";
 import { empty, evaluate, same, text, waits, type Scope } from "./values.ts";
 import { originOf } from "./live.ts";
+import { keyed, repeatOf } from "./repeat.ts";
 import { answer, build, listOf, nextPage, WireError, type Answer, type Reply, type Wire } from "./wire.ts";
 import { realClock, type Clock, type Known, type World } from "./world.ts";
 
@@ -230,14 +231,13 @@ export async function send(scene: Pick<Scene, "w" | "person" | "settings"> & Par
   if (typeof whose === "object" && "says" in whose) throw new Stopped("sign in", whose.says, { use });
   let login = await w.logins.get(use, whose);
   if (!login) throw new Stopped("sign in", typeof whose === "object" ? `${person?.name ?? "The person"} has not signed in to ${name} yet. They are being asked to; it goes on when they have.` : `Nobody has connected ${name} for this agent. Whoever looks after it has to do that first.`, { use });
-  const read = op.effect === "read", repeat = !read && facts?.repeat ? facts.repeat : undefined;
-  // Some platforms take the key as a field of what is sent.
-  const sent = repeat?.field && given[repeat.field] === undefined ? { ...given, [repeat.field]: o.key } : given;
-  const safe = read || !!(repeat?.header || repeat?.field);
+  const read = op.effect === "read", repeat = repeatOf(op, facts), sent = keyed(op, given, repeat, o.key);
+  // Sent again only when the service will know it for the same.
+  const safe = read || !!repeat;
   const blanks = Object.fromEntries((platform.blanks ?? []).flatMap((b) => (scene.settings[b.name] !== undefined ? [[b.name, text(scene.settings[b.name])]] : [])));
 
   const wireOf = (l: Login, given: Record<string, unknown>, url?: string): Wire => {
-    const base = { ...l.base, where: { ...blanks, ...l.base?.where, ...use.where } }, wire = build(op, platform, given, base);
+    const base = { ...l.base, where: { ...blanks, ...l.base?.where, ...use.where } }, wire = build(op, platform, given, base, repeat?.in === "directive" ? `@${repeat.name}(key: ${JSON.stringify(repeat.key(o.key))})` : "");
     // A blueprint may name another customer's address. A real sign-in goes only where it was made for.
     if (w.on !== "practice") { const home = originOf(op, platform, l.base); if (new URL(wire.url).origin !== home) throw new WireError(`${op.id} would go to ${new URL(wire.url).origin}, and the sign-in is for ${home}`); }
     if (url) {
@@ -246,11 +246,11 @@ export async function send(scene: Pick<Scene, "w" | "person" | "settings"> & Par
       if (next.origin !== new URL(wire.url).origin) throw new Stopped("failed", `${name} gave a next page at another address, which was not followed.`);
       wire.url = next.href;
     }
-    if (repeat?.header) wire.headers[repeat.header] = o.key;
+    if (repeat?.in === "header") wire.headers[repeat.name] = repeat.key(o.key);
     return signed(wire, l.auth, l.credential, clock.now());
   };
   const once = async (given: Record<string, unknown>, url?: string): Promise<{ got: Answer & { ok: true }; reply: Reply }> => {
-    let waited = 0, renewed = false;
+    let waited = 0, renewed = false, twice = false;
     for (let tries = 1; ; tries++) {
       let reply: Reply | undefined, why = "";
       const wire = wireOf(login!, given, url), stop = AbortSignal.any([AbortSignal.timeout(LIMIT), ...(scene.signal ? [scene.signal] : []), ...(o.signal ? [o.signal] : [])]);
@@ -276,9 +276,10 @@ export async function send(scene: Pick<Scene, "w" | "person" | "settings"> & Par
         ? `${person?.name ?? "The person"} does not have the right to do this in ${name}: ${op.title.toLowerCase()}. ${name} said: ${says}. Tell them that in plain words, and that somebody who looks after ${name} can give it to them. Do not look for another way to do or to read the same.`
         : `The account this agent uses in ${name} does not have the right to do this: ${op.title.toLowerCase()}. ${name} said: ${says}. Say so, and do not look for another way.`, { status, use });
       // A call that was turned away for coming too fast was not done, so it is always safe again.
+      if (twice && status === 409) throw new Stopped("not known", `"${op.title}" was sent, no answer came, and ${name} refused a second sending as a repeat: ${says}. It was most likely done the first time. Look whether it is there, and do not do it again.`, { status, use });
       const again = status === 429 || (safe && (status === 0 || status >= 500));
       const pause = got && !got.ok && got.wait !== undefined ? got.wait * 1000 : 500 * 2 ** (tries - 1);
-      if (again && tries < (status === 0 ? 2 : 4) && waited + pause <= MOST_WAIT) { waited += pause; await clock.wait(pause, scene.signal); continue; }
+      if (again && tries < (status === 0 ? 2 : 4) && waited + pause <= MOST_WAIT) { waited += pause; twice ||= !read && status !== 429; await clock.wait(pause, scene.signal); continue; }
       if (status === 429) throw new Stopped("failed", `${name} is taking no more calls for now, so this was not done.${got && !got.ok && got.wait ? ` It says to wait ${got.wait} seconds.` : ""} Say so, and that it can be tried later.`, { status, use });
       if (!read && (status === 0 || status >= 500)) throw new Stopped("not known", `${name} ${status ? `answered with a fault of its own (${status})` : why}, so it is not known whether "${op.title}" was done. Do not do it again: look first whether it is there, or tell the person to.`, { status, use });
       if (status === 0 || status >= 500) throw new Stopped("failed", `${name} ${status ? `is not working at the moment (${status}: ${says})` : why}. Say that it cannot be reached now; do not guess what it would have said.`, { status, use });

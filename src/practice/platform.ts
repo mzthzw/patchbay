@@ -7,6 +7,7 @@ import { breaks } from "../runtime/facts.ts";
 import { matches } from "../runtime/rules.ts";
 import { fromXml, soapBody, toXml } from "../runtime/soap.ts";
 import { addDays, compare, empty, isDate, same, text } from "../runtime/values.ts";
+import { keyIn, repeatOf } from "../runtime/repeat.ts";
 import { hostOf, type Reply, type Wire } from "../runtime/wire.ts";
 import { BeyondPractice, FilterError, order as inOrder, orders, readFilter, readSearch, type Filter, type Now } from "./filter.ts";
 import { COMPANIES, Kinds, loose, NAMES_KIND, one, PEOPLE, singular, type Kind, type Spot } from "./kinds.ts";
@@ -399,7 +400,7 @@ export class PracticePlatform {
       this.#allowed(op);
       if (sky.has("says no")) throw new Refusal(403, "no_right", "You do not have the right to do this");
       const placed = this.#unpack(wire, op);
-      const key = Object.entries(wire.headers).find(([k]) => /^(idempotency-key|x-idempotency-key|x-request-id|paypal-request-id)$/i.test(k) || k.toLowerCase() === this.#facts?.repeat?.header?.toLowerCase())?.[1];
+      const key = keyIn(repeatOf(op, this.#facts), wire, placed);
       if (key && op.effect !== "read") {
         const had = this.#repeats.get(`${this.#signer()} ${op.id} ${key}`);
         if (had) { if (had.sent !== `${wire.url}\n${wire.body ?? ""}`) throw new Refusal(409, "key_reused", "This idempotency key was used for a different request"); entry.status = had.reply.status; entry.says = "the same answer as before, nothing made twice"; return had.reply; }

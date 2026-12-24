@@ -30,7 +30,7 @@ export function hostOf(op: Operation, platform: Platform, base?: Pick<Base, "hos
 export const blanksOf = (op: Operation, platform: Platform): string[] => [...new Set([...`${hostOf(op, platform)}${op.call.path}`.matchAll(/\{\+?([^{}]+)\}/g)].map((m) => m[1]!))].filter((n) => !op.params.some((p) => p.in === "path" && p.name === n));
 
 /** The path as sent, or an error naming what was not filled in. */
-export function build(op: Operation, platform: Platform, given: Record<string, unknown>, base: Base = {}): Wire {
+export function build(op: Operation, platform: Platform, given: Record<string, unknown>, base: Base = {}, /** GraphQL: put after the one thing asked for. */ mark = ""): Wire {
   const placed = place(op, given), headers: Record<string, string> = {};
   if (placed.unknown.length) throw new WireError(`${op.id} takes no ${placed.unknown.map((n) => `"${n}"`).join(", ")}`);
   const always = base.always ?? [];
@@ -60,7 +60,7 @@ export function build(op: Operation, platform: Platform, given: Record<string, u
   const wire: Wire = { method: op.call.method, url: url.href, headers };
   if (op.call.protocol === "soap") return { ...wire, headers: { ...headers, "Content-Type": /soap\+xml/.test(op.media ?? "") ? `application/soap+xml; charset=utf-8${op.call.action ? `; action="${op.call.action}"` : ""}` : "text/xml; charset=utf-8", ...(op.call.action && !/soap\+xml/.test(op.media ?? "") ? { SOAPAction: `"${op.call.action}"` } : {}) }, body: soapRequest(op, placed.body, base.user) };
   headers.Accept ??= "application/json";
-  if (op.call.protocol === "graphql") return { ...wire, headers: { ...headers, "Content-Type": "application/json" }, body: JSON.stringify({ query: graphql(op, isObject(placed.body) ? placed.body : {}) }) };
+  if (op.call.protocol === "graphql") return { ...wire, headers: { ...headers, "Content-Type": "application/json" }, body: JSON.stringify({ query: graphql(op, isObject(placed.body) ? placed.body : {}, mark) }) };
   if (op.call.protocol === "rpc" && op.call.action && /x-amz-json/.test(op.media ?? "")) headers["X-Amz-Target"] = op.call.action;
   if (placed.body === undefined) { if (op.body && op.call.method !== "GET" && op.media === undefined) return { ...wire, headers: { ...headers, "Content-Type": "application/json" }, body: "{}" }; return wire; }
   const media = op.media ?? "application/json";
@@ -112,12 +112,12 @@ function literal(v: unknown, s: Shape | undefined): string {
   if (typeof v === "string" && (s?.type === "integer" || s?.type === "number") && v.trim() !== "" && !Number.isNaN(Number(v))) return v;
   return JSON.stringify(v ?? null);
 }
-function graphql(op: Operation, args: Record<string, unknown>): string {
+function graphql(op: Operation, args: Record<string, unknown>, mark: string): string {
   const sent = { ...args };
   // Lists have no size of their own here and many services refuse a list without one.
   if (op.pages?.size && sent[op.pages.size] === undefined && sent.last === undefined) sent[op.pages.size] = 50;
   const inner = Object.entries(sent).filter(([, v]) => v !== undefined).map(([k, v]) => `${k}: ${literal(v, op.body?.fields?.[k])}`).join(", ");
-  return `${op.effect === "read" ? "query" : "mutation"} { ${op.call.action}${inner ? `(${inner})` : ""}${choose(op.result, 0)} }`;
+  return `${op.effect === "read" ? "query" : "mutation"} { ${op.call.action}${inner ? `(${inner})` : ""}${mark && ` ${mark}`}${choose(op.result, 0)} }`;
 }
 /** Which fields to ask for: plain ones, and one level into what they point at. */
 function choose(s: Shape | undefined, deep: number): string {
