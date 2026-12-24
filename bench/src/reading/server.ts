@@ -14,6 +14,8 @@ const at = (name: string) => `/readings/${e(name)}`;
 export const server = {
   heard: (say: string, signal?: AbortSignal) => ask<Heard[]>("POST", "/heard", { say }, signal),
   jobs: (q: string, area: string, limit: number, signal?: AbortSignal) => ask<Jobs>("GET", `/library/jobs?${new URLSearchParams({ q, area, limit: String(limit) })}`, undefined, signal),
+  /** Only jobs really near a sentence. None when none is. */
+  like: (say: string, signal?: AbortSignal) => ask<Jobs>("GET", `/library/jobs?${new URLSearchParams({ like: say.slice(0, 1500) })}`, undefined, signal),
   job: (id: string) => ask<JobRow>("GET", `/library/jobs/${id.split("/").map(e).join("/")}`),
   automation: (name: string, text: string) => ask<Brought>("POST", "/new/automation", { name, text }),
   readings: () => ask<ReadingRow[]>("GET", "/readings"),

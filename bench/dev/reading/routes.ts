@@ -1,14 +1,15 @@
 // The new agent and reading screens' share of the stand-in. One line in dev/server.ts mounts it.
 //   /new/refund-desk          read and waiting for a person
 //   /new/refund-desk-live     begins to be read when it is opened, and again if opened a minute after it was done
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import type { IncomingMessage } from "node:http";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { Catalogue, named as meant } from "../../../src/catalogue/index.ts";
 import type { Decide, Found, LearnEvent, Line, OnCase, Reading, Source } from "../../../src/learn/types.ts";
-import type { Brought, Heard, JobRow, Jobs, ReadingRow } from "../../src/reading/shapes.ts";
+import type { Brought, Logo, ReadingRow } from "../../src/reading/shapes.ts";
 import { calls } from "./calls.ts";
 import { found, open } from "./found.ts";
+import { heard, type Names } from "./heard.ts";
+import { job, library, like } from "./library.ts";
 import { policy, sheet } from "./policy.ts";
 
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -56,31 +57,10 @@ function tryOn(r: Held, id: string, name: string): OnCase | undefined {
   return { is: "applies", saw: c.made.facts, would: short ? "turned down" : f.id === "asked" ? "postage refunded" : f.says, did: c.made.end, same };
 }
 
-// What a sentence says, by its words alone.
-const VERBS: [RegExp, NonNullable<Heard["effect"]>][] = [
-  [/\b(find|look up|look for|check|read|list|watch|collect|compare|search|pull|get|see|sort|match|answer|work out)\b/gi, "read"], [/\b(send|email|text|remind|write to|reply to|tell|post|message|ring|call|let|chase|warn|ask|notify)\b/gi, "send"],
-  [/\b(pay|refund|charge|reimburse)\b/gi, "money"], [/\b(create|open|add|book|raise|draft|make|note|log|record|file|set up|write)\b/gi, "create"], [/\b(update|change|move|close|mark|assign|approve|put|fix|rename)\b/gi, "change"], [/\b(delete|remove|cancel|void)\b/gi, "delete"],
-];
-const WHEN = /\b(every (?:other )?(?:\w+day|day|morning|evening|night|week|month|quarter|hour|year)(?: (?:at|by) \d{1,2}(?:[:.]\d{2})?\s?(?:am|pm)?)?|each (?:morning|evening|day|week|month|\w+day)|on \w+days?|at \d{1,2}(?:[:.]\d{2})?\s?(?:am|pm)?|daily|weekly|monthly|overnight|once a (?:day|week|month)|as soon as [^,.;]{3,40}|when(?:ever)? (?:an? |the |someone |somebody |a customer |new )[^,.;]{3,40})/gi;
-const WHO = /\b((?:the |our |my )?(?:\w+ )?(?:team|manager|managers|customers|customer|suppliers|supplier|staff|colleagues|approver|director|accountant|landlord|tenants|guests|parents|patients|candidates|drivers|warehouse|branch|office))\b/gi;
-const STOP = /[,.;:!?\n]|\b(?:and|then|but|so|if|when|before|after|unless|that|who|which|from|to|in|on|at|with|for|by|once|as)\b/i;
-function heard(say: string, shelf: { id: string; name: string }[]): Heard[] {
-  const out = new Map<string, Heard>(), put = (h: Omit<Heard, "at">, at: [number, number]) => { const was = out.get(h.id); if (was) was.at.push(at); else out.set(h.id, { ...h, at: [at] }); }, taken: [number, number][] = [], free = (a: number, b: number) => taken.every(([x, y]) => b <= x || a >= y);
-  for (const p of [...shelf].sort((a, b) => b.name.length - a.name.length)) for (const name of new Set([p.name, p.name.replace(/^(Microsoft|Google|Amazon) /, "")])) { if (name.length < 3) continue; const re = new RegExp(`(?<![\\w-])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`, /^[a-z]+$/i.test(name) && name.length < 6 ? "g" : "gi"); for (const m of say.matchAll(re)) { const at: [number, number] = [m.index, m.index + m[0].length]; if (!free(...at)) continue; taken.push(at); put({ id: `platforms.${p.id}`, kind: "platform", says: p.name, platform: p.id, sure: "said" }, at); } }
-  for (const m of say.matchAll(WHEN)) { const at: [number, number] = [m.index, m.index + m[0].length]; if (!free(...at)) continue; taken.push(at); put({ id: `starts.${out.size}`, kind: "when", says: m[0][0]!.toUpperCase() + m[0].slice(1), sure: "said" }, at); }
-  for (const [re, effect] of VERBS) for (const m of say.matchAll(re)) { const from = m.index, rest = say.slice(from + m[0].length), stop = rest.search(STOP), words = rest.slice(0, stop < 0 ? 60 : stop).trim().split(/\s+/).slice(0, 5).join(" "), to = from + m[0].length + (words ? rest.indexOf(words.split(" ")[0]!) + words.length : 0), at: [number, number] = [from, Math.min(say.length, to)]; if (!free(from, from + m[0].length)) continue; let end = at[1]; for (const [x] of taken) if (x > from && x < end) end = x; at[1] = from + say.slice(from, end).trimEnd().length; if (at[1] - at[0] < m[0].length) at[1] = at[0] + m[0].length; taken.push(at); const says = say.slice(...at); put({ id: `actions.${says.toLowerCase().replace(/\W+/g, "-")}`, kind: "action", says: says[0]!.toUpperCase() + says.slice(1), effect, sure: words ? "said" : "likely" }, at); }
-  for (const m of say.matchAll(WHO)) { const at: [number, number] = [m.index, m.index + m[0].length]; if (!free(...at)) continue; taken.push(at); put({ id: `people.${m[0].toLowerCase().replace(/\W+/g, "-")}`, kind: "who", says: m[0][0]!.toUpperCase() + m[0].slice(1), sure: "likely" }, at); }
-  return [...out.values()].sort((a, b) => a.at[0]![0] - b.at[0]![0]);
-}
+// Products by the names people use, with their own marks where they have one apart from their platform's.
+const MARKS = JSON.parse(readFileSync(new URL("../../../catalogue/logos/logos.json", import.meta.url), "utf8")) as Record<string, Logo>, products = new Catalogue().products();
+const names: Names = { products, meant: (say) => meant(say), logo: ({ name }) => { const id = name.toLowerCase().replace(/[^a-z0-9]+/g, "-"), m = MARKS[id] ?? MARKS[id.replace(/^(microsoft|google|amazon)-/, "")]; return m && { colour: m.colour, ...(m.file ? { file: m.file } : {}), ...(m.dark ? { dark: m.dark } : {}), ...(m.tile ? { tile: m.tile } : {}) }; } };
 
-const ASKS = fileURLToPath(new URL("../../../trials/asks/", import.meta.url)); let asks: JobRow[] | undefined;
-const jobs = () => asks ??= readdirSync(ASKS).filter((f) => f.endsWith(".json")).flatMap((f) => (JSON.parse(readFileSync(join(ASKS, f), "utf8")) as { asks?: { id: string; area: string; ask: string; who: string; size: string; platforms: { id: string }[] }[] } | []) as unknown as { id: string; area: string; ask: string; who: string; size: string; platforms: { id: string }[] }[]).map((a) => ({ id: a.id, area: a.area, ask: a.ask, who: a.who, size: a.size, platforms: [...new Set(a.platforms.map((p) => p.id))] }));
-const SMALL = new Set("the a an and or to of in on for with when it is are be we our us my i me them they their by at from that this as if so not no any all each every up out".split(" "));
-const stems = (s: string) => [...new Set(s.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !SMALL.has(w)).map((w) => w.replace(/(ing|ies|es|s|ed)$/, "")))];
-function library(q: string, area: string, limit: number): Jobs {
-  const want = stems(q), list = jobs().filter((j) => !area || j.area === area), scored = want.length ? list.map((j) => { const has = new Set(stems(`${j.ask} ${j.who} ${j.platforms.join(" ")}`)); return { j, n: want.filter((w) => has.has(w)).length / Math.sqrt(8 + has.size) }; }).filter((x) => x.n > 0).sort((a, b) => b.n - a.n).map((x) => x.j) : list;
-  const n = new Map<string, number>(); for (const j of jobs()) n.set(j.area, (n.get(j.area) ?? 0) + 1); return { jobs: (scored.length ? scored : area ? list : []).slice(0, limit), areas: [...n].map(([id, k]) => ({ id, n: k })), of: scored.length };
-}
 const plain = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 function automation(name: string, text: string, shelf: { id: string; name: string }[]): Brought | string {
   let d: any; try { d = JSON.parse(text); } catch { return `${name} is not an automation that can be read. n8n and Make give theirs as a .json file.`; }
@@ -95,9 +75,9 @@ export interface Ask { req: IncomingMessage; path: string; q: URLSearchParams; m
 export async function reading({ req, path, q, method, send, tell: raw, shelf }: Ask): Promise<boolean> {
   const mine = /^\/api\/(heard|readings|library\/jobs|new\/automation)(?:\/|$)/.test(path); if (!mine) return false; const tell = raw as unknown as Tell, yes = (body: unknown, status = 200) => { send(body, status); return true; };
   const bits: Buffer[] = []; if (method !== "GET") for await (const b of req) bits.push(b as Buffer); const whole = Buffer.concat(bits), json = () => whole.length ? JSON.parse(whole.toString()) : {};
-  if (path === "/api/heard") return yes(heard(String(json().say ?? "").slice(0, 8000), shelf()));
-  if (path === "/api/library/jobs") return yes(library(q.get("q") ?? "", q.get("area") ?? "", Number(q.get("limit") ?? 24)));
-  if (path.startsWith("/api/library/jobs/")) { const j = jobs().find((x) => x.id === path.slice(18)); return j ? yes(j) : yes({ error: "No such job in the library" }, 404); }
+  if (path === "/api/heard") return yes(heard(String(json().say ?? "").slice(0, 8000), names));
+  if (path === "/api/library/jobs") { const all = library(q.get("q") ?? "", q.get("area") ?? "", Number(q.get("limit") ?? 24)), say = q.get("like"); if (!say) return yes(all); const jobs = like(say, heard(say, names).flatMap((h) => h.platform ?? [])); return yes({ ...all, jobs, of: jobs.length }); }
+  if (path.startsWith("/api/library/jobs/")) { const j = job(path.slice(18)); return j ? yes(j) : yes({ error: "No such job in the library" }, 404); }
   if (path === "/api/new/automation") { const b = json(), got = automation(String(b.name), String(b.text), shelf()); return typeof got === "string" ? yes({ error: got }, 400) : yes(got); }
   if (path === "/api/readings") {
     if (method === "GET") return yes([...all.values()].filter((r) => r.name !== "refund-desk-live").map((r): ReadingRow => ({ name: r.name, title: r.title, begun: r.begun, state: r.state, sources: r.sources.length, found: r.found.length, undecided: r.found.filter((f) => !f.decided).length, ...(r.agent ? { agent: r.agent } : {}) })));

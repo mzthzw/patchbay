@@ -1,20 +1,22 @@
 /* A new agent: what is typed, what is brought, and what it can be started from. */
-.new { --side: clamp(300px, 27vw, 440px); }
-.new-top, .new-from { display: grid; grid-template-columns: minmax(0, 1fr) var(--side); column-gap: clamp(28px, 4vw, 72px); }
+.fresh { --side: clamp(300px, 27vw, 440px); }
+.fresh-top, .fresh-from { display: grid; grid-template-columns: minmax(0, 1fr) var(--side); column-gap: clamp(28px, 4vw, 72px); }
 .say { position: relative; margin-top: 12px; }
 .say-field { display: grid; border: 1px solid var(--edge); border-radius: 6px; } .say-field:hover { border-color: var(--ink-2); } .say-field:has(:focus-visible) { border-color: var(--ink); outline: 1px solid var(--ink); } .say-field:has([aria-invalid]) { border-color: var(--ink); border-width: 2px; }
 .say-field > * { grid-area: 1 / 1; margin: 0; padding: 18px 22px 22px; border: 0; font: 500 clamp(20px, 1.95vw, 31px) / 1.46 var(--text); letter-spacing: -.018em; white-space: pre-wrap; overflow-wrap: break-word; min-height: calc(2.92em + 40px); }
 .say-field textarea { z-index: 2; width: 100%; background: none; resize: none; overflow: hidden; outline: none; } .say-field textarea::placeholder { color: var(--ink-3); opacity: 1; }
 .say-mirror { color: transparent; pointer-events: none; user-select: none; } .say-mirror [data-heard] { background: linear-gradient(var(--wire), var(--wire)) 0 calc(100% - 2px) / 100% 3px no-repeat; -webkit-box-decoration-break: clone; box-decoration-break: clone; border-radius: 1px; }
 .say canvas { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.heard { display: flex; gap: 26px; min-height: 126px; margin-top: 66px; padding-left: 22px; }
-.heard li { flex: 0 1 auto; min-width: 62px; max-width: 200px; } .heard button { display: flex; flex-direction: column; gap: 1px; width: 100%; border-radius: 4px; text-align: left; } .heard .jack { margin-bottom: 7px; }
-.heard small, .heard-none { color: var(--ink-3); } .heard b { display: flex; align-items: center; gap: 8px; min-height: 24px; font-size: 15px; line-height: 20px; } .heard b > span:last-child { overflow-wrap: anywhere; } .heard button:hover b > span:last-child { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
-.heard-none { display: flex; flex-direction: column; } .heard-none .jack { opacity: .75; }
+.say-field { position: relative; } .say-field svg { position: absolute; z-index: 1; inset: -1px; width: calc(100% + 2px); height: calc(100% + 2px); min-height: 0; padding: 0; overflow: visible; pointer-events: none; fill: none; stroke-width: 1.5; } .say-field svg path { transition: opacity 120ms ease; }
+.heard { position: relative; margin: 58px 0 0 1px; } .heard li { position: absolute; top: 0; width: max-content; min-width: 62px; max-width: 216px; } .heard .socket { flex: none; --j: 18px; }
+.heard button { display: flex; flex-direction: column; gap: 1px; width: 100%; border-radius: 4px; text-align: left; } .heard button .socket { margin-bottom: 7px; }
+.heard small, .heard-none, .heard-more { color: var(--ink-3); } .heard b { display: flex; align-items: flex-start; gap: 8px; min-height: 24px; font-size: 15px; line-height: 20px; } .heard b .mark { margin-top: -1px; } .heard b > span:last-child { overflow-wrap: anywhere; } .heard button:hover b > span:last-child { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.heard-none { display: flex; flex-direction: column; gap: 8px; } .heard-none .socket { opacity: .75; } .heard-more { margin: 12px 0 0; }
+.heard-quiet { margin-top: 14px; min-height: 22px; } .heard-quiet .heard-none { flex-direction: row; align-items: center; }
 .tray { align-self: start; padding-top: 6px; } .tray h2, .library h2, .here-already h2 { font-size: 16px; line-height: 22px; letter-spacing: -.01em; } .tray-ways { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 6px; }
-.brought { display: flex; align-items: center; gap: 10px; min-height: 42px; border-bottom: 1px solid var(--line); } .brought b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .brought small { margin-left: auto; white-space: nowrap; color: var(--ink-2); } .brought svg, .brought .marks { flex: none; } .tray > .text { margin-top: 10px; }
-.new-go { grid-column: 1 / -1; display: flex; align-items: center; gap: 16px; min-height: 40px; margin-top: 6px; } .new-go .button { min-width: 116px; height: 40px; } .new-go .note { margin: 0; }
-.new-from { margin-top: 40px; padding-top: 26px; border-top: 1px solid var(--line); }
+.brought { display: flex; align-items: center; gap: 10px; min-height: 42px; border-bottom: 1px solid var(--line); } .brought b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .brought small { margin-left: auto; white-space: nowrap; color: var(--ink-2); } .brought svg, .brought .marks { flex: none; } .file-mark { color: var(--ink-2); } .tray > .text { margin-top: 10px; }
+.fresh-go { grid-column: 1 / -1; display: flex; align-items: center; gap: 16px; min-height: 40px; margin-top: 6px; } .fresh-go .button { min-width: 116px; height: 40px; } .fresh-go .note { margin: 0; }
+.fresh-from { margin-top: 40px; padding-top: 26px; border-top: 1px solid var(--line); }
 .library-top { display: flex; align-items: center; gap: 20px; } .library-top .search { max-width: 320px; margin-left: auto; }
 .library-split { display: flex; align-items: flex-start; gap: 22px; margin-top: 12px; } .library .kinds { position: static; min-width: 172px; }
 .jobs { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); column-gap: 28px; }
@@ -22,8 +24,8 @@
 .job-says { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; line-height: 20px; } .job-end { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 18px; color: var(--ink-3); } .job-end small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .here-already { display: grid; align-content: start; gap: 30px; } .here-already h2 { margin-bottom: 10px; } .here-already a.row { color: inherit; text-decoration: none; } .here-already .row[aria-pressed="true"] { background: var(--well); box-shadow: inset 3px 0 0 var(--ink); padding-left: 12px; }
 .drop-over { position: fixed; z-index: 9; inset: 10px; display: grid; place-items: center; border: 2px solid var(--ink); border-radius: 8px; background: color-mix(in srgb, var(--ground) 78%, transparent); font-size: 26px; letter-spacing: -.02em; pointer-events: none; }
-@media (max-width: 1099px) { .new { --side: 270px; } }
+@media (max-width: 1099px) { .fresh { --side: 270px; } }
 @media (max-width: 859px) {
-  .new-top, .new-from { grid-template-columns: minmax(0, 1fr); } .say-field > * { padding: 14px 14px 16px; min-height: calc(4.38em + 30px); } .heard { flex-wrap: wrap; gap: 14px 20px; min-height: 0; margin-top: 14px; padding: 0; } .heard .jack { display: none; } .heard li:not(.heard-none) { padding-left: 9px; border-left: 3px solid var(--wire); } .heard-none { display: none; }
-  .tray { margin-top: 26px; } .new-go { margin-top: 22px; flex-wrap: wrap; } .new-go .button { width: 100%; height: 46px; } .tray-ways .button { flex: 1; height: 44px; } .brought { min-height: 46px; } .library-top { flex-wrap: wrap; gap: 10px; } .library-top .search { max-width: none; flex: 1 0 100%; margin: 0; } .here-already { margin-top: 34px; }
+  .fresh-top, .fresh-from { grid-template-columns: minmax(0, 1fr); } .say-field > * { padding: 14px 14px 16px; min-height: calc(4.38em + 30px); } .heard { display: flex; flex-wrap: wrap; gap: 14px 20px; margin: 14px 0 0; } .heard li { position: static; } .heard .socket, .heard-quiet { display: none; } .heard li:not(.heard-none) { padding-left: 9px; border-left: 3px solid var(--wire); } .heard-none { display: none; }
+  .tray { margin-top: 26px; } .fresh-go { margin-top: 22px; flex-wrap: wrap; } .fresh-go .button { width: 100%; height: 46px; } .tray-ways .button { flex: 1; height: 44px; } .brought { min-height: 46px; } .library-top { flex-wrap: wrap; gap: 10px; } .library-top .search { max-width: none; flex: 1 0 100%; margin: 0; } .here-already { margin-top: 34px; }
 }

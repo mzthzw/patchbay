@@ -3,14 +3,14 @@ import type { Blueprint } from "../../../src/blueprint/types.ts";
 import type { Effect } from "../../../src/catalogue/types.ts";
 import type { Plan } from "../../../src/guide/types.ts";
 import type { Reading } from "../../../src/learn/types.ts";
-import type { AgentFull } from "../../../src/server/api.ts";
+import type { AgentFull, Logo } from "../../../src/server/api.ts";
 export type { Decide, Found, LearnEvent, Line, OnCase, Open, Opened, Passage, Reading, Source, Strip, Who } from "../../../src/learn/types.ts";
-export type { Plan };
+export type { Logo, Plan };
 
 export interface ReadingRow { name: string; title: string; begun: string; state: Reading["state"]; sources: number; found: number; undecided: number; agent?: string }
 
 /** POST /api/heard { say }: what a sentence already says, with the words it was heard in. Ids are the plan's own: "platforms.xero". */
-export interface Heard { id: string; kind: "platform" | "action" | "when" | "who"; says: string; /** From and to, counted in characters. Several where it is said more than once. */ at: [number, number][]; platform?: string; effect?: Effect; sure: "said" | "likely" | "guess" }
+export interface Heard { id: string; kind: "platform" | "action" | "when" | "who"; /** A product by the name it was given: "Outlook", where the platform is Microsoft 365. */ says: string; /** From and to, counted in characters. Several where it is said more than once, or where other things stand between its words. */ at: [number, number][]; platform?: string; /** The mark of the product named, where it is not the platform's own. */ logo?: Logo; effect?: Effect; sure: "said" | "likely" | "guess" }
 
 /** A job to start from. */
 export interface JobRow { id: string; area: string; ask: string; who: string; platforms: string[]; size: string }
@@ -26,7 +26,7 @@ export interface Made { agent: AgentFull; plan: Plan }
 // PATCH  /api/readings/:name                  Decide, answers { found, sources, open } as they now stand
 // POST   /api/readings/:name/try              { found, case }, answers OnCase
 // POST   /api/readings/:name/agent            Made: an agent begun from what was kept
-// GET    /api/library/jobs?q=&area=&limit=    { jobs: JobRow[], areas: { id, n }[], of }
+// GET    /api/library/jobs?q=&area=&limit=    { jobs: JobRow[], areas: { id, n }[], of }. `like=` a whole sentence in place of `q`: only jobs really near it, none if there are none
 // GET    /api/library/jobs/<id>              JobRow
 // POST   /api/new/automation { name, text }   Brought
 export interface Jobs { jobs: JobRow[]; areas: { id: string; n: number }[]; of: number }
