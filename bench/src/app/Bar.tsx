@@ -1,0 +1,80 @@
+// The top of every page: the main places, search, and, inside an agent, its steps strung on one cable.
+import { AnimatePresence } from "motion/react";
+import * as m from "motion/react-m";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { data } from "../data/state.ts";
+import { guide } from "../data/guide.ts";
+import { setGround, ui, useSmall } from "../data/ui.ts";
+import { face } from "../lib/measure.ts";
+import { at, guideAt, STEPS, type Route } from "../lib/route.ts";
+import { advance, spring } from "../lib/spring.ts";
+import { cx } from "../lib/words.ts";
+import { Icon } from "../ui/Icon.tsx";
+import { Link } from "../ui/Link.tsx";
+import { finder, open } from "./finder.ts";
+import { PLACES } from "./screens.ts";
+import { waiting } from "./state.ts";
+
+const MAC = typeof navigator !== "undefined" && /mac/i.test(navigator.platform);
+const Sign = () => <svg width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" aria-hidden><circle cx="7.5" cy="9" r="4.6" /><circle cx="24.5" cy="9" r="4.6" /><path d="M7.5 13.6c0 17 17 17 17 0" /></svg>;
+
+export function Bar({ route }: { route: Route }) {
+  const ground = ui.use((s) => s.ground), small = useSmall(), asks = waiting.use((s) => s.n), place = route.screen?.place, title = data.use((s) => !route.agent ? "" : s.name === route.agent && s.agent ? s.agent.blueprint.title : s.agents?.find((a) => a.name === route.agent)?.title ?? ""), dark = ground === "dark";
+  const main = PLACES.filter((p) => p.place !== "settings"), last = PLACES.find((p) => p.place === "settings"); const link = (p: typeof PLACES[number]) => <Link key={p.id} to={p.path} className="place" aria-current={place === p.place ? "page" : undefined} data-says={p.name}>{p.name}{p.place === "waiting" && asks > 0 && <span className="left"><span className="sr">, </span>{asks}</span>}</Link>;
+  return <header className="top">
+    <Link to="/" className="brand" aria-label="Patchbay, home"><Sign />{!small && <span>Patchbay</span>}</Link>
+    {small ? <button type="button" className="where" onClick={() => open("menu")} aria-haspopup="dialog"><b>{title || route.screen?.name || "Places"}</b><Icon name="down" />{asks > 0 && place !== "waiting" && <span className="where-asks"><span className="sr">Waiting: </span>{asks}</span>}</button>
+      : <nav className="places" aria-label="Places">{main.map(link)}</nav>}
+    <button type="button" className={small ? "quiet" : "seek"} aria-label="Search" aria-haspopup="dialog" aria-keyshortcuts={MAC ? "Meta+K" : "Control+K"} onClick={() => open("")}><Icon name="search" />{!small && <><span>Search</span><kbd>{MAC ? "⌘K" : "Ctrl K"}</kbd></>}</button>
+    <Link to="/new" className={small ? "quiet" : "button button-2 new"} aria-label="New agent" aria-current={route.view === "new" ? "page" : undefined}><Icon name="plus" />{!small && "New agent"}</Link>
+    {!small && last && link(last)}
+    {!small && <button type="button" className="quiet" aria-label={dark ? "Light ground" : "Dark ground"} title={dark ? "Light ground" : "Dark ground"} onClick={() => setGround(dark ? "light" : "dark")}><Icon name={dark ? "sun" : "moon"} /></button>}
+  </header>;
+}
+
+/** The steps of one agent. Each has a jack: open while something is left to do there, filled when nothing is. */
+export function Strand({ route }: { route: Route }) {
+  return <AnimatePresence initial={false}>{route.agent && route.screen && <m.div key="strand" className="strand" initial={{ y: -56 }} animate={{ y: 0 }} exit={{ y: -56 }} transition={{ type: "spring", stiffness: 480, damping: 44 }}><Steps route={route} /></m.div>}</AnimatePresence>;
+}
+const Y = 14, MID = 7;
+const sag = (gap: number) => Math.min(9, gap * .12);
+/** The cable between two jacks hangs as one curve. */
+const curve = (xs: number[]) => xs.length < 2 ? "" : `M${xs[0]} ${Y}` + xs.slice(1).map((x, i) => `Q${(xs[i]! + x) / 2} ${Y + 2 * sag(x - xs[i]!)} ${x} ${Y}`).join("");
+const hang = (xs: number[], x: number) => { const i = xs.findIndex((v) => v >= x); if (i <= 0) return Y; const a = xs[i - 1]!, b = xs[i]!, t = (x - a) / (b - a); return Y + 4 * t * (1 - t) * sag(b - a); };
+
+function Steps({ route }: { route: Route }) {
+  const name = route.agent, here = route.view === "step" ? route.step : route.view; const agent = data.use((s) => s.name === name ? s.agent : null), title = data.use((s) => s.agents?.find((a) => a.name === name)?.title), small = useSmall(), w = guide.use((s) => s.name === name ? s.where : null), asks = here === "guide" ? w?.next?.step : undefined;
+  const list = useMemo(() => [{ id: "guide", name: "Guide", to: guideAt(name, route.step || undefined) }, ...STEPS.map((s) => ({ id: s.id as string, name: s.name, to: at(name, s.id) }))], [name, route.step]);
+  const row = useRef<HTMLUListElement>(null), plug = useRef<HTMLSpanElement>(null), x = useRef(spring(-1)), frame = useRef(0), n = face.use((s) => s.n), [xs, setXs] = useState<number[]>([]), on = list.findIndex((s) => s.id === here);
+  useLayoutEffect(() => {
+    const el = row.current!; const look = () => setXs((was) => { const now = [...el.children].filter((c) => c.tagName === "LI").map((c) => Math.round((c as HTMLElement).offsetLeft + (c as HTMLElement).offsetWidth / 2)); return now.length === was.length && now.every((v, i) => v === was[i]) ? was : now; }); look();
+    const seen = new ResizeObserver(look); seen.observe(el); return () => seen.disconnect();
+  }, [n, list.length]);
+  // The plug runs along the cable to the step that is open.
+  useLayoutEffect(() => {
+    const me = plug.current, to = xs[on]; if (!me) return; if (to === undefined) { x.current.x = -1; return; } const s = x.current; const draw = () => { me.style.transform = `translate(${s.x.toFixed(2)}px,${hang(xs, s.x).toFixed(2)}px)`; };
+    s.to = to; if (s.x < 0 || matchMedia("(prefers-reduced-motion: reduce)").matches) { s.x = to; s.v = 0; draw(); } else { let last = 0; const go = (t: number) => { const dt = last ? Math.min(.034, (t - last) / 1000) : 1 / 60; last = t; if (advance(s, dt, 21, .9)) frame.current = requestAnimationFrame(go); draw(); }; frame.current = requestAnimationFrame(go); }
+    const box = row.current!.parentElement!; if (box.scrollWidth > box.clientWidth + 2) box.scrollTo({ left: to - box.clientWidth / 2, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+    return () => cancelAnimationFrame(frame.current);
+  }, [xs, on]);
+  const total = xs.length ? xs.at(-1)! + 60 : 0;
+  return <>
+    {!small && <button type="button" className="which" onClick={() => open("agents")} aria-haspopup="dialog" title="Open another agent"><span className="sr">Agent: </span><b>{agent?.blueprint.title ?? title ?? name}</b><Icon name="down" /></button>}
+    <nav className="steps" aria-label="Steps"><ul ref={row}>
+      <svg className="strand-line" width={total} height="30" aria-hidden><path d={curve(xs)} /></svg>
+      {list.map((s) => { const left = s.id === "guide" ? [] : agent?.problems.filter((p) => (p.step as string) === s.id) ?? [], count = s.id === "guide" ? w?.left ?? 0 : left.length, open = !agent || count > 0; return <li key={s.id}><Link to={s.to} aria-current={s.id === here ? "step" : undefined} className={cx("bead", asks === s.id && "bead-asks", open && "bead-open")} title={left.map((p) => p.says).join("\n") || undefined}><span className="bead-jack" aria-hidden />{count > 0 && <span className="left" style={{ marginLeft: MID }}><span className="sr">, </span>{count}<span className="sr">{s.id === "guide" ? " questions left" : " to finish"}</span></span>}<span className="bead-name">{s.name}</span></Link></li>; })}
+      <span ref={plug} className="plug" aria-hidden hidden={on < 0} />
+    </ul></nav>
+  </>;
+}
+
+/** One key, from anywhere. A page with a search of its own keeps "/" for that. */
+export function useKeys() {
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k") { e.preventDefault(); if (finder.get().open) finder.set({ open: false }); else open(""); }
+      else if (e.key === "/" && !e.metaKey && !e.ctrlKey && !e.altKey && !(e.target as HTMLElement).closest?.("input,textarea,select,[contenteditable],dialog")) setTimeout(() => { if (!e.defaultPrevented) open(""); });
+    };
+    addEventListener("keydown", down); return () => removeEventListener("keydown", down);
+  }, []);
+}

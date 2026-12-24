@@ -91,4 +91,4 @@ export function listen() {
   es.onmessage = (m) => { let e: Event; try { e = JSON.parse(m.data as string) as Event; } catch { return; } if (e.n <= last && e.at <= lastAt) return; last = e.n; lastAt = Math.max(lastAt, e.at); waitingFor.push(e); due ||= requestAnimationFrame(flush); };
   es.onerror = () => { es.close(); source = null; data.set({ link: "down" }); setTimeout(listen, Math.min(4000, 400 * 2 ** tries++)); };
 }
-export function begin() { void loadPlatforms(); void loadParts(); void loadAgents(); listen(); const follow = () => { const r = where.get().route; if (r.view === "step" || r.view === "agent" || r.view === "guide") open(r.agent); else if (r.view === "start") open(""); }; where.on(follow); follow(); }
+export function begin() { void loadPlatforms(); void loadParts(); void loadAgents(); listen(); const follow = () => { const r = where.get().route; if (r.agent) open(r.agent); else if (r.view === "new") open(""); }; where.on(follow); follow(); }

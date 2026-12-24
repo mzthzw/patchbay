@@ -1,41 +1,60 @@
-import type { StepId } from "../../../src/server/api.ts";
+import { SCREENS, type Screen, type Step } from "../app/screens.ts";
 import { store } from "./store.ts";
 
-export const ALL: { id: StepId; name: string }[] = [
-  { id: "job", name: "Job" }, { id: "platforms", name: "Platforms" }, { id: "actions", name: "Actions" }, { id: "connect", name: "Connect" },
-  { id: "knowledge", name: "Knowledge" }, { id: "rules", name: "Rules" }, { id: "flow", name: "Flow" }, { id: "front", name: "Front end" }, { id: "host", name: "Host" }, { id: "try", name: "Try" }, { id: "write", name: "Write" },
-];
-/** The steps that are built. */
-const BUILT: StepId[] = ["job", "platforms"];
-export const STEPS = ALL.filter((s) => BUILT.includes(s.id));
-export type Route = { view: "start" } | { view: "settings" } | { view: "agent"; agent: string } | { view: "guide"; agent: string } | { view: "step"; agent: string; step: StepId } | { view: "lost"; path: string };
+/** Where the page is. `view` is the screen's id, or "step" for a step of an agent, or "lost". */
+export interface Route { view: string; path: string; screen: Screen | null; /** Named parts of the address. */ part: Record<string, string>; agent: string; step: Step | ""; reading: string }
+
+/** The steps that are built, in order. */
+export const STEPS = SCREENS.filter((s): s is Screen & { step: Step } => !!s.step).map((s) => ({ id: s.step, name: s.name, path: s.path }));
+
+const shape = (path: string) => path.split("/").filter(Boolean);
+/** The most exact first: a part that is written out beats one that stands for anything. */
+const TABLE = SCREENS.map((screen) => ({ screen, want: shape(screen.path) })).sort((a, b) => b.want.filter((w) => w[0] !== ":").length - a.want.filter((w) => w[0] !== ":").length);
+const lost = (path: string): Route => ({ view: "lost", path, screen: null, part: {}, agent: "", step: "", reading: "" });
 
 export function parse(path: string): Route {
-  const parts = path.split("/").filter(Boolean).map((p) => { try { return decodeURIComponent(p); } catch { return p; } });
-  const [first, second] = parts;
-  if (!first) return { view: "start" };
-  if (first === "settings" && !second) return { view: "settings" };
-  if (parts.length === 1) return { view: "agent", agent: first };
-  if (second === "guide" && parts.length === 2) return { view: "guide", agent: first };
-  const step = STEPS.find((s) => s.id === second);
-  return step && parts.length === 2 ? { view: "step", agent: first, step: step.id } : { view: "lost", path };
+  const got = shape(path).map((p) => { try { return decodeURIComponent(p); } catch { return p; } });
+  const hit = TABLE.find(({ want }) => want.length === got.length && want.every((w, i) => w[0] === ":" || w === got[i])); if (!hit) return lost(path);
+  const part = Object.fromEntries(hit.want.flatMap((w, i) => w[0] === ":" ? [[w.slice(1), got[i]!]] : [])), { screen } = hit;
+  return { view: screen.step ? "step" : screen.id, path, screen, part, agent: part.agent ?? "", step: screen.step ?? "", reading: part.reading ?? "" };
 }
-export const at = (agent: string, step: StepId, q?: Record<string, string | undefined>) => {
-  const s = new URLSearchParams(Object.entries(q ?? {}).filter((e): e is [string, string] => !!e[1])).toString();
-  return `/${encodeURIComponent(agent)}/${step}${s ? "?" + s : ""}`;
-};
+/** Addresses as they were before every agent stood under /a. */
+export function moved(path: string): string | undefined {
+  const [a, b, c] = shape(path); if (!a || c || SCREENS.some((s) => shape(s.path)[0] === a)) return a === "a" && b && !c && parse(path).view === "lost" ? `/a/${b}/job` : undefined;
+  return b === "guide" || STEPS.some((s) => s.id === b) ? `/a/${a}/${b}` : undefined;
+}
+
+const e = encodeURIComponent, query = (q?: Record<string, string | undefined>) => { const s = new URLSearchParams(Object.entries(q ?? {}).filter((x): x is [string, string] => !!x[1])).toString(); return s ? "?" + s : ""; };
+export const at = (agent: string, step: Step, q?: Record<string, string | undefined>) => `/a/${e(agent)}/${step}${query(q)}`;
 /** The guide, taken up from a step when one is given. */
-export const guideAt = (agent: string, step?: string) => `/${encodeURIComponent(agent)}/guide${step ? `?step=${step}` : ""}`;
-/** Where a step stands on the path, so a change of step can travel the right way. */
-export const place = (r: Route) => r.view === "start" ? -1 : r.view === "step" ? STEPS.findIndex((s) => s.id === r.step) : r.view === "settings" ? 20 : r.view === "guide" ? -.5 : 0;
+export const guideAt = (agent: string, step?: string) => `/a/${e(agent)}/guide${query({ step })}`;
+/** The address of any screen: to("run", { id: "r-12" }). */
+export const to = (id: string, part: Record<string, string> = {}, q?: Record<string, string | undefined>) => (SCREENS.find((s) => s.id === id)?.path ?? "/").replace(/:(\w+)/g, (_, k: string) => e(part[k] ?? "")) + query(q);
+/** Where a screen stands among the others, so a change can travel the right way. */
+export const place = (r: Route) => r.screen ? SCREENS.indexOf(r.screen) : SCREENS.length;
 
 const now = () => ({ path: location.pathname, search: location.search, route: parse(location.pathname) });
-export const where = store(typeof location === "undefined" ? { path: "/", search: "", route: { view: "start" } as Route } : now());
-if (typeof window !== "undefined") addEventListener("popstate", () => where.set(now()));
+export const where = store(typeof location === "undefined" ? { path: "/", search: "", route: parse("/") } : now());
 
-export function go(to: string, how: "push" | "replace" = "push") {
-  if (to === location.pathname + location.search) return;
-  history[how === "push" ? "pushState" : "replaceState"](null, "", to); where.set(now());
+/** Called just before the page moves to another address, while the screen that is left is still there. */
+export const leaving = new Set<(next: Route) => void>();
+/** Counts the pages in this window's history, so each can be scrolled back to where it was. */
+export const page = () => (history.state as { n?: number } | null)?.n ?? 0;
+const turn = () => { const next = now(); if (next.path !== where.get().path) for (const fn of leaving) fn(next.route); where.set(next); };
+let on = typeof history === "undefined" ? 0 : page();
+/** How far down each page in the history was read. */
+export const scrolls = new Map<number, number>();
+/** The page being left, while `leaving` is called. */
+export const from = () => on;
+if (typeof window !== "undefined") {
+  const old = moved(location.pathname); if (old) { history.replaceState(history.state, "", old + location.search); where.set(now()); }
+  addEventListener("popstate", () => { turn(); on = page(); });
+}
+
+export function go(next: string, how: "push" | "replace" = "push") {
+  const path = moved(next.split("?")[0]!); if (path) next = path + (next.includes("?") ? "?" + next.split("?")[1] : "");
+  if (next === location.pathname + location.search) return;
+  if (how === "push") { history.pushState({ n: on + 1 }, "", next); scrolls.delete(on + 1); } else history.replaceState({ n: on }, "", next); turn(); on = page();
 }
 /** One value kept in the address after the question mark. */
 export function useParam(name: string): [string, (v: string | undefined, how?: "push" | "replace") => void] {

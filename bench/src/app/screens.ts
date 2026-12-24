@@ -1,0 +1,34 @@
+// Every screen of the application, one line each, in the order they stand from left to right: a move to a later one goes
+// that way. The address, the main places, the steps of an agent and what is loaded ahead all come from this list.
+import type { ComponentType, RefObject } from "react";
+import type { StepId } from "../../../src/server/api.ts";
+
+/** What a screen's file gives as its default export. `scroller`: the box it is scrolled in. */
+export type View = ComponentType<{ scroller: RefObject<HTMLDivElement | null> }>;
+export type Step = StepId | "guards" | "outputs";
+export type Place = "home" | "agents" | "library" | "connections" | "runs" | "waiting" | "settings";
+export interface Screen {
+  id: string;
+  /** ":agent" and the like stand for any part. The more exact line wins. */
+  path: string;
+  name: string;
+  /** board: on the left, with the agent's board beside it. whole: the full width under the bars. own: the same, and it scrolls inside itself. */
+  room: "board" | "whole" | "own";
+  load: () => Promise<{ default: View }>;
+  /** The main place it belongs to. `main`: it is that place's first page. */
+  place?: Place; main?: true;
+  step?: Step;
+}
+
+const DEV = typeof document !== "undefined" && import.meta.env.DEV;
+export const SCREENS: Screen[] = [
+  { id: "home", path: "/", name: "Home", place: "home", main: true, room: "whole", load: () => import("./Home.tsx") },
+  { id: "new", path: "/new", name: "New agent", room: "board", load: () => import("../steps/Job.tsx").then((m) => ({ default: m.Start })) },
+  { id: "guide", path: "/a/:agent/guide", name: "Guide", place: "agents", room: "board", load: () => import("../steps/Guide.tsx") },
+  { id: "job", path: "/a/:agent/job", name: "Job", step: "job", place: "agents", room: "board", load: () => import("../steps/Job.tsx") },
+  { id: "platforms", path: "/a/:agent/platforms", name: "Platforms", step: "platforms", place: "agents", room: "board", load: () => import("../steps/Platforms.tsx") },
+  // Actions, Connect, Knowledge, Rules, Guardrails, Flow, Front end, Host, Try, Outputs go here, in that order.
+  ...(DEV ? [] : []),
+];
+/** The first page of each main place that is built. */
+export const PLACES = SCREENS.filter((s): s is Screen & { place: Place } => !!s.main);
