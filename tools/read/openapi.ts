@@ -1,5 +1,5 @@
 // OpenAPI 3.x and Swagger 2.
-import { parse } from "yaml";
+import { parseDocument } from "yaml";
 import type { Param, Source } from "../../src/catalogue/types.ts";
 import { FIELD_NOTE, isObject, listStyle, NOTE, pagesFrom, plain, sample, TRYING, type Draft, type Fault, type Files, type Json, type Reading, type Stored } from "./kit.ts";
 import { Shapes, topFields } from "./shape.ts";
@@ -11,13 +11,37 @@ const OTHER_VERBS = ["head", "options", "trace"];
 /** Headers every call has, which the runtime sets itself. */
 const USUAL = /^(accept|accept-encoding|content-type|content-length|authorization|user-agent|host|connection)$/i;
 
-export function load(text: string): any {
-  // Some are published as the template they are made from: what it leaves out or puts in by condition is all kept.
-  const given = text.replace(/^\uFEFF/, ""), clean = !/^\s*["']?\{\{[#/]/m.test(given) ? given : given.replace(/\{\{\s*(?:[#/](?:if|unless|each|with)\b[^{}]*|else)\}\}/g, "");
+/** Some descriptions are published as the template they are made from. What stands there where nothing is switched on is kept, and what has no other side. */
+function plainOf(text: string): string {
+  if (!/^\s*["']?\{\{[#/]|:\s*\{\{#/m.test(text)) return text;
+  let out = text;
+  for (let i = 0; i < 6; i++) {
+    const next = out.replace(/\{\{#(\w+)[^{}]*\}\}((?:(?!\{\{[#/])[\s\S])*?)\{\{\/\1\s*\}\}/g, (_, _how, inner: string) => { const at = inner.search(/\{\{\s*else\s*\}\}/); return at < 0 ? inner : inner.slice(at).replace(/^\{\{\s*else\s*\}\}/, ""); });
+    if (next === out) break;
+    out = next;
+  }
+  return out;
+}
+/** Quoted text that goes on over lines set too far to the left, which most programs let pass. */
+function setIn(text: string): string {
+  let quote = "", pad = "", from = 0;
+  const closed = (s: string) => (quote === "'" ? /'(?=\s*(#.*)?$)/.test(s.replace(/''/g, "")) : /(^|[^\\])(\\\\)*"(?=\s*(#.*)?$)/.test(s));
+  return text.split("\n").map((line) => {
+    if (quote) { const out = line.trim() && line.search(/\S/) <= from ? pad + line.trimStart() : line; if (closed(line)) quote = ""; return out; }
+    const m = /^(\s*(?:- +)*)[^\s'"#][^:#]*:\s+(['"])(.*)$/.exec(line);
+    if (m) { quote = m[2]!; if (closed(m[3]!)) quote = ""; else { from = m[1]!.length; pad = " ".repeat(from + 2); } }
+    return line;
+  }).join("\n");
+}
+/** `broken` is told where a file does not hold together. What could be read of it is still given. */
+export function load(text: string, broken?: (why: string) => void): any {
+  const clean = plainOf(text.replace(/^\uFEFF/, ""));
   if (/^\s*[{[]/.test(clean)) { try { return JSON.parse(clean); } catch { /* YAML may start with a brace too */ } }
-  const yaml = (s: string) => parse(s, { maxAliasCount: -1, uniqueKeys: false, logLevel: "silent" });
-  // Bold type at the start of a line of plain words is an alias to YAML.
-  try { return yaml(clean); } catch (e) { if (!/Unresolved alias/.test(String((e as Error).message))) throw e; return yaml(clean.replace(/^(\s*)\*\*/gm, "$1")); }
+  const yaml = (s: string) => parseDocument(s, { uniqueKeys: false, logLevel: "silent" });
+  let doc = yaml(clean);
+  if (doc.errors.length) { const again = yaml(setIn(clean)); if (again.errors.length < doc.errors.length) doc = again; }
+  if (doc.errors.length) broken?.(`the file is broken and may have lost calls: ${doc.errors[0]!.message.split("\n")[0]!.replace(/:$/, "").slice(0, 120)}`);
+  return doc.toJS({ maxAliasCount: -1 });
 }
 
 /** The address of a part. One written as a file on the writer's own machine is in the same place on the vendor's site. */
@@ -37,7 +61,8 @@ export function tidyPath(path: string, dollar = false): string {
 
 /** `elsewhere`: for a file in many pages, where what is not in this page may be. */
 export function readOpenapi(files: Files, source?: Source, elsewhere?: (steps: string[]) => unknown): Reading {
-  let main = load(files.text(files.main) ?? "");
+  const skipped: Fault[] = [];
+  let main = load(files.text(files.main) ?? "", (why) => skipped.push({ where: files.main, why }));
   if (!isObject(main)) throw new Error("not an OpenAPI file");
   if (main.swaggerVersion !== undefined) main = upgrade(main);
   const docs = new Map<string, any>([[files.main, main]]);
@@ -135,7 +160,6 @@ export function readOpenapi(files: Files, source?: Source, elsewhere?: (steps: s
   };
 
   const operations: Draft[] = [];
-  const skipped: Fault[] = [];
   // Azure's own addition: addresses told apart by what follows the question mark.
   const paths: Json = { ...(isObject(main.paths) ? main.paths : {}), ...(isObject(main["x-ms-paths"]) ? main["x-ms-paths"] : {}) };
   const under = /^(?:[a-z][a-z\d+.-]*:\/\/[^/]*)?(\/.*?)?\/*$/i.exec(source?.base ?? rootServer?.server ?? "")?.[1] ?? "";

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { make } from "../../tools/compile.ts";
 import { read, sniff } from "../../tools/read/index.ts";
 import { partsOf } from "../../tools/pull.ts";
-import { readOpenapi, tidyPath } from "../../tools/read/openapi.ts";
+import { load, readOpenapi, tidyPath } from "../../tools/read/openapi.ts";
 import { definitions, linked } from "../../tools/read/pages.ts";
 import { compiled, DISCOVERY, GRAPHQL, ODATA, OPENAPI, platform, POSTMAN, reading, SMITHY, source, SWAGGER, WSDL } from "./kit.ts";
 
@@ -200,4 +200,12 @@ test("blanks however they are written, old Postman files, and definitions cut up
   const pages: Record<string, string> = { "p/1": page({ "/bills/{id}": { get: { parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }] } } }), "p/2": page({ "/bills/{id}": { put: { parameters: [{ $ref: "#/paths/~1bills~1%7Bid%7D/get/parameters/0" }] } } }) };
   const both = read({ main: "p/1", text: (u) => pages[u], all: () => Object.keys(pages) }, source("pages"));
   assert.deepEqual([both.skipped, both.operations.map((o) => o.params[0]?.type)], [[], ["integer", "integer"]]);
+});
+
+test("YAML that most programs let pass, and a file that is a template", () => {
+  assert.deepEqual(load("a:\n  say: 'one\n\ntwo\n'\n  b: 1\n"), { a: { say: "one\ntwo ", b: 1 } });
+  assert.deepEqual(load(`{ "title": {{#if (enabled 'x')}} "New" {{else}} "Old" {{/if}},\n {{#if (enabled 'y')}}\n "b": {{#unless z}}1{{/unless}},\n {{/if}}\n "c": 2 }`), { title: "Old", b: 1, c: 2 });
+  const why: string[] = [];
+  load("a: [1, 2\nb: {", (w) => why.push(w));
+  assert.equal(why.length, 1);
 });

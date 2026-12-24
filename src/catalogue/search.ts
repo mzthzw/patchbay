@@ -155,7 +155,19 @@ export class Names {
   }
 }
 
+/** A number for each call, most of them none. Kept from one search to the next, for a new one of every size takes longer than the search. */
+class Sums {
+  at: Float64Array; seen: Int32Array; n = 0;
+  constructor(size: number) { this.at = new Float64Array(size); this.seen = new Int32Array(size); }
+  most(doc: number, s: number) { const had = this.at[doc]!; if (had === 0) { this.seen[this.n++] = doc; this.at[doc] = s; } else if (had < s) this.at[doc] = s; }
+  add(doc: number, s: number) { if (this.at[doc] === 0) this.seen[this.n++] = doc; this.at[doc]! += s; }
+  clear() { for (let i = 0; i < this.n; i++) this.at[this.seen[i]!] = 0; this.n = 0; }
+}
+
 export class Search {
+  #spare: Sums[] = [];
+  #sums(): Sums { return this.#spare.pop() ?? new Sums(this.#t.id.length); }
+  #done(s: Sums) { s.clear(); this.#spare.push(s); }
   #t: Table; #posts: Buffer; #start: Uint32Array; #term: Map<string, number>; #old: Set<number>;
   #names: Names;
   #same = new Map<string, string[][]>();
@@ -174,7 +186,7 @@ export class Search {
   }
 
   /** Adds up one term over its documents, best way of matching each. */
-  #add(term: string, weight: number, into: Map<number, number>, idf?: number): void {
+  #add(term: string, weight: number, into: Sums, idf?: number): void {
     const n = this.#term.get(term);
     if (n === undefined) return;
     let i = this.#start[n]!;
@@ -185,9 +197,7 @@ export class Search {
       while (b > 127) { gap |= (b & 127) << shift; shift += 7; b = posts[i++]!; }
       doc += gap | (b << shift);
       const w = posts[i++]! / 16;
-      const s = (weight * rare * (w * (K + 1))) / (w + K);
-      const had = into.get(doc);
-      if (had === undefined || had < s) into.set(doc, s);
+      into.most(doc, (weight * rare * (w * (K + 1))) / (w + K));
     }
   }
   #count(n: number): number { let c = 0; for (let i = this.#start[n]!; i < this.#start[n + 1]!; i++) { while (this.#posts[i]! > 127) i++; i++; c++; } return c; }
@@ -225,36 +235,46 @@ export class Search {
     }
     if (!parts.length) return [];
 
-    const total = new Map<number, number>(), hits = new Map<number, number>();
+    const total = this.#sums(), hits = this.#sums();
     let whole = 0;
     parts.forEach((part, i) => {
       const verb = i === 0 && doing.length > 0;
-      const best = new Map<number, number>();
+      const best = this.#sums();
       const w = part.weight * (verb ? 0.7 : 1);
       whole += part.weight * (verb ? 0.5 : 1);
       const several = (list: string[], weight: number) => {
         if (list.length === 1) { this.#add(list[0]!, weight, best); return; }
-        const each = list.map((x) => { const m = new Map<number, number>(); this.#add(x, weight / Math.sqrt(list.length), m); return m; });
-        for (const [doc, s] of each[0]!) { let sum = s; for (const m of each.slice(1)) { const more = m.get(doc); if (more === undefined) { sum = 0; break; } sum += more; } if (sum > (best.get(doc) ?? 0)) best.set(doc, sum); }
+        const each = list.map((x) => { const m = this.#sums(); this.#add(x, weight / Math.sqrt(list.length), m); return m; }), one = each[0]!;
+        for (let i = 0; i < one.n; i++) { const doc = one.seen[i]!; let sum = one.at[doc]!; for (let k = 1; k < each.length; k++) { const more = each[k]!.at[doc]!; if (!more) { sum = 0; break; } sum += more; } if (sum) best.most(doc, sum); }
+        for (const m of each) this.#done(m);
       };
       several(part.words, w);
       if (verb) for (const c of doing) this.#add(c, w * 0.9, best);
       for (const other of this.#same.get(part.words.join(" ")) ?? []) several(other, w * 0.75);
       if (part.words.length > 1) for (const one of part.words) this.#add(one, w * 0.4, best);
-      for (const [doc, s] of best) { if (only && !only.has(t.platform[doc]!)) continue; total.set(doc, (total.get(doc) ?? 0) + s); hits.set(doc, (hits.get(doc) ?? 0) + part.weight * (verb ? 0.5 : 1)); }
+      const counts = part.weight * (verb ? 0.5 : 1);
+      for (let i = 0; i < best.n; i++) { const doc = best.seen[i]!; if (only && !only.has(t.platform[doc]!)) continue; total.add(doc, best.at[doc]!); hits.add(doc, counts); }
+      this.#done(best);
     });
     const effects = filter.effects && new Set(filter.effects.map((e) => String(EFFECTS.indexOf(e))));
     const ranked: [number, number][] = [];
-    for (const [doc, s] of total) {
+    const limit = filter.limit ?? 10;
+    // Only what could still be among the first is put in order.
+    let floor = 0;
+    const order = () => ranked.sort((a, b) => b[1] - a[1] || t.id[a[0]]!.length - t.id[b[0]]!.length || (t.id[a[0]]! < t.id[b[0]]! ? -1 : 1));
+    for (let i = 0; i < total.n; i++) {
+      const doc = total.seen[i]!, s = total.at[doc]!;
       if (effects && !effects.has(t.effect[doc]!)) continue;
-      const share = hits.get(doc)! / whole;
+      const share = hits.at[doc]! / whole;
       let score = s * share * (1 - 0.04 * Number(t.depth[doc]));
       if (this.#old.has(doc)) score *= 0.6;
       if (inside && !inside.some((i) => t.id[doc]!.startsWith(i))) score *= 0.5;
+      if (score < floor) continue;
       ranked.push([doc, score]);
+      if (ranked.length >= limit * 4 + 200) { order(); ranked.length = limit; floor = ranked.at(-1)![1]; }
     }
-    ranked.sort((a, b) => b[1] - a[1] || t.id[a[0]]!.length - t.id[b[0]]!.length || (t.id[a[0]]! < t.id[b[0]]! ? -1 : 1));
-    return ranked.slice(0, filter.limit ?? 10).map(([doc, score]) => ({ id: t.id[doc]!, platform: t.platforms[t.platform[doc]!]!, effect: EFFECTS[Number(t.effect[doc])]!, title: t.title[doc]!, score: Math.round(score * 100) / 100, ...(this.#old.has(doc) ? { deprecated: true as const } : {}) }));
+    this.#done(total); this.#done(hits);
+    return order().slice(0, limit).map(([doc, score]) => ({ id: t.id[doc]!, platform: t.platforms[t.platform[doc]!]!, effect: EFFECTS[Number(t.effect[doc])]!, title: t.title[doc]!, score: Math.round(score * 100) / 100, ...(this.#old.has(doc) ? { deprecated: true as const } : {}) }));
   }
 }
 /** Platform names that are also everyday words, so a sentence may hold one without meaning the platform. */

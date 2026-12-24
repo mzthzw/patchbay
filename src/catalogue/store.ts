@@ -45,8 +45,8 @@ export function lay(shape: Kept, shapes: Kept[], deep: number, sending = false):
     out.fields = Object.fromEntries(kept.map(([k, f]) => [k, lay(f, shapes, deep - 1, sending)]));
     if (out.required) { const need = out.required.filter((r) => Object.hasOwn(out.fields!, r)); if (need.length) out.required = need; else delete out.required; }
   }
-  // A list is not a level of its own: what matters is how many names deep one must go.
-  if (items) out.items = lay(items, shapes, deep, sending);
+  // A list is not a level of its own: what matters is how many names deep one must go. A list of lists is, for some hold themselves.
+  if (items) out.items = lay(items, shapes, open(items, shapes).items ? deep - 1 : deep, sending);
   if (other) out.other = lay(other, shapes, deep - 1, sending);
   return out;
 }

@@ -116,20 +116,26 @@ export class Catalogue {
     return this.find([action, ...rest.slice(0, -1).reverse()].join(" ").replace(/[-_]/g, " "), { platforms: [name!], limit }).map((h) => h.id);
   }
 
-  find(ask: string, filter: Filter = {}): Hit[] { return this.#searcher().find(ask, filter); }
+  find(ask: string, filter: Filter = {}): Hit[] {
+    const search = this.#searcher(), old = this.#older;
+    // A platform only this machine has is looked for in the table that knows it, though that was made beside shared data of an earlier day.
+    if (old && (filter.platforms ?? this.named(ask).map((n) => n.platform)).some((p) => old.only.has(p))) return old.search.find(ask, filter);
+    return search.find(ask, filter);
+  }
+  #older: { search: Search; only: Set<string> } | undefined;
   #searcher(): Search {
     if (this.#search) return this.#search;
     const at = join(this.#dir, "search.json.gz"), own = join(this.#dir, "local/search.json.gz");
     const bytes = existsSync(at) ? readFileSync(at) : undefined;
+    // Tables are made by `npm run compile` and never here: over every platform that takes minutes.
+    const shared = bytes && unpack<Table>(bytes);
     if (this.#mine && existsSync(own)) {
       const table = unpack<Table>(readFileSync(own));
       if (table.beside === (bytes ? createHash("sha256").update(bytes).digest("hex") : "")) return (this.#search = new Search(table, this.#names()));
+      const only = new Set(table.platforms.filter((p) => !shared?.platforms.includes(p)));
+      if (only.size) this.#older = { search: new Search(table, this.#names()), only };
     }
-    let table = bytes && unpack<Table>(bytes);
-    // Yours is not in the shared table. `npm run compile` makes one with it; without that it is made here, once per run.
-    const mine = !this.#mine ? [] : this.platforms().map((p) => p.id).filter((id) => existsSync(join(this.#dir, "local", `${id}.json.gz`)) && this.#file(id)?.local);
-    if (mine.length) table = searchTable([...new Set([...(table?.platforms ?? []), ...mine])].sort().flatMap((id) => { const f = this.#load(id)?.file; return f ? [f] : []; }));
-    return (this.#search = new Search(table ?? searchTable([]), this.#names()));
+    return (this.#search = new Search(shared ?? searchTable([]), this.#names()));
   }
   #known: Names | undefined; #products: Product[] | undefined;
   #names(): Names { return (this.#known ??= new Names(this.products())); }

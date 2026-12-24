@@ -7,7 +7,7 @@ import { createHash } from "node:crypto";
 import { Catalogue, hitsText } from "../../src/catalogue/index.ts";
 import { Names, searchTable, withPlatform } from "../../src/catalogue/search.ts";
 import { words } from "../../src/catalogue/words.ts";
-import { pack, type PlatformFile } from "../../src/catalogue/store.ts";
+import { lay, pack, type PlatformFile } from "../../src/catalogue/store.ts";
 import { compiled, OPENAPI, platform, source, SWAGGER } from "./kit.ts";
 
 const dir = mkdtempSync(join(tmpdir(), "patchbay-"));
@@ -83,4 +83,21 @@ test("a table with one platform put in, changed or taken out is the table made a
   assert.deepEqual(withPlatform(searchTable([a, b, c, d]), "birch", undefined), searchTable([a, c, d]));
   assert.deepEqual(withPlatform(searchTable([a, b]), "elm", d), searchTable([a, b, d]));
   assert.deepEqual(withPlatform(searchTable([a, b]), "alder", d.platform ? { ...d, platform: "alder" } : d), searchTable([{ ...d, platform: "alder" }, b]));
+});
+
+test("a list that holds itself comes to an end", () => {
+  const shapes: any[] = [{ type: "array", items: { type: "array", ref: 0 } }, { type: "object", fields: { a: { type: "array", ref: 0 } } }];
+  assert.match(JSON.stringify(lay({ type: "object", ref: 1 }, shapes, 4)), /"more":true/);
+});
+
+test("a table made beside older shared data is asked only for what is nowhere else, and none is made while somebody waits", () => {
+  const dir = mkdtempSync(join(tmpdir(), "patchbay-old-"));
+  after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = (id: string, title: string): any => ({ format: 1, platform: id, shapes: [], operations: [{ id: `${id}.bills.list`, source: "s", title, record: "bill", effect: "read", call: { protocol: "rest", method: "GET", path: "/bills" }, params: [] }] });
+  mkdirSync(join(dir, "local"));
+  writeFileSync(join(dir, "platforms.json"), JSON.stringify([platform({ id: "alder", name: "Alder" }), platform({ id: "birch", name: "Birch" })]));
+  writeFileSync(join(dir, "search.json.gz"), pack(searchTable([file("alder", "List new bills")])));
+  writeFileSync(join(dir, "local/search.json.gz"), pack({ ...searchTable([file("alder", "List old bills"), file("birch", "List bills")]), beside: "of another day" }));
+  const c = new Catalogue(dir);
+  assert.deepEqual([c.find("list bills in Alder")[0]?.title, c.find("list bills in Birch")[0]?.id], ["List new bills", "birch.bills.list"]);
 });
