@@ -14,9 +14,9 @@ import type { Scene } from "./scene.ts";
 export const paths = store<{ of: Record<string, { revision: string; known: Known; taken: Taken | null }>; bad: string }>({ of: {}, bad: "" });
 const asked = new Set<string>();
 /** Asked for once for each revision. Without an answer the picture is still there, in plainer words. */
-export async function learn(agent: string, revision: string) {
-  const key = `${agent}@${revision}`; if (!agent || asked.has(key)) return; asked.add(key);
-  try { const res = await fetch(`/api/agents/${encodeURIComponent(agent)}/path`); if (!res.ok) throw new Error(String(res.status)); const got = await res.json() as PathFull; paths.set((s) => ({ of: { ...s.of, [agent]: { revision, known: got.known, taken: got.taken } }, bad: "" })); }
+export async function learn(agent: string, revision: string, anew = false) {
+  const key = `${agent}@${revision}`; if (!agent || asked.has(key) && !anew) return; asked.add(key);
+  try { const res = await fetch(`/api/agents/${encodeURIComponent(agent)}/path`); if (!res.ok) throw new Error(String(res.status)); const got = await res.json() as PathFull; const was = paths.get().of[agent]?.known, known = was && JSON.stringify(was) === JSON.stringify(got.known) ? was : got.known; paths.set((s) => ({ of: { ...s.of, [agent]: { revision, known, taken: got.taken } }, bad: "" })); }
   catch (e) { asked.delete(key); paths.set({ bad: e instanceof Error ? e.message : String(e) }); }
 }
 const NAMED: Known = {};
