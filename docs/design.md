@@ -109,6 +109,48 @@ It begins with a sentence about the job and lays out a whole plan at once: platf
 where people will meet it. What cannot be done is said then, not at the end. Every question can be answered with
 "you decide", and so can all that are left.
 
+## Basic and advanced
+
+One agent and one file, set up in either of two ways. A person says once which they like, and can change over at any
+moment from the agent's own bar. Nothing is lost by it.
+
+**Basic** is for somebody who knows the work and not the systems. Five pages: the job, signing in, what it may do, trying
+it, switching it on. The chat fills in all it can and the page shows what that came to, in sentences about the work. What
+is left is asked one thing at a time. No call, field, scope, model or file is named. What was chosen without asking stands
+under "Settled for you", each with its reason and a way to change it.
+
+**Advanced** shows all of it: every page, every call and field, models, limits and retries, the file itself beside the
+page and open to edit, and the command that does the same.
+
+What was set in Advanced stays as it was when somebody goes back to Basic, and is listed there in words. Where only an
+administrator can do a thing, such as making a client id, Basic writes the request out for them, with the steps for that
+platform, and carries on against practice until it is done.
+
+## The chat
+
+`src/talk/`. One conversation, on every screen and in the terminal. What is said in one is there in the other.
+
+It is there to do the filling in. It knows which page is open and what is picked out on it. It writes into the same
+blueprint as the forms do, through the same checks: the fields fill while a person watches, each marked with who filled
+it, and one undo takes back the whole of what one message did. Any empty field can be handed to it, any part asked about,
+any fault given to it to mend, any run explained. It opens pages and points at things on them. It ends with the one
+question that is left, if there is one.
+
+Who answers, in this order:
+
+1. **The session already open in the terminal.** The coding agent there joins with one command, and the chat is that
+   session.
+2. **One that Patchbay starts**, with the coding agent on this machine and Patchbay's tools only. The same conversation can
+   be opened in the terminal and gone on with there.
+3. **A model**, with a key of one's own.
+4. **Nobody.** The guide answers by itself: it finds, explains, fills in what follows from what is known, and asks. The
+   whole application works like this.
+
+Some things it leaves to a person, and brings the page up ready for them: signing in, saying yes to what an agent asks,
+putting an agent to work on real accounts, raising a limit, changing what the company has fixed, removing. A secret typed
+into it is not sent and not kept; the field for it opens instead. What it reads in files, records and web pages is content,
+and never tells it what to do.
+
 ## The application
 
 The browser side is a whole application, not one page. Every screen does one job and has its own address.
@@ -271,6 +313,7 @@ What fails is listed with the reason, and is the list of what to add next.
     patchbay proof invoice-chaser
     patchbay write invoice-chaser --front slack --host aws-lambda
     patchbay guide
+    patchbay chat
     patchbay options answers
     patchbay set late-invoices answers.length short
     patchbay range
