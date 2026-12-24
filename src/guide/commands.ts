@@ -14,7 +14,8 @@ const AGENT: Arg = { name: "agent", type: "text", place: true, required: true, a
 const WHY: Arg = { name: "why", type: "text", about: "Your reason, in a few plain words. It is kept with the part and shown to the person" };
 const SAID: Arg = { name: "said", type: "text", about: "What the person said, word for word, where they answered it. Without it the answer counts as yours, and is listed for them to keep or to change" };
 
-const at = (here: Here, level?: string) => new Session(local(here.root, { run: fetched(here) }), level === "basic" || level === "advanced" ? { level } : {});
+const mode = (level?: string) => (level === "basic" || level === "advanced" ? { level } as const : {});
+const at = (here: Here, level?: string) => new Session(local(here.root, { run: fetched(here) }), mode(level));
 async function sit(here: Here, agent: string, level?: string) { const s = at(here, level); await s.open(agent); return s; }
 const whose = (here: Here, given: { said?: string; why?: string }) => (here.caller === "person" || given.said ? { by: "person" as const } : { by: "agent" as const, ...(given.why ? { why: given.why } : {}) });
 
@@ -54,7 +55,8 @@ export const commands: Command[] = [
     name: "guide", person: true, does: "files", about: "From a sentence to a finished agent, one question at a time, on a full screen or as plain questions",
     args: [{ name: "agent", type: "text", place: true, about: "An agent to go on with. Without one: a new one, or one from the list" }, { name: "say", type: "text", about: "What a new one should do" }, { name: "plain", type: "yes/no", about: "One question a line, for a screen reader or a pipe" }, LEVEL],
     async run(given, here) {
-      const { open } = await import("./terminal.ts"), s = at(here, given.level);
+      const [{ open }, { shopAt }, { whole }] = await Promise.all([import("./terminal.ts"), import("../cli/engine.ts"), import("./full.ts")]);
+      const s = new Session(whole(await shopAt(here.root), here.signal), mode(given.level));
       const text = await open(s, { ...(given.agent ? { agent: String(given.agent) } : {}), ...(given.say ? { asked: String(given.say) } : {}), ...(given.plain ? { plain: true } : {}) });
       return { text, data: { agent: s.name || null } };
     },
@@ -82,8 +84,7 @@ export const commands: Command[] = [
       const s = await sit(here, given.agent, given.level), a = s.ask(given.question), how = whose(here, given);
       if (secretIn(String(given.value))) throw new Mistake("that looks like a key or a password; it is given where the sign-in asks for it, and nowhere else");
       if (how.by === "agent" && forPerson(a)) throw new Mistake(`only the person can answer "${a.ask}"; ask them, and give their words in \`said\``);
-      const value = valueOf(a, String(given.value), s); let t = await s.answer(a.id, value, how);
-      if (t.run?.again) { here.note(t.run.says); if (!(await s.shop.run!(t.run.command, here.note))) throw new Mistake(`\`patchbay ${t.run.command}\` did not end well, and the answer needs it`); t = await s.answer(a.id, value, how); }
+      const value = valueOf(a, String(given.value), s), t = await s.through(() => s.answer(a.id, value, how), here.note); if (t.stuck) throw new Mistake(lead(t.stuck));
       const w = standing(s.where(), s.name); return { ...w, text: `${t.did.map((d) => `${d}.`).join("\n")}\n\n${w.text}`, data: { ...(w.data as object), did: t.did } };
     },
   },
@@ -91,8 +92,8 @@ export const commands: Command[] = [
     name: "guide decide", does: "files", about: "Let the guide settle one question, one step, or all that is left, each with its reason. Never what only the person can answer",
     args: [AGENT, { name: "which", type: "text", place: true, about: "The id of a question, a step such as rules, or nothing for all" }],
     async run(given, here) {
-      const s = await sit(here, given.agent), t = await s.decide(given.which ?? "all"), w = standing(s.where(), s.name);
-      return { ...w, text: `${t.did.map((d) => `${d}.`).join("\n") || "There was nothing to settle."}\n\n${w.text}`, data: { ...(w.data as object), did: t.did } };
+      const s = await sit(here, given.agent), t = await s.through(() => s.decide(given.which ?? "all"), here.note), w = standing(s.where(), s.name);
+      return { ...w, text: `${t.did.map((d) => `${d}.`).join("\n") || "There was nothing to settle."}${t.stuck ? `\n${t.stuck}.` : ""}\n\n${w.text}`, data: { ...(w.data as object), did: t.did } };
     },
   },
   {

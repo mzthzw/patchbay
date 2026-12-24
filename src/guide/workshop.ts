@@ -10,6 +10,11 @@ import type { House } from "../options/types.ts";
 import type { Event, Problem } from "../server/api.ts";
 import type { Connection, ProofRow, Started } from "../server/connect.ts";
 
+/** What goes on in a conversation, as it comes. */
+export type Heard1 = { is: "text"; text: string } | { is: "break" } | { is: "call"; id: string; says: string; platform: string; state: string } | { is: "wrong"; says: string };
+/** Something it wants to do and may not without a yes. */
+export interface Waits { id: string; says: string; who: string; writes: { title: string; platform: string; send: unknown }[]; because: string[] }
+
 /** An agent as it stands on disk. AgentFull has all of this and more. */
 export interface Stand { blueprint: Blueprint; revision: string; problems: Problem[] }
 
@@ -39,8 +44,8 @@ export interface Workshop {
   risks?(name: string): Promise<Risk[]>;
   outs?(name: string): Promise<{ out: Out; carries?: Carry[] }[]>;
 
-  /** What it says and does comes back through `on`. Resolves when it has finished or waits for a yes. */
-  say?(name: string, said: { conversation?: string; text: string } | { conversation: string; approve: string; yes: boolean }): Promise<{ conversation: string }>;
+  /** Resolves when it has finished or waits for a yes. `by`: the model that spoke, or "no model". */
+  say?(name: string, said: { conversation?: string; text: string } | { conversation: string; approve: string; yes: boolean }, hear?: (h: Heard1) => void): Promise<{ conversation: string; waiting: Waits[]; by?: string }>;
   test?(name: string, how?: { on?: "practice" | "sandbox" | "live"; writes?: boolean }): Promise<{ name: string; passed: boolean; says?: string }[]>;
   write?(name: string, to?: string): Promise<{ path: string; files: { path: string; bytes: number }[]; next: { say: string; command: string }[] }>;
   /** Runs one of our own commands, given as after `patchbay`: "pull shopify". False: it did not end well, and `note` said why. */

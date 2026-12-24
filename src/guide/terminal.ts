@@ -11,7 +11,8 @@ import { clean, Field, lookOf, row, Screen, wide, wrap, type Drawn, type Key, ty
 import type { Session, Took } from "./session.ts";
 import type { Ask, Choice, Plan } from "./types.ts";
 import { forPerson } from "./where.ts";
-import { all, cap, lead, plural, uniq } from "./words.ts";
+import { all, cap, lead, plural, sent, uniq } from "./words.ts";
+import type { Heard1, Waits } from "./workshop.ts";
 import { AccessView } from "./access.ts";
 
 export const STEP: Record<StepId, string> = { job: "Job", platforms: "Platforms", actions: "Actions", connect: "Signing in", knowledge: "Knowledge", rules: "Rules", guards: "Guards", flow: "Steps", front: "Front ends", host: "Host", try: "Try it", write: "Outputs" };
@@ -89,8 +90,8 @@ export class App {
         if (k.name === "suspend") { this.screen.suspend(); continue; }
         if (k.name === "redraw") { this.screen.redraw(); this.draw(); continue; }
         if (this.note && k.name !== "text") this.note = undefined;
-        try { await this.top.key(k); } catch (e) { this.busy = undefined; if (!(e instanceof Mistake)) throw e; this.note = [`${cap(e.message)}.`, "warn"]; }
-        this.draw();
+        try { await this.top.key(k); } catch (e) { this.busy = undefined; if (!(e instanceof Mistake)) throw e; this.note = [`${cap(e.message).replace(/[.]$/, "")}.`, "warn"]; }
+        if (!this.#queue.length) this.draw();
       }
     } catch (e) { this.fault = e; this.leave(); } finally { this.#working = false; }
   }
@@ -99,14 +100,9 @@ export class App {
   wait(says: string) { this.busy = says; this.draw(); }
   /** Shows an answer's work, and runs what it needs first. */
   async took(work: () => Promise<Took>): Promise<boolean> {
-    let t = await work();
-    if (t.run?.again) {
-      if (!this.s.shop.run) { this.note = [`Run “patchbay ${t.run.command}” first. It ${lead(t.run.says)}.`, "warn"]; return false; }
-      this.busy = t.run.says; this.draw();
-      try { if (!(await this.s.shop.run(t.run.command, (l) => { this.busy = clean(l); this.draw(); }))) { this.note = [`That did not end well: ${this.busy}`, "bad"]; return false; } } finally { this.busy = undefined; }
-      t = await work(); if (t.run?.again) { this.note = [`“patchbay ${t.run.command}” ended, and it is still not here.`, "bad"]; return false; }
-    }
+    let t: Awaited<ReturnType<Session["through"]>>; try { t = await this.s.through(work, (l) => { this.busy = clean(l).replace(/[.…]+$/, ""); this.draw(); }); } finally { this.busy = undefined; }
     this.fresh = t.fresh; if (t.did.length) this.note = [t.did.length > 3 ? `${plural(t.did.length, "thing")} settled. Press s to see each` : `${t.did.join(". ")}.`, "ok"];
+    if (t.stuck) { this.note = [`${t.stuck}.`, "warn"]; return false; }
     return true;
   }
 
@@ -366,28 +362,52 @@ class PickPlatform implements View {
 
 /** A conversation with the agent on the practice platforms, and its tests. */
 class TryView implements View {
-  #app: App; #field = new Field(); #lines: { text: string; style?: Style }[] = []; #talk: string | undefined; #waits: { id: string; says: string } | undefined; #off: (() => void) | undefined; #tests: boolean;
-  constructor(app: App) {
-    this.#app = app; const { shop } = app.s; this.#tests = !!shop.test;
-    if (shop.say && shop.on) this.#off = shop.on((e) => { const x = e as unknown as { type: string; agent?: string; text?: string; says?: string; title?: string; call?: string; id?: string }; if (x.agent && x.agent !== app.s.name) return; if (x.type === "said" || x.type === "text") this.#lines.push({ text: x.text ?? x.says ?? "" }); else if (x.type === "call") this.#lines.push({ text: `· ${x.title ?? x.call}`, style: "dim" }); else if (x.type === "ask" || x.type === "waiting") { this.#waits = { id: x.id ?? "", says: x.says ?? x.title ?? "" }; this.#lines.push({ text: `It wants to: ${this.#waits.says}. y for yes, n for no.`, style: "warn" }); } app.draw(); });
-  }
-  keys(): [string, string][] { const { shop } = this.#app.s; return [...(this.#waits ? [["y", "yes"], ["n", "no"]] as [string, string][] : shop.say ? [["Enter", "say it"]] as [string, string][] : []), ...(shop.test ? [["Tab", "run its tests"]] as [string, string][] : []), ["Esc", "back"]]; }
+  #app: App; #field = new Field(); #lines: { text: string; style?: Style }[] = []; #talk: string | undefined; #waits: Waits[] = []; #by: string | undefined; #more = false;
+  constructor(app: App) { this.#app = app; }
+  keys(): [string, string][] { const { shop } = this.#app.s; return [...(this.#waits.length ? [["y", "yes"], ["n", "no"], ["v", "all it would send"]] as [string, string][] : shop.say ? [["Enter", "say it"]] as [string, string][] : []), ...(shop.test ? [["Tab", "run its tests"]] as [string, string][] : []), ["Esc", "back"]]; }
+  #add(text: string, style?: Style) { this.#lines.push({ text, ...(style ? { style } : {}) }); }
   draw(w: number, h: number): Drawn {
-    const { shop } = this.#app.s, out: Drawn = { lines: [] };
-    if (!shop.say && !shop.test) { put(out, "Trying it is not part of this build yet.", w, "bold"); put(out, `The agent is checked: ${this.#app.s.stand.problems.filter((p) => p.level === "stop").length ? "something stands in its way, see the questions" : "nothing stands in its way"}.`, w, "dim"); return out; }
-    const f = this.#field.lines(w - 3, 1); put(out, "On practice accounts. Nothing real is touched.", w, "dim");
-    const text: Line[] = this.#lines.flatMap((l) => wrap(clean(l.text), w).map((t): Line => [[t, l.style]])); out.lines.push(...text.slice(-(h - 3)), []);
-    if (shop.say) { out.cursor = { row: out.lines.length, col: f.col + 2 }; out.lines.push([["› ", "accent"], [f.lines[0]!]]); } return out;
+    const { shop, stand } = this.#app.s, out: Drawn = { lines: [] }, stops = stand.problems.filter((p) => p.level === "stop").length;
+    if (!shop.say && !shop.test) { put(out, "It cannot be tried from here.", w, "bold"); put(out, stops ? "Something stands in its way; see the questions." : "It is checked, and nothing stands in its way.", w, "dim"); return out; }
+    put(out, "On practice platforms. Nothing real is touched.", w, "dim");
+    if (this.#by === "no model") put(out, "No model is signed in, so it picks what to do by matching words.", w, "dim");
+    if (!this.#lines.length) { out.lines.push([]); put(out, stops ? `${plural(stops, "thing")} still ${stops === 1 ? "stands" : "stand"} in its way, so it may stop early.` : "Say something to it, as somebody who works with it would.", w); }
+    const top = out.lines.length, f = this.#field.lines(w - 3, 1), text: Line[] = this.#lines.flatMap((l) => wrap(clean(l.text), w).map((t): Line => [[t, l.style]]));
+    out.lines.push(...text.slice(-Math.max(1, h - top - 2)), []);
+    if (this.#waits.length) out.lines.push([["y yes, n no", "accent"]]);
+    else if (shop.say) { out.cursor = { row: out.lines.length, col: f.col + 2 }; out.lines.push([["› ", "accent"], [f.lines[0]!]]); }
+    return out;
+  }
+  #ask() { const w = this.#waits[0]; if (!w) return; this.#more = false; this.#add(`It asks ${w.who}: ${w.says}`, "warn"); for (const x of w.writes.slice(0, 4)) this.#add(`  ${x.title} in ${platformName(this.#app.s.shop.shelf, x.platform)}: ${sent(x.send, 200)}`); if (w.writes.length > 4) this.#add(`  and ${w.writes.length - 4} more`); if (w.because.length) this.#add(`  Because ${lead(all(w.because))}`, "dim"); }
+  async #go(work: (hear: (h: Heard1) => void) => Promise<{ conversation: string; waiting: Waits[]; by?: string }>) {
+    let open = -1;
+    const hear = (h: Heard1) => {
+      if (h.is === "text") { if (open < 0) { this.#add(""); open = this.#lines.length - 1; } this.#lines[open]!.text += h.text; }
+      else { open = -1; if (h.is === "call") this.#add(`${h.state === "refused" ? "x" : h.state === "asking" ? "?" : "·"} ${h.says}, ${platformName(this.#app.s.shop.shelf, h.platform)}${h.state === "refused" ? ": not allowed" : h.state === "failed" ? ": did not work" : ""}`, "dim"); else if (h.is === "wrong") this.#add(h.says, "bad"); }
+      this.#app.draw();
+    };
+    this.#app.wait("It is working");
+    try { const r = await work(hear); this.#talk = r.conversation; this.#waits = r.waiting; this.#by = r.by ?? this.#by; this.#ask(); } finally { this.#app.busy = undefined; }
   }
   async key(k: Key) {
     const { s } = this.#app, { shop } = s;
-    if (k.name === "escape") { this.#off?.(); this.#app.shut(); return true; }
-    if (k.name === "tab" && this.#tests) { this.#app.busy = "Running its tests on the practice platforms"; this.#app.draw(); try { for (const t of (await s.test()) ?? []) this.#lines.push({ text: `${t.passed ? "✓" : "x"} ${t.name}${t.says ? `: ${t.says}` : ""}`, style: t.passed ? "ok" : "bad" }); } finally { this.#app.busy = undefined; } return true; }
+    if (k.name === "escape") { this.#app.shut(); return true; }
+    if (k.name === "tab" && shop.test) {
+      this.#app.wait("Running its tests on the practice platforms");
+      try { const done = (await s.test()) ?? [], bad = done.filter((t) => !t.passed).length; for (const t of done) this.#add(`${t.passed ? "✓" : "x"} ${t.name}${t.says ? `: ${t.says}` : ""}`, t.passed ? "ok" : "bad"); this.#add(bad ? `${bad} of ${done.length} did not pass.` : `${done.length === 1 ? "It passes" : `All ${done.length} pass`}.`); } finally { this.#app.busy = undefined; }
+      return true;
+    }
     if (!shop.say) return false;
-    if (this.#waits && (k.text === "y" || k.text === "n") && !this.#field.text) { const w = this.#waits; this.#waits = undefined; await shop.say(s.name, { conversation: this.#talk!, approve: w.id, yes: k.text === "y" }); return true; }
+    const w = this.#waits[0];
+    if (w) {
+      if (k.text === "v" && !this.#more) { this.#more = true; for (const x of w.writes) this.#add(`${x.title}\n${sent(x.send, 4000, 1)}`); return true; }
+      if (k.text !== "y" && k.text !== "n") return false;
+      const yes = k.text === "y"; this.#waits = []; this.#add(yes ? "› Yes" : "› No", "accent");
+      await this.#go((hear) => shop.say!(s.name, { conversation: this.#talk!, approve: w.id, yes }, hear)); return true;
+    }
     if (k.name !== "enter") return this.#field.key(k);
-    const text = this.#field.text.trim(); if (!text) return true; this.#field = new Field(); this.#lines.push({ text: `› ${text}`, style: "dim" }); this.#app.busy = "It is working"; this.#app.draw();
-    try { this.#talk = (await shop.say(s.name, { ...(this.#talk ? { conversation: this.#talk } : {}), text })).conversation; } finally { this.#app.busy = undefined; } return true;
+    const text = this.#field.text.trim(); if (!text) return true; this.#field = new Field(); this.#add(`› ${text}`, "accent");
+    await this.#go((hear) => shop.say!(s.name, { ...(this.#talk ? { conversation: this.#talk } : {}), text }, hear)); return true;
   }
 }
 

@@ -11,7 +11,7 @@ import { plan as planOf } from "./plan.ts";
 import { reply } from "./reply.ts";
 import type { Ask, Changed, Done, Plan, Reply, Seen, Settled, Thoughts, Where } from "./types.ts";
 import { answer, askOf, decide, where, type How, type Mode } from "./where.ts";
-import { slug } from "./words.ts";
+import { lead, slug } from "./words.ts";
 import type { Stand, Workshop } from "./workshop.ts";
 
 export interface Took { did: string[]; /** Parts that are new or changed, for the drawing to show. */ fresh: Set<string>; run?: Done["run"] }
@@ -43,7 +43,13 @@ export class Session {
   get blueprint(): Blueprint { return this.#stand!.blueprint; }
   get tests() { return this.#extra.tests; }
   seen(): Seen { return { blueprint: this.blueprint, problems: this.stand.problems, zone: this.zone, there: { bases: this.shop.bases() }, ...(this.shop.house?.() ? { house: this.shop.house() } : {}), ...this.#extra }; }
-  where(step?: StepId): Where { return where(this.seen(), this.shop.shelf, { level: this.level, ...(step ? { step } : {}) }); }
+  /** Kept while nothing has changed: a screen asks for it at every key. */
+  where(step?: StepId): Where {
+    const of = [this.#stand, this.#extra, this.level]; if (this.#at.of.some((x, i) => x !== of[i])) this.#at = { of, by: new Map() };
+    const key = step ?? "", had = this.#at.by.get(key); if (had) return had;
+    const w = where(this.seen(), this.shop.shelf, { level: this.level, ...(step ? { step } : {}) }); this.#at.by.set(key, w); return w;
+  }
+  #at: { of: unknown[]; by: Map<string, Where> } = { of: [undefined, undefined, undefined], by: new Map() };
   ask(id: string): Ask { return askOf(this.seen(), this.shop.shelf, id, this.level); }
 
   // ---- answers
@@ -54,6 +60,18 @@ export class Session {
     if (r.undo) { if (!(await this.back())) return { ...r, says: "There is nothing to take back." }; }
     else if (r.patch) await this.change(r.patch, here.ask);
     return r;
+  }
+  /** Does the work, and runs what has to come first, such as fetching what a platform can do. `stuck` says why it stopped. */
+  async through(work: () => Promise<Took>, note: (line: string) => void): Promise<Took & { stuck?: string }> {
+    const did: string[] = [], fresh = new Set<string>(), ran = new Set<string>();
+    for (;;) {
+      const t = await work(); did.push(...t.did); for (const f of t.fresh) fresh.add(f);
+      const run = t.run?.again ? t.run : undefined; if (!run) return { ...t, did, fresh };
+      if (!this.shop.run) return { did, fresh, stuck: `Run “patchbay ${run.command}” first. It ${lead(run.says)}` };
+      if (ran.has(run.command)) return { did, fresh, stuck: `“patchbay ${run.command}” ended, and it is still not here` };
+      ran.add(run.command); note(run.says); let last = "";
+      if (!(await this.shop.run(run.command, (l) => { last = l; note(l); }))) return { did, fresh, stuck: `“patchbay ${run.command}” did not end well${last ? `: ${last.replace(/[.]$/, "")}` : ""}` };
+    }
   }
   async #take(c: Changed, ask: string): Promise<Took> {
     const run = c.done.find((d) => d.run)?.run;
@@ -83,6 +101,6 @@ export class Session {
   }
   get canGoBack() { return this.#way.length > 0; }
 
-  async test() { if (!this.shop.test) return undefined; const tests = await this.shop.test(this.name, { on: "practice" }); this.#extra.tests = tests; return tests; }
+  async test() { if (!this.shop.test) return undefined; const tests = await this.shop.test(this.name, { on: "practice" }); this.#extra = { ...this.#extra, tests }; return tests; }
   async write(to?: string) { if (!this.shop.write) return undefined; const w = await this.shop.write(this.name, to); this.#extra.written = w.path; return w; }
 }

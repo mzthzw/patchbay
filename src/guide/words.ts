@@ -25,3 +25,13 @@ export const under = (path: string[], value: unknown): Record<string, unknown> =
 const SMALL = new Set("a an the and or of to for in on at by with from our my your their its is are be we i it that this who which when then so but if as into out up off all each every any us me them please want need needs like would could should can will some someone something anything".split(" "));
 /** Words that say something, in order. */
 export const telling = (s: string) => s.toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{N}'-]*/gu)?.filter((w) => !SMALL.has(w)) ?? [];
+
+/** What a call would send, for a person to read: names and values, and no brackets where there is no need. */
+export function sent(v: unknown, most = 400, deep = 0): string {
+  const flat = (x: unknown): string => {
+    if (x === null || x === undefined) return "nothing"; if (typeof x !== "object") return String(x); if (Array.isArray(x)) return x.map(flat).join(", ");
+    const all = Object.entries(x).filter(([, y]) => y !== undefined); return all.length === 1 ? flat(all[0]![1]) : all.map(([k, y]) => `${lead(spaced(k))}: ${flat(y)}`).join(", ");
+  };
+  const text = deep && v && typeof v === "object" && !Array.isArray(v) ? Object.entries(v).map(([k, y]) => `  ${lead(spaced(k))}: ${flat(y)}`).join("\n") : flat(v);
+  return text.length > most ? `${text.slice(0, most - 1)}…` : text;
+}

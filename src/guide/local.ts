@@ -29,7 +29,7 @@ export function local(root: string, more: Partial<Workshop> = {}): Workshop {
 
 /** Runs a command the guide needs first, as a process of its own, and passes on what it says. */
 export const fetched = (here: { root: string; signal?: AbortSignal }): NonNullable<Workshop["run"]> => (command, note) => new Promise((done) => {
-  const cli = join(here.root, "src", "cli", "index.ts"); if (!existsSync(cli)) { note("Fetching is not part of this build yet"); return done(false); }
+  const cli = join(import.meta.dirname, "../../patchbay"); if (!existsSync(cli)) { note("Fetching is not part of this build yet"); return done(false); }
   const p = spawn(process.execPath, [cli, ...command.split(" ")], { cwd: here.root, stdio: ["ignore", "pipe", "pipe"], ...(here.signal ? { signal: here.signal } : {}) });
   for (const s of [p.stdout, p.stderr]) createInterface({ input: s }).on("line", (l) => { if (l.trim()) note(l.trim()); });
   p.on("error", (e) => { note(e.message); done(false); }); p.on("close", (code) => done(code === 0));

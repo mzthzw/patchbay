@@ -10,11 +10,14 @@ import type { Session, Took } from "./session.ts";
 import type { Ask, Plan } from "./types.ts";
 import { bye, STEP } from "./terminal.ts";
 import { forPerson } from "./where.ts";
-import { all, cap, lead, plural } from "./words.ts";
+import { all, cap, lead, plural, sent } from "./words.ts";
+import { platformName } from "./known.ts";
+import type { Heard1 } from "./workshop.ts";
 
 const HELP = `A number or the words of an answer takes it. Enter takes the answer marked "picked".
 ?        why it is asked
 d        you decide this one. "d rules" decides a step, "d all" decides all that is left
+t        talk to it on practice platforms
 b        take the last answer back
 s        what is settled, and why
 see      the agent in one sentence
@@ -48,17 +51,36 @@ export async function plain(s: Session, io: { input: NodeJS.ReadableStream; outp
     }
   }
 
+  /** A conversation with it on practice platforms, a line at a time. */
+  async function tryIt(): Promise<void> {
+    const { shop } = s; if (!shop.say) return say("It cannot be tried from here.");
+    say("On practice platforms. Nothing real is touched. Say something to it. \"tests\" runs its tests, and an empty line goes back.");
+    let talk: string | undefined, line = ""; const flush = () => { if (line.trim()) say(line.trim()); line = ""; };
+    const hear = (h: Heard1) => { if (h.is === "text") line += h.text; else { flush(); if (h.is === "call") say(`${h.says}, ${platformName(shop.shelf, h.platform)}${h.state === "refused" ? ": not allowed" : h.state === "failed" ? ": did not work" : ""}.`); else if (h.is === "wrong") say(h.says); } };
+    for (;;) {
+      prompt(); const t = await next(); if (!t || t === "q") return;
+      try {
+        if (t === "tests") { for (const x of (await s.test()) ?? []) say(`${x.passed ? "Passed" : "Not passed"}: ${x.name}${x.says ? `. ${x.says}` : ""}`); continue; }
+        let r = await shop.say(s.name, { ...(talk ? { conversation: talk } : {}), text: t }, hear); flush(); talk = r.conversation;
+        if (r.by === "no model") say("No model is signed in, so it picks what to do by matching words.");
+        for (let w = r.waiting[0]; w; w = r.waiting[0]) {
+          say(`It asks ${w.who}: ${w.says}`); for (const x of w.writes) say(`${x.title} in ${platformName(shop.shelf, x.platform)}: ${sent(x.send)}`); say("yes or no?"); prompt();
+          const a = await next(); if (a === undefined) return; if (!/^(y|yes|n|no)$/i.test(a)) { say("Answer yes or no."); continue; }
+          r = await shop.say(s.name, { conversation: r.conversation, approve: w.id, yes: /^y/i.test(a) }, hear); flush();
+        }
+      } catch (e) { if (!(e instanceof Mistake)) throw e; say(`${cap(e.message)}.`); }
+    }
+  }
   async function took(work: () => Promise<Took>): Promise<boolean> {
-    let t = await work();
-    if (t.run?.again) { if (!s.shop.run) { say(`Run "patchbay ${t.run.command}" first. It ${lead(t.run.says)}.`); return false; } say(`${t.run.says}.`); if (!(await s.shop.run(t.run.command, say))) return false; t = await work(); if (t.run?.again) return false; }
-    for (const d of t.did) say(`${d}.`); return true;
+    const t = await s.through(work, (l) => say(`${l.replace(/[.…]+$/, "")}.`)); for (const d of t.did) say(`${d}.`);
+    if (t.stuck) say(`${t.stuck}.`); return !t.stuck;
   }
 
   async function ask(): Promise<void> {
     const skipped = new Set<string>(); let shown = "", every = false;
     for (;;) {
       const w = s.where(), a = [w.next, ...w.also].find((x): x is Ask => !!x && !skipped.has(x.id));
-      if (!a) { for (const p of w.problems.slice(0, 5)) say(`In the way: ${p.at}: ${p.says}`); if (!w.left) say("Nothing is left to decide."); return; }
+      if (!a) { for (const p of w.problems.slice(0, 5)) say(`In the way: ${p.at}: ${p.says}`); if (w.left) return; say(`Nothing is left to decide.${s.shop.say ? " t tries it, Enter leaves." : ""}`); if (!s.shop.say) return; prompt(); if ((await next()) !== "t") return; await tryIt(); continue; }
       const picks = (Array.isArray(a.pick?.value) ? a.pick.value : [a.pick?.value]).map(String), choices = a.kind === "yes/no" ? [{ id: "true", label: "Yes" }, { id: "false", label: "No" }] : a.choices ?? [];
       if (shown !== a.id) {
         const few = every || choices.length <= 9; if (shown !== `more ${a.id}`) say(); shown = a.id; say(`${STEP[a.step]}, ${plural(w.left, "question")} left. ${a.ask}`); say(a.why);
@@ -66,7 +88,7 @@ export async function plain(s: Session, io: { input: NodeJS.ReadableStream; outp
       }
       prompt(); const t = await next(); if (t === undefined) { say(); return; }
       try {
-        if (t === "q") return; if (t === "help" || t === "h") { say(HELP); continue; }
+        if (t === "q") return; if (t === "t") { await tryIt(); shown = ""; continue; } if (t === "help" || t === "h") { say(HELP); continue; }
         if (t === "more") { every = true; shown = `more ${a.id}`; continue; }
         if (t === "?") { say(a.pick ? `It would pick ${lead(label(a, a.pick.value))}. ${cap(a.pick.why)}.` : "Only you can answer this."); continue; }
         if (t === "b") { say((await s.back()) ? "Taken back." : "There is nothing to take back."); shown = ""; continue; }
