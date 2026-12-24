@@ -3,7 +3,7 @@
 // canvas, one frame loop; it knows nothing of React and does nothing while nothing moves.
 import { alters, arrange, GLYPH, GAP, layout, OUT, REST, SIZE, trace, unfolded, wanted, wrap, type Beat, type Fit, type Layout, type Path, type Placed, type Point, type Route, type Station, type Taken } from "../../../src/path/index.ts";
 import type { Ground } from "../lib/colour.ts";
-import { width } from "../lib/measure.ts";
+import { face as letters, width } from "../lib/measure.ts";
 import { advance, spring } from "../lib/spring.ts";
 import type { Face } from "./face.ts";
 import { room, type Box, type Say } from "./labels.ts";
@@ -27,6 +27,12 @@ function pair(a: Point[], b: Point[]) { const la = lengths(a), lb = lengths(b), 
 export const seconds = (ms: number) => ms < 950 ? `${Math.max(1, Math.round(ms / 10) * 10)} ms` : ms < 59500 ? `${(ms / 1000).toFixed(ms < 9950 ? 1 : 0)} s` : `${Math.round(ms / 60000)} min`;
 const took = (t: Taken["stations"][string] | undefined) => t && t.tries ? [t.ms.middle >= 20 ? seconds(t.ms.middle) : "", t.failed ? `${t.failed} of ${t.tries} failed` : ""].filter(Boolean).join(", ") : "";
 
+/** How a path was arranged in the room it had, so coming back to it costs nothing. */
+const arranged = new WeakMap<Path, Map<string, Fit>>();
+function settle(p: Path, open: Set<string>, w: number, h: number): Fit {
+  let had = arranged.get(p); if (!had) arranged.set(p, had = new Map()); const key = `${letters.get().n}|${Math.round(w)}|${Math.round(h)}|${[...open].sort()}`; let fit = had.get(key); if (!fit) { fit = arrange(p, open, w, h, measure); if (had.size > 6) had.clear(); had.set(key, fit); } return { ...fit };
+}
+
 export class Scene {
   path: Path | null = null; plan: Layout | null = null; open = new Set<string>(); face: Face | null = null;
   /** The panel on the board, shut and open. */
@@ -35,7 +41,7 @@ export class Scene {
   readonly t = spring(0); /** Height of the strip of jacks along its top. */ band = 34; private m = spring(1);
   private cx = spring(0); private cy = spring(0); private z = spring(1); private anchor: { sx: number; sy: number; wx: number; wy: number } | null = null; private pin: { id: string; sx: number; sy: number } | null = null; private flung: Point | null = null;
   private marks = new Map<string, Mark>(); private ways = new Map<string, Way>(); private labels: Label[] = []; private byKey = new Map<string, Label>(); private saidAt = { z: 0, n: -1 }; private version = 0; private kids = new Map<string, number>();
-  private canvas: HTMLCanvasElement | null = null; private pen: CanvasRenderingContext2D | null = null; private dpr = 1; private dirty = true; private drawn: Rect | null = null;
+  private canvas: HTMLCanvasElement | null = null; private pen: CanvasRenderingContext2D | null = null; private dpr = 1; /** Dots drawn for each point: fewer while it moves on a machine that cannot keep up. */ private res = 1; private late = 0; /** From how far open each place has room to itself. */ private clear: Map<string, number> | null = null; /** It paints its own ground, so nothing under it has to. */ solid = false; private dirty = true; private drawn: Rect | null = null;
   ground: Ground = "light"; calm = false; logo: (platform: string) => CanvasImageSource | null = () => null; jacks: { x: number; key: string }[] = [];
   /** Under the pointer, and where the keyboard stands. */
   hot: string | null = null; ring: string | null = null; line: string | null = null; /** Asked to draw again. */ wake: () => void = () => {}; /** The picture's own place has changed: for what lies over it. */ moved: () => void = () => {}; /** What is unfolded or drawn has changed. */ laid: () => void = () => {};
@@ -62,7 +68,8 @@ export class Scene {
   /** Keeps the signal in sight, moving only once it nears an edge. */
   follow() { const q = this.signal(); if (!q) return; const v = this.view(), z = this.z.to = Math.max(this.z.to, .62), hw = v.w / 2 / z, hh = v.h / 2 / z, x = clamp(q.to[0] - hw + v.w * .3 / z, this.cx.to, q.to[0] + hw - v.w * .14 / z), y = clamp(q.to[1] - hh + 90 / z, this.cy.to, q.to[1] + hh - 80 / z); if (x !== this.cx.to || y !== this.cy.to) { this.anchor = this.pin = null; this.flung = null; this.cx.to = x; this.cy.to = y; } }
   touch() { this.dirty = true; this.wake(); }
-  private size() { if (!this.canvas) return; this.dpr = globalThis.devicePixelRatio || 1; const w = Math.round(Math.max(this.wide.w, this.shut.w) * this.dpr), h = Math.round(Math.max(this.wide.h, this.shut.h) * this.dpr); if (this.canvas.width !== w || this.canvas.height !== h) { this.canvas.width = w; this.canvas.height = h; this.canvas.style.width = `${w / this.dpr}px`; this.canvas.style.height = `${h / this.dpr}px`; this.drawn = null; } this.touch(); }
+  private size() { if (!this.canvas) return; this.dpr = globalThis.devicePixelRatio || 1; this.dots(this.dpr); this.touch(); }
+  private dots(res: number) { const c = this.canvas!, W = Math.ceil(Math.max(this.wide.w, this.shut.w)), H = Math.ceil(Math.max(this.wide.h, this.shut.h)), w = Math.round(W * res), h = Math.round(H * res); this.res = res; if (c.width === w && c.height === h) return; c.width = w; c.height = h; c.style.width = `${W}px`; c.style.height = `${H}px`; this.drawn = null; }
   rooms(shut: Rect, wide: Rect) { const same = (a: Rect, b: Rect) => a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h; if (same(shut, this.shut) && same(wide, this.wide)) return; const fitted = this.fitted(), other = Math.abs(wide.w - this.wide.w) > 12 || this.most === null && Math.abs(wide.h - this.wide.h) > 12; this.shut = shut; this.wide = wide; this.size(); if (other && this.path) this.lay(true, true); if (fitted) this.fit(this.t.x < .02); }
   setFace(f: Face | null) { this.face = f; this.touch(); }
   setGround(g: Ground) { this.ground = g; this.touch(); }
@@ -84,7 +91,7 @@ export class Scene {
   private hold(id: string) { const q = this.where(id); this.pin = q ? { id, sx: q[0], sy: q[1] } : null; }
 
   private lay(instant: boolean, anew = false) {
-    if (anew) { this.room_ = arrange(this.path!, this.open, this.wide.w, (this.most ?? this.wide.h) - this.band, measure); if (this.most !== null) this.room_.air = 0; } const p = this.path!, l = layout(p, this.open, this.room_), k = this.m.x, still = instant || this.calm, old = new Map([...this.marks].map(([id, m]) => [id, this.world(m, k)])), was = this.ways, usual = new Set<string>(), by = new Map(p.stations.map((s) => [s.id, s])); this.plan = l; this.version++;
+    if (anew) { this.room_ = settle(this.path!, this.open, this.wide.w, (this.most ?? this.wide.h) - this.band); if (this.most !== null) this.room_.air = 0; } const p = this.path!, l = layout(p, this.open, this.room_), k = this.m.x, still = instant || this.calm, old = new Map([...this.marks].map(([id, m]) => [id, this.world(m, k)])), was = this.ways, usual = new Set<string>(), by = new Map(p.stations.map((s) => [s.id, s])); this.plan = l; this.version++;
     this.kids.clear(); for (const s of p.stations) if (s.in) this.kids.set(s.in, (this.kids.get(s.in) ?? 0) + 1);
     for (const u of p.usual) for (let i = 1; i < u.stations.length; i++) usual.add(`${u.stations[i - 1]}>${u.stations[i]}`);
     /** Where something new comes out of: what it is inside, or what leads to it. */
@@ -178,6 +185,8 @@ export class Scene {
     if (this.flung) { const f = this.flung, z = this.z.x; this.cx.x -= f[0] * dt / z; this.cy.x -= f[1] * dt / z; const e = Math.exp(-dt * 4.2); f[0] *= e; f[1] *= e; this.keep(); on = true; if (Math.hypot(f[0], f[1]) < 12) this.flung = null; }
     const zoom = advance(this.z, dt, 22, 1, .0004); on = zoom || on; if (this.anchor || this.pin) { this.hung(); if (this.anchor && !zoom) this.anchor = null; if (this.pin && this.m.x === this.m.to) this.pin = null; } else { on = advance(this.cx, dt, 15, 1, .05) || on; on = advance(this.cy, dt, 15, 1, .05) || on; }
     if (this.t.x > .02) this.say(this.z.x); for (const x of this.labels) if (x.a !== x.to) { x.a = Math.abs(x.to - x.a) < .03 ? x.to : x.a + (x.to - x.a) * (1 - Math.exp(-dt * 16)); on = true; }
+    // Where frames come late it draws fewer dots while it moves, and all of them once it stands.
+    this.late = on ? this.late + (dt - this.late) * .3 : 1 / 60; const res = on && (this.res < this.dpr || this.late > .0225) ? this.dpr > 1 ? 1 : .7 : this.dpr; if (this.canvas && res !== this.res) { this.dots(res); this.dirty = true; }
     const go = on || this.dirty; this.dirty = false; if (go) { const t0 = performance.now(); this.draw(); this.worst = Math.max(this.worst, performance.now() - t0); this.moved(); } return on;
   }
   /** Where the panel is now. */
@@ -189,8 +198,9 @@ export class Scene {
   private glyph(d: string) { let g = this.glyphs.get(d); if (!g) this.glyphs.set(d, g = new Path2D(d)); return g; }
 
   private draw() {
-    const pen = this.pen, f = this.face; if (!pen || !this.path) return; const { dpr } = this, R = this.rect(), t = this.t.x, e = clamp(0, t, 1), z = this.z.x, k = this.m.x, ground = PLATE[this.ground], g1 = smooth(.12, .7, e);
-    pen.setTransform(dpr, 0, 0, dpr, 0, 0); if (this.drawn) pen.clearRect(0, 0, this.drawn.w + 2, this.drawn.h + 2); this.drawn = R; pen.save(); pen.beginPath(); pen.roundRect(1, 1, R.w - 2, R.h - 2, 5); pen.clip(); pen.lineCap = "round"; pen.lineJoin = "round";
+    const pen = this.pen, f = this.face; if (!pen || !this.path) return; const { res } = this, R = this.rect(), t = this.t.x, e = clamp(0, t, 1), z = this.z.x, k = this.m.x, ground = PLATE[this.ground], g1 = smooth(.12, .7, e);
+    if (t <= 0 || t >= 1) this.clear = null; else this.clear ??= this.apart();
+    pen.setTransform(res, 0, 0, res, 0, 0); if (this.drawn) pen.clearRect(0, 0, this.drawn.w + 2, this.drawn.h + 2); this.drawn = R; if (this.solid) { pen.fillStyle = ground; pen.beginPath(); pen.roundRect(0, 0, R.w, R.h, 6); pen.fill(); if (this.ground === "dark") { pen.strokeStyle = "#505050"; pen.lineWidth = 1; pen.beginPath(); pen.roundRect(.5, .5, R.w - 1, R.h - 1, 5.5); pen.stroke(); } } pen.save(); pen.beginPath(); pen.roundRect(1, 1, R.w - 2, R.h - 2, 5); pen.clip(); pen.lineCap = "round"; pen.lineJoin = "round";
     const seen = (x: number, y: number, by = 220) => x > -by && y > -by && x < R.w + by && y < R.h + by, stroke = (pts: Point[]) => { pen.beginPath(); pts.forEach(([x, y], i) => i ? pen.lineTo(x, y) : pen.moveTo(x, y)); pen.stroke(); };
     // The face's own line, from its first step to its last.
     if (f && e < .4 && f.rows.length > 1) { pen.globalAlpha = 1 - smooth(.02, .4, e); pen.strokeStyle = INK.line; pen.lineWidth = 2 * Math.sqrt(f.k); stroke([[f.rows[0]!.x, f.rows[0]!.y], [f.rows.at(-1)!.x, f.rows.at(-1)!.y]]); }
@@ -211,6 +221,12 @@ export class Scene {
     this.text(pen, e, z, k, ground, seen); if (f) this.shutWords(pen, f, e);
     this.edges(pen, R, e, ground); if (e > 0 && this.band) this.strip(pen, R, e, ground); pen.restore(); pen.globalAlpha = 1;
   }
+  /** From when on each place that unfolds out of a step is clear of all others on its way there. Until then it is not shown. */
+  private apart(): Map<string, number> {
+    const out = new Map<string, number>(), all = [...this.marks.values()].map((m) => { const h = this.home(m.s.id), q = this.to(m.to); return { id: m.s.id, x: h.x, y: h.y, dx: q[0] - h.x, dy: q[1] - h.y, r: this.radius(m, this.z.x) + 3, row: !!this.face?.rows.some((r) => r.station === m.s.id), seen: q[0] > -40 && q[1] > -40 && q[0] < this.wide.w + 40 && q[1] < this.wide.h + 40 }; }), show = all.filter((m) => m.seen);
+    for (const m of all) { if (m.row) continue; let from = m.seen ? .34 : .8; if (m.seen) for (const o of show) { if (o === m) continue; const x = m.x - o.x, y = m.y - o.y, u = m.dx - o.dx, v = m.dy - o.dy, a = u * u + v * v, b = 2 * (x * u + y * v), c = x * x + y * y - (m.r + o.r) ** 2, d = b * b - 4 * a * c; if (a < 1e-6 || d <= 0) continue; const last = (-b + Math.sqrt(d)) / (2 * a); if (last > from) from = last; } out.set(m.id, Math.min(from, .8)); } return out;
+  }
+  private shown(id: string, e: number) { const c = this.clear?.get(id) ?? .34; return smooth(c, c + .18, e); }
   private onPanel(w: Way, k: number): Point[] { const ha = this.home(w.r.line.from), hb = this.home(w.r.line.to); return this.bent(w, k).map((p, i): Point => { const s = w.shares[i]!; return this.at(p, { x: lerp(ha.x, hb.x, s), y: lerp(ha.y, hb.y, s) }); }); }
   /** What the case went over so far, in full ink over the rest, and the signal itself. */
   private gone(pen: CanvasRenderingContext2D, k: number, z: number, g1: number, stroke: (p: Point[]) => void) {
@@ -235,7 +251,7 @@ export class Scene {
     for (const o of m.put.outs) { const l = this.byKey.get(`o:${o.line.id}`); if (!l || l.a < .02) continue; const [ox, oy] = this.off(l, z, fs), [mx, my] = this.at([m.to[0] + dx, m.to[1] + dy], h); pen.save(); pen.globalAlpha = a * l.a * told; pen.translate(mx + ox - 18 * fs, my + oy - 4.5 * fs); pen.scale(fs, fs); pen.strokeStyle = this.line === o.line.id ? INK.ink : o.ends === "person" ? INK.person : INK.way; pen.lineWidth = 1.5; pen.stroke(this.glyph(OUT[o.ends](0, 0))); pen.restore(); }
   }
   private mark(pen: CanvasRenderingContext2D, m: Mark, k: number, z: number, e: number, seen: (x: number, y: number) => boolean, ground: string) {
-    const s = m.s, f = this.face, row = f?.rows.find((r) => r.station === s.id), a = lerp(m.a, m.b, k) * (row ? 1 : smooth(.1, .6, e)); if (a <= .01) return; const [x, y] = this.at(this.world(m, k), this.home(s.id)); if (!seen(x, y)) return; const way = this.trail, here = way?.here === s.id && way.share >= 1, became = here ? way.state : way?.states.get(s.id), dim = way && !here && !became ? lerp(1, .45, this.faded.x) : 1;
+    const s = m.s, f = this.face, row = f?.rows.find((r) => r.station === s.id), a = lerp(m.a, m.b, k) * (row || e >= 1 ? 1 : this.shown(s.id, e)); if (a <= .01) return; const [x, y] = this.at(this.world(m, k), this.home(s.id)); if (!seen(x, y)) return; const way = this.trail, here = way?.here === s.id && way.share >= 1, became = here ? way.state : way?.states.get(s.id), dim = way && !here && !became ? lerp(1, .45, this.faded.x) : 1;
     const small = 9 * (f?.k ?? 1), r = lerp(row ? small : small * .5, this.radius(m, z), clamp(0, e, 1.1)), u = r / SIZE.mark, colour = wanted(s) ? INK.person : INK.line, hot = this.hot === s.id, g = GLYPH[s.kind]; pen.globalAlpha = a;
     // More jacks where one step uses several platforms: they draw together as the panel opens.
     if (row && row.jacks > 1 && e < .5) { const q = 1 - smooth(0, .5, e); pen.globalAlpha = a * q; pen.strokeStyle = INK.line; pen.lineWidth = 1.5; for (let i = 1; i < row.jacks; i++) { const jy = y + i * row.pitch * q; pen.fillStyle = ground; pen.beginPath(); pen.arc(x, jy, r * .94, 0, 7); pen.fill(); pen.stroke(); pen.fillStyle = INK.dim; pen.beginPath(); pen.arc(x, jy, r * .28, 0, 7); pen.fill(); } pen.globalAlpha = a; }
@@ -253,8 +269,8 @@ export class Scene {
   }
   private slowest() { let n = 1; for (const x of Object.values(this.tried?.stations ?? {})) n = Math.max(n, x.ms.middle); return n; }
   private text(pen: CanvasRenderingContext2D, e: number, z: number, k: number, ground: string, seen: (x: number, y: number) => boolean) {
-    const g = smooth(.74, 1, e); if (g <= 0) return; const fs = this.scale(z), px = FS * fs, lh = SIZE.line * fs; pen.lineWidth = 4; pen.strokeStyle = ground; pen.textBaseline = "alphabetic";
-    for (const weight of [400, 600]) { pen.font = FONT(weight, px); for (const x of this.labels) { if (x.weight !== weight || x.a <= .02) continue; const m = x.of ? this.marks.get(x.of) : undefined, w = m ? this.world(m, k) : undefined, at: Point = m && w ? [x.at[0] + w[0] - m.to[0], x.at[1] + w[1] - m.to[1]] : x.at, h = this.home(x.of ?? this.ways.get(x.line ?? "")?.r.line.from ?? ""), [ox, oy] = this.off(x, z, fs), [px_, py] = this.at(at, h), sx = px_ + ox, sy = py + oy; if (!seen(sx, sy)) continue; pen.globalAlpha = x.a * g * (m ? lerp(m.a, m.b, k) : smooth(.6, 1, k)); const on = x.line && x.line === this.line; pen.fillStyle = on ? INK.ink : INK[x.ink]; const back = x.kind === "title" && z < REST; x.lines.forEach((s, i) => { if (back) { const ink = pen.fillStyle; pen.fillStyle = ground; pen.fillRect(sx - 3, sy + i * lh - 12.5 * fs, width(s, 600) * px + 6, lh); pen.fillStyle = ink; } pen.strokeText(s, sx, sy + i * lh); pen.fillText(s, sx, sy + i * lh); }); } }
+    const g = smooth(.74, 1, e); if (g <= 0) return; const fs = this.scale(z), px = FS * fs, lh = SIZE.line * fs; pen.textBaseline = "alphabetic";
+    for (const weight of [400, 600]) { pen.font = FONT(weight, px); for (const x of this.labels) { if (x.weight !== weight || x.a <= .02) continue; const m = x.of ? this.marks.get(x.of) : undefined, w = m ? this.world(m, k) : undefined, at: Point = m && w ? [x.at[0] + w[0] - m.to[0], x.at[1] + w[1] - m.to[1]] : x.at, h = this.home(x.of ?? this.ways.get(x.line ?? "")?.r.line.from ?? ""), [ox, oy] = this.off(x, z, fs), [px_, py] = this.at(at, h), sx = px_ + ox, sy = py + oy; if (!seen(sx, sy)) continue; pen.globalAlpha = x.a * g * (m ? lerp(m.a, m.b, k) : smooth(.6, 1, k)); const on = x.line && x.line === this.line; pen.fillStyle = on ? INK.ink : INK[x.ink]; const back = x.kind === "title" && z < REST; x.lines.forEach((s, i) => { if (back) { const ink = pen.fillStyle; pen.fillStyle = ground; pen.fillRect(sx - 3, sy + i * lh - 12.5 * fs, width(s, 600) * px + 6, lh); pen.fillStyle = ink; } pen.fillText(s, sx, sy + i * lh); }); } }
   }
   private shutWords(pen: CanvasRenderingContext2D, f: Face, e: number) {
     const a = 1 - smooth(0, .45, e); if (a <= .01) return; const { k } = f; pen.globalAlpha = a; pen.fillStyle = INK.ink; pen.font = FONT(650, 18 * k); f.title.forEach((s, i) => pen.fillText(s, 16 * k, (32 + i * 22) * k)); pen.font = FONT(500, 13.5 * k);
@@ -262,13 +278,13 @@ export class Scene {
   }
   /** Where there is more to see the picture fades out towards that side. */
   private edges(pen: CanvasRenderingContext2D, R: Rect, e: number, ground: string) {
-    const a = smooth(.7, 1, e), l = this.plan; if (!l || a <= 0) return; const [x0, y0] = this.to([20, 20]), [x1, y1] = this.to([l.w - 20, l.h - 20]), top = this.band, D = 72;
+    const a = smooth(.7, 1, e), l = this.plan; if (!l || a <= 0) return; const [x0, y0] = this.to([20, 20]), [x1, y1] = this.to([l.w - 20, l.h - 20]), top = this.band, D = R.w < 600 ? 24 : 72;
     const side = (more: number, ax: number, ay: number, bx: number, by: number, x: number, y: number, w: number, h: number) => { if (more <= 1) return; const g = pen.createLinearGradient(ax, ay, bx, by); g.addColorStop(0, ground); g.addColorStop(1, `${ground}00`); pen.globalAlpha = a * Math.min(1, more / 60); pen.fillStyle = g; pen.fillRect(x, y, w, h); };
     side(-x0, 0, 0, D, 0, 0, top, D, R.h - top); side(x1 - R.w, R.w, 0, R.w - D, 0, R.w - D, top, D, R.h - top); side(top - y0, 0, top, 0, top + D * .6, 0, top, R.w, D * .6); side(y1 - R.h, 0, R.h, 0, R.h - D * .6, 0, R.h - D * .6, R.w, D * .6);
   }
   /** The strip along the top that the cables come in at. */
   private strip(pen: CanvasRenderingContext2D, R: Rect, e: number, ground: string) {
     const a = smooth(.3, .9, e); pen.globalAlpha = a; pen.fillStyle = ground; pen.fillRect(0, 0, R.w, this.band); pen.strokeStyle = INK.dim; pen.lineWidth = 1; pen.beginPath(); pen.moveTo(0, this.band + .5); pen.lineTo(R.w, this.band + .5); pen.stroke();
-    pen.globalAlpha = smooth(.94, 1, e); pen.strokeStyle = INK.way; pen.lineWidth = 1.5; for (const j of this.jacks) { pen.beginPath(); pen.arc(j.x, this.band / 2, 9, 0, 7); pen.stroke(); pen.fillStyle = "#000"; pen.beginPath(); pen.arc(j.x, this.band / 2, 3.4, 0, 7); pen.fill(); }
+    pen.globalAlpha = smooth(.94, 1, e); pen.strokeStyle = INK.way; pen.lineWidth = 1.5; const s = this.face?.k ?? 1; for (const j of this.jacks) { pen.beginPath(); pen.arc(j.x, this.band / 2, 9 * s - .75, 0, 7); pen.stroke(); pen.fillStyle = "#000"; pen.beginPath(); pen.arc(j.x, this.band / 2, 2.2 * s, 0, 7); pen.fill(); }
   }
 }

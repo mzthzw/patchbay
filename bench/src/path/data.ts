@@ -18,7 +18,12 @@ export async function learn(agent: string, revision: string) {
   catch (e) { asked.delete(key); paths.set({ bad: e instanceof Error ? e.message : String(e) }); }
 }
 const NAMED: Known = {};
-export function make(b: Blueprint, known: Known = NAMED): Path | null { try { return path(b, known); } catch { return null; } }
+/** The last few, by what they say: an agent that is come back to is there at once. */
+const kept: { text: string; known: Known; path: Path }[] = [], same = new WeakMap<Blueprint, { known: Known; path: Path }>();
+export function make(b: Blueprint, known: Known = NAMED): Path | null {
+  const had = same.get(b); if (had?.known === known) return had.path; const text = JSON.stringify(b), i = kept.findIndex((x) => x.known === known && x.text === text); let p = kept[i]?.path;
+  if (i >= 0) kept.unshift(...kept.splice(i, 1)); else { try { p = path(b, known); } catch { return null; } kept.unshift({ text, known, path: p }); kept.length = Math.min(kept.length, 8); } same.set(b, { known, path: p! }); return p!;
+}
 /** The path of the agent that is open, or of what is being planned for it. */
 export function usePath(): { path: Path | null; blueprint: Blueprint | null } {
   const agent = data.use((s) => s.agent), sketch = data.use((s) => s.sketch), name = data.use((s) => s.name), revision = agent?.revision ?? "", b = sketch?.blueprint ?? agent?.blueprint ?? null, told = paths.use((s) => s.of[name]?.known), rows = data.use((s) => s.platforms);
@@ -28,19 +33,22 @@ export function usePath(): { path: Path | null; blueprint: Blueprint | null } {
 }
 
 // Logos, drawn once at the size they are used and kept.
-const pictures = new Map<string, HTMLCanvasElement | "coming" | "none">();
+const pictures = new Map<string, HTMLCanvasElement | "coming" | "none">(), waiting = new Set<Scene>(), tries = new Map<string, number>();
+/** All that asked draw again, whoever asked first. */
+const told = () => { for (const s of waiting) s.touch(); waiting.clear(); };
 /** The platform behind a name the open blueprint gives it. */
 export const named = (id: string) => { const s = data.get(), b = s.sketch?.blueprint ?? s.agent?.blueprint; return b?.platforms.find((p) => (p.alias ?? p.id) === id)?.id ?? id; };
 /** A platform's own mark for the panel, which is dark on either ground. Null until it is there. */
 export function logoFor(scene: Scene, alias: (id: string) => string = named) {
   return (id: string): CanvasImageSource | null => {
-    const row = platform(alias(id)), logo = row?.logo as Logo | undefined, file = logo?.dark ?? logo?.file; if (!file) return null; const had = pictures.get(file); if (had && typeof had !== "string") return had; if (had) return null; pictures.set(file, "coming");
-    const img = new Image(); img.onload = () => { const c = document.createElement("canvas"), n = 96; c.width = c.height = n; const pen = c.getContext("2d")!, w = img.naturalWidth || n, h = img.naturalHeight || n, tile = !!logo?.tile && !logo.dark, room = tile ? n * .78 : n, s = Math.min(room / w, room / h); if (tile) { pen.fillStyle = "#fff"; pen.beginPath(); pen.roundRect(0, 0, n, n, 14); pen.fill(); } pen.drawImage(img, (n - w * s) / 2, (n - h * s) / 2, w * s, h * s); pictures.set(file, c); scene.touch(); };
-    img.onerror = () => pictures.set(file, "none"); img.src = `/logos/${encodeURIComponent(file)}`; return null;
+    const row = platform(alias(id)), logo = row?.logo as Logo | undefined, file = logo?.dark ?? logo?.file; if (!file) return null; const had = pictures.get(file); if (had && typeof had !== "string") return had; if (had === "none") return null; waiting.add(scene); if (had) return null; pictures.set(file, "coming");
+    const img = new Image(); img.onload = () => { const c = document.createElement("canvas"), n = 96; c.width = c.height = n; const pen = c.getContext("2d")!, w = img.naturalWidth || n, h = img.naturalHeight || n, tile = !!logo?.tile && !logo.dark, room = tile ? n * .78 : n, s = Math.min(room / w, room / h); if (tile) { pen.fillStyle = "#fff"; pen.beginPath(); pen.roundRect(0, 0, n, n, 14); pen.fill(); } pen.drawImage(img, (n - w * s) / 2, (n - h * s) / 2, w * s, h * s); pictures.set(file, c); told(); };
+    // Asked for again a little later, a few times, before it does without.
+    img.onerror = () => { const n = (tries.get(file) ?? 0) + 1; tries.set(file, n); if (n > 3) pictures.set(file, "none"); else setTimeout(() => { pictures.delete(file); told(); }, 700 * n); }; img.src = `/logos/${encodeURIComponent(file)}`; return null;
   };
 }
 /** Keeps a scene on the ground and at the pace the page has. */
 export function useLook(scene: Scene) {
-  const ground = ui.use((s) => s.ground); useEffect(() => { scene.setGround(ground); }, [scene, ground]);
+  const ground = ui.use((s) => s.ground), rows = data.use((s) => s.platforms); useEffect(() => { scene.touch(); }, [scene, rows]); useEffect(() => { scene.setGround(ground); }, [scene, ground]);
   useEffect(() => { const m = matchMedia("(prefers-reduced-motion: reduce)"), look = () => { scene.calm = m.matches; scene.touch(); }; look(); m.addEventListener("change", look); return () => m.removeEventListener("change", look); }, [scene]);
 }

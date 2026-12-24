@@ -35,15 +35,15 @@ export interface Layout { w: number; h: number; placed: Placed[]; routes: Route[
 /** Sizes, in points at full size. Words are 14 high on a line of 18. */
 export const SIZE = { font: 14, line: 18, char: 7.2, title: 7.7, mark: 15, wide: 170, gate: 138, pitch: 14, gutter: 34, label: 134, pad: 20, lever: 40, gates: 4 };
 /** How it is arranged for the room there is: on how many rows a model's choices stand, and how much more air there is between things. */
-export interface Fit { rows: number; air: number; /** How wide words may be. */ wide?: number; /** How wide these words are, where that can be measured. */ measure?: (s: string, bold: boolean) => number }
+export interface Fit { rows: number; air: number; /** How wide words may be. */ wide?: number; /** Words broken before, for the next arrangement of the same. */ had?: Map<string, string[]>; /** How wide these words are, where that can be measured. */ measure?: (s: string, bold: boolean) => number }
 
 /** Words broken into lines of at most `wide` points, the last cut where there are too many. */
 export function wrap(s: string, wide: number, most = 2, by: number | ((s: string) => number) = SIZE.char): string[] {
-  const long = typeof by === "number" ? (t: string) => t.length * by : by, out: string[] = []; let line = ""; const least = 6;
+  const long = typeof by === "number" ? (t: string) => t.length * by : by, out: string[] = [], gap = long(" "); let line = "", len = 0; const least = 6;
   for (let word of s.split(/\s+/).filter(Boolean)) {
     // A word wider than the line is cut where it has a joint, else with a hyphen.
-    while (word.length > least && long(word) > wide) { if (line) { out.push(line); line = ""; } let n = word.length - 1; while (n > least && long(`${word.slice(0, n)}-`) > wide) n--; const joint = Math.max(...["-", "/", ".", "_"].map((c) => word.lastIndexOf(c, n - 1))) + 1; if (joint > 3) n = joint; out.push(joint > 3 ? word.slice(0, n) : `${word.slice(0, n)}-`); word = word.slice(n); }
-    if (line && long(`${line} ${word}`) > wide) { out.push(line); line = word; } else line = line ? `${line} ${word}` : word;
+    while (word.length > least && long(word) > wide) { if (line) { out.push(line); line = ""; len = 0; } let n = word.length - 1; while (n > least && long(`${word.slice(0, n)}-`) > wide) n--; const joint = Math.max(...["-", "/", ".", "_"].map((c) => word.lastIndexOf(c, n - 1))) + 1; if (joint > 3) n = joint; out.push(joint > 3 ? word.slice(0, n) : `${word.slice(0, n)}-`); word = word.slice(n); }
+    const own = long(word); if (line && len + gap + own > wide) { out.push(line); line = word; len = own; } else if (line) { line = `${line} ${word}`; len += gap + own; } else { line = word; len = own; }
   }
   if (line) out.push(line); if (out.length > most) { let last = out[most - 1]!; out.length = most; while (last.length > 3 && long(`${last}…`) > wide) last = last.slice(0, -1).trimEnd(); out[most - 1] = `${last}…`; } return out;
 }
@@ -69,15 +69,15 @@ const HEAD = "<", EXIT = ">";
 /** What fills a panel of this size best. Words as wide as they can be while all of it is still in sight at full size, choices
     in as many rows as there is height for, then spread out to use the height. What cannot all be seen at once keeps to the height. */
 export function arrange(p: Path, open: ReadonlySet<string>, w: number, h: number, measure?: Fit["measure"]): Fit {
-  const by = measure ? { measure } : {}; if (w < 40 || h < 40) return { rows: 1, air: 0, ...by }; if (p.stations.length > 80) return { rows: 1, air: 0, wide: 140, ...by };
+  const by = { had: new Map<string, string[]>(), ...(measure ? { measure } : {}) }; if (w < 40 || h < 40) return { rows: 1, air: 0, ...by }; if (p.stations.length > 80) return { rows: 1, air: 0, wide: 140, ...by };
   let best: Fit = { rows: 1, air: 0, ...by }, l: Layout | undefined, most = -1; const score = (x: Layout) => { const all = Math.min(w / x.w, h / x.h); return all >= REST ? 10 + Math.min(1, all) : 1.6 * Math.min(1, h / x.h) + Math.min(1, w / x.w); }; // going along it one way is easier than two
-  for (const wide of [SIZE.wide, 146, 124, 104]) for (let rows = 1; rows < 5; rows++) { const x = layout(p, open, { rows, air: 0, wide, ...by }), n = score(x); if (!x.w) return best; if (n > most + .02) { most = n; best = { rows, air: 0, wide, ...by }; l = x; } if (!x.rails.length) break; }
+  for (const wide of [SIZE.wide, 146, 124, 104]) if (most < 10.97) for (let rows = 1; rows < 5; rows++) { const x = layout(p, open, { rows, air: 0, wide, ...by }), n = score(x); if (!x.w) return best; if (n > most + .02) { most = n; best = { rows, air: 0, wide, ...by }; l = x; } if (!x.rails.length || x.w <= w || most > 10.97) break; } // more rows only make it higher
   const z = Math.max(REST, Math.min(1.25, w / l!.w, h / l!.h)), want = h * .92 / z - l!.h; if (want > 20) { const more = layout(p, open, { ...best, air: 20 }).h - l!.h; if (more > 0) best.air = Math.min(46, want / more * 20); } return best;
 }
 /** As far away as it may be with every word still in its place. */
 export const REST = .93;
 export function layout(p: Path, open: ReadonlySet<string> = unfolded(p), fit: Fit = { rows: 1, air: 0 }): Layout {
-  const { air, measure } = fit, CHAR = measure ? (t: string) => measure(t, false) : SIZE.char, TITLE = measure ? (t: string) => measure(t, true) : SIZE.title, wrapped = (t: string, wide: number, most: number, by = CHAR) => wrap(t, wide, most, by), WIDE = fit.wide ?? SIZE.wide, LABEL = Math.min(SIZE.label, WIDE), LEVER = SIZE.lever + air * .5;
+  const { air, measure } = fit, CHAR = measure ? (t: string) => measure(t, false) : SIZE.char, TITLE = measure ? (t: string) => measure(t, true) : SIZE.title, wrapped = (t: string, wide: number, most: number, by = CHAR) => { if (!fit.had) return wrap(t, wide, most, by); const key = `${by === CHAR ? 0 : 1}${most}|${wide}|${t}`; let l = fit.had.get(key); if (!l) fit.had.set(key, l = wrap(t, wide, most, by)); return l; }, WIDE = fit.wide ?? SIZE.wide, LABEL = Math.min(SIZE.label, WIDE), LEVER = SIZE.lever + air * .5;
   const g = graph(p), out: Layout = { w: 0, h: 0, placed: [], routes: [], needs: [], rails: [], by: new Map() }, pieces = new Map<string, { points: Point[]; label?: Words; contact?: Point; lead?: Point[] }[]>(), usual = new Set(p.usual.flatMap((u) => u.stations));
   const isEnd = (id: string) => { const s = g.by.get(id); return s?.kind === "end" && !s.at && id !== "end"; }, last = (id: string) => id.includes(".undo.") || id.endsWith(".stuck");
   const isOpen = (id: string) => open.has(id) && (g.kids.get(id)?.length ?? 0) > 0;

@@ -12,7 +12,7 @@ import { logoFor, useLook, usePath } from "./data.ts";
 import { faceOf, type Face } from "./face.ts";
 import { Over } from "./Over.tsx";
 import { StationSheet } from "./Station.tsx";
-import { HEAD, lead, LOW, place, plate, ROW, type Item } from "./stage.ts";
+import { baseAt, HEAD, lead, LOW, place, plate, ROW, type Item } from "./stage.ts";
 import type { Path } from "../../../src/path/index.ts";
 
 export interface Stood { path: Path; face: Face; items: Item[] }
@@ -32,7 +32,7 @@ export const useOpen = () => { const [v, set] = useParam("path"); return [v === 
 
 export function PlatePath({ stood, plan: p, agent }: { stood: Stood; plan: Plan; agent: string }) {
   const canvas = useRef<HTMLCanvasElement>(null), box = useRef<HTMLDivElement>(null), opener = useRef<HTMLButtonElement>(null), [open, setOpen] = useOpen(), drawer = ui.use((s) => s.drawer), tall = ui.use((s) => s.tall), wide = ui.use((s) => s.wide), [near, setNear] = useState<string | null>(null), { path, face, items } = stood, letters = type.use((s) => s.n); useLook(plate); useEffect(() => { plate.again(); }, [letters]);
-  useLayoutEffect(() => { plate.attach(canvas.current); plate.logo = logoFor(plate); const off = lead(); return () => { off(); plate.attach(null); }; }, []);
+  useLayoutEffect(() => { plate.attach(canvas.current); plate.logo = logoFor(plate); baseAt(box.current?.closest(".plate")?.querySelector<HTMLElement>(".plate-ground") ?? null); const off = lead(); return () => { off(); plate.attach(null); plate.solid = false; baseAt(null); }; }, []);
   // Where it opens to: from edge to edge under the bars, with the pieces in a row above it and the controls below.
   const layer = () => box.current?.closest<HTMLElement>(".board-layer"), [to, setTo] = useState({ x: 0, y: 0, w: 800, h: 500, left: 0, all: 800 });
   useLayoutEffect(() => { const el = layer(), bay = el?.closest<HTMLElement>(".bay"); if (!el || !bay) return; const look = () => { const a = el.getBoundingClientRect(), b = bay.getBoundingClientRect(); if (!b.width) return; const edge = b.width < 700 ? 8 : 18, y = ROW + HEAD(p.k), foot = BAR + (drawer ? drawerHeight(tall) : 0) + Math.max(62 * p.k, 56) + LOW + 8; setTo((was) => { const now = { x: b.left - a.left + edge, y, w: b.width - 2 * edge, h: Math.max(220, b.height - y - foot), left: b.left - a.left, all: b.width }; return Object.entries(now).every(([k, v]) => was[k as keyof typeof was] === v) ? was : now; }); }; look(); const seen = new ResizeObserver(look); seen.observe(bay); return () => seen.disconnect(); }, [p, drawer, tall, wide]);

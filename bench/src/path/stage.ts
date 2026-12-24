@@ -15,6 +15,10 @@ export const ROW = 10;
 /** From the open panel's edge to the piece under it, and from the row above to the panel. */
 export const LOW = 26, HEAD = (k: number) => 60 * k + 23;
 
+/** Set while the panel is off its place, when the picture paints its own ground and the page need not. */
+let base: HTMLElement | null = null; export const baseAt = (el: HTMLElement | null) => { if (base && base !== el) base.style.visibility = ""; base = el; if (el) el.style.visibility = plate.solid ? "hidden" : ""; };
+const own = (on: boolean) => { if (plate.solid === on) return; plate.solid = on; if (base) base.style.visibility = on ? "hidden" : ""; };
+
 export function place(next: Item[], scale: number) { items = next; k = scale; of = null; plate.touch(); }
 /** The stations each platform is used at, from left to right. */
 function look() {
@@ -27,16 +31,17 @@ export function spread(want: number[], size: number[], from: number, to: number,
 }
 
 function frame(dt: number): boolean {
-  let on = plate.frame(dt); const t = plate.t.x; if (t === 0 && !plate.isOpen) { if (stands.size) stands = new Map(); return on; }
+  own(plate.t.x > 0 || plate.isOpen); let on = plate.frame(dt); const t = plate.t.x; if (t === 0 && !plate.isOpen) { if (plate.solid) { own(false); plate.touch(); on = true; } ways = null; if (stands.size) stands = new Map(); return on; }
   look(); const r = plate.rect(), f = plate.face, W = plate.wide, left = items.filter((i) => i.side === "left"), right = items.filter((i) => i.side === "right"), under = items.filter((i) => i.side === "under"); engine.plateAt(r.x, r.y, r.w, r.h);
   // Above the open panel each piece has its jack under the middle of its logo and name, and right below it the panel has one: the
   // cable hangs straight between the two. They stand in the order of the steps that use them, so no two cross.
   const all = [...left, ...right].reduce((n, i) => n + long(i) + GAP, 0), shut = all > W.w ? 1 : 0, wide = (i: Item) => shut ? 30 * k : long(i), order = [...left].sort((a, b) => first(a) - first(b)), row = [...order, ...right];
   const need = right.reduce((n, i) => n + wide(i) + GAP, 0), want = [...order.map((i) => { const x = near(i); return x === null ? W.w : x - wide(i) / 2; }), ...right.map(() => W.w)], ends = spread(want.slice(0, order.length), order.map(wide), 8, W.w - need - 8), spot = new Map<string, number>(); order.forEach((i, n) => spot.set(i.key, ends[n]!)); let at = W.w - 8; for (const i of right.toReversed()) { at -= wide(i); spot.set(i.key, at); at -= GAP; }
-  const ease = (key: string, x: number) => { let s = stands.get(key); if (!s) stands.set(key, s = spring(x)); s.to = x; if (plate.calm) { s.x = x; s.v = 0; } on = advance(s, dt, 14, 1, .1) || on; return s.x; }, u = Math.max(0, Math.min(1, t)), up = t < 1 ? 1 - (1 - t) ** 2.4 : t, slack = lerp(40, 1, u), along: typeof plate.jacks = [];
-  for (const i of row) {
-    const a = f?.plugs.get(i.key), left_ = ease(i.key, spot.get(i.key)!), mid = left_ + wide(i) / 2, dy = 23 * k + 6, x = left_ + 14 * k - i.logo.x, y = ROW + 14 * k - i.logo.y, [dx, dy_] = turn(OUT[i.side], t), [ax, ay] = turn([-OUT[i.side][0], 0], -t); along.push({ key: i.key, x: mid });
-    engine.pieceAt(i.key, lerp(i.x, W.x + x, t), lerp(i.y, y, up), shut * u, { x: lerp(i.jack.x, mid - x, t), y: lerp(i.jack.y, i.logo.y + dy, t), dx: ax, dy: ay }); engine.plugAt(i.key, lerp(a?.x ?? 0, mid, t), lerp(a?.y ?? 0, plate.band / 2, t), dx, dy_, 1, slack);
+  const ease = (key: string, x: number) => { let s = stands.get(key); if (!s) stands.set(key, s = spring(x)); s.to = x; if (plate.calm) { s.x = x; s.v = 0; } on = advance(s, dt, 14, 1, .1) || on; return s.x; }, u = Math.max(0, Math.min(1, t)), slack = lerp(40, 1, u), along: typeof plate.jacks = [];
+  if (t <= 0 || t >= 1) ways = null; else ways ??= lanes(row.map((i) => { const x = ease(i.key, spot.get(i.key)!); return { x: i.x + i.logo.x, y: i.y + i.logo.y, dx: W.x + x + 14 * k - i.x - i.logo.x, dy: ROW + 14 * k - i.y - i.logo.y }; }), 28 * k + 3); const words = 1 - part(0, .16, u) * (1 - (shut ? 0 : part(.82, 1, u)));
+  for (const [n, i] of row.entries()) {
+    const own_ = ways?.[n], [px, py] = own_ ? own_(t) : [t, t], a = f?.plugs.get(i.key), left_ = ease(i.key, spot.get(i.key)!), mid = left_ + wide(i) / 2, dy = 23 * k + 6, x = left_ + 14 * k - i.logo.x, y = ROW + 14 * k - i.logo.y, [dx, dy_] = turn(OUT[i.side], t), [ax, ay] = turn([-OUT[i.side][0], 0], -t); along.push({ key: i.key, x: mid });
+    engine.pieceAt(i.key, lerp(i.x, W.x + x, px), lerp(i.y, y, py), 1 - words, { x: lerp(lerp(i.jack.x, i.logo.x, part(0, .3, u)), mid - x, t >= 1 ? 1 : part(.6, 1, u)), y: lerp(i.jack.y, i.logo.y + dy, t), dx: ax, dy: ay }); engine.plugAt(i.key, lerp(a?.x ?? 0, mid, t), lerp(a?.y ?? 0, plate.band / 2, t), dx, dy_, 1, slack);
   }
   plate.jacks = along;
   for (const i of under) { const a = f?.plugs.get(i.key), x = W.w - i.w - 8 + i.jack.x; engine.pieceAt(i.key, lerp(i.x, W.x + W.w - i.w - 8, t), lerp(i.y, W.y + W.h + LOW, t)); engine.plugAt(i.key, lerp(a?.x ?? r.w / 2, x, t), lerp(a?.y ?? r.h - 15, W.h - 9 * k - 6, t), 0, 1, 1, lerp(-3, 1, u)); }
@@ -49,6 +54,18 @@ function near(i: Item): number | null { const ids = uses.get(i.as ?? i.key); if 
 const long = (i: Item) => 28 * k + (i.name ? 10 * k + i.name : 0);
 /** From the side a cable leaves the shut panel to straight up out of the open one, or down where `t` is under nothing. */
 function turn([x]: [number, number], t: number): [number, number] { const s = Math.min(1, Math.abs(t)), v = t < 0 ? lerp(x < 0 ? Math.PI : 0, Math.PI / 2, s) : lerp(x < 0 ? -Math.PI : 0, -Math.PI / 2, s); return [Math.cos(v), Math.sin(v)]; }
+
+const part = (a: number, b: number, v: number) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+type Lane = (t: number) => [x: number, y: number]; let ways: Lane[] | null = null;
+/** How each piece goes from its column to the row, or back, with no logo going over another: together where that works, else one after another. */
+export function lanes(all: { x: number; y: number; dx: number; dy: number }[], size: number): Lane[] {
+  const n = all.length, by = (order: number[], s: number, rise: number): Lane[] => all.map((_, i) => { const a = n > 1 ? s * order.indexOf(i) / (n - 1) : 0, w = 1 - s; return (t) => { const q = part(a, a + w, t); return [q, 1 - (1 - q) ** rise]; }; });
+  const apart = (l: Lane[]) => { let least = 1e9; for (let t = .02; t < 1 && least > -1e8; t += .02) { const at = all.map((p, i) => { const [x, y] = l[i]!(t); return [p.x + p.dx * x, p.y + p.dy * y] as const; }); for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) least = Math.min(least, Math.max(Math.abs(at[i]![0] - at[j]![0]), Math.abs(at[i]![1] - at[j]![1])) - size); } return least; };
+  const same = all.map((_, i) => i), down = same.toSorted((a, b) => all[a]!.y - all[b]!.y), tries = [() => by(same, 0, 2.4), ...[.18, .32, .46].flatMap((s) => [down, same, same.toReversed(), down.toReversed()].map((o) => () => by(o, s, 2.4))), ...[1, .5].map((r) => () => by(same, 0, r)),
+    // Across first and then up: that way they never meet.
+    () => all.map((): Lane => (t) => [part(0, .5, t), part(.5, 1, t)])];
+  let best: Lane[] = [], most = -1e9; for (const make of tries) { const l = make(), d = apart(l); if (d >= 0) return l; if (d > most) { most = d; best = l; } } return best;
+}
 
 /** Taken up by the board while it is on show. */
 export function lead() { plate.wake = () => engine.touch(); engine.lead(frame); return () => engine.lead(null); }
