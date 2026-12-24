@@ -1,0 +1,69 @@
+// The whole agent, written out for wherever it is to live: a code project for a cloud, a workflow for n8n or Make, an agent
+// for somebody else's platform, a voice agent, or a set of tools. One blueprint, many outputs, and each says plainly what it
+// carries whole, what it carries another way, and what the target cannot do.
+import type { Blueprint, HostId } from "../blueprint/types.ts";
+import type { Problem } from "../server/api.ts";
+
+export type OutId =
+  /** A project to run anywhere: src/hosts. */ | "project"
+  /** Automation. */ | "n8n" | "make" | "zapier" | "power-automate" | "logic-apps" | "step-functions" | "node-red" | "activepieces" | "windmill" | "pipedream" | "workato"
+  /** Somebody else's agent platform or kit. */ | "copilot-studio" | "m365-agent" | "agentforce" | "dify" | "flowise" | "langflow" | "langgraph" | "openai-agents" | "claude-agent" | "crewai"
+  /** Voice. */ | "elevenlabs" | "vapi" | "retell"
+  /** Its tools for other agents, and its papers. */ | "mcp" | "skill" | "openapi" | "handbook";
+
+export interface Out {
+  id: OutId; name: string; kind: "project" | "automation" | "agent" | "voice" | "tools" | "papers";
+  /** Said with the version it was written for: "n8n 2.4". */
+  for: string;
+  /** How it is taken in, and the vendor's page that says so. */
+  taken: { says: string; page: string }[];
+  /**
+   * How far the writing has been proved, by us, on this version.
+   *   run      taken in by the real thing and run there, against the practice platforms
+   *   opened   taken in by the real thing without an error
+   *   shape    fits the vendor's published description or its published examples, and no more
+   */
+  proved: { level: "run" | "opened" | "shape"; on: string; version: string };
+}
+
+/** How one thing in the blueprint is carried. Every tool, rule, start, flow, base, guard and front end has a line. */
+export interface Carry {
+  /** "tools.chase", "rules.PAY-04", "starts.0". */
+  at: string; says: string;
+  /**
+   *   own     the target's own part does it: an n8n Xero node, a Make router
+   *   code    a step of code inside the target does it, written out in full
+   *   back    the target asks a small service that is written out with it
+   *   not     it cannot be done there
+   */
+  how: "own" | "code" | "back" | "not";
+  part?: string;
+  /** What changes for people, or what to do instead. */
+  so?: string;
+}
+
+export interface Written {
+  files: { path: string; text: string }[];
+  carries: Carry[];
+  /** Logins to make in the target, with the exact name each part expects and the scopes it needs. No secret is ever written. */
+  logins: { platform: string; name: string; kind: string; scopes: string[]; where: string }[];
+  /** What to do, in order, to have it running. */
+  next: { says: string; command?: string; page?: string }[];
+  checked: { how: "run" | "opened" | "shape"; says: string }[];
+}
+
+export interface Exporter {
+  out: Out;
+  /** Settings of this output, as src/options describes them: which host to call back, one workflow or several. */
+  options?: string[];
+  /** What would be carried and how, before anything is written. */
+  plan(agent: Whole): Carry[];
+  write(agent: Whole, options?: Record<string, unknown>): Promise<Written>;
+  /** Against the target's own description, or the target itself where it can be run here. */
+  check(written: Written): Promise<Problem[]>;
+}
+/** The blueprint with everything it points at read in: rule books, bases, team members, the calls it makes. */
+export interface Whole { blueprint: Blueprint; books: unknown[]; bases: unknown[]; team: Whole[]; calls: Record<string, unknown>; host?: HostId }
+
+/** The other way: an automation a company has today, read into a blueprint, with what could not be read said line by line. */
+export interface Importer { from: "n8n" | "make" | "node-red" | "logic-apps" | "step-functions" | "openapi"; knows(text: string): boolean; read(text: string): { patch: Record<string, unknown>; carries: Carry[]; left: string[] } }

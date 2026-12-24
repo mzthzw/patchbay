@@ -95,6 +95,64 @@ It begins with a sentence about the job and lays out a whole plan at once: platf
 where people will meet it. What cannot be done is said then, not at the end. Every question can be answered with
 "you decide", and so can all that are left.
 
+## The application
+
+The browser side is a whole application, not one page. Every screen does one job and has its own address.
+
+| Address | Screen |
+| --- | --- |
+| `/` | **Home.** The company's own patch bay: every platform in use, every agent, everywhere people meet them, wired as they are now, with work moving along the cables. Beside it, what needs a person: yeses waiting, sign-ins to mend, questions left. |
+| `/begin` | **First time here.** Coding agent, model, company, platforms in use, signing in. Every step can be left for later. |
+| `/new` | **New agent.** Say the job, bring files, bring an automation, start from the library, or copy an agent. |
+| `/new/:reading` | **Reading.** What was found in the files, beside the lines it came from, kept or left out one by one. |
+| `/agents` | **Agents.** All of them: state, last run, tests, cost. |
+| `/a/:agent` | **One agent.** What it does, how it is doing, versions. Under it, a page for each step. |
+| `/a/:agent/:step` | Job, Platforms, Actions, Connect, Knowledge, Rules, Guardrails, Flow, Front end, Host, Try, Outputs. |
+| `/library` | **Library.** Platforms and their calls, knowledge bases, rule books, flows, and hundreds of jobs to start from. |
+| `/connections` | **Connections.** Every platform signed in to, as whom, with which rights, until when. |
+| `/runs`, `/runs/:id` | **Runs.** Every run of every agent, step by step, with what was sent, what came back and which rules held. |
+| `/waiting` | **Waiting.** What agents have asked a person to agree to. |
+| `/settings` | **Settings.** The company's usual values, those agents may not change, models, spend, people and groups. |
+
+Every control is the application's own. Nothing opens a list, a calendar or a clock drawn by the browser.
+
+## From documents and calls
+
+`src/learn/`. A person brings what the company has: policies, procedures, call transcripts, chats, tickets, a list of
+past decisions. Patchbay reads them and lays out the job, the steps, the rules, the words, who decides what, and tests
+made from real calls. Each has its lines beside it, word for word, checked by code.
+
+What is written and what is done are kept apart. A rule in the policy that nobody follows, and a habit in every call that
+no document mentions, are both shown, and a person says which one the agent holds to. Some calls are kept back, and every
+rule is tested on those before it is offered. Too few calls to say is said.
+
+Personal details are taken out on this machine before anything goes to a model.
+
+## Guardrails
+
+`src/guards/`. What could go wrong is worked out from what the agent can do, in sentences about this agent. Each risk has
+guards to choose from, one of them picked and the reason given, and says whether code holds it or only the model. Then the
+agent is attacked on the practice platforms: words planted in an email, a caller who pushes, a stranger asking for
+somebody else's record. The result is counted on the calls it made, not on what it said.
+
+## Outputs
+
+`src/exports/`. One blueprint is written out in full for a cloud, for n8n, Make and other automation tools, for other
+agent platforms and kits, for voice services, or as tools for other agents. Before anything is written, a list says how
+each tool, rule, start and step is carried there: by the target's own part, by code inside it, by a small service beside
+it, or not at all. An output is run in the real thing where that can be done on this machine, and says so where it cannot.
+Automations a company has today can be read in the same way.
+
+## Signing in
+
+A platform is signed in to from the application. Best way first:
+
+1. The platform's own MCP server, where it lets an application register itself: one press, nothing to set up.
+2. A sign-in with a code, or one that needs no secret, where the platform has it.
+3. An application of the customer's own: the page to make it on, the exact name, address and rights to paste, each with a
+   copy button, and the id and secret typed here and kept in the keychain.
+4. A key.
+
 ## Settings
 
 Everything that can be set is described once in `src/options/`: what it changes for people, the usual value and why, what
@@ -129,6 +187,10 @@ What fails is listed with the reason, and is the list of what to add next.
     patchbay options answers
     patchbay set late-invoices answers.length short
     patchbay range
+    patchbay learn refunds ./calls ./policy.pdf
+    patchbay guards invoice-chaser --attack
+    patchbay write invoice-chaser --to n8n
+    patchbay bring ./workflow.json
     patchbay rules check payments
     patchbay kb build hr-policies
     patchbay kb ask hr-policies "How long is notice in a trial period?"
