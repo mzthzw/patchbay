@@ -13,7 +13,7 @@ import type { Effect } from "../catalogue/types.ts";
 import { lay, whole } from "../guide/lay.ts";
 import { plan } from "../guide/plan.ts";
 import { loose, path, picture, play, planned, print, type Known } from "../path/index.ts";
-import type { On } from "../runtime/run.ts";
+import type { On, Waiting } from "../runtime/run.ts";
 import type { Proof } from "../server/connect.ts";
 import { knownFor } from "../server/paths.ts";
 import type { Held } from "../server/really.ts";
@@ -140,7 +140,7 @@ export const commands: Command[] = [
   },
   {
     name: "try", about: "Try an agent: say something to it, play one of its tools, or make one call. On practice platforms, unless --on says otherwise", does: "files",
-    args: [name, { name: "say", about: "What a person says to it", type: "text", place: true }, { name: "then", about: "What they say next; several apart by //", type: "text" }, { name: "approve", about: "What is answered each time it asks", type: "text", choices: ["yes", "no"] }, { name: "as", about: "One of the people its tests know", type: "text" }, { name: "tool", about: "Play this tool, with no model", type: "text" }, { name: "call", about: "Make this one call", type: "text" }, { name: "with", about: "What the tool or call is given, as JSON", type: "text" }, { name: "start", about: "Set it going by its start with this number, from 0", type: "number" }, { name: "event", about: "What the start brings, as JSON", type: "text" }, { name: "on", about: "Which accounts it works in. sandbox and live are those signed in to with `connect`; a person tries it on live, and is asked before every change", type: "text", choices: ["practice", "sandbox", "live"] }, { name: "values", about: "Show all that was sent and came back", type: "yes/no" }],
+    args: [name, { name: "say", about: "What a person says to it", type: "text", place: true }, { name: "then", about: "What they say next; several apart by //", type: "text" }, { name: "approve", about: "What is answered each time it asks", type: "text", choices: ["yes", "no"] }, { name: "as", about: "One of the people its tests know", type: "text" }, { name: "tool", about: "Play this tool, with no model", type: "text" }, { name: "call", about: "Make this one call", type: "text" }, { name: "with", about: "What the tool or call is given, as JSON", type: "text" }, { name: "start", about: "Set it going by its start with this number, from 0; hire.0 is the first start of the flow hire", type: "text" }, { name: "event", about: "What the start brings, as JSON", type: "text" }, { name: "form", about: "What its flows ask for beside a yes, as JSON", type: "text" }, { name: "after", about: "Then let time pass, on practice: \"3 days\"; several apart by //", type: "text" }, { name: "on", about: "Which accounts it works in. sandbox and live are those signed in to with `connect`; a person tries it on live, and is asked before every change", type: "text", choices: ["practice", "sandbox", "live"] }, { name: "values", about: "Show all that was sent and came back", type: "yes/no" }],
     async run(g, here) {
       const on = onOf(g, here), person = on === "live" ? asker(here.signal) : undefined;
       if (on !== "practice" && (g.tool || g.call)) throw new Mistake("One tool or one call is only tried on practice", [`patchbay test ${g.name} --on ${on}`, `patchbay try ${g.name} "..." --on ${on}`]);
@@ -155,20 +155,25 @@ export const commands: Command[] = [
       }
       const show: string[] = [], runs: unknown[] = [];
       let c: string | undefined, by = "", ok = true;
+      const form = g.form === undefined ? undefined : json(g.form, "--form") as Record<string, unknown>, spans = String(g.after ?? "").split("//").map((x) => x.trim()).filter(Boolean);
       const after = async (id: string) => {
-        for (let i = 0; (g.approve || person) && i < 12; i++) { const [w] = await tries.waiting(n, id); if (!w) break; let yes = g.approve === "yes"; if (person) { person.say(waitingLines([w])); yes = /^y(es)?$/i.test(await person.ask("Do this in the live account? yes or no", { was: "no" })); } show.push(waitingLines([w]), `answered ${yes ? "yes" : "no"}`); const r = await tries.say(n, { conversation: id, approve: w.id, yes }); if (r.turned) { show.push(runLines(r.turned.run, { values: g.values })); runs.push(r.turned.run); ok &&= r.turned.run.state !== "failed"; } }
-        const left = await tries.waiting(n, id); if (left.length) show.push(waitingLines(left), `Say what is answered with --approve yes or --approve no.`);
+        for (let i = 0; (g.approve || person) && i < 12; i++) { const w = (await tries.waiting(n, id)).find((x) => !lacks(x).length || g.approve === "no"); if (!w) break; let yes = g.approve === "yes"; if (person) { person.say(waitingLines([w])); yes = /^y(es)?$/i.test(await person.ask("Do this in the live account? yes or no", { was: "no" })); } show.push(waitingLines([w]), `answered ${yes ? "yes" : "no"}`); const r = await tries.say(n, { conversation: id, approve: w.id, yes, ...(yes && form && w.form ? { form: Object.fromEntries(Object.entries(form).filter(([k]) => w.form![k])) } : {}) }); if (r.turned) { show.push(runLines(r.turned.run, { values: g.values })); runs.push(r.turned.run); ok &&= r.turned.run.state !== "failed"; } }
+        const left = await tries.waiting(n, id); if (left.length) show.push(waitingLines(left), left.some((w) => lacks(w).length) ? `It asks for more than a yes: --approve yes --form '${JSON.stringify(Object.fromEntries(lacks(left.find((w) => lacks(w).length)!).map((k) => [k, "..."])))}'` : `Say what is answered with --approve yes or --approve no.`);
       };
+      /** What a question asks for that was not given. */
+      const lacks = (w: Waiting) => Object.entries(w.form ?? {}).filter(([k, f]) => f.required && form?.[k] === undefined).map(([k]) => k);
+      const later = async (id: string) => { for (const span of spans) { const r = await tries.say(n, { conversation: id, after: span }); show.push(`${span} later`, runLines(r.turned!.run, { values: g.values })); runs.push(r.turned!.run); ok &&= r.turned!.run.state !== "failed"; await after(id); } };
       if (g.start !== undefined) {
         const r = await tries.start(n, g.start, { on, ...(g.event === undefined ? {} : { event: json(g.event, "--event") }) });
         if (!("turned" in r)) return { text: r.says, data: r };
-        show.push(runLines(r.turned.run, { values: g.values })); runs.push(r.turned.run); ok = r.turned.run.state !== "failed"; await after(r.conversation);
+        show.push(runLines(r.turned.run, { values: g.values })); runs.push(r.turned.run); ok = r.turned.run.state !== "failed"; await after(r.conversation); await later(r.conversation);
       } else {
         if (!g.say) throw new Mistake("Say something to it, or name a --tool, a --call or a --start", [`patchbay try ${n} "..."`]);
         for (const text of [String(g.say), ...String(g.then ?? "").split("//").map((x) => x.trim()).filter(Boolean)]) {
           const r = await tries.say(n, { text, on, ...(c ? { conversation: c } : {}), ...(g.as ? { as: g.as } : {}) });
           c = r.conversation; by = r.full?.by ?? by; show.push(runLines(r.turned!.run, { values: g.values })); runs.push(r.turned!.run); ok &&= r.turned!.run.state !== "failed"; await after(c);
         }
+        if (c) await later(c);
       }
       return { text: [...(by === "no model" ? ["No model is signed in: tools were picked by matching words. Run its tests to see it as written."] : []), ...show].filter(Boolean).join("\n"), data: { conversation: c, runs }, ok, next: [`patchbay try list ${n}`] };
     },

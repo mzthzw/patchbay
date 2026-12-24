@@ -96,7 +96,7 @@ function onOf({ body, who }: Ask): { on?: On } {
   const on = body.on as unknown; if (on !== undefined && on !== "practice" && on !== "sandbox" && on !== "live") throw new Mistake("It is tried on practice, sandbox or live");
   if (!who.owner && (on === "sandbox" || on === "live")) throw new Refusal(403, "Only whoever is signed in tries it on their account"); return who.owner ? (on ? { on } : {}) : { on: "practice" };
 }
-const sayOf = (b: any) => ({ ...(b.conversation ? { conversation: String(b.conversation) } : {}), ...(b.text === undefined ? {} : { text: String(b.text) }), ...(b.as ? { as: String(b.as) } : {}), ...(b.on ? { on: b.on } : {}), ...(b.approve ? { approve: String(b.approve), yes: b.yes === true } : {}), ...(b.says ? { says: String(b.says) } : {}), ...(b.stop ? { stop: true as const } : {}) });
+const sayOf = (b: any) => ({ ...(b.conversation ? { conversation: String(b.conversation) } : {}), ...(b.text === undefined ? {} : { text: String(b.text) }), ...(b.as ? { as: String(b.as) } : {}), ...(b.on ? { on: b.on } : {}), ...(b.approve ? { approve: String(b.approve), yes: b.yes === true, ...(b.form && typeof b.form === "object" ? { form: b.form } : {}) } : {}), ...(b.after ? { after: String(b.after) } : {}), ...(b.says ? { says: String(b.says) } : {}), ...(b.stop ? { stop: true as const } : {}) });
 
 export const agents: Route[] = [
   { at: "GET /api/agents", run: ({ who }, w) => agentsIn(w.root).filter((n) => mayOf(who, n)).flatMap((n) => { try { return [w.books.row(n)]; } catch { return []; } }).sort((a, b) => b.changed.localeCompare(a.changed)) },
@@ -176,7 +176,7 @@ export const agents: Route[] = [
   { at: `POST ${A}/tries/:id/stop`, may: "try", async run(a, w) { const t = w.tries.get(nameIn(a), a.at.id!); await w.tries.say(nameIn(a), { conversation: t.conversation, stop: true }); return {}; } },
   { at: `GET ${A}/tries/:id/test`, run: (a, w): Test => w.tries.testOf(nameIn(a), a.at.id!, a.q.get("name") ?? undefined) },
   { at: `POST ${A}/say`, may: "try", async run(a, w) { const r = await w.tries.say(nameIn(a), { ...sayOf(a.body), ...onOf(a), whose: a.who.id }); return { conversation: r.conversation, run: r.run }; } },
-  { at: `POST ${A}/start`, may: "try", async run(a, w) { const n = Number(a.body.start ?? 0); if (!Number.isInteger(n) || n < 0) throw new Mistake("Which start is a number, from 0"); const r = await w.tries.start(nameIn(a), n, { ...(a.body.event === undefined ? {} : { event: a.body.event }), ...onOf(a), whose: a.who.id }); return "says" in r ? r : { conversation: r.conversation, run: r.run }; } },
+  { at: `POST ${A}/start`, may: "try", async run(a, w) { const n = String(a.body.start ?? 0); const r = await w.tries.start(nameIn(a), n, { ...(a.body.event === undefined ? {} : { event: a.body.event }), ...onOf(a), whose: a.who.id }); return "says" in r ? r : { conversation: r.conversation, run: r.run }; } },
   { at: `POST ${A}/test`, may: "try", async run(a, w) {
     const { on } = onOf(a);
     if (on && on !== "practice") { const h = await w.tries.hold(nameIn(a), on, { ...(a.body.writes === true ? { writes: true } : {}), signal: w.signal }); w.books.told(nameIn(a)); return h; }

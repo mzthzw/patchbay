@@ -85,9 +85,10 @@ export type BookFull = RuleBook & { revision: string; /** What is wrong in the f
  * GET /api/agents/:name/tries?kind=&limit= gives TryRow[], newest first. GET …/tries/:id gives TryFull. DELETE takes one away. POST …/tries/:id/stop.
  * GET …/tries/:id/test?name= gives the Test that holds it to what came of that try, and saves nothing. The page puts it in like any other change.
  * POST /api/agents/:name/say { conversation?, text, as?, on?, files? } gives { conversation, run }. `as`: a name from its tests' people.
- * POST /api/agents/:name/say { conversation, approve, yes, says?, as? } answers what it asked there. 409 with { waiting } when what would be written has changed since.
+ * POST /api/agents/:name/say { conversation, approve, yes, says?, form?, as? } answers what it asked there. `form`: what a step of a flow asks for beside the yes, by the names in the waiting one's `form`. 409 with { waiting } when what would be written has changed since.
+ * POST /api/agents/:name/say { conversation, after: "3 days" } lets time pass there, on practice, for the flows and questions that wait for it.
  * POST /api/agents/:name/say { conversation, stop: true }.
- * POST /api/agents/:name/start { start: number, event?, on? } plays work that begins by itself. It gives { conversation, run }, or { says } when there was no reason to start.
+ * POST /api/agents/:name/start { start, event?, on? } plays work that begins by itself. `start`: its number from 0, or "hire.0" for the first start of the flow "hire". It gives { conversation, run }, or { says } when there was no reason to start.
  * POST /api/agents/:name/test { tests?: string[], model?: true } plays its tests, from their scripts or with the real model. The events "ran" and "test" tell how it goes.
  * POST /api/agents/:name/try { call, with } makes one call on the practice platform and gives Tried1.
  * On practice everybody is invented, so the record keeps their addresses; secrets and what `rules.hide` names are out of it everywhere.

@@ -9,6 +9,8 @@ import type { Test, Turn } from "../blueprint/types.ts";
 import { madeOf, problemsOf } from "../blueprint/used.ts";
 import { nearest } from "../blueprint/words.ts";
 import { Mistake, type Told } from "../cli/types.ts";
+import { after, working } from "../flows/time.ts";
+import { Unfit } from "../flows/index.ts";
 import { Busy, NotTheirs, TooLate, type Turned } from "../runtime/agent.ts";
 import { find, send, settingsOf, Stopped } from "../runtime/doing.ts";
 import { ModelError, scripted, type ModelPort } from "../runtime/model.ts";
@@ -16,8 +18,8 @@ import { nameOf } from "../runtime/logins.ts";
 import { realWorld, type To } from "../runtime/real.ts";
 import type { Person } from "../runtime/ports.ts";
 import type { On, RunFull, Waiting } from "../runtime/run.ts";
-import { startSays, beginStart } from "../runtime/starts.ts";
-import { practiceWorld, runTest, type Made, type Tested } from "../runtime/trial.ts";
+import { startSays, startsOf, beginStart } from "../runtime/starts.ts";
+import { flowing, letPass, practiceWorld, runTest, type Made, type Tested } from "../runtime/trial.ts";
 import type { Out } from "../runtime/world.ts";
 import { WireError } from "../runtime/wire.ts";
 import type { Tried1, TryFull, TryRow } from "./api.ts";
@@ -31,7 +33,7 @@ import { plainModel } from "./plain.ts";
 const MOST = 100;
 type World = Awaited<ReturnType<typeof practiceWorld>>;
 interface Going { id: string; agent: string; made: Made; world: World; by: string; on: On; stop?: AbortController; hear: { tell?: (o: Out) => void }; /** The try each run is kept as: one that waited and went on is still one. */ kept: Map<string, string>; /** Who began it, where more than one person uses this. */ whose?: string | undefined }
-export interface SayOptions { whose?: string; conversation?: string; text?: string; as?: string; on?: On; files?: { name: string; type: string; data: Uint8Array }[]; approve?: string; yes?: boolean; says?: string; stop?: true }
+export interface SayOptions { whose?: string; conversation?: string; text?: string; as?: string; on?: On; files?: { name: string; type: string; data: Uint8Array }[]; approve?: string; yes?: boolean; says?: string; /** Where a flow asks for more than a yes. */ form?: Record<string, unknown>; /** Lets this much time pass, on practice: "3 days", "2 working days". */ after?: string; stop?: true }
 
 export const idNow = () => `${Date.now().toString(36)}${randomBytes(3).toString("hex")}`;
 
@@ -129,13 +131,14 @@ export class Tries {
   async say(agent: string, o: SayOptions, hear?: (o: Out) => void): Promise<{ conversation: string; run: string; turned?: Turned; full?: TryFull }> {
     if (o.stop) { const g = this.#of(agent, o.conversation ?? "", o.whose); g.stop?.abort(new Error("stopped by the person")); return { conversation: g.id, run: "" }; }
     const g = o.conversation ? this.#of(agent, o.conversation, o.whose) : await this.#open(agent, o.on, undefined, o.whose), person = this.#person(g, o.as);
+    if (o.after !== undefined) return this.#after(g, o.after, hear);
     const turned = await this.#within(g, async (signal) => {
       if (o.approve) {
         const w = (await g.world.agent.waiting()).find((x) => x.id === o.approve);
         // Whoever is trying it answers for everybody its tests know, or for the one it names. The sign-in stays that of whoever asked.
-        const all = o.as ? [person] : [person, ...Object.values(g.world.people).filter((p) => p !== person), ...(w ? [{ id: w.who, name: w.who, email: w.who, groups: [w.who] }] : [])];
+        const all = o.as ? [person] : [person, ...Object.values(g.world.people).filter((p) => p !== person), ...(w ? [{ id: w.who.split(" or ")[0]!, name: w.who, email: w.who.split(" or ")[0]!, groups: [w.who, ...w.who.split(" or ")] }] : [])];
         let r: Turned | undefined, no: unknown;
-        for (const p of all) try { r = await g.world.agent.answer(o.approve, { person: p, yes: o.yes === true, ...(o.says ? { says: o.says } : {}) }, g.hear.tell); break; } catch (e) { if (!(e instanceof NotTheirs)) throw e; no ??= e; }
+        for (const p of all) try { r = await g.world.agent.answer(o.approve, { person: p, yes: o.yes === true, ...(o.says ? { says: o.says } : {}), ...(o.form ? { form: o.form } : {}) }, g.hear.tell); break; } catch (e) { if (!(e instanceof NotTheirs)) throw e; no ??= e; }
         if (!r) throw no;
         if (w) this.#tell({ type: "waiting", agent, waiting: w, state: o.yes ? "yes" : "no" });
         return r;
@@ -146,14 +149,29 @@ export class Tries {
     const full = await this.#kept(g, "say", turned.run);
     return { conversation: g.id, run: full.id, turned, full };
   }
+  /** Time goes by for its flows and its questions. What came of it is kept with the try each run began as. */
+  async #after(g: Going, span: string, hear?: (o: Out) => void): Promise<{ conversation: string; run: string; turned: Turned; full: TryFull }> {
+    const { agent, clock } = g.world;
+    if (g.on !== "practice") throw new Mistake("Time can only be moved on practice");
+    let until: number;
+    try { until = after(clock.now(), span, working()); } catch (e) { throw new Mistake((e as Error).message); }
+    const was = new Set((await flowing(agent)).map((r) => r.id)), late = await this.#within(g, (signal) => letPass(agent, clock, { until, signal }), hear);
+    const all: Turned[] = [...late];
+    for (const a of await agent.all()) if (a.w.blueprint.flows?.length) for (const r of await a.flows().keeper.runs()) if (was.has(r.id)) all.push({ ...(await a.flows().of(r.id)), text: "", parts: [] });
+    if (!all.length) throw new Mistake("Nothing in this conversation waits for time to pass");
+    let full!: TryFull;
+    for (const t of all) full = await this.#kept(g, "say", t.run);
+    return { conversation: g.id, run: full.id, turned: all.at(-1)!, full };
+  }
   /** Everybody a conversation knows, whoever began it first. */
   whoIn(agent: string, conversation: string): string[] { const g = this.#of(agent, conversation); return [g.world.me.name, ...Object.keys(g.world.people)]; }
   /** What still waits in a conversation. */
   async waiting(agent: string, conversation: string): Promise<Waiting[]> { return this.#of(agent, conversation).world.agent.waiting(); }
 
-  async start(agent: string, start: number, o: { event?: unknown; on?: On; whose?: string } = {}): Promise<{ conversation: string; run: string; turned: Turned } | { says: string }> {
-    const g = await this.#open(agent, o.on, undefined, o.whose), s = g.made.blueprint.starts[start];
-    if (!s) throw new Mistake(`${agent} has ${g.made.blueprint.starts.length} starts, counted from 0`);
+  /** `start`: its number from 0, or "hire.0" for the first start of the flow "hire". */
+  async start(agent: string, start: number | string, o: { event?: unknown; on?: On; whose?: string } = {}): Promise<{ conversation: string; run: string; turned: Turned } | { says: string }> {
+    const g = await this.#open(agent, o.on, undefined, o.whose), all = startsOf(g.made.blueprint), s = all.find((x) => x.key === String(start))?.start;
+    if (!s) throw new Mistake(`${agent} has no start "${start}"; it has ${all.map((x) => `${x.key} (${startSays(x.start)})`).join(", ")}`);
     if (s.on === "message" || s.on === "agent") throw new Mistake(s.on === "message" ? "That start is a message: say something to it" : "That start is another agent's");
     const r = await this.#within(g, (signal) => beginStart(g.world.agent, start, { ...(o.event === undefined ? {} : { event: o.event }), fresh: true, signal }, g.hear.tell));
     if (!r) return { says: `There was no reason to start: ${startSays(s)}.` };
@@ -261,11 +279,11 @@ export async function tryCall(made: Made, call: string, given: Record<string, un
   }
 }
 /** What happened, without what a live account answered or was sent. */
-const bare = (t: TryFull): TryFull => ({ ...t, waiting: t.waiting.map((w) => ({ id: w.id, run: w.run, says: "Kept without what stood in it, since it was a live account" }) as unknown as Waiting), runs: t.runs.map((r) => ({ ...r, steps: r.steps.map(({ send: _, got: __, says, ...s }) => ({ ...s, ...(says && (s.kind === "error" || s.kind === "rule") ? { says } : {}) })) })) });
+const bare = (t: TryFull): TryFull => ({ ...t, waiting: t.waiting.map((w) => ({ id: w.id, run: w.run, says: "Kept without what stood in it, since it was a live account" }) as unknown as Waiting), runs: t.runs.map(({ flow, ...r }) => ({ ...r, ...(flow ? { flow: { ...flow, steps: flow.steps.map(({ got: _, says: __, ...s }) => s) } } : {}), steps: r.steps.map(({ send: _, got: __, says, ...s }) => ({ ...s, ...(says && (s.kind === "error" || s.kind === "rule") ? { says } : {}) })) })) });
 const opened = (body: unknown) => { if (typeof body !== "string") return body instanceof Uint8Array ? `${body.byteLength} bytes` : body; try { return JSON.parse(body) as unknown; } catch { return body; } };
 export function plainly(e: unknown): unknown {
   if (e instanceof Mistake) return e;
   if (e instanceof ModelError) return new Mistake(e.message, e.next ? [e.next] : []);
-  if (e instanceof Busy || e instanceof NotTheirs || (e instanceof TooLate && !e.waiting)) return new Mistake(e.message);
+  if (e instanceof Busy || e instanceof NotTheirs || e instanceof Unfit || (e instanceof TooLate && !e.waiting)) return new Mistake(e.message);
   return e;
 }
