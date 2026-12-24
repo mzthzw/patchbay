@@ -5,10 +5,10 @@ import { readFileSync } from "node:fs";
 import type { IncomingMessage } from "node:http";
 import { Catalogue, named as meant } from "../../../src/catalogue/index.ts";
 import type { Decide, Found, LearnEvent, Line, OnCase, Reading, Source } from "../../../src/learn/types.ts";
-import type { Brought, Logo, ReadingRow } from "../../src/reading/shapes.ts";
+import type { Heard, Brought, Logo, ReadingRow } from "../../src/reading/shapes.ts";
 import { calls } from "./calls.ts";
 import { found, open } from "./found.ts";
-import { heard, type Names } from "./heard.ts";
+import { inWords, type Names } from "../../../src/guide/heard.ts";
 import { job, library, like } from "./library.ts";
 import { policy, sheet } from "./policy.ts";
 
@@ -59,7 +59,8 @@ function tryOn(r: Held, id: string, name: string): OnCase | undefined {
 
 // Products by the names people use, with their own marks where they have one apart from their platform's.
 const MARKS = JSON.parse(readFileSync(new URL("../../../catalogue/logos/logos.json", import.meta.url), "utf8")) as Record<string, Logo>, products = new Catalogue().products();
-const names: Names = { products, meant: (say) => meant(say), logo: ({ name }) => { const id = name.toLowerCase().replace(/[^a-z0-9]+/g, "-"), m = MARKS[id] ?? MARKS[id.replace(/^(microsoft|google|amazon)-/, "")]; return m && { colour: m.colour, ...(m.file ? { file: m.file } : {}), ...(m.dark ? { dark: m.dark } : {}), ...(m.tile ? { tile: m.tile } : {}) }; } };
+const names: Names = { products, meant: (say) => meant(say) }, marked = (name: string): Logo | undefined => { const id = name.toLowerCase().replace(/[^a-z0-9]+/g, "-"), m = MARKS[id] ?? MARKS[id.replace(/^(microsoft|google|amazon)-/, "")]; return m && { colour: m.colour, ...(m.file ? { file: m.file } : {}), ...(m.dark ? { dark: m.dark } : {}), ...(m.tile ? { tile: m.tile } : {}) }; };
+const heard = (say: string): Heard[] => inWords(say, names).map((h) => { const logo = h.kind === "platform" ? marked(h.says) : undefined; return { ...h, ...(logo ? { logo } : {}) } as Heard; });
 
 const plain = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 function automation(name: string, text: string, shelf: { id: string; name: string }[]): Brought | string {
@@ -75,8 +76,8 @@ export interface Ask { req: IncomingMessage; path: string; q: URLSearchParams; m
 export async function reading({ req, path, q, method, send, tell: raw, shelf }: Ask): Promise<boolean> {
   const mine = /^\/api\/(heard|readings|library\/jobs|new\/automation)(?:\/|$)/.test(path); if (!mine) return false; const tell = raw as unknown as Tell, yes = (body: unknown, status = 200) => { send(body, status); return true; };
   const bits: Buffer[] = []; if (method !== "GET") for await (const b of req) bits.push(b as Buffer); const whole = Buffer.concat(bits), json = () => whole.length ? JSON.parse(whole.toString()) : {};
-  if (path === "/api/heard") return yes(heard(String(json().say ?? "").slice(0, 8000), names));
-  if (path === "/api/library/jobs") { const all = library(q.get("q") ?? "", q.get("area") ?? "", Number(q.get("limit") ?? 24)), say = q.get("like"); if (!say) return yes(all); const jobs = like(say, heard(say, names).flatMap((h) => h.platform ?? [])); return yes({ ...all, jobs, of: jobs.length }); }
+  if (path === "/api/heard") return yes(heard(String(json().say ?? "").slice(0, 8000)));
+  if (path === "/api/library/jobs") { const all = library(q.get("q") ?? "", q.get("area") ?? "", Number(q.get("limit") ?? 24)), say = q.get("like"); if (!say) return yes(all); const jobs = like(say, heard(say).flatMap((h) => h.platform ?? [])); return yes({ ...all, jobs, of: jobs.length }); }
   if (path.startsWith("/api/library/jobs/")) { const j = job(path.slice(18)); return j ? yes(j) : yes({ error: "No such job in the library" }, 404); }
   if (path === "/api/new/automation") { const b = json(), got = automation(String(b.name), String(b.text), shelf()); return typeof got === "string" ? yes({ error: got }, 400) : yes(got); }
   if (path === "/api/readings") {
