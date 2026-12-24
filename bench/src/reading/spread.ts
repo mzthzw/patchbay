@@ -1,10 +1,10 @@
 // Where things stand under the words they were read in, and the way a line takes from a word through the lines below it.
 // Plain numbers, so it can be tried without a page.
 
-/** Widths that fit into `room` with `gap` between them: the widest give way first, none under `least`. */
-export function fitted(widths: number[], gap: number, room: number, least = 104): number[] {
+/** Widths that fit into `room` with `gap` between them: the widest give way first, and none is made narrower than its own longest word. */
+export function fitted(widths: number[], gap: number, room: number, least: number[]): number[] {
   const left = room - gap * (widths.length - 1); if (widths.reduce((a, b) => a + b, 0) <= left) return widths;
-  let low = least, high = Math.max(...widths, least); for (let i = 0; i < 20; i++) { const mid = (low + high) / 2; if (widths.reduce((a, w) => a + Math.min(w, mid), 0) > left) high = mid; else low = mid; } return widths.map((w) => Math.min(w, Math.floor(low)));
+  const at = (n: number) => widths.map((w, i) => Math.max(least[i] ?? 0, Math.min(w, n))); let low = 0, high = Math.max(...widths); for (let i = 0; i < 20; i++) { const mid = (low + high) / 2; if (at(mid).reduce((a, w) => a + w, 0) > left) high = mid; else low = mid; } return at(Math.floor(low));
 }
 /** Lefts as near as can be to where each would like to be, in their order, `gap` apart and inside `room`. */
 export function spread(want: number[], widths: number[], gap: number, room: number): number[] {

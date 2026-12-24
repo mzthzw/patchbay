@@ -10,7 +10,7 @@ export type { Logo, Plan };
 export interface ReadingRow { name: string; title: string; begun: string; state: Reading["state"]; sources: number; found: number; undecided: number; agent?: string }
 
 /** POST /api/heard { say }: what a sentence already says, with the words it was heard in. Ids are the plan's own: "platforms.xero". */
-export interface Heard { id: string; kind: "platform" | "action" | "when" | "who"; /** A product by the name it was given: "Outlook", where the platform is Microsoft 365. */ says: string; /** From and to, counted in characters. Several where it is said more than once, or where other things stand between its words. */ at: [number, number][]; platform?: string; /** The mark of the product named, where it is not the platform's own. */ logo?: Logo; effect?: Effect; sure: "said" | "likely" | "guess" }
+export interface Heard { id: string; kind: "platform" | "action" | "when" | "who"; /** A product by the name it was given: "Outlook", where the platform is Microsoft 365. */ says: string; /** From and to, counted in characters. Several where it is said more than once, or where other things stand between its words. */ at: [number, number][]; /** For something it does: where, when the phrase says so. */ platform?: string; /** The mark of the product named, where it is not the platform's own. */ logo?: Logo; effect?: Effect; sure: "said" | "likely" | "guess" }
 
 /** A job to start from. */
 export interface JobRow { id: string; area: string; ask: string; who: string; platforms: string[]; size: string }

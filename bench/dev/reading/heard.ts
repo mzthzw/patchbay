@@ -39,9 +39,11 @@ export function heard(say: string, names: Names): Heard[] {
   const words = (at: Span[]) => big(at.map(([a, b]) => say.slice(a, b)).join(" ").replace(/\s+/g, " "));
   for (const m of say.matchAll(WHEN)) { if (!free(m.index, m.index + 3)) continue; const at = rest(m.index, m.index + m[0].length); if (!at.length) continue; taken.push(...at); put({ id: `starts.${out.filter((x) => x.kind === "when").length + 1}`, kind: "when", says: words(at), at, sure: "said" }); }
   for (const m of say.matchAll(WHO)) { const a = m.index + 4, b = m.index + m[0].length; if (!free(a, b)) continue; taken.push([a, b]); put({ id: `people.${out.filter((x) => x.kind === "who").length + 1}`, kind: "who", says: words([[a, b]]), at: [[a, b]], sure: "said" }); }
-  for (const m of say.matchAll(DOES)) {
+  // After "every Friday" a verb can stand as after a comma.
+  const told = say.replace(WHEN, (s) => ",".repeat(s.length));
+  for (const m of told.matchAll(DOES)) {
     const from = m.index; if (!free(from, from + m[0].length)) continue; const after = say.slice(from + m[0].length), stop = after.search(ENDS); let to = stop < 0 ? say.length : from + m[0].length + stop; const many = [...say.slice(from, to).matchAll(/\S+/g)]; if (many.length > 14) to = from + many[13]!.index + many[13]![0].length;
-    const at = rest(from, to); if (!at.length || at[0]![0] !== from) continue; taken.push(...at); const says = words(at); const verb = slug(m[1]!), n = out.filter((x) => x.id.startsWith(`actions.${verb}`)).length; put({ id: `actions.${verb}${n ? `.${n + 1}` : ""}`, kind: "action", says, effect: EFFECT.get(m[1]!.toLowerCase())!, at, sure: at.length > 1 || at[0]![1] - from > m[0].length ? "said" : "likely" });
+    const at = rest(from, to); if (!at.length || at[0]![0] !== from) continue; taken.push(...at); const says = words(at); const verb = slug(m[1]!), n = out.filter((x) => x.id.startsWith(`actions.${verb}`)).length; const by = out.find((x) => x.kind === "platform" && x.at.some(([a, b]) => a >= from && b <= to)); put({ id: `actions.${verb}${n ? `.${n + 1}` : ""}`, kind: "action", says, ...(by ? { platform: by.platform!, ...(by.logo ? { logo: by.logo } : {}) } : {}), effect: EFFECT.get(m[1]!.toLowerCase())!, at, sure: at.length > 1 || at[0]![1] - from > m[0].length ? "said" : "likely" });
   }
   return out.sort((a, b) => a.at[0]![0] - b.at[0]![0]);
 }
