@@ -24,7 +24,7 @@ const LIMIT = 20 * 1024;
 interface Platform { id: string; name: string; vendor?: string; site?: string }
 interface Logo { owner?: true; tile?: true; file: string; dark?: string; colour: string; from: string; licence: string; kind: "vector" | "picture" }
 /** A hand choice: a named entry of a set, an address, nothing at all, or only a colour for whatever is found. */
-interface Choice { set?: string; name?: string; url?: string; darkUrl?: string; licence?: string; colour?: string; skip?: boolean; why?: string }
+interface Choice { set?: string; name?: string; url?: string; site?: string; darkUrl?: string; licence?: string; colour?: string; skip?: boolean; why?: string }
 
 /** The front ends, hosts and model services, which are not in the catalogue. No site: a kind of channel, not a product. */
 const EXTRAS: Platform[] = [
@@ -38,6 +38,9 @@ const EXTRAS: Platform[] = [
   ["kubernetes", "Kubernetes", "https://kubernetes.io"], ["docker", "Docker", "https://www.docker.com"],
   ["claude", "Claude", "https://claude.ai"], ["amazon-bedrock", "Amazon Bedrock", "https://aws.amazon.com/bedrock/"],
   ["vertex-ai", "Vertex AI", "https://cloud.google.com/vertex-ai"], ["microsoft-foundry", "Microsoft Foundry", "https://ai.azure.com"],
+  // Names people use for a part of a platform.
+  ...["outlook:Outlook", "microsoft-outlook:Outlook", "microsoft-teams:Teams", "sharepoint:SharePoint", "excel:Excel", "word:Word", "onedrive:OneDrive"]
+    .map((part) => part.split(":")).map(([id, name]) => [id!, `Microsoft ${name}`, "https://www.microsoft.com/microsoft-365"]),
 ].map(([id, name, site]) => ({ id: id!, name: name!, site }));
 
 // ---------------------------------------------------------------- names
@@ -327,7 +330,7 @@ int main(int argc, char **argv) { @autoreleasepool {
   [NSGraphicsContext.currentContext flushGraphics];
   if (png) return [[rep representationUsingType:NSBitmapImageFileTypePNG properties:@{}] writeToFile:@(argv[2]) atomically:YES] ? 0 : 3;
   unsigned char *d = rep.bitmapData;
-  int left = w, top = h, right = -1, bottom = -1; long n = 0, dark = 0, light = 0, grey = 0, sum = 0, faint = 0;
+  int left = w, top = h, right = -1, bottom = -1; long n = 0, dark = 0, light = 0, grey = 0, sum = 0, faint = 0, pale = 0;
   static long hues[4096];
   for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
     unsigned char *p = d + y * rep.bytesPerRow + x * 4;
@@ -341,6 +344,8 @@ int main(int argc, char **argv) { @autoreleasepool {
     double linear[3], channel[3] = { r / 255.0, g / 255.0, b / 255.0 };
     for (int c = 0; c < 3; c++) linear[c] = channel[c] <= 0.04045 ? channel[c] / 12.92 : pow((channel[c] + 0.055) / 1.055, 2.4);
     if (0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2] < 0.057) faint++;
+    // Under 1.5:1 against white.
+    if (0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2] > 0.65) pale++;
     int lum = (2126 * r + 7152 * g + 722 * b) / 10000;
     sum += lum;
     if (lum < 50) dark++;
@@ -374,8 +379,8 @@ int main(int argc, char **argv) { @autoreleasepool {
   int mean = n ? (int)(sum / n) : 128;
   NSString *colour = best < 0 ? [NSString stringWithFormat:@"#%02X%02X%02X", mean, mean, mean] : [NSString stringWithFormat:@"#%02X%02X%02X", (best >> 8) * 17, ((best >> 4) & 15) * 17, (best & 15) * 17];
   double of = n ? n : 1;
-  printf("{\"ground\":%f,\"faint\":%f,\"px\":%ld,\"cx0\":%d,\"cy0\":%d,\"cx1\":%d,\"cy1\":%d,\"w\":%d,\"h\":%d,\"x0\":%d,\"y0\":%d,\"x1\":%d,\"y1\":%d,\"painted\":%f,\"dark\":%f,\"light\":%f,\"grey\":%f,\"colour\":\"%s\"}\n",
-    ring ? (double)white / ring : 0.0, faint / of, px, cl, ct, cr + 1, cb + 1, w, h, left, top, right + 1, bottom + 1, (double)n / (w * h), dark / of, light / of, grey / of, colour.UTF8String);
+  printf("{\"pale\":%f,\"ground\":%f,\"faint\":%f,\"px\":%ld,\"cx0\":%d,\"cy0\":%d,\"cx1\":%d,\"cy1\":%d,\"w\":%d,\"h\":%d,\"x0\":%d,\"y0\":%d,\"x1\":%d,\"y1\":%d,\"painted\":%f,\"dark\":%f,\"light\":%f,\"grey\":%f,\"colour\":\"%s\"}\n",
+    pale / of, ring ? (double)white / ring : 0.0, faint / of, px, cl, ct, cr + 1, cb + 1, w, h, left, top, right + 1, bottom + 1, (double)n / (w * h), dark / of, light / of, grey / of, colour.UTF8String);
   return 0;
 }}
 `;
@@ -458,7 +463,7 @@ function paletted(png: Buffer, count: number): Buffer {
     chunk("IDAT", deflateSync(lines_, { level: 9 })), chunk("IEND", Buffer.alloc(0))]);
 }
 
-interface Seen { ground: number; faint: number; px: number; cx0: number; cy0: number; cx1: number; cy1: number; w: number; h: number; x0: number; y0: number; x1: number; y1: number; painted: number; dark: number; light: number; grey: number; colour: string }
+interface Seen { pale: number; ground: number; faint: number; px: number; cx0: number; cy0: number; cx1: number; cy1: number; w: number; h: number; x0: number; y0: number; x1: number; y1: number; painted: number; dark: number; light: number; grey: number; colour: string }
 
 let renderer: string;
 
@@ -625,7 +630,7 @@ async function fromAddress(url: string, id: string, fill?: string): Promise<Fetc
 }
 
 /** Vendors with many products under one address: the icon there is the vendor's, not the product's. */
-const MANY = new Set(["microsoft.com", "azure.com", "google.com", "amazon.com", "sap.com", "oracle.com"]);
+const MANY = new Set(["microsoft.com", "azure.com", "google.com", "amazon.com", "sap.com", "oracle.com", "facebook.com", "meta.com", "atlassian.com"]);
 
 /** Icons listed in a page's web app manifest, where its link tags name nothing big enough. */
 async function manifestIcons(html: string, base: string): Promise<string[]> {
@@ -673,23 +678,39 @@ async function fromSite(p: Platform): Promise<Fetched> {
  * Where a product has no mark of its own to be found, its owner's mark stands for it: it is that owner's product.
  * Never the other way round. `site` is for an owner whose short form is on its own site rather than in a set.
  */
-const OWNERS: Record<string, { set: string; name: string; site?: string; products: string[] }> = {
+const OWNERS: Record<string, { set: string; name: string; site?: string; url?: string; from?: string; products: string[] }> = {
   microsoft: { set: "gilbarbara", name: "Microsoft", products: ["microsoft-graph", "microsoft-fabric", "microsoft-purview", "microsoft-sentinel",
     "microsoft-partner-center", "microsoft-foundry", "bot-framework", "microsoft-advertising", "dynamics-365-business-central", "power-platform-admin", "copilot-studio-direct-line"] },
-  azure: { set: "gilbarbara", name: "Microsoft Azure", products: ["azure-communication-email", "azure-resource-manager"] },
+  azure: { set: "gilbarbara", name: "Microsoft Azure", products: ["azure-communication-email", "azure-resource-manager",
+    "azure-ai-foundry", "azure-ai-search", "azure-ai-services", "azure-app-configuration", "azure-blob-storage", "azure-communication-services",
+    "azure-container-registry", "azure-event-grid", "azure-key-vault", "azure-monitor-data", "azure-service-bus"] },
   google: { set: "gilbarbara", name: "Google", products: ["google-people", "google-vault", "google-merchant", "google-business-profile",
     "google-cloud-identity", "google-workspace-admin"] },
   "google-cloud": { set: "gilbarbara", name: "Google Cloud", products: ["vertex-ai"] },
-  oracle: { set: "gilbarbara", name: "Oracle", site: "https://www.oracle.com/", products: ["oracle", "oracle-fusion"] },
+  oracle: { set: "gilbarbara", name: "Oracle", url: "https://avatars.githubusercontent.com/u/4430336?s=256",
+    from: "the picture of Oracle's own GitHub organisation (oracle), whose profile gives oracle.com; oracle.com itself refuses the tool", products: ["oracle", "oracle-fusion", "oracle-cloud", "oracle-health", "primavera-p6"] },
   sap: { set: "gilbarbara", name: "SAP", products: ["sap-business-bydesign"] },
-  zoho: { set: "gilbarbara", name: "Zoho", products: ["zoho-crm", "zoho-desk", "zoho-inventory"] },
+  zoho: { set: "gilbarbara", name: "Zoho", products: ["zoho-crm", "zoho-desk", "zoho-inventory", "zoho-billing", "zoho-expense", "zoho-invoice"] },
   twilio: { set: "gilbarbara", name: "Twilio", products: ["twilio-flex"] },
+  atlassian: { set: "gilbarbara", name: "Atlassian", products: ["jira-service-management"] },
+  cisco: { set: "svgl", name: "Cisco", products: ["cisco-meraki", "cisco-umbrella"] },
+  mastercard: { set: "gilbarbara", name: "Mastercard", products: ["finicity"] },
+  adobe: { set: "gilbarbara", name: "Adobe", products: ["adobe-commerce", "marketo-engage"] },
+  salesforce: { set: "gilbarbara", name: "Salesforce", products: ["salesforce-commerce-cloud", "salesforce-marketing-cloud"] },
+  mongodb: { set: "gilbarbara", name: "MongoDB", products: ["mongodb-atlas"] },
+  dropbox: { set: "gilbarbara", name: "Dropbox", products: ["dropbox-sign"] },
 };
 
 async function fromOwner(p: Platform, entries: Entry[]): Promise<Result | undefined> {
   const owner = Object.values(OWNERS).find((o) => o.products.includes(p.id));
   if (!owner) return undefined;
   const entry = entries.find((e) => e.set === owner.set && e.name === owner.name);
+  if (owner.url) {
+    try {
+      const made = await fromAddress(owner.url, p.id);
+      return await save(p, made, { from: made.from, licence: `Trade mark of its owner: ${owner.from}` });
+    } catch { /* the set's mark, below */ }
+  }
   if (owner.site) {
     try {
       const made = await fromSite({ id: p.id, name: owner.name, site: owner.site });
@@ -724,6 +745,7 @@ async function save(p: Platform, made: Made, rest: { from: string; licence: stri
     }
   }
   if (made.big) look_.push("over 20 KB");
+  if (made.seen.pale > 0.7 && made.seen.ground <= 0.4) look_.push(`${Math.round(made.seen.pale * 100)}% of it is pale on white`);
   if (made.ratio > 1.7 || made.ratio < 0.6) look_.push(`${made.ratio.toFixed(1)}:1, may be a wordmark`);
   return { logo, look: look_ };
 }
@@ -743,6 +765,10 @@ async function one(p: Platform, choice: Choice, entries: Entry[]): Promise<Resul
 async function own(p: Platform, choice: Choice, entries: Entry[]): Promise<Result> {
   if (choice.skip) return { why: `left out by hand: ${choice.why ?? "chosen.json"}` };
   const tried: string[] = [];
+  if (choice.site) {
+    const made = await fromSite({ id: p.id, name: domain(choice.site).split(".")[0]!, site: choice.site });
+    return save(p, made, { from: made.from, licence: choice.licence ?? "Trade mark of its owner", colour: choice.colour }, made.dark);
+  }
   if (choice.url) {
     const made = await fromAddress(choice.url, p.id);
     return save(p, made, { from: made.from, licence: choice.licence ?? "Trade mark of its owner", colour: choice.colour }, choice.darkUrl ? await fromAddress(choice.darkUrl, `${p.id}-d`) : made.dark);
@@ -788,6 +814,8 @@ async function own(p: Platform, choice: Choice, entries: Entry[]): Promise<Resul
 
 const readJson = async <T>(file: string, otherwise: T): Promise<T> => existsSync(file) ? JSON.parse(await readFile(file, "utf8")) as T : otherwise;
 
+const twins = new Set<string>();
+
 async function platforms(found: string[]): Promise<Platform[]> {
   const all = new Map<string, Platform>();
   const files = [join(root, "catalogue", "platforms.json")];
@@ -797,7 +825,12 @@ async function platforms(found: string[]): Promise<Platform[]> {
     try { data = await readJson<unknown>(file, []); } catch { console.log(`not yet readable: ${file}`); continue; }
     const list = Array.isArray(data) ? data : (data as { platforms?: unknown }).platforms;
     if (!Array.isArray(list)) continue;
-    for (const p of list as Platform[]) if (/^[a-z0-9][a-z0-9.-]*$/.test(p?.id) && p.name && !all.has(p.id)) all.set(p.id, p);
+    for (const p of list as Platform[]) {
+      if (!/^[a-z0-9][a-z0-9.-]*$/.test(p?.id) || !p.name || all.has(p.id)) continue;
+      // The merged list comes first: a helper's own entry under another id for the same product is not a second platform.
+      const twin = [...all.values()].find((o) => o.name.toLowerCase() === p.name.toLowerCase());
+      if (twin) twins.add(p.id); else all.set(p.id, p);
+    }
   }
   for (const p of EXTRAS) if (!all.has(p.id)) all.set(p.id, p);
   return [...all.values()].sort((a, b) => a.id < b.id ? -1 : 1);
@@ -886,6 +919,12 @@ await Promise.all(Array.from({ length: 3 }, async () => {
   }
 }));
 for (const [id, r] of results) if (r.logo) logos[id] = r.logo;
+// A full run also drops the marks of platforms no longer listed.
+const listed = new Set(all.map((p) => p.id));
+for (const id of new Set([...twins, ...(values.only ? [] : Object.keys(logos).filter((i) => !listed.has(i)))])) {
+  delete logos[id];
+  for (const f of [`${id}.svg`, `${id}.png`, `${id}-dark.svg`, `${id}-dark.png`]) await rm(join(out, f), { force: true });
+}
 
 // Which marks need a small white tile on a dark page: those with a white ground of their own, and those that would
 // fade into #0b0b0c with no version for dark pages.

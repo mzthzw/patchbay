@@ -1,7 +1,418 @@
 {
- "aws": {"set": "svgl", "name": "Amazon Web Services"},
- "gusto": {"set": "simple-icons", "name": "Gusto"},
- "slack": {"colour": "#4A154B"},
- "workday": {"url": "https://www.workday.com/content/dam/web/zz/images/logos/workday/workday-logo.svg", "why": "Workday's own logo from its site; no set has it and the site names no icon", "darkUrl": "https://www.workday.com/content/dam/web/zz/images/logos/workday/workday-logo-reversed.svg"},
- "zoho-crm": {"url": "https://www.zohowebstatic.com/sites/zweb/images/crm/zoho-crm-product-logo.svg", "why": "the product's own logo, named on zoho.com/crm"}
+ "aws": {
+  "set": "svgl",
+  "name": "Amazon Web Services"
+ },
+ "gusto": {
+  "url": "https://avatars.githubusercontent.com/u/3697270?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (Gusto), whose profile gives https://gusto.com",
+  "why": "the square symbol"
+ },
+ "slack": {
+  "colour": "#4A154B"
+ },
+ "whatsapp": {
+  "set": "gilbarbara",
+  "name": "WhatsApp",
+  "why": "its own mark; the developer pages carry Facebook's"
+ },
+ "workday": {
+  "url": "https://static.workday.com/brand-logos/wd-dub-primary.svg",
+  "darkUrl": "https://static.workday.com/brand-logos/wd-dub-reversed.svg",
+  "why": "the symbol, from the address Workday's own Apache-2.0 design kit (Workday/canvas-kit) points to; the wide word cannot be read small"
+ },
+ "zoho-crm": {
+  "url": "https://www.zohowebstatic.com/sites/zweb/images/crm/zoho-crm-product-logo.svg",
+  "why": "the product's own logo, named on zoho.com/crm"
+ },
+ "alibaba-cloud": {
+  "set": "simple-icons",
+  "name": "Alibaba Cloud",
+  "why": "the set gives the group's address"
+ },
+ "looker": {
+  "set": "gilbarbara",
+  "name": "Looker",
+  "why": "its own mark; the platform's address is Google's"
+ },
+ "24sevenoffice": {
+  "url": "https://avatars.githubusercontent.com/u/24682285?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (24sevenoffice), whose profile gives 24sevenoffice.com",
+  "why": "its own GitHub organisation"
+ },
+ "affinity": {
+  "url": "https://avatars.githubusercontent.com/u/10413099?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (affinity), whose profile gives affinity.co",
+  "why": "its own GitHub organisation"
+ },
+ "airwallex": {
+  "url": "https://avatars.githubusercontent.com/u/15722888?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (airwallex), whose profile gives airwallex.com",
+  "why": "its own GitHub organisation"
+ },
+ "apaleo": {
+  "url": "https://avatars.githubusercontent.com/u/25197687?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (apaleo), whose profile gives apaleo.com",
+  "why": "its own GitHub organisation"
+ },
+ "assemblyai": {
+  "url": "https://avatars.githubusercontent.com/u/24515738?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (AssemblyAI), whose profile gives assemblyai.com",
+  "why": "its own GitHub organisation"
+ },
+ "authorize-net": {
+  "url": "https://avatars.githubusercontent.com/u/6014037?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (AuthorizeNet), whose profile gives authorize.net",
+  "why": "its own GitHub organisation"
+ },
+ "bandwidth": {
+  "url": "https://avatars.githubusercontent.com/u/20689391?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (Bandwidth), whose profile gives bandwidth.com",
+  "why": "its own GitHub organisation"
+ },
+ "beehiiv": {
+  "url": "https://avatars.githubusercontent.com/u/73256842?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (beehiiv), whose profile gives beehiiv.com",
+  "why": "its own GitHub organisation"
+ },
+ "beyondtrust": {
+  "url": "https://avatars.githubusercontent.com/u/21182961?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (BeyondTrust), whose profile gives beyondtrust.com",
+  "why": "its own GitHub organisation"
+ },
+ "cashfree": {
+  "url": "https://avatars.githubusercontent.com/u/25682196?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (cashfree), whose profile gives cashfree.com",
+  "why": "its own GitHub organisation"
+ },
+ "checkout": {
+  "url": "https://avatars.githubusercontent.com/u/12715571?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (checkout), whose profile gives checkout.com",
+  "why": "its own GitHub organisation"
+ },
+ "clio": {
+  "url": "https://avatars.githubusercontent.com/u/30769?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (clio), whose profile gives clio.com",
+  "why": "its own GitHub organisation"
+ },
+ "column": {
+  "url": "https://avatars.githubusercontent.com/u/77988275?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (column), whose profile gives column.com",
+  "why": "its own GitHub organisation"
+ },
+ "creditsafe": {
+  "url": "https://avatars.githubusercontent.com/u/25689537?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (creditsafe), whose profile gives creditsafe.com",
+  "why": "its own GitHub organisation"
+ },
+ "currencycloud": {
+  "url": "https://avatars.githubusercontent.com/u/10469178?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (CurrencyCloud), whose profile gives currencycloud.com",
+  "why": "its own GitHub organisation"
+ },
+ "cybersource": {
+  "url": "https://avatars.githubusercontent.com/u/4094485?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (CyberSource), whose profile gives cybersource.com",
+  "why": "its own GitHub organisation"
+ },
+ "descope": {
+  "url": "https://avatars.githubusercontent.com/u/97479186?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (descope), whose profile gives descope.com",
+  "why": "its own GitHub organisation"
+ },
+ "dixa": {
+  "url": "https://avatars.githubusercontent.com/u/15263060?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (dixahq), whose profile gives dixa.com",
+  "why": "its own GitHub organisation"
+ },
+ "dwolla": {
+  "url": "https://avatars.githubusercontent.com/u/823934?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (Dwolla), whose profile gives dwolla.com",
+  "why": "its own GitHub organisation"
+ },
+ "e-conomic": {
+  "url": "https://avatars.githubusercontent.com/u/1374752?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (e-conomic), whose profile gives e-conomic.com",
+  "why": "its own GitHub organisation"
+ },
+ "ebay": {
+  "url": "https://avatars.githubusercontent.com/u/3639281?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (eBay), whose profile gives ebay.com",
+  "why": "its own GitHub organisation"
+ },
+ "elastic-path": {
+  "url": "https://avatars.githubusercontent.com/u/7469137?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (elasticpath), whose profile gives elasticpath.com",
+  "why": "its own GitHub organisation"
+ },
+ "expedia-group": {
+  "url": "https://avatars.githubusercontent.com/u/38541875?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (ExpediaGroup), whose profile gives expediagroup.com",
+  "why": "its own GitHub organisation"
+ },
+ "factset": {
+  "url": "https://avatars.githubusercontent.com/u/660378?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (factset), whose profile gives factset.com",
+  "why": "its own GitHub organisation"
+ },
+ "facturapi": {
+  "url": "https://avatars.githubusercontent.com/u/26631912?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (FacturAPI), whose profile gives facturapi.io",
+  "why": "its own GitHub organisation"
+ },
+ "geotab": {
+  "url": "https://avatars.githubusercontent.com/u/6992843?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (Geotab), whose profile gives geotab.com",
+  "why": "its own GitHub organisation"
+ },
+ "givebutter": {
+  "url": "https://avatars.githubusercontent.com/u/27903273?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (givebutter), whose profile gives givebutter.com",
+  "why": "its own GitHub organisation"
+ },
+ "gocardless": {
+  "url": "https://avatars.githubusercontent.com/u/790629?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (gocardless), whose profile gives gocardless.com",
+  "why": "its own GitHub organisation"
+ },
+ "highlevel": {
+  "url": "https://avatars.githubusercontent.com/u/58707857?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (GoHighLevel), whose profile gives gohighlevel.com",
+  "why": "its own GitHub organisation"
+ },
+ "infisical": {
+  "url": "https://avatars.githubusercontent.com/u/107880645?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (Infisical), whose profile gives infisical.com",
+  "why": "its own GitHub organisation"
+ },
+ "ironclad": {
+  "url": "https://avatars.githubusercontent.com/u/20408767?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (Ironclad), whose profile gives ironcladapp.com",
+  "why": "its own GitHub organisation"
+ },
+ "iterable": {
+  "url": "https://avatars.githubusercontent.com/u/5148773?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (Iterable), whose profile gives iterable.com",
+  "why": "its own GitHub organisation"
+ },
+ "kintone": {
+  "url": "https://avatars.githubusercontent.com/u/4815054?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (kintone), whose profile gives cybozu.co.jp",
+  "why": "its own GitHub organisation"
+ },
+ "kustomer": {
+  "url": "https://avatars.githubusercontent.com/u/13696709?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (kustomer), whose profile gives kustomer.com",
+  "why": "its own GitHub organisation"
+ },
+ "mollie": {
+  "url": "https://avatars.githubusercontent.com/u/1327170?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (mollie), whose profile gives mollie.com",
+  "why": "its own GitHub organisation"
+ },
+ "mulesoft": {
+  "url": "https://avatars.githubusercontent.com/u/185740?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (mulesoft), whose profile gives mulesoft.com",
+  "why": "its own GitHub organisation"
+ },
+ "nmbrs": {
+  "url": "https://avatars.githubusercontent.com/u/45690665?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (Nmbrs), whose profile gives nmbrs.com",
+  "why": "its own GitHub organisation"
+ },
+ "onetrust": {
+  "url": "https://avatars.githubusercontent.com/u/271011208?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (onetrust-oss), whose profile gives onetrust.com",
+  "why": "its own GitHub organisation"
+ },
+ "onfido": {
+  "url": "https://avatars.githubusercontent.com/u/6752448?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (onfido), whose profile gives onfido.com",
+  "why": "its own GitHub organisation"
+ },
+ "paystack": {
+  "url": "https://avatars.githubusercontent.com/u/14998667?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (PaystackHQ), whose profile gives paystack.com",
+  "why": "its own GitHub organisation"
+ },
+ "persona": {
+  "url": "https://avatars.githubusercontent.com/u/121180249?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (withpersona), whose profile gives withpersona.com",
+  "why": "its own GitHub organisation"
+ },
+ "pipedream": {
+  "url": "https://avatars.githubusercontent.com/u/43791938?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (PipedreamHQ), whose profile gives pipedream.com",
+  "why": "its own GitHub organisation"
+ },
+ "proof": {
+  "url": "https://avatars.githubusercontent.com/u/39162611?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (proof), whose profile gives proof.com",
+  "why": "its own GitHub organisation"
+ },
+ "recurly": {
+  "url": "https://avatars.githubusercontent.com/u/144605?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (recurly), whose profile gives recurly.com",
+  "why": "its own GitHub organisation"
+ },
+ "rentvine": {
+  "url": "https://avatars.githubusercontent.com/u/64172210?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (Rentvine), whose profile gives rentvine.com",
+  "why": "its own GitHub organisation"
+ },
+ "revolut-business": {
+  "url": "https://avatars.githubusercontent.com/u/78971941?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (revolut), whose profile gives revolut.com",
+  "why": "its own GitHub organisation"
+ },
+ "ringcentral": {
+  "url": "https://avatars.githubusercontent.com/u/6549285?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (ringcentral), whose profile gives ringcentral.com",
+  "why": "its own GitHub organisation"
+ },
+ "rotacloud": {
+  "url": "https://avatars.githubusercontent.com/u/25667010?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (rotacloud), whose profile gives rotacloud.com",
+  "why": "its own GitHub organisation"
+ },
+ "saleor": {
+  "url": "https://avatars.githubusercontent.com/u/13796165?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (saleor), whose profile gives saleor.io",
+  "why": "its own GitHub organisation"
+ },
+ "sellsy": {
+  "url": "https://avatars.githubusercontent.com/u/70129307?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (sellsy), whose profile gives sellsy.com",
+  "why": "its own GitHub organisation"
+ },
+ "semgrep": {
+  "url": "https://avatars.githubusercontent.com/u/29760937?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (semgrep), whose profile gives semgrep.dev",
+  "why": "its own GitHub organisation"
+ },
+ "sendcloud": {
+  "url": "https://avatars.githubusercontent.com/u/7831959?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (SendCloud), whose profile gives sendcloud.com",
+  "why": "its own GitHub organisation"
+ },
+ "shipbob": {
+  "url": "https://avatars.githubusercontent.com/u/10523807?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (ShipBob), whose profile gives shipbob.com",
+  "why": "its own GitHub organisation"
+ },
+ "shipengine": {
+  "url": "https://avatars.githubusercontent.com/u/42709242?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (ShipEngine), whose profile gives shipengine.com",
+  "why": "its own GitHub organisation"
+ },
+ "signnow": {
+  "url": "https://avatars.githubusercontent.com/u/3308995?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (signnow), whose profile gives signnow.com",
+  "why": "its own GitHub organisation"
+ },
+ "sinch": {
+  "url": "https://avatars.githubusercontent.com/u/7583088?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (sinch), whose profile gives sinch.com",
+  "why": "its own GitHub organisation"
+ },
+ "smartcar": {
+  "url": "https://avatars.githubusercontent.com/u/11840303?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (smartcar), whose profile gives smartcar.com",
+  "why": "its own GitHub organisation"
+ },
+ "snapchat": {
+  "url": "https://avatars.githubusercontent.com/u/40505220?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (Snapchat), whose profile gives snap.com",
+  "why": "its own GitHub organisation"
+ },
+ "suitecrm": {
+  "url": "https://avatars.githubusercontent.com/u/45451151?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (SuiteCRM), whose profile gives suitecrm.com",
+  "why": "its own GitHub organisation"
+ },
+ "takealot": {
+  "url": "https://avatars.githubusercontent.com/u/1086042?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (TAKEALOT), whose profile gives takealot.com",
+  "why": "its own GitHub organisation"
+ },
+ "tfl": {
+  "url": "https://avatars.githubusercontent.com/u/38534036?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (TransportForLondon), whose profile gives tfl.gov.uk",
+  "why": "its own GitHub organisation"
+ },
+ "thinkific": {
+  "url": "https://avatars.githubusercontent.com/u/1748253?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (thinkific), whose profile gives thinkific.com",
+  "why": "its own GitHub organisation"
+ },
+ "topdesk": {
+  "url": "https://avatars.githubusercontent.com/u/14311896?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (TOPdesk), whose profile gives topdesk.com",
+  "why": "its own GitHub organisation"
+ },
+ "uk-parliament": {
+  "url": "https://avatars.githubusercontent.com/u/7130076?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (ukparliament), whose profile gives parliament.uk",
+  "why": "its own GitHub organisation"
+ },
+ "vanta": {
+  "url": "https://avatars.githubusercontent.com/u/22898424?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (VantaInc), whose profile gives vanta.com",
+  "why": "its own GitHub organisation"
+ },
+ "visma-eaccounting": {
+  "url": "https://avatars.githubusercontent.com/u/71080703?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (VismaOnline), whose profile gives vismaonline.com",
+  "why": "its own GitHub organisation"
+ },
+ "worldpay": {
+  "url": "https://avatars.githubusercontent.com/u/7138566?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (Worldpay), whose profile gives worldpay.com",
+  "why": "its own GitHub organisation"
+ },
+ "wrike": {
+  "url": "https://avatars.githubusercontent.com/u/7115323?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (wrike), whose profile gives wrike.com",
+  "why": "its own GitHub organisation"
+ },
+ "yapily": {
+  "url": "https://avatars.githubusercontent.com/u/36482918?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (yapily), whose profile gives yapily.com",
+  "why": "its own GitHub organisation"
+ },
+ "zoominfo": {
+  "url": "https://avatars.githubusercontent.com/u/16402566?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (Zoominfo), whose profile gives zoominfo.com",
+  "why": "its own GitHub organisation"
+ },
+ "posthog": {
+  "url": "https://avatars.githubusercontent.com/u/60330232?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (PostHog), whose profile gives posthog.com",
+  "why": "its own GitHub organisation"
+ },
+ "printful": {
+  "url": "https://avatars.githubusercontent.com/u/25079890?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (printful), whose profile gives printful.com",
+  "why": "its own GitHub organisation"
+ },
+ "jumpcloud": {
+  "url": "https://avatars.githubusercontent.com/u/13947590?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (jumpcloud), whose profile gives jumpcloud.com",
+  "why": "its own GitHub organisation"
+ },
+ "nextcloud": {
+  "url": "https://avatars.githubusercontent.com/u/19211038?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (nextcloud), whose profile gives nextcloud.com",
+  "why": "its own GitHub organisation"
+ },
+ "n8n": {
+  "url": "https://avatars.githubusercontent.com/u/45487711?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (n8n-io), whose profile gives https://n8n.io",
+  "why": "the square symbol"
+ },
+ "zoho-desk": {
+  "url": "https://avatars.githubusercontent.com/u/52441042?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (zohodesk), whose profile gives https://zoho.com/desk",
+  "why": "the square symbol"
+ }
 }

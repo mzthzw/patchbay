@@ -6,10 +6,128 @@
   "licence": "Trade mark of its owner",
   "kind": "picture"
  },
+ "1password": {
+  "file": "1password.svg",
+  "colour": "#145FE4",
+  "from": "https://raw.githubusercontent.com/pheralb/svgl/69f2cee92685f6e933ac7b1d9c9ba81c56568ca2/static/library/1password-light.svg",
+  "licence": "MIT",
+  "kind": "vector",
+  "dark": "1password-dark.svg"
+ },
+ "24sevenoffice": {
+  "file": "24sevenoffice.png",
+  "colour": "#00BBFF",
+  "from": "https://avatars.githubusercontent.com/u/24682285?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (24sevenoffice), whose profile gives 24sevenoffice.com",
+  "kind": "picture"
+ },
+ "abnormal": {
+  "file": "abnormal.png",
+  "colour": "#323232",
+  "from": "https://abnormal.ai/favicon-196x196.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture",
+  "tile": true
+ },
+ "activecampaign": {
+  "file": "activecampaign.svg",
+  "colour": "#0044FF",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/active-campaign-icon.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "acuity-scheduling": {
+  "file": "acuity-scheduling.png",
+  "colour": "#6699BB",
+  "from": "https://acuityscheduling.com/apple-touch-icon.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
+ },
+ "adobe-acrobat-sign": {
+  "file": "adobe-acrobat-sign.png",
+  "colour": "#EE1100",
+  "from": "https://www.adobe.com/apple-touch-icon.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
+ },
+ "adobe-commerce": {
+  "file": "adobe-commerce.svg",
+  "colour": "#FF0000",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/adobe-icon.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector",
+  "owner": true
+ },
  "adyen": {
   "file": "adyen.svg",
   "colour": "#0ABF53",
   "from": "https://www.adyen.com/icon.svg",
+  "licence": "Trade mark of its owner",
+  "kind": "vector"
+ },
+ "affinity": {
+  "file": "affinity.png",
+  "colour": "#535353",
+  "from": "https://avatars.githubusercontent.com/u/10413099?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (affinity), whose profile gives affinity.co",
+  "kind": "picture",
+  "tile": true
+ },
+ "ahrefs": {
+  "file": "ahrefs.svg",
+  "colour": "#FF8800",
+  "from": "https://raw.githubusercontent.com/pheralb/svgl/69f2cee92685f6e933ac7b1d9c9ba81c56568ca2/static/library/ahrefs.svg",
+  "licence": "MIT",
+  "kind": "vector"
+ },
+ "airbyte": {
+  "file": "airbyte.svg",
+  "colour": "#615EFF",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/airbyte-icon.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "airship": {
+  "file": "airship.png",
+  "colour": "#1155EE",
+  "from": "https://www.airship.com/wp-content/uploads/2025/11/cropped-faviconV2-192x192.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
+ },
+ "airtable": {
+  "file": "airtable.svg",
+  "colour": "#18BFFF",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/airtable.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "airwallex": {
+  "file": "airwallex.png",
+  "colour": "#FF7744",
+  "from": "https://avatars.githubusercontent.com/u/15722888?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (airwallex), whose profile gives airwallex.com",
+  "kind": "picture",
+  "tile": true
+ },
+ "aiven": {
+  "file": "aiven.svg",
+  "colour": "#3A3A3A",
+  "from": "https://aiven.io/favicon-dark.svg",
+  "licence": "Trade mark of its owner",
+  "kind": "vector",
+  "tile": true
+ },
+ "akeneo": {
+  "file": "akeneo.png",
+  "colour": "#9944FF",
+  "from": "https://www.akeneo.com/wp-content/uploads/2024/07/cropped-logo-akeneo-Symbol@2x-192x192.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
+ },
+ "alegra": {
+  "file": "alegra.svg",
+  "colour": "#00BB99",
+  "from": "https://www.alegra.com/favicon.svg",
   "licence": "Trade mark of its owner",
   "kind": "vector"
  },
@@ -21,10 +139,47 @@
   "kind": "picture",
   "tile": true
  },
+ "algolia": {
+  "file": "algolia.svg",
+  "colour": "#003DFF",
+  "from": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/algolia/algolia-original.svg",
+  "licence": "MIT",
+  "kind": "vector"
+ },
+ "alibaba-cloud": {
+  "file": "alibaba-cloud.svg",
+  "colour": "#FF6600",
+  "from": "https://raw.githubusercontent.com/simple-icons/simple-icons/8bfa5320cbdd23ae5160ec5bb74e8464d1f48480/icons/alibabacloud.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "alpaca": {
+  "file": "alpaca.svg",
+  "colour": "#080808",
+  "from": "https://alpaca.markets/icon.svg?icon.1dwli_jc6vl-f.svg",
+  "licence": "Trade mark of its owner",
+  "kind": "vector",
+  "dark": "alpaca-dark.svg"
+ },
  "amazon-bedrock": {
   "file": "amazon-bedrock.svg",
   "colour": "#4477FF",
   "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/aws-bedrock.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "apaleo": {
+  "file": "apaleo.png",
+  "colour": "#000022",
+  "from": "https://avatars.githubusercontent.com/u/25197687?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (apaleo), whose profile gives apaleo.com",
+  "kind": "picture",
+  "tile": true
+ },
+ "apify": {
+  "file": "apify.svg",
+  "colour": "#246DFF",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/apify-icon.svg",
   "licence": "CC0-1.0",
   "kind": "vector"
  },
@@ -35,6 +190,13 @@
   "licence": "MIT",
   "kind": "vector",
   "tile": true
+ },
+ "asaas": {
+  "file": "asaas.png",
+  "colour": "#0033EE",
+  "from": "https://www.asaas.com/staticboto/web-app-manifest-512x512.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
  },
  "asana": {
   "file": "asana.svg",
@@ -50,6 +212,14 @@
   "licence": "Trade mark of its owner",
   "kind": "picture"
  },
+ "assemblyai": {
+  "file": "assemblyai.png",
+  "colour": "#5566EE",
+  "from": "https://avatars.githubusercontent.com/u/24515738?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (AssemblyAI), whose profile gives assemblyai.com",
+  "kind": "picture",
+  "tile": true
+ },
  "attio": {
   "file": "attio.svg",
   "colour": "#000000",
@@ -58,13 +228,51 @@
   "kind": "vector",
   "dark": "attio-dark.svg"
  },
+ "auth0": {
+  "file": "auth0.svg",
+  "colour": "#EB5424",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/auth0-icon.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector",
+  "dark": "auth0-dark.svg"
+ },
+ "authentik": {
+  "file": "authentik.svg",
+  "colour": "#FD4B2D",
+  "from": "https://raw.githubusercontent.com/simple-icons/simple-icons/8bfa5320cbdd23ae5160ec5bb74e8464d1f48480/icons/authentik.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "authorize-net": {
+  "file": "authorize-net.png",
+  "colour": "#5588BB",
+  "from": "https://avatars.githubusercontent.com/u/6014037?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (AuthorizeNet), whose profile gives authorize.net",
+  "kind": "picture"
+ },
+ "autodesk": {
+  "file": "autodesk.svg",
+  "colour": "#000000",
+  "from": "https://raw.githubusercontent.com/simple-icons/simple-icons/8bfa5320cbdd23ae5160ec5bb74e8464d1f48480/icons/autodesk.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector",
+  "dark": "autodesk-dark.svg"
+ },
  "aws": {
   "file": "aws.svg",
-  "colour": "#222233",
+  "colour": "#F90",
   "from": "https://raw.githubusercontent.com/pheralb/svgl/69f2cee92685f6e933ac7b1d9c9ba81c56568ca2/static/library/aws_light.svg",
   "licence": "MIT",
   "kind": "vector",
   "dark": "aws-dark.svg"
+ },
+ "axiom": {
+  "file": "axiom.png",
+  "colour": "#303030",
+  "from": "https://axiom.co/apple-touch-icon.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture",
+  "tile": true
  },
  "azure": {
   "file": "azure.svg",
@@ -73,8 +281,64 @@
   "licence": "CC0-1.0",
   "kind": "vector"
  },
+ "azure-ai-foundry": {
+  "file": "azure-ai-foundry.svg",
+  "colour": "#33BBEE",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/microsoft-azure.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector",
+  "owner": true
+ },
+ "azure-ai-search": {
+  "file": "azure-ai-search.svg",
+  "colour": "#33BBEE",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/microsoft-azure.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector",
+  "owner": true
+ },
+ "azure-ai-services": {
+  "file": "azure-ai-services.svg",
+  "colour": "#33BBEE",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/microsoft-azure.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector",
+  "owner": true
+ },
+ "azure-app-configuration": {
+  "file": "azure-app-configuration.svg",
+  "colour": "#33BBEE",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/microsoft-azure.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector",
+  "owner": true
+ },
+ "azure-blob-storage": {
+  "file": "azure-blob-storage.svg",
+  "colour": "#33BBEE",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/microsoft-azure.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector",
+  "owner": true
+ },
  "azure-communication-email": {
   "file": "azure-communication-email.svg",
+  "colour": "#33BBEE",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/microsoft-azure.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector",
+  "owner": true
+ },
+ "azure-communication-services": {
+  "file": "azure-communication-services.svg",
+  "colour": "#33BBEE",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/microsoft-azure.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector",
+  "owner": true
+ },
+ "azure-container-registry": {
+  "file": "azure-container-registry.svg",
   "colour": "#33BBEE",
   "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/microsoft-azure.svg",
   "licence": "CC0-1.0",
@@ -88,6 +352,30 @@
   "licence": "MIT",
   "kind": "vector"
  },
+ "azure-event-grid": {
+  "file": "azure-event-grid.svg",
+  "colour": "#33BBEE",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/microsoft-azure.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector",
+  "owner": true
+ },
+ "azure-key-vault": {
+  "file": "azure-key-vault.svg",
+  "colour": "#33BBEE",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/microsoft-azure.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector",
+  "owner": true
+ },
+ "azure-monitor-data": {
+  "file": "azure-monitor-data.svg",
+  "colour": "#33BBEE",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/microsoft-azure.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector",
+  "owner": true
+ },
  "azure-resource-manager": {
   "file": "azure-resource-manager.svg",
   "colour": "#33BBEE",
@@ -96,12 +384,34 @@
   "kind": "vector",
   "owner": true
  },
+ "azure-service-bus": {
+  "file": "azure-service-bus.svg",
+  "colour": "#33BBEE",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/microsoft-azure.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector",
+  "owner": true
+ },
+ "backstage": {
+  "file": "backstage.svg",
+  "colour": "#9BF0E1",
+  "from": "https://raw.githubusercontent.com/simple-icons/simple-icons/8bfa5320cbdd23ae5160ec5bb74e8464d1f48480/icons/backstage.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
  "bamboohr": {
   "file": "bamboohr.svg",
   "colour": "#00AA33",
   "from": "https://cdn.sanity.io/images/axexn6h1/golive/ae115bd23acf10fb1b611342c10a7ae65e847461-48x48.svg",
   "licence": "Trade mark of its owner",
   "kind": "vector"
+ },
+ "bandwidth": {
+  "file": "bandwidth.png",
+  "colour": "#00BBFF",
+  "from": "https://avatars.githubusercontent.com/u/20689391?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (Bandwidth), whose profile gives bandwidth.com",
+  "kind": "picture"
  },
  "basecamp": {
   "file": "basecamp.svg",
@@ -111,6 +421,21 @@
   "kind": "vector",
   "tile": true
  },
+ "beehiiv": {
+  "file": "beehiiv.png",
+  "colour": "#CC66DD",
+  "from": "https://avatars.githubusercontent.com/u/73256842?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (beehiiv), whose profile gives beehiiv.com",
+  "kind": "picture",
+  "tile": true
+ },
+ "belvo": {
+  "file": "belvo.svg",
+  "colour": "#1144FF",
+  "from": "https://belvo.com/favicon.svg",
+  "licence": "Trade mark of its owner",
+  "kind": "vector"
+ },
  "berlin-group": {
   "file": "berlin-group.png",
   "colour": "#3333CC",
@@ -118,6 +443,37 @@
   "licence": "Trade mark of its owner",
   "kind": "picture",
   "tile": true
+ },
+ "better-stack": {
+  "file": "better-stack.svg",
+  "colour": "#000000",
+  "from": "https://raw.githubusercontent.com/simple-icons/simple-icons/8bfa5320cbdd23ae5160ec5bb74e8464d1f48480/icons/betterstack.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector",
+  "dark": "better-stack-dark.svg"
+ },
+ "bexio": {
+  "file": "bexio.svg",
+  "colour": "#004477",
+  "from": "https://cdn.bexio.com/img/favicons/icon.svg",
+  "licence": "Trade mark of its owner",
+  "kind": "vector",
+  "tile": true
+ },
+ "beyondtrust": {
+  "file": "beyondtrust.png",
+  "colour": "#FF5500",
+  "from": "https://avatars.githubusercontent.com/u/21182961?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (BeyondTrust), whose profile gives beyondtrust.com",
+  "kind": "picture"
+ },
+ "bigcommerce": {
+  "file": "bigcommerce.svg",
+  "colour": "#000000",
+  "from": "https://storage.googleapis.com/s.mkswft.com/RmlsZTozYTVlNmQwZi00OWUzLTRlY2YtOTVhZC0zZTVmNTAwMDJkNmY=/BigCommerce-logomark-whitebg.svg",
+  "licence": "Trade mark of its owner",
+  "kind": "vector",
+  "dark": "bigcommerce-dark.svg"
  },
  "bill": {
   "file": "bill.png",
@@ -130,6 +486,51 @@
   "file": "bird.png",
   "colour": "#2B2B2B",
   "from": "https://bird.com/favicon-light.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture",
+  "tile": true
+ },
+ "bitly": {
+  "file": "bitly.svg",
+  "colour": "#EE6123",
+  "from": "https://raw.githubusercontent.com/simple-icons/simple-icons/8bfa5320cbdd23ae5160ec5bb74e8464d1f48480/icons/bitly.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "blackbaud": {
+  "file": "blackbaud.png",
+  "colour": "#22AA99",
+  "from": "https://www.blackbaud.com/wp-content/uploads/2026/07/cropped-FAVICON-SecondardyBrandmark-32x32-2-192x192.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
+ },
+ "blackboard-collaborate": {
+  "file": "blackboard-collaborate.png",
+  "colour": "#115544",
+  "from": "https://www.blackboard.com/apple-touch-icon.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
+ },
+ "bling": {
+  "file": "bling.png",
+  "colour": "#99FF77",
+  "from": "https://www.bling.com.br/wp-content/uploads/2026/07/cropped-bling_favicon-192x192.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture",
+  "tile": true
+ },
+ "booking-com": {
+  "file": "booking-com.png",
+  "colour": "#003399",
+  "from": "https://developers.booking.com/content-assets/favicon-67b012e63946c0c7.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture",
+  "tile": true
+ },
+ "boomi": {
+  "file": "boomi.png",
+  "colour": "#003355",
+  "from": "https://boomi.com/wp-content/uploads/2024/08/cropped-Boomi_Logo_Icon_Navy.png",
   "licence": "Trade mark of its owner",
   "kind": "picture",
   "tile": true
@@ -157,6 +558,21 @@
   "kind": "vector",
   "dark": "braintree-dark.svg"
  },
+ "braze": {
+  "file": "braze.svg",
+  "colour": "#202020",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/braze-icon.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector",
+  "dark": "braze-dark.svg"
+ },
+ "brevo": {
+  "file": "brevo.svg",
+  "colour": "#0B996E",
+  "from": "https://raw.githubusercontent.com/simple-icons/simple-icons/8bfa5320cbdd23ae5160ec5bb74e8464d1f48480/icons/brevo.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
  "brex": {
   "file": "brex.svg",
   "colour": "#212121",
@@ -164,6 +580,49 @@
   "licence": "CC0-1.0",
   "kind": "vector",
   "dark": "brex-dark.svg"
+ },
+ "browserbase": {
+  "file": "browserbase.svg",
+  "colour": "#FF4400",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/browserbase-icon.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "bynder": {
+  "file": "bynder.png",
+  "colour": "#1166FF",
+  "from": "https://www.bynder.com/apple-touch-icon.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
+ },
+ "cal-com": {
+  "file": "cal-com.png",
+  "colour": "#292929",
+  "from": "https://cal.com/icon.png?icon.21cs49n_hfly4.png?dpl=dpl_EFHSJB3eLW6VJwvxQA515PbZW2xT",
+  "licence": "Trade mark of its owner",
+  "kind": "picture",
+  "tile": true
+ },
+ "calendly": {
+  "file": "calendly.svg",
+  "colour": "#006BFF",
+  "from": "https://raw.githubusercontent.com/pheralb/svgl/69f2cee92685f6e933ac7b1d9c9ba81c56568ca2/static/library/calendly.svg",
+  "licence": "MIT",
+  "kind": "vector"
+ },
+ "camunda": {
+  "file": "camunda.svg",
+  "colour": "#FC5D0D",
+  "from": "https://raw.githubusercontent.com/simple-icons/simple-icons/8bfa5320cbdd23ae5160ec5bb74e8464d1f48480/icons/camunda.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "channel-talk": {
+  "file": "channel-talk.png",
+  "colour": "#5522FF",
+  "from": "https://channel.io/logo.webp",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
  },
  "chargebee": {
   "file": "chargebee.svg",
@@ -179,6 +638,28 @@
   "licence": "CC0-1.0",
   "kind": "vector"
  },
+ "chatwork": {
+  "file": "chatwork.png",
+  "colour": "#FF3344",
+  "from": "https://go.chatwork.com/en/image/common/touch-icon-ipad-retina.png?v=20230526",
+  "licence": "Trade mark of its owner",
+  "kind": "picture",
+  "tile": true
+ },
+ "checkly": {
+  "file": "checkly.png",
+  "colour": "#0077FF",
+  "from": "https://www.checklyhq.com/apple-touch-icon.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
+ },
+ "checkout": {
+  "file": "checkout.png",
+  "colour": "#1166FF",
+  "from": "https://avatars.githubusercontent.com/u/12715571?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (checkout), whose profile gives checkout.com",
+  "kind": "picture"
+ },
  "checkr": {
   "file": "checkr.svg",
   "colour": "#3F3F3F",
@@ -187,6 +668,22 @@
   "kind": "vector",
   "tile": true
  },
+ "cisco-meraki": {
+  "file": "cisco-meraki.svg",
+  "colour": "#00BBEE",
+  "from": "https://raw.githubusercontent.com/pheralb/svgl/69f2cee92685f6e933ac7b1d9c9ba81c56568ca2/static/library/cisco_light.svg",
+  "licence": "MIT",
+  "kind": "vector",
+  "owner": true
+ },
+ "cisco-umbrella": {
+  "file": "cisco-umbrella.svg",
+  "colour": "#00BBEE",
+  "from": "https://raw.githubusercontent.com/pheralb/svgl/69f2cee92685f6e933ac7b1d9c9ba81c56568ca2/static/library/cisco_light.svg",
+  "licence": "MIT",
+  "kind": "vector",
+  "owner": true
+ },
  "claude": {
   "file": "claude.svg",
   "colour": "#D97757",
@@ -194,12 +691,49 @@
   "licence": "CC0-1.0",
   "kind": "vector"
  },
+ "clerk": {
+  "file": "clerk.svg",
+  "colour": "#6C47FF",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/clerk-icon.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "clever": {
+  "file": "clever.png",
+  "colour": "#1166FF",
+  "from": "https://www.clever.com/wp-content/uploads/2023/06/cropped-Favicon-512px-192x192.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
+ },
+ "clickhouse-cloud": {
+  "file": "clickhouse-cloud.svg",
+  "colour": "#FFFF77",
+  "from": "https://clickhouse.com/icon0.svg?icon0.14ll1zwu0qk95.svg",
+  "licence": "Trade mark of its owner",
+  "kind": "vector",
+  "tile": true
+ },
  "clickup": {
   "file": "clickup.svg",
   "colour": "#7B68EE",
   "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/clickup-icon.svg",
   "licence": "CC0-1.0",
   "kind": "vector"
+ },
+ "clinicaltrials-gov": {
+  "file": "clinicaltrials-gov.svg",
+  "colour": "#005599",
+  "from": "https://clinicaltrials.gov/assets/favicons/favicon.svg?v=2",
+  "licence": "Trade mark of its owner",
+  "kind": "vector"
+ },
+ "clio": {
+  "file": "clio.png",
+  "colour": "#212121",
+  "from": "https://avatars.githubusercontent.com/u/30769?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (clio), whose profile gives clio.com",
+  "kind": "picture",
+  "tile": true
  },
  "clockify": {
   "file": "clockify.svg",
@@ -215,6 +749,14 @@
   "licence": "Trade mark of its owner",
   "kind": "picture"
  },
+ "cloudbeds": {
+  "file": "cloudbeds.png",
+  "colour": "#FFFF77",
+  "from": "https://developers.cloudbeds.com/apple-touch-icon.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture",
+  "tile": true
+ },
  "cloudflare": {
   "file": "cloudflare.svg",
   "colour": "#F38020",
@@ -229,12 +771,101 @@
   "licence": "Trade mark of its owner",
   "kind": "picture"
  },
+ "codecov": {
+  "file": "codecov.svg",
+  "colour": "#F01F7A",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/codecov-icon.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "cohere": {
+  "file": "cohere.svg",
+  "colour": "#335544",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/cohere-icon.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "coinbase": {
+  "file": "coinbase.svg",
+  "colour": "#0052FF",
+  "from": "https://raw.githubusercontent.com/pheralb/svgl/69f2cee92685f6e933ac7b1d9c9ba81c56568ca2/static/library/coinbase.svg",
+  "licence": "MIT",
+  "kind": "vector"
+ },
+ "column": {
+  "file": "column.png",
+  "colour": "#114499",
+  "from": "https://avatars.githubusercontent.com/u/77988275?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (column), whose profile gives column.com",
+  "kind": "picture"
+ },
+ "commercetools": {
+  "file": "commercetools.png",
+  "colour": "#FFCC00",
+  "from": "https://commercetools.com/cdn-assets/6a38f6b817cf6c8da550757a/6a7dd09a26f37628baf4862e_commercetools-symbol%20-%20Small.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
+ },
+ "complyadvantage": {
+  "file": "complyadvantage.png",
+  "colour": "#0C0C0C",
+  "from": "https://complyadvantage.com/wp-content/uploads/2025/05/cropped-CA-logo-192x192.jpg",
+  "licence": "Trade mark of its owner",
+  "kind": "picture",
+  "tile": true
+ },
+ "concord": {
+  "file": "concord.svg",
+  "colour": "#1B1B1B",
+  "from": "https://concord.app/favicon.svg",
+  "licence": "Trade mark of its owner",
+  "kind": "vector",
+  "tile": true
+ },
+ "conekta": {
+  "file": "conekta.svg",
+  "colour": "#0A1837",
+  "from": "https://raw.githubusercontent.com/simple-icons/simple-icons/8bfa5320cbdd23ae5160ec5bb74e8464d1f48480/icons/conekta.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector",
+  "tile": true
+ },
  "confluence": {
   "file": "confluence.svg",
   "colour": "#172B4D",
   "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/confluence.svg",
   "licence": "CC0-1.0",
   "kind": "vector"
+ },
+ "confluent-cloud": {
+  "file": "confluent-cloud.png",
+  "colour": "#113366",
+  "from": "https://www.confluent.io/icons/apple-touch-icon.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture",
+  "tile": true
+ },
+ "conga": {
+  "file": "conga.png",
+  "colour": "#8866FF",
+  "from": "https://conga.com/themes/custom/conga/assets/images/branding/favicon-conga2026.ico",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
+ },
+ "connecteam": {
+  "file": "connecteam.svg",
+  "colour": "#2299FF",
+  "from": "https://connecteam.com/wp-content/themes/connecteam/assets/images/favicon/favicon.svg?v=8dt619",
+  "licence": "Trade mark of its owner",
+  "kind": "vector",
+  "tile": true
+ },
+ "conta-azul": {
+  "file": "conta-azul.png",
+  "colour": "#0088EE",
+  "from": "https://contaazul.com/images/apple-icon.webp",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
  },
  "contentstack": {
   "file": "contentstack.svg",
@@ -251,6 +882,13 @@
   "kind": "vector",
   "owner": true
  },
+ "coralogix": {
+  "file": "coralogix.svg",
+  "colour": "#11EE88",
+  "from": "https://coralogix.com/favicon.svg?v=1",
+  "licence": "Trade mark of its owner",
+  "kind": "vector"
+ },
  "cornerstone": {
   "file": "cornerstone.png",
   "colour": "#FF4411",
@@ -259,6 +897,13 @@
   "kind": "picture",
   "tile": true
  },
+ "creditsafe": {
+  "file": "creditsafe.png",
+  "colour": "#EE1111",
+  "from": "https://avatars.githubusercontent.com/u/25689537?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (creditsafe), whose profile gives creditsafe.com",
+  "kind": "picture"
+ },
  "crisp": {
   "file": "crisp.png",
   "colour": "#22BBFF",
@@ -266,12 +911,57 @@
   "licence": "Trade mark of its owner",
   "kind": "picture"
  },
+ "currencycloud": {
+  "file": "currencycloud.png",
+  "colour": "#FF5500",
+  "from": "https://avatars.githubusercontent.com/u/10469178?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (CurrencyCloud), whose profile gives currencycloud.com",
+  "kind": "picture",
+  "tile": true
+ },
+ "customer-io": {
+  "file": "customer-io.svg",
+  "colour": "#FFCC00",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/customerio-icon.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "cvent": {
+  "file": "cvent.png",
+  "colour": "#00EE66",
+  "from": "https://www.cvent.com/themes/custom/themekit/images/favicon/apple-touch-icon.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture",
+  "tile": true
+ },
+ "cybersource": {
+  "file": "cybersource.png",
+  "colour": "#222244",
+  "from": "https://avatars.githubusercontent.com/u/4094485?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (CyberSource), whose profile gives cybersource.com",
+  "kind": "picture",
+  "tile": true
+ },
+ "datadog": {
+  "file": "datadog.svg",
+  "colour": "#632CA6",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/datadog-icon.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
  "datto-rmm": {
   "file": "datto-rmm.svg",
   "colour": "#0088CC",
   "from": "https://www.datto.com/wp-content/uploads/badge-datto.svg",
   "licence": "Trade mark of its owner",
   "kind": "vector"
+ },
+ "dbt-cloud": {
+  "file": "dbt-cloud.png",
+  "colour": "#FF6600",
+  "from": "https://www.getdbt.com/img/site-meta/apple-touch-icon.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
  },
  "deel": {
   "file": "deel.png",
@@ -281,12 +971,73 @@
   "kind": "picture",
   "tile": true
  },
+ "deepgram": {
+  "file": "deepgram.svg",
+  "colour": "#E042FF",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/deepgram-icon.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "deepl": {
+  "file": "deepl.svg",
+  "colour": "#0F2B46",
+  "from": "https://raw.githubusercontent.com/simple-icons/simple-icons/8bfa5320cbdd23ae5160ec5bb74e8464d1f48480/icons/deepl.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector",
+  "tile": true
+ },
+ "defontana": {
+  "file": "defontana.svg",
+  "colour": "#FF5500",
+  "from": "https://www.defontana.com/hubfs/favicon-2022.svg",
+  "licence": "Trade mark of its owner",
+  "kind": "vector"
+ },
+ "degreed": {
+  "file": "degreed.png",
+  "colour": "#0066EE",
+  "from": "https://explore.degreed.com/wp-content/themes/degreed/assets/images/favicon-512x512.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture",
+  "tile": true
+ },
+ "delhivery": {
+  "file": "delhivery.png",
+  "colour": "#FF3333",
+  "from": "https://www.delhivery.com/favicon.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture",
+  "tile": true
+ },
+ "delinea": {
+  "file": "delinea.png",
+  "colour": "#221155",
+  "from": "https://delinea.com/hubfs/Delinea/logos/favicon/delinea-logo-favicon-android-chrome-512x512.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture",
+  "tile": true
+ },
+ "descope": {
+  "file": "descope.png",
+  "colour": "#00FFFF",
+  "from": "https://avatars.githubusercontent.com/u/97479186?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (descope), whose profile gives descope.com",
+  "kind": "picture",
+  "tile": true
+ },
  "dialpad": {
   "file": "dialpad.png",
   "colour": "#DD2288",
   "from": "https://www.dialpad.com/assets/images/favicons/favicon-192x192.png",
   "licence": "Trade mark of its owner",
   "kind": "picture"
+ },
+ "digitalocean": {
+  "file": "digitalocean.svg",
+  "colour": "#0080FF",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/digital-ocean-icon.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
  },
  "dinero": {
   "file": "dinero.svg",
@@ -310,6 +1061,22 @@
   "licence": "MIT",
   "kind": "vector"
  },
+ "dixa": {
+  "file": "dixa.png",
+  "colour": "#5544EE",
+  "from": "https://avatars.githubusercontent.com/u/15263060?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (dixahq), whose profile gives dixa.com",
+  "kind": "picture",
+  "tile": true
+ },
+ "dlocal": {
+  "file": "dlocal.png",
+  "colour": "#1144FF",
+  "from": "https://www.dlocal.com/assets/images/static/favicon-2024-light.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture",
+  "tile": true
+ },
  "docker": {
   "file": "docker.svg",
   "colour": "#6172FF",
@@ -317,12 +1084,71 @@
   "licence": "CC0-1.0",
   "kind": "vector"
  },
+ "documenso": {
+  "file": "documenso.svg",
+  "colour": "#000000",
+  "from": "https://raw.githubusercontent.com/pheralb/svgl/69f2cee92685f6e933ac7b1d9c9ba81c56568ca2/static/library/documenso.svg",
+  "licence": "MIT",
+  "kind": "vector",
+  "dark": "documenso-dark.svg"
+ },
+ "docuseal": {
+  "file": "docuseal.svg",
+  "colour": "#EE7744",
+  "from": "https://www.docuseal.com/favicon.svg",
+  "licence": "Trade mark of its owner",
+  "kind": "vector"
+ },
+ "docusign": {
+  "file": "docusign.png",
+  "colour": "#4400FF",
+  "from": "https://www.docusign.com/assets/images/android-chrome-192x192.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture",
+  "tile": true
+ },
+ "doppler": {
+  "file": "doppler.svg",
+  "colour": "#6633FF",
+  "from": "https://cdn.sanity.io/images/q3zajrd2/production/01ad0eb786c8260c4daa709fe8a6f57fb063655e-101x100.svg?fit=max&auto=format",
+  "licence": "Trade mark of its owner",
+  "kind": "vector"
+ },
+ "drchrono": {
+  "file": "drchrono.png",
+  "colour": "#0033FF",
+  "from": "https://www.drchrono.com/wp-content/uploads/2026/09/Favicon_DrChrono_Dark.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
+ },
  "dropbox": {
   "file": "dropbox.svg",
   "colour": "#0061FF",
   "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/dropbox.svg",
   "licence": "CC0-1.0",
   "kind": "vector"
+ },
+ "dropbox-sign": {
+  "file": "dropbox-sign.svg",
+  "colour": "#0066FF",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/dropbox.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector",
+  "owner": true
+ },
+ "dvla": {
+  "file": "dvla.svg",
+  "colour": "#1177BB",
+  "from": "https://developer-portal.driver-vehicle-licensing.api.gov.uk/assets/govuk/assets/rebrand/images/favicon.svg",
+  "licence": "Trade mark of its owner",
+  "kind": "vector"
+ },
+ "dwolla": {
+  "file": "dwolla.png",
+  "colour": "#CC6666",
+  "from": "https://avatars.githubusercontent.com/u/823934?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (Dwolla), whose profile gives dwolla.com",
+  "kind": "picture"
  },
  "dynamics-365-business-central": {
   "file": "dynamics-365-business-central.svg",
@@ -332,12 +1158,124 @@
   "kind": "vector",
   "owner": true
  },
+ "e-boekhouden": {
+  "file": "e-boekhouden.png",
+  "colour": "#334466",
+  "from": "https://www.e-boekhouden.nl/apple-touch-icon.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture",
+  "tile": true
+ },
+ "e-conomic": {
+  "file": "e-conomic.png",
+  "colour": "#EE9922",
+  "from": "https://avatars.githubusercontent.com/u/1374752?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (e-conomic), whose profile gives e-conomic.com",
+  "kind": "picture"
+ },
+ "easybill": {
+  "file": "easybill.png",
+  "colour": "#1155FF",
+  "from": "https://www.easybill.de/wp-content/uploads/easybill-favicons/easybill-site-icon-512x512-192x192.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
+ },
+ "ebay": {
+  "file": "ebay.png",
+  "colour": "#0066DD",
+  "from": "https://avatars.githubusercontent.com/u/3639281?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (eBay), whose profile gives ebay.com",
+  "kind": "picture",
+  "tile": true
+ },
  "egnyte": {
   "file": "egnyte.png",
   "colour": "#00968F",
   "from": "https://www.egnyte.com/sites/default/files/2020-03/iPhone-6-Plus.png",
   "licence": "Trade mark of its owner",
   "kind": "picture"
+ },
+ "elastic-path": {
+  "file": "elastic-path.png",
+  "colour": "#22CC77",
+  "from": "https://avatars.githubusercontent.com/u/7469137?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (elasticpath), whose profile gives elasticpath.com",
+  "kind": "picture"
+ },
+ "elastic-security": {
+  "file": "elastic-security.svg",
+  "colour": "#00BBBB",
+  "from": "https://www.elastic.co/favicon.svg",
+  "licence": "Trade mark of its owner",
+  "kind": "vector"
+ },
+ "elasticsearch": {
+  "file": "elasticsearch.svg",
+  "colour": "#005571",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/elasticsearch.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector",
+  "tile": true
+ },
+ "etsy": {
+  "file": "etsy.svg",
+  "colour": "#F16521",
+  "from": "https://raw.githubusercontent.com/simple-icons/simple-icons/8bfa5320cbdd23ae5160ec5bb74e8464d1f48480/icons/etsy.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "everlaw": {
+  "file": "everlaw.svg",
+  "colour": "#002222",
+  "from": "https://www.everlaw.com/icon.svg",
+  "licence": "Trade mark of its owner",
+  "kind": "vector",
+  "dark": "everlaw-dark.svg"
+ },
+ "exa": {
+  "file": "exa.svg",
+  "colour": "#0044DD",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/exa-icon.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "excel": {
+  "file": "excel.svg",
+  "colour": "#227722",
+  "from": "https://raw.githubusercontent.com/pheralb/svgl/69f2cee92685f6e933ac7b1d9c9ba81c56568ca2/static/library/microsoft-excel.svg",
+  "licence": "MIT",
+  "kind": "vector"
+ },
+ "exoscale": {
+  "file": "exoscale.svg",
+  "colour": "#DA291C",
+  "from": "https://raw.githubusercontent.com/simple-icons/simple-icons/8bfa5320cbdd23ae5160ec5bb74e8464d1f48480/icons/exoscale.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "expedia-group": {
+  "file": "expedia-group.png",
+  "colour": "#000099",
+  "from": "https://avatars.githubusercontent.com/u/38541875?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (ExpediaGroup), whose profile gives expediagroup.com",
+  "kind": "picture",
+  "tile": true
+ },
+ "factset": {
+  "file": "factset.png",
+  "colour": "#00AAEE",
+  "from": "https://avatars.githubusercontent.com/u/660378?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (factset), whose profile gives factset.com",
+  "kind": "picture",
+  "tile": true
+ },
+ "facturapi": {
+  "file": "facturapi.png",
+  "colour": "#0066FF",
+  "from": "https://avatars.githubusercontent.com/u/26631912?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (FacturAPI), whose profile gives facturapi.io",
+  "kind": "picture",
+  "tile": true
  },
  "fatture-in-cloud": {
   "file": "fatture-in-cloud.png",
@@ -346,6 +1284,14 @@
   "licence": "Trade mark of its owner",
   "kind": "picture"
  },
+ "fhir": {
+  "file": "fhir.png",
+  "colour": "#EE0011",
+  "from": "https://hl7.org/fhir/assets/ico/apple-touch-icon-144-precomposed.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture",
+  "tile": true
+ },
  "figma": {
   "file": "figma.svg",
   "colour": "#F24E1E",
@@ -353,10 +1299,68 @@
   "licence": "CC0-1.0",
   "kind": "vector"
  },
+ "finicity": {
+  "file": "finicity.svg",
+  "colour": "#EE0011",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/mastercard.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector",
+  "owner": true
+ },
+ "finnhub": {
+  "file": "finnhub.png",
+  "colour": "#55BB44",
+  "from": "https://finnhub.io/static/img/webp/finnhub-logo.webp",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
+ },
+ "firecrawl": {
+  "file": "firecrawl.svg",
+  "colour": "#FF5511",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/firecrawl-icon.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "firehydrant": {
+  "file": "firehydrant.png",
+  "colour": "#FF8855",
+  "from": "https://firehydrant.com/apple-touch-icon.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
+ },
  "flutterwave": {
   "file": "flutterwave.png",
   "colour": "#FF9900",
   "from": "https://flutterwave.com/_nuxt/icons/icon_512x512.776a2a.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
+ },
+ "fly-io": {
+  "file": "fly-io.svg",
+  "colour": "#24175B",
+  "from": "https://raw.githubusercontent.com/simple-icons/simple-icons/8bfa5320cbdd23ae5160ec5bb74e8464d1f48480/icons/flydotio.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector",
+  "tile": true
+ },
+ "forgejo": {
+  "file": "forgejo.svg",
+  "colour": "#FF5500",
+  "from": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/forgejo/forgejo-original.svg",
+  "licence": "MIT",
+  "kind": "vector"
+ },
+ "fortnox": {
+  "file": "fortnox.png",
+  "colour": "#003322",
+  "from": "https://www.fortnox.se/favicon/android-icon-192x192.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
+ },
+ "freee": {
+  "file": "freee.png",
+  "colour": "#2266FF",
+  "from": "https://www.freee.co.jp/favicon.ico",
   "licence": "Trade mark of its owner",
   "kind": "picture"
  },
@@ -368,12 +1372,41 @@
   "kind": "vector",
   "tile": true
  },
+ "fusionauth": {
+  "file": "fusionauth.svg",
+  "colour": "#F58320",
+  "from": "https://raw.githubusercontent.com/simple-icons/simple-icons/8bfa5320cbdd23ae5160ec5bb74e8464d1f48480/icons/fusionauth.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
  "genesys-cloud": {
   "file": "genesys-cloud.png",
   "colour": "#FF4411",
   "from": "https://www.genesys.com/media/cropped-favicon32-192x192.png",
   "licence": "Trade mark of its owner",
   "kind": "picture"
+ },
+ "geotab": {
+  "file": "geotab.png",
+  "colour": "#004488",
+  "from": "https://avatars.githubusercontent.com/u/6992843?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (Geotab), whose profile gives geotab.com",
+  "kind": "picture"
+ },
+ "getresponse": {
+  "file": "getresponse.png",
+  "colour": "#22AAEE",
+  "from": "https://www.getresponse.com/global/favicons/android-chrome-192x192.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture",
+  "tile": true
+ },
+ "gitea": {
+  "file": "gitea.svg",
+  "colour": "#609926",
+  "from": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/gitea/gitea-original.svg",
+  "licence": "MIT",
+  "kind": "vector"
  },
  "github": {
   "file": "github.svg",
@@ -383,11 +1416,49 @@
   "kind": "vector",
   "dark": "github-dark.svg"
  },
+ "gitlab": {
+  "file": "gitlab.svg",
+  "colour": "#FC6D26",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/gitlab-icon.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "givebutter": {
+  "file": "givebutter.png",
+  "colour": "#FFBB00",
+  "from": "https://avatars.githubusercontent.com/u/27903273?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (givebutter), whose profile gives givebutter.com",
+  "kind": "picture",
+  "tile": true
+ },
+ "gladly": {
+  "file": "gladly.png",
+  "colour": "#009900",
+  "from": "https://www.gladly.ai/web-app-manifest-512x512.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture",
+  "tile": true
+ },
  "gmail": {
   "file": "gmail.svg",
   "colour": "#EA4335",
   "from": "https://raw.githubusercontent.com/pheralb/svgl/69f2cee92685f6e933ac7b1d9c9ba81c56568ca2/static/library/gmail.svg",
   "licence": "MIT",
+  "kind": "vector"
+ },
+ "gocardless": {
+  "file": "gocardless.png",
+  "colour": "#FFFF55",
+  "from": "https://avatars.githubusercontent.com/u/790629?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (gocardless), whose profile gives gocardless.com",
+  "kind": "picture",
+  "tile": true
+ },
+ "gong": {
+  "file": "gong.svg",
+  "colour": "#8833DD",
+  "from": "https://www.gong.io/marketing-assets/favicon.svg",
+  "licence": "Trade mark of its owner",
   "kind": "vector"
  },
  "google-ads": {
@@ -564,6 +1635,20 @@
   "kind": "vector",
   "owner": true
  },
+ "govuk-pay": {
+  "file": "govuk-pay.svg",
+  "colour": "#1177BB",
+  "from": "https://www.payments.service.gov.uk/assets/govuk/assets/images/favicon-f3d0c148.svg",
+  "licence": "Trade mark of its owner",
+  "kind": "vector"
+ },
+ "grafana": {
+  "file": "grafana.svg",
+  "colour": "#F46800",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/grafana.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
  "greenhouse": {
   "file": "greenhouse.png",
   "colour": "#22AA77",
@@ -571,12 +1656,71 @@
   "licence": "Trade mark of its owner",
   "kind": "picture"
  },
+ "guesty": {
+  "file": "guesty.png",
+  "colour": "#006655",
+  "from": "https://www.guesty.com/images/icon.png?v=2",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
+ },
+ "gupshup": {
+  "file": "gupshup.png",
+  "colour": "#5533FF",
+  "from": "https://www.gupshup.ai/android-icon-192x192.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
+ },
+ "guru": {
+  "file": "guru.png",
+  "colour": "#1A1A1A",
+  "from": "https://www.getguru.com/apple-touch-icon.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture",
+  "tile": true
+ },
  "gusto": {
-  "file": "gusto.svg",
-  "colour": "#F45D48",
-  "from": "https://raw.githubusercontent.com/simple-icons/simple-icons/8bfa5320cbdd23ae5160ec5bb74e8464d1f48480/icons/gusto.svg",
+  "file": "gusto.png",
+  "colour": "#FF5544",
+  "from": "https://avatars.githubusercontent.com/u/3697270?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (Gusto), whose profile gives https://gusto.com",
+  "kind": "picture"
+ },
+ "hashicorp-vault": {
+  "file": "hashicorp-vault.svg",
+  "colour": "#FFDD11",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/vault-icon.svg",
   "licence": "CC0-1.0",
   "kind": "vector"
+ },
+ "hetzner": {
+  "file": "hetzner.svg",
+  "colour": "#D50C2D",
+  "from": "https://raw.githubusercontent.com/simple-icons/simple-icons/8bfa5320cbdd23ae5160ec5bb74e8464d1f48480/icons/hetzner.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "hibob": {
+  "file": "hibob.svg",
+  "colour": "#E42C51",
+  "from": "https://raw.githubusercontent.com/simple-icons/simple-icons/8bfa5320cbdd23ae5160ec5bb74e8464d1f48480/icons/hibob.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "highlevel": {
+  "file": "highlevel.png",
+  "colour": "#1188FF",
+  "from": "https://avatars.githubusercontent.com/u/58707857?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (GoHighLevel), whose profile gives gohighlevel.com",
+  "kind": "picture",
+  "tile": true
+ },
+ "hightouch": {
+  "file": "hightouch.svg",
+  "colour": "#2B2B2B",
+  "from": "https://hightouch.com/favicon.svg?v=5",
+  "licence": "Trade mark of its owner",
+  "kind": "vector",
+  "tile": true
  },
  "hubspot": {
   "file": "hubspot.svg",
@@ -584,6 +1728,27 @@
   "from": "https://raw.githubusercontent.com/simple-icons/simple-icons/8bfa5320cbdd23ae5160ec5bb74e8464d1f48480/icons/hubspot.svg",
   "licence": "CC0-1.0",
   "kind": "vector"
+ },
+ "hugging-face": {
+  "file": "hugging-face.svg",
+  "colour": "#FFD21E",
+  "from": "https://raw.githubusercontent.com/pheralb/svgl/69f2cee92685f6e933ac7b1d9c9ba81c56568ca2/static/library/hugging_face.svg",
+  "licence": "MIT",
+  "kind": "vector"
+ },
+ "hyperswitch": {
+  "file": "hyperswitch.png",
+  "colour": "#0099FF",
+  "from": "https://hyperswitch.io/favicon.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
+ },
+ "ibm-cloud": {
+  "file": "ibm-cloud.png",
+  "colour": "#8B8B8B",
+  "from": "https://www.ibm.com/content/dam/adobe-cms/default-images/icon-512x512.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
  },
  "imagekit": {
   "file": "imagekit.png",
@@ -606,6 +1771,20 @@
   "licence": "Trade mark of its owner",
   "kind": "vector",
   "tile": true
+ },
+ "infisical": {
+  "file": "infisical.png",
+  "colour": "#FFFF66",
+  "from": "https://avatars.githubusercontent.com/u/107880645?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (Infisical), whose profile gives infisical.com",
+  "kind": "picture"
+ },
+ "inflow": {
+  "file": "inflow.svg",
+  "colour": "#FFBB55",
+  "from": "https://www.inflowinventory.com/images/site/inflow-logomark.svg",
+  "licence": "Trade mark of its owner",
+  "kind": "vector"
  },
  "infobip": {
   "file": "infobip.png",
@@ -630,6 +1809,22 @@
   "kind": "vector",
   "dark": "invoice-ninja-dark.svg"
  },
+ "ironclad": {
+  "file": "ironclad.png",
+  "colour": "#114444",
+  "from": "https://avatars.githubusercontent.com/u/20408767?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (Ironclad), whose profile gives ironcladapp.com",
+  "kind": "picture",
+  "tile": true
+ },
+ "iterable": {
+  "file": "iterable.png",
+  "colour": "#005577",
+  "from": "https://avatars.githubusercontent.com/u/5148773?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (Iterable), whose profile gives iterable.com",
+  "kind": "picture",
+  "tile": true
+ },
  "jamf": {
   "file": "jamf.png",
   "colour": "#0066EE",
@@ -652,11 +1847,12 @@
   "kind": "vector"
  },
  "jira-service-management": {
-  "file": "jira-service-management.png",
+  "file": "jira-service-management.svg",
   "colour": "#2288FF",
-  "from": "https://www.atlassian.com/apple-touch-icon.png",
-  "licence": "Trade mark of its owner",
-  "kind": "picture"
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/atlassian.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector",
+  "owner": true
  },
  "jobadder": {
   "file": "jobadder.png",
@@ -665,12 +1861,55 @@
   "licence": "Trade mark of its owner",
   "kind": "picture"
  },
+ "jtl": {
+  "file": "jtl.png",
+  "colour": "#001144",
+  "from": "https://www.jtl-software.com/wp-content/themes/jtl/dist/images/favicons/apple-touch-icon-180x180.png?v=1781356073",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
+ },
+ "jumia": {
+  "file": "jumia.png",
+  "colour": "#FF8811",
+  "from": "https://vendorcenter.jumia.com/assets/icons/512x512.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
+ },
+ "jumio": {
+  "file": "jumio.png",
+  "colour": "#55CC22",
+  "from": "https://www.jumio.com/favicon.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
+ },
+ "jumpcloud": {
+  "file": "jumpcloud.png",
+  "colour": "#002244",
+  "from": "https://avatars.githubusercontent.com/u/13947590?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (jumpcloud), whose profile gives jumpcloud.com",
+  "kind": "picture",
+  "tile": true
+ },
+ "justgiving": {
+  "file": "justgiving.svg",
+  "colour": "#AD29B6",
+  "from": "https://raw.githubusercontent.com/simple-icons/simple-icons/8bfa5320cbdd23ae5160ec5bb74e8464d1f48480/icons/justgiving.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
  "kaseya-bms": {
   "file": "kaseya-bms.svg",
   "colour": "#3333FF",
   "from": "https://www.kaseya.com/favicon.svg",
   "licence": "Trade mark of its owner",
   "kind": "vector"
+ },
+ "katana": {
+  "file": "katana.png",
+  "colour": "#EEFF33",
+  "from": "https://katanamrp.com/wp-content/themes/katana/assets/favicon/apple-touch-icon.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
  },
  "keap": {
   "file": "keap.png",
@@ -679,12 +1918,81 @@
   "licence": "Trade mark of its owner",
   "kind": "picture"
  },
+ "keka": {
+  "file": "keka.svg",
+  "colour": "#5511AA",
+  "from": "https://www.keka.com/wp-content/uploads/2026/01/favicon-32px.svg",
+  "licence": "Trade mark of its owner",
+  "kind": "vector",
+  "tile": true
+ },
+ "keycloak": {
+  "file": "keycloak.svg",
+  "colour": "#4D4D4D",
+  "from": "https://raw.githubusercontent.com/pheralb/svgl/69f2cee92685f6e933ac7b1d9c9ba81c56568ca2/static/library/keycloak.svg",
+  "licence": "MIT",
+  "kind": "vector"
+ },
+ "kibana": {
+  "file": "kibana.svg",
+  "colour": "#005571",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/kibana.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector",
+  "tile": true
+ },
+ "kintone": {
+  "file": "kintone.png",
+  "colour": "#FFBB00",
+  "from": "https://avatars.githubusercontent.com/u/4815054?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (kintone), whose profile gives cybozu.co.jp",
+  "kind": "picture"
+ },
+ "kit": {
+  "file": "kit.png",
+  "colour": "#44BBFF",
+  "from": "https://kit.com/apple-touch-icon.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture",
+  "tile": true
+ },
+ "klaviyo": {
+  "file": "klaviyo.png",
+  "colour": "#BEBEBE",
+  "from": "https://www.klaviyo.com/icons/icon-512x512.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture",
+  "tile": true
+ },
+ "knock": {
+  "file": "knock.svg",
+  "colour": "#EE5544",
+  "from": "https://knock.app/favicon/favicon-dark.svg",
+  "licence": "Trade mark of its owner",
+  "kind": "vector",
+  "tile": true
+ },
+ "koyeb": {
+  "file": "koyeb.svg",
+  "colour": "#121212",
+  "from": "https://raw.githubusercontent.com/simple-icons/simple-icons/8bfa5320cbdd23ae5160ec5bb74e8464d1f48480/icons/koyeb.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector",
+  "dark": "koyeb-dark.svg"
+ },
  "kubernetes": {
   "file": "kubernetes.svg",
   "colour": "#326CE5",
   "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/kubernetes.svg",
   "licence": "CC0-1.0",
   "kind": "vector"
+ },
+ "kustomer": {
+  "file": "kustomer.png",
+  "colour": "#FFEE22",
+  "from": "https://avatars.githubusercontent.com/u/13696709?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (kustomer), whose profile gives kustomer.com",
+  "kind": "picture"
  },
  "lago": {
   "file": "lago.png",
@@ -693,10 +2001,53 @@
   "licence": "Trade mark of its owner",
   "kind": "picture"
  },
+ "langfuse": {
+  "file": "langfuse.svg",
+  "colour": "#FF5555",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/langfuse-icon.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "lark": {
+  "file": "lark.png",
+  "colour": "#3377FF",
+  "from": "https://p16-hera-overseas.larksuitecdn.com/tos-mya-i-lojyj5t9n9/9b87226605154fb7b8141a9c94de22e9.png~tplv-lojyj5t9n9-origin.image",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
+ },
  "laserfiche": {
   "file": "laserfiche.svg",
   "colour": "#EE5500",
   "from": "https://www.laserfiche.com/wp-content/uploads/2024/11/appIcon-A01-laserfiche-2409.svg",
+  "licence": "Trade mark of its owner",
+  "kind": "vector"
+ },
+ "launchdarkly": {
+  "file": "launchdarkly.svg",
+  "colour": "#000000",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/launchdarkly-icon.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector",
+  "dark": "launchdarkly-dark.svg"
+ },
+ "lawvu": {
+  "file": "lawvu.png",
+  "colour": "#009988",
+  "from": "https://lawvu.com/wp-content/uploads/cropped-favcion-1-192x192.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
+ },
+ "lexware-office": {
+  "file": "lexware-office.png",
+  "colour": "#FF4455",
+  "from": "https://www.lexware.de/apple-touch-icon.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
+ },
+ "lightspeed": {
+  "file": "lightspeed.svg",
+  "colour": "#EE1111",
+  "from": "https://files.readme.io/687fbf7-3302cfba4b3affddb40864d16bcf7c22e392387f.svg",
   "licence": "Trade mark of its owner",
   "kind": "vector"
  },
@@ -715,12 +2066,116 @@
   "kind": "vector",
   "dark": "linear-dark.svg"
  },
+ "linnworks": {
+  "file": "linnworks.png",
+  "colour": "#111122",
+  "from": "https://www.linnworks.com/wp-content/uploads/2023/09/cropped-android-chrome-512x512-3-300x300.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture",
+  "tile": true
+ },
+ "linode": {
+  "file": "linode.svg",
+  "colour": "#00BB55",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/linode.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector",
+  "tile": true
+ },
+ "logicmonitor": {
+  "file": "logicmonitor.png",
+  "colour": "#000044",
+  "from": "https://www.logicmonitor.com/wp-content/uploads/2026/07/cropped-lm-icon-color-e1743437286900.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture",
+  "tile": true
+ },
+ "logz-io": {
+  "file": "logz-io.png",
+  "colour": "#004466",
+  "from": "https://logz.io/wp-content/themes/Avada-Child-Theme-logz/theme_favicon/apple-touch-icon.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
+ },
+ "looker": {
+  "file": "looker.svg",
+  "colour": "#4488FF",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/looker-icon.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "loops": {
+  "file": "loops.svg",
+  "colour": "#FC5200",
+  "from": "https://raw.githubusercontent.com/simple-icons/simple-icons/8bfa5320cbdd23ae5160ec5bb74e8464d1f48480/icons/loops.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "luma": {
+  "file": "luma.png",
+  "colour": "#553355",
+  "from": "https://luma.com/apple-touch-icon.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture",
+  "tile": true
+ },
  "lusha": {
   "file": "lusha.png",
   "colour": "#5500FF",
   "from": "https://www.lusha.com/wp-content/uploads/2020/09/cropped-Favicon-192x192.png",
   "licence": "Trade mark of its owner",
   "kind": "picture"
+ },
+ "mailchimp": {
+  "file": "mailchimp.svg",
+  "colour": "#FFE01B",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/mailchimp-icon.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector",
+  "dark": "mailchimp-dark.svg"
+ },
+ "mailchimp-transactional": {
+  "file": "mailchimp-transactional.png",
+  "colour": "#FFEE11",
+  "from": "https://digitalasset.intuit.com/render/content/dam/intuit/mc-fe/en_us/images/mailchimp-favicons/apple-touch-icon.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
+ },
+ "mailgun": {
+  "file": "mailgun.svg",
+  "colour": "#F06B66",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/mailgun-icon.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "mailjet": {
+  "file": "mailjet.svg",
+  "colour": "#9988FF",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/mailjet-icon.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "mailtrap": {
+  "file": "mailtrap.svg",
+  "colour": "#22D172",
+  "from": "https://raw.githubusercontent.com/simple-icons/simple-icons/8bfa5320cbdd23ae5160ec5bb74e8464d1f48480/icons/mailtrap.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "make": {
+  "file": "make.svg",
+  "colour": "#6D00CC",
+  "from": "https://raw.githubusercontent.com/simple-icons/simple-icons/8bfa5320cbdd23ae5160ec5bb74e8464d1f48480/icons/make.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "marketo-engage": {
+  "file": "marketo-engage.svg",
+  "colour": "#FF0000",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/adobe-icon.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector",
+  "owner": true
  },
  "marqeta": {
   "file": "marqeta.svg",
@@ -746,6 +2201,13 @@
   "kind": "picture",
   "tile": true
  },
+ "medusa": {
+  "file": "medusa.svg",
+  "colour": "#000000",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/medusa-icon.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
  "mercado-pago": {
   "file": "mercado-pago.svg",
   "colour": "#00B1EA",
@@ -754,12 +2216,27 @@
   "kind": "vector",
   "tile": true
  },
+ "mercury": {
+  "file": "mercury.svg",
+  "colour": "#272727",
+  "from": "https://mercury.com/icon.svg?icon.2sq_8nnp61c03.svg?dpl=4e959dc0f3ff-51648356687-1",
+  "licence": "Trade mark of its owner",
+  "kind": "vector",
+  "dark": "mercury-dark.svg"
+ },
  "merge": {
   "file": "merge.png",
   "colour": "#E3E3E3",
   "from": "https://cdn.prod.website-files.com/624b192df0b0151225c10026/67cb6c3945b154c3c4a413d1_Webclip.png",
   "licence": "Trade mark of its owner",
   "kind": "picture"
+ },
+ "metabase": {
+  "file": "metabase.svg",
+  "colour": "#509EE3",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/metabase.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
  },
  "microsoft-advertising": {
   "file": "microsoft-advertising.svg",
@@ -800,6 +2277,13 @@
   "kind": "vector",
   "owner": true
  },
+ "microsoft-outlook": {
+  "file": "microsoft-outlook.svg",
+  "colour": "#1144BB",
+  "from": "https://raw.githubusercontent.com/pheralb/svgl/69f2cee92685f6e933ac7b1d9c9ba81c56568ca2/static/library/microsoft-outlook.svg",
+  "licence": "MIT",
+  "kind": "vector"
+ },
  "microsoft-partner-center": {
   "file": "microsoft-partner-center.svg",
   "colour": "#00AAEE",
@@ -824,6 +2308,20 @@
   "kind": "vector",
   "owner": true
  },
+ "microsoft-teams": {
+  "file": "microsoft-teams.svg",
+  "colour": "#7788FF",
+  "from": "https://raw.githubusercontent.com/pheralb/svgl/69f2cee92685f6e933ac7b1d9c9ba81c56568ca2/static/library/microsoft-teams.svg",
+  "licence": "MIT",
+  "kind": "vector"
+ },
+ "middesk": {
+  "file": "middesk.svg",
+  "colour": "#AAFF11",
+  "from": "https://www.middesk.com/favicon/favicon.svg",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
+ },
  "miro": {
   "file": "miro.svg",
   "colour": "#050038",
@@ -832,12 +2330,42 @@
   "kind": "vector",
   "tile": true
  },
+ "mistral": {
+  "file": "mistral.svg",
+  "colour": "#FA520F",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/mistral-ai-icon.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector",
+  "tile": true
+ },
+ "mixpanel": {
+  "file": "mixpanel.svg",
+  "colour": "#7856FF",
+  "from": "https://raw.githubusercontent.com/simple-icons/simple-icons/8bfa5320cbdd23ae5160ec5bb74e8464d1f48480/icons/mixpanel.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
  "modern-treasury": {
   "file": "modern-treasury.png",
   "colour": "#008866",
   "from": "https://www.moderntreasury.com/favicon.png",
   "licence": "Trade mark of its owner",
   "kind": "picture"
+ },
+ "moengage": {
+  "file": "moengage.png",
+  "colour": "#7733FF",
+  "from": "https://nitrocdn.com/lPdPiSKyFszhocOmwSaWwELodnnFnZFA/assets/images/optimized/rev-f4a6eae/www.moengage.com/wp-content/uploads/cropped-Favicon_MoEngage-192x192.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
+ },
+ "mollie": {
+  "file": "mollie.png",
+  "colour": "#0D0D0D",
+  "from": "https://avatars.githubusercontent.com/u/1327170?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (mollie), whose profile gives mollie.com",
+  "kind": "picture",
+  "tile": true
  },
  "monday": {
   "file": "monday.svg",
@@ -853,6 +2381,14 @@
   "licence": "Trade mark of its owner",
   "kind": "picture"
  },
+ "mongodb-atlas": {
+  "file": "mongodb-atlas.svg",
+  "colour": "#00EE66",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/mongodb-icon.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector",
+  "owner": true
+ },
  "moov": {
   "file": "moov.svg",
   "colour": "#000000",
@@ -861,12 +2397,66 @@
   "kind": "vector",
   "dark": "moov-dark.svg"
  },
+ "msg91": {
+  "file": "msg91.svg",
+  "colour": "#1166BB",
+  "from": "https://msg91.com/assets/brand/favicon.svg",
+  "licence": "Trade mark of its owner",
+  "kind": "vector"
+ },
+ "mulesoft": {
+  "file": "mulesoft.png",
+  "colour": "#4499CC",
+  "from": "https://avatars.githubusercontent.com/u/185740?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (mulesoft), whose profile gives mulesoft.com",
+  "kind": "picture",
+  "tile": true
+ },
  "mx": {
   "file": "mx.png",
   "colour": "#1C1C1C",
   "from": "https://assets.mx.com/favicons/apple-touch-icon.png",
   "licence": "Trade mark of its owner",
   "kind": "picture",
+  "tile": true
+ },
+ "n8n": {
+  "file": "n8n.png",
+  "colour": "#FF99AA",
+  "from": "https://avatars.githubusercontent.com/u/45487711?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (n8n-io), whose profile gives https://n8n.io",
+  "kind": "picture",
+  "tile": true
+ },
+ "neo4j-aura": {
+  "file": "neo4j-aura.png",
+  "colour": "#005577",
+  "from": "https://neo4j.com/favicon-194x194.png?v=bOXynyJWa61",
+  "licence": "Trade mark of its owner",
+  "kind": "picture",
+  "tile": true
+ },
+ "neon": {
+  "file": "neon.svg",
+  "colour": "#34D59A",
+  "from": "https://raw.githubusercontent.com/pheralb/svgl/69f2cee92685f6e933ac7b1d9c9ba81c56568ca2/static/library/neon.svg",
+  "licence": "MIT",
+  "kind": "vector"
+ },
+ "neon-crm": {
+  "file": "neon-crm.png",
+  "colour": "#222266",
+  "from": "https://neonone.com/android-chrome-256x256.png?v=dLXK4ydkrG",
+  "licence": "Trade mark of its owner",
+  "kind": "picture",
+  "tile": true
+ },
+ "netlify": {
+  "file": "netlify.svg",
+  "colour": "#000000",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/netlify-icon.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector",
   "tile": true
  },
  "netsuite": {
@@ -878,11 +2468,11 @@
   "tile": true
  },
  "nextcloud": {
-  "file": "nextcloud.svg",
-  "colour": "#0082C9",
-  "from": "https://raw.githubusercontent.com/simple-icons/simple-icons/8bfa5320cbdd23ae5160ec5bb74e8464d1f48480/icons/nextcloud.svg",
-  "licence": "CC0-1.0",
-  "kind": "vector"
+  "file": "nextcloud.png",
+  "colour": "#0099EE",
+  "from": "https://avatars.githubusercontent.com/u/19211038?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (nextcloud), whose profile gives nextcloud.com",
+  "kind": "picture"
  },
  "ninjaone": {
   "file": "ninjaone.png",
@@ -892,12 +2482,79 @@
   "kind": "picture",
   "tile": true
  },
+ "nmbrs": {
+  "file": "nmbrs.png",
+  "colour": "#3399DD",
+  "from": "https://avatars.githubusercontent.com/u/45690665?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (Nmbrs), whose profile gives nmbrs.com",
+  "kind": "picture"
+ },
  "notion": {
   "file": "notion.svg",
   "colour": "#FFF",
   "from": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/notion/notion-original.svg",
   "licence": "MIT",
   "kind": "vector",
+  "tile": true
+ },
+ "okta": {
+  "file": "okta.svg",
+  "colour": "#007DC1",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/okta-icon.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector",
+  "dark": "okta-dark.svg"
+ },
+ "omie": {
+  "file": "omie.png",
+  "colour": "#00EEFF",
+  "from": "https://www.omie.com.br/favicon-omie.ico",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
+ },
+ "omnisend": {
+  "file": "omnisend.png",
+  "colour": "#000000",
+  "from": "https://www.omnisend.com/wp-content/uploads/2022/07/cropped-favi-192x192.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture",
+  "tile": true
+ },
+ "onedrive": {
+  "file": "onedrive.svg",
+  "colour": "#2299FF",
+  "from": "https://raw.githubusercontent.com/pheralb/svgl/69f2cee92685f6e933ac7b1d9c9ba81c56568ca2/static/library/microsoft-onedrive.svg",
+  "licence": "MIT",
+  "kind": "vector"
+ },
+ "onesignal": {
+  "file": "onesignal.svg",
+  "colour": "#EE4444",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/onesignal.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "onetrust": {
+  "file": "onetrust.png",
+  "colour": "#B5B5B5",
+  "from": "https://avatars.githubusercontent.com/u/271011208?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (onetrust-oss), whose profile gives onetrust.com",
+  "kind": "picture",
+  "tile": true
+ },
+ "onfido": {
+  "file": "onfido.png",
+  "colour": "#3344FF",
+  "from": "https://avatars.githubusercontent.com/u/6752448?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (onfido), whose profile gives onfido.com",
+  "kind": "picture"
+ },
+ "onshape": {
+  "file": "onshape.png",
+  "colour": "#66BB44",
+  "from": "https://www.onshape.com/cdn-images/f35a61ea6bddcaa17307207813b50aaf8d6b846d-180x180.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture",
   "tile": true
  },
  "open-banking-uk": {
@@ -908,10 +2565,33 @@
   "kind": "picture",
   "tile": true
  },
+ "openai": {
+  "file": "openai.svg",
+  "colour": "#000000",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/openai-icon.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector",
+  "dark": "openai-dark.svg"
+ },
+ "openfigi": {
+  "file": "openfigi.png",
+  "colour": "#0077CC",
+  "from": "https://www.openfigi.com/favicon-152.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture",
+  "tile": true
+ },
  "openproject": {
   "file": "openproject.svg",
   "colour": "#0770B8",
   "from": "https://raw.githubusercontent.com/simple-icons/simple-icons/8bfa5320cbdd23ae5160ec5bb74e8464d1f48480/icons/openproject.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "openrouter": {
+  "file": "openrouter.svg",
+  "colour": "#94A3B8",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/openrouter-icon.svg",
   "licence": "CC0-1.0",
   "kind": "vector"
  },
@@ -931,21 +2611,51 @@
   "kind": "vector",
   "tile": true
  },
- "oracle": {
-  "file": "oracle.svg",
-  "colour": "#EE1122",
-  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/oracle.svg",
-  "licence": "CC0-1.0",
-  "kind": "vector",
+ "oracle-cloud": {
+  "file": "oracle-cloud.png",
+  "colour": "#CC4433",
+  "from": "https://avatars.githubusercontent.com/u/4430336?s=256",
+  "licence": "Trade mark of its owner: the picture of Oracle's own GitHub organisation (oracle), whose profile gives oracle.com; oracle.com itself refuses the tool",
+  "kind": "picture",
   "owner": true
  },
  "oracle-fusion": {
-  "file": "oracle-fusion.svg",
-  "colour": "#EE1122",
-  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/oracle.svg",
-  "licence": "CC0-1.0",
-  "kind": "vector",
+  "file": "oracle-fusion.png",
+  "colour": "#CC4433",
+  "from": "https://avatars.githubusercontent.com/u/4430336?s=256",
+  "licence": "Trade mark of its owner: the picture of Oracle's own GitHub organisation (oracle), whose profile gives oracle.com; oracle.com itself refuses the tool",
+  "kind": "picture",
   "owner": true
+ },
+ "oracle-health": {
+  "file": "oracle-health.png",
+  "colour": "#CC4433",
+  "from": "https://avatars.githubusercontent.com/u/4430336?s=256",
+  "licence": "Trade mark of its owner: the picture of Oracle's own GitHub organisation (oracle), whose profile gives oracle.com; oracle.com itself refuses the tool",
+  "kind": "picture",
+  "owner": true
+ },
+ "ory": {
+  "file": "ory.svg",
+  "colour": "#4F46E5",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/ory-icon.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "outlook": {
+  "file": "outlook.svg",
+  "colour": "#1144BB",
+  "from": "https://raw.githubusercontent.com/pheralb/svgl/69f2cee92685f6e933ac7b1d9c9ba81c56568ca2/static/library/microsoft-outlook.svg",
+  "licence": "MIT",
+  "kind": "vector"
+ },
+ "ovhcloud": {
+  "file": "ovhcloud.svg",
+  "colour": "#000099",
+  "from": "https://www.ovhcloud.com/icon.svg",
+  "licence": "Trade mark of its owner",
+  "kind": "vector",
+  "tile": true
  },
  "paddle": {
   "file": "paddle.svg",
@@ -961,12 +2671,48 @@
   "licence": "CC0-1.0",
   "kind": "vector"
  },
+ "palo-alto-prisma-cloud": {
+  "file": "palo-alto-prisma-cloud.png",
+  "colour": "#00CCEE",
+  "from": "https://www.paloaltonetworks.com/etc/clientlibs/pan/img/favicons2020/prisma-194x194.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
+ },
+ "palo-alto-prisma-compute": {
+  "file": "palo-alto-prisma-compute.png",
+  "colour": "#00CCEE",
+  "from": "https://www.paloaltonetworks.com/etc/clientlibs/pan/img/favicons2020/prisma-194x194.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
+ },
+ "palo-alto-sase": {
+  "file": "palo-alto-sase.png",
+  "colour": "#FF5522",
+  "from": "https://www.paloaltonetworks.com/etc/clientlibs/pan/img/favicons2020/favicon-194x194.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
+ },
+ "pandadoc": {
+  "file": "pandadoc.png",
+  "colour": "#228866",
+  "from": "https://www.pandadoc.com/favicon.ico?favicon.0aj89v0247hpa.ico",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
+ },
  "paychex": {
   "file": "paychex.png",
   "colour": "#004B8D",
   "from": "https://www.paychex.com/themes/custom/paychex2/favicon/paychex-favicon-196x196.png",
   "licence": "Trade mark of its owner",
   "kind": "picture"
+ },
+ "payfit": {
+  "file": "payfit.png",
+  "colour": "#404040",
+  "from": "https://www.datocms-assets.com/50397/1789377249-favicon.svg?fm=png&h=192&w=192",
+  "licence": "Trade mark of its owner",
+  "kind": "picture",
+  "tile": true
  },
  "payhawk": {
   "file": "payhawk.svg",
@@ -992,6 +2738,14 @@
   "kind": "vector",
   "tile": true
  },
+ "paystack": {
+  "file": "paystack.png",
+  "colour": "#001133",
+  "from": "https://avatars.githubusercontent.com/u/14998667?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (PaystackHQ), whose profile gives paystack.com",
+  "kind": "picture",
+  "tile": true
+ },
  "pennylane": {
   "file": "pennylane.svg",
   "colour": "#003333",
@@ -1000,6 +2754,20 @@
   "kind": "vector",
   "tile": true
  },
+ "perplexity": {
+  "file": "perplexity.svg",
+  "colour": "#1FB8CD",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/perplexity-icon.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "persona": {
+  "file": "persona.png",
+  "colour": "#7777FF",
+  "from": "https://avatars.githubusercontent.com/u/121180249?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (withpersona), whose profile gives withpersona.com",
+  "kind": "picture"
+ },
  "personio": {
   "file": "personio.svg",
   "colour": "#000000",
@@ -1007,6 +2775,42 @@
   "licence": "CC0-1.0",
   "kind": "vector",
   "dark": "personio-dark.svg"
+ },
+ "pinecone": {
+  "file": "pinecone.svg",
+  "colour": "#1C1C1C",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/pinecone-icon.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector",
+  "dark": "pinecone-dark.svg"
+ },
+ "ping-identity": {
+  "file": "ping-identity.png",
+  "colour": "#DD0000",
+  "from": "https://www.pingidentity.com/apple-touch-icon.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
+ },
+ "pingdom": {
+  "file": "pingdom.svg",
+  "colour": "#FFF000",
+  "from": "https://raw.githubusercontent.com/simple-icons/simple-icons/8bfa5320cbdd23ae5160ec5bb74e8464d1f48480/icons/pingdom.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "pinterest": {
+  "file": "pinterest.svg",
+  "colour": "#BD081C",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/pinterest.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "pipedream": {
+  "file": "pipedream.png",
+  "colour": "#33DD88",
+  "from": "https://avatars.githubusercontent.com/u/43791938?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (PipedreamHQ), whose profile gives pipedream.com",
+  "kind": "picture"
  },
  "pipedrive": {
   "file": "pipedrive.png",
@@ -1037,6 +2841,28 @@
   "licence": "Trade mark of its owner",
   "kind": "vector"
  },
+ "posthog": {
+  "file": "posthog.png",
+  "colour": "#FFBB00",
+  "from": "https://avatars.githubusercontent.com/u/60330232?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (PostHog), whose profile gives posthog.com",
+  "kind": "picture",
+  "tile": true
+ },
+ "postmark": {
+  "file": "postmark.png",
+  "colour": "#FFDD00",
+  "from": "https://postmarkapp.com/images/apple-touch-icon.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
+ },
+ "postnl": {
+  "file": "postnl.png",
+  "colour": "#FF6600",
+  "from": "https://www.postnl.nl/favicon-postnl-384.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
+ },
  "power-bi": {
   "file": "power-bi.svg",
   "colour": "#EEAA11",
@@ -1060,6 +2886,45 @@
   "kind": "picture",
   "tile": true
  },
+ "prefect": {
+  "file": "prefect.svg",
+  "colour": "#070E10",
+  "from": "https://raw.githubusercontent.com/simple-icons/simple-icons/8bfa5320cbdd23ae5160ec5bb74e8464d1f48480/icons/prefect.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector",
+  "dark": "prefect-dark.svg"
+ },
+ "primavera-p6": {
+  "file": "primavera-p6.png",
+  "colour": "#CC4433",
+  "from": "https://avatars.githubusercontent.com/u/4430336?s=256",
+  "licence": "Trade mark of its owner: the picture of Oracle's own GitHub organisation (oracle), whose profile gives oracle.com; oracle.com itself refuses the tool",
+  "kind": "picture",
+  "owner": true
+ },
+ "printful": {
+  "file": "printful.png",
+  "colour": "#00BBBB",
+  "from": "https://avatars.githubusercontent.com/u/25079890?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (printful), whose profile gives printful.com",
+  "kind": "picture",
+  "tile": true
+ },
+ "procore": {
+  "file": "procore.png",
+  "colour": "#FF5500",
+  "from": "https://www.procore.com/images/apple-touch-icon-180x180.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture",
+  "tile": true
+ },
+ "procurify": {
+  "file": "procurify.svg",
+  "colour": "#EE6622",
+  "from": "https://www.procurify.com/wp-content/themes/int002/dist/images/favicons/favicon.svg",
+  "licence": "Trade mark of its owner",
+  "kind": "vector"
+ },
  "productboard": {
   "file": "productboard.svg",
   "colour": "#0077FF",
@@ -1067,12 +2932,81 @@
   "licence": "CC0-1.0",
   "kind": "vector"
  },
+ "project44": {
+  "file": "project44.png",
+  "colour": "#0077EE",
+  "from": "https://cdn-iladlmn.nitrocdn.com/qcimIvFNvroAeWBmCEUImqHGnxBfwdwN/assets/images/optimized/rev-af94f12/www.project44.com/wp-content/uploads/2024/04/cropped-favicon-192x192.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
+ },
+ "prometheus": {
+  "file": "prometheus.svg",
+  "colour": "#E6522C",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/prometheus.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "proof": {
+  "file": "proof.png",
+  "colour": "#4C4C4C",
+  "from": "https://avatars.githubusercontent.com/u/39162611?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (proof), whose profile gives proof.com",
+  "kind": "picture",
+  "tile": true
+ },
+ "qdrant": {
+  "file": "qdrant.svg",
+  "colour": "#DC244C",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/qdrant-icon.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector",
+  "tile": true
+ },
+ "qlik": {
+  "file": "qlik.svg",
+  "colour": "#009848",
+  "from": "https://raw.githubusercontent.com/simple-icons/simple-icons/8bfa5320cbdd23ae5160ec5bb74e8464d1f48480/icons/qlik.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "qoyod": {
+  "file": "qoyod.png",
+  "colour": "#112255",
+  "from": "https://www.qoyod.com/wp-content/uploads/cropped-Logo-4-192x192.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture",
+  "tile": true
+ },
  "ramp": {
   "file": "ramp.png",
   "colour": "#EEFF22",
   "from": "https://ramp.com/apple-touch-icon.png",
   "licence": "Trade mark of its owner",
   "kind": "picture"
+ },
+ "razorpay": {
+  "file": "razorpay.svg",
+  "colour": "#0C2451",
+  "from": "https://raw.githubusercontent.com/simple-icons/simple-icons/8bfa5320cbdd23ae5160ec5bb74e8464d1f48480/icons/razorpay.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector",
+  "tile": true
+ },
+ "rd-station": {
+  "file": "rd-station.png",
+  "colour": "#77EEFF",
+  "from": "https://www.rdstation.com/favicon.ico",
+  "licence": "Trade mark of its owner",
+  "kind": "picture",
+  "tile": true
+ },
+ "recurly": {
+  "file": "recurly.png",
+  "colour": "#FFDD00",
+  "from": "https://avatars.githubusercontent.com/u/144605?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (recurly), whose profile gives recurly.com",
+  "kind": "picture",
+  "tile": true
  },
  "remote": {
   "file": "remote.svg",
@@ -1082,6 +3016,38 @@
   "kind": "vector",
   "tile": true
  },
+ "render": {
+  "file": "render.svg",
+  "colour": "#000000",
+  "from": "https://raw.githubusercontent.com/pheralb/svgl/69f2cee92685f6e933ac7b1d9c9ba81c56568ca2/static/library/render_black.svg",
+  "licence": "MIT",
+  "kind": "vector",
+  "dark": "render-dark.svg"
+ },
+ "rentvine": {
+  "file": "rentvine.png",
+  "colour": "#008833",
+  "from": "https://avatars.githubusercontent.com/u/64172210?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (Rentvine), whose profile gives rentvine.com",
+  "kind": "picture",
+  "tile": true
+ },
+ "replicate": {
+  "file": "replicate.svg",
+  "colour": "#000000",
+  "from": "https://raw.githubusercontent.com/pheralb/svgl/69f2cee92685f6e933ac7b1d9c9ba81c56568ca2/static/library/replicate_light.svg",
+  "licence": "MIT",
+  "kind": "vector",
+  "dark": "replicate-dark.svg"
+ },
+ "resend": {
+  "file": "resend.svg",
+  "colour": "#000000",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/resend-icon.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector",
+  "dark": "resend-dark.svg"
+ },
  "revolut": {
   "file": "revolut.svg",
   "colour": "#191C1F",
@@ -1090,12 +3056,40 @@
   "kind": "vector",
   "dark": "revolut-dark.svg"
  },
+ "ringcentral": {
+  "file": "ringcentral.png",
+  "colour": "#FF7700",
+  "from": "https://avatars.githubusercontent.com/u/6549285?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (ringcentral), whose profile gives ringcentral.com",
+  "kind": "picture"
+ },
  "rocket-chat": {
   "file": "rocket-chat.svg",
   "colour": "#F5455C",
   "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/rocket-chat-icon.svg",
   "licence": "CC0-1.0",
   "kind": "vector"
+ },
+ "rollbar": {
+  "file": "rollbar.svg",
+  "colour": "#3569F3",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/rollbar-icon.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "rootly": {
+  "file": "rootly.svg",
+  "colour": "#8866DD",
+  "from": "https://rootly.com/brand/favicon.svg",
+  "licence": "Trade mark of its owner",
+  "kind": "vector"
+ },
+ "rotacloud": {
+  "file": "rotacloud.png",
+  "colour": "#0066FF",
+  "from": "https://avatars.githubusercontent.com/u/25667010?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (rotacloud), whose profile gives rotacloud.com",
+  "kind": "picture"
  },
  "rutter": {
   "file": "rutter.png",
@@ -1113,6 +3107,22 @@
   "kind": "picture",
   "tile": true
  },
+ "sailpoint": {
+  "file": "sailpoint.png",
+  "colour": "#0033AA",
+  "from": "https://www.sailpoint.com/icon.png?icon.43cvd27n5co6j.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture",
+  "tile": true
+ },
+ "saleor": {
+  "file": "saleor.png",
+  "colour": "#272727",
+  "from": "https://avatars.githubusercontent.com/u/13796165?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (saleor), whose profile gives saleor.io",
+  "kind": "picture",
+  "tile": true
+ },
  "salesflare": {
   "file": "salesflare.png",
   "colour": "#0055FF",
@@ -1127,12 +3137,43 @@
   "licence": "CC0-1.0",
   "kind": "vector"
  },
+ "salesforce-commerce-cloud": {
+  "file": "salesforce-commerce-cloud.svg",
+  "colour": "#00AAEE",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/salesforce.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector",
+  "owner": true
+ },
+ "salesforce-marketing-cloud": {
+  "file": "salesforce-marketing-cloud.svg",
+  "colour": "#00AAEE",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/salesforce.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector",
+  "owner": true
+ },
  "salesloft": {
   "file": "salesloft.svg",
   "colour": "#55EE77",
   "from": "https://www.salesloft.com/icon.svg",
   "licence": "Trade mark of its owner",
   "kind": "vector",
+  "tile": true
+ },
+ "salla": {
+  "file": "salla.svg",
+  "colour": "#BAF3E6",
+  "from": "https://raw.githubusercontent.com/simple-icons/simple-icons/8bfa5320cbdd23ae5160ec5bb74e8464d1f48480/icons/salla.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "samsara": {
+  "file": "samsara.png",
+  "colour": "#181818",
+  "from": "https://www.samsara.com/apple-touch-icon.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture",
   "tile": true
  },
  "sanity": {
@@ -1158,10 +3199,61 @@
   "licence": "Trade mark of its owner",
   "kind": "vector"
  },
+ "segment": {
+  "file": "segment.svg",
+  "colour": "#44BB88",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/segment-icon.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "sellsy": {
+  "file": "sellsy.png",
+  "colour": "#2299EE",
+  "from": "https://avatars.githubusercontent.com/u/70129307?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (sellsy), whose profile gives sellsy.com",
+  "kind": "picture"
+ },
+ "semgrep": {
+  "file": "semgrep.png",
+  "colour": "#11BB99",
+  "from": "https://avatars.githubusercontent.com/u/29760937?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (semgrep), whose profile gives semgrep.dev",
+  "kind": "picture",
+  "tile": true
+ },
+ "semrush": {
+  "file": "semrush.svg",
+  "colour": "#FF642D",
+  "from": "https://raw.githubusercontent.com/simple-icons/simple-icons/8bfa5320cbdd23ae5160ec5bb74e8464d1f48480/icons/semrush.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "sendcloud": {
+  "file": "sendcloud.png",
+  "colour": "#1199FF",
+  "from": "https://avatars.githubusercontent.com/u/7831959?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (SendCloud), whose profile gives sendcloud.com",
+  "kind": "picture"
+ },
  "sendgrid": {
-  "file": "sendgrid.png",
-  "colour": "#FF2244",
-  "from": "https://www.twilio.com/content/dam/twilio-com/core-assets/social/apple-touch-icon.png",
+  "file": "sendgrid.svg",
+  "colour": "#00AADD",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/sendgrid-icon.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "sentry": {
+  "file": "sentry.svg",
+  "colour": "#362D59",
+  "from": "https://raw.githubusercontent.com/pheralb/svgl/69f2cee92685f6e933ac7b1d9c9ba81c56568ca2/static/library/sentry.svg",
+  "licence": "MIT",
+  "kind": "vector",
+  "tile": true
+ },
+ "seon": {
+  "file": "seon.png",
+  "colour": "#66BBBB",
+  "from": "https://seon.io/wp-content/uploads/2024/09/cropped-apple-touch-icon-192x192.png",
   "licence": "Trade mark of its owner",
   "kind": "picture"
  },
@@ -1180,6 +3272,51 @@
   "licence": "Trade mark of its owner",
   "kind": "picture"
  },
+ "sharepoint": {
+  "file": "sharepoint.svg",
+  "colour": "#0099AA",
+  "from": "https://raw.githubusercontent.com/pheralb/svgl/69f2cee92685f6e933ac7b1d9c9ba81c56568ca2/static/library/microsoft-sharepoint.svg",
+  "licence": "MIT",
+  "kind": "vector"
+ },
+ "shipbob": {
+  "file": "shipbob.png",
+  "colour": "#1155FF",
+  "from": "https://avatars.githubusercontent.com/u/10523807?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (ShipBob), whose profile gives shipbob.com",
+  "kind": "picture",
+  "tile": true
+ },
+ "shipengine": {
+  "file": "shipengine.png",
+  "colour": "#44AAFF",
+  "from": "https://avatars.githubusercontent.com/u/42709242?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (ShipEngine), whose profile gives shipengine.com",
+  "kind": "picture",
+  "tile": true
+ },
+ "shipstation": {
+  "file": "shipstation.svg",
+  "colour": "#110033",
+  "from": "https://www.shipstation.com/wp-content/uploads/2026/02/Station-Favicon-2026.svg",
+  "licence": "Trade mark of its owner",
+  "kind": "vector",
+  "tile": true
+ },
+ "shopify": {
+  "file": "shopify.svg",
+  "colour": "#7AB55C",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/shopify.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "shopware": {
+  "file": "shopware.svg",
+  "colour": "#189EFF",
+  "from": "https://raw.githubusercontent.com/devicons/devicon/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6/icons/shopware/shopware-original.svg",
+  "licence": "MIT",
+  "kind": "vector"
+ },
  "shortcut": {
   "file": "shortcut.svg",
   "colour": "#494BCB",
@@ -1187,12 +3324,65 @@
   "licence": "CC0-1.0",
   "kind": "vector"
  },
+ "signicat": {
+  "file": "signicat.png",
+  "colour": "#222266",
+  "from": "https://www.signicat.com/images/favicon-192.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture",
+  "tile": true
+ },
+ "signnow": {
+  "file": "signnow.png",
+  "colour": "#0077CC",
+  "from": "https://avatars.githubusercontent.com/u/3308995?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (signnow), whose profile gives signnow.com",
+  "kind": "picture"
+ },
+ "signoz": {
+  "file": "signoz.svg",
+  "colour": "#FF4422",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/signoz.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "sinch": {
+  "file": "sinch.png",
+  "colour": "#000000",
+  "from": "https://avatars.githubusercontent.com/u/7583088?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (sinch), whose profile gives sinch.com",
+  "kind": "picture",
+  "tile": true
+ },
  "slack": {
   "file": "slack.svg",
   "colour": "#4A154B",
   "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/slack-icon.svg",
   "licence": "CC0-1.0",
   "kind": "vector"
+ },
+ "smartcar": {
+  "file": "smartcar.png",
+  "colour": "#A3A3A3",
+  "from": "https://avatars.githubusercontent.com/u/11840303?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (smartcar), whose profile gives smartcar.com",
+  "kind": "picture",
+  "tile": true
+ },
+ "smarthr": {
+  "file": "smarthr.png",
+  "colour": "#00CCCC",
+  "from": "https://smarthr.jp/apple-touch-icon.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
+ },
+ "smartrecruiters": {
+  "file": "smartrecruiters.png",
+  "colour": "#44DD77",
+  "from": "https://www.smartrecruiters.com/wp-content/uploads/cropped-web-app-manifest-192x192-1-192x192.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture",
+  "tile": true
  },
  "smartsheet": {
   "file": "smartsheet.png",
@@ -1202,10 +3392,40 @@
   "kind": "picture",
   "tile": true
  },
+ "snapchat": {
+  "file": "snapchat.png",
+  "colour": "#FFFF00",
+  "from": "https://avatars.githubusercontent.com/u/40505220?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (Snapchat), whose profile gives snap.com",
+  "kind": "picture"
+ },
  "snipe-it": {
   "file": "snipe-it.png",
   "colour": "#FFDDCC",
   "from": "https://snipeitapp.com/img/icons/apple-touch-icon.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture",
+  "tile": true
+ },
+ "snowflake": {
+  "file": "snowflake.svg",
+  "colour": "#29B5E8",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/snowflake-icon.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "snyk": {
+  "file": "snyk.svg",
+  "colour": "#4C4A73",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/snyk.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector",
+  "tile": true
+ },
+ "socotra": {
+  "file": "socotra.png",
+  "colour": "#001122",
+  "from": "https://www.socotra.com/wp-content/uploads/2024/06/cropped-Favicon-Socotra-2-192x192.png",
   "licence": "Trade mark of its owner",
   "kind": "picture",
   "tile": true
@@ -1218,10 +3438,46 @@
   "kind": "picture",
   "tile": true
  },
+ "sparkpost": {
+  "file": "sparkpost.svg",
+  "colour": "#FA6423",
+  "from": "https://raw.githubusercontent.com/simple-icons/simple-icons/8bfa5320cbdd23ae5160ec5bb74e8464d1f48480/icons/sparkpost.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
  "spendesk": {
   "file": "spendesk.png",
   "colour": "#5500DD",
   "from": "https://www.spendesk.com/android-chrome-512x512.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture",
+  "tile": true
+ },
+ "splunk-cloud": {
+  "file": "splunk-cloud.png",
+  "colour": "#FF6622",
+  "from": "https://www.splunk.com/content/dam/splunk2/images/icons/favicons/favicon-196x196.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
+ },
+ "splunk-on-call": {
+  "file": "splunk-on-call.png",
+  "colour": "#FF6622",
+  "from": "https://www.splunk.com/content/dam/splunk2/images/icons/favicons/favicon-196x196.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
+ },
+ "spotify": {
+  "file": "spotify.svg",
+  "colour": "#1ED760",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/spotify-icon.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "spree": {
+  "file": "spree.png",
+  "colour": "#000000",
+  "from": "https://spreecommerce.org/icon-192.png",
   "licence": "Trade mark of its owner",
   "kind": "picture",
   "tile": true
@@ -1241,6 +3497,21 @@
   "licence": "CC0-1.0",
   "kind": "vector"
  },
+ "statuscake": {
+  "file": "statuscake.png",
+  "colour": "#FF3388",
+  "from": "https://www.statuscake.com/wp-content/uploads/fbrfg/apple-touch-icon.png?v=3",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
+ },
+ "statuspage": {
+  "file": "statuspage.svg",
+  "colour": "#172B4D",
+  "from": "https://raw.githubusercontent.com/simple-icons/simple-icons/8bfa5320cbdd23ae5160ec5bb74e8464d1f48480/icons/statuspage.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector",
+  "tile": true
+ },
  "sterling": {
   "file": "sterling.png",
   "colour": "#008855",
@@ -1255,6 +3526,29 @@
   "licence": "MIT",
   "kind": "vector"
  },
+ "suitecrm": {
+  "file": "suitecrm.png",
+  "colour": "#EE6655",
+  "from": "https://avatars.githubusercontent.com/u/45451151?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (SuiteCRM), whose profile gives suitecrm.com",
+  "kind": "picture"
+ },
+ "sumo-logic": {
+  "file": "sumo-logic.png",
+  "colour": "#000099",
+  "from": "https://www.sumologic.com/wp-content/uploads/2024/10/favicon-large-300x300.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture",
+  "tile": true
+ },
+ "sumsub": {
+  "file": "sumsub.png",
+  "colour": "#001133",
+  "from": "https://sumsub.com/android-chrome-512x512.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture",
+  "tile": true
+ },
  "sumup": {
   "file": "sumup.svg",
   "colour": "#1E1C1C",
@@ -1263,12 +3557,58 @@
   "kind": "vector",
   "dark": "sumup-dark.svg"
  },
+ "supabase": {
+  "file": "supabase.svg",
+  "colour": "#3FCF8E",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/supabase-icon.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "tabby": {
+  "file": "tabby.svg",
+  "colour": "#66FF99",
+  "from": "https://tabby.ai/icon-v2.svg",
+  "licence": "Trade mark of its owner",
+  "kind": "vector",
+  "tile": true
+ },
+ "tableau": {
+  "file": "tableau.svg",
+  "colour": "#EE7722",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/tableau-icon.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "takealot": {
+  "file": "takealot.png",
+  "colour": "#CACACA",
+  "from": "https://avatars.githubusercontent.com/u/1086042?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (TAKEALOT), whose profile gives takealot.com",
+  "kind": "picture",
+  "tile": true
+ },
  "talkdesk": {
   "file": "talkdesk.png",
   "colour": "#5500BB",
   "from": "https://prd-cdn-talkdesk.talkdesk.com/cdn-assets/latest/talkdesk/brand/main_brand/favicon/white/apple-icon-152x152.png",
   "licence": "Trade mark of its owner",
   "kind": "picture",
+  "tile": true
+ },
+ "tavily": {
+  "file": "tavily.svg",
+  "colour": "#1D1D1D",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/tavily.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector",
+  "dark": "tavily-dark.svg"
+ },
+ "teamcity": {
+  "file": "teamcity.svg",
+  "colour": "#000000",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/teamcity.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector",
   "tile": true
  },
  "teams": {
@@ -1306,6 +3646,119 @@
   "licence": "Trade mark of its owner",
   "kind": "picture"
  },
+ "tenable": {
+  "file": "tenable.svg",
+  "colour": "#EEFF00",
+  "from": "https://www.tenable.com/themes/custom/tenable/images-new/favicons/tenable-favicon.svg",
+  "licence": "Trade mark of its owner",
+  "kind": "vector",
+  "tile": true
+ },
+ "terminal49": {
+  "file": "terminal49.png",
+  "colour": "#22DD77",
+  "from": "https://terminal49.com/favicon.ico",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
+ },
+ "tfl": {
+  "file": "tfl.png",
+  "colour": "#224499",
+  "from": "https://avatars.githubusercontent.com/u/38534036?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (TransportForLondon), whose profile gives tfl.gov.uk",
+  "kind": "picture"
+ },
+ "thinkific": {
+  "file": "thinkific.png",
+  "colour": "#001155",
+  "from": "https://avatars.githubusercontent.com/u/1748253?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (thinkific), whose profile gives thinkific.com",
+  "kind": "picture",
+  "tile": true
+ },
+ "thoughtspot": {
+  "file": "thoughtspot.svg",
+  "colour": "#000022",
+  "from": "https://www.thoughtspot.com/images/TS-FAV-48x48_Dark.svg?v=2026",
+  "licence": "Trade mark of its owner",
+  "kind": "vector",
+  "tile": true
+ },
+ "tidio": {
+  "file": "tidio.png",
+  "colour": "#D3D3D3",
+  "from": "https://www.tidio.com/images/favicon/web-app-manifest-512x512.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture",
+  "tile": true
+ },
+ "tiktok": {
+  "file": "tiktok.svg",
+  "colour": "#000000",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/tiktok-icon.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector",
+  "tile": true
+ },
+ "tines": {
+  "file": "tines.png",
+  "colour": "#8877EE",
+  "from": "https://www.tines.com/v5-assets/favicon.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
+ },
+ "together-ai": {
+  "file": "together-ai.svg",
+  "colour": "#CCAAFF",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/togetherai-icon.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "toggl-track": {
+  "file": "toggl-track.svg",
+  "colour": "#E57CD8",
+  "from": "https://raw.githubusercontent.com/simple-icons/simple-icons/8bfa5320cbdd23ae5160ec5bb74e8464d1f48480/icons/toggltrack.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "topdesk": {
+  "file": "topdesk.png",
+  "colour": "#EE5533",
+  "from": "https://avatars.githubusercontent.com/u/14311896?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (TOPdesk), whose profile gives topdesk.com",
+  "kind": "picture"
+ },
+ "totvs": {
+  "file": "totvs.svg",
+  "colour": "#363636",
+  "from": "https://raw.githubusercontent.com/simple-icons/simple-icons/8bfa5320cbdd23ae5160ec5bb74e8464d1f48480/icons/totvs.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector",
+  "tile": true
+ },
+ "traccar": {
+  "file": "traccar.svg",
+  "colour": "#000000",
+  "from": "https://raw.githubusercontent.com/simple-icons/simple-icons/8bfa5320cbdd23ae5160ec5bb74e8464d1f48480/icons/traccar.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector",
+  "dark": "traccar-dark.svg"
+ },
+ "travelperk": {
+  "file": "travelperk.png",
+  "colour": "#BBFF55",
+  "from": "https://www.perk.com/favicon-192x192.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
+ },
+ "tray": {
+  "file": "tray.svg",
+  "colour": "#AAEE22",
+  "from": "https://tray.ai/favicon.svg",
+  "licence": "Trade mark of its owner",
+  "kind": "vector",
+  "tile": true
+ },
  "trello": {
   "file": "trello.svg",
   "colour": "#0052CC",
@@ -1329,6 +3782,13 @@
   "kind": "vector",
   "dark": "truelayer-dark.svg"
  },
+ "trulioo": {
+  "file": "trulioo.svg",
+  "colour": "#AAEECC",
+  "from": "https://cdn-ilekfbc.nitrocdn.com/mtBokNEFZNzuFdVHqVbMIVtBnPePruUJ/assets/images/optimized/rev-34c61b2/www.trulioo.com/wp-content/themes/trulioo-twenty-three/resources/img/favicon/favicon.svg",
+  "licence": "Trade mark of its owner",
+  "kind": "vector"
+ },
  "twilio": {
   "file": "twilio.svg",
   "colour": "#F22F46",
@@ -1344,12 +3804,66 @@
   "kind": "vector",
   "owner": true
  },
+ "uk-parliament": {
+  "file": "uk-parliament.png",
+  "colour": "#333355",
+  "from": "https://avatars.githubusercontent.com/u/7130076?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (ukparliament), whose profile gives parliament.uk",
+  "kind": "picture",
+  "tile": true
+ },
  "uploadcare": {
   "file": "uploadcare.svg",
   "colour": "#FFCC33",
   "from": "https://uploadcare.com/favicon.svg",
   "licence": "Trade mark of its owner",
   "kind": "vector"
+ },
+ "ups": {
+  "file": "ups.svg",
+  "colour": "#150400",
+  "from": "https://raw.githubusercontent.com/simple-icons/simple-icons/8bfa5320cbdd23ae5160ec5bb74e8464d1f48480/icons/ups.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector",
+  "dark": "ups-dark.svg"
+ },
+ "upstash": {
+  "file": "upstash.svg",
+  "colour": "#00E9A3",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/upstash-icon.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "uptimerobot": {
+  "file": "uptimerobot.png",
+  "colour": "#33DD77",
+  "from": "https://uptimerobot.com/apple-touch-icon.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
+ },
+ "us-census": {
+  "file": "us-census.png",
+  "colour": "#112255",
+  "from": "https://www.census.gov/etc.clientlibs/census/clientlibs/common-site/resources/icons/android-chrome-256x256.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture",
+  "tile": true
+ },
+ "usps": {
+  "file": "usps.svg",
+  "colour": "#333366",
+  "from": "https://raw.githubusercontent.com/simple-icons/simple-icons/8bfa5320cbdd23ae5160ec5bb74e8464d1f48480/icons/usps.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector",
+  "tile": true
+ },
+ "vanta": {
+  "file": "vanta.png",
+  "colour": "#AA55FF",
+  "from": "https://avatars.githubusercontent.com/u/22898424?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (VantaInc), whose profile gives vanta.com",
+  "kind": "picture",
+  "tile": true
  },
  "vercel": {
   "file": "vercel.svg",
@@ -1367,6 +3881,27 @@
   "kind": "vector",
   "owner": true
  },
+ "vimeo": {
+  "file": "vimeo.svg",
+  "colour": "#1AB7EA",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/vimeo-icon.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "virustotal": {
+  "file": "virustotal.svg",
+  "colour": "#394EFF",
+  "from": "https://raw.githubusercontent.com/simple-icons/simple-icons/8bfa5320cbdd23ae5160ec5bb74e8464d1f48480/icons/virustotal.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "visma-eaccounting": {
+  "file": "visma-eaccounting.png",
+  "colour": "#0077CC",
+  "from": "https://avatars.githubusercontent.com/u/71080703?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (VismaOnline), whose profile gives vismaonline.com",
+  "kind": "picture"
+ },
  "visma-net": {
   "file": "visma-net.svg",
   "colour": "#7755FF",
@@ -1381,6 +3916,34 @@
   "licence": "CC0-1.0",
   "kind": "vector",
   "dark": "vonage-dark.svg"
+ },
+ "vtex": {
+  "file": "vtex.svg",
+  "colour": "#ED125F",
+  "from": "https://raw.githubusercontent.com/simple-icons/simple-icons/8bfa5320cbdd23ae5160ec5bb74e8464d1f48480/icons/vtex.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "vultr": {
+  "file": "vultr.svg",
+  "colour": "#007BFC",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/vultr-icon.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "wazuh": {
+  "file": "wazuh.png",
+  "colour": "#3388FF",
+  "from": "https://wazuh.com/wp-content/themes/wazuh-v3/assets/images/favicon.ico?v=1792779905136",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
+ },
+ "weaviate": {
+  "file": "weaviate.svg",
+  "colour": "#CCDD33",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/weaviate-icon.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
  },
  "webex": {
   "file": "webex.svg",
@@ -1397,12 +3960,19 @@
   "licence": "MIT",
   "kind": "vector"
  },
- "whatsapp": {
-  "file": "whatsapp.png",
-  "colour": "#0066FF",
-  "from": "https://developers.facebook.com/apple-touch-icon.png",
+ "weclapp": {
+  "file": "weclapp.png",
+  "colour": "#11DD99",
+  "from": "https://www.weclapp.com/de/wp-content/uploads/sites/4/2021/01/weclapp-site-icon-300x300.png",
   "licence": "Trade mark of its owner",
   "kind": "picture"
+ },
+ "whatsapp": {
+  "file": "whatsapp.svg",
+  "colour": "#44CC55",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/whatsapp-icon.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
  },
  "when-i-work": {
   "file": "when-i-work.svg",
@@ -1419,13 +3989,79 @@
   "kind": "picture",
   "tile": true
  },
+ "word": {
+  "file": "word.svg",
+  "colour": "#33DDFF",
+  "from": "https://raw.githubusercontent.com/pheralb/svgl/69f2cee92685f6e933ac7b1d9c9ba81c56568ca2/static/library/microsoft-word.svg",
+  "licence": "MIT",
+  "kind": "vector"
+ },
+ "workable": {
+  "file": "workable.svg",
+  "colour": "#006655",
+  "from": "https://www.workable.com/static/favicon.svg",
+  "licence": "Trade mark of its owner",
+  "kind": "vector",
+  "tile": true
+ },
  "workday": {
   "file": "workday.svg",
   "colour": "#002266",
-  "from": "https://www.workday.com/content/dam/web/zz/images/logos/workday/workday-logo.svg",
+  "from": "https://static.workday.com/brand-logos/wd-dub-primary.svg",
   "licence": "Trade mark of its owner",
   "kind": "vector",
   "dark": "workday-dark.svg"
+ },
+ "workiz": {
+  "file": "workiz.png",
+  "colour": "#FFDD00",
+  "from": "https://www.workiz.com/icon.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture",
+  "tile": true
+ },
+ "workos": {
+  "file": "workos.svg",
+  "colour": "#6666FF",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/workos-icon.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "worldline": {
+  "file": "worldline.png",
+  "colour": "#44BBAA",
+  "from": "https://worldline.com/content/dam/shared/favicon/favicon-worldline.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
+ },
+ "worldpay": {
+  "file": "worldpay.png",
+  "colour": "#FF0000",
+  "from": "https://avatars.githubusercontent.com/u/7138566?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (Worldpay), whose profile gives worldpay.com",
+  "kind": "picture"
+ },
+ "wrike": {
+  "file": "wrike.png",
+  "colour": "#00CC66",
+  "from": "https://avatars.githubusercontent.com/u/7115323?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (wrike), whose profile gives wrike.com",
+  "kind": "picture"
+ },
+ "x": {
+  "file": "x.svg",
+  "colour": "#000000",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/x.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector",
+  "dark": "x-dark.svg"
+ },
+ "xendit": {
+  "file": "xendit.svg",
+  "colour": "#4573FF",
+  "from": "https://raw.githubusercontent.com/simple-icons/simple-icons/8bfa5320cbdd23ae5160ec5bb74e8464d1f48480/icons/xendit.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
  },
  "xero": {
   "file": "xero.svg",
@@ -1434,10 +4070,32 @@
   "licence": "CC0-1.0",
   "kind": "vector"
  },
+ "yapily": {
+  "file": "yapily.png",
+  "colour": "#003333",
+  "from": "https://avatars.githubusercontent.com/u/36482918?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (yapily), whose profile gives yapily.com",
+  "kind": "picture",
+  "tile": true
+ },
+ "yoco": {
+  "file": "yoco.png",
+  "colour": "#00AAEE",
+  "from": "https://www.yoco.com/icons/icon-512x512.png?v=dbf952510fd25cdd51080a06cb2d96b6",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
+ },
  "youtube": {
   "file": "youtube.svg",
   "colour": "#FF0000",
   "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/youtube-icon.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector"
+ },
+ "zapier": {
+  "file": "zapier.svg",
+  "colour": "#FF4F00",
+  "from": "https://raw.githubusercontent.com/simple-icons/simple-icons/8bfa5320cbdd23ae5160ec5bb74e8464d1f48480/icons/zapier.svg",
   "licence": "CC0-1.0",
   "kind": "vector"
  },
@@ -1448,6 +4106,30 @@
   "licence": "CC0-1.0",
   "kind": "vector",
   "tile": true
+ },
+ "zenefits": {
+  "file": "zenefits.svg",
+  "colour": "#000033",
+  "from": "https://www.trinet.com/favicon.svg",
+  "licence": "Trade mark of its owner",
+  "kind": "vector",
+  "dark": "zenefits-dark.svg"
+ },
+ "zid": {
+  "file": "zid.svg",
+  "colour": "#AA77FF",
+  "from": "https://zid.sa/icon.svg?3e69e51cdd4018cf",
+  "licence": "Trade mark of its owner",
+  "kind": "vector",
+  "tile": true
+ },
+ "zoho-billing": {
+  "file": "zoho-billing.svg",
+  "colour": "#FFBB11",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/zoho.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector",
+  "owner": true
  },
  "zoho-books": {
   "file": "zoho-books.png",
@@ -1465,7 +4147,15 @@
   "tile": true
  },
  "zoho-desk": {
-  "file": "zoho-desk.svg",
+  "file": "zoho-desk.png",
+  "colour": "#008844",
+  "from": "https://avatars.githubusercontent.com/u/52441042?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (zohodesk), whose profile gives https://zoho.com/desk",
+  "kind": "picture",
+  "tile": true
+ },
+ "zoho-expense": {
+  "file": "zoho-expense.svg",
   "colour": "#FFBB11",
   "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/zoho.svg",
   "licence": "CC0-1.0",
@@ -1480,12 +4170,34 @@
   "kind": "vector",
   "owner": true
  },
+ "zoho-invoice": {
+  "file": "zoho-invoice.svg",
+  "colour": "#FFBB11",
+  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/zoho.svg",
+  "licence": "CC0-1.0",
+  "kind": "vector",
+  "owner": true
+ },
+ "zoho-payroll": {
+  "file": "zoho-payroll.png",
+  "colour": "#EE3311",
+  "from": "https://www.zoho.com/payroll/payroll-app-logo.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
+ },
  "zoom": {
   "file": "zoom.svg",
   "colour": "#0B5CFF",
   "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/zoom-icon.svg",
   "licence": "CC0-1.0",
   "kind": "vector"
+ },
+ "zoominfo": {
+  "file": "zoominfo.png",
+  "colour": "#EE1111",
+  "from": "https://avatars.githubusercontent.com/u/16402566?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (Zoominfo), whose profile gives zoominfo.com",
+  "kind": "picture"
  },
  "zulip": {
   "file": "zulip.svg",
