@@ -255,6 +255,7 @@ export async function send(scene: Pick<Scene, "w" | "person" | "settings"> & Par
         reply = await w.line(nameOf(use)).send(wire, op, stop);
         if (reply.took !== undefined && reply.took > LIMIT) { await clock.wait(LIMIT); reply = undefined; why = `did not answer within ${LIMIT / 1000} seconds`; }
       } catch (e) {
+        if (e instanceof WireError) throw new Stopped("failed", e.message, { use });
         if (scene.signal?.aborted || o.signal?.aborted) throw new Stopped(safe ? "gone" : "not known", "It was stopped.");
         why = stop.aborted ? `did not answer within ${LIMIT / 1000} seconds` : "could not be reached";
       }
@@ -323,7 +324,7 @@ export function reader(w: World): Read {
     if (hit.op.effect !== "read") throw new Unread(`"${call}" is not a read`, 0);
     try {
       const { value, reply, more } = await send({ w, person: as?.id ? as : undefined, settings: settingsOf(w) }, hit.op, hit.use, given, { key: "", ...(options.pages ? { pages: options.pages } : {}) });
-      if (options.file) return { type: reply.headers["content-type"] ?? reply.headers["Content-Type"] ?? "application/octet-stream", data: typeof reply.body === "string" ? Buffer.from(reply.body, "latin1") : reply.body } as Bytes;
+      if (options.file) return { type: reply.headers["content-type"] ?? reply.headers["Content-Type"] ?? "application/octet-stream", data: reply.data ?? (typeof reply.body === "string" ? Buffer.from(reply.body, "latin1") : reply.body) } as Bytes;
       return options.pages ? { list: listOf(hit.op, value) ?? (value === undefined ? [] : [value]), ...(more ? { more } : {}) } as Listed : value;
     } catch (e) { if (e instanceof Stopped || e instanceof WireError) throw new Unread(e.message, e instanceof Stopped ? e.status ?? (e.kind === "sign in" || e.kind === "no right" ? 403 : 0) : 0); throw e; }
   };

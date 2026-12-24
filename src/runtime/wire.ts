@@ -5,11 +5,11 @@ import { fromXml, soapAnswer, soapRequest, xmlOf } from "./soap.ts";
 import { empty, text } from "./values.ts";
 
 export interface Wire { method: string; url: string; headers: Record<string, string>; body?: string | Uint8Array }
-export interface Reply { status: number; headers: Record<string, string>; body: string; /** Milliseconds it took by the clock of a test. Absent: as long as it really took. */ took?: number }
+export interface Reply { status: number; headers: Record<string, string>; body: string; /** The same as it came. */ data?: Uint8Array; /** Milliseconds it took by the clock of a test. Absent: as long as it really took. */ took?: number }
 export interface Transport { send(wire: Wire, op: Operation, signal?: AbortSignal): Promise<Reply> }
 
 /** What a connection adds to every call: the blanks in its address, and headers or parameters all calls carry. */
-export interface Base { where?: Record<string, string>; always?: { in: "header" | "query" | "path"; name: string; value: string }[]; user?: { name: string; secret: string } }
+export interface Base { /** The address of its sandbox, in place of its usual one. */ host?: string; where?: Record<string, string>; always?: { in: "header" | "query" | "path"; name: string; value: string }[]; user?: { name: string; secret: string } }
 
 export class WireError extends Error {}
 
@@ -19,7 +19,13 @@ const isFile = (v: unknown): v is FileValue => isObject(v) && typeof v.name === 
 
 /** Addresses in a description that stand for the customer's own ("https://your-domain.example") say nothing. */
 const MADE_UP = /<[^>]+>|\/\/(your|my|example|tenant|subdomain|company|yourdomain|instance)[-._a-z]*\.|example\.(com|org)|localhost|\/\/\{/i;
-export const hostOf = (op: Operation, platform: Platform): string => (op.call.base && !MADE_UP.test(op.call.base) ? op.call.base : platform.host).replace(/\/+$/, "");
+export function hostOf(op: Operation, platform: Platform, base?: Pick<Base, "host">): string {
+  const bare = (s: string) => s.replace(/\/+$/, ""), usual = bare(platform.host), own = op.call.base && !MADE_UP.test(op.call.base) ? bare(op.call.base) : usual;
+  if (!base?.host) return own;
+  const there = bare(/^https?:/.test(base.host) ? base.host : `https://${base.host}`), root = (s: string) => /^https?:\/\/[^/]+/.exec(s)?.[0] ?? s;
+  if (own === usual || own.startsWith(`${usual}/`)) return (there === root(there) ? there + usual.slice(root(usual).length) : there) + own.slice(usual.length);
+  return root(own) === root(usual) ? root(there) + own.slice(root(own).length) : own;
+}
 /** Blanks in the address that are neither a parameter nor known. */
 export const blanksOf = (op: Operation, platform: Platform): string[] => [...new Set([...`${hostOf(op, platform)}${op.call.path}`.matchAll(/\{\+?([^{}]+)\}/g)].map((m) => m[1]!))].filter((n) => !op.params.some((p) => p.in === "path" && p.name === n));
 
@@ -37,7 +43,7 @@ export function build(op: Operation, platform: Platform, given: Record<string, u
     if (/^\.{1,2}$/.test(one) || (open && one.split("/").some((p) => p === ".." || p === "."))) throw new WireError(`"${name}" cannot be ${JSON.stringify(one)}`);
     return open ? one.split("/").map(encodeURIComponent).join("/") : encodeURIComponent(one);
   });
-  const host = hostOf(op, platform).replace(/\{([^{}]+)\}/g, (_, name: string) => {
+  const host = hostOf(op, platform, base).replace(/\{([^{}]+)\}/g, (_, name: string) => {
     const v = known(name);
     if (empty(v)) throw new WireError(`${platform.name} needs its ${platform.blanks.find((b) => b.name === name)?.label.toLowerCase() ?? `"${name}"`}`);
     if (!/^[\w.-]+(:\d{1,5})?$/.test(text(v))) throw new WireError(`"${name}" cannot be ${JSON.stringify(v)}: it is part of an address`);
