@@ -103,7 +103,7 @@
  "dynamics-365-business-central": [{"name": "Dynamics 365 Business Central", "says": ["business central", "dynamics 365 business central", "microsoft dynamics 365 business central", "dynamics nav", "navision"]}],
  "bill": [{"name": "BILL", "says": ["bill com", "bill dot com"]}],
  "monday": [{"name": "monday.com", "says": ["monday com"]}],
- "revolut-business": [{"name": "Revolut Business", "says": ["revolut", "revolut business"]}],
+ "revolut": [{"name": "Revolut Business", "says": ["revolut", "revolut business"]}],
  "quickbooks-online": [{"name": "QuickBooks Online", "says": ["quickbooks", "quickbooks online", "quick books", "qbo", "intuit quickbooks"]}],
  "sage-accounting": [{"name": "Sage Accounting", "says": ["sage", "sage accounting", "sage business cloud", "sage one"]}],
  "dropbox-sign": [{"name": "Dropbox Sign", "says": ["dropbox sign", "hellosign", "hello sign"]}],

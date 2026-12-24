@@ -119,7 +119,7 @@ export async function pullOne(source: Source, given: (url: string) => Uint8Array
     const list: Held = { main: source.url, files: {} };
     const hash = createHash("sha256");
     let bytes = 0, version: string | undefined;
-    const first = source.files ?? [source.url], todo = [...first, ...(source.also ?? [])], mains: string[] = [], parts = new Set<string>();
+    const first = source.files ?? [source.url], todo = [...first, ...(source.also ?? [])], mains: string[] = [], parts = new Set<string>(), beside = new Set(source.also ?? []);
     for (let i = 0; i < todo.length; i++) {
       let url = todo[i]!;
       if (i) { const wait = pauses.get(new URL(url).origin); if (wait || source.kind === "pages") await pause(Math.max(wait ?? 0, PAGE) * 1000); }
@@ -154,7 +154,9 @@ export async function pullOne(source: Source, given: (url: string) => Uint8Array
       list.files[url] = name;
       const text = body.length > 60e6 ? "" : Buffer.from(body).toString("utf8");
       if (!i) version = versionOf(text || Buffer.from(body.subarray(0, 400_000)).toString("utf8"), source.kind);
-      for (const p of source.also?.includes(url) ? pagesUnder(text, url) : i >= first.length && source.also ? [] : partsOf(text, url, source.kind, source.url)) if (!todo.includes(p)) { if (todo.length >= PARTS) throw new Refused(`made of more than ${PARTS} files`); todo.push(p); parts.add(p); }
+      // The pages beside a description lead to more pages, never to parts of the description.
+      const more = source.also?.includes(url) ? pagesUnder(text, url) : beside.has(url) ? [] : partsOf(text, url, source.kind, source.url);
+      for (const p of more) if (!todo.includes(p)) { if (todo.length >= PARTS) throw new Refused(`made of more than ${PARTS} files`); todo.push(p); parts.add(p); if (beside.has(url)) beside.add(p); }
     }
     list.main = mains[0]!;
     if (parts.size && list.gone && list.gone.length > Math.max(20, parts.size / 2)) throw new Refused(`${list.gone.length} of its ${parts.size} parts cannot be had, ${list.gone[0]} for one`);

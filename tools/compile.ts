@@ -288,6 +288,8 @@ function main() {
       wrong.push(...faultsIn(data, platform).map((f) => `${platform.id}: ${f}`));
       const effects = Object.fromEntries(EFFECTS.map((e) => [e, made.operations.filter((o) => o.effect === e).length])) as Record<Effect, number>;
       index.set(platform.id, { id: platform.id, name: platform.name, operations: made.operations.length, effects, stated: made.stated, bytes: bytes.length, sha256: sha(bytes), sources: mine.map((s) => ({ id: s.id, name: s.name, operations: made.per.get(s.id) ?? 0, skipped: made.skipped.get(s.id)?.length ?? 0, redistribute: s.redistribute, ...(s.copied ? { copied: s.copied.on } : {}) })) });
+      // A description that gives nothing at all is a fault of the reader or of the pull.
+      for (const { source: s, reading: r } of list) if (!r.operations.length) wrong.push(`${platform.id}: nothing could be read from ${s.id}${r.skipped[0] ? `: ${r.skipped[0].why}` : ""}`);
       for (const s of mine) {
         delete faults[s.id];
         const list = made.skipped.get(s.id) ?? [];
