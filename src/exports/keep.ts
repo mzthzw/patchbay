@@ -10,7 +10,8 @@ import type { Carry, Exporter, Written } from "./types.ts";
 import { wholeOf } from "./whole.ts";
 
 export type Before = Pick<Written, "files" | "carries"> & { at: string; revision: string };
-export type Kept = Written & { at: string; revision: string; path: string; before?: Before };
+/** `options`: what it was written with, where somebody chose. */
+export type Kept = Written & { at: string; revision: string; path: string; options?: Record<string, unknown>; before?: Before };
 
 const noteOf = (root: string, agent: string, out: string) => join(openAgent(root, agent).path, ".tries", "outs", `${out}.json`);
 export function keptOf(root: string, agent: string, out: string): Kept | undefined {
@@ -34,7 +35,7 @@ export async function writeOut(root: string, agent: string, shelf: Shelf, to: Ex
   // What it wrote last time and does not write now goes. Anything else in the folder was put there by a person and stays.
   for (const f of had?.files ?? []) if (!now.has(f.path)) rmSync(inside(folder, f.path), { force: true });
   put(folder, written.files);
-  const kept: Kept = { ...written, at: new Date().toISOString(), revision: whole.revision, path, ...(had ? { before: { at: had.at, revision: had.revision, files: had.files, carries: had.carries as Carry[] } } : {}) };
+  const kept: Kept = { ...written, at: new Date().toISOString(), revision: whole.revision, path, ...(Object.keys(options).length ? { options } : {}), ...(had ? { before: { at: had.at, revision: had.revision, files: had.files, carries: had.carries as Carry[] } } : {}) };
   const note = noteOf(root, agent, to.out.id); mkdirSync(dirname(note), { recursive: true });
   writeFileSync(`${note}.part`, JSON.stringify(kept)); renameSync(`${note}.part`, note);
   wroteOut(root, agent, { to: to.out.id, path, revision: whole.revision });
