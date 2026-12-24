@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { graph, path, type Path } from "../../src/path/index.ts";
-import { layout, unfolded, type Layout, type Placed } from "../../src/path/layout.ts";
+import { arrange, layout, REST, SIZE, unfolded, type Layout, type Placed } from "../../src/path/layout.ts";
 import { CASES, large } from "./agents.ts";
 
 const all = (p: Path) => new Set(p.stations.filter((s) => graph(p).kids.has(s.id)).map((s) => s.id));
@@ -17,6 +17,28 @@ function faults(p: Path, l: Layout): string[] {
   for (const x of p.lines) { const a = l.by.get(x.from), b = l.by.get(x.to); if (a && b && !l.routes.some((r) => r.id === x.id) && !a.outs.some((o) => o.line.id === x.id) && x.kind !== "back" && !(x.free && b.station.by === "free")) out.push(`${x.id} is not drawn`); }
   return out;
 }
+type Box = Placed["box"];
+/** Everything written, with whom it belongs to. */
+function written(l: Layout): { of: string; what: string; box: Box }[] {
+  const box = (w: { x: number; y: number; lines: string[] }, char: number): Box => ({ x: w.x, y: w.y - 11, w: Math.max(...w.lines.map((s) => s.length)) * char * .93, h: w.lines.length * SIZE.line - 5 });
+  return [...l.placed.flatMap((q) => [{ of: q.id, what: "name", box: box(q.title, SIZE.title) }, ...(q.says ? [{ of: q.id, what: "says", box: box(q.says, SIZE.char) }] : []), ...q.outs.map((o) => ({ of: q.id, what: `way out "${o.words.lines.join(" ")}"`, box: box(o.words, SIZE.char) })), ...q.gates.map((g) => ({ of: q.id, what: `rule "${g.words.lines.join(" ")}"`, box: box(g.words, SIZE.char) }))]), ...l.routes.flatMap((r) => (r.label ? [{ of: r.id, what: "words", box: box(r.label, SIZE.char) }] : [])), ...l.needs.map((n) => ({ of: `${n.from}<${n.to}`, what: "need", box: box(n.label, SIZE.char) }))];
+}
+/** Words a line goes through, words on words, and words over the edge of a frame. */
+function smudged(l: Layout): string[] {
+  const out: string[] = [], all = written(l), hit = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h, segs = [...l.routes.map((r) => ({ id: r.id, p: r.points })), ...l.needs.map((n) => ({ id: `need ${n.from} ${n.to}`, p: n.points })), ...l.rails.map((r) => ({ id: `rail ${r.station}`, p: [r.from, r.to] }))];
+  for (const s of segs) for (let i = 1; i < s.p.length; i++) { const [a, b] = [s.p[i - 1]!, s.p[i]!], q = { x: Math.min(a[0], b[0]) - .5, y: Math.min(a[1], b[1]) - .5, w: Math.abs(a[0] - b[0]) + 1, h: Math.abs(a[1] - b[1]) + 1 }; for (const w of all) if (hit(q, w.box)) out.push(`${s.id} goes through the ${w.what} of ${w.of}`); }
+  all.forEach((a, i) => { for (const b of all.slice(i + 1)) if (hit(a.box, b.box)) out.push(`the ${a.what} of ${a.of} is on the ${b.what} of ${b.of}`); });
+  for (const q of l.placed) if (q.ground) for (const w of all) { const g = q.ground, b = w.box; if (hit(b, g) && !(b.x >= g.x && b.y >= g.y && b.x + b.w <= g.x + g.w && b.y + b.h <= g.y + g.h)) out.push(`the ${w.what} of ${w.of} is over the edge of ${q.id}`); }
+  return [...new Set(out)];
+}
 for (const [name, open] of [["at first", unfolded], ["all unfolded", all], ["all folded", () => new Set<string>()]] as const) for (const x of CASES) test(`${x.ask}, ${name}: nothing on top of anything`, () => { const p = path(x.b, { ...(x.books ? { books: x.books } : {}), ...(x.agents ? { agents: x.agents } : {}) }), l = layout(p, open(p)); assert.deepEqual(faults(p, l).slice(0, 6), []); });
 test("the usual way is one straight line", () => { const p = path(CASES.find((x) => x.ask === "tax-and-audit/reverse-charge-sort")!.b), l = layout(p), ys = p.usual[0]!.stations.filter((id) => l.by.has(id)).map((id) => l.by.get(id)!.y); assert.equal(new Set(ys).size, 1, ys.join()); });
 test("two hundred and forty steps", () => { const p = path(large(240)), t = performance.now(), l = layout(p), ms = performance.now() - t; assert.deepEqual(faults(p, l).slice(0, 5), []); assert.ok(ms < 300, `${ms.toFixed(0)} ms`); });
+
+for (const [name, open] of [["at first", unfolded], ["all unfolded", all]] as const) test(`no line goes through words and no words go over a frame, ${name}`, () => {
+  const bad: string[] = []; for (const x of [...CASES.map((c) => ({ name: c.ask, p: path(c.b, { ...(c.books ? { books: c.books } : {}), ...(c.agents ? { agents: c.agents } : {}) }) })), { name: "large", p: path(large(200)) }]) for (const fit of [undefined, { rows: 2, air: 30 }, { rows: 3, air: 0 }]) for (const f of [...smudged(layout(x.p, open(x.p), fit)), ...faults(x.p, layout(x.p, open(x.p), fit))]) bad.push(`${x.name}: ${f}`); assert.equal(bad.length, 0, `${bad.length}\n${bad.slice(0, 40).join("\n")}`);
+});
+test("a line goes right to the mark it leads to, and the choices are broken into rows that fill a wide panel", () => {
+  let whole = 0; for (const c of CASES) { const p = path(c.b, { ...(c.books ? { books: c.books } : {}), ...(c.agents ? { agents: c.agents } : {}) }), open = unfolded(p), fit = arrange(p, open, 1404, 520), one = layout(p, open), l = layout(p, open, fit), near = (x: Layout) => Math.min(1404 / x.w, 520 / x.h); assert.ok(near(l) >= Math.min(REST, near(one)) - .001 || l.w <= one.w, c.ask); if (near(l) >= REST) whole++; for (const r of l.routes) { const q = l.by.get(r.line.to), e = r.points.at(-1)!; if (q && !(q.ground && r.line.kind === "back")) assert.ok(Math.hypot(e[0] - q.x, e[1] - q.y) < SIZE.mark + 4 || Math.abs(e[0] - q.x) < 1, `${c.ask}: ${r.id} ends ${Math.hypot(e[0] - q.x, e[1] - q.y).toFixed(0)} short`); } }
+  assert.ok(whole > CASES.length * .45, `${whole} of ${CASES.length} stand whole at full size`);
+});

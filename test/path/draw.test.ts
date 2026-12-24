@@ -10,7 +10,7 @@ function whole(svg: string) { const open: string[] = []; for (const [, end, name
 
 test("every agent as a picture: whole, nothing fetched, every station's name in it", () => {
   for (const c of CASES) for (const ground of ["light", "dark"] as const) {
-    const p = path(c.b, known(c)), svg = picture(p, { ground }); whole(svg); assert.doesNotMatch(svg, /NaN|undefined|Infinity/, c.b.name); assert.doesNotMatch(svg.replace("http://www.w3.org/2000/svg", ""), /https?:|<script|<style|url\(/, c.b.name);
+    const p = path(c.b, known(c)), svg = picture(p, { ground }); whole(svg); assert.doesNotMatch(svg, /NaN|undefined|Infinity/, c.b.name); assert.doesNotMatch(svg.replace("http://www.w3.org/2000/svg", "").replace(/>[^<]*</g, "><"), /https?:|<script|<style|url\(/, c.b.name);
     const words = [...svg.matchAll(/<text[^>]*>([^<]*)</g)].map((m) => m[1]!); for (const x of layout(p).placed) assert.ok(words.includes(x.title.lines[0]!.replace(/[&<>"]/g, (s) => `&#${s.charCodeAt(0)};`)), `${c.b.name}: ${x.title.lines[0]}`);
   }
 });

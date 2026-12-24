@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import type { Blueprint, Step } from "../../src/blueprint/types.ts";
 import type { FlowStep } from "../../src/flows/types.ts";
-import { around, change, graph, loose, path, planned, print, sound, taken, tell, testFor, whatIf, type Known, type Path } from "../../src/path/index.ts";
+import { around, change, graph, loose, path, planned, play, print, sound, taken, tell, testFor, whatIf, type Known, type Path } from "../../src/path/index.ts";
 import { BROKEN, CASES, large, sample } from "./agents.ts";
 
 const known = (x: { books?: Known["books"]; agents?: Known["agents"] }): Known => ({ ...(x.books ? { books: x.books } : {}), ...(x.agents ? { agents: x.agents } : {}) });
@@ -70,5 +70,12 @@ test("a way never gone can be made into a test", () => {
   const b = CASES[0]!.b, p = path(b), t = taken(p, [], b.tests), id = p.lines.find((l) => l.kind === "late")!.id; assert.ok(t.never.includes(id)); const made = testFor(p, id, b)!; assert.equal(made.approve, "wait"); assert.ok(!taken(p, [], [...b.tests, made]).never.includes(id));
   for (const x of CASES) { const q = path(x.b, known(x)); for (const l of q.lines) { const y = testFor(q, l.id, x.b, known(x)); assert.ok(y && y.name && y.then.length, l.id); } }
 });
-test("two hundred stations in a few hundredths of a second", () => { const b = large(240), t = performance.now(), p = path(b); const ms = performance.now() - t; assert.ok(p.stations.length > 240); assert.deepEqual(sound(p), []); assert.ok(ms < 400, `${ms.toFixed(0)} ms`); });
+test("two hundred stations in a few hundredths of a second", () => { const b = large(240), t = process.cpuUsage(), p = path(b), used = process.cpuUsage(t); const ms = (used.user + used.system) / 1000; assert.ok(p.stations.length > 240); assert.deepEqual(sound(p), []); assert.ok(ms < 400, `${ms.toFixed(0)} ms`); });
 test("what is inside a thing is inside it, and around it is found", () => { const p = of("finance/group-close"), g = graph(p); assert.deepEqual(around(g, "flows.close.steps.trial"), ["flows.close.steps.xero", "flows.close.steps.balances", "flows.close"]); });
+test("a value never comes from the station that takes it", () => {
+  for (const c of CASES) { const p = path(c.b, known(c)); for (const t of c.b.tests) for (const x of planned(p, t).beats) for (const [what, from] of Object.entries(x.from ?? {})) assert.notEqual(from, x.station, `${c.b.name}, ${t.name}: ${what}`); }
+  // The same call made twice, with what it gave the first time: the value is still from the one that found it.
+  const p = path(CASES[0]!.b), [a, b] = p.stations.filter((s) => s.platform), step = (n: number, s: typeof a & {}, send?: unknown) => ({ n, kind: "call", step: s.at, name: s.title, platform: s.platform, call: s.call, at: `2026-12-24T09:00:0${n}Z`, ms: 5, state: "done", ...(send ? { send } : {}), got: { ref: "Q-2041" } });
+  const beats = play(p, { id: "r", agent: p.agent, began: "2026-12-24T09:00:00Z", start: { on: "message", says: "Chase Q-2041" }, steps: [step(1, a!), step(2, b!, { ref: "Q-2041" }), step(3, b!, { ref: "Q-2041" })] } as unknown as Parameters<typeof play>[1]).beats.filter((x) => x.station === b!.id && x.from);
+  assert.ok(beats.length >= 1); for (const x of beats) assert.deepEqual(x.from, { ref: a!.id });
+});

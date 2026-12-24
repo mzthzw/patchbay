@@ -18,9 +18,10 @@ export const GAP = { from: 7, to: 27 };
 export function picture(path: Path, o: Drawn = {}): string {
   const l: Layout = layout(path, o.open), c = LOOK[o.ground ?? "light"], out: string[] = [], usual = new Set<string>(), w = Math.max(320, l.w), top = 58, h = l.h + top;
   for (const u of path.usual) for (let i = 1; i < u.stations.length; i++) for (const x of path.lines) if (x.from === u.stations[i - 1] && x.to === u.stations[i]) usual.add(x.id);
-  const text = (t: Words, colour: string, weight = 400, size = 13) => { t.lines.forEach((s, i) => out.push(`<text x="${n(t.x)}" y="${n(t.y + i * SIZE.line)}" fill="${colour}"${weight === 400 ? "" : ` font-weight="${weight}"`}${size === 13 ? "" : ` font-size="${size}"`}>${esc(s)}</text>`)); }, line = (d: string, colour: string, wide: number, more = "") => out.push(`<path d="${d}" stroke="${colour}" stroke-width="${wide}"${more}/>`);
+  const text = (t: Words, colour: string, weight = 400, size = SIZE.font) => { t.lines.forEach((s, i) => out.push(`<text x="${n(t.x)}" y="${n(t.y + i * SIZE.line)}" fill="${colour}"${weight === 400 ? "" : ` font-weight="${weight}"`}${size === 14 ? "" : ` font-size="${size}"`}>${esc(s)}</text>`)); }, line = (d: string, colour: string, wide: number, more = "") => out.push(`<path d="${d}" stroke="${colour}" stroke-width="${wide}"${more}/>`);
   for (const p of l.placed) if (p.ground) out.push(`<rect x="${n(p.ground.x)}" y="${n(p.ground.y)}" width="${n(p.ground.w)}" height="${n(p.ground.h)}" rx="3" stroke="${c.way}" stroke-opacity=".45"/>`);
-  for (const r of l.rails) line(way([r.from, r.to]), c.way, 1.4);
+  for (const r of l.rails) line(way([r.from, r.to]), c.line, 2.2);
+  for (const r of l.routes) if (r.contact) out.push(`<circle cx="${n(r.points[0]![0])}" cy="${n(r.points[0]![1])}" r="3" fill="${c.line}"/>`);
   for (const x of l.needs) { line(way(trace(x.points)), c.way, 1.2, x.kind === "value" ? ` stroke-dasharray="5 4"` : ""); text(x.label, c.soft); }
   for (const r of l.routes) {
     const on = usual.has(r.id) && !r.contact, colour = on ? c.line : c.way, wide = on ? 2.4 : 1.4; let pts = r.points;
@@ -32,11 +33,11 @@ export function picture(path: Path, o: Drawn = {}): string {
     if (s.kind !== "end") out.push(`<circle r="${SIZE.mark - 1}" fill="${c.ground}" stroke="${colour}" stroke-width="${alters(s) ? 2.8 : 1.5}"/>`); if (p.folded) out.push(`<circle r="${SIZE.mark + 2.6}" stroke="${colour}" stroke-width="1" stroke-dasharray="2.5 3"/>`);
     if (logo) out.push(`<image href="${esc(logo)}" x="-8.5" y="-8.5" width="17" height="17"/>`); else { if (g.line) line(g.line, colour, 1.6); if (g.fill) out.push(`<path d="${g.fill}" fill="${colour}"/>`); } out.push("</g>");
     text(p.title, c.ink, 600); if (p.says) text(p.says, c.soft);
-    for (const x of p.gates) { const upright = p.dir === "h"; line(upright ? `M${n(x.x)} ${n(x.y - 8)}v16` : `M${n(x.x - 7)} ${n(x.y)}h14`, x.hold.does === "asks" ? c.person : c.line, 2.2); if (upright) line(`M${n(x.x)} ${n(x.y - 8)}V${n(x.words.y + 4)}`, c.way, .8); text(x.words, c.soft); }
+    for (const x of p.gates) { const upright = p.dir === "h"; line(upright ? `M${n(x.x)} ${n(x.y - 8)}v16` : `M${n(x.x - 7)} ${n(x.y)}h14`, x.hold.does === "asks" ? c.person : c.line, 2.2); if (upright) line(`M${n(x.x)} ${n(x.y - 8)}V${n(x.words.y - 11)}`, c.way, .8); text(x.words, c.soft); }
     if (p.more) text({ x: p.gates[0]!.words.x, y: Math.min(...p.gates.map((x) => x.words.y)) - SIZE.line, lines: [`and ${p.more} more`] }, c.soft);
     for (const x of p.outs) { const y = x.y - 4.5; line(OUT[x.ends](x.x, y), x.ends === "person" ? c.person : c.way, 1.4); text(x.words, x.ends === "bad" ? c.ink : c.soft); }
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n(w)} ${n(h)}" width="${n(w)}" height="${n(h)}" role="img" aria-label="${esc(`The way through ${path.title}`)}" font-family="'Schibsted Grotesk', 'Helvetica Neue', Arial, sans-serif" font-size="13" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect width="100%" height="100%" fill="${c.ground}"/><text x="28" y="40" fill="${c.ink}" font-size="18" font-weight="650">${esc(path.title)}</text><g transform="translate(0 ${top})">${out.join("")}</g></svg>\n`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n(w)} ${n(h)}" width="${n(w)}" height="${n(h)}" role="img" aria-label="${esc(`The way through ${path.title}`)}" font-family="'Schibsted Grotesk', 'Helvetica Neue', Arial, sans-serif" font-size="14" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect width="100%" height="100%" fill="${c.ground}"/><text x="28" y="40" fill="${c.ink}" font-size="18" font-weight="650">${esc(path.title)}</text><g transform="translate(0 ${top})">${out.join("")}</g></svg>\n`;
 }
 /** How a way out leaves: back to the model, to a person, to an end, undone first, or nowhere. */
 export const OUT: Record<"back" | "person" | "fine" | "bad" | "undo", (x: number, y: number) => string> = {

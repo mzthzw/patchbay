@@ -58,7 +58,7 @@ export function Board() {
   const faced = face.use((s) => s.n), narrow = size.w > 0 && size.w < 600;
   const words = useMemo<Words>(() => { const most = (all: Item[], add: string) => Math.max(40, ...all.map((i) => narrow ? Math.max(...fold(i.name, 60, SMALL).map((l) => width(l) * SMALL)) : Math.max(...fold(i.name, ROOM, 14).map((l) => width(l) * 14), width(i.note, 400) * 12)), narrow ? 0 : width(add, 500) * 14 - 24); return { left: Math.ceil(most(left, "Add platform")), right: Math.ceil(most(right, "Add front end")), under: Math.ceil(Math.max(60, ...under.map((i) => Math.max(width(i.name) * 14, width(i.note, 400) * 12)))), tall: !narrow && [...left, ...right].some((i) => width(i.name) * 14 > ROOM) }; }, [items, narrow, faced]);
   const p = useMemo(() => plan(size.w || 800, room, left.length, right.length, words), [size.w, room, left.length, right.length, words]); const k = p.k;
-  const stood = useFace(p, items, b), plugOf = (i: Item) => stood?.face.plugs.get(i.key);
+  const stood = useFace(p, items, b, inside), plugOf = (i: Item) => stood?.face.plugs.get(i.key);
   const socket = useCallback((side: Side, i: number) => side === "under" ? { x: p.agent.w / 2, y: p.agent.h - 15 * k } : { x: side === "left" ? SOCKET * k : p.agent.w - SOCKET * k, y: TOP * k + i * p.pitch }, [p]);
   useLayoutEffect(() => {
     if (!size.w || !b) return; engine.size(k); const pieces: Piece[] = [];

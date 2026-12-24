@@ -10,7 +10,7 @@ import { spread } from "../src/path/stage.ts";
 const known = (c: (typeof CASES)[number]) => ({ ...(c.books ? { books: c.books } : {}), ...(c.agents ? { agents: c.agents } : {}) });
 const SHUT = { x: 900, y: 80, w: 300, h: 430 }, WIDE = { x: 18, y: 100, w: 1404, h: 560 };
 /** A canvas that draws nothing and minds every number it is given. */
-function pen(bad: string[], count: { n: number }) { return new Proxy({}, { get: (_, k) => (...a: unknown[]) => { count.n++; if (a.some((x) => typeof x === "number" && !Number.isFinite(x))) bad.push(String(k)); }, set: () => true }); }
+function pen(bad: string[], count: { n: number }) { return new Proxy({}, { get: (_, k) => (...a: unknown[]) => { count.n++; if (a.some((x) => typeof x === "number" && !Number.isFinite(x))) bad.push(String(k)); return k === "createLinearGradient" ? { addColorStop() {} } : undefined; }, set: () => true }); }
 Object.assign(globalThis, { Path2D: class {}, devicePixelRatio: 2 });
 function scene(p: ReturnType<typeof path>, bad: string[] = [], count = { n: 0 }) { const s = new Scene(), at = pen(bad, count); s.attach({ getContext: () => at, width: 0, height: 0, style: {} } as unknown as HTMLCanvasElement); s.rooms(SHUT, WIDE); s.setPath(p); return s; }
 const run = (s: Scene, most = 600) => { let n = 0; while (s.frame(1 / 60) && n < most) n++; return n; };
@@ -37,3 +37,11 @@ test("200 stations: a frame of moving it about costs little", () => {
   const p = path(large(200), {}), count = { n: 0 }, s = scene(p, [], count); s.t.x = s.t.to = 1; s.all(true); run(s); for (const z of [.12, .5, 1]) { s.look(layout(p).w / 3, 200, z, true); run(s); const t = performance.now(); count.n = 0; for (let i = 0; i < 60; i++) { s.pan(i % 2 ? 9 : -9, 0); s.frame(1 / 60); } console.log(`near ${z}: ${((performance.now() - t) / 60).toFixed(2)} ms and ${Math.round(count.n / 60)} strokes a frame, without the drawing itself`); assert.ok((performance.now() - t) / 60 < 8); }
 });
 test("pieces along the row keep their order and never stand on each other", () => { const x = spread([500, 510, 520, 900], [100, 100, 100, 100], 0, 1000); for (let i = 1; i < 4; i++) assert.ok(x[i]! - x[i - 1]! >= 114); assert.ok(x[3]! + 100 <= 1000); });
+test("however far away, a reason stands whole or not at all, and at rest every word stands", () => {
+  for (const c of CASES) { const s = scene(path(c.b, known(c))); s.calm = true; s.t.x = s.t.to = 1; s.fit(true); run(s); const all = () => (s as unknown as { labels: { kind: string; text: string; lines: string[]; to: number }[] }).labels;
+    s.look(200, 200, 1, true); run(s); assert.ok(all().every((x) => x.to === 1), c.b.name);
+    for (const z of [.85, .7, .5, .35]) { s.look(200, 200, z, true); run(s); for (const x of all()) if (x.to && x.kind !== "title") assert.ok(!x.lines.at(-1)!.endsWith("…") || x.text.endsWith("…"), `${c.b.name} at ${z}: ${x.lines}`); } }
+});
+test("made to its size: as high as what it shows, and no higher than it may be", () => {
+  for (const c of CASES) { const s = scene(path(c.b, known(c))); s.most = 450; s.rooms(WIDE, { ...WIDE, h: 450 }); s.setPath(path(c.b, known(c))); const h = s.tall(); assert.ok(h > 100 && h <= 450, `${c.b.name}: ${h}`); s.rooms(WIDE, { ...WIDE, h }); assert.equal(s.tall(), h, "it stays"); }
+});
