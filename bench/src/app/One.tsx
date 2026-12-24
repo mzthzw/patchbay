@@ -36,7 +36,7 @@ export default function One() {
       <Versions name={name} revision={full.revision} />
     </div>
     <dl className="facts one-facts">
-      <div><dt>Written out to</dt><dd>{state.written?.length ? state.written.map((w) => <span key={w.to + w.path}>{OUT[w.to] ?? w.to}<small>{ago(w.at)}{w.changed && <>, <b>changed since</b></>}</small></span>) : "Not yet"}</dd></div>
+      <div><dt>Written out to</dt><dd>{state.written?.length ? state.written.map((w) => <span key={w.to + w.path}><Link className="text" to={at(name, "outputs", { to: w.to })}>{OUT[w.to] ?? w.to}</Link><small>{ago(w.at)}{w.changed && <>, <b>changed since</b></>}</small></span>) : <>Not yet<small><Link className="text" to={at(name, "outputs")}>See where it can go</Link></small></>}</dd></div>
       <div><dt>Tests</dt><dd>{row ? tests({ ...row, state }) : ""}<small>{many(b.tests.length, "test")} in all</small></dd></div>
       <div><dt>Works with</dt><dd>{b.platforms.length ? b.platforms.map((p) => <span key={p.alias ?? p.id} className="named"><Mark logo={platform(p.id)?.logo} name={nameOf(p.id)} size={18} beside /><Link className="text" to={`/library/${encodeURIComponent(p.id)}`}>{nameOf(p.id)}</Link></span>) : "Nothing yet"}</dd></div>
       <Limits b={b} />

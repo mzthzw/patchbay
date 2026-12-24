@@ -19,12 +19,10 @@ import { again as playAgain, want, wanted } from "./start/sound.ts";
 import { house, keepHouse, loadHouse } from "./state.ts";
 import { Team } from "./Team.tsx";
 import { setWay, way } from "./way.ts";
-import { MODEL } from "./words.ts";
+import { MODEL, MODELS, PRIVACY } from "./words.ts";
 
 const PARTS = [{ id: "company", says: "Company" }, { id: "agents", says: "All agents" }, { id: "models", says: "Models" }, { id: "people", says: "People" }, { id: "privacy", says: "Privacy" }, { id: "machine", says: "This machine" }, { id: "look", says: "Look" }] as const;
 type Part = (typeof PARTS)[number]["id"]; const words = (x: unknown) => x instanceof Error ? x.message : String(x);
-/** Groups of settings that have a page of their own here. */
-const PRIVACY = ["privacy", "memory", "records"], MODELS = ["model", "calls"];
 
 export default function Settings() {
   const [show, setShow] = useParam("part"), part: Part = PARTS.find((p) => p.id === show)?.id ?? "company", at = house.use((s) => !!s.at), bad = house.use((s) => s.bad); useEffect(() => { void loadHouse(); }, []);
