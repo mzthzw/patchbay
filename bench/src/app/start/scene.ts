@@ -87,7 +87,7 @@ export class Scene {
   /** The sign comes into its corner, and the words of the bar with it. */
   get landing() { return !!this.back && this.ls.x < .055; }
   /** Near enough to its corner for the cables to go down the margin and cross no word. */
-  get near() { return !!this.back && this.ls.x < .3; }
+  get near() { return !!this.back && this.ls.x < .1; }
   get home() { return !!this.back && this.ls.x === 0 && this.mx.x === this.set.mark.x && this.my.x === this.set.mark.y && this.dip.x === 0; }
 
   /** Where the cables to the page leave it, in the window: the lowest point of its own. */
