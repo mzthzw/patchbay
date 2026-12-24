@@ -14,6 +14,8 @@ export const KINDS: { id: Out["kind"]; says: string }[] = [
 const SIGN: Record<Out["each"]["how"], string> = { own: "Each person signs in", back: "Each person signs in, through a small service", not: "One login for everybody" };
 export const signs = (o: Pick<Out, "kind" | "each">) => o.kind === "papers" ? "Nobody signs in" : SIGN[o.each.how];
 export const PROVED: Record<Out["proved"]["level"], string> = { run: "Run there", opened: "Opened there, not run", shape: "Fits its description, not opened there" };
+/** How far the way of writing it is proved, and on what: a day, or what it was tried with. */
+export const proved = ({ proved: p }: Pick<Out, "proved">) => /^\d{4}-\d\d-\d\d/.test(p.on) ? `${PROVED[p.level]}, ${new Date(p.on).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : p.on ? `${PROVED[p.level]}: ${p.on}` : PROVED[p.level];
 
 export interface Row { at: string; name: string; carry: Carry; kids: Row[]; /** Whose rights the calls are made with: never folded away, and said louder. */ rights: boolean }
 export interface Group { id: string; says: string; rows: Row[] }

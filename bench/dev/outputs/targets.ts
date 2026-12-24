@@ -8,7 +8,7 @@ const each: Record<Each, string> = {
   not: "It has one login for everybody.",
 };
 const out = (id: OutId, name: string, kind: Out["kind"], version: string, how: Each, level: Out["proved"]["level"], says: string, page: string): Out =>
-  ({ id, name, kind, for: version, taken: [{ says, page }], proved: { level, on: "2026-12-22", version }, each: { how, says: each[how] } });
+  ({ id, name, kind, for: version, taken: [{ says, page }], proved: { level, on: level === "run" ? `${name} on this machine, against the practice platforms` : "2026-12-22", version }, each: { how, says: each[how] } });
 
 export const OUTS: Out[] = [
   out("project", "Azure Container Apps", "project", "Node 22", "own", "run", "Runs from one command, or from the repository", "https://learn.microsoft.com/azure/container-apps/"),

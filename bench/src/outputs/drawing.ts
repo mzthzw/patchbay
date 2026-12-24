@@ -43,7 +43,10 @@ function one(f: FileText): Drawing[] {
   if (read.size > 80) read.clear(); read.set(key, out); return out;
 }
 /** Everything in the files that can be drawn as the tool it is for draws it. */
-export const drawings = (files: FileText[]): Drawing[] => files.flatMap(one);
+export function drawings(files: FileText[]): Drawing[] {
+  /* The agent's own comes first: the one whose name the others begin with. */
+  const all = files.flatMap(one), main = all.find((d) => all.some((o) => o !== d && o.title.startsWith(`${d.title}: `))); return main ? [main, ...all.filter((d) => d !== main)] : all;
+}
 /** Reads them ahead, a file at a time, so that no frame waits for all of them. */
 export async function readAhead(files: FileText[]) { let t = performance.now(); for (const f of files) { one(f); if (performance.now() - t > 4) { await new Promise((r) => setTimeout(r)); t = performance.now(); } } }
 /** The room everything takes, with what stands under each step. */
