@@ -6,7 +6,7 @@ import { all, cap, cut, sentences, uniq } from "./words.ts";
 
 /** What it does, as a name for whoever does it. The first that fits wins, so the more telling come first. */
 const DOES: [RegExp, string][] = [
-  [/\bchas(e|es|ing)\b|\bnag\w*|\bstill (not |un)?(paid|signed|back)|\b(owes?|owed|owing|overdue) us?\b/i, "chaser"],
+  [/\bchas(e|es|ing)\b|\bnag\w*|\bstill (not |un)?(paid|signed|back)|\b(owes?|owed|owing|overdue) us?\b|\b(late|overdue|unpaid|not paid|hasn'?t paid|haven'?t paid)\b[^.]{0,160}\b(writ\w*|e-?mail\w*|texts?|ring|remind\w*|letters?)\b/i, "chaser"],
   [/\b(refund|return)s?\b/i, "desk"],
   [/\b(who('s| is)|find|get|sort) .{0,30}\bcover\b|\bre-?cover\w*/i, "cover"],
   [/\b(match(es|ing)?|reconcil\w*|marry up|line up)\b/i, "matcher"],
@@ -18,7 +18,7 @@ const DOES: [RegExp, string][] = [
   [/\b(check(s|ed|ing)?|audit\w*|review\w*|compar\w*|make sure)\b/i, "checker"],
   [/\b(summar\w*|digest|round ?up|brief\w*|recap|minutes)\b/i, "summary"],
   [/\b(reports?|pack|figures|numbers)\b/i, "report"],
-  [/\b(draft\w*|writ(e|es|ing)|rewrit\w*|descriptions?|posts?|newsletters?|proposals?|bids?)\b/i, "writer"],
+  [/\b(draft\w*|writ(e|es|ing) (?!to\b|back\b|in\b)|rewrit\w*|descriptions?|(blog|social|news|instagram|linkedin|facebook) posts?|newsletters?|proposals?|bids?)\b/i, "writer"],
   [/\b(plan(s|ned|ning)?|put .{0,20}in order|route)\b/i, "planner"],
   [/\b(answer\w*|questions?|ask(s|ing)?|tell(s|ing)? (me|them|people|you)|what('s| is) (the|my|our)|how (do|many|much))\b/i, "answers"],
   [/\b(enter\w*|type\w* (it|them)|key\w* (it|them)|log(s|ged|ging)?|record\w*|fill\w*)\b/i, "entry"],

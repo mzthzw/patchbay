@@ -14,7 +14,7 @@ import { marks, partsOf } from "./parts.ts";
 import { actionsIn, platformsIn } from "./plan.ts";
 import { limitsIn, read, timesIn } from "./read.ts";
 import type { Ask, Done, Here, Reply, Seen, Settled } from "./types.ts";
-import { answer, decide, where } from "./where.ts";
+import { answer, decide, where, type Mode } from "./where.ts";
 import { all, cap, cut, lead, plural, sentences, spaced, telling, uniq } from "./words.ts";
 
 /** Keys and passwords, by the look of them. Better one too many: nothing is lost by opening the field. */
@@ -73,11 +73,11 @@ const frontsIn = (s: string) => FRONTS.filter((f) => f.says.test(s) || [f.id, f.
 
 export function reply(text: string, seen: Seen, here: Here, shelf: Shelf): Reply {
   if (secretIn(text)) return { says: "That looks like a key or a password, so it was not kept. The field for it is open: it goes straight into this machine's keychain.", done: [], understood: true, secret: true, open: { step: "connect", ...(here.at?.startsWith("platforms.") ? { at: here.at } : {}) } };
-  const now = new Date().toISOString(), mode = { level: here.level }, t: Turn = { b: seen.blueprint, done: [], says: [], missed: [] };
+  const now = new Date().toISOString(), mode: Mode = here.level ? { level: here.level } : {}, t: Turn = { b: seen.blueprint, done: [], says: [], missed: [] };
   const at = () => ({ ...seen, blueprint: t.b });
   const stand = () => where(at(), shelf, mode);
   const current = (): Ask | undefined => { const w = stand(); return here.ask ? [w.next, ...w.also].find((a) => a?.id === here.ask) ?? w.settled.find((s) => s.ask.id === here.ask)?.ask : w.next; };
-  const take = (id: string, value: unknown) => { const c = answer(at(), shelf, id, value, { now, level: here.level }); t.b = patched(t.b, c.patch) as Blueprint; t.done.push(...c.done); return c; };
+  const take = (id: string, value: unknown) => { const c = answer(at(), shelf, id, value, { now, ...mode }); t.b = patched(t.b, c.patch) as Blueprint; t.done.push(...c.done); return c; };
   /** A change that answers no question: the person said it, so it is theirs. */
   const edit = (id: string, value: unknown, after: Blueprint, did: string) => {
     const was = whole(t.b), put = marks(was, after, "person", { now }), next = { ...after, guide: { ...after.guide } } as Blueprint;
@@ -183,7 +183,7 @@ export function reply(text: string, seen: Seen, here: Here, shelf: Shelf): Reply
     if (!did && /^(also|and|add|let it|it should( also)?|have it|make it)\b/i.test(s)) { const ids = (here_.length ? here_ : b().platforms.map((p) => p.id)).filter(has), a = byWords(s, ids, !/^\W*(also |and |add |let it |it should (also )?)*(read|look|find|get|list|check|see)\b/i.test(s)); if (a) did = edit(`actions.${a.call}`, a.call, asking(withCalls(b(), [{ call: a.call, says: a.says }], shelf, seen.zone), shelf), `Added: ${lead(a.says)} in ${platformName(shelf, a.platform)}`); }
     if (did) return true;
     // How it behaves is told to the model as it was said.
-    if (/^(please )?(always|be|keep|don'?t|do not|make sure|use|write|speak|talk|reply|answer|sign|address|mention|say|tell|when|if|start|end|treat|offer|refer|it should|they should|it must)\b/i.test(s) && s.split(/\s+/).length > 1) return edit("instructions", s, { ...b(), instructions: line(b().instructions, s) }, `It is told: “${cut(s.replace(/[.!]$/, ""), 80)}”`);
+    if (!/^(please )?(write|tell|say|read|sing|show|give) (me|us)\b|^(please )?(write|say) (an?|some|something) (poem|story|song|joke|essay|letter|email|post)\b/i.test(s) && /^(please )?(always|be|keep|don'?t|do not|make sure|use|write|speak|talk|reply|answer|sign|address|mention|say|tell|when|if|start|end|treat|offer|refer|it should|they should|it must)\b/i.test(s) && s.split(/\s+/).length > 1) return edit("instructions", s, { ...b(), instructions: line(b().instructions, s) }, `It is told: “${cut(s.replace(/[.!]$/, ""), 80)}”`);
     return false;
   }
 

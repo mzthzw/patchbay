@@ -5,12 +5,12 @@ import { between } from "../blueprint/versions.ts";
 import type { Blueprint } from "../blueprint/types.ts";
 import type { StepId } from "../server/api.ts";
 import type { Connection } from "../server/connect.ts";
-import { lay } from "./lay.ts";
-import { partsOf } from "./parts.ts";
+import { lay, without } from "./lay.ts";
+import { added, keep, partsOf } from "./parts.ts";
 import { plan as planOf } from "./plan.ts";
 import { reply } from "./reply.ts";
-import type { Ask, Changed, Done, Plan, Reply, Seen, Where } from "./types.ts";
-import { answer, askOf, decide, where, type Mode } from "./where.ts";
+import type { Ask, Changed, Done, Plan, Reply, Seen, Settled, Thoughts, Where } from "./types.ts";
+import { answer, askOf, decide, where, type How, type Mode } from "./where.ts";
 import { slug } from "./words.ts";
 import type { Stand, Workshop } from "./workshop.ts";
 
@@ -23,11 +23,11 @@ export class Session {
   constructor(shop: Workshop, options: { level?: Mode["level"]; zone?: string } = {}) { this.shop = shop; this.level = options.level; this.zone = options.zone ?? Intl.DateTimeFormat().resolvedOptions().timeZone; }
 
   // ---- a new one
-  plan(asked: string): Plan { return planOf(asked, this.shop.shelf, { zone: this.zone, bases: this.shop.bases() }); }
+  plan(asked: string, thoughts?: Thoughts): Plan { return planOf(asked, this.shop.shelf, { zone: this.zone, bases: this.shop.bases(), ...(thoughts ? { thoughts } : {}) }); }
   /** Makes the agent of a plan the person has looked over. */
-  async begin(plan: Plan, off: string[] = []): Promise<void> {
+  async begin(plan: Plan, off: string[] = [], by: "person" | "agent" = "person"): Promise<void> {
     const base = { patchbay: 1, asked: plan.asked } as Partial<Blueprint>;
-    const b = patched(base, lay(plan, this.shop.shelf, { base, without: off, by: "person", bases: this.shop.bases().map((x) => x.name), zone: this.zone, now: new Date().toISOString() })) as Partial<Blueprint>;
+    const b = patched(base, lay(plan, this.shop.shelf, { base, without: off, by, bases: this.shop.bases().map((x) => x.name), zone: this.zone, now: new Date().toISOString() })) as Partial<Blueprint>;
     await this.open((await this.shop.create(slug(plan.title).slice(0, 48).replace(/-+$/, "") || "agent", b)).name);
   }
   async open(name: string): Promise<void> { this.#stand = await this.shop.read(name); this.name = name; this.#way = []; await this.look(); }
@@ -47,8 +47,8 @@ export class Session {
   ask(id: string): Ask { return askOf(this.seen(), this.shop.shelf, id, this.level); }
 
   // ---- answers
-  answer(id: string, value: unknown) { return this.#take(answer(this.seen(), this.shop.shelf, id, value, { level: this.level }), id); }
-  decide(which: string) { return this.#take(decide(this.seen(), this.shop.shelf, which), which); }
+  answer(id: string, value: unknown, how: Pick<How, "by" | "why"> = {}) { return this.#take(answer(this.seen(), this.shop.shelf, id, value, { level: this.level, ...how }), id); }
+  decide(which: string, how: Pick<How, "by" | "why"> = {}) { return this.#take(decide(this.seen(), this.shop.shelf, which, how), which); }
   async say(text: string, here: { ask?: string; step?: StepId; at?: string } = {}): Promise<Reply> {
     const r = reply(text, this.seen(), { ...here, level: this.level }, this.shop.shelf);
     if (r.undo) { if (!(await this.back())) return { ...r, says: "There is nothing to take back." }; }
@@ -67,6 +67,13 @@ export class Session {
     if (JSON.stringify(was) !== JSON.stringify(this.blueprint)) this.#way.push({ was, now: structuredClone(this.blueprint), ...(ask ? { ask } : {}) });
     const before = new Map(partsOf(was).map((p) => [p.id, JSON.stringify(p.value)]));
     return new Set(partsOf(this.blueprint).filter((p) => before.get(p.id) !== JSON.stringify(p.value)).map((p) => p.id));
+  }
+  /** What went in unasked: the ones named are taken out, and all the others count as seen and kept. */
+  async sift(out: string[], stay?: string[]): Promise<string[]> {
+    const was = this.blueprint, r = out.length ? without(was, out, this.shop.shelf) : { blueprint: was, also: [] as string[] };
+    const ids = stay ?? added(was).map((a) => a.at).filter((id) => !out.includes(id)), kept = keep(r.blueprint, ids, new Date().toISOString()).guide as Record<string, Settled>;
+    const after = { ...r.blueprint, guide: { ...r.blueprint.guide, ...Object.fromEntries(Object.entries(kept).map(([id, v]) => [id, { ...r.blueprint.guide?.[id], ...v }])) } };
+    const p = between(was, after) as Record<string, unknown>; if (Object.keys(p).length) await this.change(p, "added"); return r.also.map(String);
   }
   /** Takes back the last change made here, and nothing anybody else did since. */
   async back(): Promise<{ ask?: string } | undefined> {

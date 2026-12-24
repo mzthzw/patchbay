@@ -6,12 +6,11 @@ import type { Shelf } from "../blueprint/shelf.ts";
 import type { Allow, Blueprint, Front, FrontId, HostId, PlatformUse, Start, Tool } from "../blueprint/types.ts";
 import type { Effect } from "../catalogue/types.ts";
 import type { Handover, Place, Spend, Watch } from "../live/types.ts";
-import type { StepId } from "../server/api.ts";
 import { EXACT, FRONTS, frontFace, HOSTS, hostFace, NAMES, platformName, system, SYSTEMS, type SystemId, WORK } from "./known.ts";
 import { alone, asking, callOf, followUp, joined, lay, outside, rights, talked, toolOf, useOf, whole, withCalls, without as drop } from "./lay.ts";
 import { added, keep } from "./parts.ts";
 import { actionsIn, homeOf, plan, platformsIn, type Meant } from "./plan.ts";
-import { read, timesIn, type Reading } from "./read.ts";
+import { read, timesIn, untimed, type Reading } from "./read.ts";
 import { jobOf, titleOf } from "./say.ts";
 import type { Ask, Choice, Done, Seen } from "./types.ts";
 import { all, cap, cut, lead, plural, spaced, uniq } from "./words.ts";
@@ -70,7 +69,7 @@ export function questions(seen: Seen, shelf: Shelf): Question[] {
     if (!shelf.platform(id)) return x;
     // As if it had been there from the start: its limits and its part in work that lasts come with it.
     const p = plan(text, shelf, { uses: [id, ...(seen.uses ?? [])], zone }), mine = p.platforms.filter((y) => y.platform === id);
-    if (mine.length) return askAll(patched(x, lay({ ...p, platforms: mine, actions: p.actions.filter((a) => a.platform === id), starts: [], fronts: [], host: undefined, knowledge: [], kept: [] }, shelf, { base: x, zone, now })) as Blueprint);
+    if (mine.length) return askAll(patched(x, lay({ ...(({ host: _, ...rest }) => rest)(p), platforms: mine, actions: p.actions.filter((a) => a.platform === id), starts: [], fronts: [], knowledge: [], kept: [] }, shelf, { base: x, zone, now })) as Blueprint);
     const next = joined(structuredClone(x), id, shelf);
     const m: Meant = { id, platform: id, name: name(id), sure: "said", why: "", systems };
     return askAll(withCalls(next, actionsIn(r, [m], shelf, lone && out_).map((a) => ({ call: a.call, says: a.says })), shelf, zone));
@@ -173,7 +172,7 @@ export function questions(seen: Seen, shelf: Shelf): Question[] {
     q({ id: "starts", step: "job", ask: "When should it start?", why: timed ? (said ? `You said “${cut(said.from, 50)}”, and no hour.` : "Nothing in the job says how often.") : "Nothing in the job says what sets it going.", kind: "one", choices, other: "Say it in words: every Friday at 4pm", pick: { value: timed?.cron ?? "message", why: timed ? "Early enough to be done before the day begins. Change it if not" : "Nothing happens unless somebody asks" }, before: "write" }, 50,
       { now: timed ? timed.cron : "message", ...(said?.hour ? { known: `You said “${cut(said.from, 50)}”` } : {}), did: (v) => (v === "message" ? "Starts when somebody writes to it" : `Starts ${lead(sayCron(cronOf(v)))}`), set: (v) => {
         const x = copy(); x.starts = x.starts.filter((s) => s !== undefined && s.on !== "schedule");
-        if (v === "message") { if (!x.starts.some((s) => s.on === "message")) x.starts.push({ on: "message" }); } else x.starts.unshift({ on: "schedule", cron: cronOf(v), zone: timed?.zone ?? zone, do: timed?.do ?? `Do the work that is due: ${lead(cut(b.job, 180))}` });
+        if (v === "message") { if (!x.starts.some((s) => s.on === "message")) x.starts.push({ on: "message" }); } else x.starts.unshift({ on: "schedule", cron: cronOf(v), zone: timed?.zone ?? zone, do: timed?.do ?? `Do the work that is due: ${lead(cut(untimed(b.job), 180))}` });
         return rights(x, shelf); } });
   }
   function cronOf(v: unknown): string { const s = String(v).trim(); if (/^\S+ \S+ \S+ \S+ \S+$/.test(s) && /^[\d*/,\- A-Za-z]+$/.test(s) && /\d|\*/.test(s.split(" ")[0]!)) return s; const [t] = timesIn(s); if (!t) throw new Unfit(`"${s}" is no time I can read. Try "every weekday at 8" or "every 15 minutes".`); return t.cron; }

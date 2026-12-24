@@ -48,7 +48,7 @@ export const toolOf = (b: Blueprint, call: string) => b.tools.find((t) => single
 export const callOf = single;
 
 /** Adds a tool and a test for each call that has none. */
-export function withCalls(b: Blueprint, calls: (string | { call: string; says?: string })[], shelf: Shelf, zone?: string): Blueprint {
+export function withCalls(b: Blueprint, calls: (string | { call: string; says?: string | undefined })[], shelf: Shelf, zone?: string): Blueprint {
   const out = structuredClone(b), made: Made[] = [], old: Made[] = out.tools.flatMap((tool) => { const id = single(tool), op = id && shelf.get(id); return op ? [{ tool, op }] : []; });
   for (const want of calls) {
     const { call: id, says } = typeof want === "string" ? { call: want, says: undefined } : want, op = shelf.get(id);
@@ -180,7 +180,7 @@ export function lay(plan: Plan, shelf: Shelf, options: LayOptions = {}): Record<
   // Questions that were answered by what was said.
   const settle = (id: string, item: Item | undefined) => { if (item?.sure === "said") guide[id] ??= { by: "known", why: item.why }; };
   settle("starts", starts.find((s) => s.start.on !== "message")); if (fronts.every((f) => f.sure === "said")) settle("front", fronts[0]);
-  b.guide = guide as Blueprint["guide"];
+  b.guide = guide as NonNullable<Blueprint["guide"]>;
   return between(options.base ?? {}, b) as Record<string, unknown>;
 }
 /** Lists of named things in a patch, where the agent has no such list yet. */

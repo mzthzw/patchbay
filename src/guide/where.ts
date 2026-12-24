@@ -21,7 +21,7 @@ type Stand = { by: Settled["by"]; value: unknown; why?: string; usual?: true };
 function stands(q: Question, b: Partial<Blueprint>, mode: Mode): Stand | undefined {
   const mark = b.guide?.[q.ask.id] as Settled | undefined, value = mark?.value ?? q.now;
   // More went in since the guide kept what there was.
-  if (q.ask.id === "added") return mark && mark.by !== "person" && Array.isArray(mark.value) && q.ask.choices!.every((c) => (mark.value as string[]).includes(c.id)) ? { by: mark.by, value, why: mark.why } : undefined;
+  if (q.ask.id === "added") return mark && mark.by !== "person" && Array.isArray(mark.value) && q.ask.choices!.every((c) => (mark.value as string[]).includes(c.id)) ? { by: mark.by, value, ...(mark.why ? { why: mark.why } : {}) } : undefined;
   if (q.ask.kind === "wait" || q.ask.id.startsWith("settings.") && q.now === undefined) return undefined;
   if (mark && value !== undefined) return { by: mark.by, value, ...(mark.why ? { why: mark.why } : {}) };
   if (q.known !== undefined) return { by: "known", value: q.now ?? q.ask.pick?.value, why: q.known };

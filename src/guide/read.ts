@@ -37,9 +37,18 @@ export function read(asked: string, platforms: Pick<Platform, "id" | "name">[] =
   const covered = new Set(named.flatMap((n) => n.systems));
   // A product with several parts serves for the rest too: whoever has their mail in Microsoft 365 has their files there.
   if (named.some((n) => n.platform === "microsoft-graph")) for (const s of ["mail", "calendar", "files", "chat"] as const) covered.add(s);
-  const systems = meant(text, needs).filter((s) => !covered.has(s.id));
-  const active = new Set([...covered, ...systems.map((s) => s.id)]);
-  const works = WORK.filter((w) => active.has(w.in)).flatMap((work) => { const from = hit(work.when, text); return from !== undefined ? [{ work, from }] : []; });
+  // "A Jira ticket" is work for Jira, and says nothing of a help desk.
+  const other = named.reduce((t, n) => t.replace(new RegExp(`(${n.from.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}) (?!and\\b|or\\b|to\\b|when\\b|so\\b|for\\b)[\\w-]+`, "gi"), "$1"), text);
+  // A named product also serves whatever else is spoken of that it does: Microsoft 365 for "set up their accounts".
+  for (const n of named) for (const s of SYSTEMS) if (s.from.includes(n.platform) && !n.systems.includes(s.id) && s.when.test(other)) { n.systems = [...n.systems, s.id]; covered.add(s.id); }
+  // Where they have said how people are written to, "tell them" does not mean one more way.
+  const carried = named.some((n) => n.systems.some((s) => ["mail", "chat", "texts"].includes(s))) || FRONTS.some((f) => /^(whatsapp|sms|telegram|discord|slack|teams|google-chat)$/.test(f.id) && f.says.test(text));
+  if (carried) for (const s of ["mail", "chat", "texts"] as const) if (!SYSTEMS.find((x) => x.id === s)!.when.test(other)) covered.add(s);
+  const systems = meant(other, needs).filter((s) => !covered.has(s.id));
+  const active = new Set([...named.flatMap((n) => n.systems), ...(named.some((n) => n.platform === "microsoft-graph") ? (["mail", "calendar", "files", "chat"] as const) : []), ...systems.map((s) => s.id)]);
+  // What sets it off has happened already: "when an order is added" asks for nothing to be added.
+  const deeds = text.replace(/\b(when(ever)?|as soon as|each time|every time|once|after|if)\b[^,.;:\n]*,/gi, " , ");
+  const works = WORK.filter((w) => active.has(w.in)).flatMap((work) => { const from = hit(work.when, work.effect === "read" || work.when.source === "." ? text : deeds); return from !== undefined ? [{ work, from }] : []; });
   const fronts = FRONTS.flatMap((front) => { const from = hit(front.says, text); return from ? [{ front, from }] : []; });
   const host = HOSTS.map((x) => ({ host: x, from: hit(x.says, text) })).find((x) => x.from) as Reading["host"];
   const outside = hit(/\b(customers?|clients?|guests?|patients?|parents?|suppliers?|tenants?|landlords?|residents?|the public|visitors?|applicants?|candidates?|donors?|contractors?|families|family|subscribers?|buyers?|passengers?|councillors?|villagers?|people (ring|write|message|text|ask))\b/i, text);
@@ -88,6 +97,11 @@ const HOURS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five:
 const NAMES_OF = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 function hourIn(text: string): { hour: number; minute: number } | undefined {
+  const near = /\b(half|quarter|twenty|ten|five)(?: minutes)? (past|to) (\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|noon|midday|midnight)\b(?: ?(am|pm)\b)?/i.exec(text);
+  if (near && !(near[2]!.toLowerCase() === "to" && /^(half)$/i.test(near[1]!))) {
+    const by = { half: 30, quarter: 15, twenty: 20, ten: 10, five: 5 }[near[1]!.toLowerCase()]!, on = Number(near[3]) || HOURS[near[3]!.toLowerCase()]!, early = near[4]?.toLowerCase() === "am" || /morning/i.test(text) || on >= 7;
+    if (on >= 1 && on <= 12) { const hour = on === 12 ? 12 : near[4]?.toLowerCase() === "pm" || !early || /evening|afternoon|night/i.test(text) ? on + 12 : on; return near[2]!.toLowerCase() === "to" ? { hour: (hour + 23) % 24, minute: 60 - by } : { hour, minute: by }; }
+  }
   const m = /\b(?:at|by|before|from|around|about) (\d{1,2})(?::(\d\d))? ?(am|pm|o'?clock)?\b|\b(\d{1,2})(?::(\d\d))? ?(am|pm)\b|\b(\d{1,2}):(\d\d)\b/i.exec(text);
   if (m) {
     let hour = Number(m[1] ?? m[4] ?? m[7]); const minute = Number(m[2] ?? m[5] ?? m[8] ?? 0), half = (m[3] ?? m[6] ?? "").toLowerCase();
@@ -103,6 +117,11 @@ function hourIn(text: string): { hour: number; minute: number } | undefined {
 export const clock = (hour: number, minute = 0) => `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
 
 /** Times to run at, as cron lines. */
+/** The job without the time it opens with: when it runs is set elsewhere, and changes. */
+export function untimed(text: string): string {
+  const t = text.trim(), first = timesIn(t)[0]?.from; if (!first || t.slice(0, first.length).toLowerCase() !== first.toLowerCase()) return t;
+  const rest = t.slice(first.length).replace(/^\s*(at|by|around)?\s*(\d{1,2}([:.]\d{2})?\s*(am|pm|o'?clock)?)?\s*[,:]?\s*/i, ""); return rest.split(/\s+/).length > 2 ? rest : t;
+}
 export function timesIn(text: string): Timed[] {
   const out: Timed[] = [];
   for (const part of text.split(/(?<=[.;!?\n])\s+/)) {
@@ -135,8 +154,9 @@ const SIGN: Record<string, string> = { "£": "GBP", $: "USD", "€": "EUR" };
 const ROLE = /\b(me|my manager|the manager|manager|line manager|director|the boss|boss|owner|the board|board|trustees?|head of [a-z]+|head|partner|finance|cfo|ceo|treasurer|chair(man|woman)?|committee|governors?|two people|two signatures|both of us|deputy)\b/i;
 export function limitsIn(text: string): Limit[] {
   const out: Limit[] = [];
-  for (const part of text.split(/(?<=[.;!?\n,])\s+/)) for (const m of part.matchAll(/\b(over|above|more than|anything (?:over|above)|under|below|less than|up to|within) (?:about )?([£$€]) ?(\d[\d,]*(?:\.\d+)?) ?(k|m)?\b/gi)) {
-    const amount = Number(m[3]!.replace(/,/g, "")) * (m[4]?.toLowerCase() === "k" ? 1e3 : m[4]?.toLowerCase() === "m" ? 1e6 : 1), who = ROLE.exec(part)?.[0];
+  // Who says yes may stand on either side of a comma: "if it is more than £2,000, ask me first".
+  for (const whole of text.split(/(?<=[.;!?\n])\s+/)) for (const part of whole.split(/(?<=,)\s+/)) for (const m of part.matchAll(/\b(over|above|more than|anything (?:over|above)|under|below|less than|up to|within) (?:about )?([£$€]) ?(\d[\d,]*(?:\.\d+)?) ?(k|m)?\b/gi)) {
+    const amount = Number(m[3]!.replace(/,/g, "")) * (m[4]?.toLowerCase() === "k" ? 1e3 : m[4]?.toLowerCase() === "m" ? 1e6 : 1), who = (ROLE.exec(part) ?? (/\b(ask|check|yes|approv\w*|sign\w*|ok|okay)\b/i.test(whole) ? ROLE.exec(whole) : null))?.[0];
     out.push({ way: /over|above|more/i.test(m[1]!) ? "over" : "under", amount, currency: SIGN[m[2]!]!, ...(who ? { who } : {}), from: part.trim().replace(/[,.;]$/, "") });
   }
   return uniq(out, (x) => `${x.way}${x.amount}`);

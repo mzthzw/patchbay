@@ -111,7 +111,7 @@ function put(into: any, path: string[], value: unknown): void {
 export interface Made { tool: Tool; op: Operation; /** What it is for, in a few plain words. */ says?: string }
 
 /** A tool that makes one call. `says`: what it is for, in place of the vendor's own title. */
-export function toolFor(op: Operation, shelf: Shelf, options: { platform?: string; taken?: Iterable<string>; says?: string; head?: string; zone?: string } = {}): Tool {
+export function toolFor(op: Operation, shelf: Shelf, options: { platform?: string | undefined; taken?: Iterable<string> | undefined; says?: string | undefined; head?: string | undefined; zone?: string | undefined } = {}): Tool {
   const facts = shelf.facts(platformOf(op.id)), where = options.platform ?? shelf.platform(platformOf(op.id))?.name ?? platformOf(op.id);
   const input: Tool["input"] = {}, given: Record<string, unknown> = {};
   const free = (name: string) => { let n = name, i = 2; while (input[n]) n = `${name}_${i++}`; return n; };

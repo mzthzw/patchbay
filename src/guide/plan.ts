@@ -6,7 +6,7 @@ import type { Effect } from "../catalogue/types.ts";
 import type { Found, Passage, Source } from "../learn/types.ts";
 import { cannotOf } from "./cannot.ts";
 import { EXACT, FRONTS, frontFace, hostFace, platformName, system, SYSTEMS, type SystemId } from "./known.ts";
-import { read, type Reading } from "./read.ts";
+import { read, untimed, type Reading } from "./read.ts";
 import { instructionsOf, jobOf, titleOf } from "./say.ts";
 import type { Ask, Item, Plan, Thoughts } from "./types.ts";
 import { cap, cut, lead, telling, uniq } from "./words.ts";
@@ -66,7 +66,8 @@ export function actionsIn(r: Reading, meant: Meant[], shelf: Shelf, alone: boole
   for (const m of meant) {
     if (!m.platform || m.missing || !shelf.calls(m.platform).length) continue;
     const mine: Act[] = [];
-    for (const { work, from } of r.works.filter((w) => m.systems.includes(w.work.in))) {
+    // A product that does several things was named for one of them: "Outlook" for its mail says nothing of its calendar.
+    for (const { work, from } of r.works.filter((w) => m.systems.includes(w.work.in) && (w.work.when.source !== "." || m.systems.length === 1 || !!system(w.work.in).when?.test(r.text)))) {
       if (quiet && work.effect !== "read") continue;
       const exact = EXACT[m.platform]?.[work.find], firm = work.when.source !== ".", why = firm ? from : r.systems.find((s) => s.id === work.in)?.from ?? r.named.find((n) => n.platform === m.platform)?.from ?? from;
       if (exact === null) continue;
@@ -102,7 +103,7 @@ export function plan(asked: string, shelf: Shelf, options: PlanOptions = {}): Pl
   const starts: Plan["starts"] = [];
   const job = t.job ?? jobOf(text || jobs[0]?.says || "");
   const zone = options.zone ?? "UTC";
-  const todo = lead(cut(job.replace(/[.…]$/, ""), 180));
+  const todo = lead(cut(untimed(job).replace(/[.…]$/, ""), 180));
   const put = (id: string, start: Start, says: string, why: string, sure: Item["sure"]) => starts.push({ id: `starts.${id}`, says, why, sure, start });
   for (const x of r.times.slice(0, 3)) put(starts.some((s) => s.start.on === "schedule") ? `schedule.${starts.length + 1}` : "schedule", { on: "schedule", cron: x.cron, zone, do: `Do the work that is due: ${todo}` }, `Starts ${x.says}`, quote(x.from), x.hour ? "said" : "likely");
   if (!starts.length && ["start:schedule", "start:event", "start:email", "start:file", "start:condition", "start:nothing", "last:chase", "last:always"].some((n) => r.needs.has(n)) && !r.needs.has("start:message")) {
