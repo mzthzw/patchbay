@@ -120,12 +120,12 @@ The browser side is a whole application, not one page. Every screen does one job
 | `/new` | **New agent.** Say the job, bring files, bring an automation, start from the library, or copy an agent. |
 | `/new/:reading` | **Reading.** What was found in the files, beside the lines it came from, kept or left out one by one. |
 | `/agents` | **Agents.** All of them: state, last run, tests, cost. |
-| `/a/:agent` | **One agent.** What it does, how it is doing, versions. Under it, a page for each step. |
+| `/a/:agent` | **One agent.** What it does, how it is doing, what it could not do, versions. Under it, a page for each step. |
 | `/a/:agent/:step` | Job, Platforms, Actions, Connect, Knowledge, Rules, Guardrails, Flow, Front end, Host, Try, Outputs. |
 | `/library` | **Library.** Platforms and their calls, knowledge bases, rule books, flows, and hundreds of jobs to start from. |
 | `/connections` | **Connections.** Every platform signed in to, as whom, with which rights, until when. |
 | `/runs`, `/runs/:id` | **Runs.** Every run of every agent, step by step, with what was sent, what came back and which rules held. |
-| `/waiting` | **Waiting.** What agents have asked a person to agree to. |
+| `/waiting` | **Waiting.** What agents have asked a person to agree to, and what they have handed over. |
 | `/settings` | **Settings.** The company's usual values, those agents may not change, models, spend, people and groups. |
 
 Every control is the application's own. Nothing opens a list, a calendar or a clock drawn by the browser.
@@ -172,6 +172,33 @@ person can do there, and the platform's own records show who did it. What is set
 widen it. One account for everybody is a choice with a warning: whoever talks to the agent then has that account's
 rights. It is needed for work that starts by itself, with nobody there to sign in, and is kept to those starts where an
 agent has both.
+
+## In use
+
+`src/live/`. An agent that is written out takes all of this with it; none of it needs Patchbay to be running. The reasons,
+with what people say of other builders, are in `docs/lessons.md`.
+
+- **Handing over.** Who gets it, when, and where they answer: a channel, a ticket or the bench. They see what the person
+  wants, what was done, what was tried and every word, take over or send what it drafts, and give it back with a note.
+  What happens when nobody comes is set too. Whoever asks for a person gets one.
+- **Hearing about it.** A named person is told when a run failed, when it ended and did nothing, when it asked and nobody
+  answered, when it should have started and did not, when a sign-in is about to end, when a platform answers in a new
+  shape, and when what it said does not agree with what it did.
+- **A limit that stops it**, for a run, a day and a person.
+- **Changing it.** Every change is a version, in words, with rules and knowledge in it. A new one can go to a few people
+  first, beside the old one, counted from the runs. Going back is one press, and what it did outside is listed with what
+  can be taken back.
+- **Tests after a change.** Each is run several times. What fails now and did not before comes first. A release waits
+  while one fails. Any run becomes a test with one press. A mend is shown with the test that failed and passes now.
+- **People who are played**: in a hurry, angry, changing their mind, after somebody else's record; and platforms that are
+  slow, down or answer twice.
+- **What it could not do**, grouped each week, each with a mend that has been tried on those very runs.
+- **What nobody asked for.** Whatever the guide or a coding agent put in by itself is listed, to keep or leave out.
+- **Two people at once.** A save over a newer change is refused and both are shown. Somebody may try and test an agent
+  without being able to change it.
+
+An answer counts as help when the work was done and can be seen in a record, or when the person said so. Silence is
+counted as silence.
 
 ## Settings
 
