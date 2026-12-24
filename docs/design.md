@@ -84,6 +84,20 @@ or the customer's own service. It becomes a platform like the others, with the s
 A running agent takes a changed blueprint, rule book or knowledge base without being written out again, and a run under
 way finishes on what it began with.
 
+## Down to the call
+
+What an agent may do in a platform can be set at any depth, and the nearest setting wins:
+
+1. the whole platform: read only, read and write, or as set below;
+2. an effect: read, create, change, delete, send, money, access;
+3. a kind of record: invoices yes, bank accounts no;
+4. one call: allowed, ask first, off; how often; for whom; under what condition;
+5. one field: what it may see, what it may send, and values fixed for it.
+
+Code holds this for its tools and for calls it finds by itself. What is off is not shown to the model at all. The sign-in
+asks for the rights the calls left on need and no others, and says where a platform cannot give a right that narrow.
+Nobody has to go this deep: the usual is read freely and ask before anything else.
+
 ## The guide
 
 One guide (`src/guide/`) with three faces: the browser, `patchbay guide` in a terminal, and the coding agent. It keeps no
