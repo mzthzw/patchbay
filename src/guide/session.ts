@@ -23,7 +23,7 @@ export class Session {
   constructor(shop: Workshop, options: { level?: Mode["level"]; zone?: string } = {}) { this.shop = shop; this.level = options.level; this.zone = options.zone ?? Intl.DateTimeFormat().resolvedOptions().timeZone; }
 
   // ---- a new one
-  plan(asked: string, thoughts?: Thoughts): Plan { return planOf(asked, this.shop.shelf, { zone: this.zone, bases: this.shop.bases(), ...(thoughts ? { thoughts } : {}) }); }
+  plan(asked: string, thoughts?: Thoughts): Plan { return planOf(asked, this.shop.shelf, { zone: this.zone, house: this.shop.house?.(), bases: this.shop.bases(), ...(thoughts ? { thoughts } : {}) }); }
   /** Makes the agent of a plan the person has looked over. */
   async begin(plan: Plan, off: string[] = [], by: "person" | "agent" = "person"): Promise<void> {
     const base = { patchbay: 1, asked: plan.asked } as Partial<Blueprint>;

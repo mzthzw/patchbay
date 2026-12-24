@@ -6,6 +6,7 @@ import { createInterface } from "node:readline";
 import { basesIn, agentsIn, AGENT_NAME, inspectAgent, makeAgent, openAgent, patchAgent } from "../blueprint/agents.ts";
 import { shelfAt } from "../blueprint/shelf.ts";
 import { Mistake } from "../cli/types.ts";
+import { houseOf } from "../options/house.ts";
 import { cap, spaced } from "./words.ts";
 import type { Workshop } from "./workshop.ts";
 
@@ -22,6 +23,7 @@ export function local(root: string, more: Partial<Workshop> = {}): Workshop {
     async read(name) { return stand(name); },
     async patch(name, patch, by = "guide") { patchAgent(root, name, patch, undefined, { by }); return stand(name); },
     bases: () => basesIn(root).map((b) => ({ name: b.name, title: cap(spaced(b.name)) })),
+    house: () => houseOf(root),
     async close() {},
     ...more,
   };

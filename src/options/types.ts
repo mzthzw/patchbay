@@ -5,6 +5,8 @@
 // in a part named after their group ("answers.length"), and those of one front end or host under its own options. The types
 // and the schema of those parts are made from this list (places.ts, schema.ts), so they cannot drift from it.
 
+import type { Access } from "../blueprint/types.ts";
+
 export interface Option {
   /** For good: "answers.length", "calls.at-once", "voice.interrupt". */
   id: string;
@@ -14,13 +16,15 @@ export interface Option {
   about: string;
   /** As the guide would ask it. Only for depth 1. */
   ask?: string;
-  /** Where it is kept in agent.yaml: "model.effort", "fronts[slack].options.threads". [*] is each item of a list. */
+  /** Where it is kept in agent.yaml: "model.effort", "platforms[*].as", "fronts[slack|teams].options.threads", "memory[person].days". What is in [] is an item's id, name or kind; [*] is each item there is. */
   at: string;
   value: Kind;
   usual: Usual;
-  /** 1: asked in the guide. 2: shown with its step. 3: under "All settings". */
+  /** 1: asked in the guide. 2: shown with its step. 3: under "All settings". In Basic, 1 stands on the page, 2 in its panel, and 3 only by name once somebody has set it. */
   depth: 1 | 2 | 3;
-  /** Shown only when this holds, in the language of src/runtime/values.ts over `View`: `fronts.id contains "slack"`. */
+  /** For somebody who knows the work and not the systems, where the words above would not do. */
+  plain?: { label?: string; about?: string; ask?: string };
+  /** Shown only when this holds, in the language of src/runtime/values.ts over `View`: `has contains "slack"`. */
   when?: string;
   /** What it costs or risks, when it does: money, speed, privacy. */
   mind?: string;
@@ -28,7 +32,7 @@ export interface Option {
   with?: string[];
   /** Hosts, front ends or models that cannot do it, with the vendor's page that says so. */
   not?: { where: string; why: string; page?: string }[];
-  /** What the model is told: one sentence with {value} in it, or one for each choice ("yes" and "no" for a switch). Absent: it is held to by code alone. */
+  /** What the model is told: one sentence with {value} in it, or one for each choice ("yes" and "no" for a switch). "": nothing is said for that choice. Absent: it is held to by code alone. */
   tell?: string | Record<string, string>;
 }
 
@@ -45,6 +49,12 @@ export interface View {
   cloud: string;
   /** How many tools it has. */
   size: number;
+  /** Some of its work starts with nobody there. */
+  alone: boolean;
+  /** People write or speak to it. */
+  talks: boolean;
+  /** Ids of its front ends, platforms and kinds of start: `has contains "slack"`. */
+  has: string[];
 }
 
 export type Group = "answers" | "model" | "starts" | "people" | "platforms" | "actions" | "calls" | "knowledge" | "memory" | "rules" | "approvals" | "limits" | "flow" | "team" | "abilities" | "front" | "voice" | "handover" | "privacy" | "records" | "host" | "release" | "testing";
@@ -58,7 +68,7 @@ export type Kind =
   | { is: "time" } | { is: "span"; least?: string; most?: string } | { is: "colour" } | { is: "file"; types: string[] }
   | { is: "list"; of: Kind } | { is: "map"; key: string; of: Kind }
   /** Several fields together, once for each line of a table: who says yes from which amount. */
-  | { is: "rows"; fields: Record<string, { label: string; value: Kind }> }
+  | { is: "rows"; fields: Record<string, { label: string; value: Kind }>; /** One line and no more: kept as itself, not as a list. */ single?: true }
   /** Chosen from the customer's own account or the catalogue: people, channels, calls, fields. */
   | { is: "pick"; from: "people" | "groups" | "channels" | "calls" | "fields" | "platforms" | "agents" | "bases" | "zones" | "currencies" | "languages" | "models" | "voices"; many?: boolean };
 
@@ -76,5 +86,9 @@ export type Shown = Omit<Option, "usual"> & {
   used: boolean;
 };
 
-/** Settings that go together, kept by a company and used by all its agents: options/<name>.yaml. An agent may still differ. */
-export interface House { patchbay: 1; name: string; title: string; set: Record<string, unknown>; /** Those an agent may not change. */ fixed?: string[] }
+/**
+ * Settings that go together, kept by a company and used by all its agents: options/<name>.yaml. An agent may still differ,
+ * but not in what is `fixed`. `access` and `never` are always fixed: "no agent deletes in Xero" is
+ * access: { xero: { usual: { delete: no } } }.
+ */
+export interface House { patchbay: 1; name: string; title: string; set: Record<string, unknown>; /** Options an agent may not change, by id. */ fixed?: string[]; access?: Record<string, Access>; never?: string[] }

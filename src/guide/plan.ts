@@ -4,6 +4,8 @@ import type { Blueprint, Setting, Start } from "../blueprint/types.ts";
 import type { Shelf } from "../blueprint/shelf.ts";
 import type { Effect } from "../catalogue/types.ts";
 import type { Found, Passage, Source } from "../learn/types.ts";
+import { companyOf, weekCron } from "../options/company.ts";
+import type { House } from "../options/types.ts";
 import { cannotOf } from "./cannot.ts";
 import { EXACT, FRONTS, frontFace, hostFace, platformName, system, SYSTEMS, type SystemId } from "./known.ts";
 import { read, untimed, type Reading } from "./read.ts";
@@ -19,8 +21,10 @@ export interface PlanOptions {
   /** Platforms the company uses, or is signed in to. */
   uses?: string[];
   bases?: { name: string; title?: string }[];
-  /** This machine's time zone. */
+  /** This machine's time zone. The company's own stands over it. */
   zone?: string;
+  /** What the company has said for all its agents. */
+  house?: House | undefined;
 }
 
 const quote = (s: string) => `You said “${cut(s, 60)}”`;
@@ -64,7 +68,7 @@ export function actionsIn(r: Reading, meant: Meant[], shelf: Shelf, alone: boole
   const out: Act[] = [];
   const quiet = !/\b(creat|add|rais|send|enter|chang|updat|book|pay|refund|repl|post|write|draft|chas|remind|tell|let|sort|put|sign|make|cancel|move|assign|rout|ring|text|order|email|fill|log|fix)\w*/i.test(r.text);
   for (const m of meant) {
-    if (!m.platform || m.missing || !shelf.calls(m.platform).length) continue;
+    if (!m.platform || m.missing || !shelf.count(m.platform)) continue;
     const mine: Act[] = [];
     // A product that does several things was named for one of them: "Outlook" for its mail says nothing of its calendar.
     for (const { work, from } of r.works.filter((w) => m.systems.includes(w.work.in) && (w.work.when.source !== "." || m.systems.length === 1 || !!system(w.work.in).when?.test(r.text)))) {
@@ -102,23 +106,23 @@ export function plan(asked: string, shelf: Shelf, options: PlanOptions = {}): Pl
   const outsiders = fronts.some((f) => f.front.outside);
   const starts: Plan["starts"] = [];
   const job = t.job ?? jobOf(text || jobs[0]?.says || "");
-  const zone = options.zone ?? "UTC";
+  const firm = companyOf(options.house), zone = firm.zone ?? options.zone ?? "UTC", week = weekCron(firm);
   const todo = lead(cut(untimed(job).replace(/[.…]$/, ""), 180));
   const put = (id: string, start: Start, says: string, why: string, sure: Item["sure"]) => starts.push({ id: `starts.${id}`, says, why, sure, start });
-  for (const x of r.times.slice(0, 3)) put(starts.some((s) => s.start.on === "schedule") ? `schedule.${starts.length + 1}` : "schedule", { on: "schedule", cron: x.cron, zone, do: `Do the work that is due: ${todo}` }, `Starts ${x.says}`, quote(x.from), x.hour ? "said" : "likely");
+  for (const x of r.times.slice(0, 3)) put(starts.some((s) => s.start.on === "schedule") ? `schedule.${starts.length + 1}` : "schedule", { on: "schedule", cron: /working day/i.test(x.from) ? x.cron.replace(/1-5$/, week) : x.cron, zone, do: `Do the work that is due: ${todo}` }, `Starts ${x.says}`, quote(x.from), x.hour ? "said" : "likely");
   if (!starts.length && ["start:schedule", "start:event", "start:email", "start:file", "start:condition", "start:nothing", "last:chase", "last:always"].some((n) => r.needs.has(n)) && !r.needs.has("start:message")) {
     const need = ["start:condition", "start:nothing", "start:event", "start:email", "start:file", "start:schedule", "last:always", "last:chase"].find((n) => r.needs.has(n))!;
     const soon = ["start:event", "start:email", "start:file", "start:condition", "last:always"].includes(need);
-    put("schedule", { on: "schedule", cron: soon ? "*/15 * * * *" : "0 8 * * 1-5", zone, do: soon ? `Look for what is new since the last time, and do the work: ${todo}` : `Do the work that is due: ${todo}` }, soon ? "Looks every 15 minutes for something new" : "Starts every weekday at 08:00", `${quote(r.needs.get(need)!)}. How often is a guess`, "guess");
+    put("schedule", { on: "schedule", cron: soon ? "*/15 * * * *" : `0 8 * * ${week}`, zone, do: soon ? `Look for what is new since the last time, and do the work: ${todo}` : `Do the work that is due: ${todo}` }, soon ? "Looks every 15 minutes for something new" : `Starts every ${week === "1-5" ? "weekday" : week === "*" ? "day" : "working day"} at 08:00`, `${quote(r.needs.get(need)!)}. How often is a guess`, "guess");
   }
   if (t.starts) { starts.length = 0; for (const s of t.starts) put(starts.some((x) => x.start.on === s.on) ? `${s.on}.${starts.length + 1}` : s.on, s, `Starts by ${s.on}`, "Worked out by your coding agent", "likely"); }
   const alone = starts.length > 0;
 
   // ---- platforms and actions
-  const meant = platformsIn(wide, shelf, options.uses);
+  const meant = platformsIn(wide, shelf, uniq([...(options.uses ?? []), ...(firm.platforms ?? [])]));
   for (const x of t.platforms ?? []) if (!meant.some((m) => m.platform === x.id)) { const p = shelf.platform(x.id); meant.push({ id: x.id, platform: x.id, name: platformName(shelf, x.id), sure: "likely", why: x.why ?? "Worked out by your coding agent", systems: SYSTEMS.filter((s) => s.from.includes(x.id)).map((s) => s.id), ...(p ? {} : { missing: `${x.id} is not in the catalogue yet` }) }); }
   for (const m of meant) if (!r.named.some((n) => n.platform === m.platform) && wide !== r) { const f = brought.find((b) => b.kind === "platform" && m.platform && read(b.says, shelf.platforms()).named.some((n) => n.platform === m.platform)); if (f) { m.sure = "said"; m.why = where(f); m.from = from(f); } }
-  const platforms: Plan["platforms"] = meant.filter((m) => !drop.has(`platforms.${m.platform ?? m.id}`)).map((m) => ({ id: `platforms.${m.platform ?? m.id}`, says: `Works in ${m.name}`, why: m.why, sure: m.sure, platform: m.platform ?? String(m.id), name: m.name, ...(m.missing ? { missing: m.missing } : m.platform && !shelf.calls(m.platform).length ? { fetch: true as const } : {}), ...(m.from ? { from: m.from } : {}) }));
+  const platforms: Plan["platforms"] = meant.filter((m) => !drop.has(`platforms.${m.platform ?? m.id}`)).map((m) => ({ id: `platforms.${m.platform ?? m.id}`, says: `Works in ${m.name}`, why: m.why, sure: m.sure, platform: m.platform ?? String(m.id), name: m.name, ...(m.missing ? { missing: m.missing } : m.platform && !shelf.count(m.platform) ? { fetch: true as const } : {}), ...(m.from ? { from: m.from } : {}) }));
   const acts = actionsIn(wide, meant, shelf, alone && outsiders);
   let actions: Plan["actions"] = acts.map((a) => ({ id: `actions.${a.call}`, says: a.says, why: quote(a.from), sure: a.firm ? "likely" as const : "guess" as const, call: a.call, platform: a.platform, effect: a.effect, ...(a.or.length ? { or: a.or } : {}) }));
   if (t.actions) {

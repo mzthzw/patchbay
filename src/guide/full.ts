@@ -15,10 +15,7 @@ export function whole(shop: { root: string; shelf: Shelf; tries: Tries }, signal
         if (h) hear?.(h);
       };
       if (!("approve" in said)) { const r = await tries.say(agent, said, on); return { conversation: r.conversation, waiting: await wait(agent, r.conversation), ...(r.full ? { by: r.full.by } : {}) }; }
-      // On practice platforms one person answers for everybody its tests know.
-      let last: unknown = new Error("nobody");
-      for (const as of tries.whoIn(agent, said.conversation)) try { await tries.say(agent, { conversation: said.conversation, approve: said.approve, yes: said.yes, as }, on); last = undefined; break; } catch (e) { last = e; }
-      if (last) throw last;
+      await tries.say(agent, { conversation: said.conversation, approve: said.approve, yes: said.yes }, on);
       return { conversation: said.conversation, waiting: await wait(agent, said.conversation) };
     },
     async test(agent) { return (await tries.test(agent, signal ? { signal } : {})).tested.map((t) => { const bad = t.met.find((m) => !m.ok); return { name: t.test, passed: t.ok, ...(bad ? { says: bad.says } : {}) }; }); },

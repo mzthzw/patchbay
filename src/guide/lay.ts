@@ -139,7 +139,7 @@ export function lay(plan: Plan, shelf: Shelf, options: LayOptions = {}): Record<
 
   // ---- platforms, and what it does there
   const who = { alone: alone(b), talked: talked(b), outside: outside(b.fronts) };
-  for (const p of on(plan.platforms)) { const found = !p.missing && shelf.platform(p.platform); if (!found || !shelf.calls(p.platform).length) continue; note(`platforms.${p.platform}`, p); if (!b.platforms.some((x) => x.id === p.platform)) b.platforms.push(useOf(found, who)); }
+  for (const p of on(plan.platforms)) { const found = !p.missing && shelf.platform(p.platform); if (!found || !shelf.count(p.platform)) continue; note(`platforms.${p.platform}`, p); if (!b.platforms.some((x) => x.id === p.platform)) b.platforms.push(useOf(found, who)); }
   const actions = on(plan.actions).filter((a) => b.platforms.some((p) => p.id === a.platform));
   b = withCalls(b, actions.map((a) => ({ call: a.call, says: a.says })), shelf, options.zone);
   for (const a of actions) { const t = toolOf(b, a.call); if (t) note(`tools.${t.name}`, a); }

@@ -189,7 +189,7 @@ export function reply(text: string, seen: Seen, here: Here, shelf: Shelf): Reply
 
   /** True where its calls are not here yet: the command that gets them is handed back. */
   function fetched(id: string): boolean {
-    if (shelf.calls(id).length) return false;
+    if (shelf.count(id)) return false;
     t.done.push({ ask: `platforms.${id}`, value: "get", patch: {}, did: `${platformName(shelf, id)}'s actions have to be fetched first`, run: { command: `pull ${id}`, says: `Gets ${platformName(shelf, id)}'s calls onto this machine`, again: true } }); return true;
   }
 

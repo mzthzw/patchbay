@@ -5,7 +5,11 @@ import type { Blueprint, Start, Test } from "../blueprint/types.ts";
 import type { Added } from "../live/types.ts";
 import { frontFace, hostFace, plainName } from "./known.ts";
 import type { Settled } from "./types.ts";
-import { cap, isObject, plural, spaced, uniq } from "./words.ts";
+import { ownPlace } from "../options/full.ts";
+import { options } from "../options/index.ts";
+import { said } from "../options/kinds.ts";
+import { spots } from "../options/paths.ts";
+import { cap, isObject, lead, plural, spaced, uniq } from "./words.ts";
 
 export interface Piece { id: string; says: string; value: unknown; /** Where it stands in the blueprint, for a patch. */ path: string[] }
 
@@ -31,6 +35,7 @@ export function partsOf(b: Partial<Blueprint>): Piece[] {
   for (const book of b.rules?.books ?? []) out.push({ id: `rules.books.${book}`, says: `Held to the rule book ${book}`, value: book, path: ["rules", "books"] });
   for (const [name, s] of Object.entries(b.settings ?? {})) out.push({ id: `settings.${name}`, says: s?.about ?? cap(spaced(name)), value: s, path: ["settings", name] });
   if (b.host) out.push({ id: "host", says: `Runs on ${hostFace(b.host.id)?.name ?? b.host.id}`, value: b.host.id, path: ["host"] });
+  for (const o of options()) if (ownPlace(o)) for (const x of spots(b, o.at)) if (x.value !== undefined) { const id = x.of ? `${o.id}[${x.of}]` : o.id; out.push({ id, says: `${o.label}: ${lead(said(o.value, x.value))}`, value: x.value, path: x.path.map((k) => (typeof k === "number" ? x.of ?? String(k) : k)) }); }
   for (const [k, says] of WHOLE) if ((b as any)[k] !== undefined) out.push({ id: k, says, value: (b as any)[k], path: [k] });
   return out;
 }

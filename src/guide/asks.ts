@@ -8,6 +8,7 @@ import type { Effect } from "../catalogue/types.ts";
 import type { Handover, Place, Spend, Watch } from "../live/types.ts";
 import { EXACT, FRONTS, frontFace, HOSTS, hostFace, NAMES, platformName, system, SYSTEMS, type SystemId, WORK } from "./known.ts";
 import { alone, asking, callOf, followUp, joined, lay, outside, rights, talked, toolOf, useOf, whole, withCalls, without as drop } from "./lay.ts";
+import { companyOf, weekCron } from "../options/company.ts";
 import { added, keep } from "./parts.ts";
 import { actionsIn, homeOf, plan, platformsIn, type Meant } from "./plan.ts";
 import { read, timesIn, untimed, type Reading } from "./read.ts";
@@ -47,7 +48,8 @@ function once<T>(shelf: Shelf, key: string, make: () => T): T {
 export function questions(seen: Seen, shelf: Shelf): Question[] {
   const b = whole(seen.blueprint), out: Question[] = [];
   const text = b.asked || b.job, r = once(shelf, `read ${text}`, () => read(text, shelf.platforms()));
-  const zone = seen.zone ?? "UTC", now = new Date().toISOString();
+  const firm = companyOf(seen.house), zone = firm.zone ?? seen.zone ?? "UTC", now = new Date().toISOString();
+  const uses = uniq([...(seen.uses ?? []), ...(firm.platforms ?? [])]), week = weekCron(firm);
   const lone = alone(b), talks = talked(b), out_ = outside(b.fronts);
   const name = (id: string) => platformName(shelf, id);
   const effect = (t: Tool): Effect[] => t.steps.flatMap(function go(s): Effect[] { return "call" in s ? [shelf.get(s.call)?.effect ?? "read"] : "do" in s ? s.do.flatMap(go) : []; });
@@ -64,11 +66,11 @@ export function questions(seen: Seen, shelf: Shelf): Question[] {
   if (thin && !b.tools.length) return out;
 
   // ---- which systems
-  const meant = once(shelf, `meant ${seen.uses?.join()} ${text}`, () => platformsIn(r, shelf, seen.uses));
+  const meant = once(shelf, `meant ${uses.join()} ${text}`, () => platformsIn(r, shelf, uses));
   const adding = (x: Blueprint, id: string, systems: SystemId[]): Blueprint => {
     if (!shelf.platform(id)) return x;
     // As if it had been there from the start: its limits and its part in work that lasts come with it.
-    const p = plan(text, shelf, { uses: [id, ...(seen.uses ?? [])], zone }), mine = p.platforms.filter((y) => y.platform === id);
+    const p = plan(text, shelf, { uses: [id, ...uses], zone }), mine = p.platforms.filter((y) => y.platform === id);
     if (mine.length) return askAll(patched(x, lay({ ...(({ host: _, ...rest }) => rest)(p), platforms: mine, actions: p.actions.filter((a) => a.platform === id), starts: [], fronts: [], knowledge: [], kept: [] }, shelf, { base: x, zone, now })) as Blueprint);
     const next = joined(structuredClone(x), id, shelf);
     const m: Meant = { id, platform: id, name: name(id), sure: "said", why: "", systems };
@@ -81,11 +83,11 @@ export function questions(seen: Seen, shelf: Shelf): Question[] {
     return gone.length ? drop(x, gone, shelf).blueprint : x;
   };
   const askAll = (x: Blueprint) => asking(x, shelf);
-  const need = (id: string) => shelf.platform(id) && !shelf.calls(id).length;
+  const need = (id: string) => shelf.platform(id) && !shelf.count(id);
   const pull = (id: string) => ({ command: `pull ${id}`, says: `Gets ${name(id)}'s calls onto this machine`, again: true as const });
 
   if (!meant.length && !b.platforms.length && !b.knowledge?.length) {
-    const some = uniq([...(seen.uses ?? []), "microsoft-graph", "gmail", "slack", "hubspot", "xero", "shopify", "google-drive"]).filter((id) => shelf.platform(id)).slice(0, 8);
+    const some = uniq([...uses, "microsoft-graph", "gmail", "slack", "hubspot", "xero", "shopify", "google-drive"]).filter((id) => shelf.platform(id)).slice(0, 8);
     q({ id: "platforms", step: "platforms", ask: "Which systems does it work in?", why: "What it can look up and do comes from them. None were named in the job.", kind: "many", choices: [...some.map((id) => ({ id, label: name(id), about: shelf.platform(id)!.does, logo: id })), { id: "none", label: "None", about: "It answers from what it is given" }], other: "Another system", pick: { value: ["none"], why: "None was named. One can be added at any time" }, before: "try" }, 20,
       { now: undefined, did: (v) => (chosen(v).length ? `Works in ${all(chosen(v).map(name))}` : "Works in no system"), set: (v) => chosen(v).reduce((x, id) => { if (!shelf.platform(id)) throw new Unfit(`${id} is not in the catalogue. \`patchbay add <address or file>\` brings it in.`); return need(id) ? x : adding(x, id, []); }, copy()), run: (v) => { const id = chosen(v).find(need); return id ? pull(id) : undefined; } });
   }
@@ -103,18 +105,18 @@ export function questions(seen: Seen, shelf: Shelf): Question[] {
     }
     const s = system(m.id as SystemId); if (!s) continue;
     const serving = b.platforms.find((p) => s.from.includes(p.id))?.id;
-    const choices: Choice[] = [...uniq([...(serving ? [serving] : []), ...s.from.filter((id) => seen.uses?.includes(id)), ...s.from]).map((id) => ({ id, label: shelf.platform(id) ? name(id) : NAMES.find((n) => n.id === id)?.name ?? cap(spaced(id)), logo: id, ...(shelf.platform(id) ? (need(id) ? { about: "Has to be fetched first" } : {}) : { about: "Not in the catalogue yet" }) })), { id: "none", label: "It does not need one" }].slice(0, 9);
+    const choices: Choice[] = [...uniq([...(serving ? [serving] : []), ...s.from.filter((id) => uses.includes(id)), ...s.from]).map((id) => ({ id, label: shelf.platform(id) ? name(id) : NAMES.find((n) => n.id === id)?.name ?? cap(spaced(id)), logo: id, ...(shelf.platform(id) ? (need(id) ? { about: "Has to be fetched first" } : {}) : { about: "Not in the catalogue yet" }) })), { id: "none", label: "It does not need one" }].slice(0, 9);
     const pick = serving ?? (m.platform && shelf.platform(m.platform) ? m.platform : "none");
     q({ id: `platforms.${m.id}`, step: "platforms", ask: s.ask, why: serving ? `${m.why}. ${name(serving)} is a guess.` : pick !== "none" ? `${m.why}. ${name(pick)} is a guess, and is fetched first.` : m.why, kind: "one", choices, other: "Another one", pick: { value: pick, why: serving ? "The likeliest of those that can be used now" : pick !== "none" ? "The one most often used for this" : "None of them can be used yet" }, before: "try" }, 20,
-      { now: serving, ...(serving && seen.uses?.includes(serving) ? { known: `You use ${name(serving)}` } : {}), did: (v) => { const id = idOf(String(v), shelf); return id === "none" ? `Goes without ${s.name}` : shelf.platform(id) ? `Uses ${name(id)} as ${s.name}` : `${cap(id)} is not in the catalogue, so it goes without for now`; },
+      { now: serving, ...(serving && uses.includes(serving) ? { known: `You use ${name(serving)}` } : {}), did: (v) => { const id = idOf(String(v), shelf); return id === "none" ? `Goes without ${s.name}` : shelf.platform(id) ? `Uses ${name(id)} as ${s.name}` : `${cap(id)} is not in the catalogue, so it goes without for now`; },
         set: (v) => { const id = idOf(String(v), shelf); if (id === serving) return copy(); let x = copy(); if (serving) x = without(x, serving, [s.id]); return id === "none" || !shelf.platform(id) || need(id) ? x : adding(x, id, [s.id]); }, run: (v) => { const id = idOf(String(v), shelf); return shelf.platform(id) && need(id) ? pull(id) : undefined; } });
   }
 
   // ---- what it does there, and how freely
   for (const p of b.platforms) {
     const id = p.alias ?? p.id, tools = b.tools.filter((t) => at(t).includes(id) || at(t).includes(p.id)), simple = tools.flatMap((t) => { const c = callOf(t); return c ? [c] : []; });
-    const m = meant.find((x) => x.platform === p.id), acts = once(shelf, `acts ${p.id} ${shelf.calls(p.id).length} ${lone && out_} ${m?.systems.join()} ${text}`, () => actionsIn(r, [m ?? { id: p.id, platform: p.id, name: name(p.id), sure: "said", why: "", systems: SYSTEMS.filter((s) => s.from.includes(p.id)).map((s) => s.id) }], shelf, lone && out_));
-    if (shelf.calls(p.id).length) {
+    const m = meant.find((x) => x.platform === p.id), acts = once(shelf, `acts ${p.id} ${shelf.count(p.id)} ${lone && out_} ${m?.systems.join()} ${text}`, () => actionsIn(r, [m ?? { id: p.id, platform: p.id, name: name(p.id), sure: "said", why: "", systems: SYSTEMS.filter((s) => s.from.includes(p.id)).map((s) => s.id) }], shelf, lone && out_));
+    if (shelf.count(p.id)) {
       const offer = uniq([...simple, ...acts.flatMap((a) => [a.call, ...a.or])]).slice(0, 12), label = (c: string) => { const t = toolOf(b, c), a = acts.find((x) => x.call === c); return a?.says ?? usual.find((x) => x.call === c)?.says ?? (t ? cap(spaced(t.name)) : shelf.get(c)?.title ?? c); };
       const empty = !tools.length && !(b.reach ?? []).some((x) => x.platform === id);
       // The everyday work of such a system comes after what was spoken of.
@@ -154,21 +156,21 @@ export function questions(seen: Seen, shelf: Shelf): Question[] {
   // ---- money
   if (does.has("money") || r.limits.some((l) => l.who && !/^(me|myself|i)$/i.test(l.who))) {
     const who = approvers(b, shelf), is = b.rules.approver === undefined || b.rules.approver === "person" ? "person" : who.find((w) => JSON.stringify(w.is) === JSON.stringify(b.rules.approver))?.id ?? "else";
-    const over = r.limits.find((l) => l.who);
-    q({ id: "rules.approver", step: "rules", ask: does.has("money") ? "Who says yes to money?" : "Who says yes when the person asking may not?", why: over ? `You said “${cut(over.from, 60)}”.` : "It can move money, and waits for this person each time.", kind: "one", choices: [{ id: "person", label: "Whoever is talking to it" }, ...who.map((w) => ({ id: w.id, label: w.label, about: w.about }))], ...(who.some((w) => w.id === "manager") || lookup(b, shelf, "x") ? { other: "Somebody by email address" } : {}), pick: { value: is === "else" ? "person" : is, why: "It can be somebody else as soon as you name them" }, before: "write" }, 45,
+    const over = r.limits.find((l) => l.who), signs = typeof firm.signs === "object" && is === "person" && does.has("money") && lookup(b, shelf, firm.signs.email) ? firm.signs : undefined;
+    q({ id: "rules.approver", step: "rules", ask: does.has("money") ? "Who says yes to money?" : "Who says yes when the person asking may not?", why: over ? `You said “${cut(over.from, 60)}”.` : "It can move money, and waits for this person each time.", kind: "one", choices: [{ id: "person", label: "Whoever is talking to it" }, ...who.map((w) => ({ id: w.id, label: w.label, about: w.about }))], ...(who.some((w) => w.id === "manager") || lookup(b, shelf, "x") ? { other: "Somebody by email address" } : {}), pick: signs ? { value: signs.email, why: `${signs.name} says yes to money in your company` } : { value: is === "else" ? "person" : is, why: "It can be somebody else as soon as you name them" }, before: "write" }, 45,
       { now: is === "else" ? b.rules.approver : is, group: "money", ...(b.rules.approver && b.rules.approver !== "person" ? { known: "It is set" } : {}), did: (v) => (v === "person" ? "Whoever is talking to it says yes" : `${who.find((w) => w.id === v)?.label ?? String(v)} says yes`), set: (v) => { const x = copy(), k = String(v); const w = who.find((y) => y.id === k); if (k === "person") x.rules.approver = "person"; else if (w) x.rules.approver = w.is; else { const l = lookup(b, shelf, k); if (!l) throw new Unfit(`"${k}" is no email address, or none of its systems can look one up.`); x.rules.approver = l; } return x; } });
   }
   if (does.has("money")) {
-    const choices = ["500", "1000", "5000", "none"].map((id) => ({ id, label: id === "none" ? "No limit" : `${Number(id).toLocaleString("en-GB")} ${money(r)}` }));
+    const choices = ["500", "1000", "5000", "none"].map((id) => ({ id, label: id === "none" ? "No limit" : `${Number(id).toLocaleString("en-GB")} ${money({ ...r, ...firm })}` }));
     q({ id: "rules.spend", step: "rules", ask: "What is the most it may move in a day?", why: "It stops there, whatever it is told.", kind: "one", choices, other: "Another amount", pick: { value: "1000", why: "Low enough that a mistake can be put right. Raise it when you know what a day comes to" }, before: "write" }, 46,
-      { now: b.rules.spend ? String(b.rules.spend.perDay) : undefined, group: "money", did: (v) => (v === "none" ? "No daily limit on money" : `Moves at most ${amount(v, r).says} a day`), set: (v) => { const x = copy(); if (v === "none") delete x.rules.spend; else { const a = amount(v, r); x.rules.spend = { perDay: a.n, currency: a.currency }; } return x; } });
+      { now: b.rules.spend ? String(b.rules.spend.perDay) : undefined, group: "money", did: (v) => (v === "none" ? "No daily limit on money" : `Moves at most ${amount(v, { ...r, ...firm }).says} a day`), set: (v) => { const x = copy(); if (v === "none") delete x.rules.spend; else { const a = amount(v, { ...r, ...firm }); x.rules.spend = { perDay: a.n, currency: a.currency }; } return x; } });
   }
 
   // ---- when
   const timed = b.starts.find((s): s is Extract<Start, { on: "schedule" }> => s.on === "schedule"), other = b.starts.some((s) => s.on !== "schedule" && s.on !== "message");
   if (timed || (!other && !r.needs.has("start:message") && b.tools.length)) {
     const said = timed && r.times.find((t) => t.cron === timed.cron), usual = timed ? sayCron(timed.cron) : "";
-    const choices: Choice[] = uniq([...(timed ? [{ id: timed.cron, label: usual }] : []), { id: "message", label: "Only when somebody writes to it" }, { id: "*/15 * * * *", label: "Every 15 minutes" }, { id: "0 * * * *", label: "Every hour" }, { id: "0 8 * * 1-5", label: "Every weekday at 08:00" }, { id: "0 9 * * 1", label: "Every Monday at 09:00" }], (c) => c.id);
+    const choices: Choice[] = uniq([...(timed ? [{ id: timed.cron, label: usual }] : []), { id: "message", label: "Only when somebody writes to it" }, { id: "*/15 * * * *", label: "Every 15 minutes" }, { id: "0 * * * *", label: "Every hour" }, { id: "0 8 * * 1-5", label: "Every weekday at 08:00" }, ...(week === "1-5" ? [] : [{ id: `0 8 * * ${week}`, label: `Every working day at 08:00` }]), { id: "0 9 * * 1", label: "Every Monday at 09:00" }], (c) => c.id);
     q({ id: "starts", step: "job", ask: "When should it start?", why: timed ? (said ? `You said “${cut(said.from, 50)}”, and no hour.` : "Nothing in the job says how often.") : "Nothing in the job says what sets it going.", kind: "one", choices, other: "Say it in words: every Friday at 4pm", pick: { value: timed?.cron ?? "message", why: timed ? "Early enough to be done before the day begins. Change it if not" : "Nothing happens unless somebody asks" }, before: "write" }, 50,
       { now: timed ? timed.cron : "message", ...(said?.hour ? { known: `You said “${cut(said.from, 50)}”` } : {}), did: (v) => (v === "message" ? "Starts when somebody writes to it" : `Starts ${lead(sayCron(cronOf(v)))}`), set: (v) => {
         const x = copy(); x.starts = x.starts.filter((s) => s !== undefined && s.on !== "schedule");
@@ -261,8 +263,8 @@ export function idOf(typed: string, shelf: Shelf): string {
   const n = NAMES.find((x) => x.says.test(s) || x.name.toLowerCase() === s.toLowerCase()); if (n) return n.id;
   return shelf.platforms().find((p) => p.name.toLowerCase() === s.toLowerCase())?.id ?? s;
 }
-const money = (r: Reading) => r.limits[0]?.currency ?? "GBP";
-function amount(v: unknown, r: Reading): { n: number; currency: string; says: string } {
+const money = (r: Reading & { currency?: string }) => r.limits[0]?.currency ?? r.currency ?? "GBP";
+function amount(v: unknown, r: Reading & { currency?: string }): { n: number; currency: string; says: string } {
   const s = String(v), n = Number(s.replace(/[^\d.]/g, "")), currency = /€|eur/i.test(s) ? "EUR" : /\$|usd/i.test(s) ? "USD" : /£|gbp/i.test(s) ? "GBP" : /\b([A-Z]{3})\b/.exec(s)?.[1] ?? money(r);
   if (!(n > 0)) throw new Unfit(`"${s}" is no amount. Try "2000 GBP".`);
   return { n, currency, says: `${n.toLocaleString("en-GB")} ${currency}` };
