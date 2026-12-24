@@ -1,7 +1,7 @@
 // The cables of the company's bay. A great many of them lie still nearly always, so each is one curve and not a rope: all are
 // drawn once, those of whatever is pointed at once more on a sheet of their own, and what steps back does so by the opacity
 // of a sheet, which costs no drawing at all. Work running along a cable has its own sheet too.
-import { css, mix, paint, type Ground, type Paint } from "../../lib/colour.ts";
+import { contrast, css, GROUND, mix, paint, rgb, type Ground, type Paint, type RGB } from "../../lib/colour.ts";
 import { advance, spring, type Spring } from "../../lib/spring.ts";
 
 export interface Thing { key: string; el: HTMLElement; x: number; y: number }
@@ -12,6 +12,12 @@ interface Held extends Line { paint: Paint; out: Spring }
 interface Bump { line: string; t: number; ms: number; back: boolean; stay: boolean; gone: number }
 type Curve = [x0: number, y0: number, x1: number, y1: number, x2: number, y2: number, x3: number, y3: number];
 
+/** A dark brand colour on the dark ground, made lighter and not greyer until it can be seen against it. */
+export function lift(c: RGB, least = 3.2): RGB {
+  const [r, g, b] = c.map((v) => v / 255) as RGB, hi = Math.max(r, g, b), lo = Math.min(r, g, b), d = hi - lo; let l = (hi + lo) / 2; const s = d && d / (1 - Math.abs(2 * l - 1)), h = !d ? 0 : hi === r ? ((g - b) / d + 6) % 6 : hi === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  let out = c; while (contrast(out, GROUND.dark) < least && l < .97) { l += .01; const q = (1 - Math.abs(2 * l - 1)) * Math.min(s, .82), x = q * (1 - Math.abs(h % 2 - 1)), m = l - q / 2, all: RGB[] = [[q, x, 0], [x, q, 0], [0, q, x], [0, x, q], [x, 0, q], [q, 0, x]]; out = all[Math.floor(h) % 6]!.map((v) => (v + m) * 255) as RGB; } return out;
+}
+const tint = (hex: string, g: Ground): Paint => { const p = paint(hex, g); if (g === "light") return p; const body = lift(rgb(hex)); return { ...p, body, edge: body, boot: mix(body, [0, 0, 0], .12) }; };
 const hash = (s: string) => { let h = 7; for (const c of s) h = Math.imul(h, 31) + c.charCodeAt(0) | 0; return (h >>> 0) / 4294967296; };
 const on = ([a, b, c, d, e, f, g, h]: Curve, t: number): [number, number] => { const u = 1 - t, p = u * u * u, q = 3 * u * u * t, r = 3 * u * t * t, s = t * t * t; return [p * a + q * c + r * e + s * g, p * b + q * d + r * f + s * h]; };
 
@@ -23,15 +29,15 @@ export class Lines {
   attach(sheets: HTMLCanvasElement[]) { this.sheets = sheets; this.pens = sheets.map((s) => s.getContext("2d")!); this.calm = matchMedia("(prefers-reduced-motion: reduce)").matches; this.fit(); }
   let() { cancelAnimationFrame(this.frame); this.frame = 0; this.sheets = []; this.pens = []; this.bodies.clear(); }
   size(w: number, h: number, thick: number) { if (w === this.w && h === this.h && thick === this.thick) return; this.w = w; this.h = h; this.thick = thick; this.fit(); }
-  tone(g: Ground) { if (g === this.ground) return; this.ground = g; for (const l of this.lines.values()) l.paint = paint(l.colour, g); this.all(); this.light(this.lit, true); }
+  tone(g: Ground) { if (g === this.ground) return; this.ground = g; for (const l of this.lines.values()) l.paint = tint(l.colour, g); this.all(); this.light(this.lit, true); }
   private fit() { this.dpr = Math.min(2, devicePixelRatio || 1); for (const s of this.sheets) { const w = Math.round(this.w * this.dpr), h = Math.round(this.h * this.dpr); if (s.width !== w || s.height !== h) { s.width = w; s.height = h; } } this.wiped = true; this.all(); this.light(this.lit, true); }
 
   /** Things and cables as they should be. What is new comes in, what moved travels there. */
   sync(things: Thing[], lines: Line[], jump: boolean) {
     const now = new Set(things.map((t) => t.key)); for (const k of this.bodies.keys()) if (!now.has(k)) this.bodies.delete(k); jump ||= this.calm;
     for (const t of things) { const b = this.bodies.get(t.key); if (!b) { this.bodies.set(t.key, { el: t.el, x: spring(t.x), y: spring(t.y) }); put(t.el, t.x, t.y); } else { b.el = t.el; b.x.to = t.x; b.y.to = t.y; if (jump) { b.x.x = t.x; b.y.x = t.y; b.x.v = b.y.v = 0; } put(t.el, b.x.x, b.y.x); } }
-    const was = this.lines; this.lines = new Map(lines.map((l) => { const old = was.get(l.key); const out = old?.out ?? spring(was.size && !this.calm ? 0 : 1); out.to = 1; return [l.key, { ...l, out, paint: old?.colour === l.colour ? old.paint : paint(l.colour, this.ground) }]; }));
-    for (const [k, b] of this.bumps) if (!this.lines.has(b.line)) this.bumps.delete(k); this.all(); if (this.lit) this.light(this.lit, true); this.wake();
+    const was = this.lines; this.lines = new Map(lines.map((l) => { const old = was.get(l.key); const out = old?.out ?? spring(was.size && !this.calm ? 0 : 1); out.to = 1; return [l.key, { ...l, out, paint: old?.colour === l.colour ? old.paint : tint(l.colour, this.ground) }]; }));
+    for (const [k, b] of this.bumps) if (!this.lines.has(b.line)) this.bumps.delete(k); this.all(); if (this.lit) this.light(this.lit, true); this.wake(); this.warm();
   }
   private curve(l: Held): Curve | null {
     const a = this.bodies.get(l.from), b = this.bodies.get(l.to); if (!a || !b) return null; const loose = l.kind === "loose"; let x0 = a.x.x + l.at.x, y0 = a.y.x + l.at.y; const x3 = b.x.x + l.end.x, y3 = b.y.x + l.end.y, way = Math.sign(x3 - x0) || 1; if (loose) { x0 += way * 20; y0 += Math.min(14, this.thick * 4); }
@@ -47,6 +53,9 @@ export class Lines {
     pen.beginPath(); pen.roundRect(way > 0 ? c[6] - 9 : c[6], c[7] - tip / 2, 9, tip, 1.5); pen.fill();
     if (l.kind === "loose") { pen.save(); pen.translate(c[0], c[1]); pen.rotate(way > 0 ? .5 : -.5); pen.beginPath(); pen.roundRect(way > 0 ? -10 : 0, -tip * .7, 10, tip * 1.4, 1.5); pen.fill(); pen.restore(); }
   }
+  /** The sheets for what is pointed at are drawn on once beforehand, so the first look costs no more than the next. */
+  private ready = false;
+  private warm() { if (this.ready || !this.lines.size || !this.w) return; this.ready = true; const go = () => { if (this.lit || !this.sheets.length) return; for (const i of [1, 2]) { const pen = this.clear(i); if (!pen) continue; let n = 0; for (const l of this.lines.values()) if (n++ < 12) this.stroke(pen, l); this.clear(i); } }; if (typeof requestIdleCallback === "function") requestIdleCallback(go, { timeout: 1500 }); else setTimeout(go, 300); }
   private clear(i: number) { const pen = this.pens[i]; if (!pen) return null; pen.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); pen.clearRect(0, 0, this.w, this.h); return pen; }
   private all() { const pen = this.clear(0); if (!pen || !this.w) return; for (const l of this.lines.values()) this.stroke(pen, l); }
 

@@ -1,5 +1,6 @@
 #page { height: 100%; }
-:root { --strand: 56px; --pad: clamp(16px, 2.6vw, 44px); }
+/* --beside: how much of the right the column takes from the page. */
+:root { --column: clamp(330px, 27vw, 460px); --beside: 0px; --strand: 56px; --pad: clamp(16px, 2.6vw, 44px); }
 
 /* The bar at the top: where you are is told by weight and ink, not by a line under it. */
 .top { position: relative; z-index: 6; display: flex; align-items: center; gap: 4px; height: var(--top); padding: 0 14px 0 calc(var(--pad) - 4px); background: var(--ground); border-bottom: 1px solid var(--line); }
@@ -13,7 +14,7 @@
 .new { height: 34px; padding: 0 13px 0 9px; gap: 5px; } .new + .place { margin-left: 6px; }
 
 /* The steps of an agent, on one cable. */
-.strand { position: absolute; z-index: 5; top: var(--top); left: 0; right: 0; display: flex; height: var(--strand); padding-left: calc(var(--pad) - 10px); background: var(--ground); border-bottom: 1px solid var(--line); }
+.strand { position: absolute; z-index: 5; top: var(--top); left: 0; right: var(--beside); display: flex; height: var(--strand); padding-left: calc(var(--pad) - 10px); background: var(--ground); border-bottom: 1px solid var(--line); }
 .which { flex: none; display: flex; align-items: center; gap: 6px; max-width: 260px; height: 34px; margin: 11px 10px 0 0; padding: 0 8px 0 10px; border-radius: 5px; } .which:hover { background: var(--well); } .which b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 650; letter-spacing: -.012em; } .which .icon { color: var(--ink-3); }
 .steps { flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; } .steps ul { position: relative; display: flex; width: max-content; min-width: min(100%, 980px); justify-content: space-between; height: 100%; padding-right: 14px; } .steps li { flex: 1 0 auto; }
 .strand-line { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; } .strand-line path { fill: none; stroke: var(--edge); stroke-width: 1.5; }
@@ -24,19 +25,25 @@
 .plug { position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle, var(--ground) 0 17%, transparent 22%) var(--ink); pointer-events: none; will-change: transform; }
 
 /* A page lies under the bars. One with the board beside it takes the left of the window, any other all of it. */
-.page { position: absolute; inset: var(--top) 0 0; background: var(--ground); overflow: hidden; } .page:focus { outline: none; } .page-agent { top: calc(var(--top) + var(--strand)); }
+.page { position: absolute; inset: var(--top) var(--beside) 0 0; background: var(--ground); overflow: hidden; } .page:focus { outline: none; } .page-agent { top: calc(var(--top) + var(--strand)); }
 .page-board { z-index: 1; right: auto; width: var(--guide); border-right: 1px solid var(--line); } .page-whole { z-index: 4; }
 .scroll { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; } .own { position: absolute; inset: 0 0 var(--low, 0); }
 .inner { padding: 30px var(--pad) calc(var(--low, 0px) + 40px); }
 .lead { margin: 8px 0 18px; color: var(--ink-2); } .slow { min-height: 20px; color: var(--ink-3); }
-.bay { position: absolute; z-index: 2; inset: calc(var(--top) + var(--strand)) 0 0; pointer-events: none; transition: opacity 160ms ease, visibility 0s; } .bay-free { top: var(--top); } .bay-off { opacity: 0; visibility: hidden; transition: opacity 160ms ease, visibility 0s 160ms; }
+.bay { position: absolute; z-index: 2; inset: calc(var(--top) + var(--strand)) var(--beside) 0 0; pointer-events: none; transition: opacity 160ms ease, visibility 0s; } .bay-free { top: var(--top); } .bay-off { opacity: 0; visibility: hidden; transition: opacity 160ms ease, visibility 0s 160ms; }
 .cables { position: fixed; z-index: 3; inset: 0; width: 100vw; height: 100vh; pointer-events: none; } .cables-off { visibility: hidden; }
-.under { position: fixed; z-index: 5; inset: 0; pointer-events: none; } .under > * { pointer-events: auto; }
+.under { position: fixed; z-index: 5; inset: 0 var(--beside) 0 0; pointer-events: none; } .under > * { pointer-events: auto; }
+
+/* The column at the right. Where there is little room it lies over the page and does not push it. */
+:root[data-beside="home"] { --beside: var(--column); } @media (min-width: 1180px) { :root[data-beside="chat"] { --beside: var(--column); } }
+.side { position: absolute; z-index: 5; top: var(--top); right: 0; bottom: 0; display: flex; flex-direction: column; width: var(--column); background: var(--ground); border-left: 1px solid var(--line); } .side-small { width: 100%; border: 0; }
+.side-top { flex: none; display: flex; align-items: center; justify-content: space-between; min-height: 58px; padding: 10px 14px 0 22px; } .side-top h2 { display: flex; gap: 7px; font-size: 16px; line-height: 22px; letter-spacing: -.01em; } .side-top h2 span { color: var(--ink-3); font-weight: 500; font-variant-numeric: tabular-nums; } .side-top .tabset { flex: 1; }
+.side-in { position: relative; flex: 1; min-height: 0; } .side-needs { padding: 0 22px 40px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
 
 /* What is on both pages goes over the top of them. The one it is on its way to waits unseen. */
 #flights { position: fixed; z-index: 8; inset: 0; pointer-events: none; overflow: hidden; } .flight-box { background: var(--plate); border-radius: 6px; } [data-away]:not([data-share-box], .plate) { opacity: 0; } [data-away]:is([data-share-box], .plate) { visibility: hidden; }
 
-.notices { position: fixed; z-index: 7; right: 20px; bottom: 52px; max-width: min(460px, calc(100vw - 32px)); transition: transform 260ms cubic-bezier(.2, .8, .25, 1); }
+.notices { position: fixed; z-index: 7; right: calc(var(--beside) + 20px); bottom: 52px; max-width: min(460px, calc(100vw - 32px)); transition: transform 260ms cubic-bezier(.2, .8, .25, 1); }
 .notice { display: flex; align-items: center; gap: 12px; padding: 9px 10px 9px 16px; background: var(--ink); color: var(--ground); border-radius: 6px; font-weight: 500; } .notice button { flex: none; padding: 3px 6px; border-radius: 4px; font-weight: 650; } .notice button:hover { background: color-mix(in srgb, var(--ground) 18%, transparent); } .notice :focus-visible { outline-color: var(--ground); outline-offset: 0; }
 .tabs { position: absolute; z-index: 5; top: var(--top); left: 0; right: 0; display: grid; grid-template-columns: 1fr 1fr; height: 42px; background: var(--ground); border-bottom: 1px solid var(--line); } .tabs-agent { top: calc(var(--top) + var(--strand)); } .tabs button { position: relative; text-align: center; font-weight: 600; color: var(--ink-2); } .tabs [aria-selected="true"] { color: var(--ink); } .tabs :focus-visible { outline-offset: -4px; }
 .here { position: absolute; left: 0; bottom: 0; width: 100px; height: 2px; background: var(--ink); transform-origin: 0 50%; }
@@ -51,7 +58,7 @@
 
 @media (max-width: 1180px) { .brand span { display: none; } .brand { margin-right: 4px; } .place { padding: 0 8px; } .seek { width: 118px; } .which { max-width: 190px; } }
 @media (max-width: 859px) {
-  .top { gap: 2px; padding: 0 8px 0 12px; } .where { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 6px; } .where b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; font-weight: 650; } .where-asks { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; } .top .quiet { width: 42px; height: 42px; }
+  .top { gap: 2px; padding: 0 8px 0 12px; } .where { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 6px; } .where b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; font-weight: 650; } .where-asks { flex: none; white-space: nowrap; color: var(--ink-2); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; } .top .quiet { width: 42px; height: 42px; }
   .strand { padding-left: 4px; } .bead { padding-inline: 13px; } .page-board { width: 100%; border: 0; } .page-tabs { padding-top: 42px; } .page-tabs .scroll { top: 42px; } .bay { top: calc(var(--top) + var(--strand)); }
   .inner { padding-top: 22px; } h1 { font-size: 23px; line-height: 28px; } .field, .finder-ask input { font-size: 16px; }
   .finder { width: 100vw; height: calc(100dvh - 8px); margin: 8px 0 0; border-width: 1px 0 0; border-radius: 10px 10px 0 0; } .found { min-height: 46px; } .found .marks { display: none; }

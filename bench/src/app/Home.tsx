@@ -5,6 +5,7 @@ import type { Home as Now, JobRow } from "../../../src/server/api.ts";
 import { create, live, notice } from "../data/state.ts";
 import { useSmall } from "../data/ui.ts";
 import { ago, cx, does, EFFECTS, many } from "../lib/words.ts";
+import type { IconName } from "../ui/Icon.tsx";
 import { Link } from "../ui/Link.tsx";
 import { Failed } from "../ui/Parts.tsx";
 import { from } from "./api.ts";
@@ -14,6 +15,8 @@ import { Slow } from "./Pages.tsx";
 import { firm, home, loadHome, minute } from "./state.ts";
 
 const says = (e: Partial<Record<Effect, number>>) => EFFECTS.filter((x) => e[x.id]).map((x) => `${does(x.id)} ${e[x.id]}`).slice(0, 3).join(", ");
+/** Places people meet an agent that belong to no company. */
+const OWN: Record<string, IconName> = { web: "page", email: "mail", widget: "widget", sms: "text", voice: "call", api: "code", mcp: "code" };
 const KIND = { connected: "on", waiting: "practice", practice: "practice", broken: "loose" } as const;
 export default function Home({ scroller }: { scroller: RefObject<HTMLDivElement | null> }) {
   const at = home.use((s) => s.at), bad = home.use((s) => s.bad); useEffect(() => { void loadHome(); }, []);
@@ -22,10 +25,10 @@ export default function Home({ scroller }: { scroller: RefObject<HTMLDivElement 
 }
 
 function Wiring({ at, scroller }: { at: Now; scroller: RefObject<HTMLDivElement | null> }) {
-  const small = useSmall(), side = useRef<HTMLElement>(null), head = useRef<HTMLDivElement>(null), [room, setRoom] = useState(0), hand = useRef<Hand | null>(null);
+  const small = useSmall(), head = useRef<HTMLDivElement>(null), [room, setRoom] = useState(0), hand = useRef<Hand | null>(null);
   useLayoutEffect(() => { const box = scroller.current!; const look = () => setRoom(small ? 0 : Math.max(320, box.clientHeight - (head.current?.offsetHeight ?? 0) - 34)); look(); const seen = new ResizeObserver(look); seen.observe(box); if (head.current) seen.observe(head.current); return () => seen.disconnect(); }, [small, scroller]);
   const platforms = useMemo<End[]>(() => at.platforms.map((p) => ({ id: p.id, name: p.name, logo: p.logo, to: `/connections/${p.id}`, state: KIND[p.state], ...(p.state === "broken" ? { note: "signed out" } : p.state === "waiting" ? { note: "waiting" } : p.state === "practice" ? { note: "practice" } : {}) })), [at.platforms]);
-  const fronts = useMemo<End[]>(() => at.fronts.map((f) => ({ id: `front:${f.id}`, name: f.name, logo: f.logo, to: `/agents?front=${f.id}` })), [at.fronts]);
+  const fronts = useMemo<End[]>(() => at.fronts.map((f) => ({ id: `front:${f.id}`, name: f.name, logo: f.logo, to: `/agents?front=${f.id}`, ...(OWN[f.id] ? { icon: OWN[f.id]! } : {}) })), [at.fronts]);
   // Only what the picture is made of. What an agent is doing comes to its own line by itself.
   const key = at.agents.map((a) => `${a.name}|${a.title}`).join("\n"), agents = useMemo<Middle[]>(() => at.agents.map((a) => ({ id: a.name, title: a.title, to: `/a/${a.name}` })), [key]);
   const asks = useMemo(() => new Set(at.needs.flatMap((n) => n.kind === "yes" || n.kind === "question" || n.kind === "handed" ? n.agents : [])), [at.needs]), Doing = useMemo(() => ({ id }: { id: string }) => <DoingNow id={id} asks={asks.has(id)} />, [asks]);
@@ -39,13 +42,11 @@ function Wiring({ at, scroller }: { at: Now; scroller: RefObject<HTMLDivElement 
     else if (e.type === "call" && e.agent) h.run(e.id, e.agent, e.platform, e.state === "running" ? "out" : e.state === "asking" ? "ask" : "back");
   }), []);
   const kinds = new Set(platforms.map((p) => p.state)), { week } = at, name = firm.use((s) => s.title) || "Home";
-  const needs = <aside ref={side} className="home-needs" aria-labelledby="needs-you"><h2 id="needs-you">{at.needs.length ? <>Needs you <span>{at.needs.length}</span></> : "Needs you"}</h2><Needs needs={at.needs} scroller={small ? scroller : side} /></aside>;
   const top = <div ref={head} className="home-head"><div><h1>{name}</h1><p className="home-week"><Link to="/runs">{many(week.runs, "run")}</Link> in seven days{week.failed > 0 && <>, <Link to="/runs?state=failed">{week.failed} failed</Link></>}{week.missed > 0 && <>, {week.missed} did not start</>}. {many(week.writes, "change")} made.</p></div>
         {kinds.size > 1 && <ul className="home-key" aria-label="Cables">{([["on", "Signed in"], ["practice", "Practice"], ["loose", "Signed out"]] as const).map(([k, s]) => kinds.has(k) && <li key={k}><Key kind={k} />{s}</li>)}</ul>}</div>;
-  // On a phone what needs somebody comes before the picture of it all.
-  return <div className={cx("home", small && "home-small")}>{small && <>{top}{needs}</>}
+  // What needs somebody stands in the column of the frame (Side.tsx). On a phone it comes here, before the picture of it all.
+  return <div className={cx("home", small && "home-small")}>{small && <>{top}<section className="home-needs" aria-labelledby="needs-you"><h2 id="needs-you">Needs you{at.needs.length > 0 && <span>{at.needs.length}</span>}</h2><Needs needs={at.needs} scroller={scroller} /></section></>}
     <section className="home-bay" aria-label="How it is wired">{!small && top}<Bay platforms={platforms} agents={agents} fronts={fronts} wires={wires} room={room} hand={take} Doing={Doing} /></section>
-    {!small && needs}
   </div>;
 }
 const Key = ({ kind }: { kind: "on" | "practice" | "loose" }) => <svg width="26" height="10" viewBox="0 0 26 10" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden>{kind === "loose" ? <><path d="M9 7c5 0 7-3 16-3" /><path d="m4 9 4-2" strokeWidth="4.500" /></> : <path d="M2 4c8 3.500 14 3.500 22 0" strokeDasharray={kind === "practice" ? ".1 4.400" : undefined} />}</svg>;

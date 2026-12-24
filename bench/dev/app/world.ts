@@ -85,14 +85,40 @@ const SCENES: Record<string, Scene[]> = {
     { on: "event", start: "A ticket was opened", says: "Handed a complaint to Osei", steps: [read("zendesk.desk.tickets.get", "Get a ticket", { id: 48097 }, { id: 48097, subject: "Third time I am writing", text: "Nobody rings back." }), think("They have written three times. This goes to a person."), ["hand over", "Osei Farrant took it over", { state: "done" }]] },
   ],
 };
-/** A plain scene for an agent nobody wrote one for: a look, a thought, a change. */
+/** What the others get done: name | what sets it going | what came of it, with the platform and effect of its last call | when there was nothing. */
+const CAME = new Map(`
+quote-builder|Rafe Okonjo asked|Priced the staircase for Quillstone Cafes at £6,480~google-drive:create;Added two site photos to the Harrowmere quote~google-drive:create;Sent Rafe a quote to look over~hubspot:change|No site visits to price
+showroom-enquiries|Somebody wrote from the website|Booked Imogen Sarre into the showroom on Tuesday~google-calendar:create;Told a customer which worktops come in ash~intercom:send;Passed a trade enquiry to Rafe~hubspot:create|Nobody wrote in the last hour
+stock-watch|Every hour|White oak runs out on 6 January, told the workshop~slack:send;Hinges are down to 40 pairs~slack:send;Moved the ash order up a week~netsuite:change|Enough of everything until the next delivery
+expense-checks|A card was used|Asked Tove for the receipt from Fennmarch Fuels~slack:send;Cleared 11 card payments~pleo:change;Flagged a hotel at £40 over the limit~slack:send|Every payment has its receipt
+van-bookings|Tove Lindqvar asked|Booked the long van for the Pellwick fitting~google-calendar:create;Moved Thursday's van to the afternoon~google-calendar:change|No fittings without a van
+holiday-cover|Leave was booked|Found cover for Bryn on 4 and 5 January~google-calendar:create;Told the site manager that Idris is away~slack:send|Nobody has booked leave
+month-end|Every day at 07:30|Asked three people for December's timesheets~microsoft-graph:send;Matched the bank to the ledger for December~netsuite:change|Nothing is missing for December
+contract-watch|Every day at 07:00|The glass contract renews in 30 days~microsoft-graph:send;Filed the new lease for the Marsh Lane unit~box:create|No contract ends in the next 90 days
+candidate-replies|Somebody applied|Offered Lena Hollis three times to meet~gmail:send;Thanked four people who applied for bench joiner~gmail:send;Moved two people on to a trial day~greenhouse:change|Everybody who applied has an answer
+delivery-updates|An order left|Told Dunfell & Sons their doors are on the way~twilio:send;Warned two customers of a delay on the A road~twilio:send|Nothing left the workshop in the last hour
+incident-notes|A page was sent|Wrote up Tuesday's website outage~confluence:create;Added the cause to the outage record~jira:change|Nothing is down
+laptop-requests|Bryn Castellow asked|Ordered a 15 inch laptop for Wren Abernale~jira-service-management:create;Gave Rafe the drawing software~okta:change|No requests are open
+card-disputes|A payment was disputed|Sent the bank the delivery note for order 5127~stripe:send;Gathered the photos for a £310 dispute~zendesk:change|No disputes are open
+payroll-questions|Osei Farrant asked|Explained the overtime on Osei's payslip~workday:read;Told Tove when the bonus is paid~confluence:read|Nobody asked
+newsletter-drafts|Every Monday at 09:00|Drafted January's letter with four fittings~mailchimp:create;Picked six photos for the letter~notion:create|Nothing new to write about
+ad-spend-watch|Every morning at 07:00|The stairs advert cost £84 for no enquiries~google-sheets:create;Kitchen adverts brought in nine enquiries~google-sheets:change|Every advert pays for itself
+release-notes|Every Friday at 16:00|Wrote up five changes to the website~notion:create;Told the team what changed this week~slack:send|Nothing changed this week
+cloud-bill|Every morning at 08:00|Photo storage added £31 to the bill~slack:send;Two test servers were left on over the weekend~slack:send|The bill is as it was
+site-safety|Every weekday at 07:45|Took the safety form from the Marsh Lane site~airtable:create;Rang two sites that had not sent a form~airtable:change|Every site has sent its form
+returns-desk|Somebody asked to return something|Sent Imogen Sarre a label for one door~shipstation:create;Refunded £46 for a cracked handle~stripe:change|No returns are open
+training-days|Every Monday at 08:00|Booked Tove on first aid on 14 January~google-calendar:create;Two forklift certificates end in March~cornerstone:read|Every certificate is in date
+new-starters|Saskia Dunmore asked|Made Wren Abernale's first week plan~slack:send|Nobody starts this week`.trim().split("\n").map((l) => { const [name, start, done, none] = l.split("|") as [string, string, string, string]; return [name, { start, none, done: done.split(";").map((d) => { const [says, to] = d.split("~") as [string, string]; const [platform, effect] = to.split(":") as [string, Effect]; return { says, platform, effect }; }) }]; }));
+/** A scene for an agent nobody wrote one for: a look, a thought, a change. */
 function plain(b: Blueprint, calls: (id: string) => Operation[], r: () => number): Scene {
-  const p = b.platforms.map((x) => x.id), reads = calls(p[Math.floor(r() * p.length)]!).filter((o) => o.effect === "read"), writes = calls(p[Math.floor(r() * p.length)]!).filter((o) => o.effect === "change" || o.effect === "create" || o.effect === "send"), a = reads[Math.floor(r() * reads.length)], c = writes[Math.floor(r() * writes.length)], idle = r() < .14, bad = r() < .05;
+  const p = b.platforms.map((x) => x.id), some = <T>(all: T[]) => all[Math.floor(r() * all.length)], own = CAME.get(b.name), came = own && some(own.done), reads = calls(p[0]!).filter((o) => o.effect === "read"), a = some(reads), idle = r() < .14, bad = r() < .05, start = own?.start ?? "Every hour", person = PEOPLE.find((x) => start === `${x.name} asked`)?.name;
+  const c = came && some(calls(came.platform).filter((o) => o.effect === came.effect)) || some(p.flatMap(calls).filter((o) => ["change", "create", "send"].includes(o.effect))), on = person ? "message" as const : /^Every/.test(start) ? "schedule" as const : "event" as const, from = { on, start, ...(person ? { person } : {}) };
   const steps: Beat[] = [...(a ? [read(a.id, a.title, { since: "yesterday", limit: 50 }, idle ? { found: 0 } : { found: 1 + Math.floor(r() * 9) }, 200 + r() * 900)] : []), think(idle ? "Nothing new since the last time." : "One of these needs something doing.")];
-  if (bad) return { on: "schedule", start: "Every hour", says: `${a ? a.title : "The first call"} was refused`, state: "failed", steps: [...steps.slice(0, 1), ["error", "The platform answered 403: this account may not do that. Nothing was changed.", { state: "failed" }]] };
-  if (idle || !c) return { on: "schedule", start: "Every hour", says: "Nothing new was found", state: "empty", steps };
-  return { on: r() < .4 ? "message" : "event", start: r() < .4 ? `${PEOPLE[Math.floor(r() * 7)]!.name} asked` : "Something changed", ...(r() < .4 ? { person: PEOPLE[Math.floor(r() * 7)]!.name } : {}), says: `${c.title}: done`, steps: [...steps, write(c.id, c.title, c.effect, { id: Math.floor(r() * 9e4) + 1e4 }, { ok: true }, { may: { go: "yes", from: `platforms.${c.id.split(".")[0]}.access`, says: "This goes ahead" } }), say("Done.")] };
+  if (bad) return { ...from, says: `${NAMES[p[0]!] ?? "One platform"} did not let it in`, state: "failed", steps: [...steps.slice(0, 1), ["error", "The platform answered 403: this account may not do that. Nothing was changed.", { state: "failed" }]] };
+  if (idle || !c) return { ...from, says: own?.none ?? "Nothing new was found", state: "empty", steps };
+  const says = came?.says ?? c.title; return { ...from, says, steps: [...steps, ...(c.effect === "read" ? [read(c.id, c.title, { limit: 20 }, { found: 1 })] : [write(c.id, c.title, c.effect, { id: Math.floor(r() * 9e4) + 1e4 }, { ok: true }, { may: { go: "yes", from: `platforms.${c.id.split(".")[0]}.access`, says: "This goes ahead" } })]), say(`${says}.`)] };
 }
+const NAMES: Record<string, string> = { hubspot: "HubSpot", shopify: "Shopify", pleo: "Pleo", bamboohr: "BambooHR", netsuite: "NetSuite", docusign: "DocuSign", greenhouse: "Greenhouse", shipstation: "ShipStation", pagerduty: "PagerDuty", "jira-service-management": "Jira", stripe: "Stripe", workday: "Workday" };
 
 let made = 0;
 /** One run as it would be kept, ending at `end`, or still to be played when `live`. */
