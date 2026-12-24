@@ -96,7 +96,7 @@ export function patchAgent(root: string, name: string, patch: unknown, revision?
   const by = how.by ?? "terminal", was = agent.sheet.blueprint;
   // Who put each part in, in the same write. The guide's own answers carry their marks already.
   if (by !== "guide" && typeof patch === "object" && patch !== null && !Array.isArray(patch) && !agent.sheet.faults.length && (patch as any).guide !== null) {
-    const put = marks(was, patched(was, patch) as Blueprint, by === "coding agent" ? "agent" : "person", { ...(how.why ? { why: how.why } : {}), now: new Date().toISOString() });
+    const put = marks(was, patched(was, patch) as Blueprint, by === "coding agent" || by === "chat" ? "agent" : "person", { ...(how.why ? { why: how.why } : {}), now: new Date().toISOString() });
     if (Object.keys(put).length) patch = { ...patch, guide: { ...put, ...(patch as any).guide } };
   }
   let files: Record<string, string | null>;
@@ -106,11 +106,11 @@ export function patchAgent(root: string, name: string, patch: unknown, revision?
   const changed = folderAt(agent.path).write(files);
   if (!changed.length) return { agent, changed };
   const next = openAgent(root, name);
-  keepAgent(root, next, by);
+  keepAgent(root, next, by, how.why);
   return { agent: next, changed };
 }
 /** Keeps a copy of an agent as it stands, once for each version, so that a later save made from it can be told from newer ones. */
-export function keepAgent(root: string, agent: Agent, by: By): void { if (!agent.sheet.faults.length) shelfOfCopies(root, "agents", agent.name).keep({ revision: agent.sheet.revision, by, value: agent.sheet.blueprint }); }
+export function keepAgent(root: string, agent: Agent, by: By, why?: string): void { if (!agent.sheet.faults.length) shelfOfCopies(root, "agents", agent.name).keep({ revision: agent.sheet.revision, by, why, value: agent.sheet.blueprint }); }
 
 /** A save made from an older copy. It carries both changes, so that whoever is saving can see the other. */
 export class Stale extends Mistake {

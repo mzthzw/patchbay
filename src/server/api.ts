@@ -8,7 +8,7 @@
 // and the settings. Without If-Match the answer is 428. Over a newer change it is 409 and a Refused: nothing was saved.
 //
 // Who. Somebody may be let in to try an agent and not to change it. A write of theirs is answered 403 { error, next, may }.
-import type { Allow, Blueprint, CallUse, Field, FrontId, HostId } from "../blueprint/types.ts";
+import type { Allow, Blueprint, CallUse, FrontId, HostId } from "../blueprint/types.ts";
 import type { Category, Effect } from "../catalogue/types.ts";
 import type { Carry, Out, OutId, Written } from "../exports/types.ts";
 import type { Run } from "../flows/types.ts";
@@ -16,9 +16,10 @@ import type { Attack, Risk, Tried } from "../guards/types.ts";
 import type { Base, Built } from "../knowledge/types.ts";
 import type { LearnEvent } from "../learn/types.ts";
 import type { House, Shown } from "../options/types.ts";
-import type { Ruling } from "../rules/types.ts";
 import type { May } from "../runtime/access.ts";
 import type { Part } from "../runtime/parts.ts";
+import type { Changed, Missed, On, RunFull, RunRow, RunStep, Waiting } from "../runtime/run.ts";
+export type { Changed, Missed, On, RunFull, RunRow, RunStep, Waiting };
 import type { Handed } from "../live/types.ts";
 import type { Clash } from "../blueprint/versions.ts";
 import type { Connection, ConnectEvent } from "./connect.ts";
@@ -99,94 +100,20 @@ export type Waits = Waiting | HandedOver;
 /** Work an agent gave to a person (src/live/types.ts), as it stands. Closed ones are left out. */
 export interface HandedOver extends Handed { kind: "handed"; title: string; since: string; /** Who it is meant for: a group or a name. */ to: string; on: "practice" | "sandbox" | "live" }
 /** POST /api/waiting/:id for one of these: { take: true } | { say: string } | { back: string } (a note for the agent, which goes on) | { close: string }. It gives { waiting: HandedOver | null }. 409 when somebody else has taken it. */
-export interface Waiting {
-  kind: "yes";
-  id: string; agent: string; title: string;
-  run: string; conversation?: string;
-  since: string; until?: string;
-  /** Who it runs as, and who has to say yes. */
-  asker: string; who: string;
-  says: string;
-  /** Everything it covers. One yes is for all of it, exactly as shown. */
-  writes: { call: string; title: string; platform: string; effect: Effect; send: unknown; /** Where a value came from, when it came from outside: { "to": "an email from ama@northwind.example" }. */ from?: Record<string, string> }[];
-  /** What asked for it: a setting, a rule, or a value that came from outside. */
-  because: { says: string; rule?: string; from?: string }[];
-  /** More than yes or no is wanted. */
-  form?: Record<string, Field>;
-  on: "practice" | "sandbox" | "live";
-}
 /** POST /api/waiting/:id for a yes: { yes, says?, form? } gives { waiting: null } once it has gone on, or the Waiting as it now stands where a second yes is needed. 409 when what would be written has changed since it was shown. */
 
 // ---- Runs
 
 /** GET /api/runs?agent=&state=&platform=&on=&q=&before=&limit= gives { runs: RunRow[], more?: string }. */
-export interface RunRow {
-  id: string; agent: string; title: string;
-  /** What set it going. */
-  start: { on: "message" | "schedule" | "event" | "webhook" | "email" | "file" | "nothing" | "condition" | "agent" | "test"; says: string; front?: FrontId; platform?: string };
-  /** Whose rights it had. Absent: an account of its own. */
-  person?: string;
-  on: "practice" | "sandbox" | "live";
-  /**
-   * done   it ended, and did something: a write, an answer to somebody
-   * empty  it ended well and did nothing. `says` gives the reason where one is known: nothing was found, a step was passed over
-   * failed it could not go on
-   */
-  state: "running" | "waiting" | "done" | "empty" | "failed" | "stopped";
-  says: string;
-  began: string; ended?: string;
-  calls: number; writes: number; asked: number;
-  /** It was handed over to a person: the id in /api/waiting. */
-  handed?: string;
-  tokens?: { in: number; out: number; cached: number }; model?: string;
-  /** The version of the agent it ran on from start to end. */
-  version: string;
-}
-/** GET /api/runs/:id. POST /api/runs/:id/stop. DELETE takes it out of the list and off the disk. */
-export interface RunFull extends RunRow { steps: RunStep[]; flow?: Run; changed: Changed[] }
-export interface RunStep {
-  id: string; at: string; ms?: number;
-  kind: "person" | "agent" | "think" | "tool" | "call" | "yes" | "rule" | "look up" | "hand over" | "error";
-  /** The step it is part of: a call within a tool. */
-  in?: string;
-  says?: string;
-  tool?: string; call?: string; platform?: string; effect?: Effect; title?: string;
-  /** Whose sign-in made the call. */
-  as?: string;
-  state?: "running" | "done" | "asking" | "refused" | "failed" | "passed over";
-  /** 0: nothing answered. */
-  status?: number;
-  send?: unknown; got?: unknown;
-  /** Names of fields left out of both. */
-  hidden?: string[];
-  /** Whether it could go ahead, and the setting that said so. */
-  may?: Pick<May, "go" | "from" | "says">;
-  rulings?: Ruling[];
-  asked?: { who: string; answer: "yes" | "no" | "waiting" | "too late"; by?: string; at?: string };
-}
-/** A start that should have come and did not: a timetable that was passed, or a webhook or event gone quiet against its usual rhythm. GET /api/missed. */
-export interface Missed { agent: string; start: number; says: string; due: string; last?: string; /** Quiet starts: how often it usually comes, worked out from the last weeks. */ usual?: string; /** Likely reason, where one can be seen: "Nothing was running at 08:00". */ why?: string }
-
-/** One thing done outside, kept for good and apart from the run. */
-export interface Changed {
-  id: string; run: string; version: string; at: string;
-  agent: string; platform: string; on: "practice" | "sandbox" | "live";
-  effect: Effect; call: string;
-  /** "Invoice INV-0042", "Message to #finance". */
-  what: string;
-  as?: string;
-  /** The call that takes it back, where the catalogue has one, ready filled in. Absent: `cannot` says why. */
-  undo?: { call: string; with: Record<string, unknown>; says: string };
-  cannot?: string;
-  undone?: { at: string; by: string };
-}
+/** GET /api/runs/:id gives RunFull. POST /api/runs/:id/stop. DELETE takes it out of the list and off the disk. */
+/** GET /api/missed gives Missed[]. */
 
 // ---- Versions
 
 /** GET /api/agents/:name/versions, newest first. The first is the agent as it stands. */
 export interface Version {
   revision: string; at: string;
-  by: "page" | "terminal" | "file" | "guide" | "coding agent";
+  by: "page" | "terminal" | "file" | "guide" | "coding agent" | "chat"; why?: string;
   /** What changed from the one before, in words: "Refunds over 200 now ask". */
   says: string[];
   problems: number; tests?: { passed: number; of: number };

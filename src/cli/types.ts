@@ -55,5 +55,9 @@ export interface Here {
   tell(event: Told): void;
   /** Stops when the person does. */
   signal: AbortSignal;
+  /** Who is asking, set by whatever began the command and never read from what it was given. `person: true` refuses the last two. */
+  caller: Caller;
 }
+/** person: at a terminal or on the page. coding agent: over MCP, or started by `work`. chat: the agent on the page. */
+export type Caller = "person" | "coding agent" | "chat";
 export type Told = Event extends infer E ? (E extends { type: string } ? Omit<E, "n" | "at"> : never) : never;

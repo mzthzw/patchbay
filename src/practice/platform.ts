@@ -1046,7 +1046,9 @@ function agree(data: Record<string, unknown>, a: About, fresh: boolean, sent: Re
   const total = key(TOTAL), sub = key(SUB), tax = key(TAX), paid = key(PAID), due = key(DUE);
   let sum: number | undefined;
   const whole = [total, sub, due].some((k) => k && Number.isInteger(data[k]) && Number(data[k]) > 9999);
-  if (lines) {
+  // A change that leaves the lines alone leaves the total alone.
+  const still = !fresh && Object.keys(sent).length > 0 && !Object.keys(sent).some((k) => data[k] === lines) && total !== undefined && !Number.isNaN(Number(data[total]));
+  if (lines && !still) {
     sum = 0;
     for (const l of lines) {
       const q = Number(get(l, "quantity") ?? get(l, "qty") ?? 1), unit = Object.keys(l).find((k) => /^(unitamount|unitprice|price|rate)$/.test(loose(k))), line = Object.keys(l).find((k) => /^(lineamount|amount|linetotal|total|extendedamount)$/.test(loose(k)));

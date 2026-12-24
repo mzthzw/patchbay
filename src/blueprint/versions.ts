@@ -85,8 +85,9 @@ export function clashOf(o: { sent: string; now: string; base: unknown; stands: u
 
 // ---- copies kept
 
-export type By = "page" | "terminal" | "file" | "guide" | "coding agent";
-export interface Kept<T> { revision: string; at: string; by: By; value: T }
+export type By = "page" | "terminal" | "file" | "guide" | "coding agent" | "chat";
+/** `why`: the reason it was given with. */
+export interface Kept<T> { revision: string; at: string; by: By; why?: string; value: T }
 const MOST = 200, NAME = /^[\w-]+$/;
 /** Copies of agents and books as they were, in a folder of their own that git passes over. */
 export function shelfOfCopies(root: string, group: "agents" | "rules" | "settings", name: string) {
@@ -98,13 +99,13 @@ export function shelfOfCopies(root: string, group: "agents" | "rules" | "setting
     /** Newest first. */
     all: <T,>(): Kept<T>[] => list().reverse().map((f) => open<T>(f)),
     get: <T,>(revision: string): Kept<T> | undefined => { const f = NAME.test(revision) ? list().findLast((x) => x.endsWith(`-${revision}.json`)) : undefined; return f ? open<T>(f) : undefined; },
-    keep<T>(k: { revision: string; by: By; value: T; at?: number }): void {
+    keep<T>(k: { revision: string; by: By; why?: string | undefined; value: T; at?: number }): void {
       const files = list();
       if (!NAME.test(k.revision) || files.at(-1)?.endsWith(`-${k.revision}.json`)) return;
       mkdirSync(dir, { recursive: true });
       if (!existsSync(join(top, ".gitignore"))) writeFileSync(join(top, ".gitignore"), "*\n");
       const last = files.length ? Number(files.at(-1)!.split("-")[0]) : 0, at = k.at ?? Date.now();
-      writeFileSync(join(dir, `${String(last + 1).padStart(6, "0")}-${k.revision}.json`), JSON.stringify({ revision: k.revision, at: new Date(at).toISOString(), by: k.by, value: k.value }));
+      writeFileSync(join(dir, `${String(last + 1).padStart(6, "0")}-${k.revision}.json`), JSON.stringify({ revision: k.revision, at: new Date(at).toISOString(), by: k.by, ...(k.why ? { why: k.why } : {}), value: k.value }));
       for (const f of files.slice(0, Math.max(0, files.length + 1 - MOST))) unlinkSync(join(dir, f));
     },
     size: () => list().reduce((n, f) => n + statSync(join(dir, f)).size, 0),

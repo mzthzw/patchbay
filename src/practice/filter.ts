@@ -62,8 +62,7 @@ export function readFilter<R>(source: string, now: Now): Filter<R> {
   if (/\^|^(ORDERBY)/.test(s) || /^[\w.]+(=|!=|LIKE|STARTSWITH|IN|>=?|<=?)[^=\s"'(][^\s]*$/.test(s) && !/\s/.test(s) && !/["']/.test(s)) return encoded(s, now);
   const sql = /^select\s+([\s\S]+?)\s+from\s+([\w.]+)(?:\s+(?:as\s+)?(?!where|order|limit|offset|group)\w+)?([\s\S]*)$/i.exec(s);
   if (sql) {
-    out.select = sql[1]!.trim() === "*" ? undefined : sql[1]!.split(/,(?![^(]*\))/).map((x) => x.trim().replace(/\s+as\s+\w+$/i, ""));
-    if (out.select === undefined) delete out.select;
+    if (sql[1]!.trim() !== "*") out.select = sql[1]!.split(/,(?![^(]*\))/).map((x) => x.trim().replace(/\s+as\s+\w+$/i, ""));
     out.from = sql[2]!;
     s = sql[3]!.trim();
     if (/\bgroup\s+by\b/i.test(s)) throw new BeyondPractice("grouping");

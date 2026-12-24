@@ -1,0 +1,384 @@
+// One call of a platform, from what was asked for to what came back. Every call goes through here, whoever thought of it: a
+// written tool, the agent finding its own way, a flow, a rule that needs a fact. First `look` says whether it may be made and
+// who must say yes, without touching anything; then `make` makes it.
+import type { Blueprint, CallUse, PlatformUse, Tool } from "../blueprint/types.ts";
+import type { Operation } from "../catalogue/types.ts";
+import { openRules } from "../rules/index.ts";
+import type { RuleBook, Ruling, Who } from "../rules/types.ts";
+import { may, seen, sending, useOf, type May } from "./access.ts";
+import { fixed, isObject, isSetting, listAt, misfits } from "./calls.ts";
+import { dayIn } from "./clock.ts";
+import { breaks } from "./facts.ts";
+import { nameOf, whoseFor, type Login } from "./logins.ts";
+import { Unread, type Bytes, type Listed, type Moment, type Person, type Read, type RuleKeeper } from "./ports.ts";
+import type { Recorder } from "./record.ts";
+import { amountIn } from "./rules.ts";
+import { signed } from "./signed.ts";
+import { update } from "./stores.ts";
+import { empty, evaluate, same, text, waits, type Scope } from "./values.ts";
+import { answer, build, listOf, nextPage, WireError, type Answer, type Reply, type Wire } from "./wire.ts";
+import { realClock, type Clock, type Known, type World } from "./world.ts";
+
+/** What one piece of work happens in: whose it is, what went before it, and where it is written down. */
+export interface Scene {
+  w: World;
+  rec: Recorder;
+  /** Absent: it began by itself, with nobody there. */
+  person?: Person | undefined;
+  talk: string;
+  today: string;
+  settings: Record<string, unknown>;
+  before: Moment["before"];
+  known: Pick<Known, "said" | "event" | "read">;
+  signal?: AbortSignal | undefined;
+  /** What a platform said this person has no right to, in this conversation. */
+  shut: { platform: string; record: string; effect: string; ids: string[] }[];
+}
+
+export interface Want {
+  op: Operation; use: PlatformUse; given: Record<string, unknown>;
+  tool?: Tool | undefined;
+  /** The agent found it by itself. */
+  found?: boolean | undefined;
+  /** What a tool that asks over an amount works that out from. */
+  scope?: Scope | undefined;
+  /** The same for a second try at the same thing, and for nothing else. */
+  key: string;
+  step?: string | undefined; turn?: number | undefined; in?: string | undefined;
+  pages?: number | undefined;
+  /** What the blueprint itself says to send, before values were put in. */
+  set?: unknown;
+  yes?: { rule: string; by: Person; at: string }[] | undefined;
+}
+/** Somebody has to say yes. `rule`: the rule or setting that says so. */
+export interface Asking { rule: string; says: string; who: Who; within?: string; late?: unknown; not?: string[]; from?: Record<string, string> }
+export interface Looked { want: Want; may: May; given: Record<string, unknown>; asks: Asking[]; say: string[]; hide: string[]; rulings: Ruling[]; moment: Moment; keepers: RuleKeeper[] }
+
+export type StopKind = "off" | "rule" | "wrong" | "no right" | "sign in" | "limit" | "failed" | "not known" | "gone";
+/** It was not done, and why. `says` is for the model, which passes it on. */
+export class Stopped extends Error {
+  override name = "Stopped"; kind: StopKind; status: number | undefined; use: PlatformUse | undefined; rulings: Ruling[];
+  constructor(kind: StopKind, says: string, more: { status?: number; use?: PlatformUse; rulings?: Ruling[] } = {}) { super(says); this.kind = kind; this.status = more.status; this.use = more.use; this.rulings = more.rulings ?? []; }
+}
+
+export const clockOf = (w: World): Clock => w.clock ?? realClock;
+export const nobody: Person = { id: "", name: "nobody" };
+const platformName = (w: World, use: PlatformUse) => w.calls.platform(use.id)?.name ?? nameOf(use);
+export const onOf = (op: Operation, use: PlatformUse) => ({ call: op.id, platform: nameOf(use), record: op.record, effect: op.effect });
+
+/** The call an id stands for, with the entry of `platforms` it belongs to. A platform connected twice is told by its alias. */
+export function find(w: Pick<World, "calls" | "blueprint">, id: string): { op: Operation; use: PlatformUse } | undefined {
+  const dot = id.indexOf("."), head = id.slice(0, dot), use = w.blueprint.platforms.find((p) => nameOf(p) === head) ?? w.blueprint.platforms.find((p) => p.id === head);
+  if (!use) return undefined;
+  const op = w.calls.get(use.id + id.slice(dot));
+  return op && { op, use };
+}
+
+// ---- may it be made
+
+/** `when` and `most` of the nearest setting for a call, held to by the same judge as the rule books. */
+const own = new WeakMap<World, Map<string, RuleKeeper>>();
+function limitsOf(w: World, op: Operation, m: Pick<CallUse, "when" | "most">, from: string): RuleKeeper | undefined {
+  if (!m.when && !m.most) return undefined;
+  const all = own.get(w) ?? own.set(w, new Map()).get(w)!, key = JSON.stringify([op.id, m.when, m.most, from]);
+  let have = all.get(key);
+  if (!have) {
+    const rules: RuleBook["rules"] = [];
+    if (m.when) rules.push({ id: "ACCESS-1", says: `${op.title}: only when ${m.when}`, on: op.id, when: `not (${m.when})`, then: { do: "stop", tell: `This call is on only when ${m.when}.` } });
+    if (m.most) rules.push({ id: "ACCESS-2", says: `${op.title}: at most ${m.most.n} for each ${m.most.per}`, on: op.id, then: { do: "limit", most: m.most.n, of: "calls", per: m.most.per } });
+    const book: RuleBook = { patchbay: 1, name: `access.${from || op.id}`, title: "Access", about: "", rules };
+    all.set(key, have = openRules([book], { store: w.store, read: reader(w) }));
+  }
+  return have;
+}
+
+/** Values that point at a record: those in its path, and any field that ends in id. */
+const idsIn = (op: Operation, given: Record<string, unknown>) => Object.entries(given).filter(([k, v]) => typeof v !== "object" && (op.params.some((p) => p.in === "path" && p.name === k) || /id$/i.test(k))).map(([, v]) => text(v));
+
+export async function look(scene: Scene, want: Want): Promise<Looked> {
+  const { w, person } = scene, { op, use } = want, b = w.blueprint, name = platformName(w, use), read = op.effect === "read";
+  const m = may(b, op, { platform: nameOf(use), ...(want.tool ? { tool: want.tool } : {}), ...(want.scope ? { scope: want.scope } : {}), ...(want.found ? { found: true } : {}), person: person ?? { groups: [] }, ...(w.house ? { fixed: w.house } : {}) });
+  if (m.go === "no") throw new Stopped("off", `"${op.title}" in ${name} was not done: ${m.says}.${want.found ? " Nothing else will get round this. Tell the person it is not something you may do here." : ""}`);
+  if (want.found) {
+    const ids = idsIn(op, want.given), shut = scene.shut.find((s) => s.platform === nameOf(use) && s.record === op.record && s.effect === op.effect && (!s.ids.length || s.ids.some((i) => ids.includes(i))));
+    if (shut) throw new Stopped("no right", `Not tried: ${name} has already said that ${who(scene)} does not have the right to this. Tell them so.`, { status: 403, use });
+  }
+
+  const cut = sending(want.given, m.send);
+  if (cut.wrong.length) throw new Stopped("off", `"${op.title}" was not done: ${cut.wrong.join(", ")} may not be sent.`);
+  const moment = (given: Record<string, unknown>) => ({ on: onOf(op, use), fields: given, agent: b.name, conversation: scene.talk, person: person ?? nobody, today: scene.today, before: scene.before, setting: scene.settings, now: clockOf(w).now(), ...(want.scope ? { roots: { input: want.scope.input, steps: want.scope.steps } } : {}), ...(want.yes?.length ? { yes: want.yes } : {}) });
+  let given = cut.given;
+  const looked: Looked = { want, may: m, given, asks: [], say: [], hide: [], rulings: [], moment: moment(given), keepers: [] };
+
+  // What cannot be known yet is judged when it is.
+  const open = waits(given);
+  const limits = limitsOf(w, op, m, m.from), keepers = [...(limits ? [limits] : []), ...(w.rules ? [w.rules] : [])];
+  let free = false;
+  if (!open) for (const k of keepers) {
+    const v = await k.judge(looked.moment) as Awaited<ReturnType<RuleKeeper["judge"]>> & { free?: boolean };
+    looked.rulings.push(...v.rulings);
+    if (v.go === "stop") throw new Stopped("rule", v.tell ?? "A rule does not allow this.", { rulings: v.rulings });
+    if (v.set) { given = merge(given, v.set); looked.given = given; looked.moment = moment(given); }
+    if (v.go === "ask") for (const a of v.ask ?? []) looked.asks.push({ ...a, who: a.who });
+    looked.hide.push(...(v.hide ?? [])); looked.say.push(...(v.say ?? []));
+    if (v.free) free = true;
+  }
+  looked.keepers = keepers;
+
+  if (!read) {
+    if (w.outside && !open) {
+      const v = w.outside.follow(looked.moment, { ...scene.known, own: scene.settings, set: want.set });
+      looked.rulings.push(...(v.rulings ?? []));
+      if (v.go === "stop") throw new Stopped("rule", v.tell ?? "This follows from something written by somebody outside, and was not done.", { rulings: v.rulings ?? [] });
+      if (v.go === "ask") for (const a of v.ask ?? [{ rule: "outside", says: "A value in it stands only in text that somebody outside wrote.", who: "person" as Who }]) looked.asks.push(a);
+      looked.say.push(...(v.say ?? []));
+    }
+    // The agent's own asking. A rule book that lets something go ahead takes the place of the usual setting for its effect, and of nothing nearer.
+    if (m.go === "ask" && !(free && m.level === "rules") && !looked.asks.length) looked.asks.push({ rule: `setting:${m.from || m.level}`, says: m.says[0]!.toUpperCase() + m.says.slice(1), who: approver(b) });
+  } else if (m.go === "ask") looked.asks.push({ rule: `setting:${m.from || m.level}`, says: m.says, who: approver(b) });
+
+  const wrong = misfits(op, given, waits).filter((x) => !op.params.some((p) => p.name === x.at[0] && (isSetting(p) || fixed(op, p))));
+  if (wrong.length) throw new Stopped("wrong", `"${op.title}" was not sent, because it would be refused: ${wrong.slice(0, 6).map((x) => x.says).join("; ")}.`);
+  if (!read) {
+    const facts = w.calls.facts(use.id), held = breaks(facts, op, given, { unknown: waits });
+    if (held.length) throw new Stopped("wrong", `"${op.title}" was not sent, because ${name} would refuse it: ${held.slice(0, 4).map((x) => x.says).join(" ")}`);
+  }
+  await guarded(scene, op, use, given, open, false);
+  if (op.effect === "money" && !open) await spending(scene, op, given, false);
+  return looked;
+}
+/** Who says yes where no rule names anybody. */
+export const approver = (b: Blueprint): Who => { const a = b.rules?.approver; return !a || a === "person" ? "person" : { platform: a.platform, call: a.call, field: a.field, ...(a.with ? { with: a.with } : {}) }; };
+const who = (s: Scene) => s.person?.name ?? "its own account";
+const merge = (a: Record<string, unknown>, b: Record<string, unknown>): Record<string, unknown> => {
+  const out = structuredClone(a);
+  for (const [k, v] of Object.entries(b)) { const path = Object.hasOwn(out, k) ? [k] : k.split("."); let at: any = out; for (const p of path.slice(0, -1)) at = isObject(at[p]) || Array.isArray(at[p]) ? at[p] : (at[p] = {}); at[path.at(-1)!] = v; }
+  return out;
+};
+
+/** The limits and "their own only" of `guards`. */
+async function guarded({ w, person, talk, today, settings }: Scene, op: Operation, use: PlatformUse, given: Record<string, unknown>, open: boolean, count: boolean) {
+  const g = w.blueprint.guards;
+  if (!g) return;
+  const names = [op.id, `${nameOf(use)}${op.id.slice(use.id.length)}`];
+  if (!open && !count) for (const o of g.own ?? []) if (names.includes(o.call) || (op.alias && o.call.endsWith(`.${op.alias}`))) {
+    const must = evaluate(o.is, { person: person ?? {}, setting: settings }), got = o.field.split(".").reduce<unknown>((v, k) => (isObject(v) ? v[k] : undefined), given);
+    if (empty(must) || !same(got, must)) throw new Stopped("off", `"${op.title}" was not done: "${o.field}" must be the person's own${empty(must) ? ", and who they are is not known" : ""}.`);
+  }
+  for (const [i, l] of (g.limits ?? []).entries()) for (const [what, most] of [["calls", l.calls], ["writes", op.effect === "read" ? undefined : l.writes]] as const) {
+    if (most === undefined) continue;
+    const key = `limit/${w.blueprint.name}/${i}.${what}/${l.per === "day" ? today : talk}`;
+    if (count) { await update<number>(w.store, key, (n) => (n ?? 0) + 1, 40 * 86400); continue; }
+    if (Number((await w.store.get(key))?.value ?? 0) >= most) throw new Stopped("limit", `"${op.title}" was not done: it has reached its limit of ${most} ${what} for ${l.per === "day" ? "today" : "this conversation"}. Tell the person.`);
+  }
+}
+
+/** Money moved today, against `rules.spend`. What cannot be worked out is not let through. */
+async function spending({ w, today }: Scene, op: Operation, given: Record<string, unknown>, take: boolean): Promise<(() => Promise<void>) | undefined> {
+  const s = w.blueprint.rules?.spend;
+  if (!s) return undefined;
+  const a = amountIn(op, given);
+  if (!a) throw new Stopped("limit", `"${op.title}" was not done: how much it moves cannot be told from what is sent, and this agent has a limit of ${s.perDay} ${s.currency} a day.`);
+  if (a.currency && a.currency !== s.currency.toUpperCase()) throw new Stopped("limit", `"${op.title}" was not done: it is in ${a.currency} and the limit is ${s.perDay} ${s.currency} a day.`);
+  const key = `spent/${w.blueprint.name}/${today}`;
+  let over: number | undefined;
+  const check = (was = 0) => { over = was + a.amount > s.perDay + 1e-9 ? was : undefined; return over === undefined; };
+  if (!take) check(Number((await w.store.get(key))?.value ?? 0)); else await update<number>(w.store, key, (was) => (check(was) ? (was ?? 0) + a.amount : undefined), 40 * 86400);
+  if (over !== undefined) throw new Stopped("limit", `"${op.title}" was not done: ${a.amount} on top of the ${over} moved today would pass the limit of ${s.perDay} ${s.currency} a day.`);
+  return take ? async () => { await update<number>(w.store, key, (was) => (was ?? 0) - a.amount, 40 * 86400); } : undefined;
+}
+
+// ---- making it
+
+export async function make(scene: Scene, looked: Looked): Promise<unknown> {
+  const { w, rec } = scene, { want, given, may: m } = looked, { op, use } = want;
+  const id = rec.step({ kind: "call", call: op.id, platform: nameOf(use), effect: op.effect, title: op.title, state: "running", send: seen(given, m.see).got, may: { go: m.go, from: m.from, says: m.says }, ...(looked.rulings.length ? { rulings: looked.rulings } : {}), ...(want.in ? { in: want.in } : {}), ...(want.step ? { step: want.step } : {}), ...(want.turn !== undefined ? { turn: want.turn } : {}) });
+  let back: (() => Promise<void>) | undefined;
+  try {
+    if (op.effect === "money") back = await spending(scene, op, given, true);
+    await guarded(scene, op, use, given, false, true);
+    const { value, login, status, more } = await send(scene, op, use, given, { key: want.key, ...(want.pages ? { pages: want.pages } : {}) });
+    if (more) looked.say.push("There are more than these: only the first pages were read. Do not take what is missing here as not there.");
+    const cut = seen(value, m.see), gone = seen(cut.got, looked.hide.length ? { never: looked.hide } : undefined);
+    let got: unknown = gone.got, hidden = [...cut.hidden, ...gone.hidden];
+    const show = (w.rules as { show?: (m: Moment, got: unknown) => Promise<{ got: unknown; left: number; hid: string[]; rulings: Ruling[] }> } | undefined)?.show;
+    if (show && op.effect === "read") { const s = await show.call(w.rules, looked.moment, got); got = s.got; hidden = [...hidden, ...s.hid]; if (s.left) looked.say.push(`${s.left} more were left out, because a rule keeps them from this person.`); }
+    rec.more(id, { state: "done", status, got, as: login.as, ...(hidden.length ? { hidden: [...new Set(hidden)] } : {}) });
+    if (op.effect !== "read") { const made = rec.changed({ platform: nameOf(use), effect: op.effect, call: op.id, what: whatOf(op, given, value), as: login.as, ...undoOf(scene, op, use, given, value) }); w.tell?.({ type: "changed", changed: made }); }
+    scene.before.push({ call: op.id, given, got, at: new Date(clockOf(w).now()).toISOString() });
+    scene.known.read.push({ from: "answer", call: op.id, at: new Date(clockOf(w).now()).toISOString(), value: got });
+    for (const k of looked.keepers) await k.done(looked.moment, got);
+    return got;
+  } catch (e) {
+    const s = e instanceof Stopped ? e : e instanceof WireError ? new Stopped("wrong", `"${op.title}" was not sent: ${e.message}.`) : undefined;
+    // What may have gone through counts as if it had.
+    if (back && s?.kind !== "not known") await back();
+    rec.more(id, { state: s && s.kind !== "failed" && s.kind !== "not known" ? "refused" : "failed", says: (s ?? e as Error).message, ...(s?.status !== undefined ? { status: s.status } : {}) });
+    if (s?.kind === "no right") scene.shut.push({ platform: nameOf(use), record: op.record, effect: op.effect, ids: idsIn(op, given) });
+    throw s ?? e;
+  }
+}
+
+const LIMIT = 30_000, MOST_WAIT = 60_000;
+interface Sending { key: string; pages?: number; file?: boolean; signal?: AbortSignal | undefined }
+
+/** Sends a call, again where that is safe, and follows its pages. */
+async function send(scene: Pick<Scene, "w" | "person" | "settings"> & Partial<Pick<Scene, "signal">>, op: Operation, use: PlatformUse, given: Record<string, unknown>, o: Sending): Promise<{ value: unknown; login: Login; status: number; reply: Reply; more?: true }> {
+  const { w, person } = scene, platform = w.calls.platform(use.id), name = platform?.name ?? nameOf(use), whose = whoseFor(use, person), facts = w.calls.facts(use.id), clock = clockOf(w);
+  if (!platform) throw new Stopped("failed", `${use.id} is not in the catalogue of this agent.`);
+  if (typeof whose === "object" && "says" in whose) throw new Stopped("sign in", whose.says, { use });
+  let login = await w.logins.get(use, whose);
+  if (!login) throw new Stopped("sign in", typeof whose === "object" ? `${person?.name ?? "The person"} has not signed in to ${name} yet. They are being asked to; it goes on when they have.` : `Nobody has connected ${name} for this agent. Whoever looks after it has to do that first.`, { use });
+  const read = op.effect === "read", repeat = !read && facts?.repeat ? facts.repeat : undefined;
+  // Some platforms take the key as a field of what is sent.
+  const sent = repeat?.field && given[repeat.field] === undefined ? { ...given, [repeat.field]: o.key } : given;
+  const safe = read || !!(repeat?.header || repeat?.field);
+  const blanks = Object.fromEntries((platform.blanks ?? []).flatMap((b) => (scene.settings[b.name] !== undefined ? [[b.name, text(scene.settings[b.name])]] : [])));
+
+  const wireOf = (l: Login, given: Record<string, unknown>, url?: string): Wire => {
+    const base = { ...l.base, where: { ...blanks, ...l.base?.where, ...use.where } }, wire = build(op, platform, given, base);
+    if (url) {
+      // The next page is only ever asked of the address the first was, so a sign-in is never sent elsewhere.
+      const next = new URL(url, wire.url);
+      if (next.origin !== new URL(wire.url).origin) throw new Stopped("failed", `${name} gave a next page at another address, which was not followed.`);
+      wire.url = next.href;
+    }
+    if (repeat?.header) wire.headers[repeat.header] = o.key;
+    return signed(wire, l.auth, l.credential, clock.now());
+  };
+  const once = async (given: Record<string, unknown>, url?: string): Promise<{ got: Answer & { ok: true }; reply: Reply }> => {
+    let waited = 0, renewed = false;
+    for (let tries = 1; ; tries++) {
+      let reply: Reply | undefined, why = "";
+      const wire = wireOf(login!, given, url), stop = AbortSignal.any([AbortSignal.timeout(LIMIT), ...(scene.signal ? [scene.signal] : []), ...(o.signal ? [o.signal] : [])]);
+      try {
+        reply = await w.line(nameOf(use)).send(wire, op, stop);
+        if (reply.took !== undefined && reply.took > LIMIT) { await clock.wait(LIMIT); reply = undefined; why = `did not answer within ${LIMIT / 1000} seconds`; }
+      } catch (e) {
+        if (scene.signal?.aborted || o.signal?.aborted) throw new Stopped(safe ? "gone" : "not known", "It was stopped.");
+        why = stop.aborted ? `did not answer within ${LIMIT / 1000} seconds` : "could not be reached";
+      }
+      const got = reply && answer(op, reply, facts?.errors?.reason);
+      if (reply && got?.ok) return { got, reply };
+      const status = got && !got.ok ? got.status : 0, says = got && !got.ok ? got.says : why;
+      if (status === 401 && !renewed) {
+        renewed = true;
+        const fresh = await w.logins.renew?.(use, whose, login!);
+        if (fresh) { login = fresh; continue; }
+        throw new Stopped("sign in", typeof whose === "object" ? `The sign-in to ${name} has ended. ${person?.name ?? "The person"} is being asked to sign in again.` : `${name} no longer takes this agent's sign-in. Whoever looks after it has to connect it again.`, { status, use });
+      }
+      if (status === 401) throw new Stopped("sign in", `${name} does not take the sign-in, though it is new: ${says}.`, { status, use });
+      if (status === 403) throw new Stopped("no right", typeof whose === "object"
+        ? `${person?.name ?? "The person"} does not have the right to do this in ${name}: ${op.title.toLowerCase()}. ${name} said: ${says}. Tell them that in plain words, and that somebody who looks after ${name} can give it to them. Do not look for another way to do or to read the same.`
+        : `The account this agent uses in ${name} does not have the right to do this: ${op.title.toLowerCase()}. ${name} said: ${says}. Say so, and do not look for another way.`, { status, use });
+      // A call that was turned away for coming too fast was not done, so it is always safe again.
+      const again = status === 429 || (safe && (status === 0 || status >= 500));
+      const pause = got && !got.ok && got.wait !== undefined ? got.wait * 1000 : 500 * 2 ** (tries - 1);
+      if (again && tries < (status === 0 ? 2 : 4) && waited + pause <= MOST_WAIT) { waited += pause; await clock.wait(pause, scene.signal); continue; }
+      if (status === 429) throw new Stopped("failed", `${name} is taking no more calls for now, so this was not done.${got && !got.ok && got.wait ? ` It says to wait ${got.wait} seconds.` : ""} Say so, and that it can be tried later.`, { status, use });
+      if (!read && (status === 0 || status >= 500)) throw new Stopped("not known", `${name} ${status ? `answered with a fault of its own (${status})` : why}, so it is not known whether "${op.title}" was done. Do not do it again: look first whether it is there, or tell the person to.`, { status, use });
+      if (status === 0 || status >= 500) throw new Stopped("failed", `${name} ${status ? `is not working at the moment (${status}: ${says})` : why}. Say that it cannot be reached now; do not guess what it would have said.`, { status, use });
+      throw new Stopped(status === 404 ? "gone" : "wrong", `${name} refused: ${says}`, { status, use });
+    }
+  };
+
+  const first = await once(sent);
+  let { value } = first.got, more: true | undefined;
+  const list = listOf(op, value);
+  if (list && (o.pages ?? 1) > 1) {
+    const rows = [...list];
+    let last: { value: unknown; next?: string } = first.got, asked = sent;
+    for (let page = 2; ; page++) {
+      const next = nextPage(op, asked, last, rows.length);
+      if (!next) break;
+      if (page > o.pages!) { more = true; break; }
+      const got = "url" in next ? await once(sent, next.url) : await once(asked = next.given);
+      last = got.got;
+      const found = listOf(op, last.value) ?? [];
+      if (!found.length) break;
+      rows.push(...found);
+    }
+    value = placed(value, op, rows);
+  } else if (list && nextPage(op, sent, first.got, list.length)) more = true;
+  // The same record twice in one list is one record.
+  const all = listOf(op, value);
+  if (all && all.length > 1) { const keys = new Set<string>(), one = all.filter((r) => { if (!isObject(r)) return true; const k = JSON.stringify(r); return keys.has(k) ? false : (keys.add(k), true); }); if (one.length < all.length) value = placed(value, op, one); }
+  return { value, login, status: first.reply.status, reply: first.reply, ...(more ? { more } : {}) };
+}
+function placed(value: unknown, op: Operation, rows: unknown[]): unknown {
+  if (Array.isArray(value)) return rows;
+  const put = (v: unknown, at: string[]): unknown => (at.length && isObject(v) ? { ...v, [at[0]!]: put(v[at[0]!], at.slice(1)) } : rows);
+  return put(value, listAt(op.result, op.record) ?? []);
+}
+
+/** Reads for the parts of an agent that need a fact: rule books, knowledge, settings, who has to say yes. Signed in as the person is. */
+export function reader(w: World): Read {
+  return async (call, given, as, options = {}) => {
+    const hit = find(w, call);
+    if (!hit) throw new Unread(`there is no call "${call}" here`, 0);
+    if (hit.op.effect !== "read") throw new Unread(`"${call}" is not a read`, 0);
+    try {
+      const { value, reply, more } = await send({ w, person: as?.id ? as : undefined, settings: settingsOf(w) }, hit.op, hit.use, given, { key: "", ...(options.pages ? { pages: options.pages } : {}) });
+      if (options.file) return { type: reply.headers["content-type"] ?? reply.headers["Content-Type"] ?? "application/octet-stream", data: typeof reply.body === "string" ? Buffer.from(reply.body, "latin1") : reply.body } as Bytes;
+      return options.pages ? { list: listOf(hit.op, value) ?? (value === undefined ? [] : [value]), ...(more ? { more } : {}) } as Listed : value;
+    } catch (e) { if (e instanceof Stopped || e instanceof WireError) throw new Unread(e.message, e instanceof Stopped ? e.status ?? (e.kind === "sign in" || e.kind === "no right" ? 403 : 0) : 0); throw e; }
+  };
+}
+export const settingsOf = (w: World): Record<string, unknown> => ({ ...Object.fromEntries(Object.entries(w.blueprint.settings ?? {}).filter(([, s]) => s.value !== undefined).map(([k, s]) => [k, s.value])), ...w.settings });
+/** The day where the agent works: the zone of its rules, of a timetable, or UTC. */
+export const todayOf = (w: World, zone = zoneOf(w)) => dayIn(zone, clockOf(w).now());
+export const zoneOf = (w: World): string => w.blueprint.starts.find((s) => "zone" in s && s.zone)?.["zone" as never] ?? "UTC";
+
+// ---- in words, and back again
+
+const NAMES = /^(number|name|title|subject|summary|reference|display_?name|invoice_?number|document_?number|key|label|email|text|channel)$/i;
+/** "Invoice INV-0042", from what was sent and what came back. */
+export function whatOf(op: Operation, given: unknown, got: unknown): string {
+  const kind = op.record[0]!.toUpperCase() + op.record.slice(1);
+  const name = (v: unknown, deep = 2): string | undefined => {
+    if (Array.isArray(v)) return v.length === 1 ? name(v[0], deep) : undefined;
+    if (!isObject(v)) return undefined;
+    const own = Object.entries(v).filter(([k, x]) => (typeof x === "string" || typeof x === "number") && x !== "" && NAMES.test(k.replace(/^.*?(?=number$|name$)/i, (p) => (p.toLowerCase().replace(/[^a-z]/g, "") === op.record.toLowerCase().replace(/[^a-z]/g, "") ? "" : p)))).map(([k, x]) => [k, String(x)] as const);
+    const best = own.find(([k]) => /number|key|reference/i.test(k)) ?? own.find(([k]) => /name|title|subject|summary/i.test(k)) ?? own[0];
+    if (best) return best[1].length > 60 ? `"${best[1].slice(0, 57)}..."` : best[1];
+    if (deep) for (const x of Object.values(v)) { const n = typeof x === "object" ? name(x, deep - 1) : undefined; if (n) return n; }
+    return undefined;
+  };
+  if (op.effect === "send" && isObject(given)) { const to = Object.entries(given).find(([k, v]) => /^(channel|channel_?id|to|recipient|chat_?id|conversation_?id|team_?id)$/i.test(k) && typeof v !== "object"); if (to) return `${kind} to ${text(to[1])}`; }
+  const id = isObject(given) ? idsIn(op, given)[0] : undefined;
+  return `${kind}${name(got) ?? name(given) ?? id ? ` ${name(got) ?? name(given) ?? id}` : ""}`;
+}
+
+/** The call that takes a write back, ready filled in, or why there is none. */
+function undoOf(scene: Scene, op: Operation, use: PlatformUse, given: Record<string, unknown>, got: unknown): { undo?: { call: string; with: Record<string, unknown>; says: string }; cannot?: string } {
+  const { w } = scene, head = op.id.slice(0, op.id.lastIndexOf(".")), name = platformName(w, use);
+  if (op.effect === "money") return { cannot: `Money has moved. It is taken back in ${name}, by whoever looks after it there.` };
+  if (op.effect === "delete") return { cannot: "What was deleted cannot be made again as it was." };
+  if (op.effect === "create" || op.effect === "send") {
+    const call = w.calls.calls(use.id).find((o) => o.effect === "delete" && o.id.slice(0, o.id.lastIndexOf(".")) === head && o.record === op.record && /\.(delete|remove)$/.test(o.id)), del = call && w.calls.get(call.id);
+    if (!del) return { cannot: op.effect === "send" ? "A message that was sent cannot be called back." : `${name} has no call that deletes ${op.record.toLowerCase()}.` };
+    const with_: Record<string, unknown> = {}, kind = op.record.toLowerCase().replace(/[^a-z]/g, "");
+    for (const p of [...del.params.filter((p) => p.required && !isSetting(p)), ...(del.body?.required ?? []).map((n) => ({ name: n }))]) {
+      const v = under(got, [p.name, `${kind}id`, "id"]) ?? given[p.name];
+      if (empty(v)) return { cannot: `${name} did not say which ${op.record.toLowerCase()} it made.` };
+      with_[p.name] = v;
+    }
+    return { undo: { call: del.id, with: with_, says: `Delete ${whatOf(op, given, got)}` } };
+  }
+  if (op.effect === "change") {
+    // Only fields that were read before the change can be put back as they were.
+    const ids = idsIn(op, given), was = [...scene.before].reverse().flatMap((x) => { const o = w.calls.get(x.call); return o && o.effect === "read" && o.record === op.record ? [x.got] : []; }).flatMap((g) => records(g)).find((r) => Object.values(r).some((v) => typeof v !== "object" && ids.includes(text(v))));
+    const path = new Set(op.params.map((p) => p.name)), old: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(given)) if (path.has(k)) old[k] = v; else if (was && Object.hasOwn(was, k)) old[k] = was[k]; else return { cannot: "How it stood before was not read, so it is not known here." };
+    return { undo: { call: op.id, with: old, says: `Put ${whatOf(op, given, got)} back as it was` } };
+  }
+  return { cannot: `Access was changed. Look at it in ${name}.` };
+}
+function under(v: unknown, names: string[], deep = 3): unknown {
+  if (Array.isArray(v)) return v.length === 1 ? under(v[0], names, deep) : undefined;
+  if (!isObject(v)) return undefined;
+  for (const n of names) for (const [k, x] of Object.entries(v)) if (k.toLowerCase().replace(/[^a-z\d]/g, "") === n.toLowerCase().replace(/[^a-z\d]/g, "") && typeof x !== "object") return x;
+  if (deep) for (const x of Object.values(v)) { const got = under(x, names, deep - 1); if (got !== undefined) return got; }
+  return undefined;
+}
+function records(v: unknown, deep = 4): Record<string, unknown>[] { return Array.isArray(v) ? v.flatMap((x) => records(x, deep)) : isObject(v) && deep ? [v, ...Object.values(v).flatMap((x) => (typeof x === "object" ? records(x, deep - 1) : []))] : []; }

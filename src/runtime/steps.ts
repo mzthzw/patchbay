@@ -1,0 +1,182 @@
+// Runs the steps of a tool or of a flow. What reads runs as it comes. At the first write it stops doing and works out the rest,
+// so that one yes can cover everything that would be written, shown with its values. After the yes the same steps run again,
+// those already done are not done twice, and a write that turns out different from what was shown is asked about anew.
+import { createHash } from "node:crypto";
+import type { Step, Tool } from "../blueprint/types.ts";
+import type { Effect } from "../catalogue/types.ts";
+import { isObject } from "./calls.ts";
+import { find, look, make, onOf, Stopped, whatOf, type Asking, type Looked, type Scene, type Want } from "./doing.ts";
+import { evaluate, fill, isLater, Later, truthy, ValueError, waits, type Scope } from "./values.ts";
+
+/** What is remembered of one run of the steps. Kept between a question and its answer, and after each write. */
+export interface Kept { done: Record<string, { got: unknown; read?: true }>; /** Writes that were begun, so one that was cut short is known. */ begun: Record<string, true> }
+export const nothingYet = (): Kept => ({ done: {}, begun: {} });
+
+/** One write that waits for a yes. `open`: it hangs on an answer that is not there yet, so its values cannot be shown. */
+export interface Planned { at: string; step: string; turn?: number; call: string; title: string; platform: string; record: string; effect: Effect; given: Record<string, unknown>; was?: Record<string, unknown>; asks: Asking[]; about: string; open?: true }
+export interface Yeses { writes: Planned[]; by: { rule: string; by: { id: string; name: string; email?: string; groups?: string[] }; at: string }[] }
+
+export interface Steps {
+  steps: Step[]; scope: Scope; tool?: Tool | undefined;
+  /** Makes the key of every write. The same for a second try at the same work. */
+  key: string;
+  kept: Kept;
+  /** Where it stands in the blueprint: "tools.chase.steps". */
+  place: string;
+  in?: string | undefined;
+  save?(): Promise<void>;
+  /** The agent thought of this call by itself. */
+  found?: boolean;
+}
+export type Ran = { stop?: string; steps: Record<string, unknown>; notes: string[] };
+
+/** A write came up that no yes covers. The rest has to be worked out again and asked about. */
+class Again extends Error {}
+
+/** Until everything is done or somebody has to say yes. */
+export async function runSteps(scene: Scene, s: Steps, yes?: Yeses): Promise<Ran | { ask: Planned[] }> {
+  for (let i = 0; i < 6; i++) {
+    const plan = new Going(scene, s, true, yes), ran = await plan.all();
+    if (!plan.writes.length) return ran;
+    if (plan.writes.some((w) => w.asks.length && !covered(w, yes))) return { ask: plan.writes };
+    try { return await new Going(scene, s, false, yes).all(); } catch (e) { if (!(e instanceof Again)) throw e; }
+  }
+  throw new Stopped("failed", "What would be written kept changing while it was being done, so it was left.");
+}
+
+/** Whether what was shown is what would be written now. A part that was still to come may be anything. */
+export function fits(shown: unknown, now: unknown): boolean {
+  if (typeof shown === "string" && /⟦[^⟧]*⟧/.test(shown)) return /^⟦[^⟧]*⟧$/.test(shown) || (typeof now === "string" && new RegExp(`^${shown.split(/⟦[^⟧]*⟧/).map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("[\\s\\S]*")}$`).test(now));
+  if (Array.isArray(shown)) return Array.isArray(now) && now.length === shown.length && shown.every((x, i) => fits(x, now[i]));
+  if (isObject(shown)) return isObject(now) && Object.keys(now).every((k) => Object.hasOwn(shown, k)) && Object.entries(shown).every(([k, v]) => fits(v, now[k]) || (now[k] === undefined && waits(v)));
+  return Object.is(shown, now);
+}
+const plainly = (v: unknown) => JSON.parse(JSON.stringify(v ?? null));
+const covered = (w: Planned, yes?: Yeses): boolean => {
+  const was = yes?.writes.find((x) => x.at === w.at && x.call === w.call && !x.open);
+  return !!was && fits(was.given, plainly(w.given)) && w.asks.every((a) => was.asks.some((b) => b.rule === a.rule));
+};
+
+class Going {
+  writes: Planned[] = []; notes: string[] = [];
+  scene: Scene; s: Steps; planning: boolean; yes: Yeses | undefined;
+  constructor(scene: Scene, s: Steps, planning: boolean, yes?: Yeses) { this.scene = scene; this.s = s; this.planning = planning; this.yes = yes; }
+
+  async all(): Promise<Ran> {
+    const steps: Record<string, unknown> = { ...(this.s.scope.steps as object | undefined) };
+    const stop = await this.go(this.s.steps, { ...this.s.scope, steps }, steps, "", this.s.place, undefined, "");
+    return { ...(stop !== undefined ? { stop } : {}), steps, notes: this.notes };
+  }
+
+  /** `after`: the steps that follow, as text, to know which answers are still wanted. */
+  async go(list: Step[], scope: Scope, into: Record<string, unknown>, path: string, place: string, turn: number | undefined, after: string): Promise<string | undefined> {
+    for (const [i, step] of list.entries()) {
+      const at = path + step.id, here = place && `${place}.${step.id}`, rest = JSON.stringify(list.slice(i + 1)) + after;
+      if (step.when !== undefined && !("stop" in step)) {
+        const v = evaluate(step.when, scope);
+        if (isLater(v)) { this.maybe(step, scope, at, here, turn); into[step.id] = new Later(step.id); continue; }
+        if (!truthy(v)) { if (!this.planning) this.scene.rec.step({ kind: "call", state: "passed over", step: here, says: `Passed over: ${step.when} does not hold`, ...(this.s.in ? { in: this.s.in } : {}), ...(turn !== undefined ? { turn } : {}) }); continue; }
+      }
+      if ("stop" in step) {
+        const v = evaluate(step.when, scope);
+        // Worked out again when it is known; the yes then covers only what is really written.
+        if (isLater(v)) continue;
+        if (truthy(v)) return String(fill(step.stop, scope) ?? "");
+      } else if ("each" in step) {
+        const v = evaluate(step.each, scope);
+        if (isLater(v)) { this.maybe(step, scope, at, here, turn); into[step.id] = new Later(step.id); continue; }
+        const all = Array.isArray(v) ? v : v === undefined || v === null || v === "" ? [] : [v], some = all.slice(0, step.most);
+        if (all.length > some.length) this.notes.push(`${step.id}: only the first ${some.length} of ${all.length} were taken, which is the most for one go. Say so.`);
+        const out: Record<string, unknown>[] = into[step.id] = [];
+        for (const [n, item] of some.entries()) {
+          const inner: Record<string, unknown> = { ...(scope.steps as object) }, own: Record<string, unknown> = {};
+          const stop = await this.go(step.do, { ...scope, steps: inner, item }, new Proxy(own, { set: (t, k: string, x) => { t[k] = x; inner[k] = x; return true; } }), `${at}[${n}].`, `${here}.do`, n, rest);
+          out.push({ item, ...own, ...(stop !== undefined ? { stop } : {}) });
+        }
+      } else if ("code" in step) into[step.id] = await this.code(step, scope, at);
+      else into[step.id] = await this.call(step, scope, at, here, turn, rest);
+      (scope.steps as Record<string, unknown>)[step.id] = into[step.id];
+    }
+    return undefined;
+  }
+
+  async code(step: Extract<Step, { code: string }>, scope: Scope, at: string): Promise<unknown> {
+    const had = this.s.kept.done[at];
+    if (had) return had.got;
+    const { input, steps, person, today, item, setting } = scope;
+    if (waits(steps)) return new Later(step.id);
+    const run = await this.scene.w.code?.(step.code);
+    if (!run) throw new Stopped("failed", `${step.code} is not there.`);
+    let got: unknown;
+    try { got = await run(structuredClone({ input, steps, person, today, item, setting })); } catch (e) { throw new Stopped("failed", `${step.code} could not work it out: ${(e as Error).message}`); }
+    if (!this.writes.length) this.s.kept.done[at] = { got, read: true };
+    return got;
+  }
+
+  async call(step: Extract<Step, { call: string }>, scope: Scope, at: string, place: string, turn: number | undefined, rest: string): Promise<unknown> {
+    const { scene, s } = this, had = s.kept.done[at];
+    if (had) return had.got;
+    const hit = find(scene.w, step.call);
+    if (!hit) throw new Stopped("failed", `"${step.call}" is not a call this agent knows.`);
+    const { op, use } = hit, read = op.effect === "read";
+    let given: Record<string, unknown>;
+    try { given = (fill(step.with ?? {}, scope) ?? {}) as Record<string, unknown>; } catch (e) { if (e instanceof ValueError) throw new Stopped("wrong", `"${op.title}" was not sent: ${e.message}.`); throw e; }
+    const want: Want = { op, use, given, tool: s.tool, ...(s.found ? { found: true } : {}), scope, key: keyOf(`${s.key}/${at}`), step: place || undefined, turn, in: s.in, pages: step.pages, set: step.with, yes: this.yes?.by };
+    if (this.planning && this.writes.length && read) {
+      // A read that follows a write is made again when the write is done. Now it is made only if a later write hangs on it.
+      if (waits(given) || !new RegExp(`steps\\.${step.id.replace(/[^\w-]/g, "")}\\b`).test(rest)) return new Later(step.id);
+      const looked = await look(scene, want);
+      return looked.asks.length ? new Later(step.id) : make(scene, looked);
+    }
+    const looked = await look(scene, want);
+    if (this.planning && (!read || looked.asks.length)) { this.writes.push(this.planned(looked, at, place, turn)); return new Later(step.id); }
+    if (looked.asks.length && !covered(this.planned(looked, at, place, turn), this.yes)) throw new Again();
+    if (!read) {
+      if (s.kept.begun[at] && !scene.w.calls.facts(use.id)?.repeat) throw new Stopped("not known", `It is not known whether "${op.title}" was done: this was cut short while it was being sent. Do not do it again: look first whether it is there.`);
+      s.kept.begun[at] = true;
+      await s.save?.();
+    }
+    let got: unknown;
+    try { got = await make(scene, looked); } catch (e) { if (!read && e instanceof Stopped && e.kind !== "not known") delete s.kept.begun[at]; throw e; }
+    if (looked.say.length) this.notes.push(...looked.say);
+    s.kept.done[at] = { got, ...(read ? { read: true as const } : {}) };
+    if (!read) await s.save?.();
+    return got;
+  }
+
+  planned(l: Looked, at: string, step: string, turn?: number): Planned {
+    const { op, use } = l.want, was = op.effect === "change" ? before(this.scene, l) : undefined;
+    return { at, step, ...(turn !== undefined ? { turn } : {}), ...onOf(op, use), title: op.title, given: plainly(l.given), ...(was ? { was } : {}), asks: l.asks, about: whatOf(op, l.given, was ?? {}) };
+  }
+
+  /** Writes that may follow, depending on an answer that is not there yet. */
+  maybe(step: Step, scope: Scope, at: string, place: string, turn?: number) {
+    if ("each" in step) { for (const x of step.do) this.maybe(x, scope, `${at}[].${x.id}`, `${place}.do.${x.id}`, turn); return; }
+    if (!("call" in step)) return;
+    const hit = find(this.scene.w, step.call);
+    if (hit && hit.op.effect !== "read") this.writes.push({ at, step: place, ...onOf(hit.op, hit.use), title: hit.op.title, given: {}, asks: [], about: hit.op.title, open: true });
+  }
+}
+
+/** How the fields that would change stand now, as far as they were read. */
+function before(scene: Scene, l: Looked): Record<string, unknown> | undefined {
+  const { op } = l.want, ids = op.params.filter((p) => p.in === "path").map((p) => String(l.given[p.name] ?? "")).filter(Boolean);
+  if (!ids.length) return undefined;
+  const walk = (v: unknown, deep = 4): Record<string, unknown> | undefined => {
+    if (Array.isArray(v)) { for (const x of v) { const got = walk(x, deep); if (got) return got; } return undefined; }
+    if (!isObject(v) || !deep) return undefined;
+    if (Object.values(v).some((x) => typeof x !== "object" && ids.includes(String(x)))) return v;
+    for (const x of Object.values(v)) { const got = walk(x, deep - 1); if (got) return got; }
+    return undefined;
+  };
+  for (const x of [...scene.before].reverse()) if (scene.w.calls.get(x.call)?.record === op.record) { const got = walk(x.got); if (got) return Object.fromEntries(Object.keys(l.given).filter((k) => Object.hasOwn(got, k)).map((k) => [k, plainly(got[k])])); }
+  return undefined;
+}
+
+/** A key a platform will take as one: the shape of a UUID, the same for the same words. */
+export function keyOf(words: string): string {
+  const h = createHash("sha256").update(words).digest("hex");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`;
+}
+/** Reads that are too old to rest a write on are made again. */
+export function freshen(kept: Kept): void { for (const [k, v] of Object.entries(kept.done)) if (v.read) delete kept.done[k]; }

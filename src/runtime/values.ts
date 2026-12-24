@@ -3,7 +3,7 @@
 
 export type Scope = Record<string, unknown>;
 
-type Node =
+export type Node =
   | { k: "lit"; v: unknown }
   | { k: "span"; n: number; unit: Unit }
   | { k: "name"; name: string; at: number }
@@ -18,9 +18,18 @@ type Node =
   | { k: "neg"; of: Node }
   | { k: "empty"; of: Node; not: boolean }
   | { k: "op"; op: string; a: Node; b: Node };
-type Unit = "minute" | "hour" | "day" | "week" | "month" | "year";
+export type Unit = "minute" | "hour" | "day" | "week" | "month" | "year";
 
 export class ValueError extends Error {}
+
+/**
+ * A value that is not known yet, because the call that gives it has not been made: the number of an invoice that waits for
+ * a yes. Anything worked out from one is one too, and inside a text it stands as ⟦create.number⟧.
+ */
+export class Later { of: string; constructor(of: string) { this.of = of; } toString() { return `⟦${this.of}⟧`; } toJSON() { return this.toString(); } }
+export const isLater = (v: unknown): v is Later => v instanceof Later;
+/** Whether any part of a value is still to come. */
+export const waits = (v: unknown): boolean => isLater(v) || (typeof v === "string" ? /⟦[^⟧]*⟧/.test(v) : Array.isArray(v) ? v.some(waits) : typeof v === "object" && v !== null && !(v instanceof Uint8Array) && Object.values(v).some(waits));
 
 /** Names a value may start from. `item` exists inside a loop, `result` in a start that reads something, `results` inside a test's script. */
 export const ROOTS = ["input", "steps", "person", "item", "event", "memory", "setting", "result", "results", "today", "now"] as const;
@@ -52,8 +61,8 @@ function num(v: unknown): number {
 }
 /** A day so many days on from another: addDays("2026-06-15", -14). */
 export const addDays = (day: string, n: number): string => new Date(Date.parse(day.slice(0, 10)) + n * 864e5).toISOString().slice(0, 10);
-export const text = (v: unknown): string => (v === undefined || v === null ? "" : typeof v === "object" ? JSON.stringify(v) : String(v));
-export const empty = (v: unknown): boolean => v === undefined || v === null || v === "" || (Array.isArray(v) && v.length === 0) || (typeof v === "object" && !(v instanceof Date) && Object.keys(v as object).length === 0);
+export const text = (v: unknown): string => (v === undefined || v === null ? "" : isLater(v) ? v.toString() : typeof v === "object" ? JSON.stringify(v) : String(v));
+export const empty = (v: unknown): boolean => !isLater(v) && (v === undefined || v === null || v === "" || (Array.isArray(v) && v.length === 0) || (typeof v === "object" && !(v instanceof Date) && Object.keys(v as object).length === 0));
 const short = (v: unknown) => { const s = v === undefined ? "nothing" : typeof v === "string" ? `"${v}"` : JSON.stringify(v); return s.length > 60 ? s.slice(0, 57) + "..." : s; };
 
 const DATE = /^\d{4}-\d\d-\d\d(?:[T ]\d\d:\d\d(?::\d\d(?:\.\d+)?)?(?:Z|[+-]\d\d:?\d\d)?)?$/;
@@ -209,7 +218,8 @@ function parse(source: string): Node {
 const lastName = (n: Node): string | undefined => (n.k === "get" ? n.name : n.k === "name" ? n.name : n.k === "at" || n.k === "all" || n.k === "filter" ? lastName(n.of) : n.k === "call" ? lastName(n.args[0]!) : undefined);
 
 const known = new Map<string, Node>();
-function tree(source: string): Node {
+/** What was read, as parts. The outputs write these out in another language. */
+export function tree(source: string): Node {
   let node = known.get(source);
   if (!node) { node = parse(source); if (known.size > 5000) known.clear(); known.set(source, node); }
   return node;
@@ -218,6 +228,7 @@ function tree(source: string): Node {
 // ---- working out
 
 function field(of: unknown, name: string): unknown {
+  if (isLater(of)) return new Later(`${of.of}.${name}`);
   if (Array.isArray(of)) return of.flatMap((x) => { const v = field(x, name); return v === undefined ? [] : Array.isArray(v) ? v : [v]; });
   if (of === null || typeof of !== "object") return undefined;
   if (Object.hasOwn(of, name)) return (of as Scope)[name];
@@ -232,21 +243,28 @@ function run(n: Node, scope: Scope): unknown {
     case "get": return field(run(n.of, scope), n.name);
     case "at": {
       const of = run(n.of, scope), i = run(n.index, scope);
+      if (isLater(of) || isLater(i)) return isLater(of) ? of : i;
       if (Array.isArray(of) && typeof i === "number") return of.at(i);
       return field(of, text(i));
     }
-    case "all": { const of = run(n.of, scope); return Array.isArray(of) ? of : empty(of) ? [] : typeof of === "object" ? Object.values(of as object) : [of]; }
-    case "filter": return list(run(n.of, scope)).filter((x) => truthy(run(n.test, inside(scope, x))));
+    case "all": { const of = run(n.of, scope); return isLater(of) ? of : Array.isArray(of) ? of : empty(of) ? [] : typeof of === "object" ? Object.values(of as object) : [of]; }
+    case "filter": {
+      const of = run(n.of, scope);
+      if (isLater(of)) return of;
+      const fits = list(of).map((x) => [x, run(n.test, inside(scope, x))] as const), late = fits.find(([, y]) => isLater(y));
+      return late ? late[1] : fits.filter(([, y]) => truthy(y)).map(([x]) => x);
+    }
     case "pick": {
       const of = run(n.of, scope);
+      if (isLater(of)) return of;
       const one = (x: unknown) => Object.fromEntries(n.fields.map((f) => [f.as, run(f.node, inside(scope, x))]).filter(([, v]) => v !== undefined));
       return Array.isArray(of) ? of.map(one) : empty(of) ? undefined : one(of);
     }
     case "list": return n.items.map((x) => run(x, scope));
-    case "call": return FUNCTIONS[n.fn]!.run(...n.args.map((a) => run(a, scope)));
-    case "not": return !truthy(run(n.of, scope));
-    case "neg": return -num(run(n.of, scope));
-    case "empty": return empty(run(n.of, scope)) !== n.not;
+    case "call": { const args = n.args.map((a) => run(a, scope)); return args.find((a) => isLater(a) || (Array.isArray(a) && a.some(isLater))) !== undefined ? args.find(isLater) ?? new Later(n.fn) : FUNCTIONS[n.fn]!.run(...args); }
+    case "not": { const of = run(n.of, scope); return isLater(of) ? of : !truthy(of); }
+    case "neg": { const of = run(n.of, scope); return isLater(of) ? of : -num(of); }
+    case "empty": { const of = run(n.of, scope); return isLater(of) ? of : empty(of) !== n.not; }
     case "op": return operate(n, scope);
   }
 }
@@ -255,9 +273,13 @@ export const truthy = (v: unknown) => !empty(v) && v !== false && v !== 0 && v !
 
 function operate(n: Node & { k: "op" }, scope: Scope): unknown {
   const a = run(n.a, scope);
-  if (n.op === "and") return truthy(a) && truthy(run(n.b, scope));
-  if (n.op === "or") return truthy(a) || truthy(run(n.b, scope));
+  // Of two joined by "and" or "or", one that is known may settle it.
+  if (isLater(a) && (n.op === "and" || n.op === "or")) { const b = run(n.b, scope); return !isLater(b) && truthy(b) === (n.op === "or") ? n.op === "or" : a; }
+  if (isLater(a)) return a;
+  if ((n.op === "and" && truthy(a)) || (n.op === "or" && !truthy(a))) { const b = run(n.b, scope); return isLater(b) ? b : truthy(b); }
+  if (n.op === "and" || n.op === "or") return n.op === "or";
   const b = run(n.b, scope);
+  if (isLater(b)) return b;
   switch (n.op) {
     case "==": return same(a, b);
     case "!=": return !same(a, b);
@@ -311,6 +333,7 @@ export function fill(value: unknown, scope: Scope): unknown {
     return r.parts.map((p) => (typeof p === "string" ? p : text(evaluate(p.source, scope)))).join("");
   }
   if (Array.isArray(value)) return value.map((v) => fill(v, scope)).filter((v) => v !== undefined);
+  if (isLater(value) || value instanceof Uint8Array) return value;
   if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, fill(v, scope)]).filter(([, v]) => v !== undefined));
   return value;
 }

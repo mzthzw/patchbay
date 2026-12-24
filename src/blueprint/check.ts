@@ -9,6 +9,7 @@ import { isObject, listAt, misfits, paramShape, place, shapeAt, strongest } from
 import { isZone, nextTime, readCron } from "../runtime/clock.ts";
 import { may, namesOf, rights, scopesFor, sending, shown, type Asked } from "../runtime/access.ts";
 import { about as concerns, breaks } from "../runtime/facts.ts";
+import { OWN } from "../runtime/names.ts";
 import { inReach, isPattern, matches } from "../runtime/rules.ts";
 import { expressions, paths, reading, ROOTS } from "../runtime/values.ts";
 import type { Problem, StepId } from "../server/api.ts";
@@ -45,9 +46,9 @@ export interface Inspection {
 }
 
 /** Tools the runtime adds by itself. A blueprint's own may not take their names. */
-export const OWN_TOOLS = { reach: ["find_call", "read_call", "make_call"], memory: ["remember", "forget"], knowledge: ["look_up"], plan: ["plan_work"] } as const;
+const OWN_TOOLS = { reach: OWN.reach, memory: OWN.memory, knowledge: OWN.knowledge, plan: OWN.plan };
 const TAKEN = new Set<string>(Object.values(OWN_TOOLS).flat());
-export const teamTool = (agent: string) => `ask_${agent.replaceAll("-", "_")}`;
+const teamTool = OWN.team;
 
 const STEP: Record<string, StepId> = { platforms: "platforms", tools: "actions", reach: "actions", abilities: "actions", settings: "connect", knowledge: "knowledge", memory: "knowledge", team: "flow", flows: "flow", rules: "rules", guards: "guards", fronts: "front", host: "host", tests: "try" };
 const EFFECT: Effect[] = ["read", "create", "change", "send", "money", "access", "delete"];
