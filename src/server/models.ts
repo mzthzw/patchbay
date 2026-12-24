@@ -25,6 +25,7 @@ export function modelsWith(vault: Vault, env: NodeJS.ProcessEnv = process.env) {
     portFor: (id: string) => portOf({ model: { id, through: "anthropic" }, host: { id: "docker" } } as Pick<Blueprint, "model" | "host">),
     async state(): Promise<{ through: string; state: "ready" | "not signed in"; says?: string }[]> {
       return [{ through: "anthropic", ...((await keyFor("anthropic")) || env.ANTHROPIC_AUTH_TOKEN ? { state: "ready" as const } : { state: "not signed in" as const, says: "patchbay connect anthropic" }) },
+        { through: "openai", ...((await keyFor("openai")) ? { state: "ready" as const } : { state: "not signed in" as const, says: "Only Codex uses it, when it is asked to work on an agent" }) },
         ...Object.entries(SIGNS).map(([t, n]) => ({ through: t, ...(n.every((x) => env[x]) ? { state: "ready" as const } : { state: "not signed in" as const, says: `Set ${n.join(" and ")}` }) }))];
     },
   };

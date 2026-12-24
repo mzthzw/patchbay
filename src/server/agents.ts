@@ -99,7 +99,7 @@ export const agents: Route[] = [
       const says = String(body.job ?? "").trim() || from?.ask; if (!says) throw new Mistake("Say what the agent is for");
       const p = plan(says, w.shelf, { zone }), taken = new Set(agentsIn(w.root)), s = slug(p.title).slice(0, 48).replace(/-+$/, ""), base = AGENT_NAME.test(s) ? s : "agent";
       let name = base; for (let i = 2; taken.has(name) || existsSync(join(w.root, "agents", name)); i++) name = `${base}-${i}`;
-      makeAgent(w.root, name, { patchbay: 1, title: p.title, job: p.job, asked: says, instructions: "", model: { id: "claude-opus-5-6", through: "anthropic" }, starts: [], platforms: [], tools: [], rules: { ask: {} }, fronts: [], host: { id: "docker" }, tests: [] } as unknown as Partial<Blueprint>);
+      makeAgent(w.root, name, { patchbay: 1, title: p.title, job: p.job, asked: says, instructions: "", model: { id: "claude-opus-5-6", through: "anthropic" }, starts: [], platforms: [], tools: [], rules: { ask: {} }, fronts: [], host: { id: "docker" }, tests: [] } as unknown as Partial<Blueprint>, "page");
       const got = w.books.full(name); w.tell({ type: "changed", agent: name, revision: got.revision, by: "page", paths: [] }); w.books.told(name); return got;
     },
   },

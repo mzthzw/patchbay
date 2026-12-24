@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PassThrough } from "node:stream";
 import { test } from "node:test";
@@ -104,4 +106,16 @@ test("over MCP the same commands answer, side by side, and one that is taken bac
   stdin.write("not json\n"); await new Promise<void>((done) => { more = done; }); assert(got.some((m) => m.error?.code === -32700));
   stdin.end(); await ran;
   assert(!got.some((m) => m.id === 3));
+});
+
+test("serve starts the application with no window, says where it is, and stops when told", async () => {
+  const home = mkdtempSync(join(tmpdir(), "patchbay-")), child = spawn(process.execPath, [join(import.meta.dirname, "../../patchbay"), "serve", "--port", "0", "--json"], { env: { ...process.env, PATCHBAY_HOME: home }, stdio: ["ignore", "pipe", "inherit"] });
+  try {
+    const said = JSON.parse(await new Promise<string>((yes, no) => { child.stdout.once("data", (d) => yes(String(d))); child.once("exit", (c) => no(new Error(`it ended with ${c}`))); })) as { port: number; open: string }, at = `http://localhost:${said.port}`;
+    assert.equal((await fetch(`${at}/api/me`)).status, 401);
+    const first = await fetch(said.open, { redirect: "manual" }); assert.equal(first.status, 303);
+    const me = await fetch(`${at}/api/me`, { headers: { cookie: first.headers.get("set-cookie")!.split(";")[0]! } }); assert.equal(me.status, 200); assert.equal(((await me.json()) as { owner: boolean }).owner, true);
+    assert.equal(statSync(join(home, "server.json")).mode & 0o077, 0);
+  } finally { child.removeAllListeners("exit"); const gone = new Promise((y) => child.once("exit", y)); child.kill("SIGTERM"); assert.equal(await gone, 0); }
+  assert(!existsSync(join(home, "server.json")));
 });

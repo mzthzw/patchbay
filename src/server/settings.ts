@@ -2,6 +2,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parse } from "yaml";
+import { booksIn } from "../blueprint/agents.ts";
 import { changeText } from "../blueprint/file.ts";
 import { between } from "../blueprint/versions.ts";
 import { effectsOf } from "../blueprint/used.ts";
@@ -11,10 +12,21 @@ import { forCompany, set, shown, type About } from "../options/shown.ts";
 import type { House } from "../options/types.ts";
 import type { Settings } from "./api.ts";
 import { workersHere } from "./parts.ts";
+import { peopleAt } from "./people.ts";
 import type { Route, World } from "./route.ts";
+import { readBook } from "../rules/file.ts";
 
+/** Who the rule books name, group by group, and who may open these pages. */
+function namesIn(w: World): Pick<Settings, "people" | "groups"> {
+  const groups = new Map<string, { id: string; about: string; people: number }>(), people = new Map<string, Settings["people"][number]>(peopleAt(w.vault.home).all().map((p) => [p.name, { id: p.id, name: p.name, groups: [] }]));
+  for (const n of booksIn(w.root)) for (const [id, g] of Object.entries(readBook(readFileSync(join(w.root, "rules", `${n}.yaml`), "utf8"), n).book?.groups ?? {})) {
+    const list = g.people ?? []; groups.set(id, { id, about: g.about, people: Math.max(groups.get(id)?.people ?? 0, list.length) });
+    for (const who of list) { const p = people.get(who) ?? { id: who, name: who, ...(who.includes("@") ? { email: who } : {}), groups: [] }; if (!p.groups.includes(id)) p.groups.push(id); people.set(who, p); }
+  }
+  return { people: [...people.values()], groups: [...groups.values()] };
+}
 const NONE: House = { patchbay: 1, name: "company", title: "", set: {}, fixed: [] };
-const all = async (w: World): Promise<Settings> => { const h = houseOf(w.root); return { house: h ?? NONE, options: forCompany(h), people: [], groups: [], models: await w.models.state(), workers: await workersHere() }; };
+const all = async (w: World): Promise<Settings> => { const h = houseOf(w.root); return { house: h ?? NONE, options: forCompany(h), ...namesIn(w), models: await w.models.state(), workers: await workersHere() }; };
 
 /** One change, of everything sent or of nothing. The file keeps its notes. */
 function say(root: string, b: any): void {

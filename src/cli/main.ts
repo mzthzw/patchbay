@@ -11,8 +11,14 @@ const ORDER = ["find", "show", "platforms", "pull", "new", "guide", "agent", "ch
 export function listOf(commands: Command[], under = ""): string {
   const rank = (c: Command) => { const i = ORDER.indexOf(c.name.split(" ")[0]!); return i < 0 ? ORDER.length : i; };
   const some = commands.filter((c) => !under || c.name.startsWith(`${under} `) || c.name === under).sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name)), wide = Math.max(...some.map((c) => c.name.length)) + 2;
-  return `${under ? "" : "patchbay makes agents: one file each, agents/<name>/agent.yaml, held against the vendors' own descriptions.\n\n"}${some.map((c) => `  ${c.name.padEnd(wide)}${c.about}`).join("\n")}${under ? "" : "\n\n  patchbay                opens the application\n  patchbay mcp            the same commands over MCP, for a coding agent\n  patchbay help <command> says what it takes. Every command takes --json."}`;
+  return `${under ? "" : "patchbay makes agents: one file each, agents/<name>/agent.yaml, held against the vendors' own descriptions.\n\n"}${some.map((c) => `  ${c.name.padEnd(wide)}${c.about}`).join("\n")}${under ? "" : "\n\n  patchbay                opens the application\n  patchbay serve          starts it with no window, and says the address to open\n  patchbay mcp            the same commands over MCP, for a coding agent\n  patchbay help <command> says what it takes. Every command takes --json."}`;
 }
+
+/** It stays until it is stopped, so it is not among the commands an agent is offered over MCP. */
+const SERVE: Command = {
+  name: "serve", about: "Start the application with no window, and say the address to open. That address holds its key, which is new at every start", does: "files",
+  args: [{ name: "port", about: "Which port; 8800 if left out, 0 for any that is free", type: "number" }], run: async () => ({ text: "", data: null }),
+};
 
 /** Who is typing: `work` and the chat say so for what they start; anybody else is a person. */
 const callerNow = (): Caller => (process.env.PATCHBAY_CHAT ? "chat" : process.env.PATCHBAY_WORK || process.env.CLAUDECODE || process.env.CODEX_SANDBOX ? "coding agent" : "person");
@@ -24,6 +30,10 @@ export async function main(argv: string[]): Promise<number> {
   try {
     const shop = await shopAt(ROOT);
     if (!argv.length) { const { open } = await import("../server/start.ts"); return await open(shop, stop.signal); }
+    if (argv[0] === "serve") {
+      const t = typed(argv, [SERVE]); if (!("command" in t)) return 0; if (t.help) { await out(helpOf(SERVE)); return 0; }
+      const { serveOnly } = await import("../server/start.ts"); return await serveOnly(shop, stop.signal, { ...(t.given.port !== undefined ? { port: Number(t.given.port) } : {}), json: t.json });
+    }
     // For a coding agent, which starts it by itself: `claude mcp add patchbay -- ./patchbay mcp`.
     if (argv[0] === "mcp" && argv.length === 1) { const { serve } = await import("../mcp/server.ts"); await serve(shop); return 0; }
     const t = typed(argv, shop.commands);

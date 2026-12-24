@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Shop } from "../cli/engine.ts";
 import { hereFor, runCommand } from "../cli/engine.ts";
-import type { Told } from "../cli/types.ts";
+import { Mistake, type Told } from "../cli/types.ts";
 import { about } from "./about.ts";
 import { agents } from "./agents.ts";
 import { Books } from "./books.ts";
@@ -60,8 +60,21 @@ export async function open(shop: Shop, signal: AbortSignal): Promise<number> {
   const had = await running(shop); if (had) { say("Patchbay is running already. Here is its window."); await show(`http://localhost:${had.port}/?key=${had.key}`); return 0; }
   let s: Running;
   try { s = await serve(shop); } catch (e) { if ((e as NodeJS.ErrnoException).code !== "EADDRINUSE") throw e; s = await serve(shop, { port: 0 }); say(`Something else has port ${PORT}, so this one has another.`); }
-  mkdirSync(shop.vault.home, { recursive: true, mode: 0o700 }); const note = noteAt(shop); writeFileSync(`${note}.part`, JSON.stringify({ port: s.port, pid: process.pid, root: shop.root, key: s.key } satisfies There), { mode: 0o600 }); renameSync(`${note}.part`, note);
-  say(`Patchbay is open at ${s.address}  Press Ctrl and C to close it.`); await show(s.open);
+  return stay(shop, s, signal, async () => { say(`Patchbay is open at ${s.address}  Press Ctrl and C to close it.`); await show(s.open); });
+}
+/** `patchbay serve`: the same with no window. It says the address to open, which holds its key. */
+export async function serveOnly(shop: Shop, signal: AbortSignal, o: { port?: number; json?: boolean } = {}): Promise<number> {
+  const say = (s: string) => process.stdout.write(`${s}\n`), port = o.port ?? PORT, had = o.port === undefined ? await running(shop) : undefined;
+  if (had) { const at = `http://localhost:${had.port}/?key=${had.key}`; say(o.json ? JSON.stringify({ port: had.port, open: at, already: true }) : `Patchbay is running already. Open ${at}`); return 0; }
+  let s: Running;
+  try { s = await serve(shop, { port }); } catch (e) { if ((e as NodeJS.ErrnoException).code !== "EADDRINUSE") throw e; throw new Mistake(`Something else has port ${port}`, ["patchbay serve --port 0"]); }
+  return stay(shop, s, signal, () => { say(o.json ? JSON.stringify({ port: s.port, open: s.open }) : `Patchbay is at ${s.address}\nOpen ${s.open}\nPress Ctrl and C to stop it.`); });
+}
+/** Leaves word of itself for a second start, unless another has, and stays until it is stopped. */
+async function stay(shop: Shop, s: Running, signal: AbortSignal, ready: () => void | Promise<void>): Promise<number> {
+  const note = noteAt(shop);
+  if (!(await running(shop))) { mkdirSync(shop.vault.home, { recursive: true, mode: 0o700 }); writeFileSync(`${note}.part`, JSON.stringify({ port: s.port, pid: process.pid, root: shop.root, key: s.key } satisfies There), { mode: 0o600 }); renameSync(`${note}.part`, note); }
+  await ready();
   await new Promise<void>((done) => { if (signal.aborted) done(); signal.addEventListener("abort", () => done(), { once: true }); process.once("SIGTERM", () => done()); });
   try { if ((JSON.parse(readFileSync(note, "utf8")) as There).pid === process.pid) rmSync(note, { force: true }); } catch { /* It is gone. */ }
   await s.close(); return 0;

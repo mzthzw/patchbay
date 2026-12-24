@@ -37,7 +37,7 @@ export interface Shelf {
 export const platformOf = (call: string) => call.split(".")[0]!;
 
 /** What this machine has learned from real answers. */
-export const HOME = join(homedir(), ".patchbay");
+export const HOME = process.env.PATCHBAY_HOME || join(homedir(), ".patchbay");
 
 export function shelfOf(catalogue: Catalogue, from: { facts: string; learned?: string }): Shelf {
   const ops = new Map<string, Operation | undefined>(), rules = new Map<string, Facts | undefined>(), lessons = new Map<string, Lesson[]>(), light = new Map<string, Light[]>();

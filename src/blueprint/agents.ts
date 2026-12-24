@@ -120,11 +120,11 @@ export class Stale extends Mistake {
 }
 
 /** Makes an agent. It is written even where parts are still missing: `check` says which. */
-export function makeAgent(root: string, name: string, blueprint: Partial<Blueprint>): Agent {
+export function makeAgent(root: string, name: string, blueprint: Partial<Blueprint>, by: By = "terminal"): Agent {
   const path = placeOf(root, name);
   if (existsSync(path)) throw new Mistake(`there is an agent "${name}" already`, [`patchbay show ${name}`]);
   folderAt(path).write({ [MAIN]: write({ ...blueprint, name }) });
   const agent = openAgent(root, name);
-  keepAgent(root, agent, "terminal");
+  keepAgent(root, agent, by);
   return agent;
 }
