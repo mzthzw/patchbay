@@ -35,10 +35,10 @@
 .under { position: fixed; z-index: 5; inset: 0 var(--beside) 0 0; pointer-events: none; } .under > * { pointer-events: auto; }
 
 /* The column at the right. Where there is little room it lies over the page and does not push it. */
-:root[data-beside="home"] { --beside: var(--column); } @media (min-width: 1180px) { :root[data-beside="chat"] { --beside: var(--column); } }
+@media (min-width: 1180px) { :root[data-beside] { --beside: var(--column); } }
 .side { position: absolute; z-index: 5; top: var(--top); right: 0; bottom: 0; display: flex; flex-direction: column; width: var(--column); background: var(--ground); border-left: 1px solid var(--line); } .side-small { width: 100%; border: 0; }
-.side-top { flex: none; display: flex; align-items: center; justify-content: space-between; min-height: 58px; padding: 10px 14px 0 22px; } .side-top h2 { display: flex; gap: 7px; font-size: 16px; line-height: 22px; letter-spacing: -.01em; } .side-top h2 span { color: var(--ink-3); font-weight: 500; font-variant-numeric: tabular-nums; } .side-top .tabset { flex: 1; }
-.side-in { position: relative; flex: 1; min-height: 0; } .side-needs { padding: 0 22px 40px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
+.side-top { flex: none; display: flex; align-items: center; justify-content: space-between; min-height: 58px; padding: 10px 14px 0 22px; } .side-top h2 { font-size: 16px; line-height: 22px; letter-spacing: -.01em; }
+.side-in { position: relative; flex: 1; min-height: 0; }
 
 /* What is on both pages goes over the top of them. The one it is on its way to waits unseen. */
 #flights { position: fixed; z-index: 8; inset: 0; pointer-events: none; overflow: hidden; } .flight-box { background: var(--plate); border-radius: 6px; } [data-away]:not([data-share-box], .plate) { opacity: 0; } [data-away]:is([data-share-box], .plate) { visibility: hidden; }
@@ -56,9 +56,10 @@
 .found { display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 6px 10px; border-radius: 5px; text-decoration: none; scroll-margin: 40px 0 12px; } .found-on { background: var(--well-2); } .found-words { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 10px; white-space: nowrap; } .found-words b { flex: none; max-width: 70%; overflow: hidden; text-overflow: ellipsis; } .found-words span { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--ink-3); font-size: 13px; } .found small { color: var(--ink-3); }
 .found-jack { flex: none; width: 12px; height: 12px; margin: 0 5px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--edge); } .found-jack-on { background: radial-gradient(circle, var(--ground) 0 17%, transparent 24%) var(--ink); box-shadow: none; }
 
-@media (max-width: 1180px) { .brand span { display: none; } .brand { margin-right: 4px; } .place { padding: 0 8px; } .seek { width: 118px; } .which { max-width: 190px; } }
+@media (max-width: 1180px) { .place { padding: 0 9px; } .seek { width: 40px; padding: 0 12px; } .seek > :not(.icon) { display: none; } .which { max-width: 190px; } }
+@media (max-width: 1000px) { .brand span { display: none; } .brand { margin-right: 4px; } }
 @media (max-width: 859px) {
-  .top { gap: 2px; padding: 0 8px 0 12px; } .where { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 6px; } .where b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; font-weight: 650; } .where-asks { flex: none; white-space: nowrap; color: var(--ink-2); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; } .top .quiet { width: 42px; height: 42px; }
+  .top { gap: 2px; padding: 0 8px 0 12px; } .where { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 6px; } .where b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; font-weight: 650; } .top .quiet { width: 42px; height: 42px; }
   .strand { padding-left: 4px; } .bead { padding-inline: 13px; } .page-board { width: 100%; border: 0; } .page-tabs { padding-top: 42px; } .page-tabs .scroll { top: 42px; } .bay { top: calc(var(--top) + var(--strand)); }
   .inner { padding-top: 22px; } h1 { font-size: 23px; line-height: 28px; } .field, .finder-ask input { font-size: 16px; }
   .finder { width: 100vw; height: calc(100dvh - 8px); margin: 8px 0 0; border-width: 1px 0 0; border-radius: 10px 10px 0 0; } .found { min-height: 46px; } .found .marks { display: none; }

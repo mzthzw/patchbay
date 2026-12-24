@@ -6,7 +6,7 @@ import type { StepId } from "../../../src/server/api.ts";
 /** What a screen's file gives as its default export. `scroller`: the box it is scrolled in. */
 export type View = ComponentType<{ scroller: RefObject<HTMLDivElement | null> }>;
 export type Step = StepId | "guards" | "outputs";
-export type Place = "home" | "agents" | "library" | "connections" | "runs" | "waiting" | "settings";
+export type Place = "home" | "agents" | "library" | "connections" | "settings";
 export interface Screen {
   id: string;
   /** ":agent" and the like stand for any part. The more exact line wins. */
@@ -23,11 +23,16 @@ export interface Screen {
 const DEV = typeof document !== "undefined" && import.meta.env.DEV;
 export const SCREENS: Screen[] = [
   { id: "home", path: "/", name: "Home", place: "home", main: true, room: "own", load: () => import("./Home.tsx") },
+  { id: "agents", path: "/agents", name: "Agents", place: "agents", main: true, room: "whole", load: () => import("./Agents.tsx") },
   { id: "new", path: "/new", name: "New agent", room: "whole", load: () => import("../reading/New.tsx") },
   { id: "guide", path: "/a/:agent/guide", name: "Guide", place: "agents", room: "board", load: () => import("../steps/Guide.tsx") },
   { id: "job", path: "/a/:agent/job", name: "Job", step: "job", place: "agents", room: "board", load: () => import("../steps/Job.tsx") },
   { id: "platforms", path: "/a/:agent/platforms", name: "Platforms", step: "platforms", place: "agents", room: "board", load: () => import("../steps/Platforms.tsx") },
   // Actions, Connect, Knowledge, Rules, Guardrails, Flow, Front end, Host, Try, Outputs go here, in that order.
+  { id: "library", path: "/library", name: "Library", place: "library", main: true, room: "whole", load: () => import("./Library.tsx") },
+  { id: "connections", path: "/connections", name: "Connections", place: "connections", main: true, room: "whole", load: () => import("./Connections.tsx") },
+  { id: "connection", path: "/connections/:platform", name: "Connection", place: "connections", room: "whole", load: () => import("./Connection.tsx") },
+  { id: "settings", path: "/settings", name: "Settings", place: "settings", main: true, room: "whole", load: () => import("./Settings.tsx") },
   ...(DEV ? [{ id: "kit", path: "/kit", name: "Kit", room: "whole", load: () => import("../ui/Kit.tsx") } satisfies Screen] : []),
 ];
 /** The first page of each main place that is built. */

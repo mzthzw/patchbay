@@ -14,22 +14,20 @@ import { Link } from "../ui/Link.tsx";
 import { finder, open } from "./finder.ts";
 import { PLACES } from "./screens.ts";
 import { chat, side, turnSide } from "./side.ts";
-import { waiting } from "./state.ts";
 
 const MAC = typeof navigator !== "undefined" && /mac/i.test(navigator.platform);
 const Sign = () => <svg width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" aria-hidden><circle cx="7.5" cy="9" r="4.6" /><circle cx="24.5" cy="9" r="4.6" /><path d="M7.5 13.6c0 17 17 17 17 0" /></svg>;
 
 export function Bar({ route }: { route: Route }) {
-  const ground = ui.use((s) => s.ground), small = useSmall(), asks = waiting.use((s) => s.n), talks = side.use((s) => s.open), place = route.screen?.place, title = data.use((s) => !route.agent ? "" : s.name === route.agent && s.agent ? s.agent.blueprint.title : s.agents?.find((a) => a.name === route.agent)?.title ?? ""), dark = ground === "dark";
-  const main = PLACES.filter((p) => p.place !== "settings"), last = PLACES.find((p) => p.place === "settings"); const link = (p: typeof PLACES[number]) => <Link key={p.id} to={p.path} className="place" aria-current={place === p.place ? "page" : undefined} data-says={p.name}>{p.name}{p.place === "waiting" && asks > 0 && <span className="left"><span className="sr">, </span>{asks}</span>}</Link>;
+  const ground = ui.use((s) => s.ground), small = useSmall(), talks = side.use((s) => s.open), place = route.screen?.place, title = data.use((s) => !route.agent ? "" : s.name === route.agent && s.agent ? s.agent.blueprint.title : s.agents?.find((a) => a.name === route.agent)?.title ?? ""), dark = ground === "dark";
+  const main = PLACES.filter((p) => p.place !== "home"); const link = (p: typeof PLACES[number]) => <Link key={p.id} to={p.path} className="place" aria-current={place === p.place ? "page" : undefined} data-says={p.name}>{p.name}</Link>;
   return <header className="top">
     <Link to="/" className="brand" aria-label="Patchbay, home"><Sign />{!small && <span>Patchbay</span>}</Link>
-    {small ? <button type="button" className="where" onClick={() => open("menu")} aria-haspopup="dialog"><b>{title || route.screen?.name || "Places"}</b><Icon name="down" />{asks > 0 && place !== "waiting" && <span className="where-asks">{asks} waiting</span>}</button>
+    {small ? <button type="button" className="where" onClick={() => open("menu")} aria-haspopup="dialog"><b>{title || route.screen?.name || "Places"}</b><Icon name="down" /></button>
       : <nav className="places" aria-label="Places">{main.map(link)}</nav>}
     <button type="button" className={small ? "quiet" : "seek"} aria-label="Search" aria-haspopup="dialog" aria-keyshortcuts={MAC ? "Meta+K" : "Control+K"} onClick={() => open("")}><Icon name="search" />{!small && <><span>Search</span><kbd>{MAC ? "⌘K" : "Ctrl K"}</kbd></>}</button>
     {chat.load && <button type="button" className="quiet" aria-label="Chat" title={`Chat, ${MAC ? "⌘J" : "Ctrl J"}`} aria-expanded={talks} aria-keyshortcuts={MAC ? "Meta+J" : "Control+J"} onClick={turnSide}><Icon name="chat" /></button>}
     <Link to="/new" className={small ? "quiet" : "button button-2 new"} aria-label="New agent" aria-current={route.view === "new" ? "page" : undefined}><Icon name="plus" />{!small && "New agent"}</Link>
-    {!small && last && link(last)}
     {!small && <button type="button" className="quiet" aria-label={dark ? "Light ground" : "Dark ground"} title={dark ? "Light ground" : "Dark ground"} onClick={() => setGround(dark ? "light" : "dark")}><Icon name={dark ? "sun" : "moon"} /></button>}
   </header>;
 }

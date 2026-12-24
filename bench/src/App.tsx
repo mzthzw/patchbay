@@ -31,7 +31,7 @@ export function App() {
     <Bar route={route} /><Strand route={route} />
     {small && board && <div className={cx("tabs", route.agent && "tabs-agent")} role="tablist" aria-label="View">{(["guide", "board"] as const).map((t) => <button key={t} type="button" role="tab" aria-selected={tab === t} aria-controls={t} onClick={() => ui.set({ tab: t })}>{t === "guide" ? name : "Board"}</button>)}<Here at={tab} /></div>}
     <Pages route={route} />
-    <Side at={route.screen?.id ?? ""} />
+    <Side />
     {met.current && <div className={cx("bay", !route.agent && "bay-free", !board && "bay-off")} inert={!board}><Board /></div>}
     <canvas ref={canvas} className={cx("cables", (!board || small && tab !== "board") && "cables-off")} aria-hidden />
     <AnimatePresence initial={false}>{work && <m.div key="terminal" className="under" initial={{ y: BAR + 2 }} animate={{ y: 0 }} exit={{ y: BAR + 2 + (drawer ? drawerHeight(tall) : 0) }} transition={SPRING}><Terminal /></m.div>}</AnimatePresence>
