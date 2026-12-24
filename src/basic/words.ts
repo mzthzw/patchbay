@@ -19,7 +19,7 @@ export const human = (s: string) => s.replace(/([a-z\d])([A-Z])/g, "$1 $2").repl
 /** The first letter small, where the word is not a name or "I". */
 export const lead = (s: string) => /^[A-Z][a-z]*('[a-z]+)?\b/.test(s) && !/^(I|I'[a-z]+|January|February|March|April|May|June|July|August|September|October|November|December|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s;
 /** Without the stop at its end, for use inside a sentence. */
-export const open = (s: string) => s.replace(/\s+/g, " ").trim().replace(/[.;:]+$/, "");
+export const open = (s: string) => s.replace(/\s+/g, " ").trim().replace(/[.;:]+(”?)$/, "$1");
 /** Ends as a sentence does, whatever it ended with. */
 export const stop = (s: string) => /[.!?…]["”')]?$/.test(s) ? "" : ".";
 

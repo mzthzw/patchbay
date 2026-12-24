@@ -1,0 +1,22 @@
+// The basic face of an agent. One page is open at a time; which one is in the address.
+import { useEffect, useRef, type ReactNode } from "react";
+import { isPage, type PageId } from "../../../src/basic/pages.ts";
+import { Slow } from "../app/Pages.tsx";
+import { where } from "../lib/route.ts";
+import { Link } from "../ui/Link.tsx";
+import { useSaid, type Said } from "./known.ts";
+import { SigningIn } from "./SigningIn.tsx";
+import { TheJob } from "./TheJob.tsx";
+import { onView } from "./text.ts";
+import "./basic.css";
+
+const PAGE: Partial<Record<PageId, (p: { said: Said }) => ReactNode>> = { job: TheJob, "sign-in": SigningIn };
+
+export default function Basic() {
+  const page = where.use((w) => w.route.part.page) ?? "job", name = where.use((w) => w.route.agent), said = useSaid(), box = useRef<HTMLDivElement>(null);
+  useEffect(() => { onView(said, isPage(page) ? page : "job", box.current); return () => onView(null, "job", null); }, [said, page]);
+  if (!isPage(page)) return <div className="basic"><h1>Nothing at this address</h1><p className="basic-lead"><Link className="text" to={`/a/${encodeURIComponent(name)}/basic/job`}>Go to the job</Link></p></div>;
+  if (!said) return <div className="basic"><Slow /></div>;
+  const Page = PAGE[page];
+  return <div ref={box} className="basic" data-basic={page}>{Page ? <Page said={said} /> : <Slow />}</div>;
+}

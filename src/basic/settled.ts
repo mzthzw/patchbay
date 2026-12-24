@@ -7,7 +7,7 @@ import { pageOf, sentenceOf, type PageId } from "./pages.ts";
 import { rest } from "./rest.ts";
 import { tell } from "./sentences.ts";
 import type { Known, Place, Sentence } from "./types.ts";
-import { cap, open as bare, technical, uniq } from "./words.ts";
+import { cap, listed, open as bare, technical, uniq } from "./words.ts";
 
 export interface Row {
   /** The names of the marks it stands for: Keep writes on each of them. */
@@ -41,7 +41,10 @@ export function settled(b: Blueprint, k: Known, where?: Pick<Where, "settled">):
   for (const { marks, ...r } of rows.values()) {
     // What a person has kept counts as theirs; the rest of the row says who chose it.
     const loud = marks.toSorted((x, y) => RANK[x.m.by as Row["by"]] - RANK[y.m.by as Row["by"]])[0]!.m.by as Row["by"], whys = uniq(marks.flatMap((x) => x.m.why ? [bare(x.m.why)] : []));
-    const why = whys.map((says) => { const of = marks.filter((x) => x.m.why && bare(x.m.why) === says); return whys.length > 1 && of.length === 1 && names.has(of[0]!.id) && !technical(names.get(of[0]!.id)!).length ? { of: names.get(of[0]!.id)!, says } : { says }; });
+    // Several words of theirs that led to one thing are told in one breath.
+    const words = whys.flatMap((w) => w.match(/^You said (“[^”]*”)$/)?.[1] ?? []), others = words.length > 1 ? whys.filter((w) => !/^You said “[^”]*”$/.test(w)) : whys;
+    const why: Row["why"] = others.map((says) => { const of = marks.filter((x) => x.m.why && bare(x.m.why) === says); return whys.length > 1 && of.length === 1 && names.has(of[0]!.id) && !technical(names.get(of[0]!.id)!).length ? { of: names.get(of[0]!.id)!, says } : { says }; });
+    if (words.length > 1) why.unshift({ says: `You said ${listed(words)}` });
     groups.set(loud, [...(groups.get(loud) ?? []), { ...r, ids: marks.map((x) => x.id), by: loud, why, kept: marks.every((x) => !!x.m.kept) }]);
   }
   return [...groups].sort((x, y) => RANK[x[0]] - RANK[y[0]]).map(([id, list]) => ({ id, says: SAYS[id], rows: list, left: list.filter((r) => !r.kept).length }));

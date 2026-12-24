@@ -1,0 +1,64 @@
+// The job: what it does, when and for whom, as sentences. Below them what was settled without asking, and what Advanced has.
+import { useEffect, useMemo, useRef, type ReactNode } from "react";
+import { open as left, said as why, settled, type Row } from "../../../src/basic/settled.ts";
+import { text, type About, type Sentence as S } from "../../../src/basic/types.ts";
+import { keep } from "../../../src/guide/parts.ts";
+import { change, data } from "../data/state.ts";
+import { guide, look } from "../data/guide.ts";
+import { go, STEPS } from "../lib/route.ts";
+import { useTravel } from "../lib/travel.ts";
+import { many } from "../lib/words.ts";
+import { Answer } from "../steps/Guide.tsx";
+import { Label } from "../ui/index.ts";
+import { Link } from "../ui/Link.tsx";
+import { advanced } from "./across.ts";
+import { onPage, plainly, type Said } from "./known.ts";
+import { Sentence } from "./Sentence.tsx";
+
+export const built = STEPS.map((s) => s.id);
+const HEADS: { id: string; says: string; of: About[] }[] = [{ id: "when", says: "When", of: ["when"] }, { id: "who", says: "For whom", of: ["who"] }, { id: "reads", says: "What it reads", of: ["reads"] }, { id: "does", says: "What it does", of: ["does"] }, { id: "work", says: "How it goes about it", of: ["work"] }, { id: "knows", says: "What it knows", of: ["knows"] }];
+
+/** Sentences under one small word, side by side where there is room and under it where there is not. */
+export function Group({ id, says, all, children }: { id: string; says: string; all?: S[]; children?: ReactNode }) { return <section className="basic-group" data-key={id} aria-labelledby={`g-${id}`}><h2 id={`g-${id}`}>{says}</h2><div>{all?.map((s) => <Sentence key={s.id} s={s} />)}{children}</div></section>; }
+
+export function TheJob({ said }: { said: Said }) {
+  const here = onPage(said, "job"), job = here.filter((s) => s.about === "job"), name = said.b.name, g = guide.use((s) => s.name === name ? s : null), box = useRef<HTMLDivElement>(null); useTravel(box, here.map(text).join("\n"));
+  // What is still to be settled moves on when the agent changes.
+  const still = data.use((d) => d.saving === 0); useEffect(() => { if (still) void look(name); }, [name, said.b, still]);
+  const groups = useMemo(() => settled(said.b, said.k, g?.where ?? undefined), [said, g?.where]);
+  return <><h1>{said.b.title || "The job"}</h1>
+    <div className="basic-top">{job.length ? job.map((s) => <Sentence key={s.id} s={s} className="said-job" />) : <p className="basic-lead">Nothing is written down about the job yet.</p>}</div>
+    <div className="basic-two-up"><div ref={box} className="basic-main">{HEADS.map((h) => { const all = here.filter((s) => h.of.includes(s.about)); return all.length ? <Group key={h.id} id={h.id} says={h.says} all={all} /> : null; })}<Missing said={said} /></div>
+      <Settled said={said} groups={groups} /></div>
+    <Advanced said={said} />
+  </>;
+}
+
+/** What only the person knows: one question at a time, and the blanks somebody left for them. */
+function Missing({ said }: { said: Said }) {
+  const { b } = said, w = guide.use((s) => s.name === b.name ? s.where : null), busy = guide.use((s) => s.busy), asks = [w?.next, ...(w?.also ?? [])].filter((a) => !!a && a.level === "basic" && a.kind !== "secret" && a.kind !== "wait").slice(0, 1).map((a) => plainly(a!)), blanks = Object.entries(b.settings ?? {}).filter(([, s]) => s.value === undefined && !s.call);
+  if (!asks.length && !blanks.length) return null;
+  return <Group id="missing" says="Still to be said">{asks.map((a) => <div key={a.id} className="basic-asks"><h3 id={`ask-${a.id}`}>{a.ask}</h3><p className="note">{a.why}</p><Answer name={b.name} ask={a} busy={busy} small /></div>)}
+    {blanks.map(([n, s]) => <div key={n} className="basic-asks"><Label id={`settings.${n}`} says={s.about ?? n.replaceAll("_", " ")}>{(p) => <input {...p} className="field" data-part={`settings.${n}`} defaultValue="" onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} onBlur={(e) => { const v = e.target.value.trim(); if (v) change({ settings: { [n]: { value: v } } }, "Written down"); }} />}</Label></div>)}</Group>;
+}
+
+function Settled({ said, groups }: { said: Said; groups: ReturnType<typeof settled> }) {
+  const ids = left(groups), box = useRef<HTMLElement>(null), shown = groups.map((g) => ({ ...g, rows: g.rows.filter((r) => g.id === "known" || !r.kept) })).filter((g) => g.rows.length), kept = groups.reduce((n, g) => n + (g.id === "known" ? 0 : g.rows.length - g.left), 0); useTravel(box, ids.join());
+  const put = (which: string[], says: string) => change(keep(said.b, which, new Date().toISOString()), says);
+  if (!groups.length) return null;
+  return <section ref={box} className="basic-settled" aria-labelledby="settled-h"><div className="basic-head"><h2 id="settled-h">Settled for you</h2>{ids.length > 1 && <button type="button" className="text" onClick={() => put(ids, "All of it kept")}>Keep all</button>}</div>
+    {!ids.length && <p className="note">{kept ? `You have kept ${kept === 1 ? "the one thing" : `all ${kept} things`} that ${kept === 1 ? "was" : "were"} chosen for you.` : "Nothing was chosen without your words."}</p>}
+    {shown.map((g) => <div key={g.id} data-key={g.id} className="basic-from"><h3>{g.says}</h3><ul>{g.rows.map((r) => <One key={r.ids.join()} r={r} known={g.id === "known"} name={said.b.name} keep={() => put(r.ids, "Kept")} />)}</ul></div>)}
+  </section>;
+}
+/** Change opens the part itself where its sentence stands on this page, or goes to the page that has it. */
+function One({ r, known, name, keep }: { r: Row; known: boolean; name: string; keep: () => void }) {
+  const says = r.sentence ? text(r.sentence) : `${r.says}.`, part = r.sentence?.bits.find((b) => typeof b !== "string" && "id" in b && b.edit) as { id: string } | undefined, to = r.page && part ? `/a/${encodeURIComponent(name)}/basic/${r.page}#${encodeURIComponent(part.id)}` : advanced(name, r.open, built);
+  const press = (e: React.MouseEvent) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; const el = r.page === "job" && part ? document.getElementById(part.id) : null; if (!el) return; e.preventDefault(); if (location.hash) go(location.pathname + location.search, "replace"); el.scrollIntoView({ block: "center" }); el.focus({ preventScroll: true }); el.click(); };
+  return <li className="basic-one" data-key={r.ids.join()}><p>{says}</p><p className="note">{r.why.map(why).join(" ")}</p>{!known && <div className="basic-one-do"><button type="button" className="text" aria-label={`Keep: ${says}`} onClick={keep}>Keep</button><Link className="text" to={to} aria-label={`Change: ${says}`} onClick={press}>{r.page ? "Change" : "Change in Advanced"}</Link></div>}</li>;
+}
+
+export function Advanced({ said }: { said: Said }) {
+  const all = said.more; if (!all.length) return null;
+  return <section className="basic-rest" aria-labelledby="rest-h"><h2 id="rest-h">Set in Advanced</h2><p className="note">{many(all.length, "thing")} these pages have no place for. Nothing you change here touches them.</p><ul>{all.map((r) => <li key={r.id} id={r.id} tabIndex={-1}><Link to={advanced(said.b.name, r.open, built)}><span>{r.says}{r.own ? ": " : ""}{r.own && <span className="own">{r.own}</span>}</span></Link></li>)}</ul></section>;
+}

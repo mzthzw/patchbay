@@ -11,6 +11,7 @@ import type { Blueprint } from "../../src/blueprint/types.ts";
 import type { AgentFull, AgentRow, Event, Logo, Part, Parts, PlatformRow, StepId } from "../../src/server/api.ts";
 import type { Category, Operation } from "../../src/catalogue/types.ts";
 import { app } from "./app/routes.ts";
+import { basic } from "./basic/routes.ts";
 import { callsOf, count } from "./calls.ts";
 import { access, call as callOf, counts, docsOf, found, made, tried } from "./shelf.ts";
 import { answer as settle, patchOf, plan, where, type Settled } from "./guide.ts";
@@ -61,6 +62,7 @@ let n = 0; const kept: Event[] = []; const open = new Set<ServerResponse>();
 const wire = (e: Event) => `id: ${e.n}\ndata: ${JSON.stringify(e)}\n\n`;
 function tell(e: Body<Event>, at = Date.now()) { const event = { n: ++n, at, ...e } as Event; kept.push(event); if (kept.length > 2000) kept.shift(); for (const r of open) r.write(wire(event)); }
 function change(name: string, patch: unknown, by: "page" | "terminal" | "file") { const h = agents.get(name)!; h.blueprint = merge(h.blueprint, patch); h.revision++; h.changed = Date.now(); delete h.tests; tell({ type: "changed", agent: name, revision: String(h.revision), by, paths: Object.keys(patch as object) }); return h; }
+const easy = basic({ agents, change, full });
 
 // The coding agent at work.
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -136,6 +138,7 @@ async function answer(req: IncomingMessage, res: ServerResponse) {
   // A file comes as its own bytes, and is kept only for as long as this runs.
   const up = method === "PUT" && path.match(/^\/api\/agents\/([^/]+)\/files\/(.+)$/); if (up) { const all: Buffer[] = []; for await (const part of req) all.push(part as Buffer); const file = Buffer.concat(all); return send({ path: `files/${decodeURIComponent(up[2]!)}`, bytes: file.length }); }
   let raw = ""; if (method !== "GET") for await (const part of req) raw += part; const body = raw ? JSON.parse(raw) as any : {};
+  if (await easy({ path, method, body, send })) return;
   if (await company({ path, q, method, body, send })) return;
   if (path_({ path, q, method, body, send })) return;
   if (path === "/api/platforms") { const all = marks(); return send(list().map((p) => row(p, all))); }

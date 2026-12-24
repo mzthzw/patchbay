@@ -69,7 +69,7 @@ export function request(b: Blueprint, d: Door, from = ""): Asked {
     "Hello,", "",
     `I am setting up something called “${title}”. ${/^i\b/i.test(b.job.trim()) ? `This is what I asked for: “${b.job.trim()}”` : `This is what it is for: ${b.job.trim()}`}`, "",
     `It works in ${d.name}, and only somebody who runs ${d.name} can let it in. This is what it would do there:`, "", ...does.map((s) => `- ${s}`), ...(d.mind ? [`- ${d.mind}`] : []), "",
-    ...(steps.length ? [way?.steps.length ? "What to do:" : "What has to be done or be in place:", "", ...steps.flatMap((s, i) => [`${i + 1}. ${s.says}${s.at ? ` It is done here: ${s.at}` : ""}`, ...s.copy.map((x) => `   ${x.label}: ${x.value}`)]), ""] : []),
+    ...(steps.length ? [way?.steps.length ? "What to do:" : "What has to be done or be in place:", "", ...steps.flatMap((s, i) => [`${i + 1}. ${/\bfields? here\b/i.test(s.says) ? /* said to whoever sits at this screen */ "Send back what it shows, as listed below." : s.says}${s.at ? ` It is done here: ${s.at}` : ""}`, ...s.copy.map((x) => `   ${x.label}: ${x.value}`)]), ""] : []),
     ...(back.length ? ["What I need back:", "", ...back.map((x) => `- ${x.label} (${x.find})${x.secret ? ". This one is a secret" : ""}`), ""] : []),
     ...(secret ? ["Please do not send a secret by email or chat. Come to my screen and type it in yourself, or read it to me. It is kept on this computer only, and is not shown again.", ""] : []),
     long, ...(pages[0] ? [`${d.name}'s own page about this: ${pages[0]}`] : []), "",
