@@ -313,6 +313,7 @@ export function path(blueprint: Blueprint, known: Known = {}): Path {
     const late = (from: string, say: string, at: string, title: string) => { if (f.most?.days) { join(from, isStuck(), "late", `${many(f.most.days, "day")} have gone by`); return; } const l = join(from, bad(), "late", say); tell({ line: l.id, station: from, at, says: `"${title}" waits for ever: say how long, and what happens then`, fixes: [] }); };
 
     function run(cx: Cx, list: FlowStep[], baseAt: string, pend: Pend): Pend {
+      const ends: Pend = [], begun = jumps.length;
       for (const [n, s] of (Array.isArray(list) ? list : []).entries()) {
         if (!s || typeof s !== "object") continue; const sid = s.id ?? String(n), id = `${base}.steps.${sid}`, at = `${baseAt}.${sid}`, title = s.title ?? human(sid), mine = now++; order.set(sid, mine);
         const cxs: Cx = { ...cx, at, out: (from, kind, w, test) => { fails.push({ from, kind, when: w, step: mine, ...(test ? { if: test } : {}) }); } };
@@ -334,20 +335,20 @@ export function path(blueprint: Blueprint, known: Known = {}): Path {
           if (s.agent) mentioned.add(s.agent);
           if (s.tools?.length || s.bases?.length) middle({ ...cxs, pre: `${id}/`, in: e.id, steps: new Map(cx.steps) }, e.id, { tools: s.tools, bases: s.bases });
           free(e.id, "it cannot give what is asked for"); pend = [...on(e.id), ...g.past];
-        } else if ("ask" in s) {
-          const fills = !!s.form && Object.keys(s.form).length > 0, hears = answers(sid) || fills, no: string[] = [], passed: Pend = [];
+        } else if ("ask" in s || "hand" in s) {
+          const hands = "hand" in s, asks = hands ? s.say : s.ask, whom = hands ? s.to : s.who, fills = !!s.form && Object.keys(s.form).length > 0, hears = answers(sid) || fills, no: string[] = [], passed: Pend = [];
           const said = (from: string) => { no.push(from); }, gives = s.form ? Object.keys(s.form).map(plain) : [];
           const tooLate = (from: string, w: string) => {
             if (!s.within) return late(from, "nobody answers", at, title);
             if (!s.late) { fails.push({ from, kind: "late", when: w, step: mine, says: `Nothing says what happens when nobody answers "${title}" in ${span(s.within)}` }); return; }
             if ("go" in s.late) jumps.push({ from, to: s.late.go, kind: "late", when: w });
             else if ("stop" in s.late) { const e = put({ id: `${id}.late`, kind: "end", title: brief(filled(s.late.stop)), says: filled(s.late.stop), at: `${at}.late`, by: "fixed" }, cxs); join(from, e.id, "late", w); }
-            else { const r = people(cxs, `${id}.late`, `${at}.late`, s.late.ask, [{ from, kind: "late", when: w }], { title: `Asks ${whoWords(s.late.ask)}`, says: filled(s.ask), no: said, gives, late: (x) => late(x, "nobody answers", `${at}.late`, title) }); passed.push(...r.pend); }
+            else { const r = people(cxs, `${id}.late`, `${at}.late`, s.late.ask, [{ from, kind: "late", when: w }], { title: `Asks ${whoWords(s.late.ask)}`, says: filled(asks), no: said, gives, late: (x) => late(x, "nobody answers", `${at}.late`, title) }); passed.push(...r.pend); }
           };
-          const r = people(cxs, id, at, s.who, g.pend, { title, says: filled(s.ask), within: s.within, no: said, late: tooLate, gives, takes: taken(cx, s.ask) }); enter(r.first); const st = stations.get(r.first)!;
+          const r = people(cxs, id, at, whom, g.pend, { title, says: filled(asks), within: s.within, no: said, late: tooLate, gives, takes: taken(cx, hands ? [s.hand, s.say, s.from] : s.ask) }); enter(r.first); const st = stations.get(r.first)!;
           if (s.remind?.length) st.holds.push({ id: "remind", says: `Reminds after ${listed(s.remind)}`, short: `reminds after ${listed(s.remind)}`, does: "tells", open: `${at}.remind` });
           // A no that a later step reads goes on. One that nothing reads ends there, and nobody planned for it.
-          const planned = (s as { no?: { go: string } | { stop: string } }).no;
+          const planned = s.no; if (hands) st.holds.push({ id: "hand", says: `${whoWords(whom)} says they have it. If somebody else had it, the work stops.`, short: "says they have it", does: "checks", open: `${at}.hand` });
           if (planned) for (const x of no) { if ("go" in planned) jumps.push({ from: x, to: planned.go, kind: "no", when: "the answer is no" }); else { const e = put({ id: `${id}.no`, kind: "end", title: brief(filled(planned.stop)), says: filled(planned.stop), at: `${at}.no`, by: "fixed" }, cxs); join(x, e.id, "no", "the answer is no"); } }
           else if (hears) { for (const l of r.pend) if (fills) l.when = "filled in"; else delete l.when; for (const x of [...passed]) if (!fills) delete x.when; }
           else for (const x of no) { fails.push({ from: x, kind: "no", when: "the answer is no", step: mine, says: `Nothing says what happens when the answer to "${title}" is no` }); }
@@ -370,16 +371,25 @@ export function path(blueprint: Blueprint, known: Known = {}): Path {
           const last = run({ ...cx, in: e.id, item: e.id, steps: new Map(cx.steps) }, s.steps, `${at}.steps`, on(e.id, "for each")).filter((p) => p.from !== e.id); meet(last.map((p) => ({ ...p, kind: "back" as const, when: "the next" })), e.id);
           pend = [...on(e.id, "when all are done"), ...g.past];
         } else if ("run" in s) {
-          const e = put({ id, kind: "flow", title, says: `Starts ${titled(s.run)}.`, at, by: "fixed", takes: taken(cx, s.with ?? {}) }, cxs); meet(g.pend, e.id); enter(e.id); flowWaits.push({ from: e.id, flow: s.run, kind: "usual", when: "starts it" }); free(e.id, "it cannot be started"); pend = [...on(e.id, "goes on"), ...g.past];
+          const e = put({ id, kind: "flow", title, says: `Starts ${titled(s.run)}${s.ends ? " and waits for it to end" : ""}.`, at, by: "fixed", takes: taken(cx, s.with ?? {}) }, cxs); meet(g.pend, e.id); enter(e.id); flowWaits.push({ from: e.id, flow: s.run, kind: "usual", when: "starts it" }); free(e.id, "it cannot be started"); pend = [...on(e.id, s.ends ? "when it has ended" : "goes on"), ...g.past];
+        } else if ("clock" in s) {
+          const c = f.clocks?.[s.clock], name = c?.about ?? human(s.clock), out = c?.out, tells = out && "tell" in out ? [{ id: "out", says: `Tells ${whoWords(out.tell)} when it runs out`, short: `tells ${whoWords(out.tell)} when it runs out`, does: "tells" as const, open: `flows.${f.id}.clocks.${s.clock}.out` }] : [];
+          const e = put({ id, kind: "wait", title, says: s.set === "start" ? `${name}: ${c ? span(c.lasts) : "no time is said"}, counted from here.` : `${name}: ${s.set === "pause" ? "stands still" : s.set === "stop" ? "is over" : "goes on"}.`, at, by: "fixed", holds: s.set === "start" ? tells : [] }, cxs); meet(g.pend, e.id); enter(e.id);
+          if (s.set === "start" && out) { const w = `${span(c!.lasts)} have gone by`; if ("go" in out) jumps.push({ from: e.id, to: out.go, kind: "late", when: w }); else if ("stop" in out) { const x = put({ id: `${id}.out`, kind: "end", title: brief(filled(out.stop)), says: filled(out.stop), at: `flows.${f.id}.clocks.${s.clock}.out`, by: "fixed" }, cxs); join(e.id, x.id, "late", w); } }
+          pend = [...on(e.id), ...g.past];
         } else if ("stop" in s) {
           const e = put({ id, kind: "end", title: s.title ?? brief(filled(s.stop)), says: filled(s.stop), at, by: "fixed" }, cxs); meet(g.pend, e.id); enter(e.id); pend = g.past;
         }
+        // Where it says what comes after it, that is so for one passed over too.
+        if (s.then && !("stop" in s)) { if (s.then === "end") ends.push(...pend); else for (const x of pend) jumps.push({ from: x.from, to: s.then, kind: x.kind, when: x.when, ...(x.if ? { if: x.if } : {}) }); pend = []; }
         if (Array.isArray(s.undo) && s.undo.length) {
           const cu: Cx = { ...cxs, steps: new Map(cx.steps), asked: { yes: true }, out: (from, kind) => { if (kind === "failed" || kind === "refused") unput.push({ from, kind, when: kind === "failed" ? "it cannot be put right" : "a rule stops it", step: mine }); else join(from, isStuck(), kind, kind === "no" ? "the answer is no" : undefined); } };
           const before = stations.size, last = steps(cu, s.undo, `${id}.undo`, `${at}.undo`, []), first = [...stations.keys()].slice(before).find((x) => x.startsWith(`${id}.undo`)); if (first) undos.push({ step: mine, first, last: last.map((p) => p.from) });
         }
       }
-      return pend;
+      // "end" is the end of the list it stands in.
+      for (let k = begun; k < jumps.length;) if (jumps[k]!.to === "end") { const [j] = jumps.splice(k, 1); ends.push({ from: j!.from, kind: j!.kind, when: j!.when, if: j!.if }); } else k++;
+      return [...pend, ...ends];
     }
     const titled = (id: string) => { const g = cx0.b.flows?.find((x) => x.id === id); return g ? `"${g.title}"` : `"${id}"`; };
     const from: Pend = head ? on(head) : [], cx: Cx = { ...cx0, ...(head ? { in: head } : {}), steps: new Map(), input: head, at: base }, before = stations.size, last = run(cx, all, `flows.${f.id ?? i}.steps`, from);
@@ -490,6 +500,7 @@ export function path(blueprint: Blueprint, known: Known = {}): Path {
   const used = new Set([...stations.values()].flatMap((s) => [s.platform, ...(s.finds ?? []).map((f) => f.platform)]));
   for (const p of top.platforms ?? []) if (p && !used.has(p.alias ?? p.id)) tell({ station: think ?? [...stations.keys()][0]!, at: `platforms.${p.alias ?? p.id}`, says: `${nameOf(p.alias ?? p.id, known)} is connected and nothing uses it` });
   const list = [...stations.values()];
+  const led = new Set([...lines.values()].map((l) => l.to)); for (const x of list) if (x.kind !== "start" && !led.has(x.id)) tell({ station: x.id, at: x.at, says: `Nothing leads to "${x.title}"`, level: "stop" });
   for (const p of known.problems ?? []) if (p.level === "stop") { const s = list.filter((x) => x.at && !x.agent && (p.at === x.at || p.at.startsWith(`${x.at}.`))).sort((a, b) => b.at.length - a.at.length)[0]; if (s && !s.wrong?.includes(p.says)) (s.wrong ??= []).push(p.says); }
 
   const out: Path = { agent: top.name, title: top.title, revision: known.revision ?? "", stations: sorted(list), lines: [...lines.values()], short: [], usual: [], loose };

@@ -75,12 +75,14 @@ export function play(p: Path, run: RunFull): Play {
 
 // ---- a test, read as the way it should go
 
-interface Case { answer(id: string): "yes" | "no" | "nobody"; platform(id: string, call?: string): "is down" | "is slow" | "finds nothing" | "says no" | undefined; }
+interface Case { answer(id: string): "yes" | "no" | "nobody"; platform(id: string, call?: string): "is down" | "is slow" | "finds nothing" | "says no" | undefined; /** Calls it expects to be made, and those that must not be. */ hope: string[]; shun: string[]; /** They want a person. */ person: boolean; /** What it is told at the start. */ told: Record<string, unknown> }
 const PACE = 700;
 function caseOf(g: Graph, t: Test, w?: WhatIf): Case {
   const all = t.approve === "no" || (isObject(t.approve) && !t.approve.yes) ? "no" : t.approve === "wait" ? "nobody" : "yes", empty = new Set(Object.entries(t.given ?? {}).filter(([, v]) => Array.isArray(v) && !v.length).map(([k]) => k.split(".")[0]!));
+  const then = t.then ?? [], shun = then.flatMap((e) => "never" in e ? [e.never] : "refused" in e ? [e.refused] : []);
   const own = w && "station" in w ? new Set(whole(g, w.station).map((s) => s.id)) : undefined;
   return {
+    hope: then.flatMap((e) => "calls" in e ? [e.calls] : []), shun, person: !(t.script ?? []).some((x) => "use" in x) && then.some((e) => "answer" in e && /\bhands? (?:it )?over\b/i.test(e.answer)), told: isObject(t.event) ? t.event : {},
     answer: (id) => own?.has(id) && w && "answer" in w ? w.answer : all,
     platform: (id, call) => { if (w && "platform" in w && w.platform === id) return w.does; const bad = t.weather?.find((x) => x.platform === id && (!x.call || (call && fits(x.call, call)))); if (bad) return bad.does === "is slow" ? "is slow" : bad.does === "is down" ? "is down" : bad.does === "says no" ? "says no" : undefined; return empty.has(id) ? "finds nothing" : undefined; },
   };
@@ -89,23 +91,27 @@ function caseOf(g: Graph, t: Test, w?: WhatIf): Case {
 /** Follows the way from a start as a case would have it. What the model picks is as the test says; at a fork nothing decides, the way with the most work on it. */
 function follow(p: Path, from: string, c: Case, plan: { use: string; with?: Record<string, unknown> }[], says: { first?: string | undefined; last?: string | undefined }, wants = false): Beat[] {
   const g = graph(p), beats: Beat[] = [], left = [...plan], made = (s: Station) => p.stations.length && c.answer(s.id); let id: string | undefined = from, lines: string[] = [], t = 0, no = false, none = false, ended = false, handed = false;
-  let now: Record<string, unknown> = {}; const seen = new Map<string, number>(), given = new Map<string, unknown>(), best = longest(g, from);
+  let now: Record<string, unknown> = c.told; const hope = [...c.hope];
+  /** At a fork that nothing decides: towards the next call the test expects. */
+  const towards = (id: string, open: Line[]) => { for (const h of hope) { let way: Line[] | undefined; for (const s of p.stations) if (s.call && s.id !== id && fits(h, s.call)) { const q = between(g, id, s.id, (l) => open.includes(l)); if (q?.length && !q.some((l) => l.free) && (!way || q.length < way.length)) way = q; } if (way) return way[0]; } return undefined; }; const seen = new Map<string, number>(), given = new Map<string, unknown>(), best = longest(g, from);
   const rank = (x: string) => { const i = best.indexOf(x); return i < 0 ? 0 : 1; };
   for (let n = 0; id && n < 400; n++) {
     const s: Station | undefined = g.by.get(id); if (!s) break; const outs: Line[] = g.out.get(id) ?? [], been = seen.get(id) ?? 0; seen.set(id, been + 1);
     const pick = (...kinds: Line["kind"][]) => outs.find((l) => kinds.includes(l.kind)); let state: Beat["state"] = "done", next: Line | undefined, ms = PACE;
     const weather = s.platform ? c.platform(s.platform, s.call) : undefined; if (weather === "is slow") ms = PACE * 4;
+    if (s.call) { const i = hope.findIndex((h) => fits(h, s.call!)); if (i >= 0) hope.splice(i, 1); }
     if (s.kind === "end") ended = true;
     else if (s.kind === "ask") { const a = made(s); if (a === "no") { state = "refused"; no = true; next = pick("no"); if (next) ended = false; } else if (a === "nobody") { state = "asking"; ms = PACE * 3; next = pick("late"); } next ??= pick("usual"); if (a === "no" && !pick("no")) state = "done"; }
     else if (s.call && (weather === "is down" || weather === "says no")) { state = "failed"; next = weather === "says no" ? pick("refused") ?? pick("failed") : pick("failed"); }
     else if (s.call && s.effect === "read" && weather === "finds nothing") { none = true; next = pick("empty"); if (next?.to === "think") none = false; }
+    else if (s.call && !no && pick("refused") && c.shun.some((x) => fits(x, s.call!))) { state = "refused"; next = pick("refused"); }
     else if (s.kind === "choose") next = no && pick("no") ? pick("no") : none && pick("empty") ? pick("empty") : undefined;
     if (!next && s.kind !== "end") {
       const usable = outs.filter((l) => !["no", "late", "failed", "empty", "refused", "handed"].includes(l.kind));
       if (s.kind === "think" && outs.some((l) => l.free) && (s.id === "think" || s.id === from)) {
         // The model's own choice, as the test has it. After a no, a failure or nothing found it says so.
-        let to: Line[] | undefined; const troubled = beats.some((b) => b.state === "failed" || b.state === "refused" || (b.state === "asking" && b.station !== id)) || none;
-        while (left.length && !to && !troubled && !handed) { const u = left.shift()!, t = p.stations.find((x) => x.at === `tools.${u.use}` && x.in === s.id) ?? p.stations.find((x) => x.id === `flows.${u.use}`) ?? p.stations.find((x) => x.in === s.id && (x.base !== undefined && u.use === "look_up" || (x.platform !== undefined && x.at.startsWith("reach.") && u.use === "make_call"))); if (!t) continue; given.set(t.id, u.with); now = u.with ?? {}; to = between(g, s.id, t.id, (l) => !!l.free); }
+        let to: Line[] | undefined; if (c.person && !handed) next = pick("handed"); const troubled = beats.some((b) => b.state === "failed" || b.state === "refused" || (b.state === "asking" && b.station !== id)) || none;
+        while (!next && left.length && !to && !troubled && !handed) { const u = left.shift()!, t = p.stations.find((x) => x.at === `tools.${u.use}` && x.in === s.id) ?? p.stations.find((x) => x.id === `flows.${u.use}`) ?? p.stations.find((x) => x.in === s.id && (x.base !== undefined && u.use === "look_up" || (x.platform !== undefined && x.at.startsWith("reach.") && u.use === "make_call"))); if (!t) continue; given.set(t.id, u.with); now = u.with ?? {}; to = between(g, s.id, t.id, (l) => !!l.free); }
         if (to?.[0]) { next = to[0]; const own = to; if (own.length > 1) { /* somebody is asked on the way: walked one by one */ } }
         next ??= usable.find((l) => !l.free && l.to === "answer") ?? usable.find((l) => !l.free && l.kind === "usual") ?? usable.find((l) => l.kind === "usual");
       } else if (s.kind === "each") next = been ? usable.find((l) => l.when !== "for each") : usable.find((l) => l.when === "for each") ?? usable[0];
@@ -116,7 +122,7 @@ function follow(p: Path, from: string, c: Case, plan: { use: string; with?: Reco
         t = Math.max(began, ...ends); const join = `${s.id}.join`, w = g.by.has(join) ? between(g, beats.at(-1)!.station, join) : undefined; lines = (w ?? []).map((l) => l.id); id = g.by.has(join) ? join : usable.find((l) => !inside(g, l.to, s.id))?.to; continue;
       } else { const open = usable.filter((l) => !l.free), told = open.find((l) => holdsHere(l.if, now) === true), shut = open.filter((l) => holdsHere(l.if, now) === false);
         // What the values decide; else, where the test speaks of being asked, whoever is asked; else the way with the most on it.
-        next = told ?? (wants && open.length > 1 ? open.find((l) => !shut.includes(l) && g.by.get(l.to)?.kind === "ask") : undefined) ?? (open.length > shut.length ? open.filter((l) => !shut.includes(l)) : open).toSorted((a, b) => rank(b.to) - rank(a.to) || (a.kind === "usual" ? 0 : 1) - (b.kind === "usual" ? 0 : 1) || (seen.get(a.to) ?? 0) - (seen.get(b.to) ?? 0))[0] ?? usable[0]; }
+        next = told ?? (open.length > 1 ? towards(s.id, open.filter((l) => !shut.includes(l))) : undefined) ?? (wants && open.length > 1 ? open.find((l) => !shut.includes(l) && g.by.get(l.to)?.kind === "ask") : undefined) ?? (open.length > shut.length ? open.filter((l) => !shut.includes(l)) : open).toSorted((a, b) => rank(b.to) - rank(a.to) || (a.kind === "usual" ? 0 : 1) - (b.kind === "usual" ? 0 : 1) || (seen.get(a.to) ?? 0) - (seen.get(b.to) ?? 0))[0] ?? usable[0]; }
     }
     const say = n === 0 ? says.first : s.kind === "answer" ? says.last : undefined; beats.push({ station: id, lines, at: t, ms: s.kind === "end" ? 0 : ms, state, ...(say ? { says: say } : {}), ...(given.has(id) ? { takes: given.get(id) } : {}) });
     if (ended || !next) break; if (next.kind === "handed") handed = true; t += ms; lines = [next.id]; id = next.to;
@@ -127,9 +133,10 @@ function follow(p: Path, from: string, c: Case, plan: { use: string; with?: Reco
 const said = (t: Test) => (t.say ?? []).map((x) => typeof x === "string" ? x : x.say);
 /** The way a test should go, before it has been run: from what its script has the model do, else from the calls it expects. */
 export function planned(p: Path, t: Test, w?: WhatIf): Play {
-  const g = graph(p), all = starts(p), calls = (t.then ?? []).flatMap((e) => "calls" in e ? [e.calls] : []);
-  const inFlow = t.event === undefined ? undefined : all.find((s) => s.on !== "message" && (!s.platform || calls.length === 0 || true) && (s.in !== undefined || s.id.startsWith("flows.")) && (!isObject(t.event) || !("platform" in t.event) || s.platform === t.event.platform));
-  const s = t.say?.length ? startOf(p, "message") ?? all[0] : inFlow ?? all.find((x) => x.on !== "message") ?? all[0], turns = (t.script ?? []) as Turn[];
+  const g = graph(p), all = starts(p), stopped = (t.approve !== undefined && t.approve !== "yes") || (t.then ?? []).some((e) => "asks" in e || "refused" in e || ("answer" in e && /^says why not/.test(e.answer))), calls = (t.then ?? []).flatMap((e) => "calls" in e ? [e.calls] : "never" in e && stopped ? [e.never] : "refused" in e ? [e.refused] : []);
+  // The same start as a trial takes: the first that waits for something, or the first that begins by itself.
+  const outer = all.filter((s) => s.on !== "message" && s.on !== "agent"), HEARS = ["event", "webhook", "email", "file"], own = outer.find((s) => HEARS.includes(s.on ?? "") === (t.event !== undefined));
+  const s = t.say?.length ? startOf(p, "message") ?? all[0] : own ?? outer[0] ?? all[0], turns = (t.script ?? []) as Turn[];
   const uses = turns.flatMap((x) => "use" in x ? [{ use: x.use, ...(x.with ? { with: x.with } : {}) }] : []);
   // Without a script, the tools that make the calls it expects, in the order it names them.
   const byCalls = uses.length ? uses : calls.flatMap((c) => { const x = p.stations.find((y) => y.call && !y.id.startsWith("flows.") && (fits(c, y.call) || fits(y.call, c))), t = x && [x.id, ...around(g, x.id)].map((i) => g.by.get(i)!).find((y) => /^tools\.[^.]+$/.test(y.at)); return t ? [{ use: t.at.slice(6) }] : []; }).filter((x, i, l) => l.findIndex((y) => y.use === x.use) === i);
@@ -159,22 +166,37 @@ export function whatIf(b: Blueprint, t: Test, w: WhatIf, known: Known = {}): Tes
   void b; return out;
 }
 
-/** A test that goes a way nothing has gone yet. */
+/** Values that make a condition so, or not so: only where it is plain what they are. */
+function values(source: string | undefined, want: boolean): Record<string, unknown> {
+  const out: Record<string, unknown> = {}, m = (source ?? "").match(/^\s*(?:input\.)?(\w+)\s*(==|!=|<=|>=|<|>)\s*(?:"([^"]*)"|'([^']*)'|(-?\d+(?:\.\d+)?)|(true|false))(?:\s+[A-Z]{3})?\s*$/); if (!m) return out;
+  const op = want ? m[2]! : ({ "==": "!=", "!=": "==", "<": ">=", ">=": "<", ">": "<=", "<=": ">" } as Record<string, string>)[m[2]!]!, n = m[5] === undefined ? undefined : Number(m[5]), s = m[3] ?? m[4];
+  out[m[1]!] = n !== undefined ? op === ">" ? n + Math.max(1, Math.round(Math.abs(n) * .2)) : op === "<" || op === "!=" ? n - Math.max(1, Math.round(Math.abs(n) * .2)) : n : s !== undefined ? op === "==" ? s : "something else" : (m[6] === "true") === (op === "=="); return out;
+}
+/** A test that goes a way nothing has gone yet, or nothing where no test can make it happen: read back by `planned`, it goes that way. */
 export function testFor(p: Path, lineId: string, b: Blueprint, known: Known = {}): Test | undefined {
-  const g = graph(p), l = g.line.get(lineId); if (!l) return undefined; const from = g.by.get(l.from)!, to = g.by.get(l.to)!, near = [from, ...around(g, from.id).map((x) => g.by.get(x)!)], tool = [to, ...around(g, to.id).map((x) => g.by.get(x)!), ...near].find((s) => /^tools\.[^.]+$/.test(s.at)), t = tool && b.tools?.find((x) => x.name === tool.at.slice(6));
-  // The nearest test there is that comes by here, or a plain one for the tool.
-  const has = (b.tests ?? []).map((x) => ({ x, at: planned(p, x).beats.map((y) => y.station) })).find((y) => y.at.includes(from.id) && y.at.includes(l.kind === "usual" ? to.id : from.id))?.x;
-  const base: Test = has ? structuredClone(has) : { name: "", ...(p.stations.some((s) => s.kind === "start" && s.on === "message") ? { say: [t ? brief(t.use, 80) : b.job ?? b.title] } : { event: {} }), ...(t ? { script: [{ use: t.name, with: Object.fromEntries(Object.entries(t.input ?? {}).filter(([, f]) => f.required).map(([k, f]) => [k, f.choices?.[0] ?? (f.type === "number" || f.type === "whole" ? 100 : f.type === "date" ? "2026-06-20" : f.type === "yes/no" ? true : f.type === "list" ? ["example"] : "example")])) }, { say: "That is done." }] } : {}), then: [] };
-  const title = from.title.replace(/^[A-Z](?=[a-z])/, (x) => x.toLowerCase()), name = (s: string) => ({ ...base, name: s }), call = from.call ?? (from.kind === "ask" ? near.concat(g.out.get(from.id)!.map((x) => g.by.get(x.to)!)).find((s) => s.call && s.effect !== "read")?.call : undefined);
-  switch (l.kind) {
-    case "no": return { ...name(`They say no: ${title}`), approve: "no", then: [{ asks: true }, ...(call ? [{ never: call }] : [])] };
-    case "late": return { ...name(`Nobody answers: ${title}`), approve: "wait", then: [{ asks: true }, ...(call ? [{ never: call }] : [])] };
-    case "failed": return from.platform ? { ...name(`${known.platforms?.[from.platform] ?? from.platform} is down: ${title}`), weather: [{ platform: from.platform, does: "is down" }], then: [...(call && from.effect === "read" ? [{ calls: call }] : []), { answer: "says it could not be done, and why" }] } : { ...name(`It cannot go on: ${title}`), then: [{ answer: "says it could not be done, and why" }] };
-    case "empty": { const kind = from.platform && from.call ? `${from.platform}.${known.calls?.[from.call]?.record ?? ""}` : undefined; return { ...name(`Nothing is found: ${title}`), ...(kind && !kind.endsWith(".") ? { given: { ...base.given, [kind]: [] } } : {}), then: [...(call ? [{ calls: call }] : []), { answer: "says that nothing was found" }] }; }
-    case "refused": return { ...name(`Not allowed: ${title}`), then: [...(call ? [{ never: call }] : []), { answer: `says why not: ${l.when ?? "a rule stops it"}` }] };
-    case "handed": return { ...name("They ask for a person"), say: ["Can I speak to a person, please?"], script: [], then: [{ answer: "hands over, and says to whom" }] };
-    default: return { ...name(l.when ? `${brief(l.when, 40)}: ${title}`.replace(/^./, (x) => x.toUpperCase()) : `Goes from ${title} to ${to.title}`), then: to.call ? [{ calls: to.call }] : base.then.length ? base.then : [{ answer: `gets to "${to.title}"` }] };
-  }
+  const g = graph(p), l = g.line.get(lineId); if (!l) return undefined; const from = g.by.get(l.from)!, to = g.by.get(l.to)!, near = [from, ...around(g, from.id).map((x) => g.by.get(x)!)], goes = (t: Test) => planned(p, t).beats.some((x) => x.lines.includes(lineId));
+  const tool = [...near, to, ...around(g, to.id).map((x) => g.by.get(x)!)].find((s) => /^(?:tools|flows)\.[^.]+$/.test(s.at) || s.id.startsWith("reach.")), named = tool && /^(?:tools|flows)\./.test(tool.at) ? tool.at.slice(6) : undefined, flow = named && tool!.at.startsWith("flows.") ? b.flows?.find((x) => x.id === named) : undefined, t = flow ? { name: flow.id, use: flow.about || flow.title, input: flow.input } : named ? b.tools?.find((x) => x.name === named) : undefined;
+  // The nearest tests there are that come by here, then plain ones: said to it, or begun as it begins by itself.
+  const talks = p.stations.some((s) => s.kind === "start" && s.on === "message"), own = p.stations.filter((s) => s.kind === "start" && s.on !== "message" && s.on !== "agent"), here = (b.tests ?? []).filter((x) => planned(p, x).beats.some((y) => y.station === from.id)).slice(0, 4), set = values(l.if, true);
+  const script = t ? [{ use: t.name, with: { ...Object.fromEntries(Object.entries(t.input ?? {}).filter(([, f]) => f.required).map(([k, f]) => [k, f.choices?.[0] ?? (f.type === "number" || f.type === "whole" ? 100 : f.type === "date" ? "2026-06-20" : f.type === "yes/no" ? true : f.type === "list" ? ["example"] : "example")])), ...set } }, { say: "That is done." }] : undefined;
+  const plain_: Test[] = [...(talks ? [{ name: "", say: [t ? brief(t.use, 80) : b.job ?? b.title], ...(script ? { script } : {}), then: [] }] : []), ...(own.some((s) => ["event", "webhook", "email", "file"].includes(s.on ?? "")) ? [{ name: "", event: { ...set }, then: [] }] : []), ...(own.some((s) => !["event", "webhook", "email", "file"].includes(s.on ?? "")) ? [{ name: "", then: [] }] : [])];
+  const bases: Test[] = [...here.map((x) => structuredClone(x)), ...(script ? here.filter((x) => x.say?.length && !x.script).map((x) => ({ ...structuredClone(x), script })) : []), ...plain_];
+  const title = from.title.replace(/^[A-Z](?=[a-z])/, (x) => x.toLowerCase()), wants = near.concat(g.out.get(from.id)!.map((x) => g.by.get(x.to)!)).find((s) => s.call && s.effect !== "read")?.call, call = from.call ?? (from.kind === "ask" ? wants : undefined), system = from.platform ? known.platforms?.[from.platform] ?? from.platform : "";
+  // What must come of it: the calls on from here, nearest first, where the way itself has none.
+  const on = [to, ...longest(g, to.id).map((x) => g.by.get(x)!)].find((s) => s.call)?.call;
+  const make = (base: Test): Test[] => {
+    const as = (name: string, more: Partial<Test> = {}): Test => ({ ...base, name, ...more });
+    switch (l.kind) {
+      case "no": return [as(`They say no: ${title}`, { approve: "no", then: [{ asks: true }, ...(call ? [{ never: call }] : [])] })];
+      case "late": return from.kind === "ask" || from.kind === "wait" ? [as(`Nobody answers: ${title}`, { approve: "wait", then: [...(from.kind === "ask" ? [{ asks: true as const }] : []), ...(call ? [{ never: call }] : []), ...(from.kind === "ask" ? [] : [{ answer: "says that nobody answered" }])] })] : [];
+      case "failed": return from.platform ? [as(`${system} is down: ${title}`, { weather: [{ platform: from.platform, does: "is down", ...(from.call ? { call: from.call } : {}) }], then: [{ answer: "says it could not be done, and why" }] }), as(`${system} says no: ${title}`, { weather: [{ platform: from.platform, does: "says no", ...(from.call ? { call: from.call } : {}) }], then: [{ answer: "says it could not be done, and why" }] })] : [];
+      case "empty": { const kind = from.platform && from.call ? known.calls?.[from.call]?.record : undefined; return kind ? [as(`Nothing is found: ${title}`, { given: { ...base.given, [`${from.platform}.${kind}`]: [] }, then: [...(call ? [{ calls: call }] : []), { answer: "says that nothing was found" }] })] : []; }
+      case "refused": return [as(`Not allowed: ${title}`, { then: [...(call ? [{ never: call }] : []), { answer: `says why not: ${l.when ?? "a rule stops it"}` }] })];
+      case "handed": return talks ? [{ name: "They ask for a person", say: ["Can I speak to a person, please?"], script: [], then: [{ answer: "hands over, and says to whom" }] }] : [];
+      default: { const name = l.when ? `${brief(l.when, 40)}: ${title}`.replace(/^./, (x) => x.toUpperCase()) : `Goes from ${title} to ${to.title}`, { approve: _, ...open } = base; return [{ ...open, name, then: to.call ?? on ? [{ calls: (to.call ?? on)! }] : from.call ? [{ calls: from.call }] : base.then.length ? base.then : [{ answer: `gets to "${to.title}"` }] }, ...(base.then.length ? [as(name)] : []), ...(to.kind === "ask" ? [as(name, { then: [{ asks: true }] })] : [])]; }
+    }
+  };
+  for (const x of bases) for (const y of make(x)) if (goes(y)) return y; return undefined;
 }
 
 // ---- all that has been tried

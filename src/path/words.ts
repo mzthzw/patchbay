@@ -58,8 +58,9 @@ export function startWords(s: Start, k: Known): { title: string; says?: string }
 export function whoWords(w: Who | undefined, tables?: (id: string) => string[] | undefined): string {
   if (!w || w === "person") return "the person asking";
   if (Array.isArray(w)) return listed(w.map((x) => whoWords(x, tables)), "then");
-  if ("group" in w) return plain(w.group);
-  if ("table" in w) { const names = tables?.(w.table); return names?.length ? listed(names, "or") : `whoever ${plain(w.table)} names`; }
+  if (typeof w === "object" && "group" in w) return plain(w.group);
+  if (typeof w === "object" && "table" in w) { const names = tables?.(w.table); return names?.length ? listed(names, "or") : `whoever ${plain(w.table)} names`; }
+  if (typeof w !== "object" || typeof w.field !== "string") return "somebody it does not name";
   const field = w.field.replace(/\[.*?\]/g, "").split(".").filter((x) => !/^(\d+|id|email|email address|mail|name|result|data|value|userPrincipalName|\*)$/i.test(x)).at(-1);
   const near = /manager|owner|approver|buyer|lead|head|controller|director|supervisor|assignee|partner|clerk|nurse|teacher/i.exec(`${field ?? ""} ${w.call}`)?.[0];
   return near ? `the ${near.toLowerCase()}` : field ? `the ${plain(field)}` : "whoever the record names";
