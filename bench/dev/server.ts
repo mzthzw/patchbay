@@ -22,6 +22,7 @@ import { PEOPLE } from "./app/world.ts";
 import { reading } from "./reading/routes.ts";
 import { talking } from "./talk/routes.ts";
 import { ahead, chaser, files, history, look, next, others, parts, secrets, suggest } from "./session.ts";
+import { outputs } from "./outputs/routes.ts";
 
 const { values: args } = parseArgs({ options: { port: { type: "string", default: "8802" }, more: { type: "string" }, fill: { type: "string" } } });
 const REPO = fileURLToPath(new URL("../../", import.meta.url)), LOGOS = join(REPO, "catalogue/logos");
@@ -145,6 +146,7 @@ async function answer(req: IncomingMessage, res: ServerResponse) {
   let raw = ""; if (method !== "GET") for await (const part of req) raw += part; const body = raw ? JSON.parse(raw) as any : {};
   if (await easy({ path, method, body, send })) return;
   if (await company({ path, q, method, body, send })) return;
+  if (await outs_(req, res, path, async () => body)) return;
   if (path_({ path, q, method, body, send })) return;
   if (path === "/api/platforms") { const all = marks(); return send(list().map((p) => row(p, all))); }
   if (path === "/api/parts") { const all = marks(); const withMark = <T extends { logo: { mark: string; colour: string } }>(x: T) => ({ ...x, logo: mark(x.logo.mark, x.logo.colour, all) }); return send({ fronts: parts.fronts.map(withMark), hosts: parts.hosts.map(withMark), models: parts.models.map(withMark), workers: parts.workers } satisfies Parts); }
@@ -184,4 +186,5 @@ tell({ type: "work", agent: "invoice-chaser", run: "run-0", state: "done", says:
 void work("invoice-chaser", "Close payment links once an invoice is paid", ahead, 4);
 const chat = talking({ agents, shelf: () => shelf(one), changed: (agent, revision) => tell({ type: "changed", agent, revision, by: "terminal", paths: ["chat"] }) });
 const bases = knowledge({ tell: tell as never, people: PEOPLE });
+const outs_ = outputs({ agents, call: (id) => { const o = callOf(one, id); return o && "call" in o ? o as Operation : undefined; }, logo: (id) => mark(id, "#8a8a8a"), tell: (e) => tell(e) });
 createServer((req, res) => { answer(req, res).catch((e: unknown) => { if (!res.headersSent) res.writeHead(500, { "content-type": "application/json" }); res.end(JSON.stringify({ error: String(e) })); }); }).listen(Number(args.port), "127.0.0.1", () => console.log(`stand-in on http://127.0.0.1:${args.port}, ${list().length} platforms, ${list().filter((p) => marks()[p.id]).length} with marks`));
