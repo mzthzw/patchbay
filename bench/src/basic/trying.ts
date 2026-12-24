@@ -47,4 +47,4 @@ export const exampleOf = (name: string, id: string) => ask<Test>("GET", `${at(na
 /** Somebody looked and said it is right, or takes that back. */
 export function putRight(name: string, test: string, print: string | null) { const right = { ...tried.get().right }; if (print) right[test] = { print }; else delete right[test]; tried.set({ right }); try { localStorage.setItem(KEEP(name), JSON.stringify(right)); } catch { /* It holds for as long as the page is open. */ } }
 
-live((x) => { const s = tried.get(); if (!s.rows || x.agent !== s.name) return; if (x.type === "test" && x.state === "running") busy([x.name], true); else if (x.type === "test") { if (!data.get().agent) return; busy([x.name], false); void loadTried(s.name); } });
+live((x) => { const s = tried.get(); if (!s.rows || x.agent !== s.name) return; if (x.type === "test" && x.state === "running") busy([x.name], true); else if (x.type === "test") { if (!data.get().agent) return; /* It is still being played until what came of it is there to see. */ void loadTried(s.name).then(() => { if (mine(s.name)) busy([x.name], false); }); } });

@@ -99,6 +99,19 @@ function dodgy(h: Hands): Test[] {
 
 /** The same example at another hour is the same example. */
 export const bareName = (name: string) => name.replace(/^(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day( \d\d:\d\d)?: /, "").toLowerCase();
+/**
+ * An order that stands. What is there already stays where somebody saw it, whatever is played, kept or changed, and what is
+ * new comes in after the one it follows. Those that are gone keep their place, for an Undo brings them back.
+ */
+export function holding(was: string[], now: string[]): string[] {
+  const out = [...was]; now.forEach((x, i) => { if (out.includes(x)) return; out.splice(i ? out.indexOf(now[i - 1]!) + 1 : 0, 0, x); }); return out;
+}
+/** Every example of an agent in its natural order: those made here first, each as the agent keeps it once it does, then the rest. `key` stays the same when one is kept or its hour changes. */
+export function allOf(b: Blueprint, k: Known): { key: string; test: Test; made?: true }[] {
+  const out: { key: string; test: Test; made?: true }[] = [], used = new Set<string>(), put = (test: Test, made?: true) => { const n = bareName(test.name), key = used.has(n) ? `${n}|${test.name}` : n; used.add(key); out.push({ key, test, ...(made ? { made } : {}) }); };
+  const mine = examples(b, k), names = mine.map((t) => bareName(t.name)), kept = mine.map((t) => b.tests.find((x) => bareName(x.name) === bareName(t.name)));
+  mine.forEach((t, i) => { if (names.indexOf(names[i]!) === i) { if (kept[i]) put(kept[i]!); else put(t, true); } }); for (const t of b.tests) if (!kept.includes(t)) put(t); return out;
+}
 /** Whole pieces of its work. None, where nothing invented here would be true to what it does. */
 export function examples(b: Blueprint, k: Known): Test[] { const h = hands(b, k); for (const f of [owed, offers, dodgy]) { const got = f(h); if (got.length) return got; } return []; }
 

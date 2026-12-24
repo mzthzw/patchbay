@@ -3,6 +3,7 @@
 import type { Allow, Blueprint, Test, Turn } from "../blueprint/types.ts";
 import type { Met } from "../runtime/trial.ts";
 import type { RunFull, RunStep } from "../runtime/run.ts";
+import type { Play } from "../path/types.ts";
 import { join, putGo } from "./change.ts";
 import { act, asked, madeIn, nameOf, type Made } from "./sentences.ts";
 import type { Known, Patch } from "./types.ts";
@@ -78,6 +79,23 @@ export function seen(b: Blueprint, k: Known, runs: RunFull[], t?: Pick<Test, "sc
   return out;
 }
 
+/**
+ * The way through the picture held to what is told: for each thing, the beat at which it is done, and the one at which its
+ * question stands open. What somebody answered is what the question came to.
+ */
+export function follows(way: Play, run: RunFull, all: Seen[]): { play: Play; at: { open: number; done: number }[] } {
+  const order = new Map(run.steps.map((s, i) => [s.id, i])), first = way.beats[0]?.station,
+    // Begun by the clock, it still works for somebody; that is not a second beginning.
+    beats = way.beats.filter((x, i) => !i || x.station === first || run.steps[order.get(x.step ?? "") ?? -1]?.kind !== "person").map((x) => ({ ...x })); let last = 0;
+  const at = all.map((x, j) => {
+    const from = order.get(x.id); if (from === undefined) return { open: last, done: last };
+    const next = all.slice(j + 1).map((y) => order.get(y.id)).find((n) => n !== undefined && n > from) ?? Infinity, kind = (b: Play["beats"][number]) => run.steps[order.get(b.step ?? "") ?? -1]?.kind;
+    const mine = beats.flatMap((b, i) => { const n = order.get(b.step ?? ""); return n !== undefined && n >= from && n < next && kind(b) !== "think" ? [i] : []; }), yes = mine.find((i) => kind(beats[i]!) === "yes"), done = mine.at(-1) ?? last; last = done;
+    if (x.kind === "did" && x.asked && yes !== undefined) { beats[yes]!.state = x.went === "waits" ? "asking" : x.went === "refused" ? / nobody answered$/.test(x.says) ? "failed" : "refused" : "done"; for (const i of mine) if (i !== yes && beats[i]!.state === "asking" && x.went !== "waits") beats[i]!.state = "passed over"; }
+    return { open: yes ?? done, done };
+  });
+  return { play: { ...way, beats }, at };
+}
 /** In a line: what came of it. */
 export function came(all: Seen[]): string {
   const did = all.filter((x) => x.kind === "did"), waits = did.find((x) => x.went === "waits"), done = did.filter((x) => x.went === "done");
