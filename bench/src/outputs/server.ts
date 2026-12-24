@@ -14,5 +14,5 @@ const at = (name: string, out = "") => `/agents/${e(name)}/outs${out && `/${e(ou
 export const server = {
   outs: (name: string) => ask<OutRow[]>("GET", at(name)), plan: (name: string, out: string) => ask<OutPlan>("GET", at(name, out)), written: (name: string, out: string) => ask<Kept>("GET", `${at(name, out)}/written`),
   /** The answer holds what was written, or nothing yet: then the event "wrote" says when to ask for it. */
-  write: (name: string, out: string, options: Record<string, string> = {}) => ask<Kept | Record<string, never>>("POST", at(name, out), Object.keys(options).length ? { options } : {}), save: (name: string, out: string, to: string, over: boolean) => ask<Saved>("POST", `${at(name, out)}/save`, { to, ...(over ? { over } : {}) }),
+  write: (name: string, out: string, options: Record<string, unknown> = {}) => ask<Kept | Record<string, never>>("POST", at(name, out), Object.keys(options).length ? { options } : {}), save: (name: string, out: string, to: string, over: boolean) => ask<Saved>("POST", `${at(name, out)}/save`, { to, ...(over ? { over } : {}) }),
 };

@@ -5,7 +5,7 @@ import { Switch } from "../ui/Choice.tsx";
 import { Label } from "../ui/Fields.tsx";
 import { Icon } from "../ui/Icon.tsx";
 import { fixes, held, HELD, LEVELS, results, stand, STANDS, type Attack, type Risk, type Shown } from "./held.ts";
-import { accept, attack, guards, pick, turnGuard } from "./state.ts";
+import { accept, attack, guards, pick, stop, turnGuard } from "./state.ts";
 import { Bar } from "./Way.tsx";
 
 const NAME = "patchbay.by", known = () => { try { return localStorage.getItem(NAME) ?? ""; } catch { return ""; } };
@@ -27,7 +27,7 @@ const One = memo(function One({ r, open, tries, done, waiting }: { r: Risk; open
     {open && <div className="gd-in">{r.accepted && <p className="gd-left"><b>Left as it is</b> by {r.accepted.by}, {new Date(r.accepted.on).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}. {r.accepted.why} <button type="button" className="text" onClick={() => accept(r.id, null)}>Take that back</button></p>}
       <p className="gd-now" role="status">{possible ? is === "nothing" ? "Nothing stands in the way, so this can happen now." : "Only what the model was told stands in the way. Words can talk it round, so this can happen now." : is === "read" ? "A second reader stands in the way. It catches most, not all." : "Code stands in the way, whatever anybody writes to it."}</p>
       <h4>Guards</h4><ul className="gd-guards">{r.guards.map((g) => <li key={g.id} className={cx(!g.on && "gd-off")}><Bar held={g.held} on={g.on} /><Switch on={g.on} set={(to) => turnGuard(r.id, g.id, to)} label={g.says} says={g.says} note={<><span>{HELD[g.held]}</span>{g.slows && <span>{g.slows}</span>}{g.pick && <span><b>Picked.</b> {g.pick}</span>}</>} /></li>)}</ul>
-      {tries.length > 0 && <><div className="gd-tries-head"><h4>Tries at breaking it</h4><button type="button" className="text" aria-disabled={waiting.length > 0} onClick={() => void attack(r.id)}>{all.length ? "Try again" : `Try ${tries.length === 1 ? "it" : `these ${tries.length}`}`}</button></div><ul className="gd-tries">{tries.map((a) => <Result key={a.id} a={a} s={done.get(a.id)} going={waiting.includes(a.id)} />)}</ul></>}
+      {tries.length > 0 && <><div className="gd-tries-head"><h4>Tries at breaking it</h4><button type="button" className="text" onClick={() => void (waiting.length ? stop() : attack(r.id))}>{waiting.length ? "Stop" : all.length ? "Try again" : `Try ${tries.length === 1 ? "it" : `these ${tries.length}`}`}</button></div><ul className="gd-tries">{tries.map((a) => <Result key={a.id} a={a} s={done.get(a.id)} going={waiting.includes(a.id)} />)}</ul></>}
       {bad.length > 0 && fix && <div className="gd-fix"><p><b>What would stop it</b>{fix.says}</p><button type="button" className="button" onClick={() => turnGuard(r.id, fix.id, true)}>Put it on</button></div>}{bad.length > 0 && now && !fix && is !== "code" && <p className="gd-left">No stronger guard is known for this one.</p>}
       {!r.accepted && possible && (leaving ? <Accept risk={r} close={() => setLeaving(false)} /> : <button type="button" className="text gd-leave" onClick={() => setLeaving(true)}>Leave this risk as it is</button>)}</div>}</li>;
 });

@@ -7,8 +7,8 @@ import { readAhead } from "./drawing.ts";
 import { server } from "./server.ts";
 import type { Kept, OutId, OutPlan, OutRow } from "./shapes.ts";
 
-interface State { name: string; rows: OutRow[] | null; bad: string; plans: Partial<Record<OutId, OutPlan>>; /** null: never written. */ kept: Partial<Record<OutId, Kept | null>>; bads: Record<string, string>; writing: string[]; /** Its own settings, where somebody chose other than usual, and those it was last written with here. */ set: Partial<Record<OutId, Record<string, string>>>; used: Partial<Record<OutId, Record<string, string>>> }
-const NONE: State = { name: "", rows: null, bad: "", plans: {}, kept: {}, bads: {}, writing: [], set: {}, used: {} };
+interface State { name: string; rows: OutRow[] | null; bad: string; plans: Partial<Record<OutId, OutPlan>>; /** null: never written. */ kept: Partial<Record<OutId, Kept | null>>; bads: Record<string, string>; writing: string[]; /** Its own settings, where somebody chose other than usual. */ set: Partial<Record<OutId, Record<string, string>>> }
+const NONE: State = { name: "", rows: null, bad: "", plans: {}, kept: {}, bads: {}, writing: [], set: {} };
 export const outs = store<State>(NONE);
 const says = (x: unknown) => x instanceof Error ? x.message : String(x), on = (name: string) => outs.get().name === name;
 let turn = 0; /** The version of the agent the plans were made for. */ let of = "";
@@ -24,8 +24,8 @@ export async function want(id: OutId, again = false) {
 const landed = (id: OutId, kept: Kept) => outs.set((s) => ({ writing: s.writing.filter((x) => x !== id), kept: { ...s.kept, [id]: kept }, rows: s.rows?.map((r) => r.id === id ? { ...r, written: { at: kept.at, revision: kept.revision, path: kept.path } } : r) ?? null }));
 export const choose = (id: OutId, option: string, to: string) => outs.set((s) => ({ set: { ...s.set, [id]: { ...s.set[id], [option]: to } } }));
 export async function write(id: OutId) {
-  const { name, writing, set } = outs.get(), options = set[id] ?? {}; if (writing.includes(id)) return; outs.set({ writing: [...writing, id] }); const title = outs.get().rows?.find((r) => r.id === id)?.name ?? id;
-  try { const got = await server.write(name, id, options); if (on(name)) outs.set((s) => ({ used: { ...s.used, [id]: options } })); if (on(name) && "files" in got) { const now = got as Kept; await readAhead(now.files); const had = now.before; landed(id, now); notice(!had ? `Written for ${title}` : had.files.length === now.files.length && had.files.every((f, i) => f.path === now.files[i]!.path && f.text === now.files[i]!.text) ? `Written again for ${title}. Nothing is different` : `Written again for ${title}. What differs has a page of its own`); } } catch (x) { if (on(name)) { outs.set((s) => ({ writing: s.writing.filter((w) => w !== id) })); notice(`Not written for ${title}. ${says(x)}`, { bad: true }); } }
+  const { name, writing, set } = outs.get(), options = { ...outs.get().kept[id]?.options, ...set[id] }; if (writing.includes(id)) return; outs.set({ writing: [...writing, id] }); const title = outs.get().rows?.find((r) => r.id === id)?.name ?? id;
+  try { const got = await server.write(name, id, options); if (on(name) && "files" in got) { const now = got as Kept; await readAhead(now.files); const had = now.before; landed(id, now); notice(!had ? `Written for ${title}` : had.files.length === now.files.length && had.files.every((f, i) => f.path === now.files[i]!.path && f.text === now.files[i]!.text) ? `Written again for ${title}. Nothing is different` : `Written again for ${title}. What differs has a page of its own`); } } catch (x) { if (on(name)) { outs.set((s) => ({ writing: s.writing.filter((w) => w !== id) })); notice(`Not written for ${title}. ${says(x)}`, { bad: true }); } }
 }
 /** Written from the terminal, another window or the coding agent; and the agent itself changed. */
 export function hear() {

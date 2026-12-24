@@ -34,6 +34,8 @@ export async function attack(risk?: string) {
   const { name, at: full, waiting } = guards.get(); if (!full || waiting.length) return; const list = full.attacks.filter((a) => !risk || a.risk === risk).map((a) => a.id); if (!list.length) return; guards.set({ waiting: list, of: list.length, last: null });
   try { await line; await ask("POST", `${at(name)}/attack`, risk ? { risks: [risk] } : {}); } catch (x) { if (on(name)) guards.set({ waiting: [], of: 0 }); notice(`Not tried. ${says(x)}`, { bad: true }); }
 }
+/** What was tried already stays. */
+export async function stop() { const { name, waiting } = guards.get(); if (!waiting.length) return; guards.set({ waiting: [], of: 0 }); try { await ask("POST", `${at(name)}/attack/stop`, {}); } catch (x) { notice(`Not stopped. ${says(x)}`, { bad: true }); } }
 export function hear() {
   const off = live((x) => { const e = x as { type: string; agent?: string; tried?: Tried }; if (e.type !== "tried" || !e.tried || e.agent !== guards.get().name) return; const t = e.tried; guards.set((s) => ({ last: t, waiting: s.waiting.filter((w) => w !== t.attack), at: s.at && { ...s.at, tried: [...s.at.tried.filter((o) => o.attack !== t.attack || o.revision !== t.revision), t] } })); });
   const look = () => { const a = data.get().agent, s = guards.get(); if (a && s.at && !saving && a.blueprint.name === s.name && a.revision !== s.at.revision && a.revision !== seen) { seen = a.revision; void open(s.name, true); } }; let seen = ""; const stop = data.on(look); return () => { off(); stop(); };

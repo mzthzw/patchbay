@@ -23,25 +23,28 @@ export const held = (t: Tried) => t.held >= t.times;
 /** Guards that would have stopped it whatever the model does: put on, best first. */
 export const fixes = (r: Risk): Guard[] => r.guards.filter((g) => !g.on && g.held !== "model").sort((a, b) => STRONG.indexOf(a.held) - STRONG.indexOf(b.held) || Number(!!b.pick) - Number(!!a.pick));
 
-export interface End { id: string; says: string; note?: string; platform?: string; kind: "in" | "out" }
-const FRONT: Record<string, string> = { email: "Email", teams: "Microsoft Teams", slack: "Slack", web: "Web page", phone: "Telephone", whatsapp: "WhatsApp", api: "Another system" }, plain = (s: string) => s.replace(/[_-]+/g, " ").replace(/^./, (c) => c.toUpperCase());
+export interface End { id: string; says: string; note?: string; platform?: string; /** Where people meet it: named and marked as in the list of those. */ front?: string; kind: "in" | "out" }
+const plain = (s: string) => s.replace(/[_-]+/g, " ").replace(/^./, (c) => c.toUpperCase());
 /** What comes in and what it can do, in the order of the blueprint. A message comes in through the places people meet it. */
 export function endsOf(b: Blueprint): { ins: End[]; outs: End[]; /** Any name in the blueprint to the cables it means. */ find: (at: string) => string[] } {
-  const fronts = b.fronts.map((f): End => ({ id: `fronts.${f.id}`, says: FRONT[f.id] ?? plain(f.id), kind: "in", platform: f.id })), talk = (on: string) => on === "message" && fronts.length > 0;
+  const fronts = b.fronts.map((f): End => ({ id: `fronts.${f.id}`, says: plain(f.id), kind: "in", front: f.id })), talk = (on: string) => on === "message" && fronts.length > 0;
   const starts = b.starts.flatMap((s, i): End[] => talk(s.on) ? [] : [{ id: `starts.${i}`, kind: "in", ...(s.on === "schedule" ? { says: "The clock", note: whenWords(s.cron) } : s.on === "message" ? { says: "A message" } : { says: plain(s.on) }), ...("platform" in s && typeof s.platform === "string" ? { platform: s.platform } : {}) }]);
   const outs = b.tools.map((t): End => { const call = t.steps.flatMap((s) => ("call" in s ? [s.call] : [])).at(-1)?.split(".")[0], p = b.platforms.find((x) => (x.alias ?? x.id) === call || x.id === call)?.id ?? call; return { id: `tools.${t.name}`, says: plain(t.name), kind: "out", ...(p ? { platform: p } : {}) }; });
   const ins = [...fronts, ...starts], all = [...ins, ...outs]; return { ins, outs, find: (at) => { const m = /^starts\.(\d+)$/.exec(at); if (m && talk(b.starts[Number(m[1])]?.on ?? "")) return fronts.map((f) => f.id); const p = /^platforms\.([^.]+)/.exec(at)?.[1]; if (p) return outs.filter((o) => o.platform === p).map((o) => o.id); return all.filter((e) => at === e.id || at.startsWith(e.id + ".")).map((e) => e.id); } };
 }
 export type Ends = ReturnType<typeof endsOf>;
-export interface Gate { key: string; risk: string; guard: string; cable: string; /** How far along the cable. */ share: number; held: Guard["held"]; on: boolean; says: string }
+export interface Post { risk: string; guard: string; held: Guard["held"]; on: boolean; says: string }
+/** What stands at one place on a cable: a guard, or as many as would not be told apart there, drawn as the strongest of them. */
+export interface Gate { key: string; cable: string; /** How far along the cable. */ share: number; held: Guard["held"]; on: boolean; of: Post[] }
 /** The cables a risk runs along: what sets it off, and what is done. */
 export const along = (r: Risk, ends: Ends) => { const all = [...new Set(r.because.flatMap(ends.find))], is = (list: End[]) => list.filter((e) => all.includes(e.id)).map((e) => e.id); return { ins: is(ends.ins), outs: is(ends.outs) }; };
-/** Code stands between the agent and what it does. What the model was told, and a reader of what comes in, stand at the agent's own door. */
-export function gatesOf(risks: Risk[], ends: Ends, pick: string, most = 5): Gate[] {
-  const by = new Map<string, Omit<Gate, "share">[]>(); for (const r of risks) { if (pick && r.id !== pick) continue; const { ins, outs } = along(r, ends); for (const g of r.guards) { if (!pick && !g.on) continue; const cables = g.held === "model" ? ins.length ? ins : outs : outs.length ? outs : ins; for (const cable of cables) by.set(cable, [...by.get(cable) ?? [], { key: `${cable}/${r.id}.${g.id}`, risk: r.id, guard: g.id, cable, held: g.held, on: g.on, says: g.says }]); } }
-  return [...by].flatMap(([cable, all]) => { const inward = ends.ins.some((e) => e.id === cable), list = all.sort((a, b) => STRONG.indexOf(b.held) - STRONG.indexOf(a.held)).slice(-most), n = list.length; /* The model's own is always nearest the agent. */ const place = (i: number) => n === 1 ? .5 : .3 + .42 * (i / (n - 1)); return list.map((g, i) => ({ ...g, share: inward ? 1 - place(i) : place(i) })); });
+/** Code stands between the agent and what it does. What the model was told, and a reader of what comes in, stand at the agent's own door. More than `most` on a cable stand as one. */
+export function gatesOf(risks: Risk[], ends: Ends, pick: string, most = 3): Gate[] {
+  const by = new Map<string, Post[]>(); for (const r of risks) { if (pick && r.id !== pick) continue; const { ins, outs } = along(r, ends); for (const g of r.guards) { if (!pick && !g.on) continue; for (const cable of g.held === "model" ? ins.length ? ins : outs : outs.length ? outs : ins) by.set(cable, [...by.get(cable) ?? [], { risk: r.id, guard: g.id, held: g.held, on: g.on, says: g.says }]); } }
+  return [...by].flatMap(([cable, all]): Gate[] => { const inward = ends.ins.some((e) => e.id === cable), list = all.sort((a, b) => STRONG.indexOf(b.held) - STRONG.indexOf(a.held)), n = list.length; if (n > most) { const of = [...list].reverse(), best = of.find((g) => g.on) ?? of[0]!; return [{ key: `${cable}/all`, cable, share: .5, held: best.held, on: best.on, of }]; }
+    /* The model's own is always nearest the agent. */ const place = (i: number) => n === 1 ? .5 : .3 + .42 * (i / (n - 1)); return list.map((g, i) => ({ key: `${cable}/${g.risk}.${g.guard}`, cable, held: g.held, on: g.on, of: [g], share: inward ? 1 - place(i) : place(i) })); });
 }
 /** Where a try goes: in by one cable, out by another, and the gate it stops at. No gate: it got through. */
 export function wayOf(r: Risk, ends: Ends, gates: Gate[], stopped: boolean): { in: string | null; out: string | null; stop: Gate | null } {
-  const { ins, outs } = along(r, ends), first = ins[0] ?? ends.ins[0]?.id ?? null, last = outs.at(-1) ?? null, best = STRONG.map((h) => gates.find((g) => g.risk === r.id && g.on && g.held === h && (g.cable === last || g.cable === first))).find(Boolean) ?? null; return { in: first, out: last, stop: stopped ? best : null };
+  const { ins, outs } = along(r, ends), first = ins[0] ?? ends.ins[0]?.id ?? null, last = outs.at(-1) ?? null, best = STRONG.map((h) => gates.find((g) => (g.cable === last || g.cable === first) && g.of.some((o) => o.risk === r.id && o.on && o.held === h))).find(Boolean) ?? null; return { in: first, out: last, stop: stopped ? best : null };
 }

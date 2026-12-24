@@ -12,7 +12,7 @@ import { LOGO, OUTS } from "./targets.ts";
 
 type Body<T> = T extends unknown ? Omit<T, "n" | "at"> : never;
 interface Has { agents: Map<string, { blueprint: Blueprint; revision: number }>; call: (id: string) => Operation | undefined; logo: (id: string) => Logo; tell: (e: Body<Event>) => void }
-interface Kept extends Written { at: string; revision: string; path: string }
+interface Kept extends Written { at: string; revision: string; path: string; options?: Record<string, unknown> }
 const root = new URL("../../../", import.meta.url).pathname;
 
 export function outputs(has: Has) {
@@ -30,7 +30,7 @@ export function outputs(has: Has) {
     if (what === "save") { const b = (await body()) as { to?: string; over?: boolean }; if (!at) return send({ error: "Write it first." }, 409); if (!/^[~/]/.test(b.to ?? "")) return send({ error: "Give the whole path of the folder, from ~ or /." }, 422); if (/again/.test(b.to!) && !b.over) return send({ error: "Files are there already.", clash: at.now.files.slice(0, 3).map((f) => f.path) }, 409); return send({ path: b.to, files: at.now.files.length }); }
     if (req.method === "POST") {
       await wait(900); let files: Written["files"]; try { files = filesOf(out, whole); } catch (e) { return send({ error: `Not written. ${(e as Error).message}` }, 422); }
-      const now: Kept = { at: new Date().toISOString(), revision: String(h.revision), path: `out/${name}/${id as OutId}`, files, carries, logins: loginsOf(out, whole), next: nextOf(out, name!, files.map((f) => f.path)), checked: [out.proved.level === "run" ? { how: "run", says: `The ${h.blueprint.tests.length} tests of this agent were run in ${out.for}, against practice platforms` } : out.proved.level === "opened" ? { how: "opened", says: `${out.name} took the files in without an error. Nothing was run there` } : { how: "shape", says: `The files fit ${out.name}'s published description. They have not been brought in or run there` }] };
+      const chosen = ((await body()) as { options?: Record<string, unknown> } | undefined)?.options, now: Kept = { ...(chosen ? { options: chosen } : {}), at: new Date().toISOString(), revision: String(h.revision), path: `out/${name}/${id as OutId}`, files, carries, logins: loginsOf(out, whole), next: nextOf(out, name!, files.map((f) => f.path)), checked: [out.proved.level === "run" ? { how: "run", says: `The ${h.blueprint.tests.length} tests of this agent were run in ${out.for}, against practice platforms` } : out.proved.level === "opened" ? { how: "opened", says: `${out.name} took the files in without an error. Nothing was run there` } : { how: "shape", says: `The files fit ${out.name}'s published description. They have not been brought in or run there` }] };
       kept.set(key, { now, ...(at ? { before: at.now } : {}) }); has.tell({ type: "wrote", agent: name!, out: id as OutId, path: now.path, files: files.map((f) => ({ path: f.path, bytes: f.text.length })), next: [], secrets: [] }); return send(now);
     }
     if (cannot(id)) return send({ error: cannot(id), problems: [] }, 422);
