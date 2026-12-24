@@ -25,14 +25,36 @@ repo, opens it in Claude Code, Codex or Cursor, and says what they want.
 7. **Commands** (`patchbay …`) and the same things over MCP, for the coding agent; and a **bench** in the browser, for
    the person: the blueprint as a wiring diagram, the conversation, every call as it happens.
 
+## With a login, or without
+
+Building never needs one. The first question for each platform is how it should be tested:
+
+- **Sign in** through the platform's own page (OAuth).
+- **Client id and secret, or a key**, typed on this machine and kept in its keychain.
+- **Without a login.** The agent is held to three things: the vendor's description of every call, the vendor's known
+  rules (`catalogue/facts/`: what must exist first, fields the service insists on, how a record may move, limits, the
+  headers every call carries), and tests on the practice platform, which enforces both.
+
+What can only be known from the customer's own account is found and listed, not guessed: their custom fields, their
+codes and categories, who may approve. Each one becomes a setting or a lookup the agent makes when it first runs.
+
+Every call carries its proof: described, rules, practised, answers, read, written. A level is stated only when it
+happened. When a login is added later, the same tests run again against the account, reads first; anything that
+differs from the description is kept, and the practice platform behaves that way from then on.
+
+Live rules: reads run; a write runs in a sandbox, or on a live account after a yes to that one write. What tests
+create is listed and can be taken out again. The coding agent sees whether a platform is connected, never a secret.
+
 ## Commands
 
     patchbay find "approve a supplier invoice" --in workday
     patchbay show workday.supplier-invoices.approve
     patchbay new invoice-chaser
     patchbay check invoice-chaser
+    patchbay connect xero
     patchbay try invoice-chaser
-    patchbay test invoice-chaser
+    patchbay test invoice-chaser --on sandbox
+    patchbay proof invoice-chaser
     patchbay write invoice-chaser --front slack --host aws-lambda
     patchbay bench
 
