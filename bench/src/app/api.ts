@@ -1,11 +1,12 @@
 // What the screens outside one agent ask of the server. Shapes: src/server/api.ts.
-import type { AgentFull, Library, Settings, Version, VersionFull } from "../../../src/server/api.ts";
+import type { AgentFull, Guest, Library, Settings, Version, VersionFull } from "../../../src/server/api.ts";
 import type { Connection, Started } from "../../../src/server/connect.ts";
 import type { Effect } from "../../../src/catalogue/types.ts";
 import type { RuleBook } from "../../../src/rules/types.ts";
 import type { Jobs } from "../reading/shapes.ts";
 import type { Where } from "../../../src/guide/types.ts";
-import { Refused } from "../data/api.ts";
+import { ask, whole } from "../data/api.ts";
+export { ask };
 
 export type { AgentFull, Connection, Library, Settings, RuleBook, Version, VersionFull };
 /** PATCH /settings. A value of null takes the company's own away. Kept by the first questions: company.currency, .zone, .week, .hours, .signs, .platforms and model.through. */
@@ -13,12 +14,6 @@ export interface HousePatch { title?: string; set?: Record<string, unknown>; fix
 /** GET /platforms/:id/calls : one for each kind of record. With ?record= or ?q= : CallRow[], at most 400. */
 export interface CallsOf { record: string; calls: Partial<Record<Effect, number>> }
 export interface CallRow { id: string; title: string; effect: Effect; method: string; path: string; record: string; deprecated?: true }
-const AWAY = "The server on this machine is not answering.";
-export async function ask<T>(method: string, path: string, body?: unknown): Promise<T> {
-  let res: Response; try { res = await fetch(`/api${path}`, { method, ...(body === undefined ? {} : { body: JSON.stringify(body), headers: { "content-type": "application/json" } }) }); } catch { throw new Refused(0, AWAY); }
-  const text = await res.text(); let got: unknown; try { got = text ? JSON.parse(text) : {}; } catch { got = undefined; }
-  if (!res.ok || got === undefined) throw new Refused(res.status, (got as { error?: string } | undefined)?.error ?? (res.status >= 500 ? AWAY : `The server answered ${res.status}.`)); return got as T;
-}
 const e = encodeURIComponent;
 export const from = {
   connections: () => ask<Connection[]>("GET", "/connections"),
@@ -32,6 +27,12 @@ export const from = {
   keepSettings: (patch: HousePatch) => ask<Settings>("PATCH", "/settings", patch),
   /** Goes to the keychain of the machine the server runs on, and is never given back. */
   modelKey: (through: string, key: string) => ask<unknown>("POST", `/models/${e(through)}`, { key }),
+  dropModelKey: (through: string) => ask<unknown>("DELETE", `/models/${e(through)}`),
+  guests: () => ask<Guest[]>("GET", "/people"),
+  /** `open` has the key in it. It is in this one answer and nowhere else. */
+  addGuest: (g: Pick<Guest, "name" | "may">) => ask<{ person: Guest; open: string }>("POST", "/people", g),
+  changeGuest: (id: string, g: Partial<Pick<Guest, "name" | "may">>) => ask<Guest>("PATCH", `/people/${e(id)}`, g),
+  endGuest: (id: string) => ask<unknown>("DELETE", `/people/${e(id)}`),
   jobsWith: (platform: string) => ask<Jobs>("GET", `/library/jobs?${new URLSearchParams({ q: platform, limit: "40" })}`),
   library: () => ask<Library>("GET", "/library"),
   records: (platform: string) => ask<CallsOf[]>("GET", `/platforms/${e(platform)}/calls`),
@@ -40,7 +41,7 @@ export const from = {
   jobs: (q: string, area: string, limit: number) => ask<Jobs>("GET", `/library/jobs?${new URLSearchParams({ q, area, limit: String(limit) })}`),
   versions: (name: string) => ask<Version[]>("GET", `/agents/${e(name)}/versions`),
   version: (name: string, revision: string) => ask<VersionFull>("GET", `/agents/${e(name)}/versions/${e(revision)}`),
-  back: (name: string, revision: string) => ask<AgentFull>("POST", `/agents/${e(name)}/versions/${e(revision)}/back`),
+  back: (name: string, revision: string) => whole<AgentFull>(name, "POST", `/versions/${e(revision)}/back`),
   remove: (name: string) => ask<unknown>("DELETE", `/agents/${e(name)}`),
   where: (name: string) => ask<Where>("GET", `/agents/${e(name)}/guide`),
   answer: (name: string, body: unknown) => ask<{ agent: AgentFull; where: Where; did: string[] }>("POST", `/agents/${e(name)}/guide`, body),

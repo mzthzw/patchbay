@@ -1,7 +1,9 @@
+import type { Clash } from "../../../src/blueprint/versions.ts";
 import type { Blueprint, Tool } from "../../../src/blueprint/types.ts";
 import type { AccessCall, AccessRecord, AccessTree, AgentFull, AgentRow, Hit, Logo, Parts, PlatformRow, StepId, Suggestion } from "../../../src/server/api.ts";
 import type { Plan, Where } from "../../../src/guide/types.ts";
 import type { Operation } from "../../../src/catalogue/types.ts";
+import { saving, shown } from "./save.ts";
 export type { AccessRecord, AccessTree, AgentFull, AgentRow, Blueprint, Hit, Logo, Operation, Parts, PlatformRow, StepId, Suggestion };
 /** One call under a kind of record. The method and address are asked for in the contract; without them its id is shown. */
 export type OneCall = AccessCall & { method?: string; path?: string; record?: string };
@@ -9,18 +11,22 @@ export interface Tried { ms: number; status: number; sent: { method: string; url
 export interface Settled { agent: AgentFull; where: Where; did: string[] }
 export type Mark = Logo & { tile?: boolean };
 
-export class Refused extends Error { status: number; constructor(status: number, says: string) { super(says); this.status = status; } }
-export async function ask<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+export class Refused extends Error { status: number; /** What to do about it. */ next: string[]; /** It was made from an older copy: both changes. */ clash?: Clash; constructor(status: number, says: string, more: { next?: string[]; clash?: Clash } = {}) { super(says); this.status = status; this.next = more.next ?? []; if (more.clash) this.clash = more.clash; } }
+/** `from`: the revision a change is made from. */
+export async function ask<T>(method: string, path: string, body?: unknown, signal?: AbortSignal, from?: string): Promise<T> {
   let res: Response;
-  try { res = await fetch(`/api${path}`, { method, ...(body === undefined ? {} : { body: JSON.stringify(body), headers: { "content-type": "application/json" } }), ...(signal ? { signal } : {}) }); }
+  try { res = await fetch(`/api${path}`, { method, ...(body === undefined ? {} : { body: JSON.stringify(body) }), headers: { ...(body === undefined ? {} : { "content-type": "application/json" }), ...(from ? { "if-match": from } : {}) }, ...(signal ? { signal } : {}) }); }
   catch (e) { if (signal?.aborted) throw e; throw new Refused(0, "The server on this machine is not answering."); }
   const text = await res.text(); let data: unknown; try { data = text ? JSON.parse(text) : {}; } catch { data = undefined; }
-  if (!res.ok || data === undefined) throw new Refused(res.status, (data as { error?: string } | undefined)?.error ?? (res.status >= 500 ? "The server on this machine is not answering." : `The server answered ${res.status}.`));
+  if (!res.ok || data === undefined) throw new Refused(res.status, (data as { error?: string } | undefined)?.error ?? (res.status >= 500 ? "The server on this machine is not answering." : `The server answered ${res.status}.`), data as { next?: string[]; clash?: Clash } | undefined);
   return data as T;
 }
 const e = encodeURIComponent; const q = (o: Record<string, string | number | undefined>) => new URLSearchParams(Object.entries(o).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)])).toString();
 /** The guide speaks in the words of the side that is open. */
 const level = () => /^\/a\/[^/]+\/basic(\/|$)/.test(location.pathname) ? "basic" : "advanced";
+const agentAt = (name: string) => `/agents/${e(name)}`, read = (name: string) => ask<AgentFull>("GET", agentAt(name));
+/** A change to an agent, made from the copy on show here. It is taken or left as one. */
+export const whole = <T extends AgentFull | { agent: AgentFull }>(name: string, method: string, path: string, body?: unknown) => saving<T>({ name, read: () => read(name), send: (from) => ask<T>(method, `${agentAt(name)}${path}`, body, undefined, from) });
 export const api = {
   platforms: () => ask<PlatformRow[]>("GET", "/platforms"),
   parts: () => ask<Parts>("GET", "/parts"),
@@ -29,15 +35,15 @@ export const api = {
   access: (name: string, platform: string, signal?: AbortSignal) => ask<AccessTree>("GET", `/agents/${e(name)}/access/${e(platform)}`, undefined, signal),
   accessCalls: (name: string, platform: string, want: { record?: string; q?: string }, signal?: AbortSignal) => ask<OneCall[]>("GET", `/agents/${e(name)}/access/${e(platform)}?${q(want)}`, undefined, signal),
   agents: () => ask<AgentRow[]>("GET", "/agents"),
-  create: (job: string) => ask<AgentFull>("POST", "/agents", { job }),
-  agent: (name: string) => ask<AgentFull>("GET", `/agents/${e(name)}`),
-  patch: (name: string, patch: unknown) => ask<AgentFull>("PATCH", `/agents/${e(name)}`, patch),
+  create: (job: string) => ask<AgentFull>("POST", "/agents", { job }).then(shown),
+  agent: read,
+  patch: (name: string, patch: unknown) => saving<AgentFull>({ name, patch, read: () => read(name), send: (from, less) => ask<AgentFull>("PATCH", agentAt(name), less, undefined, from) }),
   remove: (name: string) => ask<unknown>("DELETE", `/agents/${e(name)}`),
   plan: (name: string) => ask<Plan>("GET", `/agents/${e(name)}/plan`),
   /** Puts the plan into the agent, less what was taken off. */
-  lay: (name: string, without: string[]) => ask<Settled>("POST", `/agents/${e(name)}/plan`, { without }),
+  lay: (name: string, without: string[]) => whole<Settled>(name, "POST", "/plan", { without }),
   where: (name: string, step?: string) => ask<Where>("GET", `/agents/${e(name)}/guide?${q({ step, level: level() })}`),
-  answer: (name: string, body: { ask: string; value: unknown } | { ask: string; decide: true }) => ask<Settled>("POST", `/agents/${e(name)}/guide`, { ...body, level: level() }),
+  answer: (name: string, body: { ask: string; value: unknown } | { ask: string; decide: true }) => whole<Settled>(name, "POST", "/guide", { ...body, level: level() }),
   suggest: (name: string, step: StepId) => ask<Suggestion[]>("POST", `/agents/${e(name)}/suggest`, { step }),
   work: (name: string, say: string, worker?: string) => ask<{ run?: string }>("POST", `/agents/${e(name)}/work`, { say, ...(worker ? { worker } : {}) }),
   stop: (name: string) => ask<unknown>("POST", `/agents/${e(name)}/stop`),

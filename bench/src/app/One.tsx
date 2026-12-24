@@ -2,6 +2,7 @@
 // before. What is set is set in its steps; here is only what concerns the agent as a whole.
 import { useEffect, useRef, useState } from "react";
 import type { Problem, StepId } from "../../../src/server/api.ts";
+import { Left } from "../data/save.ts";
 import { data, loadAgents, nameOf, notice, platform, refresh } from "../data/state.ts";
 import { usePath } from "../path/data.ts";
 import { PathView } from "../path/PathView.tsx";
@@ -70,7 +71,7 @@ function Versions({ name, revision }: { name: string; revision: string }) {
 function Back({ name, v, close }: { name: string; v: Version | null; close: () => void }) {
   const [got, set] = useState<VersionFull | null>(null), [bad, setBad] = useState(""), [busy, setBusy] = useState(false), last = useRef(v); if (v) last.current = v; const id = v?.revision;
   useEffect(() => { if (!id) return; let on = true; set(null); setBad(""); from.version(name, id).then((x) => on && set(x), (e: Error) => on && setBad(e.message)); return () => { on = false; }; }, [name, id]);
-  const back = () => { if (!id || busy) return; setBusy(true); from.back(name, id).then(async () => { close(); await refresh(); void loadAgents(); notice("Gone back. The version before is still in the list"); }, (e: Error) => setBad(e.message)).finally(() => setBusy(false)); };
+  const back = () => { if (!id || busy) return; setBusy(true); from.back(name, id).then(async () => { close(); await refresh(); void loadAgents(); notice("Gone back. The version before is still in the list"); }, (e: Error) => { if (!(e instanceof Left)) return setBad(e.message); close(); void refresh(); notice("Kept what was there"); }).finally(() => setBusy(false)); };
   return <Dialog open={!!v} close={close} title={`Go back to ${last.current ? new Date(last.current.at).toLocaleString("en-GB", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : ""}`} note="Everything after it stays in the list, so this can be turned round too." foot={<><button type="button" className="button" aria-busy={busy || undefined} disabled={!got} onClick={back}>Go back</button><button type="button" className="button button-2" onClick={close}>Cancel</button></>}>
     {bad ? <Failed says={bad} /> : !got ? <Slow says="Comparing" /> : got.back.says.length ? <><h3>What would change</h3><ul className="one-diff">{told(got.back.says, called).map((s, i) => <li key={i}>{s}</li>)}</ul></> : <p>It is the same as now.</p>}</Dialog>;
 }

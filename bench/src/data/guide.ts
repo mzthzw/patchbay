@@ -6,7 +6,8 @@ import { keepSame } from "../lib/patch.ts";
 import { many } from "../lib/words.ts";
 import { store } from "../lib/store.ts";
 import { api } from "./api.ts";
-import { data, loadAgents, nameOf, notice } from "./state.ts";
+import { Left } from "./save.ts";
+import { data, loadAgents, nameOf, notice, refresh } from "./state.ts";
 
 export type { Ask, Plan, Where };
 interface G { name: string; plan: Plan | null; /** Ids of what was taken off, or not taken on. */ off: string[]; /** How many pieces of the plan are on the board so far. */ laid: number; where: Where | null; bad: string; /** Waiting for an answer to be taken. */ busy: boolean; /** An answer being looked at again. */ again: string; /** Settling all that is left. */ rest: "" | "going" | "done" }
@@ -51,7 +52,7 @@ export function sketchOf(plan: Plan, off: string[], laid: number, base: Blueprin
 async function act(work: () => Promise<Awaited<ReturnType<typeof api.answer>>>) {
   guide.set({ busy: true }); asked++;
   try { const { agent, where } = await work(); if (data.get().name === agent.blueprint.name) data.set((s) => ({ agent: keepSame(s.agent, agent), sketch: null })); guide.set((g) => ({ where: keepSame(g.where, where), bad: "", again: "" })); return where; }
-  catch (e) { notice(`Not taken. ${words(e)}`, { bad: true }); return null; } finally { guide.set({ busy: false }); }
+  catch (e) { if (e instanceof Left) { void refresh(); notice("Kept what was there"); } else notice(`Not taken. ${words(e)}`, { bad: true }); return null; } finally { guide.set({ busy: false }); }
 }
 export async function accept(name: string) {
   const { off } = guide.get(), mine = data.get().picked.filter((p) => !off.includes(`platforms.${p.id}`));

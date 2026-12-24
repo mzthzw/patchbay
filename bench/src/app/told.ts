@@ -30,3 +30,12 @@ export function told(says: string[], named: (id: string) => string | undefined):
   }
   return lines.length ? lines : ["Nothing that changes what it does"];
 }
+
+const LIST: Record<string, string> = { tests: "test", flows: "flow", knowledge: "knowledge", members: "team member", memory: "memory" }, ASK = /^rules\.ask\.(\w+)$/;
+/** A place in an agent, such as "tools.chase.about", by the name it has on the page. */
+export function placed(place: string, blueprint: unknown, named: (id: string) => string | undefined): string {
+  const asks = ASK.exec(place)?.[1]; if (asks && EFFECT[asks]) return `Asks before ${EFFECT[asks]}`; if (place === "title") return "Name"; if (!place) return "All of it";
+  const parts = place.split("."), item = Array.isArray((blueprint as Record<string, unknown> | null)?.[parts[0]!]) && parts[1];
+  if (item) { const kind = LIST[parts[0]!], name = named(item) ?? cap(plain(item)), rest = parts.slice(2).map(plain).join(", "); return `${kind ? `${KIND[kind]} “${name}”` : name}${rest ? `: ${rest}` : ""}`; }
+  const said = parts.join(", "), known = PLACE.find(([k]) => said === k || said.startsWith(`${k}, `)), rest = known ? said.slice(known[0].length + 2) : ""; return known ? `${known[1]}${rest ? `: ${plain(rest)}` : ""}` : cap(parts.map(plain).join(", "));
+}

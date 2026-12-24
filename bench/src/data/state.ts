@@ -5,6 +5,7 @@ import { keepSame, merge, reverse } from "../lib/patch.ts";
 import { go, guideAt, where } from "../lib/route.ts";
 import { store } from "../lib/store.ts";
 import { api, Refused, type AgentFull, type AgentRow, type Parts, type PlatformRow } from "./api.ts";
+import { Left, shown } from "./save.ts";
 
 export interface Line { n: number; at: number; run: string; kind: "say" | "command" | "output" | "file" | "error" | "you" | "end"; text: string }
 export interface Run { id: string; state: "started" | "done" | "failed" | "stopped"; says?: string; at: number }
@@ -38,7 +39,7 @@ export function open(name: string) { if (data.get().name === name && (data.get()
 function known(name: string): Sketch | null { const a = data.get().agents?.find((x) => x.name === name); return a ? { blueprint: { ...draft().blueprint, name, title: a.title, job: a.job, platforms: a.platforms.map((id) => ({ id, as: "service", auth: "" })), fronts: a.fronts.map((id) => ({ id })), host: { id: a.host } }, loose: [] } : null; }
 export async function refresh() {
   const name = data.get().name; if (!name) return;
-  try { const agent = await api.agent(name); if (data.get().name === name && !data.get().saving) data.set((s) => ({ agent: keepSame(s.agent, agent), agentBad: null, ...(s.agent ? {} : { sketch: null }) })); }
+  try { const agent = await api.agent(name); if (data.get().name === name && !data.get().saving) shown(agent), data.set((s) => ({ agent: keepSame(s.agent, agent), agentBad: null, ...(s.agent ? {} : { sketch: null }) })); }
   catch (e) { if (data.get().name === name) data.set(data.get().agent && (e as Refused).status !== 404 ? {} : { agent: null, agentBad: { status: (e as Refused).status ?? 0, says: words(e) } }); }
 }
 
@@ -47,15 +48,15 @@ let line: Promise<unknown> = Promise.resolve();
 /** `says` shows what was done, with a way back. `keeps`: it is told in the list of what can be undone and nowhere else. */
 export function change(patch: Record<string, unknown>, says?: string, keeps?: string): void {
   const { agent } = data.get(); if (!agent) return; const it = { says: says ?? keeps ?? "The last change", back: reverse(agent.blueprint, patch) as Record<string, unknown> };
-  data.set((s) => ({ made: [...s.made.slice(-99), it] })); if (says) notice(says, { undo: () => { undo(it); quiet(); } }); send(patch);
+  data.set((s) => ({ made: [...s.made.slice(-99), it] })); if (says) notice(says, { undo: () => { undo(it); quiet(); } }); send(patch, it);
 }
 /** Puts back the last change, or the one given where nothing came after it on the same part. */
 export function undo(it = data.get().made.at(-1)): void { if (!it) return; data.set((s) => ({ made: s.made.filter((x) => x !== it) })); send(it.back); }
-function send(patch: Record<string, unknown>): void {
+function send(patch: Record<string, unknown>, it?: State["made"][number]): void {
   const { agent, name } = data.get(); if (!agent) return;
   data.set((s) => ({ agent: { ...agent, blueprint: merge(agent.blueprint, patch) }, saving: s.saving + (name ? 1 : 0) }));
   if (!name) return;
-  line = line.then(() => api.patch(name, patch)).then((full) => { data.set((s) => ({ saving: s.saving - 1, ...(s.saving === 1 && s.name === name ? { agent: keepSame(s.agent, full) } : {}) })); void loadAgents(); }, (e) => { data.set((s) => ({ saving: s.saving - 1 })); notice(`Not saved. ${words(e)}`, { bad: true }); void refresh(); });
+  line = line.then(() => api.patch(name, patch)).then((full) => { data.set((s) => ({ saving: s.saving - 1, ...(s.saving === 1 && s.name === name ? { agent: keepSame(s.agent, full) } : {}) })); void loadAgents(); }, (e) => { data.set((s) => ({ saving: s.saving - 1, made: s.made.filter((x) => x !== it) })); if (e instanceof Left) notice("Kept what was there"); else notice(`Not saved. ${words(e)}`, { bad: true }); void refresh(); });
 }
 
 // Pieces of work.

@@ -2,6 +2,7 @@ import { AnimatePresence, domAnimation, LazyMotion, MotionConfig } from "motion/
 import * as m from "motion/react-m";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { Bar, Strand, useKeys } from "./app/Bar.tsx";
+import { ClashDialog } from "./app/Clash.tsx";
 import { Finder } from "./app/Finder.tsx";
 import { Pages } from "./app/Pages.tsx";
 import { Side } from "./app/Side.tsx";
@@ -36,7 +37,7 @@ export function App() {
     <canvas ref={canvas} className={cx("cables", (!board || small && tab !== "board") && "cables-off")} aria-hidden />
     <AnimatePresence initial={false}>{work && <m.div key="terminal" className="under" initial={{ y: BAR + 2 }} animate={{ y: 0 }} exit={{ y: BAR + 2 + (drawer ? drawerHeight(tall) : 0) }} transition={SPRING}><Terminal /></m.div>}</AnimatePresence>
     <Notices low={work && drawer ? drawerHeight(tall) : 0} />
-    <Finder />
+    <Finder /><ClashDialog />
     <p className="sr" role="status">{name}{title ? `, ${title}` : ""}</p>
   </MotionConfig></LazyMotion>;
 }
