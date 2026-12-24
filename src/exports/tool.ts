@@ -2,13 +2,13 @@
 // and how its request is made. src/exports/code/steps.js goes through it.
 import { stripTypeScriptTypes } from "node:module";
 import type { PlatformUse, Step, Tool } from "../blueprint/types.ts";
-import type { Operation } from "../catalogue/types.ts";
+import type { Operation, Platform, Shape } from "../catalogue/types.ts";
 import { readOn, watches } from "../rules/place.ts";
 import type { Rule } from "../rules/types.ts";
 import { may, type May } from "../runtime/access.ts";
 import { fixed, listAt } from "../runtime/calls.ts";
 import { reading, tree, type Node } from "../runtime/values.ts";
-import { blanksOf, hostOf } from "../runtime/wire.ts";
+import { blanksOf, build, hostOf } from "../runtime/wire.ts";
 import { condition, expression, value } from "./code/values.ts";
 import type { Whole } from "./types.ts";
 
@@ -20,6 +20,8 @@ export function callOf(whole: Whole, id: string): { op: Operation; use: Platform
   if (!op || !use) throw new Error(`"${id}" is not a call this agent may make, so it cannot be written`);
   return { op, use };
 }
+/** What the company fixed for all its agents, for `may`. */
+export const held = (whole: Whole) => (whole.fixed ? { fixed: whole.fixed } : {});
 /** Every rule of its books that watches a call. */
 export const rulesOn = (whole: Whole, op: Operation, use: PlatformUse): Rule[] => whole.books.flatMap((b) => b.rules.filter((r) => [r.on].flat().some((on) => watches(readOn(on), { call: op.id, platform: nameOf(use), record: op.record, effect: op.effect }))));
 
@@ -58,11 +60,35 @@ export function howOf(whole: Whole, op: Operation, use: PlatformUse, m: May, pag
     call: nameOf(use) + op.id.slice(use.id.length), title: op.title, platform: platform.name, effect: op.effect, ...(use.as === "person" ? { whose: "person" } : {}),
     ...(Object.keys(path).length ? { path } : {}), ...(query.length ? { query: Object.fromEntries(query.map((p) => [p.name, p.list ?? ""])) } : {}), ...(Object.keys(always).length ? { always } : {}), ...(op.call.path.includes("?") ? { asked: true } : {}), ...(headers.length ? { headers } : {}),
     ...(op.body && op.call.method !== "GET" ? { body: fields ?? [], ...(open ? { open, names: op.params.map((p) => p.name).filter(used) } : {}) } : {}),
+    ...bodyOf(op, given),
     ...(repeat?.header || repeat?.field ? { repeat: { ...(repeat.header ? { header: repeat.header } : {}), ...(repeat.field ? { field: repeat.field } : {}) } } : {}),
     ...(list ? { list } : {}), ...(op.pages && op.pages.how !== "link" ? { pages: { how: op.pages.how, ask: op.pages.ask, ...(op.pages.next ? { next: op.pages.next.replace(/^result\./, "").split(".") } : {}), ...(op.pages.size ? { size: op.pages.size } : {}) } } : {}), ...(pages && pages > 1 ? { most: pages } : {}),
     ...(m.see ? { see: m.see } : {}), ...(facts?.errors?.reason ? { reason: facts.errors.reason } : {}),
     ...(read && (m.go === "ask" || m.when || m.most || m.who || m.send || rules.some((r) => r.then?.do !== "only")) ? { judged: true } : {}), ...(read && rules.some((r) => r.then?.do === "only") ? { shown: true } : {}),
   };
+}
+
+/** How a body is written that is not plain JSON, and its media type for the target. `not`: a kind no step of code in a workflow can write. */
+function bodyOf(op: Operation, given: unknown): Record<string, unknown> {
+  const media = op.media ?? "application/json", { protocol, action } = op.call;
+  if (protocol === "graphql") {
+    // Which fields are asked for does not hang on the values, so it is worked out here once.
+    const text = (JSON.parse(build({ ...op, call: { ...op.call, base: "https://here.invalid", path: "/" } }, { host: "https://here.invalid", blanks: [], name: "" } as unknown as Platform, {}).body as string) as { query: string }).query, asks = text.slice(text.indexOf(action!) + action!.length).replace(/^\([^)]*\)/, "").replace(/ \}$/, "");
+    const written = given && typeof given === "object" ? new Set(Object.keys(given)) : undefined, kinds = Object.fromEntries(Object.entries(op.body?.fields ?? {}).filter(([k]) => !written || written.has(k)).flatMap(([k, s]) => { const v = kindOf(s, 0); return v ? [[k, v]] : []; }));
+    return { graph: { does: op.effect === "read" ? "query" : "mutation", call: action, asks, ...(op.pages?.size ? { size: op.pages.size } : {}), ...(Object.keys(kinds).length ? { kinds } : {}) } };
+  }
+  if (protocol === "soap" || (op.body && !/json|^\*|x-www-form-urlencoded/.test(media))) return { not: protocol === "soap" ? "SOAP" : media };
+  const target = protocol === "rpc" && action && /x-amz-json/.test(media) ? { target: action } : {};
+  if (/x-www-form-urlencoded/.test(media)) return { form: protocol === "rpc" && action ? { first: { Action: action } } : {}, media: "application/x-www-form-urlencoded" };
+  return op.body && !/^(application\/json|\*\/\*)/.test(media) ? { ...target, text: true, media } : target;
+}
+/** Which fields inside are bare words or numbers: { status: ["OPEN", "CLOSED"], amount: "number" }. */
+function kindOf(s: Shape | undefined, deep: number): unknown {
+  if (s?.type === "array") return kindOf(s.items, deep);
+  if (s?.choices?.length) return s.choices;
+  if (s?.type === "integer" || s?.type === "number") return "number";
+  const inner = deep > 4 ? [] : Object.entries(s?.fields ?? {}).flatMap(([k, f]) => { const v = kindOf(f, deep + 1); return v ? [[k, v]] : []; });
+  return inner.length ? Object.fromEntries(inner) : undefined;
 }
 
 /** The steps, what each call is, and the parts of code it needs, in full. */
@@ -83,7 +109,7 @@ export function toolCode(whole: Whole, tool: Tool): ToolCode {
         continue;
       }
       if ("code" in s) { code.push(s.code); out.push(`${p}${put(s.id)} = await code(${text(s.id)}, () => ${fileName(s.code)}({ input, steps, person, today, setting${loops ? ", item" : ""} })${when});`); if (late.size) late.add(s.id); continue; }
-      const { op, use } = callOf(whole, s.call), m = may(whole.blueprint, op, { platform: nameOf(use), tool }), wrote = late.size > 0;
+      const { op, use } = callOf(whole, s.call), m = may(whole.blueprint, op, { platform: nameOf(use), tool, ...held(whole) }), wrote = late.size > 0;
       const early = op.effect === "read" && wrote && !hangs(s.with) && new RegExp(`steps\\.${s.id.replace(/[^\w-]/g, "")}\\b`).test(rest);
       const base = hostOf(op, whole.platforms[use.id]!), how = { ...howOf(whole, op, use, m, s.pages, s.with ?? {}), ...(early ? { early } : {}), ...(tool.ask !== undefined && m.level === "tool" ? { ask: { go: m.go, level: m.level, from: m.from, says: m.says } } : {}) };
       calls.push({ step: at + s.id, id: nameOf(use) + op.id.slice(use.id.length), title: op.title, op, use, loops, how, may: m, url: base + op.call.path });
@@ -100,6 +126,7 @@ export function toolCode(whole: Whole, tool: Tool): ToolCode {
   const js = [
     `// ${tool.use.split(/\n/)[0]}`,
     `const tool = {`,
+    `  takes: {${Object.keys(tool.input).length ? `\n${Object.entries(tool.input).map(([k, f]) => `    ${text(k)}: ${inline({ type: f.type, about: f.about, ...(f.required ? { required: true } : {}), ...(f.choices?.length ? { choices: f.choices } : {}) })},`).join("\n")}\n  ` : ""}},`,
     `  async steps({ input, steps, person, today, now, setting, event, memory }, { call, loop, stop, code, late }) {`,
     ...body.map((l) => l.split("\n").map((x) => `  ${x}`).join("\n")),
     `  },`,

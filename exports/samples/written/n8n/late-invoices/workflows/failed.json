@@ -1,0 +1,116 @@
+{
+  "id": "jNjb8sLOM0TGEwZc",
+  "name": "Late invoice chaser: when something fails",
+  "active": false,
+  "nodes": [
+    {
+      "id": "662ae729-ec6e-48d8-84a7-8000aa04bcf1",
+      "name": "When a workflow fails",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "3ddc67a7-737c-46b1-85f9-e5e92a7f4314",
+      "name": "Settings",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "eWCGcAwbiGeNxQUG",
+          "cachedResultName": "Late invoice chaser: settings"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "asked": "={{ { workflow: $json.workflow.name, at: $json.execution?.lastNodeExecuted, error: $json.execution?.error?.message ?? $json.trigger?.error?.message, url: $json.execution?.url } }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "asked",
+              "displayName": "asked",
+              "type": "object",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "445d1edc-b547-4d0b-893c-e341d5ac9738",
+      "name": "Tell the keeper in Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.setting.asked.keeper }}"
+        },
+        "text": "=Late invoice chaser stopped in \"{{ $json.asked.workflow }}\"{{ $json.asked.at ? \", at \" + $json.asked.at : \"\" }}: {{ $json.asked.error }}{{ $json.asked.url ? \"\\n\" + $json.asked.url : \"\" }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "credentials": {
+        "slackApi": {
+          "id": null,
+          "name": "Slack"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "When a workflow fails": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Tell the keeper in Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

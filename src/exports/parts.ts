@@ -27,7 +27,7 @@ export function partsOf(whole: Whole): Part[] {
   const flow = (all: FlowStep[], at: string) => {
     for (const s of all) {
       add(`${at}.${s.id}`, `flow step ${s.id}`);
-      if (s.undo) steps(s.undo, `${at}.${s.id}.undo`);
+      if (Array.isArray(s.undo)) steps(s.undo, `${at}.${s.id}.undo`);
       if ("do" in s) steps(s.do, `${at}.${s.id}.do`);
       if ("together" in s) s.together.forEach((x) => flow(x, `${at}.${s.id}.together`));
       if ("steps" in s) flow(s.steps, `${at}.${s.id}.steps`);
@@ -48,6 +48,8 @@ export function partsOf(whole: Whole): Part[] {
   return out;
 }
 
+/** Thrown by `write` where an agent cannot be put into a target as it stands. */
+export class Unwritable extends Error { readonly problems: Problem[]; constructor(says: string, problems: Problem[]) { super(says); this.problems = problems; } }
 const stop = (at: string, says: string): Problem => ({ at, step: "write", level: "stop", says });
 
 /** What an output left unsaid. An empty list is the least any exporter must reach. */

@@ -99,8 +99,34 @@ function request(how, given, key) {
     const all = how.repeat?.field && given[how.repeat.field] === undefined ? { ...given, [how.repeat.field]: key } : given;
     for (const [name, v] of Object.entries(all)) if (name === "body" && !how.body.includes("body")) whole = v; else if (how.body.includes(name) || (how.open && !how.names.includes(name))) body[name] = v;
   }
+  if (how.target) headers["X-Amz-Target"] = how.target;
   const sent = whole === undefined ? body : typeof whole === "object" && !Array.isArray(whole) ? { ...whole, ...body } : whole;
-  return { path, query: query.length ? `${how.asked ? "&" : "?"}${query.join("&")}` : "", headers, ...(how.body ? { body: sent } : {}) };
+  return { path, query: query.length ? `${how.asked ? "&" : "?"}${query.join("&")}` : "", headers, ...(how.body ? { body: how.graph ? { query: graph(how.graph, sent) } : how.form ? form(sent, how.form.first) : how.text ? JSON.stringify(sent) : sent } : {}) };
+}
+
+/** A body as a form writes it: "items[0][price]=20". */
+function form(body, first = {}) {
+  const out = [], add = (name, v) => {
+    if (v === undefined) return;
+    if (Array.isArray(v)) return v.forEach((x, i) => add(`${name}[${i}]`, x));
+    if (typeof v === "object" && v !== null) return Object.entries(v).forEach(([k, x]) => add(`${name}[${k}]`, x));
+    out.push(`${encodeURIComponent(name)}=${encodeURIComponent(v === null ? "" : String(v)).replace(/%20/g, "+")}`);
+  };
+  for (const [k, v] of Object.entries({ ...first, ...body })) add(k, v);
+  return out.join("&");
+}
+/** A GraphQL request. `kinds` says which fields are bare words and which are numbers. */
+function graph({ does, call, asks, size, kinds }, body) {
+  const bare = (v, kind) => {
+    if (Array.isArray(v)) return `[${v.map((x) => bare(x, kind)).join(", ")}]`;
+    if (typeof v === "object" && v !== null) return `{${Object.entries(v).filter(([, x]) => x !== undefined).map(([k, x]) => `${k}: ${bare(x, kind?.[k])}`).join(", ")}}`;
+    if (typeof v === "string" && ((Array.isArray(kind) && kind.includes(v) && /^[_A-Za-z]\w*$/.test(v)) || (kind === "number" && v.trim() !== "" && !Number.isNaN(Number(v))))) return v;
+    return JSON.stringify(v ?? null);
+  };
+  const sent = { ...body };
+  if (size && sent[size] === undefined && sent.last === undefined) sent[size] = 50;
+  const given = Object.entries(sent).filter(([, v]) => v !== undefined).map(([k, v]) => `${k}: ${bare(v, kinds?.[k])}`).join(", ");
+  return `${does} { ${call}${given ? `(${given})` : ""}${asks} }`;
 }
 
 /** What a platform answered: { got } or { why }. `reply`: { statusCode, body } as it came, or { error } where nothing did. */
@@ -117,6 +143,11 @@ function answer(how, reply, person) {
     : `The account this agent uses in ${platform} does not have the right to do this: ${title.toLowerCase()}. ${platform} said: ${said}. Say so, and do not look for another way.` };
   if (code === 429) return { why: `${platform} is taking no more calls for now, so this was not done. Say so, and that it can be tried later.` };
   if (code >= 400) return { why: `${platform} refused: ${said}` };
+  if (how.graph && body && typeof body === "object") {
+    const own = body.data?.[how.graph.call], wrong = [body.errors, own?.userErrors, own?.errors].find((x) => Array.isArray(x) && x.length);
+    if (wrong) return { why: `${platform} refused: ${wrong.map((e) => e?.message ?? String(e)).join("; ")}` };
+    body = own ?? null;
+  }
   // Some answer 200 and say no inside: { ok: false, error: "channel_not_found" }.
   if (body && typeof body === "object" && (body.ok === false || body.success === false) && (body.error ?? body.errors ?? body.message) !== undefined) return { why: `${platform} refused: ${said}` };
   const got = body === "" ? undefined : body;
@@ -191,6 +222,7 @@ async function turn(tool, calls, was, back) {
     try { const out = go("call", { step, calls: list }); return { ...out, requests: list.map((c) => { const r = request(calls[step], c.given, `${s.key}/${c.at}`); return c.query ? { ...r, query: c.query } : r; }) }; } catch (e) { if (e instanceof Failed) return no(e.message); throw e; }
   };
 
+  if (s.wrong) return no(`Not run: ${s.wrong}.`);
   // What is asked about: the call, its values, and what this tool says about asking where it says anything.
   const about = (steps) => (w) => ({ ...w, call: calls[w.step].call, ...calls[w.step].ask, ...(tool.asks && !w.open ? { go: tool.asks(s.scope, steps) } : {}) });
   if (had?.do === "wait") return send(had.step, had.calls);
@@ -238,6 +270,38 @@ async function turn(tool, calls, was, back) {
   let result;
   try { result = tool.give ? tidy(tool.give({ ...s.scope, steps: now.steps })) : now.steps[tool.last.findLast((k) => now.steps[k] !== undefined)]; } catch (e) { return no(`It was done, but what came of it could not be put together: ${e.message}.`); }
   return done({ result: result ?? "Done.", ...more });
+}
+
+/** What the model gave, as the tool wants it, or what is wrong with it. Text that is plainly a number is one. */
+function fitting(takes, input) {
+  const out = {}, wrong = [];
+  for (const k of Object.keys(input)) if (!Object.hasOwn(takes, k)) wrong.push(`there is no "${k}"; it takes ${Object.keys(takes).join(", ") || "nothing"}`);
+  for (const [k, f] of Object.entries(takes)) {
+    let v = input[k];
+    if (v === undefined || v === null || v === "") { if (f.required) wrong.push(`"${k}" is needed: ${f.about}`); continue; }
+    const no = (what) => wrong.push(`"${k}" must be ${what}, not ${JSON.stringify(v)?.slice(0, 80)}`);
+    if (f.type === "number" || f.type === "whole") {
+      if (typeof v === "string" && /^-?\d+(\.\d+)?$/.test(v.trim())) v = Number(v);
+      if (typeof v !== "number" || !Number.isFinite(v)) { no("a number"); continue; }
+      if (f.type === "whole" && !Number.isInteger(v)) { no("a whole number"); continue; }
+    } else if (f.type === "yes/no") { if (v === "true" || v === "false") v = v === "true"; if (typeof v !== "boolean") { no("true or false"); continue; } } else if (f.type === "list") {
+      if (typeof v === "string") { try { v = JSON.parse(v); } catch { v = v.split(",").map((x) => x.trim()); } }
+      if (!Array.isArray(v)) { no("a list"); continue; }
+      if (f.choices && v.some((x) => !f.choices.includes(String(x)))) { no(`from ${f.choices.join(", ")}`); continue; }
+    } else {
+      if (typeof v === "number" || typeof v === "boolean") v = String(v);
+      if (typeof v !== "string") { no("text"); continue; }
+      if (f.type === "date" && (!/^\d{4}-\d\d-\d\d/.test(v) || Number.isNaN(Date.parse(v)))) { no("a date such as 2026-06-15"); continue; }
+      if (f.choices && !f.choices.includes(v)) { no(`one of ${f.choices.join(", ")}`); continue; }
+    }
+    out[k] = v;
+  }
+  return { input: out, wrong };
+}
+/** How a tool stands before its first call. `about`: { person, today, now, setting, event, memory }. */
+function begin(tool, about, input, key) {
+  const got = fitting(tool.takes, input), { person, today, now, setting, event, memory } = about;
+  return { key, scope: { input: got.input, person, today, now, setting, event, memory }, answers: {}, sent: {}, notes: [], ...(got.wrong.length ? { wrong: got.wrong.join("; ") } : {}) };
 }
 
 /** An answer cut to a size a model can read, with what was left out said in its place. */

@@ -1,0 +1,64 @@
+{
+  "id": "qAkKBYVMQbYSUEWp",
+  "name": "Late invoice chaser: set up, once",
+  "active": false,
+  "nodes": [
+    {
+      "id": "9000c0a8-fb61-47a0-8cb9-ef4e519fc0f9",
+      "name": "Run this once",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "41923837-32cb-431b-893c-4826377cde26",
+      "name": "How often limited things were done",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "late_invoices_counts",
+        "columns": {
+          "column": [
+            {
+              "name": "key",
+              "type": "string"
+            },
+            {
+              "name": "n",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Run this once": {
+      "main": [
+        [
+          {
+            "node": "How often limited things were done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

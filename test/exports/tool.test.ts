@@ -7,6 +7,7 @@ import { servePractice } from "../../src/practice/serve.ts";
 import { practiceWorld, runTest, testClock } from "../../src/runtime/trial.ts";
 import { scripted } from "../../src/runtime/model.ts";
 import { drive, type Driven } from "./drive.ts";
+import { harder } from "./harder.ts";
 import { sample } from "./sample.ts";
 
 const plain = (v: unknown) => JSON.parse(JSON.stringify(v ?? null));
@@ -36,18 +37,8 @@ for (const t of tests) test(`as in the engine: ${t.name}`, async () => {
   if (tool.says) assert.equal(words(mine.out["not done"]), words(tool.says));
 });
 
-const first = tests[0]!, change = (more: Partial<Test>, edit: (t: any) => void = () => {}): Test => { const t = { ...structuredClone(first), ...more }; edit(t); return t; };
-const cases: [string, Test][] = [
-  ["a reminder over 5,000 pounds is asked of a credit manager", change({}, (t) => { t.given["xero.Invoice"][0].AmountDue = 9000; t.people = { tom: { id: "U0TOM", name: "Tom Reed", email: "tom@bramwell.example" } }; })],
-  ["Xero is down for the read", change({ weather: [{ platform: "xero", does: "is down" }] })],
-  ["Xero is down once the email is sent", change({ weather: [{ platform: "xero", does: "is down", call: "xero.accounting.invoices.history.create" }] })],
-  ["Slack says no", change({}, (t) => { delete t.given["slack.Channel"]; })],
-  ["Xero limits calls and then takes them", change({ weather: [{ platform: "xero", does: "limits", times: 2 }] })],
-  ["the person has no right to email invoices", change({}, (t) => { t.person.rights = { xero: { calls: { "xero.accounting.invoices.email": "no" } } }; })],
-  ["it is paid already", change({}, (t) => { t.given["xero.Invoice"][0].AmountDue = 0; })],
-];
-for (const [name, t] of cases) test(`as in the engine: ${name}`, async () => {
-  const { theirs, ours, mine, tool, asked } = await both(t);
+for (const { name, ...t } of harder(tests)) test(`as in the engine: ${name}`, async () => {
+  const { theirs, ours, mine, tool, asked } = await both({ name, ...t });
   assert.deepEqual(ours.filter((c, i) => JSON.stringify(c) !== JSON.stringify(ours[i - 1])), theirs);
   assert.deepEqual(mine.asked.map((a) => a.key), asked);
   if (tool.got !== undefined) assert.deepEqual(mine.out.result, tool.got); else assert.equal(words(mine.out["not done"]), words(tool.says));

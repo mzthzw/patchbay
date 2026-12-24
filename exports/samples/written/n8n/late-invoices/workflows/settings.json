@@ -1,0 +1,111 @@
+{
+  "id": "eWCGcAwbiGeNxQUG",
+  "name": "Late invoice chaser: settings",
+  "active": false,
+  "nodes": [
+    {
+      "id": "92de74ea-5fe0-41c7-833f-edca55e683bf",
+      "name": "When a workflow needs them",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "asked",
+              "type": "object"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "c2dcf9ff-f9f0-477d-88e0-4c3ce35259a0",
+      "name": "Fill these in",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "mode": "manual",
+        "duplicateItem": false,
+        "includeOtherFields": true,
+        "include": "all",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2a626143-11de-4aaa-8a3d-5579a807e4a7",
+              "name": "setting",
+              "value": "={{ {} }}",
+              "type": "object"
+            },
+            {
+              "id": "97104b9b-7e35-4396-80c8-179de4380523",
+              "name": "setting.credit_channel",
+              "value": "C0CREDIT01",
+              "type": "string"
+            },
+            {
+              "id": "1c43655e-f1db-415b-86e6-5fbe74e86bd9",
+              "name": "setting.sign_in_service",
+              "value": "http://localhost:8787",
+              "type": "string"
+            },
+            {
+              "id": "0132fc78-7fb9-48c0-84da-8ef6334a65d3",
+              "name": "setting.asked.keeper",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "c905d95a-5dfc-461b-8d70-31ff364b8452",
+              "name": "setting.asked.credit-managers",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "f8f75a00-a3f6-4af2-8c46-04c1cf074a05",
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        480,
+        -106
+      ],
+      "parameters": {
+        "content": "## Settings\n- **credit_channel** The Slack channel of the credit team\n- **sign_in_service** Where the sign-in service runs, as this n8n reaches it\n- **asked.keeper** Where whoever looks after it is asked: a channel or a person's id\n- **asked.credit-managers** Where credit-managers are asked: a channel or a person's id (tom@bramwell.example)",
+        "width": 576,
+        "height": 334,
+        "color": 7
+      }
+    }
+  ],
+  "connections": {
+    "When a workflow needs them": {
+      "main": [
+        [
+          {
+            "node": "Fill these in",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

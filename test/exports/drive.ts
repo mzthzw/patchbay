@@ -16,7 +16,7 @@ export interface Driven { out: { result?: unknown; "not done"?: string; notes?: 
 export function opened(whole: Whole) {
   const rules = rulesCode(whole), tools = new Map(whole.blueprint.tools.map((t) => [t.name, toolCode(whole, t)]));
   const checkIt = new Function(`${rules.js}\n${helpersFor(rules.js, ["check"], CHECK)}\nreturn (was, back) => check(rules, was, back);`)() as (was: unknown, back: unknown[]) => Step;
-  const turns = new Map([...tools].map(([name, t]) => [name, new Function(`${t.js}\n${helpersFor(t.js, ["turn"], STEPS)}\nreturn (was, back) => turn(tool, calls, was, back);`)() as (was: unknown, back: unknown[]) => Promise<Step>]));
+  const turns = new Map([...tools].map(([name, t]) => [name, new Function(`${t.js}\n${helpersFor(t.js, ["turn", "begin"], STEPS)}\nreturn (was, back) => turn(tool, calls, was.begin ? begin(tool, was.begin, was.input, "k") : was, back);`)() as (was: unknown, back: unknown[]) => Promise<Step>]));
   return { rules, tools, checkIt, turns };
 }
 
@@ -30,7 +30,7 @@ export async function drive(whole: Whole, on: { url: string; now: number; person
     try { res = await fetch(`${on.url}/${call.use.alias ?? call.use.id}${own}${r.query}`, { method: call.op.call.method, headers: { authorization: `Bearer ${tokenFor(call.use.as === "person" ? on.person.id : undefined)}`, "xero-tenant-id": "1", ...(r.body !== undefined ? { "content-type": "application/json" } : {}), ...r.headers }, ...(r.body !== undefined ? { body: JSON.stringify(r.body) } : {}) }); } catch { return { error: "could not be reached" }; }
     return { statusCode: res.status, headers: Object.fromEntries(res.headers), body: await res.text() };
   };
-  let state: any = { key: "k", scope: { input, person: on.person, today, now: new Date(on.now).toISOString(), setting }, answers: {}, sent: {}, notes: [] }, back: unknown[] = [];
+  let state: any = { begin: { person: on.person, today, now: new Date(on.now).toISOString(), setting }, input }, back: unknown[] = [];
   for (let i = 0; i < 200; i++) {
     const now = again(await turns.get(name)!(again(state), again(back)));
     ({ state } = now);

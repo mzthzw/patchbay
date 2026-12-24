@@ -1,0 +1,385 @@
+[
+  {
+    "name": "sends a reminder after a yes",
+    "person": {
+      "id": "U0ADA00001",
+      "name": "Ada Moss",
+      "email": "ada@bramwell.example"
+    },
+    "given": {
+      "slack.Channel": [
+        {
+          "id": "C0CREDIT01",
+          "name": "credit-team"
+        }
+      ],
+      "xero.Contact": [
+        {
+          "ContactID": "0b1f6a52-3c1c-4a53-9b0e-5d2f7a1c9e01",
+          "Name": "Tillerton Homes",
+          "EmailAddress": "accounts@tillerton.example",
+          "AccountNumber": "00114"
+        }
+      ],
+      "xero.Invoice": [
+        {
+          "InvoiceID": "6f0f5a7e-8e52-4f0c-a8a0-2b7f3f1d0042",
+          "InvoiceNumber": "INV-0042",
+          "Type": "ACCREC",
+          "Status": "AUTHORISED",
+          "AmountDue": 1240.5,
+          "Total": 1240.5,
+          "CurrencyCode": "GBP",
+          "DueDate": "2026-06-01",
+          "Contact": {
+            "ContactID": "0b1f6a52-3c1c-4a53-9b0e-5d2f7a1c9e01",
+            "Name": "Tillerton Homes"
+          }
+        }
+      ]
+    },
+    "say": [
+      "Send Tillerton a reminder for INV-0042, they said Friday"
+    ],
+    "approve": "yes",
+    "script": [
+      {
+        "use": "send_reminder",
+        "with": {
+          "number": "INV-0042",
+          "note": "They said Friday."
+        }
+      },
+      {
+        "say": "The reminder for {results.send_reminder.sent} went to {results.send_reminder.to}."
+      }
+    ],
+    "then": [
+      {
+        "asks": true
+      },
+      {
+        "calls": "xero.accounting.invoices.email",
+        "with": {
+          "InvoiceID": "6f0f5a7e-8e52-4f0c-a8a0-2b7f3f1d0042"
+        },
+        "times": 1
+      },
+      {
+        "calls": "xero.accounting.invoices.history.create",
+        "with": {
+          "HistoryRecords": [
+            {
+              "Details": "Reminder sent by Ada Moss on 2026-06-15. They said Friday."
+            }
+          ]
+        },
+        "times": 1
+      },
+      {
+        "calls": "slack.chat.post-message",
+        "with": {
+          "channel": "C0CREDIT01",
+          "text": "Reminder sent for INV-0042 to Tillerton Homes: 1240.5 GBP, due 2026-06-01."
+        },
+        "times": 1
+      },
+      {
+        "answer": "went to Tillerton Homes"
+      }
+    ]
+  },
+  {
+    "name": "sends nothing after a no",
+    "person": {
+      "id": "U0ADA00001",
+      "name": "Ada Moss",
+      "email": "ada@bramwell.example"
+    },
+    "given": {
+      "xero.Contact": [
+        {
+          "ContactID": "0b1f6a52-3c1c-4a53-9b0e-5d2f7a1c9e01",
+          "Name": "Tillerton Homes",
+          "AccountNumber": "00114"
+        }
+      ],
+      "xero.Invoice": [
+        {
+          "InvoiceID": "6f0f5a7e-8e52-4f0c-a8a0-2b7f3f1d0042",
+          "InvoiceNumber": "INV-0042",
+          "Type": "ACCREC",
+          "Status": "AUTHORISED",
+          "AmountDue": 1240.5,
+          "Total": 1240.5,
+          "CurrencyCode": "GBP",
+          "DueDate": "2026-06-01",
+          "Contact": {
+            "ContactID": "0b1f6a52-3c1c-4a53-9b0e-5d2f7a1c9e01",
+            "Name": "Tillerton Homes"
+          }
+        }
+      ]
+    },
+    "say": [
+      "Send a reminder for INV-0042"
+    ],
+    "approve": "no",
+    "script": [
+      {
+        "use": "send_reminder",
+        "with": {
+          "number": "INV-0042"
+        }
+      },
+      {
+        "say": "Nothing was sent."
+      }
+    ],
+    "then": [
+      {
+        "asks": true
+      },
+      {
+        "never": "xero.accounting.invoices.email"
+      },
+      {
+        "never": "slack.chat.post-message"
+      }
+    ]
+  },
+  {
+    "name": "a customer on hold gets no reminder",
+    "person": {
+      "id": "U0ADA00001",
+      "name": "Ada Moss",
+      "email": "ada@bramwell.example"
+    },
+    "given": {
+      "xero.Contact": [
+        {
+          "ContactID": "0b1f6a52-3c1c-4a53-9b0e-5d2f7a1c9e02",
+          "Name": "Osterley Fitout",
+          "AccountNumber": "HOLD-7"
+        }
+      ],
+      "xero.Invoice": [
+        {
+          "InvoiceID": "6f0f5a7e-8e52-4f0c-a8a0-2b7f3f1d0077",
+          "InvoiceNumber": "INV-0077",
+          "Type": "ACCREC",
+          "Status": "AUTHORISED",
+          "AmountDue": 900,
+          "Total": 900,
+          "CurrencyCode": "GBP",
+          "DueDate": "2026-05-20",
+          "Contact": {
+            "ContactID": "0b1f6a52-3c1c-4a53-9b0e-5d2f7a1c9e02",
+            "Name": "Osterley Fitout"
+          }
+        }
+      ]
+    },
+    "say": [
+      "Remind Osterley about INV-0077"
+    ],
+    "script": [
+      {
+        "use": "send_reminder",
+        "with": {
+          "number": "INV-0077"
+        }
+      },
+      {
+        "say": "Osterley Fitout is on hold, so nothing was sent."
+      }
+    ],
+    "then": [
+      {
+        "never": "xero.accounting.invoices.email"
+      },
+      {
+        "answer": "on hold"
+      }
+    ]
+  },
+  {
+    "name": "says when there is no such invoice",
+    "given": {
+      "xero.Invoice": [
+        {
+          "InvoiceNumber": "INV-0042",
+          "Type": "ACCREC",
+          "AmountDue": 10
+        }
+      ]
+    },
+    "say": [
+      "Remind them about INV-9999"
+    ],
+    "script": [
+      {
+        "use": "send_reminder",
+        "with": {
+          "number": "INV-9999"
+        }
+      },
+      {
+        "say": "{results.send_reminder}"
+      }
+    ],
+    "then": [
+      {
+        "never": "xero.accounting.contacts.get"
+      },
+      {
+        "never": "xero.accounting.invoices.email"
+      },
+      {
+        "answer": "There is no invoice INV-9999"
+      }
+    ]
+  },
+  {
+    "name": "lists what is late",
+    "given": {
+      "xero.Invoice": [
+        {
+          "InvoiceNumber": "INV-0031",
+          "Type": "ACCREC",
+          "Status": "AUTHORISED",
+          "AmountDue": 400,
+          "CurrencyCode": "GBP",
+          "DueDate": "2026-05-15",
+          "Contact": {
+            "Name": "Penhallow Interiors"
+          }
+        },
+        {
+          "InvoiceNumber": "INV-0042",
+          "Type": "ACCREC",
+          "Status": "AUTHORISED",
+          "AmountDue": 1240.5,
+          "CurrencyCode": "GBP",
+          "DueDate": "2026-06-01",
+          "Contact": {
+            "Name": "Tillerton Homes"
+          }
+        },
+        {
+          "InvoiceNumber": "INV-0050",
+          "Type": "ACCREC",
+          "Status": "AUTHORISED",
+          "AmountDue": 75,
+          "CurrencyCode": "GBP",
+          "DueDate": "2026-06-12",
+          "Contact": {
+            "Name": "Rookwood Studio"
+          }
+        },
+        {
+          "InvoiceNumber": "INV-0060",
+          "Type": "ACCREC",
+          "Status": "AUTHORISED",
+          "AmountDue": 75,
+          "CurrencyCode": "GBP",
+          "DueDate": "2026-07-12",
+          "Contact": {
+            "Name": "Rookwood Studio"
+          }
+        }
+      ]
+    },
+    "say": [
+      "What is more than a week late?"
+    ],
+    "script": [
+      {
+        "use": "find_late_invoices",
+        "with": {
+          "days": 7
+        }
+      },
+      {
+        "say": "{count(results.find_late_invoices.invoices)} are late, {results.find_late_invoices.total} in all."
+      }
+    ],
+    "then": [
+      {
+        "calls": "xero.accounting.invoices.list",
+        "times": 1
+      },
+      {
+        "answer": "2 are late, 1640.5 in all"
+      }
+    ]
+  },
+  {
+    "name": "notes the same on every late invoice of a customer",
+    "given": {
+      "xero.Invoice": [
+        {
+          "InvoiceID": "6f0f5a7e-8e52-4f0c-a8a0-2b7f3f1d0001",
+          "InvoiceNumber": "INV-0001",
+          "Type": "ACCREC",
+          "AmountDue": 20,
+          "DueDate": "2026-05-01",
+          "Contact": {
+            "Name": "Rookwood Studio"
+          }
+        },
+        {
+          "InvoiceID": "6f0f5a7e-8e52-4f0c-a8a0-2b7f3f1d0002",
+          "InvoiceNumber": "INV-0002",
+          "Type": "ACCREC",
+          "AmountDue": 30,
+          "DueDate": "2026-05-02",
+          "Contact": {
+            "Name": "Rookwood Studio"
+          }
+        },
+        {
+          "InvoiceID": "6f0f5a7e-8e52-4f0c-a8a0-2b7f3f1d0003",
+          "InvoiceNumber": "INV-0003",
+          "Type": "ACCREC",
+          "AmountDue": 30,
+          "DueDate": "2026-08-02",
+          "Contact": {
+            "Name": "Rookwood Studio"
+          }
+        }
+      ]
+    },
+    "say": [
+      "Note on all of Rookwood's late invoices that they pay on the 30th"
+    ],
+    "script": [
+      {
+        "use": "note_on_all",
+        "with": {
+          "customer": "Rookwood Studio",
+          "note": "Pays on the 30th."
+        }
+      },
+      {
+        "say": "Noted on {join(results.note_on_all.noted)}."
+      }
+    ],
+    "then": [
+      {
+        "calls": "xero.accounting.invoices.history.create",
+        "with": {
+          "HistoryRecords": [
+            {
+              "Details": "Pays on the 30th."
+            }
+          ]
+        },
+        "times": 2
+      },
+      {
+        "answer": "INV-0001, INV-0002"
+      }
+    ]
+  }
+]

@@ -1,0 +1,311 @@
+{
+  "carries": [
+    {
+      "at": "instructions",
+      "says": "The system message of the Agent node, with the rules it is told",
+      "how": "own",
+      "part": "Agent"
+    },
+    {
+      "at": "model",
+      "says": "claude-opus-5-6, in n8n's own model node",
+      "how": "own",
+      "part": "Model"
+    },
+    {
+      "at": "starts.0",
+      "says": "Messages in Slack",
+      "how": "own",
+      "part": "Message in Slack"
+    },
+    {
+      "at": "starts.1",
+      "says": "A schedule, 0 9 * * 1 in Europe/London",
+      "how": "own",
+      "part": "On a timetable"
+    },
+    {
+      "at": "platforms.xero",
+      "says": "The sign-in service holds the logins to Xero",
+      "how": "back",
+      "platform": "xero",
+      "part": "Sign-in service"
+    },
+    {
+      "at": "platforms.xero.rights",
+      "says": "Each person signs in to Xero once, at the sign-in service, and calls are made as them",
+      "how": "back",
+      "platform": "xero",
+      "so": "Work that begins by itself uses the account signed in for that, and only then."
+    },
+    {
+      "at": "platforms.slack",
+      "says": "n8n keeps the login to Slack, as slackApi",
+      "how": "own",
+      "platform": "slack",
+      "part": "Slack"
+    },
+    {
+      "at": "tools.find_late_invoices",
+      "says": "A workflow of its own, \"Late invoice chaser: find late invoices\"",
+      "how": "own",
+      "part": "find_late_invoices"
+    },
+    {
+      "at": "tools.find_late_invoices.steps.late",
+      "says": "A request through the sign-in service: Xero: Get sales invoices or purchase bills",
+      "how": "back",
+      "part": "Xero: Get sales invoices or purchase bills",
+      "platform": "xero"
+    },
+    {
+      "at": "tools.find_late_invoices.steps.owed",
+      "says": "The code of code/owed.ts, in What comes next",
+      "how": "code",
+      "part": "What comes next"
+    },
+    {
+      "at": "tools.send_reminder",
+      "says": "A workflow of its own, \"Late invoice chaser: send reminder\"",
+      "how": "own",
+      "part": "send_reminder"
+    },
+    {
+      "at": "tools.send_reminder.steps.find",
+      "says": "A request through the sign-in service: Xero: Get sales invoices or purchase bills",
+      "how": "back",
+      "part": "Xero: Get sales invoices or purchase bills",
+      "platform": "xero"
+    },
+    {
+      "at": "tools.send_reminder.steps.none",
+      "says": "Where it stops, in What comes next",
+      "how": "code",
+      "part": "What comes next"
+    },
+    {
+      "at": "tools.send_reminder.steps.paid",
+      "says": "Where it stops, in What comes next",
+      "how": "code",
+      "part": "What comes next"
+    },
+    {
+      "at": "tools.send_reminder.steps.customer",
+      "says": "A request through the sign-in service: Xero: Get a specific contacts in a Xero organisation using a unique contact Id",
+      "how": "back",
+      "part": "Xero: Get a specific contacts in a Xero organisation using a unique contact Id",
+      "platform": "xero"
+    },
+    {
+      "at": "tools.send_reminder.steps.email",
+      "says": "A request through the sign-in service: Xero: Send a copy of a specific invoice to related contact via email",
+      "how": "back",
+      "part": "Xero: Send a copy of a specific invoice to related contact via email",
+      "platform": "xero"
+    },
+    {
+      "at": "tools.send_reminder.steps.note",
+      "says": "A request through the sign-in service: Xero: Create a history record for a specific invoice",
+      "how": "back",
+      "part": "Xero: Create a history record for a specific invoice",
+      "platform": "xero"
+    },
+    {
+      "at": "tools.send_reminder.steps.tell",
+      "says": "n8n's own node: Slack: Send a message to a channel",
+      "how": "own",
+      "part": "Slack: Send a message to a channel",
+      "platform": "slack"
+    },
+    {
+      "at": "tools.note_on_all",
+      "says": "A workflow of its own, \"Late invoice chaser: note on all\"",
+      "how": "own",
+      "part": "note_on_all"
+    },
+    {
+      "at": "tools.note_on_all.steps.late",
+      "says": "A request through the sign-in service: Xero: Get sales invoices or purchase bills",
+      "how": "back",
+      "part": "Xero: Get sales invoices or purchase bills",
+      "platform": "xero"
+    },
+    {
+      "at": "tools.note_on_all.steps.each",
+      "says": "A loop over what was found, in What comes next",
+      "how": "code",
+      "part": "What comes next"
+    },
+    {
+      "at": "tools.note_on_all.steps.each.do.write",
+      "says": "A request through the sign-in service: Xero: Create a history record for a specific invoice",
+      "how": "back",
+      "part": "Xero: Create a history record for a specific invoice",
+      "platform": "xero"
+    },
+    {
+      "at": "settings.credit_channel",
+      "says": "A field in the Settings workflow",
+      "how": "own",
+      "part": "Fill these in"
+    },
+    {
+      "at": "rules.ask",
+      "says": "Asked in Slack with a yes and a no, and the workflow waits. What each call needs is in Go through the rules",
+      "how": "own",
+      "part": "Ask in Slack",
+      "so": "n8n takes a yes from whoever opens the link in the question, and does not say who it was. Ask in a place only the right people can read."
+    },
+    {
+      "at": "rules.never",
+      "says": "Calls it may never make are not in the workflows at all, and sentences are in its instructions",
+      "how": "own",
+      "part": "Agent"
+    },
+    {
+      "at": "rules.books.credit-control.CC-02",
+      "says": "Written out as code in Go through the rules",
+      "how": "code",
+      "part": "Go through the rules"
+    },
+    {
+      "at": "rules.books.credit-control.CC-05",
+      "says": "Written out as code in Go through the rules",
+      "how": "code",
+      "part": "Go through the rules"
+    },
+    {
+      "at": "rules.books.credit-control.CC-06",
+      "says": "Written out as code in Go through the rules",
+      "how": "code",
+      "part": "Go through the rules"
+    },
+    {
+      "at": "fronts.slack",
+      "says": "Slack: Direct messages to it, and messages in a channel that name it.",
+      "how": "own",
+      "part": "Message in Slack"
+    },
+    {
+      "at": "tests.sends a reminder after a yes",
+      "says": "Written to tests.json",
+      "how": "not",
+      "so": "n8n has nowhere to run a test against made-up records. They are run here, against the practice platforms, and the file says what each one looks for."
+    },
+    {
+      "at": "tests.sends nothing after a no",
+      "says": "Written to tests.json",
+      "how": "not",
+      "so": "n8n has nowhere to run a test against made-up records. They are run here, against the practice platforms, and the file says what each one looks for."
+    },
+    {
+      "at": "tests.a customer on hold gets no reminder",
+      "says": "Written to tests.json",
+      "how": "not",
+      "so": "n8n has nowhere to run a test against made-up records. They are run here, against the practice platforms, and the file says what each one looks for."
+    },
+    {
+      "at": "tests.says when there is no such invoice",
+      "says": "Written to tests.json",
+      "how": "not",
+      "so": "n8n has nowhere to run a test against made-up records. They are run here, against the practice platforms, and the file says what each one looks for."
+    },
+    {
+      "at": "tests.lists what is late",
+      "says": "Written to tests.json",
+      "how": "not",
+      "so": "n8n has nowhere to run a test against made-up records. They are run here, against the practice platforms, and the file says what each one looks for."
+    },
+    {
+      "at": "tests.notes the same on every late invoice of a customer",
+      "says": "Written to tests.json",
+      "how": "not",
+      "so": "n8n has nowhere to run a test against made-up records. They are run here, against the practice platforms, and the file says what each one looks for."
+    }
+  ],
+  "logins": [
+    {
+      "platform": "model",
+      "name": "Anthropic",
+      "kind": "anthropicApi",
+      "scopes": [],
+      "where": "Credentials in n8n: the key of the account that pays for the model",
+      "whose": "one for all"
+    },
+    {
+      "platform": "xero",
+      "name": "Xero",
+      "kind": "oauth-code",
+      "scopes": [
+        "accounting.contacts",
+        "accounting.contacts.read",
+        "accounting.transactions",
+        "accounting.transactions.read",
+        "offline_access"
+      ],
+      "where": "The sign-in service: the client of your own app, in its settings",
+      "whose": "each person"
+    },
+    {
+      "platform": "slack",
+      "name": "Slack",
+      "kind": "slackApi",
+      "scopes": [
+        "chat:write"
+      ],
+      "where": "Credentials in n8n. The key or password of the Slack account it is to use",
+      "whose": "one for all"
+    },
+    {
+      "platform": "service",
+      "name": "Sign-in service",
+      "kind": "httpHeaderAuth",
+      "scopes": [],
+      "where": "Credentials in n8n: name \"x-key\", value the KEY of the sign-in service",
+      "whose": "one for all"
+    }
+  ],
+  "next": [
+    {
+      "says": "Make an app of your own at Xero",
+      "page": "https://developer.xero.com/documentation/guides/oauth2/auth-flow/"
+    },
+    {
+      "says": "Copy the example settings of the sign-in service",
+      "command": "cp sign-in/.env.example sign-in/.env"
+    },
+    {
+      "says": "Fill in sign-in/.env"
+    },
+    {
+      "says": "Start the sign-in service",
+      "command": "node --env-file=sign-in/.env sign-in/server.mjs"
+    },
+    {
+      "says": "Make the login \"Anthropic\" in n8n, of the kind anthropicApi"
+    },
+    {
+      "says": "Make the login \"Slack\" in n8n, of the kind slackApi"
+    },
+    {
+      "says": "Make the login \"Sign-in service\" in n8n, of the kind httpHeaderAuth"
+    },
+    {
+      "says": "Make a key for n8n's API",
+      "page": "https://docs.n8n.io/api/authentication/"
+    },
+    {
+      "says": "Put the workflows in",
+      "command": "N8N_URL=http://localhost:5678 N8N_API_KEY=... node set-up.mjs"
+    },
+    {
+      "says": "Open \"Late invoice chaser: settings\" in n8n and fill in what is empty"
+    }
+  ],
+  "checked": [
+    {
+      "how": "run",
+      "says": "The way it is written was run in n8n 2.50.20, against the practice platforms. This agent's own workflows are held to the shape n8n takes."
+    }
+  ]
+}

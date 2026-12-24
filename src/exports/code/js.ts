@@ -147,13 +147,16 @@ function library(files: string[]): Map<string, Block> {
 }
 /** What judges a call; what goes through a tool's steps, over values.js; and what takes a tool's calls past the rules. */
 export const JUDGE = ["lib.js", "judge.js"], STEPS = ["steps.js", "values.js"], CHECK = ["lib.js", "judge.js", "steps.js", "check.js"];
-/** The helpers a piece of code uses and all that they use, in the library's own order. */
-export function helpersFor(code: string, also: string[] = [], files = JUDGE): string {
+/** The helpers a piece of code uses and all that they use, those that have to stand first at the top. */
+export const helpersFor = (code: string, also: string[] = [], files = JUDGE): string => { const h = helpersOf(code, also, files); return [h.first, h.rest].filter(Boolean).join("\n\n"); };
+/** `first` has to stand above the code that runs, where the target runs it from the top down; `rest` may stand below it. */
+export function helpersOf(code: string, also: string[] = [], files = JUDGE): { first: string; rest: string } {
   const lib = library(files), want = new Set<string>();
   const add = (n: string) => { if (want.has(n) || !lib.has(n)) return; want.add(n); lib.get(n)!.needs.forEach(add); };
   const bare = code.replace(/^\s*\/\/.*$/gm, "").replace(/"(?:[^"\\\n]|\\.)*"/g, '""');
   for (const m of bare.matchAll(/(?<![.\w$])([A-Za-z_$][\w$]*)/g)) add(m[1]!);
   also.forEach(add);
-  return [...lib.values()].filter((b) => want.has(b.name)).map((b) => b.text).join("\n\n");
+  const used = [...lib.values()].filter((b) => want.has(b.name)), early = (b: Block) => /^(class|const) /m.test(b.text.replace(/^\/\*\*[\s\S]*?\*\/\n/, "").split("\n", 1)[0]!), put = (l: Block[]) => l.map((b) => b.text).join("\n\n");
+  return { first: put(used.filter(early)), rest: put(used.filter((b) => !early(b))) };
 }
 export { readMoney };

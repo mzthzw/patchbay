@@ -6,6 +6,8 @@ import type { Facts } from "../catalogue/facts.ts";
 import type { Operation, Platform } from "../catalogue/types.ts";
 import type { Base } from "../knowledge/types.ts";
 import type { RuleBook } from "../rules/types.ts";
+import type { Option } from "../options/types.ts";
+import type { Fixed } from "../runtime/access.ts";
 import type { Problem } from "../server/api.ts";
 
 export type OutId =
@@ -71,10 +73,12 @@ export interface Login { platform: string; name: string; kind: string; scopes: s
 
 export interface Exporter {
   out: Out;
-  /** Settings of this output, as src/options describes them: which host to call back, one workflow or several. */
-  options?: string[];
+  /** Settings of this output, described as src/options does: whose login to use, one workflow or several. `write` gets them by id. */
+  options?: Option[];
   /** What would be carried and how, before anything is written. */
   plan(agent: Whole): Carry[];
+  /** The logins it would need there, before anything is written. */
+  logins(agent: Whole): Login[];
   write(agent: Whole, options?: Record<string, unknown>): Promise<Written>;
   /** Against the target's own description, or the target itself where it can be run here. */
   check(written: Written): Promise<Problem[]>;
@@ -90,6 +94,8 @@ export interface Whole {
   /** Files beside agent.yaml that steps run: { "code/match.ts": "export default …" }. */
   code: Record<string, string>;
   host?: HostId;
+  /** What the company holds all its agents to, and sentences for the model that come from its settings. */
+  fixed?: Fixed; told?: string[];
 }
 
 /** The other way: an automation a company has today, read into a blueprint, with what could not be read said line by line. */
