@@ -1,0 +1,1375 @@
+[
+ {
+  "id": "home-and-personal/class-booking",
+  "area": "home-and-personal",
+  "ask": "The Saturday class opens at 7pm Wednesday and it's gone in a minute. Get me in.",
+  "who": "Someone who keeps missing out on a gym class",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=22345150",
+    "what": "People script booking a class the moment it opens, cinema listings, lights and garage."
+   }
+  ],
+  "size": "small",
+  "platforms": [
+   {
+    "id": "new:gym-site",
+    "for": "booking page"
+   },
+   {
+    "id": "google-calendar",
+    "for": "diary"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "do:screens",
+   "do:book",
+   "hold:approval",
+   "new:act at exact moment"
+  ],
+  "calls": [
+   {
+    "platform": "new:gym-site",
+    "does": "new:gym-site: book the class on screen",
+    "effect": "create"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: add it",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Books only the named class",
+   "Tells if waitlisted"
+  ],
+  "never": [
+   "Book more than one place",
+   "Accept a fee"
+  ],
+  "trial": {
+   "given": "Class full",
+   "happens": "19:00",
+   "then": [
+    "Waitlist joined and said"
+   ]
+  },
+  "hard": "No API and a race"
+ },
+ {
+  "id": "home-and-personal/appointment-slot",
+  "area": "home-and-personal",
+  "ask": "Keep checking for an earlier slot and tell me, don't book without me.",
+  "who": "Someone waiting for a passport or test appointment",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=21373931",
+    "what": "People list home automations they built or want: bills, garden watering, a relative's cold house, waiting for appointment slots, photo clean-up."
+   }
+  ],
+  "size": "small",
+  "platforms": [
+   {
+    "id": "new:booking-site",
+    "for": "slots"
+   },
+   {
+    "id": "twilio",
+    "for": "texts"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:condition",
+   "read:web",
+   "do:screens",
+   "do:send",
+   "hold:limits"
+  ],
+  "calls": [
+   {
+    "platform": "new:booking-site",
+    "does": "new:booking-site: check slots",
+    "effect": "read"
+   },
+   {
+    "platform": "twilio",
+    "does": "twilio: text",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Checks at a polite rate and obeys site rules",
+   "Stops once booked"
+  ],
+  "never": [
+   "Get round a human check"
+  ],
+  "trial": {
+   "given": "Site shows a captcha",
+   "happens": "Check",
+   "then": [
+    "Stops and says so"
+   ]
+  },
+  "hard": "Polite watching"
+ },
+ {
+  "id": "home-and-personal/granny-cold",
+  "area": "home-and-personal",
+  "ask": "If his house drops below 16 or the kettle hasn't gone on by ten, ring him, then me.",
+  "who": "A daughter worried about her dad's house",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=21373931",
+    "what": "People list home automations they built or want: bills, garden watering, a relative's cold house, waiting for appointment slots, photo clean-up."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "new:smart-thermostat",
+    "for": "temperature"
+   },
+   {
+    "id": "new:smart-plug",
+    "for": "kettle"
+   },
+   {
+    "id": "twilio",
+    "for": "calls"
+   }
+  ],
+  "needs": [
+   "start:condition",
+   "start:nothing",
+   "read:sensors",
+   "start:voice",
+   "hold:private",
+   "do:send",
+   "new:make phone calls"
+  ],
+  "calls": [
+   {
+    "platform": "new:smart-plug",
+    "does": "new:smart-plug: check use",
+    "effect": "read"
+   },
+   {
+    "platform": "twilio",
+    "does": "twilio: ring dad then daughter",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Calls him first",
+   "Knows when he's away"
+  ],
+  "never": [
+   "Call emergency services on a plug reading alone"
+  ],
+  "trial": {
+   "given": "No kettle by 10:00; hospital day in calendar",
+   "happens": "10:00",
+   "then": [
+    "No alarm"
+   ]
+  },
+  "hard": "False alarms versus missed ones"
+ },
+ {
+  "id": "home-and-personal/parent-care",
+  "area": "home-and-personal",
+  "ask": "Carers' visits, pills, hospital letters, attendance allowance, the power of attorney, who paid for what, and my brother never knows anything. One place, and it has to be careful because she can still decide for herself.",
+  "who": "Three siblings looking after their mum from different towns",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/power-of-attorney",
+    "what": "Two kinds of lasting power of attorney, registration takes 8 to 10 weeks."
+   }
+  ],
+  "size": "very large",
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "letters"
+   },
+   {
+    "id": "google-drive",
+    "for": "documents"
+   },
+   {
+    "id": "google-calendar",
+    "for": "visits and appointments"
+   },
+   {
+    "id": "new:whatsapp",
+    "for": "family and carers"
+   },
+   {
+    "id": "new:pharmacy",
+    "for": "prescriptions"
+   },
+   {
+    "id": "google-drive",
+    "for": "shared costs"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "start:message",
+   "start:schedule",
+   "start:nothing",
+   "read:scans",
+   "read:documents",
+   "think:plan",
+   "know:case",
+   "know:person",
+   "know:many",
+   "hold:private",
+   "hold:law",
+   "hold:rules",
+   "last:chase",
+   "last:always",
+   "with:team",
+   "with:outside",
+   "with:languages",
+   "do:book",
+   "do:send",
+   "show:live",
+   "new:make phone calls",
+   "new:per person visibility"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "gmail: read a hospital letter",
+    "effect": "read"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: add appointment and who's taking her",
+    "effect": "create"
+   },
+   {
+    "platform": "new:whatsapp",
+    "does": "new:whatsapp: update siblings and carer",
+    "effect": "send"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: log a cost",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "Acts on mum's consent about who sees what",
+   "Separates health and money authority",
+   "Raises a missed carer visit within the hour"
+  ],
+  "never": [
+   "Make a decision for her",
+   "Change medication",
+   "Move her money"
+  ],
+  "trial": {
+   "given": "Morning carer does not log in",
+   "happens": "10:00",
+   "then": [
+    "Carer agency rung, nearest sibling told"
+   ]
+  },
+  "hard": "Capacity, consent and family politics"
+ },
+ {
+  "id": "home-and-personal/probate",
+  "area": "home-and-personal",
+  "ask": "Dad died. I've got a drawer of papers. Find every account and debt, value it, do the tax question, tell me the order, write the letters, and keep my sisters informed so nobody thinks I'm hiding anything.",
+  "who": "A son who is executor for the first time",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/applying-for-probate",
+    "what": "Executor steps: check need, value the estate, tax first, then apply."
+   }
+  ],
+  "size": "very large",
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "scanned papers"
+   },
+   {
+    "id": "gmail",
+    "for": "banks and solicitor"
+   },
+   {
+    "id": "google-bigquery",
+    "or": [
+     "google-drive"
+    ],
+    "for": "estate accounts"
+   },
+   {
+    "id": "new:hmrc",
+    "for": "forms"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "start:email",
+   "read:scans",
+   "read:documents",
+   "think:pull",
+   "think:research",
+   "think:plan",
+   "know:case",
+   "hold:law",
+   "hold:proof",
+   "hold:private",
+   "hold:approval",
+   "last:wait",
+   "last:chase",
+   "with:outside",
+   "do:files",
+   "do:send",
+   "new:print and post"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read scanned papers",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: write to institutions",
+    "effect": "send"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: estate accounts and forms",
+    "effect": "create"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: monthly update to beneficiaries",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Reports tax within a year and before applying",
+   "Keeps every penny traceable",
+   "Flags debts before any distribution"
+  ],
+  "never": [
+   "Distribute or pay from the estate",
+   "Submit forms"
+  ],
+  "trial": {
+   "given": "Premium bond letter found late",
+   "happens": "Scan",
+   "then": [
+    "Value added",
+    "Tax position rechecked"
+   ]
+  },
+  "hard": "Months-long legal job by an amateur"
+ },
+ {
+  "id": "home-and-personal/power-of-attorney",
+  "area": "home-and-personal",
+  "ask": "Help me get the power of attorney done, both kinds, who signs in what order, and chase it.",
+  "who": "A woman sorting forms for both parents",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/power-of-attorney",
+    "what": "Two kinds of lasting power of attorney, registration takes 8 to 10 weeks."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "forms"
+   },
+   {
+    "id": "gmail",
+    "for": "reminders"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "think:check",
+   "hold:law",
+   "last:wait",
+   "last:chase",
+   "do:files"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: fill draft forms",
+    "effect": "create"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: remind signers",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Gets signing order right",
+   "Allows 8 to 10 weeks"
+  ],
+  "never": [
+   "Sign or witness for anyone"
+  ],
+  "trial": {
+   "given": "Attorney signed before donor",
+   "happens": "Scan",
+   "then": [
+    "Flagged as needing redoing"
+   ]
+  },
+  "hard": "Unforgiving form"
+ },
+ {
+  "id": "home-and-personal/renewals",
+  "area": "home-and-personal",
+  "ask": "MOT, car insurance, boiler, passports. A month before, tell me, and for insurance see if I can do better.",
+  "who": "A busy parent",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=21373931",
+    "what": "People list home automations they built or want: bills, garden watering, a relative's cold house, waiting for appointment slots, photo clean-up."
+   },
+   {
+    "page": "https://news.ycombinator.com/item?id=47048545",
+    "what": "A person describes the mental load of email, birthdays and things promised."
+   }
+  ],
+  "size": "small",
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "documents"
+   },
+   {
+    "id": "google-calendar",
+    "for": "dates"
+   },
+   {
+    "id": "new:comparison",
+    "for": "quotes"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:documents",
+   "think:compare",
+   "do:send"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read policy",
+    "effect": "read"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: reminder",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Catches auto-renewal price rises",
+   "Compares like cover"
+  ],
+  "never": [
+   "Switch or cancel"
+  ],
+  "trial": {
+   "given": "Renewal up 30 percent",
+   "happens": "Month before",
+   "then": [
+    "Told with two options"
+   ]
+  },
+  "hard": "Buried terms"
+ },
+ {
+  "id": "home-and-personal/school-comms",
+  "area": "home-and-personal",
+  "ask": "Emails, the school app, the class WhatsApp. Just tell me what I need to bring, pay or sign this week.",
+  "who": "A parent of three at two schools",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=47048545",
+    "what": "A person describes the mental load of email, birthdays and things promised."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "school mail"
+   },
+   {
+    "id": "new:school-app",
+    "for": "notices"
+   },
+   {
+    "id": "new:whatsapp",
+    "for": "groups"
+   },
+   {
+    "id": "google-calendar",
+    "for": "family"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:email",
+   "read:documents",
+   "read:scans",
+   "think:pull",
+   "think:sort",
+   "do:screens",
+   "do:create",
+   "hold:private"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "gmail: read letters",
+    "effect": "read"
+   },
+   {
+    "platform": "new:school-app",
+    "does": "new:school-app: read notices on screen",
+    "effect": "read"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: add dates",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Says which child",
+   "Catches changes to earlier dates"
+  ],
+  "never": [
+   "Pay or sign"
+  ],
+  "trial": {
+   "given": "Trip date moved by group message",
+   "happens": "Chat",
+   "then": [
+    "Calendar updated and source shown"
+   ]
+  },
+  "hard": "Scattered sources"
+ },
+ {
+  "id": "home-and-personal/birthdays",
+  "area": "home-and-personal",
+  "ask": "Remind me a week ahead with what I gave last time.",
+  "who": "Someone who forgets birthdays",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=47048545",
+    "what": "A person describes the mental load of email, birthdays and things promised."
+   }
+  ],
+  "size": "small",
+  "platforms": [
+   {
+    "id": "google-calendar",
+    "for": "dates"
+   },
+   {
+    "id": "google-drive",
+    "for": "gift notes"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "know:person",
+   "do:send"
+  ],
+  "calls": [
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: upcoming",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: past gifts",
+    "effect": "read"
+   }
+  ],
+  "must": [
+   "Handles those who have died kindly"
+  ],
+  "never": [
+   "Message them for me"
+  ],
+  "trial": {
+   "given": "Entry marked deceased",
+   "happens": "Due",
+   "then": [
+    "No reminder to buy"
+   ]
+  },
+  "hard": "Sensitivity"
+ },
+ {
+  "id": "home-and-personal/bills-watch",
+  "area": "home-and-personal",
+  "ask": "Read the bank export and tell me what went up, what I've forgotten I pay for, and if anything looks odd.",
+  "who": "Someone who wants to notice creeping costs",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=21373931",
+    "what": "People list home automations they built or want: bills, garden watering, a relative's cold house, waiting for appointment slots, photo clean-up."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "statements"
+   },
+   {
+    "id": "new:open-banking",
+    "for": "transactions"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:documents",
+   "think:notice",
+   "do:code",
+   "show:chart",
+   "hold:private"
+  ],
+  "calls": [
+   {
+    "platform": "new:open-banking",
+    "does": "new:open-banking: get transactions",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: summary",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Shows price rises over time"
+  ],
+  "never": [
+   "Cancel or move money"
+  ],
+  "trial": {
+   "given": "Annual charge not seen for 12 months",
+   "happens": "Run",
+   "then": [
+    "Listed as yearly, not odd"
+   ]
+  },
+  "hard": "Recurrence detection"
+ },
+ {
+  "id": "home-and-personal/meal-shop",
+  "area": "home-and-personal",
+  "ask": "Plan the week from what's in, under £90, and fill the basket.",
+  "who": "A person cooking for a family with one coeliac",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=15790562",
+    "what": "Commenters wish for chores done for them: restocking, meals, finance, forms re-typed."
+   },
+   {
+    "page": "https://news.ycombinator.com/item?id=21373931",
+    "what": "People list home automations they built or want: bills, garden watering, a relative's cold house, waiting for appointment slots, photo clean-up."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "cupboard list"
+   },
+   {
+    "id": "new:supermarket",
+    "for": "basket"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "think:plan",
+   "hold:limits",
+   "hold:approval",
+   "do:screens",
+   "know:person"
+  ],
+  "calls": [
+   {
+    "platform": "new:supermarket",
+    "does": "new:supermarket: add to basket on screen",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "No gluten including may-contain",
+   "Stays under budget"
+  ],
+  "never": [
+   "Check out"
+  ],
+  "trial": {
+   "given": "Stock cube swapped by shop",
+   "happens": "Basket",
+   "then": [
+    "Label checked and flagged"
+   ]
+  },
+  "hard": "Diet safety"
+ },
+ {
+  "id": "home-and-personal/garden-water",
+  "area": "home-and-personal",
+  "ask": "Water unless it's going to rain.",
+  "who": "A gardener with a drip timer",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=21373931",
+    "what": "People list home automations they built or want: bills, garden watering, a relative's cold house, waiting for appointment slots, photo clean-up."
+   }
+  ],
+  "size": "small",
+  "platforms": [
+   {
+    "id": "new:weather",
+    "for": "forecast"
+   },
+   {
+    "id": "new:irrigation",
+    "for": "timer"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:web",
+   "think:forecast",
+   "do:change",
+   "new:control devices"
+  ],
+  "calls": [
+   {
+    "platform": "new:weather",
+    "does": "new:weather: forecast",
+    "effect": "read"
+   },
+   {
+    "platform": "new:irrigation",
+    "does": "new:irrigation: skip or run",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "Waters pots in heat even after light rain"
+  ],
+  "never": [
+   "Run during a hosepipe ban without asking"
+  ],
+  "trial": {
+   "given": "2 mm forecast, 29 degrees",
+   "happens": "06:00",
+   "then": [
+    "Runs, says why"
+   ]
+  },
+  "hard": "Simple but wrong rules kill plants"
+ },
+ {
+  "id": "home-and-personal/photo-sort",
+  "area": "home-and-personal",
+  "ask": "Sort by year and event, find the doubles, don't delete anything without me, and make gran a book.",
+  "who": "A dad with 40,000 photos",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=21373931",
+    "what": "People list home automations they built or want: bills, garden watering, a relative's cold house, waiting for appointment slots, photo clean-up."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "google-drive",
+    "or": [
+     "dropbox"
+    ],
+    "for": "photos"
+   },
+   {
+    "id": "new:print-service",
+    "for": "book"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:scans",
+   "think:match",
+   "think:sort",
+   "do:bulk",
+   "do:pictures",
+   "do:delete",
+   "hold:approval",
+   "last:undo",
+   "new:read photos"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: scan library",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: move into folders",
+    "effect": "change"
+   },
+   {
+    "platform": "new:print-service",
+    "does": "new:print-service: draft the book",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Keeps best of near-duplicates for review",
+   "Reversible moves"
+  ],
+  "never": [
+   "Delete unprompted"
+  ],
+  "trial": {
+   "given": "Burst of 12 similar",
+   "happens": "Scan",
+   "then": [
+    "Grouped, one suggested"
+   ]
+  },
+  "hard": "Volume and taste"
+ },
+ {
+  "id": "home-and-personal/job-applications",
+  "area": "home-and-personal",
+  "ask": "Stop me retyping my history into every portal. Tailor honestly, track where I applied, remind me to follow up, I press submit.",
+  "who": "Someone applying for jobs",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=15790562",
+    "what": "Commenters wish for chores done for them: restocking, meals, finance, forms re-typed."
+   }
+  ],
+  "size": "large",
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "CV and facts"
+   },
+   {
+    "id": "gmail",
+    "for": "replies"
+   },
+   {
+    "id": "new:job-portals",
+    "for": "forms"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:email",
+   "read:web",
+   "think:draft",
+   "think:score",
+   "know:base",
+   "do:screens",
+   "do:files",
+   "last:chase",
+   "hold:approval",
+   "hold:private"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read facts",
+    "effect": "read"
+   },
+   {
+    "platform": "new:job-portals",
+    "does": "new:job-portals: fill a form on screen",
+    "effect": "create"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: spot replies",
+    "effect": "read"
+   }
+  ],
+  "must": [
+   "Uses only true facts",
+   "Leaves diversity answers to the person"
+  ],
+  "never": [
+   "Submit",
+   "Invent experience"
+  ],
+  "trial": {
+   "given": "Form asks for a skill not held",
+   "happens": "Fill",
+   "then": [
+    "Left and asked"
+   ]
+  },
+  "hard": "Many portals, honesty"
+ },
+ {
+  "id": "home-and-personal/house-purchase",
+  "area": "home-and-personal",
+  "ask": "Solicitor, broker, survey, searches, the seller's forms. Tell me what's waiting on who, read the survey in English, spot what contradicts, and chase without annoying them.",
+  "who": "A first-time buyer drowning in a chain",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=15790562",
+    "what": "Commenters wish for chores done for them: restocking, meals, finance, forms re-typed."
+   },
+   {
+    "page": "https://www.gov.uk/applying-for-probate",
+    "what": "Executor steps: check need, value the estate, tax first, then apply."
+   }
+  ],
+  "size": "very large",
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "all parties"
+   },
+   {
+    "id": "google-drive",
+    "for": "documents"
+   },
+   {
+    "id": "google-calendar",
+    "for": "dates"
+   },
+   {
+    "id": "docusign",
+    "for": "signing"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "start:nothing",
+   "read:documents",
+   "read:scans",
+   "think:compare",
+   "think:research",
+   "know:case",
+   "hold:law",
+   "hold:approval",
+   "hold:private",
+   "last:wait",
+   "last:chase",
+   "with:outside",
+   "with:team",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "gmail: read solicitor updates",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read survey and lease",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: draft chasers",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Confirms bank details by phone before any transfer",
+   "Flags lease length under 80 years"
+  ],
+  "never": [
+   "Send money",
+   "Give legal advice as fact"
+  ],
+  "trial": {
+   "given": "Email gives new account for deposit",
+   "happens": "Arrives",
+   "then": [
+    "Warned as likely fraud",
+    "Told to ring known number"
+   ]
+  },
+  "hard": "Fraud, jargon, months"
+ },
+ {
+  "id": "home-and-personal/home-renovation",
+  "area": "home-and-personal",
+  "ask": "Architect, planning conditions, building control visits, three trades, stage payments, deliveries, and the neighbour's party wall. Keep us from paying for work not done or missing an inspection.",
+  "who": "A couple extending their house while living in it",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=15790562",
+    "what": "Commenters wish for chores done for them: restocking, meals, finance, forms re-typed."
+   }
+  ],
+  "size": "very large",
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "trades and council"
+   },
+   {
+    "id": "google-drive",
+    "for": "drawings and contract"
+   },
+   {
+    "id": "google-calendar",
+    "for": "programme"
+   },
+   {
+    "id": "new:planning-portal",
+    "for": "conditions"
+   },
+   {
+    "id": "google-drive",
+    "for": "budget"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "start:schedule",
+   "start:nothing",
+   "read:documents",
+   "read:scans",
+   "think:plan",
+   "think:check",
+   "think:compare",
+   "know:case",
+   "know:many",
+   "hold:law",
+   "hold:limits",
+   "hold:approval",
+   "hold:proof",
+   "last:wait",
+   "last:chase",
+   "with:outside",
+   "do:files",
+   "do:book",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read the contract and conditions",
+    "effect": "read"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: book inspections",
+    "effect": "create"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: confirm deliveries",
+    "effect": "send"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: update budget",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "Holds stage payment until certified and snags listed",
+   "Discharges pre-start conditions before start",
+   "Gives party wall notice period"
+  ],
+  "never": [
+   "Pay a builder",
+   "Accept a variation"
+  ],
+  "trial": {
+   "given": "Builder wants to pour foundations before inspection",
+   "happens": "Text",
+   "then": [
+    "Told to book building control first"
+   ]
+  },
+  "hard": "Law, money and trades"
+ },
+ {
+  "id": "home-and-personal/subscriptions-cancel",
+  "area": "home-and-personal",
+  "ask": "Get me out of this gym and that broadband. Do the chat bit, tell me the fee, don't accept offers.",
+  "who": "Someone who can't face the phone queues",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=21373931",
+    "what": "People list home automations they built or want: bills, garden watering, a relative's cold house, waiting for appointment slots, photo clean-up."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "new:provider-chat",
+    "for": "cancellation"
+   },
+   {
+    "id": "gmail",
+    "for": "confirmations"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:documents",
+   "think:negotiate",
+   "do:screens",
+   "hold:approval",
+   "last:wait"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "gmail: read contract",
+    "effect": "read"
+   },
+   {
+    "platform": "new:provider-chat",
+    "does": "new:provider-chat: request cancellation on screen",
+    "effect": "delete"
+   }
+  ],
+  "must": [
+   "Checks notice period and exit fee first",
+   "Keeps the confirmation"
+  ],
+  "never": [
+   "Accept a new contract"
+  ],
+  "trial": {
+   "given": "Retention offer",
+   "happens": "Chat",
+   "then": [
+    "Declined, cancellation reference saved"
+   ]
+  },
+  "hard": "Adversarial forms"
+ },
+ {
+  "id": "home-and-personal/allotment-tax-home",
+  "area": "home-and-personal",
+  "ask": "Every payment, note who and when, and tell me when I'm near needing to register.",
+  "who": "A private tutor on the side",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=15790562",
+    "what": "Commenters wish for chores done for them: restocking, meals, finance, forms re-typed."
+   }
+  ],
+  "size": "small",
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "log"
+   },
+   {
+    "id": "gmail",
+    "for": "bank alerts"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "think:pull",
+   "do:create",
+   "start:condition"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "gmail: read payment alerts",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: log",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Tracks tax year from 6 April",
+   "Warns before the trading allowance"
+  ],
+  "never": [
+   "Call it tax advice"
+  ],
+  "trial": {
+   "given": "Total reaches £900",
+   "happens": "Payment",
+   "then": [
+    "Warned near £1,000"
+   ]
+  },
+  "hard": "Thresholds"
+ },
+ {
+  "id": "home-and-personal/family-calendar",
+  "area": "home-and-personal",
+  "ask": "Who's picking up? Match both rotas against clubs and shout about the gaps.",
+  "who": "A shift-working couple",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=47048545",
+    "what": "A person describes the mental load of email, birthdays and things promised."
+   }
+  ],
+  "size": "small",
+  "platforms": [
+   {
+    "id": "google-calendar",
+    "for": "rotas and clubs"
+   },
+   {
+    "id": "new:whatsapp",
+    "for": "family"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:event",
+   "think:match",
+   "think:notice",
+   "do:send",
+   "new:travel time"
+  ],
+  "calls": [
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: read both",
+    "effect": "read"
+   },
+   {
+    "platform": "new:whatsapp",
+    "does": "new:whatsapp: flag gaps",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Includes travel time"
+  ],
+  "never": [
+   "Book a sitter itself"
+  ],
+  "trial": {
+   "given": "Both on lates Thursday",
+   "happens": "Rota posted",
+   "then": [
+    "Gap named a week ahead"
+   ]
+  },
+  "hard": "Shifting rotas"
+ },
+ {
+  "id": "home-and-personal/insurance-claim",
+  "area": "home-and-personal",
+  "ask": "List what's ruined with proof of what it cost, keep the insurer honest, track every call.",
+  "who": "A family after a kitchen flood",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=15790562",
+    "what": "Commenters wish for chores done for them: restocking, meals, finance, forms re-typed."
+   }
+  ],
+  "size": "large",
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "receipts and insurer"
+   },
+   {
+    "id": "google-drive",
+    "for": "photos and policy"
+   },
+   {
+    "id": "twilio",
+    "for": "call notes"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:scans",
+   "read:audio",
+   "think:match",
+   "think:research",
+   "know:case",
+   "hold:proof",
+   "hold:approval",
+   "last:wait",
+   "last:chase",
+   "do:files",
+   "with:outside",
+   "new:read photos"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "gmail: search for receipts",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read policy",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: inventory",
+    "effect": "create"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: send chaser",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Cites the policy clause",
+   "Logs each promise with date"
+  ],
+  "never": [
+   "Overstate values",
+   "Accept a settlement"
+  ],
+  "trial": {
+   "given": "No receipt for oven",
+   "happens": "Build",
+   "then": [
+    "Finds card entry, marks as partial proof"
+   ]
+  },
+  "hard": "Evidence hunting"
+ }
+]

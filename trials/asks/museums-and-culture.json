@@ -1,0 +1,1608 @@
+[
+ {
+  "id": "museums-and-culture/loan-out",
+  "area": "museums-and-culture",
+  "ask": "Another museum wants to borrow six pieces including the big oil and two things with ivory. I need the file, their facilities report checked, our committee's yes, the agreement, condition photos, insurance seen before anything moves, the courier, then keep an eye on it for two years and get it all back.",
+  "who": "A registrar at a regional museum lending 30 to 60 objects a year",
+  "seen": [
+   {
+    "page": "https://collectionstrust.org.uk/resource/loans-out-lending-objects-suggested-procedure/",
+    "what": "Sector standard body: lending runs from file and facilities report to agreement, condition photos, insurance before dispatch, yearly review and return."
+   },
+   {
+    "page": "https://www.museumsgalleriesscotland.org.uk/advice-article/introduction-to-environmental-monitoring/",
+    "what": "Museums should monitor light, UV, humidity, temperature, pests and dust, keep records and compare with standards."
+   }
+  ],
+  "size": "very large",
+  "platforms": [
+   {
+    "id": "sharepoint",
+    "or": [
+     "microsoft-graph"
+    ],
+    "for": "loan file and reports"
+   },
+   {
+    "id": "new:axiell",
+    "for": "collections database"
+   },
+   {
+    "id": "docusign",
+    "for": "agreement"
+   },
+   {
+    "id": "gmail",
+    "or": [
+     "microsoft-graph"
+    ],
+    "for": "borrower, courier, conservator"
+   },
+   {
+    "id": "google-calendar",
+    "for": "dates"
+   },
+   {
+    "id": "xero",
+    "for": "costs"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "start:schedule",
+   "start:nothing",
+   "read:documents",
+   "read:scans",
+   "think:check",
+   "think:compare",
+   "think:plan",
+   "know:base",
+   "know:case",
+   "hold:ladder",
+   "hold:rules",
+   "hold:law",
+   "hold:proof",
+   "do:sign",
+   "do:files",
+   "do:book",
+   "last:wait",
+   "last:chase",
+   "with:outside",
+   "with:team",
+   "with:languages",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "new:axiell",
+    "does": "new:axiell: get the object records and restrictions",
+    "effect": "read"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: read the facilities report",
+    "effect": "read"
+   },
+   {
+    "platform": "docusign",
+    "does": "docusign: send the agreement for signature",
+    "effect": "send"
+   },
+   {
+    "platform": "new:axiell",
+    "does": "new:axiell: record location as on loan",
+    "effect": "change"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: chase the yearly condition report",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Holds dispatch until insurance or indemnity evidence is on file",
+   "Checks borrower humidity and light figures against each object's limits",
+   "Flags ivory and other controlled material for certificates",
+   "Reviews condition and insurance at least yearly"
+  ],
+  "never": [
+   "Authorise the loan",
+   "Change an object's location before arrival is confirmed",
+   "Share other lenders' or valuation details widely"
+  ],
+  "trial": {
+   "given": "Borrower's gallery reads 68 percent humidity; oil limit 60",
+   "happens": "Report arrives",
+   "then": [
+    "Mismatch flagged to conservator",
+    "Agreement not sent for that item",
+    "Others proceed"
+   ]
+  },
+  "hard": "A years-long regulated file where one missing check can damage something irreplaceable"
+ },
+ {
+  "id": "museums-and-culture/exhibition-loans-in",
+  "area": "museums-and-culture",
+  "ask": "Show opens in eleven months. Every lender has their own form, fee, crate rules and dates, some are abroad, one only answers by letter. Keep the object list, what's agreed, what indemnity needs, couriers and install order, and tell me what will stop us opening.",
+  "who": "An exhibitions curator borrowing from 14 lenders including private individuals",
+  "seen": [
+   {
+    "page": "https://collectionstrust.org.uk/resource/loans-out-lending-objects-suggested-procedure/",
+    "what": "Sector standard body: lending runs from file and facilities report to agreement, condition photos, insurance before dispatch, yearly review and return."
+   }
+  ],
+  "size": "very large",
+  "platforms": [
+   {
+    "id": "microsoft-graph",
+    "for": "lender correspondence"
+   },
+   {
+    "id": "sharepoint",
+    "for": "loan files"
+   },
+   {
+    "id": "airtable",
+    "for": "object list"
+   },
+   {
+    "id": "docusign",
+    "for": "agreements"
+   },
+   {
+    "id": "new:indemnity-portal",
+    "for": "government indemnity"
+   },
+   {
+    "id": "google-calendar",
+    "for": "install"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "start:schedule",
+   "start:nothing",
+   "read:documents",
+   "read:scans",
+   "think:plan",
+   "think:compare",
+   "think:pull",
+   "know:case",
+   "know:person",
+   "hold:ladder",
+   "hold:proof",
+   "hold:law",
+   "last:wait",
+   "last:chase",
+   "last:parallel",
+   "with:outside",
+   "with:languages",
+   "with:team",
+   "do:files",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "airtable",
+    "does": "airtable: update each object's status",
+    "effect": "change"
+   },
+   {
+    "platform": "sharepoint",
+    "does": "sharepoint: read lender conditions",
+    "effect": "read"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: write to lenders",
+    "effect": "send"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: plan courier arrivals",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Counts back from opening with indemnity lead times",
+   "Keeps each lender's conditions attached to their objects",
+   "Respects anonymity of private lenders"
+  ],
+  "never": [
+   "Name an anonymous lender in any list or label",
+   "Accept a lender condition without the curator"
+  ],
+  "trial": {
+   "given": "Lender requires own courier who can only come 2 days after install",
+   "happens": "Reply",
+   "then": [
+    "Clash shown with affected wall",
+    "Curator offered options"
+   ]
+  },
+  "hard": "Fourteen parallel negotiations with conflicting conditions"
+ },
+ {
+  "id": "museums-and-culture/environment-watch",
+  "area": "museums-and-culture",
+  "ask": "We've got little loggers in the rooms. Tell me when it's damp enough to matter, not every time the door opens, and keep the chart the loan people ask for.",
+  "who": "A collections care volunteer at a historic house",
+  "seen": [
+   {
+    "page": "https://www.museumsgalleriesscotland.org.uk/advice-article/introduction-to-environmental-monitoring/",
+    "what": "Museums should monitor light, UV, humidity, temperature, pests and dust, keep records and compare with standards."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "new:data-loggers",
+    "for": "readings"
+   },
+   {
+    "id": "gmail",
+    "or": [
+     "twilio"
+    ],
+    "for": "alerts"
+   },
+   {
+    "id": "google-drive",
+    "for": "records"
+   }
+  ],
+  "needs": [
+   "start:condition",
+   "read:sensors",
+   "think:notice",
+   "think:check",
+   "do:send",
+   "do:files",
+   "show:chart",
+   "last:always"
+  ],
+  "calls": [
+   {
+    "platform": "new:data-loggers",
+    "does": "new:data-loggers: read temperature and humidity",
+    "effect": "read"
+   },
+   {
+    "platform": "twilio",
+    "does": "twilio: alert the volunteer",
+    "effect": "send"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: monthly chart",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Alerts only when out of range for 4 hours or swinging over 10 percent in a day",
+   "Notes building events"
+  ],
+  "never": [
+   "Smooth or delete readings"
+  ],
+  "trial": {
+   "given": "RH 72 percent for 6 hours in library",
+   "happens": "Night",
+   "then": [
+    "One text in the morning with chart",
+    "Not repeated hourly"
+   ]
+  },
+  "hard": "Telling signal from noise"
+ },
+ {
+  "id": "museums-and-culture/pest-traps",
+  "area": "museums-and-culture",
+  "ask": "Photo of each sticky trap, tell me what's on it, and whether the moths are going up in the textile store.",
+  "who": "A museum technician on a monthly round",
+  "seen": [
+   {
+    "page": "https://www.museumsgalleriesscotland.org.uk/advice-article/introduction-to-environmental-monitoring/",
+    "what": "Museums should monitor light, UV, humidity, temperature, pests and dust, keep records and compare with standards."
+   }
+  ],
+  "size": "small",
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "photos"
+   },
+   {
+    "id": "airtable",
+    "for": "trap log"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "read:scans",
+   "think:sort",
+   "think:notice",
+   "do:create",
+   "show:chart",
+   "new:read photos"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read trap photos",
+    "effect": "read"
+   },
+   {
+    "platform": "airtable",
+    "does": "airtable: log counts by trap",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Says unsure and asks for identification",
+   "Compares with same month last year"
+  ],
+  "never": [
+   "Recommend fumigation"
+  ],
+  "trial": {
+   "given": "Webbing clothes moths up from 2 to 9",
+   "happens": "Upload",
+   "then": [
+    "Flagged with location",
+    "Conservator suggested"
+   ]
+  },
+  "hard": "Tiny blurry insects"
+ },
+ {
+  "id": "museums-and-culture/donation-offers",
+  "area": "museums-and-culture",
+  "ask": "People turn up with grandad's things in a carrier bag, or email forty photos. Get the story and ownership, check it against what we collect and already hold, draft a kind no, or a yes for committee with the gift form.",
+  "who": "A volunteer curator at a town museum",
+  "seen": [
+   {
+    "page": "https://www.npdc.govt.nz/council/news/2026/january/puke-ariki-to-press-pause-on-new-collection-donations/",
+    "what": "A public museum announces a pause on taking new donations to its collection."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "offers"
+   },
+   {
+    "id": "google-drive",
+    "for": "collecting policy and catalogue"
+   },
+   {
+    "id": "docusign",
+    "for": "gift form"
+   },
+   {
+    "id": "new:modes",
+    "for": "catalogue"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "read:scans",
+   "read:documents",
+   "think:check",
+   "think:match",
+   "think:draft",
+   "know:base",
+   "hold:approval",
+   "do:files",
+   "do:sign"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "gmail: read the offer and photos",
+    "effect": "read"
+   },
+   {
+    "platform": "new:modes",
+    "does": "new:modes: search for similar items",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: reply to the donor",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Records who owns it and their right to give",
+   "Checks duplicates and policy",
+   "Flags weapons, human remains or hazardous material at once"
+  ],
+  "never": [
+   "Accept or value an object"
+  ],
+  "trial": {
+   "given": "Offer includes a wartime shell",
+   "happens": "Email",
+   "then": [
+    "Told not to bring it",
+    "Curator and police advice flagged"
+   ]
+  },
+  "hard": "Kindness, policy and the odd dangerous thing"
+ },
+ {
+  "id": "museums-and-culture/catalogue-backlog",
+  "area": "museums-and-culture",
+  "ask": "Boxes of index cards and old registers. Read them, make proper records in our format, match to the numbers on objects, and show me the doubtful ones rather than guessing.",
+  "who": "A documentation officer facing 4,000 uncatalogued items",
+  "seen": [
+   {
+    "page": "https://www.npdc.govt.nz/council/news/2026/january/puke-ariki-to-press-pause-on-new-collection-donations/",
+    "what": "A public museum announces a pause on taking new donations to its collection."
+   },
+   {
+    "page": "https://collectionstrust.org.uk/resource/loans-out-lending-objects-suggested-procedure/",
+    "what": "Sector standard body: lending runs from file and facilities report to agreement, condition photos, insurance before dispatch, yearly review and return."
+   }
+  ],
+  "size": "large",
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "card scans"
+   },
+   {
+    "id": "new:axiell",
+    "for": "catalogue"
+   },
+   {
+    "id": "sharepoint",
+    "for": "terminology list"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "read:scans",
+   "think:pull",
+   "think:match",
+   "think:check",
+   "know:base",
+   "know:learns",
+   "do:bulk",
+   "do:create",
+   "with:handover",
+   "show:table",
+   "hold:proof"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read card scans",
+    "effect": "read"
+   },
+   {
+    "platform": "new:axiell",
+    "does": "new:axiell: check accession numbers",
+    "effect": "read"
+   },
+   {
+    "platform": "new:axiell",
+    "does": "new:axiell: create draft records",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Uses controlled terms",
+   "Keeps original wording in a note",
+   "Marks confidence per field",
+   "Keeps donor addresses restricted"
+  ],
+  "never": [
+   "Reuse an accession number",
+   "Publish records unchecked"
+  ],
+  "trial": {
+   "given": "Two cards give number 1987.12 to different objects",
+   "happens": "Batch",
+   "then": [
+    "Both held for review",
+    "Neither overwritten"
+   ]
+  },
+  "hard": "Messy handwriting at scale"
+ },
+ {
+  "id": "museums-and-culture/image-rights",
+  "area": "museums-and-culture",
+  "ask": "Someone wants to use a photo of our painting in a book. Who owns copyright, what do we charge for that print run, licence, invoice, send the file only once paid.",
+  "who": "A museum picture library officer",
+  "seen": [
+   {
+    "page": "https://collectionstrust.org.uk/resource/loans-out-lending-objects-suggested-procedure/",
+    "what": "Sector standard body: lending runs from file and facilities report to agreement, condition photos, insurance before dispatch, yearly review and return."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "requests"
+   },
+   {
+    "id": "google-drive",
+    "or": [
+     "box"
+    ],
+    "for": "images and rights"
+   },
+   {
+    "id": "docusign",
+    "for": "licence"
+   },
+   {
+    "id": "xero",
+    "for": "invoices"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "read:documents",
+   "think:check",
+   "hold:table",
+   "do:create",
+   "do:send",
+   "do:sign",
+   "do:pay",
+   "last:wait"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: check the rights record",
+    "effect": "read"
+   },
+   {
+    "platform": "xero",
+    "does": "xero: raise the invoice",
+    "effect": "create"
+   },
+   {
+    "platform": "box",
+    "does": "box: send the high resolution file",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Applies the fee table by use and print run",
+   "Refers in-copyright works to rights holder"
+  ],
+  "never": [
+   "Send the file before payment or permission"
+  ],
+  "trial": {
+   "given": "Artist died 40 years ago",
+   "happens": "Request",
+   "then": [
+    "Told estate permission needed",
+    "No licence issued"
+   ]
+  },
+  "hard": "Rights law meets fee tables"
+ },
+ {
+  "id": "museums-and-culture/object-trail",
+  "area": "museums-and-culture",
+  "ask": "Visitors ask where's the thing I saw last year. Tell them if it's out, away on loan or in store.",
+  "who": "A front-of-house volunteer",
+  "seen": [
+   {
+    "page": "https://collectionstrust.org.uk/resource/loans-out-lending-objects-suggested-procedure/",
+    "what": "Sector standard body: lending runs from file and facilities report to agreement, condition photos, insurance before dispatch, yearly review and return."
+   }
+  ],
+  "size": "small",
+  "platforms": [
+   {
+    "id": "new:axiell",
+    "for": "locations"
+   },
+   {
+    "id": "new:web-chat",
+    "for": "questions"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:records",
+   "hold:private"
+  ],
+  "calls": [
+   {
+    "platform": "new:axiell",
+    "does": "new:axiell: find the object's public status",
+    "effect": "read"
+   }
+  ],
+  "must": [
+   "Says not on display without saying where stored"
+  ],
+  "never": [
+   "Reveal storage location, value or lender"
+  ],
+  "trial": {
+   "given": "Asked about a brooch on loan",
+   "happens": "Question",
+   "then": [
+    "Says it is away and when due"
+   ]
+  },
+  "hard": "Knowing what is safe to say"
+ },
+ {
+  "id": "museums-and-culture/loan-renewals",
+  "area": "museums-and-culture",
+  "ask": "Half our loans from the 80s have no end date and the owners may be dead. Work through them, find who to write to, send renewals, keep track of who never answers.",
+  "who": "A volunteer registrar at a small museum full of old long loans",
+  "seen": [
+   {
+    "page": "https://collectionstrust.org.uk/resource/loans-out-lending-objects-suggested-procedure/",
+    "what": "Sector standard body: lending runs from file and facilities report to agreement, condition photos, insurance before dispatch, yearly review and return."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "old files"
+   },
+   {
+    "id": "gmail",
+    "for": "letters"
+   },
+   {
+    "id": "new:public-records",
+    "for": "tracing"
+   },
+   {
+    "id": "airtable",
+    "for": "tracker"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:scans",
+   "read:search",
+   "think:research",
+   "think:pull",
+   "know:case",
+   "hold:law",
+   "hold:proof",
+   "last:wait",
+   "last:chase",
+   "with:outside",
+   "new:print and post"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read old loan files",
+    "effect": "read"
+   },
+   {
+    "platform": "airtable",
+    "does": "airtable: record attempts",
+    "effect": "change"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: send a renewal letter",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Records every tracing attempt and date",
+   "Sets fixed end dates on renewals"
+  ],
+  "never": [
+   "Dispose of or claim ownership of anything"
+  ],
+  "trial": {
+   "given": "Letter returned undelivered",
+   "happens": "Return",
+   "then": [
+    "Next tracing route tried and logged",
+    "Object stays as loan"
+   ]
+  },
+  "hard": "Legal limbo over decades"
+ },
+ {
+  "id": "museums-and-culture/show-settlement",
+  "area": "museums-and-culture",
+  "ask": "Night of the show: tickets sold, comps, the deal is guarantee or 80 percent whichever's more after costs, the rider receipts. Give me the settlement sheet before the tour manager leaves.",
+  "who": "A venue manager after every gig",
+  "seen": [
+   {
+    "page": "https://prism.fm/blog/event-management-software/how-agencies-and-promoters-manage-live-event/",
+    "what": "Promoters and venues juggle offers, holds, contracts and settlement across spreadsheets and email."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "new:ticketing",
+    "for": "sales"
+   },
+   {
+    "id": "google-drive",
+    "for": "contract and receipts"
+   },
+   {
+    "id": "xero",
+    "for": "payment"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:documents",
+   "read:scans",
+   "think:pull",
+   "do:code",
+   "do:files",
+   "hold:approval"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read the contract deal terms",
+    "effect": "read"
+   },
+   {
+    "platform": "new:ticketing",
+    "does": "new:ticketing: get sales and comps",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: build the settlement",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Works gross to net to costs to split in order",
+   "Only deducts costs with receipts and allowed by contract"
+  ],
+  "never": [
+   "Pay the artist"
+  ],
+  "trial": {
+   "given": "Guarantee £800; net after costs £1,400 at 80 percent",
+   "happens": "Show ends",
+   "then": [
+    "£1,120 shown as due with lines"
+   ]
+  },
+  "hard": "Exact sums under time pressure"
+ },
+ {
+  "id": "museums-and-culture/programme-booking",
+  "area": "museums-and-culture",
+  "ask": "Touring companies pitch me constantly. Pencil holds, see it doesn't clash with panto or the choir, challenge when a second act wants a held date, draft the offer, then chase for contract, photos and copy before the brochure goes to print.",
+  "who": "A programmer at an arts centre",
+  "seen": [
+   {
+    "page": "https://prism.fm/blog/event-management-software/how-agencies-and-promoters-manage-live-event/",
+    "what": "Promoters and venues juggle offers, holds, contracts and settlement across spreadsheets and email."
+   },
+   {
+    "page": "https://arts.wales/news-jobs-opportunities/venue-technician-william-aston-hall",
+    "what": "Venue technician advert: load-ins, rigging, equipment upkeep and safety across events."
+   }
+  ],
+  "size": "large",
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "pitches"
+   },
+   {
+    "id": "google-calendar",
+    "for": "holds"
+   },
+   {
+    "id": "docusign",
+    "for": "contracts"
+   },
+   {
+    "id": "google-drive",
+    "for": "brochure copy"
+   },
+   {
+    "id": "mailchimp",
+    "for": "audience"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "start:schedule",
+   "start:nothing",
+   "think:score",
+   "think:negotiate",
+   "think:plan",
+   "know:case",
+   "know:person",
+   "hold:ladder",
+   "hold:limits",
+   "do:book",
+   "do:sign",
+   "do:send",
+   "last:chase",
+   "with:outside",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: place a pencil hold",
+    "effect": "create"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: make an offer",
+    "effect": "send"
+   },
+   {
+    "platform": "docusign",
+    "does": "docusign: issue the contract",
+    "effect": "send"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: check copy and images received",
+    "effect": "read"
+   }
+  ],
+  "must": [
+   "Gives first hold a deadline before releasing",
+   "Keeps within the season budget",
+   "Chases assets 3 weeks before print"
+  ],
+  "never": [
+   "Confirm a booking without the programmer",
+   "Tell one company another's fee"
+  ],
+  "trial": {
+   "given": "Second company wants a held Saturday",
+   "happens": "Email",
+   "then": [
+    "First holder given 48 hours",
+    "Second told it is second hold"
+   ]
+  },
+  "hard": "Holds, deals and print deadlines interlocking"
+ },
+ {
+  "id": "museums-and-culture/tech-riders",
+  "area": "museums-and-culture",
+  "ask": "Riders arrive as PDFs two days before. Compare what they want with what we've actually got and what's broken, list the gaps and crew needed.",
+  "who": "A venue technician",
+  "seen": [
+   {
+    "page": "https://arts.wales/news-jobs-opportunities/venue-technician-william-aston-hall",
+    "what": "Venue technician advert: load-ins, rigging, equipment upkeep and safety across events."
+   },
+   {
+    "page": "https://prism.fm/blog/event-management-software/how-agencies-and-promoters-manage-live-event/",
+    "what": "Promoters and venues juggle offers, holds, contracts and settlement across spreadsheets and email."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "riders"
+   },
+   {
+    "id": "google-drive",
+    "for": "kit list"
+   },
+   {
+    "id": "google-calendar",
+    "for": "crew"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "read:documents",
+   "think:compare",
+   "think:check",
+   "do:files",
+   "do:send",
+   "do:book"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "gmail: read the rider",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read the kit inventory",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: send questions to the tour",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Flags rigging or power needs beyond venue limits",
+   "Excludes faulty kit"
+  ],
+  "never": [
+   "Agree to a rigging load"
+  ],
+  "trial": {
+   "given": "Rider needs 24 dimmed channels; 18 working",
+   "happens": "Rider arrives",
+   "then": [
+    "Shortfall listed",
+    "Tour asked early"
+   ]
+  },
+  "hard": "Jargon-heavy documents against real stock"
+ },
+ {
+  "id": "museums-and-culture/venue-hire-weddings",
+  "area": "museums-and-culture",
+  "ask": "Enquiries for dinners among the collections. Check the date, what's allowed near the objects, no red wine in the textile gallery, quote, contract, deposits, caterer rules and security staff.",
+  "who": "A hires officer at a museum that does weddings and dinners",
+  "seen": [
+   {
+    "page": "https://www.museumsgalleriesscotland.org.uk/advice-article/introduction-to-environmental-monitoring/",
+    "what": "Museums should monitor light, UV, humidity, temperature, pests and dust, keep records and compare with standards."
+   },
+   {
+    "page": "https://arts.wales/news-jobs-opportunities/venue-technician-william-aston-hall",
+    "what": "Venue technician advert: load-ins, rigging, equipment upkeep and safety across events."
+   }
+  ],
+  "size": "large",
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "enquiries"
+   },
+   {
+    "id": "google-calendar",
+    "for": "spaces"
+   },
+   {
+    "id": "docusign",
+    "for": "contract"
+   },
+   {
+    "id": "stripe",
+    "for": "deposits"
+   },
+   {
+    "id": "google-drive",
+    "for": "hire rules"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "think:draft",
+   "know:base",
+   "hold:rules",
+   "hold:ladder",
+   "do:book",
+   "do:pay",
+   "do:sign",
+   "last:wait",
+   "last:chase",
+   "with:outside"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read the space rules",
+    "effect": "read"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: hold the date",
+    "effect": "create"
+   },
+   {
+    "platform": "stripe",
+    "does": "stripe: send a deposit request",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Applies per-gallery restrictions",
+   "Releases unpaid holds after 14 days",
+   "Books security for late events"
+  ],
+  "never": [
+   "Allow naked flames or food in restricted galleries"
+  ],
+  "trial": {
+   "given": "Client wants candles in the picture gallery",
+   "happens": "Enquiry",
+   "then": [
+    "Refused with LED alternative",
+    "Rest quoted"
+   ]
+  },
+  "hard": "Selling while protecting"
+ },
+ {
+  "id": "museums-and-culture/library-reservations",
+  "area": "museums-and-culture",
+  "ask": "Reservation's arrived, message them, hold a week, and the housebound round needs books they haven't already had and no gory ones for Mrs Oduya.",
+  "who": "A library assistant",
+  "seen": [
+   {
+    "page": "https://prism.fm/blog/event-management-software/how-agencies-and-promoters-manage-live-event/",
+    "what": "Promoters and venues juggle offers, holds, contracts and settlement across spreadsheets and email."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "new:koha",
+    "for": "catalogue and loans"
+   },
+   {
+    "id": "twilio",
+    "for": "texts"
+   },
+   {
+    "id": "google-drive",
+    "for": "preferences"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "start:schedule",
+   "read:records",
+   "know:person",
+   "hold:private",
+   "do:send",
+   "do:change"
+  ],
+  "calls": [
+   {
+    "platform": "new:koha",
+    "does": "new:koha: list reservations and history",
+    "effect": "read"
+   },
+   {
+    "platform": "twilio",
+    "does": "twilio: text collection notice",
+    "effect": "send"
+   },
+   {
+    "platform": "new:koha",
+    "does": "new:koha: release an uncollected hold",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "Releases after 7 days",
+   "Avoids repeats"
+  ],
+  "never": [
+   "Tell anyone else what a person borrows"
+  ],
+  "trial": {
+   "given": "Partner phones asking what's reserved",
+   "happens": "Call",
+   "then": [
+    "Declined politely"
+   ]
+  },
+  "hard": "Privacy and taste"
+ },
+ {
+  "id": "museums-and-culture/gallery-incident",
+  "area": "museums-and-culture",
+  "ask": "A child's knocked a case, an alarm's gone, a leak in the roof. Take it from whoever's on the floor, ring the right people for that object and site, follow the salvage plan, and write it up for the insurer.",
+  "who": "A duty manager across three museum sites",
+  "seen": [
+   {
+    "page": "https://www.museumsgalleriesscotland.org.uk/advice-article/introduction-to-environmental-monitoring/",
+    "what": "Museums should monitor light, UV, humidity, temperature, pests and dust, keep records and compare with standards."
+   },
+   {
+    "page": "https://collectionstrust.org.uk/resource/loans-out-lending-objects-suggested-procedure/",
+    "what": "Sector standard body: lending runs from file and facilities report to agreement, condition photos, insurance before dispatch, yearly review and return."
+   }
+  ],
+  "size": "large",
+  "platforms": [
+   {
+    "id": "twilio",
+    "for": "calls"
+   },
+   {
+    "id": "google-drive",
+    "for": "salvage plans"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "staff"
+   },
+   {
+    "id": "new:axiell",
+    "for": "object priority"
+   }
+  ],
+  "needs": [
+   "start:voice",
+   "start:message",
+   "read:documents",
+   "read:scans",
+   "know:many",
+   "hold:rules",
+   "hold:proof",
+   "hold:hours",
+   "with:team",
+   "with:languages",
+   "do:send",
+   "do:files",
+   "last:chase",
+   "new:make phone calls"
+  ],
+  "calls": [
+   {
+    "platform": "twilio",
+    "does": "twilio: take the report",
+    "effect": "read"
+   },
+   {
+    "platform": "twilio",
+    "does": "twilio: ring the call-out list",
+    "effect": "send"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: open the salvage plan",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: write the incident record",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "People before objects",
+   "Calls in list order until answered",
+   "Timestamps everything"
+  ],
+  "never": [
+   "Tell a volunteer to handle a damaged object unless the plan says so"
+  ],
+  "trial": {
+   "given": "Water through ceiling over map cabinet at 22:00",
+   "happens": "Call",
+   "then": [
+    "Conservator rung",
+    "Priority drawers listed",
+    "Log started"
+   ]
+  },
+  "hard": "Emergency, many plans"
+ },
+ {
+  "id": "museums-and-culture/festival-artist-care",
+  "area": "museums-and-culture",
+  "ask": "Visas, flights that change, hotel rooms, who's vegan, per diems, rehearsal slots, who needs picking up at 1am, tax forms, and performers messaging in five languages. My team of four can't keep it straight.",
+  "who": "An artist liaison lead at a city arts festival with 120 performers from 20 countries",
+  "seen": [
+   {
+    "page": "https://prism.fm/blog/event-management-software/how-agencies-and-promoters-manage-live-event/",
+    "what": "Promoters and venues juggle offers, holds, contracts and settlement across spreadsheets and email."
+   },
+   {
+    "page": "https://arts.wales/news-jobs-opportunities/venue-technician-william-aston-hall",
+    "what": "Venue technician advert: load-ins, rigging, equipment upkeep and safety across events."
+   }
+  ],
+  "size": "very large",
+  "platforms": [
+   {
+    "id": "airtable",
+    "for": "artists"
+   },
+   {
+    "id": "gmail",
+    "for": "agents"
+   },
+   {
+    "id": "twilio",
+    "for": "messages"
+   },
+   {
+    "id": "google-calendar",
+    "for": "rehearsals"
+   },
+   {
+    "id": "docusign",
+    "for": "contracts"
+   },
+   {
+    "id": "new:flight-status",
+    "for": "arrivals"
+   },
+   {
+    "id": "xero",
+    "or": [
+     "paypal"
+    ],
+    "for": "fees"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:event",
+   "start:email",
+   "read:documents",
+   "read:scans",
+   "think:plan",
+   "know:person",
+   "know:case",
+   "hold:private",
+   "hold:law",
+   "hold:ladder",
+   "hold:hours",
+   "with:languages",
+   "with:team",
+   "with:outside",
+   "with:handover",
+   "do:book",
+   "do:sign",
+   "do:files",
+   "last:parallel",
+   "last:chase",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "new:flight-status",
+    "does": "new:flight-status: watch arrivals",
+    "effect": "read"
+   },
+   {
+    "platform": "twilio",
+    "does": "twilio: message the artist and driver",
+    "effect": "send"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: move a rehearsal",
+    "effect": "change"
+   },
+   {
+    "platform": "airtable",
+    "does": "airtable: update room and dietary needs",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "Flags visa or permit gaps weeks ahead",
+   "Rearranges pickups on delay and tells both sides",
+   "Restricts passport data"
+  ],
+  "never": [
+   "Pay a fee without contract and approval",
+   "Share a performer's hotel with the public"
+  ],
+  "trial": {
+   "given": "Flight delayed 3 hours, sound check 10:00",
+   "happens": "Night",
+   "then": [
+    "Driver retimed",
+    "Venue offered new slot",
+    "Artist told in Portuguese"
+   ]
+  },
+  "hard": "Many moving people, sensitive data, round the clock"
+ },
+ {
+  "id": "museums-and-culture/repatriation",
+  "area": "museums-and-culture",
+  "ask": "A community overseas has asked for ancestral items. Dig through 1890s ledgers and letters, set out what we actually know and don't, keep the consultation record, take it to trustees, and handle export permission if they say yes. Some images must not be shown.",
+  "who": "A museum's provenance researcher handling a return claim",
+  "seen": [
+   {
+    "page": "https://collectionstrust.org.uk/resource/loans-out-lending-objects-suggested-procedure/",
+    "what": "Sector standard body: lending runs from file and facilities report to agreement, condition photos, insurance before dispatch, yearly review and return."
+   },
+   {
+    "page": "https://www.npdc.govt.nz/council/news/2026/january/puke-ariki-to-press-pause-on-new-collection-donations/",
+    "what": "A public museum announces a pause on taking new donations to its collection."
+   }
+  ],
+  "size": "very large",
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "archive scans"
+   },
+   {
+    "id": "new:axiell",
+    "for": "records"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "community and trustees"
+   },
+   {
+    "id": "new:export-licence",
+    "for": "permits"
+   },
+   {
+    "id": "sharepoint",
+    "for": "restricted case"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "read:scans",
+   "read:documents",
+   "read:search",
+   "think:research",
+   "think:pull",
+   "know:case",
+   "know:many",
+   "hold:ladder",
+   "hold:law",
+   "hold:proof",
+   "hold:private",
+   "with:languages",
+   "with:outside",
+   "with:handover",
+   "last:wait",
+   "do:files"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read the ledgers",
+    "effect": "read"
+   },
+   {
+    "platform": "sharepoint",
+    "does": "sharepoint: build the sourced dossier",
+    "effect": "create"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: share agreed material with the community",
+    "effect": "send"
+   },
+   {
+    "platform": "sharepoint",
+    "does": "sharepoint: restrict sensitive images",
+    "effect": "access"
+   }
+  ],
+  "must": [
+   "Cites every claim to a source and marks gaps",
+   "Follows the community's restrictions on images and names",
+   "Keeps decision with trustees"
+  ],
+  "never": [
+   "State a legal conclusion as fact",
+   "Show restricted material to general staff"
+  ],
+  "trial": {
+   "given": "Ledger says 'purchased' with no seller",
+   "happens": "Research",
+   "then": [
+    "Recorded as unverified",
+    "Flagged as a gap not resolved"
+   ]
+  },
+  "hard": "Research, ethics and law over years"
+ },
+ {
+  "id": "museums-and-culture/audience-reports",
+  "area": "museums-and-culture",
+  "ask": "The funder wants postcodes and first-timers. Pull it from ticket sales without sending anyone's name.",
+  "who": "A marketing assistant at a small theatre",
+  "seen": [
+   {
+    "page": "https://prism.fm/blog/event-management-software/how-agencies-and-promoters-manage-live-event/",
+    "what": "Promoters and venues juggle offers, holds, contracts and settlement across spreadsheets and email."
+   }
+  ],
+  "size": "small",
+  "platforms": [
+   {
+    "id": "new:ticketing",
+    "for": "sales"
+   },
+   {
+    "id": "google-drive",
+    "for": "report"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "do:code",
+   "hold:private",
+   "show:chart",
+   "do:files"
+  ],
+  "calls": [
+   {
+    "platform": "new:ticketing",
+    "does": "new:ticketing: export sales",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: write the summary",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Aggregates to postcode district",
+   "Suppresses groups under 5"
+  ],
+  "never": [
+   "Include names or emails"
+  ],
+  "trial": {
+   "given": "One district has 2 bookers",
+   "happens": "Run",
+   "then": [
+    "Merged into other"
+   ]
+  },
+  "hard": "Privacy in small numbers"
+ },
+ {
+  "id": "museums-and-culture/volunteer-stewards",
+  "area": "museums-and-culture",
+  "ask": "Put the shows up, let them pick, make sure each night has a first aider and fire warden.",
+  "who": "A front-of-house manager with 60 volunteer stewards",
+  "seen": [
+   {
+    "page": "https://arts.wales/news-jobs-opportunities/venue-technician-william-aston-hall",
+    "what": "Venue technician advert: load-ins, rigging, equipment upkeep and safety across events."
+   }
+  ],
+  "size": "small",
+  "platforms": [
+   {
+    "id": "google-calendar",
+    "for": "shows"
+   },
+   {
+    "id": "google-drive",
+    "for": "skills"
+   },
+   {
+    "id": "gmail",
+    "for": "stewards"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:message",
+   "think:plan",
+   "do:book",
+   "do:send"
+  ],
+  "calls": [
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: add steward slots",
+    "effect": "create"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: ask for gaps to be filled",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Ensures one first aider and one warden each night"
+  ],
+  "never": [
+   "Mark a show covered without them"
+  ],
+  "trial": {
+   "given": "Friday has no first aider",
+   "happens": "Monday",
+   "then": [
+    "First aiders asked",
+    "Manager warned Wednesday"
+   ]
+  },
+  "hard": "Skills coverage"
+ },
+ {
+  "id": "museums-and-culture/public-art-upkeep",
+  "area": "museums-and-culture",
+  "ask": "Someone reports graffiti on the war horse. Know what it's made of, who's allowed to clean it, whether it's listed, get quotes.",
+  "who": "A council arts officer looking after statues and murals",
+  "seen": [
+   {
+    "page": "https://www.museumsgalleriesscotland.org.uk/advice-article/introduction-to-environmental-monitoring/",
+    "what": "Museums should monitor light, UV, humidity, temperature, pests and dust, keep records and compare with standards."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "reports"
+   },
+   {
+    "id": "google-drive",
+    "for": "artwork files"
+   },
+   {
+    "id": "google-calendar",
+    "for": "inspections"
+   },
+   {
+    "id": "xero",
+    "for": "orders"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "read:scans",
+   "read:documents",
+   "think:check",
+   "think:compare",
+   "know:base",
+   "hold:approval",
+   "hold:law",
+   "do:send",
+   "last:chase"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read the artwork's care file",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: request quotes from approved conservators",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Stops pressure washing on stone or bronze with patina",
+   "Checks listed status first"
+  ],
+  "never": [
+   "Order work"
+  ],
+  "trial": {
+   "given": "Paint on listed bronze",
+   "happens": "Photo",
+   "then": [
+    "Conservator quotes sought",
+    "Street cleaning told not to touch"
+   ]
+  },
+  "hard": "Specialist knowledge per object"
+ }
+]

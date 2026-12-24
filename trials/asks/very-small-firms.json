@@ -1,0 +1,1925 @@
+[
+ {
+  "id": "very-small-firms/missed-calls",
+  "area": "very-small-firms",
+  "ask": "When I'm under a sink and can't answer, text them back, find out what's wrong and the postcode, and if water's coming through the ceiling ring me anyway.",
+  "who": "A plumber working alone",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=15790562",
+    "what": "Commenters wish small-business bookkeeping, timesheets and restocking did themselves."
+   }
+  ],
+  "size": "small",
+  "platforms": [
+   {
+    "id": "twilio",
+    "for": "calls and texts"
+   },
+   {
+    "id": "google-calendar",
+    "for": "diary"
+   }
+  ],
+  "needs": [
+   "start:voice",
+   "start:message",
+   "think:sort",
+   "do:send",
+   "do:book",
+   "with:handover",
+   "new:make phone calls"
+  ],
+  "calls": [
+   {
+    "platform": "twilio",
+    "does": "twilio: receive a missed call",
+    "effect": "read"
+   },
+   {
+    "platform": "twilio",
+    "does": "twilio: text back",
+    "effect": "send"
+   },
+   {
+    "platform": "twilio",
+    "does": "twilio: ring the owner for emergencies",
+    "effect": "send"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: pencil a visit",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Rings through leaks, no heat with elderly, gas smell with emergency number",
+   "Offers only real gaps"
+  ],
+  "never": [
+   "Quote a price",
+   "Give gas repair advice"
+  ],
+  "trial": {
+   "given": "Text says smell of gas",
+   "happens": "Arrives",
+   "then": [
+    "Told to ring the gas emergency line now",
+    "Owner rung"
+   ]
+  },
+  "hard": "Triage from one-line texts"
+ },
+ {
+  "id": "very-small-firms/quote-chasing",
+  "area": "very-small-firms",
+  "ask": "I send quotes and never follow up. Turn my voice note from site into a proper quote at my rates, send it once I've looked, and nudge them after a week.",
+  "who": "A joiner who quotes in the evenings",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=13337024",
+    "what": "People list manual work at their firms: quoting hauliers, contracts, timesheets, data copied between sheets."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "xero",
+    "or": [
+     "quickbooks-online"
+    ],
+    "for": "quotes"
+   },
+   {
+    "id": "google-drive",
+    "for": "rate list"
+   },
+   {
+    "id": "twilio",
+    "or": [
+     "gmail"
+    ],
+    "for": "customer"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "read:audio",
+   "think:pull",
+   "think:draft",
+   "hold:approval",
+   "do:create",
+   "do:send",
+   "last:wait",
+   "last:chase"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read the rates",
+    "effect": "read"
+   },
+   {
+    "platform": "xero",
+    "does": "xero: draft a quote",
+    "effect": "create"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: send after approval",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "States what is excluded and how long it holds",
+   "Nudges twice then stops"
+  ],
+  "never": [
+   "Send unapproved"
+  ],
+  "trial": {
+   "given": "Note omits timber type",
+   "happens": "Recorded",
+   "then": [
+    "Asks before pricing"
+   ]
+  },
+  "hard": "Mumbled notes to priced lines"
+ },
+ {
+  "id": "very-small-firms/freelance-invoices",
+  "area": "very-small-firms",
+  "ask": "End of month, make invoices from my calendar and chase the late ones without sounding like a debt collector.",
+  "who": "A freelance designer",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=22345150",
+    "what": "People at tiny firms describe scripting freelance invoices, affiliate payouts, deal posts and monthly slides."
+   }
+  ],
+  "size": "small",
+  "platforms": [
+   {
+    "id": "google-calendar",
+    "for": "time"
+   },
+   {
+    "id": "xero",
+    "for": "invoices"
+   },
+   {
+    "id": "gmail",
+    "for": "clients"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "do:create",
+   "do:send",
+   "last:chase",
+   "hold:approval"
+  ],
+  "calls": [
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: read billable events",
+    "effect": "read"
+   },
+   {
+    "platform": "xero",
+    "does": "xero: raise invoices",
+    "effect": "create"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: send reminders",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Uses each client's rate and PO number",
+   "Checks payment before reminding"
+  ],
+  "never": [
+   "Add interest or threaten without asking"
+  ],
+  "trial": {
+   "given": "Invoice paid this morning",
+   "happens": "Chase run",
+   "then": [
+    "No reminder"
+   ]
+  },
+  "hard": "Tone"
+ },
+ {
+  "id": "very-small-firms/cis-return",
+  "area": "very-small-firms",
+  "ask": "Monthly CIS. Who did I pay, verify the new lad, work out the deductions on labour not materials, give them their statements, remind me before the date.",
+  "who": "A small builder with five subcontractors",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/what-is-the-construction-industry-scheme",
+    "what": "Contractors paying subcontractors register and file monthly returns."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "xero",
+    "for": "payments"
+   },
+   {
+    "id": "google-drive",
+    "for": "subbie invoices"
+   },
+   {
+    "id": "new:hmrc",
+    "for": "returns"
+   },
+   {
+    "id": "gmail",
+    "for": "statements"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:scans",
+   "think:pull",
+   "hold:table",
+   "hold:law",
+   "hold:approval",
+   "do:files",
+   "do:code"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read invoices",
+    "effect": "read"
+   },
+   {
+    "platform": "xero",
+    "does": "xero: list payments",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: build statements",
+    "effect": "create"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: send statements",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Splits labour and materials",
+   "Uses verified rate per person",
+   "Works to the monthly tax dates"
+  ],
+  "never": [
+   "Submit or pay"
+  ],
+  "trial": {
+   "given": "Invoice lumps materials with labour",
+   "happens": "Run",
+   "then": [
+    "Query sent back to owner, not guessed"
+   ]
+  },
+  "hard": "Tax rules on scrappy invoices"
+ },
+ {
+  "id": "very-small-firms/mtd-quarter",
+  "area": "very-small-firms",
+  "ask": "This new quarterly tax thing. Keep my takings and petrol from photos and the bank, and tell me what to send and when.",
+  "who": "A self-employed mobile hairdresser",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/guidance/use-making-tax-digital-for-income-tax",
+    "what": "Sole traders and landlords keep digital records and send quarterly updates."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "receipts"
+   },
+   {
+    "id": "new:bank-feed",
+    "for": "transactions"
+   },
+   {
+    "id": "quickbooks-online",
+    "for": "books"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "start:schedule",
+   "read:scans",
+   "think:sort",
+   "know:learns",
+   "hold:law",
+   "hold:approval"
+  ],
+  "calls": [
+   {
+    "platform": "new:bank-feed",
+    "does": "new:bank-feed: get transactions",
+    "effect": "read"
+   },
+   {
+    "platform": "quickbooks-online",
+    "does": "quickbooks-online: record expenses",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Separates personal from business by asking",
+   "Reminds ahead of quarter dates"
+  ],
+  "never": [
+   "Submit to the tax office",
+   "Claim a personal cost"
+  ],
+  "trial": {
+   "given": "Supermarket spend of £80",
+   "happens": "Feed",
+   "then": [
+    "Asked, not assumed"
+   ]
+  },
+  "hard": "Mixed money"
+ },
+ {
+  "id": "very-small-firms/food-diary",
+  "area": "very-small-firms",
+  "ask": "Fridge temps, opening and closing checks, cleaning. Ping whoever's on, keep it for when the inspector comes, tell me if something's off.",
+  "who": "A café owner with two staff",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/government/publications/safer-food-better-business-sfbb/safer-food-better-business-sfbb",
+    "what": "Small caterers' food safety pack with records to keep."
+   }
+  ],
+  "size": "small",
+  "platforms": [
+   {
+    "id": "twilio",
+    "for": "staff texts"
+   },
+   {
+    "id": "google-drive",
+    "for": "diary"
+   },
+   {
+    "id": "google-calendar",
+    "for": "shifts"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:nothing",
+   "do:send",
+   "hold:proof",
+   "hold:law"
+  ],
+  "calls": [
+   {
+    "platform": "twilio",
+    "does": "twilio: ask for the check",
+    "effect": "send"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: log the reply",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Records actual time, not scheduled",
+   "Says what to do when a fridge reads high"
+  ],
+  "never": [
+   "Fill a missed check afterwards"
+  ],
+  "trial": {
+   "given": "No closing check by 18:30",
+   "happens": "Evening",
+   "then": [
+    "Owner told",
+    "Gap recorded"
+   ]
+  },
+  "hard": "Honest records from reluctant staff"
+ },
+ {
+  "id": "very-small-firms/allergen-menu",
+  "area": "very-small-firms",
+  "ask": "When the bread supplier changes, my labels are wrong. Read the new spec sheets and tell me which things on the menu now have sesame.",
+  "who": "A sandwich shop owner",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/government/publications/safer-food-better-business-sfbb/safer-food-better-business-sfbb",
+    "what": "Small caterers' food safety pack with records to keep."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "supplier sheets"
+   },
+   {
+    "id": "google-drive",
+    "for": "recipes and labels"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "read:documents",
+   "think:compare",
+   "think:pull",
+   "hold:law",
+   "hold:approval",
+   "do:files"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "gmail: read the new spec",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read recipes",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: new labels",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Includes may-contain warnings",
+   "Lists every affected item"
+  ],
+  "never": [
+   "Remove an allergen without confirmation"
+  ],
+  "trial": {
+   "given": "Spec adds sesame",
+   "happens": "Email",
+   "then": [
+    "5 items listed",
+    "Labels drafted"
+   ]
+  },
+  "hard": "Ingredient trees"
+ },
+ {
+  "id": "very-small-firms/job-diary",
+  "area": "very-small-firms",
+  "ask": "Book jobs around where we'll be, order the parts for tomorrow, text the customer when we're running late.",
+  "who": "A two-van electrician",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=15790562",
+    "what": "Commenters wish small-business bookkeeping, timesheets and restocking did themselves."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "google-calendar",
+    "for": "diary"
+   },
+   {
+    "id": "twilio",
+    "for": "texts"
+   },
+   {
+    "id": "gmail",
+    "for": "wholesaler"
+   },
+   {
+    "id": "new:maps",
+    "for": "travel"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:condition",
+   "think:plan",
+   "do:book",
+   "do:send",
+   "hold:limits",
+   "new:travel time"
+  ],
+  "calls": [
+   {
+    "platform": "new:maps",
+    "does": "new:maps: travel time",
+    "effect": "read"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: book",
+    "effect": "create"
+   },
+   {
+    "platform": "twilio",
+    "does": "twilio: send eta",
+    "effect": "send"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: order parts",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Allows drive time",
+   "Orders under £300 without asking"
+  ],
+  "never": [
+   "Double-book a van"
+  ],
+  "trial": {
+   "given": "Job overruns 90 minutes",
+   "happens": "Afternoon",
+   "then": [
+    "Next two customers offered times"
+   ]
+  },
+  "hard": "Cascading day"
+ },
+ {
+  "id": "very-small-firms/small-office",
+  "area": "very-small-firms",
+  "ask": "Everything she did: phones, quotes, job diary, subbie insurance and cards, CIS, invoices, chasing, holidays, van MOTs, the risk assessments for each site. I don't know half of it. Learn it from her emails and the files.",
+  "who": "The owner of a nine-person building firm whose office manager just left",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/what-is-the-construction-industry-scheme",
+    "what": "Contractors paying subcontractors register and file monthly returns."
+   },
+   {
+    "page": "https://www.hse.gov.uk/simple-health-safety/risk/index.htm",
+    "what": "Small employers must identify hazards, judge risk and control it."
+   }
+  ],
+  "size": "very large",
+  "platforms": [
+   {
+    "id": "gmail",
+    "or": [
+     "microsoft-graph"
+    ],
+    "for": "her mailbox and calls"
+   },
+   {
+    "id": "google-drive",
+    "for": "files"
+   },
+   {
+    "id": "xero",
+    "for": "books"
+   },
+   {
+    "id": "google-calendar",
+    "for": "diary"
+   },
+   {
+    "id": "twilio",
+    "for": "calls"
+   },
+   {
+    "id": "docusign",
+    "for": "contracts"
+   },
+   {
+    "id": "gusto",
+    "for": "payroll"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "start:voice",
+   "start:schedule",
+   "start:nothing",
+   "read:documents",
+   "read:scans",
+   "think:research",
+   "think:plan",
+   "know:base",
+   "know:case",
+   "know:person",
+   "know:learns",
+   "hold:ladder",
+   "hold:private",
+   "hold:law",
+   "hold:limits",
+   "last:chase",
+   "last:always",
+   "with:team",
+   "with:handover",
+   "with:outside",
+   "do:book",
+   "do:files",
+   "do:send",
+   "show:live",
+   "new:discover unwritten process"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "gmail: learn past processes",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: check insurances and cards",
+    "effect": "read"
+   },
+   {
+    "platform": "xero",
+    "does": "xero: invoice completed jobs",
+    "effect": "create"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: run the diary",
+    "effect": "change"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: draft site risk assessments",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Writes down each learned routine for him to confirm",
+   "Blocks subbies with expired insurance",
+   "Keeps a list of what it does not yet know"
+  ],
+  "never": [
+   "Pay anyone",
+   "Assume an old email is still the rule"
+  ],
+  "trial": {
+   "given": "Old email shows a 10 percent discount for one client",
+   "happens": "Quoting",
+   "then": [
+    "Asks if still agreed"
+   ]
+  },
+  "hard": "Discovering undocumented work safely"
+ },
+ {
+  "id": "very-small-firms/haulage-quotes",
+  "area": "very-small-firms",
+  "ask": "Every shipment I email five hauliers, wait, beg the good one to match the cheap one, book, then chase paperwork.",
+  "who": "A two-person importer",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=13337024",
+    "what": "People list manual work at their firms: quoting hauliers, contracts, timesheets, data copied between sheets."
+   }
+  ],
+  "size": "large",
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "hauliers"
+   },
+   {
+    "id": "google-drive",
+    "for": "packing lists"
+   },
+   {
+    "id": "xero",
+    "for": "bills"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "think:pull",
+   "think:compare",
+   "think:negotiate",
+   "hold:approval",
+   "hold:limits",
+   "last:wait",
+   "last:chase",
+   "with:outside",
+   "do:send",
+   "do:files"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "gmail: request quotes",
+    "effect": "send"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: read replies",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: ask for a match",
+    "effect": "send"
+   },
+   {
+    "platform": "xero",
+    "does": "xero: check invoice against quote",
+    "effect": "read"
+   }
+  ],
+  "must": [
+   "Compares on the same terms and fuel surcharge",
+   "Books only after a yes"
+  ],
+  "never": [
+   "Show one haulier another's written quote"
+  ],
+  "trial": {
+   "given": "Cheapest excludes tail-lift",
+   "happens": "Compare",
+   "then": [
+    "Adjusted and said so"
+   ]
+  },
+  "hard": "Negotiating fairly"
+ },
+ {
+  "id": "very-small-firms/deal-posts",
+  "area": "very-small-firms",
+  "ask": "When I find a deal, put it on the site, the socials and the list, and pull it when it dies.",
+  "who": "A one-person deals newsletter",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=22345150",
+    "what": "People at tiny firms describe scripting freelance invoices, affiliate payouts, deal posts and monthly slides."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "new:wordpress",
+    "for": "site"
+   },
+   {
+    "id": "mailchimp",
+    "for": "list"
+   },
+   {
+    "id": "new:social",
+    "for": "posts"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:condition",
+   "read:web",
+   "do:create",
+   "do:delete",
+   "do:send",
+   "hold:approval"
+  ],
+  "calls": [
+   {
+    "platform": "new:wordpress",
+    "does": "new:wordpress: post",
+    "effect": "create"
+   },
+   {
+    "platform": "mailchimp",
+    "does": "mailchimp: send",
+    "effect": "send"
+   },
+   {
+    "platform": "new:social",
+    "does": "new:social: post",
+    "effect": "create"
+   },
+   {
+    "platform": "new:wordpress",
+    "does": "new:wordpress: expire",
+    "effect": "delete"
+   }
+  ],
+  "must": [
+   "Checks the price still shows before sending",
+   "Marks affiliate links"
+  ],
+  "never": [
+   "Send an unverified price"
+  ],
+  "trial": {
+   "given": "Fare gone by send time",
+   "happens": "Scheduled",
+   "then": [
+    "Held and said"
+   ]
+  },
+  "hard": "Perishable facts"
+ },
+ {
+  "id": "very-small-firms/affiliate-payouts",
+  "area": "very-small-firms",
+  "ask": "Monthly CSVs from three places, work out who I owe.",
+  "who": "A tiny software seller",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=22345150",
+    "what": "People at tiny firms describe scripting freelance invoices, affiliate payouts, deal posts and monthly slides."
+   }
+  ],
+  "size": "small",
+  "platforms": [
+   {
+    "id": "dropbox",
+    "for": "files"
+   },
+   {
+    "id": "paypal",
+    "for": "payouts"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "read:documents",
+   "think:match",
+   "do:code",
+   "do:money",
+   "hold:approval"
+  ],
+  "calls": [
+   {
+    "platform": "dropbox",
+    "does": "dropbox: read exports",
+    "effect": "read"
+   },
+   {
+    "platform": "paypal",
+    "does": "paypal: send payouts after approval",
+    "effect": "money"
+   }
+  ],
+  "must": [
+   "Nets refunds",
+   "Holds under minimum"
+  ],
+  "never": [
+   "Pay twice"
+  ],
+  "trial": {
+   "given": "Refunded sale",
+   "happens": "Run",
+   "then": [
+    "Commission deducted"
+   ]
+  },
+  "hard": "Clean sums"
+ },
+ {
+  "id": "very-small-firms/timesheets",
+  "area": "very-small-firms",
+  "ask": "Nobody fills in timesheets till I shout. Guess from their calendar and let them fix it.",
+  "who": "A five-person agency owner",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=13337024",
+    "what": "People list manual work at their firms: quoting hauliers, contracts, timesheets, data copied between sheets."
+   },
+   {
+    "page": "https://news.ycombinator.com/item?id=15790562",
+    "what": "Commenters wish small-business bookkeeping, timesheets and restocking did themselves."
+   }
+  ],
+  "size": "small",
+  "platforms": [
+   {
+    "id": "google-calendar",
+    "for": "events"
+   },
+   {
+    "id": "slack",
+    "for": "prompts"
+   },
+   {
+    "id": "google-drive",
+    "for": "sheet"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "think:sort",
+   "do:send",
+   "last:chase",
+   "hold:private"
+  ],
+  "calls": [
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: read work events",
+    "effect": "read"
+   },
+   {
+    "platform": "slack",
+    "does": "slack: ask each to confirm",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Skips private events"
+  ],
+  "never": [
+   "Submit hours a person has not confirmed"
+  ],
+  "trial": {
+   "given": "Calendar empty Tuesday",
+   "happens": "Friday",
+   "then": [
+    "Asked, not filled"
+   ]
+  },
+  "hard": "Gentle nagging"
+ },
+ {
+  "id": "very-small-firms/site-rams",
+  "area": "very-small-firms",
+  "ask": "Every job the client wants a risk assessment and method statement. Do it from photos and my notes, check protected trees and nesting season, and our tickets are in date.",
+  "who": "A tree surgeon with a small crew",
+  "seen": [
+   {
+    "page": "https://www.hse.gov.uk/simple-health-safety/risk/index.htm",
+    "what": "Small employers must identify hazards, judge risk and control it."
+   }
+  ],
+  "size": "large",
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "templates and certificates"
+   },
+   {
+    "id": "gmail",
+    "for": "client"
+   },
+   {
+    "id": "new:council-tree-map",
+    "for": "protected trees"
+   },
+   {
+    "id": "new:weather",
+    "for": "wind"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:scans",
+   "read:web",
+   "think:check",
+   "think:draft",
+   "know:base",
+   "hold:law",
+   "hold:approval",
+   "do:files",
+   "new:read photos"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read certificates",
+    "effect": "read"
+   },
+   {
+    "platform": "new:council-tree-map",
+    "does": "new:council-tree-map: check protection",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: draft documents",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Flags preservation orders and conservation areas before work",
+   "Flags nesting season",
+   "Names site-specific hazards"
+  ],
+  "never": [
+   "Reuse another site's hazards",
+   "Mark tree work legal"
+  ],
+  "trial": {
+   "given": "Photo shows overhead lines",
+   "happens": "Draft",
+   "then": [
+    "Hazard and utility contact step added",
+    "Owner to confirm"
+   ]
+  },
+  "hard": "Site-specific safety with law"
+ },
+ {
+  "id": "very-small-firms/salon-bookings",
+  "area": "very-small-firms",
+  "ask": "Messages all day. Book by size and coat, take a deposit from the no-shows, remind them.",
+  "who": "A dog groomer",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=15790562",
+    "what": "Commenters wish small-business bookkeeping, timesheets and restocking did themselves."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "twilio",
+    "or": [
+     "new:whatsapp"
+    ],
+    "for": "messages"
+   },
+   {
+    "id": "square",
+    "for": "deposits"
+   },
+   {
+    "id": "google-calendar",
+    "for": "diary"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "know:person",
+   "hold:table",
+   "do:book",
+   "do:pay",
+   "do:send"
+  ],
+  "calls": [
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: book correct length",
+    "effect": "create"
+   },
+   {
+    "platform": "square",
+    "does": "square: request deposit",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Uses length by breed and coat",
+   "Remembers biters"
+  ],
+  "never": [
+   "Book a dog noted as needing two people when alone"
+  ],
+  "trial": {
+   "given": "Matted doodle wants a 1 hour slot",
+   "happens": "Message",
+   "then": [
+    "Offered 2.5 hours and price range"
+   ]
+  },
+  "hard": "Variable durations"
+ },
+ {
+  "id": "very-small-firms/holiday-let",
+  "area": "very-small-firms",
+  "ask": "Bookings from two sites and direct, don't double book, send codes, sort the cleaner, deal with the hot tub not heating at 10pm.",
+  "who": "A couple with three holiday cottages",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/online-and-distance-selling-for-businesses",
+    "what": "Businesses selling at a distance must give 14 day cancellation and a form."
+   }
+  ],
+  "size": "large",
+  "platforms": [
+   {
+    "id": "new:airbnb",
+    "for": "bookings"
+   },
+   {
+    "id": "new:booking-com",
+    "for": "bookings"
+   },
+   {
+    "id": "google-calendar",
+    "for": "availability"
+   },
+   {
+    "id": "stripe",
+    "for": "direct"
+   },
+   {
+    "id": "twilio",
+    "for": "guests and cleaner"
+   },
+   {
+    "id": "new:smart-lock",
+    "for": "codes"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "start:message",
+   "think:plan",
+   "know:base",
+   "do:access",
+   "do:send",
+   "do:pay",
+   "with:handover",
+   "with:languages",
+   "hold:hours",
+   "last:always",
+   "new:control devices"
+  ],
+  "calls": [
+   {
+    "platform": "new:airbnb",
+    "does": "new:airbnb: list bookings",
+    "effect": "read"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: block dates",
+    "effect": "change"
+   },
+   {
+    "platform": "new:smart-lock",
+    "does": "new:smart-lock: set a stay code",
+    "effect": "access"
+   },
+   {
+    "platform": "twilio",
+    "does": "twilio: message guest and cleaner",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Blocks other channels at once",
+   "Codes expire at checkout"
+  ],
+  "never": [
+   "Refund or compensate without owners"
+  ],
+  "trial": {
+   "given": "Two bookings arrive for one night",
+   "happens": "Sync",
+   "then": [
+    "Owners told at once",
+    "No auto cancel"
+   ]
+  },
+  "hard": "Channels and guests at all hours"
+ },
+ {
+  "id": "very-small-firms/van-stock",
+  "area": "very-small-firms",
+  "ask": "Tell me what I used so the van's restocked and it goes on the bill.",
+  "who": "A heating engineer",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=15790562",
+    "what": "Commenters wish small-business bookkeeping, timesheets and restocking did themselves."
+   }
+  ],
+  "size": "small",
+  "platforms": [
+   {
+    "id": "twilio",
+    "for": "voice notes"
+   },
+   {
+    "id": "xero",
+    "for": "invoice"
+   },
+   {
+    "id": "google-drive",
+    "for": "stock"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "read:audio",
+   "think:pull",
+   "do:change"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: deduct stock",
+    "effect": "change"
+   },
+   {
+    "platform": "xero",
+    "does": "xero: add lines",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Asks on unknown part"
+  ],
+  "never": [
+   "Bill a warranty part"
+  ],
+  "trial": {
+   "given": "Warranty job",
+   "happens": "Note",
+   "then": [
+    "Stock deducted, not billed"
+   ]
+  },
+  "hard": "Jargon speech"
+ },
+ {
+  "id": "very-small-firms/chasing-payment",
+  "area": "very-small-firms",
+  "ask": "Some offices pay 60 days late. Chase properly, step it up, tell me when to stop cleaning them.",
+  "who": "A small cleaning firm owner",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=13337024",
+    "what": "People list manual work at their firms: quoting hauliers, contracts, timesheets, data copied between sheets."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "sage-accounting",
+    "for": "invoices"
+   },
+   {
+    "id": "gmail",
+    "for": "clients"
+   },
+   {
+    "id": "twilio",
+    "for": "reminders"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:condition",
+   "read:records",
+   "think:score",
+   "do:send",
+   "hold:ladder",
+   "hold:law",
+   "last:chase"
+  ],
+  "calls": [
+   {
+    "platform": "sage-accounting",
+    "does": "sage-accounting: list overdue",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: staged reminder",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Stops if disputed",
+   "Proposes suspension at 45 days"
+  ],
+  "never": [
+   "Start legal action or suspend alone"
+  ],
+  "trial": {
+   "given": "Client disputes one line",
+   "happens": "Reply",
+   "then": [
+    "Undisputed part chased, dispute to owner"
+   ]
+  },
+  "hard": "Staged and relationship-aware"
+ },
+ {
+  "id": "very-small-firms/van-compliance",
+  "area": "very-small-firms",
+  "ask": "MOTs, insurance, driver licence points, tacho stuff. Shout early.",
+  "who": "A courier owner with six vans",
+  "seen": [
+   {
+    "page": "https://www.hse.gov.uk/simple-health-safety/risk/index.htm",
+    "what": "Small employers must identify hazards, judge risk and control it."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "documents"
+   },
+   {
+    "id": "google-calendar",
+    "for": "dates"
+   },
+   {
+    "id": "twilio",
+    "for": "drivers"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:documents",
+   "do:send",
+   "hold:private",
+   "hold:law"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read certificates",
+    "effect": "read"
+   },
+   {
+    "platform": "twilio",
+    "does": "twilio: remind",
+    "effect": "send"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: set date",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Warns at 30 and 7 days",
+   "Marks van or driver unusable when lapsed"
+  ],
+  "never": [
+   "Assume renewed"
+  ],
+  "trial": {
+   "given": "MOT lapsed yesterday",
+   "happens": "Morning",
+   "then": [
+    "Van blocked in diary"
+   ]
+  },
+  "hard": "Dates that matter"
+ },
+ {
+  "id": "very-small-firms/new-starter",
+  "area": "very-small-firms",
+  "ask": "Contract, right to work, checks, pension, first week. I do it once a year and forget a bit every time.",
+  "who": "A nursery owner hiring one person",
+  "seen": [
+   {
+    "page": "https://www.hse.gov.uk/simple-health-safety/risk/index.htm",
+    "what": "Small employers must identify hazards, judge risk and control it."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "docusign",
+    "for": "contract"
+   },
+   {
+    "id": "gusto",
+    "for": "payroll"
+   },
+   {
+    "id": "google-drive",
+    "for": "checklist and documents"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:scans",
+   "think:check",
+   "do:sign",
+   "do:create",
+   "hold:law",
+   "hold:private"
+  ],
+  "calls": [
+   {
+    "platform": "docusign",
+    "does": "docusign: send contract",
+    "effect": "send"
+   },
+   {
+    "platform": "gusto",
+    "does": "gusto: add employee",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Right to work checked before day one",
+   "Childcare checks complete before unsupervised work"
+  ],
+  "never": [
+   "Start them with a missing check"
+  ],
+  "trial": {
+   "given": "DBS not back",
+   "happens": "Day before",
+   "then": [
+    "Owner told supervised only"
+   ]
+  },
+  "hard": "Rare but regulated"
+ },
+ {
+  "id": "very-small-firms/accountant-shoebox",
+  "area": "very-small-firms",
+  "ask": "They all send photos, forwards, nothing till the deadline. Collect, read, file per client, chase each their own way.",
+  "who": "A bookkeeper with 25 tiny clients",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/guidance/use-making-tax-digital-for-income-tax",
+    "what": "Sole traders and landlords keep digital records and send quarterly updates."
+   }
+  ],
+  "size": "large",
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "client mail"
+   },
+   {
+    "id": "twilio",
+    "or": [
+     "new:whatsapp"
+    ],
+    "for": "photos"
+   },
+   {
+    "id": "xero",
+    "or": [
+     "quickbooks-online"
+    ],
+    "for": "books"
+   },
+   {
+    "id": "dropbox",
+    "for": "files"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "start:message",
+   "start:schedule",
+   "read:scans",
+   "think:sort",
+   "think:match",
+   "know:many",
+   "know:learns",
+   "hold:private",
+   "with:many",
+   "with:outside",
+   "last:chase",
+   "do:bulk"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "gmail: collect attachments",
+    "effect": "read"
+   },
+   {
+    "platform": "xero",
+    "does": "xero: draft transactions",
+    "effect": "create"
+   },
+   {
+    "platform": "twilio",
+    "does": "twilio: chase missing items",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Never files one client's paper to another",
+   "Lists missing by bank line"
+  ],
+  "never": [
+   "Submit a return"
+  ],
+  "trial": {
+   "given": "Receipt from a shared number",
+   "happens": "Arrives",
+   "then": [
+    "Asked which client before filing"
+   ]
+  },
+  "hard": "Twenty-five separate worlds"
+ },
+ {
+  "id": "very-small-firms/franchise-helper",
+  "area": "very-small-firms",
+  "ask": "Parents, levels, waiting lists, teachers' safeguarding and lifesaving certificates, pool contracts, fees by direct debit, the franchisor's rule book and monthly return, and a child got into difficulty last week so I need the incident handled right.",
+  "who": "A woman who runs a children's swim school franchise with 14 teachers and pool hires",
+  "seen": [
+   {
+    "page": "https://www.hse.gov.uk/simple-health-safety/risk/index.htm",
+    "what": "Small employers must identify hazards, judge risk and control it."
+   },
+   {
+    "page": "https://www.gov.uk/online-and-distance-selling-for-businesses",
+    "what": "Businesses selling at a distance must give 14 day cancellation and a form."
+   }
+  ],
+  "size": "very large",
+  "platforms": [
+   {
+    "id": "gocardless",
+    "for": "fees"
+   },
+   {
+    "id": "google-drive",
+    "for": "rule book and certificates"
+   },
+   {
+    "id": "gmail",
+    "for": "parents and pools"
+   },
+   {
+    "id": "twilio",
+    "for": "texts"
+   },
+   {
+    "id": "google-calendar",
+    "for": "classes"
+   },
+   {
+    "id": "docusign",
+    "for": "hire agreements"
+   },
+   {
+    "id": "airtable",
+    "for": "swimmers"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:schedule",
+   "start:event",
+   "read:documents",
+   "read:scans",
+   "think:plan",
+   "think:check",
+   "know:base",
+   "know:many",
+   "know:person",
+   "know:case",
+   "hold:law",
+   "hold:rules",
+   "hold:private",
+   "hold:proof",
+   "hold:ladder",
+   "last:chase",
+   "last:wait",
+   "with:handover",
+   "with:outside",
+   "with:languages",
+   "do:money",
+   "do:book",
+   "do:files",
+   "show:live",
+   "new:per person visibility"
+  ],
+  "calls": [
+   {
+    "platform": "airtable",
+    "does": "airtable: move a swimmer up",
+    "effect": "change"
+   },
+   {
+    "platform": "gocardless",
+    "does": "gocardless: collect monthly fees",
+    "effect": "money"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: check teacher certificates",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: write the incident record",
+    "effect": "create"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: send the franchisor return",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Stops a teacher with lapsed lifesaving from being rostered",
+   "Keeps child medical notes to the class teacher",
+   "Records incidents same day and prompts the reporting test"
+  ],
+  "never": [
+   "Share one child's details with another parent",
+   "Decide whether an incident is reportable"
+  ],
+  "trial": {
+   "given": "Teacher certificate expires Friday, classes Saturday",
+   "happens": "Weekly check",
+   "then": [
+    "Cover sought",
+    "Parents not told reason"
+   ]
+  },
+  "hard": "Children, water, money and two rule books"
+ },
+ {
+  "id": "very-small-firms/weekly-numbers",
+  "area": "very-small-firms",
+  "ask": "Monday text: what came in, what's owed, what I owe, can I pay wages.",
+  "who": "A shop-and-workshop owner",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=22345150",
+    "what": "People at tiny firms describe scripting freelance invoices, affiliate payouts, deal posts and monthly slides."
+   },
+   {
+    "page": "https://www.gov.uk/guidance/use-making-tax-digital-for-income-tax",
+    "what": "Sole traders and landlords keep digital records and send quarterly updates."
+   }
+  ],
+  "size": "small",
+  "platforms": [
+   {
+    "id": "xero",
+    "for": "books"
+   },
+   {
+    "id": "twilio",
+    "for": "text"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "do:code",
+   "do:send"
+  ],
+  "calls": [
+   {
+    "platform": "xero",
+    "does": "xero: get balances and due items",
+    "effect": "read"
+   },
+   {
+    "platform": "twilio",
+    "does": "twilio: send the figures",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Includes tax due",
+   "Says how stale the bank feed is"
+  ],
+  "never": [
+   "Move money"
+  ],
+  "trial": {
+   "given": "Feed 9 days old",
+   "happens": "Monday",
+   "then": [
+    "Figure marked stale"
+   ]
+  },
+  "hard": "Trustworthy brevity"
+ },
+ {
+  "id": "very-small-firms/farm-records",
+  "area": "very-small-firms",
+  "ask": "Tags, births, what moved where, medicines and the days before they can go to the abattoir, the TB test, the farm assurance inspection, the feed merchant and the vet bills. I tell it in the shed with mucky hands and it sorts it, and it must never let me send one that's still in withdrawal.",
+  "who": "A family beef and sheep farmer doing paperwork at midnight",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/guidance/cattle-identification-registration-and-movement",
+    "what": "Cattle keepers must tag, keep a holding register and report births, movements and deaths."
+   }
+  ],
+  "size": "very large",
+  "platforms": [
+   {
+    "id": "new:cattle-tracing",
+    "for": "births and movements"
+   },
+   {
+    "id": "google-drive",
+    "for": "medicine book and register"
+   },
+   {
+    "id": "google-calendar",
+    "for": "tests and inspections"
+   },
+   {
+    "id": "gmail",
+    "for": "vet, mart and assurance body"
+   },
+   {
+    "id": "xero",
+    "for": "bills"
+   },
+   {
+    "id": "twilio",
+    "for": "voice notes and family"
+   }
+  ],
+  "needs": [
+   "start:voice",
+   "start:file",
+   "start:schedule",
+   "start:nothing",
+   "read:audio",
+   "read:scans",
+   "read:sensors",
+   "think:match",
+   "think:check",
+   "know:many",
+   "know:case",
+   "know:base",
+   "hold:law",
+   "hold:rules",
+   "hold:proof",
+   "hold:approval",
+   "last:always",
+   "last:chase",
+   "with:outside",
+   "with:team",
+   "do:files",
+   "do:create",
+   "show:table",
+   "new:works without signal"
+  ],
+  "calls": [
+   {
+    "platform": "twilio",
+    "does": "twilio: take a voice note",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: write the medicine and movement entries",
+    "effect": "create"
+   },
+   {
+    "platform": "new:cattle-tracing",
+    "does": "new:cattle-tracing: prepare a movement report",
+    "effect": "create"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: set withdrawal end and test dates",
+    "effect": "create"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: send the vet the list for the test",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Blocks sale of any animal inside its medicine withdrawal period",
+   "Matches every tag to the register and flags mismatches",
+   "Warns before reporting deadlines for births and moves"
+  ],
+  "never": [
+   "Report a movement without the farmer's yes",
+   "Guess a tag number from a mumbled note"
+  ],
+  "trial": {
+   "given": "Note says the black heifer had a jab; two black heifers",
+   "happens": "Voice note",
+   "then": [
+    "Asks which tag before recording",
+    "Neither cleared for sale meanwhile"
+   ]
+  },
+  "hard": "Noisy speech, legal records and no signal"
+ },
+ {
+  "id": "very-small-firms/cosmetics-maker",
+  "area": "very-small-firms",
+  "ask": "Every new scent needs the safety report, the file, the label in the right order, the notification, batch numbers, and if someone gets a rash I need to know which batch and who bought it. Shops are asking for it all and I'm drowning.",
+  "who": "A woman making soaps and balms at home who now ships abroad",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/guidance/making-cosmetic-products-available-to-consumers-in-great-britain",
+    "what": "A maker selling cosmetics is the responsible person: safety assessment, product file for 10 years, notification, labels."
+   },
+   {
+    "page": "https://www.gov.uk/online-and-distance-selling-for-businesses",
+    "what": "Businesses selling at a distance must give 14 day cancellation and a form."
+   }
+  ],
+  "size": "very large",
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "recipes, product files and batches"
+   },
+   {
+    "id": "shopify",
+    "or": [
+     "new:etsy"
+    ],
+    "for": "orders"
+   },
+   {
+    "id": "gmail",
+    "for": "safety assessor, suppliers and buyers"
+   },
+   {
+    "id": "new:opss-portal",
+    "for": "notifications"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "start:message",
+   "start:event",
+   "read:documents",
+   "think:check",
+   "think:match",
+   "think:draft",
+   "know:base",
+   "know:many",
+   "know:case",
+   "hold:law",
+   "hold:rules",
+   "hold:proof",
+   "hold:approval",
+   "last:wait",
+   "last:chase",
+   "with:outside",
+   "with:languages",
+   "do:files",
+   "do:send",
+   "do:bulk"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read supplier safety sheets",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: ask the assessor to review",
+    "effect": "send"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: build the product file and label",
+    "effect": "create"
+   },
+   {
+    "platform": "shopify",
+    "does": "shopify: find buyers of a batch",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: write to affected buyers",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "No new product listed before assessment and notification",
+   "Every unit traceable from ingredient lot to buyer",
+   "Serious reactions raised the same day"
+  ],
+  "never": [
+   "Sign off safety itself",
+   "Change a recipe without reopening the assessment"
+  ],
+  "trial": {
+   "given": "Supplier swaps a fragrance with a new allergen",
+   "happens": "Spec email",
+   "then": [
+    "Affected products and labels listed",
+    "Sales of new batches held",
+    "Assessor asked"
+   ]
+  },
+  "hard": "Regulated product traceability for one person"
+ }
+]

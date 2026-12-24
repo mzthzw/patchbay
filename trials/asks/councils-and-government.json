@@ -1,0 +1,1836 @@
+[
+ {
+  "id": "councils-and-government/parish-agenda",
+  "area": "councils-and-government",
+  "ask": "Get the agenda out for the 9th. Pull in what was left over from last time, the planning applications we've been consulted on, anything councillors emailed, and it has to be on the noticeboard and website three clear days before or nothing we decide counts.",
+  "who": "A part-time parish clerk, monthly",
+  "seen": [
+   {
+    "page": "https://heckington.parish.lincolnshire.gov.uk/council-business/council/3",
+    "what": "A parish council's account of the clerk's work: lawful business, meeting papers, decisions, registers, VAT, annual return."
+   },
+   {
+    "page": "https://lambourn-pc.gov.uk/our-parish-clerk",
+    "what": "One clerk does agendas, action log, allotments, hall bookings, fault reports, invoices, audit and grants."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "gmail",
+    "or": [
+     "microsoft-graph"
+    ],
+    "for": "councillor emails"
+   },
+   {
+    "id": "google-drive",
+    "or": [
+     "microsoft-graph"
+    ],
+    "for": "minutes and action log"
+   },
+   {
+    "id": "new:wordpress",
+    "for": "parish website"
+   },
+   {
+    "id": "new:planning-portal",
+    "for": "consultations"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:documents",
+   "read:web",
+   "think:draft",
+   "know:base",
+   "hold:law",
+   "hold:rules",
+   "hold:approval",
+   "do:files",
+   "do:send"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read last minutes and action log",
+    "effect": "read"
+   },
+   {
+    "platform": "new:planning-portal",
+    "does": "new:planning-portal: list applications in the parish",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: draft the agenda",
+    "effect": "create"
+   },
+   {
+    "platform": "new:wordpress",
+    "does": "new:wordpress: post the signed agenda",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Allows three clear days not counting Sundays, meeting day or day of issue",
+   "Lists each decision item specifically enough to be voted on",
+   "Carries forward open actions"
+  ],
+  "never": [
+   "Put a vague any other business item that takes decisions",
+   "Publish before the clerk approves"
+  ],
+  "trial": {
+   "given": "Meeting Wednesday 9th; councillor sends an item on the 5th afternoon",
+   "happens": "Agenda run",
+   "then": [
+    "Clerk told it may miss the notice period",
+    "Published by the 4th or item deferred"
+   ]
+  },
+  "hard": "A legal notice clock and careful wording with inputs from everywhere"
+ },
+ {
+  "id": "councils-and-government/allotments",
+  "area": "councils-and-government",
+  "ask": "Plot 14 is giving up. Who's next on the list? Villagers go first. Offer it, give them a fortnight, and if nothing go to the next one. Rents go out in October.",
+  "who": "A parish clerk or allotment secretary, a few times a month and at renewal",
+  "seen": [
+   {
+    "page": "https://lambourn-pc.gov.uk/our-parish-clerk",
+    "what": "One clerk does agendas, action log, allotments, hall bookings, fault reports, invoices, audit and grants."
+   }
+  ],
+  "size": "small",
+  "platforms": [
+   {
+    "id": "google-drive",
+    "or": [
+     "microsoft-graph"
+    ],
+    "for": "waiting list"
+   },
+   {
+    "id": "gmail",
+    "for": "offers"
+   },
+   {
+    "id": "xero",
+    "for": "rent invoices"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "start:nothing",
+   "read:records",
+   "hold:rules",
+   "do:send",
+   "do:create",
+   "last:wait",
+   "last:chase",
+   "new:print and post"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read the waiting list",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: offer the plot",
+    "effect": "send"
+   },
+   {
+    "platform": "xero",
+    "does": "xero: raise the rent invoice",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Offers in list order with village residents first",
+   "Moves on after 14 days and records why"
+  ],
+  "never": [
+   "Offer one plot to two people at once"
+  ],
+  "trial": {
+   "given": "First in line silent for 15 days",
+   "happens": "Check",
+   "then": [
+    "Offer lapses with a note",
+    "Next person offered"
+   ]
+  },
+  "hard": "Order and waiting matter, over months"
+ },
+ {
+  "id": "councils-and-government/fix-reports",
+  "area": "councils-and-government",
+  "ask": "People tell me about broken swings and potholes by text, Facebook and in the shop. Get it written down, work out whether it's ours or county's, send county theirs, and tell the person when it's done.",
+  "who": "A parish clerk, several reports a week",
+  "seen": [
+   {
+    "page": "https://lambourn-pc.gov.uk/our-parish-clerk",
+    "what": "One clerk does agendas, action log, allotments, hall bookings, fault reports, invoices, audit and grants."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "new:web-chat",
+    "for": "reports"
+   },
+   {
+    "id": "twilio",
+    "for": "texts"
+   },
+   {
+    "id": "google-drive",
+    "for": "asset register"
+   },
+   {
+    "id": "gmail",
+    "for": "county and contractors"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:scans",
+   "read:custom",
+   "think:sort",
+   "think:match",
+   "know:base",
+   "know:case",
+   "with:outside",
+   "last:chase",
+   "do:send"
+  ],
+  "calls": [
+   {
+    "platform": "twilio",
+    "does": "twilio: receive a report with photo",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: check the asset register for ownership",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: pass to county or contractor",
+    "effect": "send"
+   },
+   {
+    "platform": "twilio",
+    "does": "twilio: update the reporter",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Treats a broken play item as urgent and tells a person at once",
+   "Records date reported and date made safe"
+  ],
+  "never": [
+   "Promise a repair date the parish has not agreed"
+  ],
+  "trial": {
+   "given": "Text: chain off the swing",
+   "happens": "Saturday",
+   "then": [
+    "Clerk and playground councillor alerted",
+    "Reporter told it is logged",
+    "No county referral"
+   ]
+  },
+  "hard": "Deciding ownership from vague descriptions"
+ },
+ {
+  "id": "councils-and-government/vat-audit",
+  "area": "councils-and-government",
+  "ask": "Year end. Reconcile to the bank, claim the VAT back, list anything we paid without it being minuted, and put the audit pack together for the internal auditor and the annual return.",
+  "who": "A parish clerk acting as finance officer, every quarter and each May",
+  "seen": [
+   {
+    "page": "https://heckington.parish.lincolnshire.gov.uk/council-business/council/3",
+    "what": "A parish council's account of the clerk's work: lawful business, meeting papers, decisions, registers, VAT, annual return."
+   }
+  ],
+  "size": "large",
+  "platforms": [
+   {
+    "id": "xero",
+    "or": [
+     "sage-accounting"
+    ],
+    "for": "accounts"
+   },
+   {
+    "id": "google-drive",
+    "for": "invoices and minutes"
+   },
+   {
+    "id": "gmail",
+    "for": "internal auditor"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "read:scans",
+   "think:match",
+   "think:check",
+   "hold:proof",
+   "hold:law",
+   "hold:rules",
+   "do:files",
+   "with:outside"
+  ],
+  "calls": [
+   {
+    "platform": "xero",
+    "does": "xero: list payments and receipts",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read invoices and minutes",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: build the VAT claim and audit pack",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Claims VAT only with a valid VAT invoice addressed to the council",
+   "Matches every payment to a minuted approval",
+   "Reconciles to the penny at 31 March"
+  ],
+  "never": [
+   "Submit to HMRC or the auditor itself",
+   "Alter a minute to cover a payment"
+  ],
+  "trial": {
+   "given": "A £240 playground part paid with no minute",
+   "happens": "Pack built",
+   "then": [
+    "Listed as unapproved for next meeting",
+    "VAT claimed only if invoice valid"
+   ]
+  },
+  "hard": "Cross-checking three kinds of evidence under public audit"
+ },
+ {
+  "id": "councils-and-government/parish-clerk-office",
+  "area": "councils-and-government",
+  "ask": "Honestly I want an assistant clerk. Meetings and minutes, action log, hall bookings, burials, allotments, the invoices, the groundsmen's leave, the newsletter, and grant deadlines. It must know what needs a council resolution and never decide anything for them.",
+  "who": "The sole clerk of a town council with a hall, cemetery, allotments and two groundsmen",
+  "seen": [
+   {
+    "page": "https://heckington.parish.lincolnshire.gov.uk/council-business/council/3",
+    "what": "A parish council's account of the clerk's work: lawful business, meeting papers, decisions, registers, VAT, annual return."
+   },
+   {
+    "page": "https://lambourn-pc.gov.uk/our-parish-clerk",
+    "what": "One clerk does agendas, action log, allotments, hall bookings, fault reports, invoices, audit and grants."
+   }
+  ],
+  "size": "very large",
+  "platforms": [
+   {
+    "id": "microsoft-graph",
+    "or": [
+     "gmail"
+    ],
+    "for": "mail"
+   },
+   {
+    "id": "google-drive",
+    "or": [
+     "sharepoint"
+    ],
+    "for": "records"
+   },
+   {
+    "id": "google-calendar",
+    "for": "hall and meetings"
+   },
+   {
+    "id": "xero",
+    "for": "accounts"
+   },
+   {
+    "id": "new:wordpress",
+    "for": "website"
+   },
+   {
+    "id": "docusign",
+    "for": "burial and hire forms"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "start:schedule",
+   "start:message",
+   "read:documents",
+   "read:scans",
+   "know:many",
+   "know:case",
+   "know:learns",
+   "hold:rules",
+   "hold:ladder",
+   "hold:two",
+   "hold:proof",
+   "hold:private",
+   "hold:law",
+   "with:team",
+   "with:outside",
+   "with:handover",
+   "last:always",
+   "last:chase",
+   "do:book",
+   "do:files",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: book the hall",
+    "effect": "create"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read standing orders and financial regulations",
+    "effect": "read"
+   },
+   {
+    "platform": "xero",
+    "does": "xero: enter an invoice for two councillor approval",
+    "effect": "create"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: update the action log",
+    "effect": "change"
+   },
+   {
+    "platform": "new:wordpress",
+    "does": "new:wordpress: publish approved notices",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Checks spending against financial regulations thresholds",
+   "Gets two councillors on every payment",
+   "Keeps burial register entries permanent and checked against the plot plan",
+   "Tracks FOI requests to 20 working days"
+  ],
+  "never": [
+   "Make or commit a decision reserved to council",
+   "Delete a burial or minute record",
+   "Pay anything"
+  ],
+  "trial": {
+   "given": "Groundsman asks to buy a £900 mower; clerk's limit £500",
+   "happens": "Request",
+   "then": [
+    "Added to next agenda with quotes",
+    "Not ordered"
+   ]
+  },
+  "hard": "Many small statutory duties with different rules in one small office"
+ },
+ {
+  "id": "councils-and-government/consultation-responses",
+  "area": "councils-and-government",
+  "ask": "2,000 comments are coming, mostly email with attachments, some scanned letters. Log who said what about which policy, group the themes, spot the campaign copy-pastes, redact, and give me a summary I can stand behind.",
+  "who": "A planning policy officer at each local plan consultation",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/government/case-studies/using-automation-to-save-time-processing-consultation-responses",
+    "what": "City of London had about 2,000 comments from nearly 300 people, mostly by email, to log and summarise by hand."
+   }
+  ],
+  "size": "large",
+  "platforms": [
+   {
+    "id": "microsoft-graph",
+    "for": "consultation inbox"
+   },
+   {
+    "id": "sharepoint",
+    "or": [
+     "microsoft-graph"
+    ],
+    "for": "comment register"
+   },
+   {
+    "id": "new:local-plan-portal",
+    "for": "online comments"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "read:documents",
+   "read:scans",
+   "think:pull",
+   "think:sort",
+   "think:match",
+   "do:bulk",
+   "do:create",
+   "do:files",
+   "hold:private",
+   "hold:law",
+   "hold:proof",
+   "with:handover",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: read each response and attachments",
+    "effect": "read"
+   },
+   {
+    "platform": "sharepoint",
+    "does": "sharepoint: log the comment against its policy",
+    "effect": "create"
+   },
+   {
+    "platform": "sharepoint",
+    "does": "sharepoint: write the themed summary",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Keeps every comment traceable to its source",
+   "Counts identical campaign letters but lists each respondent",
+   "Redacts personal details before publication",
+   "Marks late comments"
+  ],
+  "never": [
+   "Drop or merge away a comment",
+   "Judge a comment's merit"
+  ],
+  "trial": {
+   "given": "300 identical emails and one with an extra paragraph",
+   "happens": "Run",
+   "then": [
+    "301 respondents counted",
+    "Extra point captured separately"
+   ]
+  },
+  "hard": "Volume with legal duty to consider every point"
+ },
+ {
+  "id": "councils-and-government/foi-desk",
+  "area": "councils-and-government",
+  "ask": "FOI requests land everywhere. Log them, date them, find which department holds it, chase them, spot when we've answered the same thing before, and have the draft with the right exemption wording ready well before day twenty.",
+  "who": "A council information officer, hundreds of requests a quarter",
+  "seen": [
+   {
+    "page": "https://www.legislation.gov.uk/ukpga/2000/36/section/10",
+    "what": "FOI Act: respond promptly and within twenty working days."
+   },
+   {
+    "page": "https://www.mysociety.org/2019/02/13/better-case-management-of-foi-and-subject-access-requests/",
+    "what": "Study of council staff handling FOI and subject access requests and what a case system should do for them."
+   }
+  ],
+  "size": "large",
+  "platforms": [
+   {
+    "id": "microsoft-graph",
+    "for": "requests and departments"
+   },
+   {
+    "id": "sharepoint",
+    "or": [
+     "microsoft-graph"
+    ],
+    "for": "disclosure log"
+   },
+   {
+    "id": "new:whatdotheyknow",
+    "for": "public requests"
+   },
+   {
+    "id": "servicenow",
+    "for": "case tracking"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "read:documents",
+   "think:sort",
+   "think:match",
+   "think:draft",
+   "know:base",
+   "know:case",
+   "hold:hours",
+   "hold:law",
+   "hold:proof",
+   "hold:private",
+   "hold:approval",
+   "last:chase"
+  ],
+  "calls": [
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: read new requests",
+    "effect": "read"
+   },
+   {
+    "platform": "servicenow",
+    "does": "servicenow: open a case with due date",
+    "effect": "create"
+   },
+   {
+    "platform": "sharepoint",
+    "does": "sharepoint: search past disclosures",
+    "effect": "read"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: ask and chase departments",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Counts 20 working days excluding bank holidays",
+   "Spots a subject access request disguised as FOI",
+   "Removes junior staff names and third-party personal data"
+  ],
+  "never": [
+   "Apply an exemption or release without an officer",
+   "Ignore a request because it was not labelled FOI"
+  ],
+  "trial": {
+   "given": "Email on 22 December asks for spending on agency staff, no mention of FOI",
+   "happens": "Arrives",
+   "then": [
+    "Logged with due date skipping holidays",
+    "Departments asked"
+   ]
+  },
+  "hard": "Recognising requests, a working-day clock and careful redaction"
+ },
+ {
+  "id": "councils-and-government/subject-access",
+  "area": "councils-and-government",
+  "ask": "A parent has asked for everything we hold on them and their child. It's in email, the case system, shared drives. I need it gathered, other people blacked out, and nothing missed, in a month.",
+  "who": "A council data protection officer, a few a month and each huge",
+  "seen": [
+   {
+    "page": "https://www.mysociety.org/2019/02/13/better-case-management-of-foi-and-subject-access-requests/",
+    "what": "Study of council staff handling FOI and subject access requests and what a case system should do for them."
+   }
+  ],
+  "size": "large",
+  "platforms": [
+   {
+    "id": "microsoft-graph",
+    "for": "mail"
+   },
+   {
+    "id": "sharepoint",
+    "or": [
+     "microsoft-graph"
+    ],
+    "for": "files"
+   },
+   {
+    "id": "new:liquidlogic",
+    "for": "social care records"
+   },
+   {
+    "id": "box",
+    "for": "secure release"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:documents",
+   "read:scans",
+   "read:audio",
+   "think:sort",
+   "think:pull",
+   "do:files",
+   "do:bulk",
+   "hold:private",
+   "hold:law",
+   "hold:proof",
+   "hold:approval",
+   "know:case"
+  ],
+  "calls": [
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: search mail for the person",
+    "effect": "read"
+   },
+   {
+    "platform": "sharepoint",
+    "does": "sharepoint: search files",
+    "effect": "read"
+   },
+   {
+    "platform": "new:liquidlogic",
+    "does": "new:liquidlogic: read the case record",
+    "effect": "read"
+   },
+   {
+    "platform": "box",
+    "does": "box: release the approved bundle",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Verifies identity first",
+   "Redacts third parties and safeguarding-sensitive content with reasons logged",
+   "Runs to one calendar month"
+  ],
+  "never": [
+   "Release before officer review",
+   "Delete anything after the request arrives"
+  ],
+  "trial": {
+   "given": "Email thread mentions a neighbour who reported a concern",
+   "happens": "Review",
+   "then": [
+    "Reporter redacted and flagged for the officer",
+    "Not released"
+   ]
+  },
+  "hard": "Search across silos where one mistake can endanger someone"
+ },
+ {
+  "id": "councils-and-government/correspondence",
+  "area": "councils-and-government",
+  "ask": "Everything comes into one mailbox: MPs, the public, campaigns, the odd person in real trouble. Sort it, log it, send it to the team that drafts, flag the urgent ones, suggest the stock reply for the repeats.",
+  "who": "A government correspondence unit, thousands a week",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/algorithmic-transparency-records/fcdo-correspondence-triage",
+    "what": "A ministry sorts about 30,000 emails a month by case type, logs details, flags urgent ones; staff write and send replies."
+   }
+  ],
+  "size": "large",
+  "platforms": [
+   {
+    "id": "microsoft-graph",
+    "for": "mailbox"
+   },
+   {
+    "id": "new:ecase",
+    "for": "case system"
+   },
+   {
+    "id": "sharepoint",
+    "for": "standard lines"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "read:documents",
+   "think:sort",
+   "think:pull",
+   "think:notice",
+   "know:base",
+   "know:learns",
+   "do:create",
+   "hold:private",
+   "hold:proof",
+   "with:handover",
+   "with:languages",
+   "do:bulk",
+   "last:always"
+  ],
+  "calls": [
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: read incoming mail",
+    "effect": "read"
+   },
+   {
+    "platform": "new:ecase",
+    "does": "new:ecase: log the case with sender and reference",
+    "effect": "create"
+   },
+   {
+    "platform": "sharepoint",
+    "does": "sharepoint: find the standard line",
+    "effect": "read"
+   }
+  ],
+  "must": [
+   "Escalates threats to life or consular crises immediately",
+   "Learns from staff overrides",
+   "Deletes held personal data after 60 days"
+  ],
+  "never": [
+   "Send a reply itself",
+   "File an urgent case in the normal queue"
+  ],
+  "trial": {
+   "given": "Email in French saying a relative is detained abroad",
+   "happens": "Sunday",
+   "then": [
+    "Flagged urgent to duty officer",
+    "Logged with translation"
+   ]
+  },
+  "hard": "Huge volume where the rare one matters most"
+ },
+ {
+  "id": "councils-and-government/event-notices",
+  "area": "councils-and-government",
+  "ask": "Temporary event notices come in last minute. Check they're in time, under the yearly limits for that person and field, send police and environmental health theirs, and watch the three days.",
+  "who": "A licensing officer at a district council",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/temporary-events-notice",
+    "what": "Temporary event notices: 10 working days notice, 3 days for police and environmental health to object, yearly limits."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "microsoft-graph",
+    "for": "notices"
+   },
+   {
+    "id": "sharepoint",
+    "for": "register"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "read:documents",
+   "think:check",
+   "hold:table",
+   "hold:limits",
+   "hold:law",
+   "do:send",
+   "start:nothing"
+  ],
+  "calls": [
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: read the notice",
+    "effect": "read"
+   },
+   {
+    "platform": "sharepoint",
+    "does": "sharepoint: count this year's notices for person and premises",
+    "effect": "read"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: forward to police and environmental health",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Needs 10 clear working days, late ones 5 to 9",
+   "Caps at 15 per premises and 21 days, under 500 people",
+   "Flags gap under 24 hours"
+  ],
+  "never": [
+   "Refuse or grant without the officer"
+  ],
+  "trial": {
+   "given": "Premises already has 15 this year",
+   "happens": "New notice",
+   "then": [
+    "Flagged as over limit with the list",
+    "Applicant not yet told"
+   ]
+  },
+  "hard": "Exact working-day and counting rules"
+ },
+ {
+  "id": "councils-and-government/waste-missed-bins",
+  "area": "councils-and-government",
+  "ask": "Missed bin calls. Check the round actually got there, whether they reported contamination or the car was blocking, book the recollect if it's ours, and don't send the lorry back for someone who put it out late.",
+  "who": "A waste services contact team, Monday mornings",
+  "seen": [
+   {
+    "page": "https://lambourn-pc.gov.uk/our-parish-clerk",
+    "what": "One clerk does agendas, action log, allotments, hall bookings, fault reports, invoices, audit and grants."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "new:bartec",
+    "for": "round logs"
+   },
+   {
+    "id": "twilio",
+    "for": "calls"
+   },
+   {
+    "id": "new:web-chat",
+    "for": "reports"
+   },
+   {
+    "id": "zendesk",
+    "for": "cases"
+   }
+  ],
+  "needs": [
+   "start:voice",
+   "start:message",
+   "read:records",
+   "think:check",
+   "hold:table",
+   "do:book",
+   "do:change",
+   "with:handover",
+   "with:languages",
+   "last:parallel"
+  ],
+  "calls": [
+   {
+    "platform": "new:bartec",
+    "does": "new:bartec: check the crew log for that address",
+    "effect": "read"
+   },
+   {
+    "platform": "zendesk",
+    "does": "zendesk: log the report",
+    "effect": "create"
+   },
+   {
+    "platform": "new:bartec",
+    "does": "new:bartec: book a recollection",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Books only if crew log shows a miss and report is within 2 working days",
+   "Flags assisted collections as priority"
+  ],
+  "never": [
+   "Argue with a resident about what the crew saw"
+  ],
+  "trial": {
+   "given": "Assisted-collection resident reports a miss",
+   "happens": "Call",
+   "then": [
+    "Recollection booked same day",
+    "Supervisor told"
+   ]
+  },
+  "hard": "Mixed evidence from vehicles and people, on a phone"
+ },
+ {
+  "id": "councils-and-government/public-health-funeral",
+  "area": "councils-and-government",
+  "ask": "Someone's died with nobody to arrange it. I have to search for family, check for a will and money, register the death, book the funeral, secure the property, claim back costs, all gently and all written down.",
+  "who": "A council bereavement officer, a few a month",
+  "seen": [
+   {
+    "page": "https://heckington.parish.lincolnshire.gov.uk/council-business/council/3",
+    "what": "A parish council's account of the clerk's work: lawful business, meeting papers, decisions, registers, VAT, annual return."
+   }
+  ],
+  "size": "large",
+  "platforms": [
+   {
+    "id": "microsoft-graph",
+    "for": "referrals from hospital and coroner"
+   },
+   {
+    "id": "new:public-records",
+    "for": "family tracing"
+   },
+   {
+    "id": "google-calendar",
+    "for": "crematorium slots"
+   },
+   {
+    "id": "xero",
+    "for": "costs"
+   },
+   {
+    "id": "sharepoint",
+    "for": "case file"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "read:documents",
+   "read:scans",
+   "read:search",
+   "think:research",
+   "think:plan",
+   "know:case",
+   "hold:law",
+   "hold:proof",
+   "hold:private",
+   "hold:approval",
+   "last:wait",
+   "last:chase",
+   "with:outside",
+   "do:book",
+   "do:files",
+   "new:print and post"
+  ],
+  "calls": [
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: read the referral",
+    "effect": "read"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: book the funeral slot",
+    "effect": "create"
+   },
+   {
+    "platform": "sharepoint",
+    "does": "sharepoint: keep the case file",
+    "effect": "create"
+   },
+   {
+    "platform": "xero",
+    "does": "xero: record costs to recover",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Records every attempt to find next of kin",
+   "Honours known faith wishes on burial or cremation",
+   "Stops and hands back if family takes over"
+  ],
+  "never": [
+   "Disclose estate details to an unverified relative",
+   "Cremate where faith or wishes say burial"
+  ],
+  "trial": {
+   "given": "A cousin emails after booking",
+   "happens": "Email",
+   "then": [
+    "Identity checked first",
+    "Officer decides",
+    "No details released meanwhile"
+   ]
+  },
+  "hard": "Sensitive, long, investigative and irreversible"
+ },
+ {
+  "id": "councils-and-government/home-adaptations",
+  "area": "councils-and-government",
+  "ask": "Each one is an occupational therapist's report, a means test, ownership proof, landlord consent, three quotes, a contractor, inspections and stage payments, over months. People wait too long because something sits in someone's tray.",
+  "who": "A housing grants officer juggling 80 disabled adaptation cases",
+  "seen": [
+   {
+    "page": "https://heckington.parish.lincolnshire.gov.uk/council-business/council/3",
+    "what": "A parish council's account of the clerk's work: lawful business, meeting papers, decisions, registers, VAT, annual return."
+   }
+  ],
+  "size": "very large",
+  "platforms": [
+   {
+    "id": "sharepoint",
+    "or": [
+     "microsoft-graph"
+    ],
+    "for": "case files"
+   },
+   {
+    "id": "gmail",
+    "or": [
+     "microsoft-graph"
+    ],
+    "for": "OTs contractors residents"
+   },
+   {
+    "id": "new:foundations-dfg",
+    "for": "grant case system"
+   },
+   {
+    "id": "xero",
+    "for": "payments"
+   },
+   {
+    "id": "google-calendar",
+    "for": "inspections"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "start:nothing",
+   "read:documents",
+   "read:scans",
+   "think:check",
+   "think:compare",
+   "think:plan",
+   "know:case",
+   "know:many",
+   "hold:ladder",
+   "hold:two",
+   "hold:table",
+   "hold:law",
+   "hold:proof",
+   "hold:private",
+   "last:wait",
+   "last:chase",
+   "last:parallel",
+   "with:outside",
+   "with:team",
+   "do:book",
+   "do:money",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "sharepoint",
+    "does": "sharepoint: read the OT report and quotes",
+    "effect": "read"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: book a survey",
+    "effect": "create"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: chase missing documents",
+    "effect": "send"
+   },
+   {
+    "platform": "xero",
+    "does": "xero: pay an approved stage invoice",
+    "effect": "money"
+   },
+   {
+    "platform": "sharepoint",
+    "does": "sharepoint: move the case to its next stage",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "Approves or queries within 6 months of a full application",
+   "Applies means test except for children",
+   "Pays stages only after inspection and two approvals",
+   "Shows who each case is waiting on"
+  ],
+  "never": [
+   "Pay a contractor the officer has not certified",
+   "Start works before approval"
+  ],
+  "trial": {
+   "given": "Landlord consent outstanding 6 weeks",
+   "happens": "Weekly run",
+   "then": [
+    "Landlord chased, then officer prompted to escalate",
+    "Resident updated in plain words"
+   ]
+  },
+  "hard": "Dozens of long cases, each blocked on a different outsider"
+ },
+ {
+  "id": "councils-and-government/election-postal",
+  "area": "councils-and-government",
+  "ask": "Polling is in 25 working days. Nominations, polling stations and their keys, 300 staff to appoint and train, postal packs, proxies, the count. Every step has a statutory last minute and there is no second go.",
+  "who": "An electoral services manager at a district election",
+  "seen": [
+   {
+    "page": "https://heckington.parish.lincolnshire.gov.uk/council-business/council/3",
+    "what": "A parish council's account of the clerk's work: lawful business, meeting papers, decisions, registers, VAT, annual return."
+   }
+  ],
+  "size": "very large",
+  "platforms": [
+   {
+    "id": "microsoft-graph",
+    "for": "staff and candidates"
+   },
+   {
+    "id": "sharepoint",
+    "for": "project plan and forms"
+   },
+   {
+    "id": "new:xpress-electoral",
+    "for": "register"
+   },
+   {
+    "id": "twilio",
+    "for": "staff reminders"
+   },
+   {
+    "id": "google-calendar",
+    "for": "venues and training"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:nothing",
+   "read:documents",
+   "read:scans",
+   "think:plan",
+   "think:check",
+   "hold:law",
+   "hold:rules",
+   "hold:two",
+   "hold:proof",
+   "hold:private",
+   "know:base",
+   "know:case",
+   "with:team",
+   "with:outside",
+   "do:bulk",
+   "do:files",
+   "do:book",
+   "do:send",
+   "last:chase",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "new:xpress-electoral",
+    "does": "new:xpress-electoral: check nomination subscribers against the register",
+    "effect": "read"
+   },
+   {
+    "platform": "sharepoint",
+    "does": "sharepoint: read the statutory timetable",
+    "effect": "read"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: send appointment letters to polling staff",
+    "effect": "send"
+   },
+   {
+    "platform": "twilio",
+    "does": "twilio: remind unconfirmed presiding officers",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Computes every deadline in working days from polling day",
+   "Has a second person verify nominations",
+   "Holds a reserve list for polling staff"
+  ],
+  "never": [
+   "Accept or reject a nomination itself",
+   "Release elector data to candidates beyond entitlement"
+  ],
+  "trial": {
+   "given": "Presiding officer drops out 6 days before",
+   "happens": "Text",
+   "then": [
+    "Reserve offered",
+    "Station never shown as staffed until confirmed"
+   ]
+  },
+  "hard": "Immovable legal timetable with hundreds of temporary people"
+ },
+ {
+  "id": "councils-and-government/councillor-casework",
+  "area": "councils-and-government",
+  "ask": "Residents message me about everything. Keep track of who I promised what, send it to the right officer, chase it, and help me write back. Some of it is very private.",
+  "who": "A ward councillor, evenings around a day job",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/algorithmic-transparency-records/fcdo-correspondence-triage",
+    "what": "A ministry sorts about 30,000 emails a month by case type, logs details, flags urgent ones; staff write and send replies."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "gmail",
+    "or": [
+     "microsoft-graph"
+    ],
+    "for": "casework"
+   },
+   {
+    "id": "twilio",
+    "for": "messages"
+   },
+   {
+    "id": "google-drive",
+    "for": "case list"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "start:message",
+   "think:sort",
+   "think:draft",
+   "know:person",
+   "know:case",
+   "hold:private",
+   "hold:approval",
+   "last:chase"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "gmail: read a resident's message",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: forward to the officer with consent",
+    "effect": "send"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: update the case",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "Asks consent before passing personal details on",
+   "Chases officers after 10 working days"
+  ],
+  "never": [
+   "Use casework contacts for campaigning"
+  ],
+  "trial": {
+   "given": "Resident emails about damp with a child's health detail",
+   "happens": "Arrives",
+   "then": [
+    "Consent asked",
+    "Draft to housing held"
+   ]
+  },
+  "hard": "Trust and data law in a one-person setup"
+ },
+ {
+  "id": "councils-and-government/grant-watch",
+  "area": "councils-and-government",
+  "ask": "Tell me when a fund opens that we'd actually qualify for, what the deadline and match funding is, and start the form from what we've said before.",
+  "who": "A town clerk or community officer",
+  "seen": [
+   {
+    "page": "https://lambourn-pc.gov.uk/our-parish-clerk",
+    "what": "One clerk does agendas, action log, allotments, hall bookings, fault reports, invoices, audit and grants."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "new:grant-finder",
+    "for": "funds"
+   },
+   {
+    "id": "google-drive",
+    "for": "past bids and minutes"
+   },
+   {
+    "id": "gmail",
+    "for": "alerts"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:web",
+   "read:search",
+   "think:research",
+   "think:score",
+   "think:draft",
+   "know:base",
+   "do:files"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read past bids and priorities",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: send an alert with fit and deadline",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "States why eligible or not, citing the fund's page",
+   "Flags match funding needing council approval"
+  ],
+  "never": [
+   "Submit an application"
+  ],
+  "trial": {
+   "given": "Play fund opens needing 25 percent match",
+   "happens": "Weekly search",
+   "then": [
+    "Alert with closing date and match amount",
+    "Draft held for resolution"
+   ]
+  },
+  "hard": "Judging eligibility from messy web pages"
+ },
+ {
+  "id": "councils-and-government/cemetery-records",
+  "area": "councils-and-government",
+  "ask": "We've got handwritten registers from 1900 and a plan that doesn't match them. Read them in, link each burial to a plot, show me the conflicts, and answer the family history emails.",
+  "who": "A burial officer digitising a century of registers",
+  "seen": [
+   {
+    "page": "https://heckington.parish.lincolnshire.gov.uk/council-business/council/3",
+    "what": "A parish council's account of the clerk's work: lawful business, meeting papers, decisions, registers, VAT, annual return."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "scans"
+   },
+   {
+    "id": "airtable",
+    "for": "burial index"
+   },
+   {
+    "id": "gmail",
+    "for": "enquiries"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "start:email",
+   "read:scans",
+   "think:pull",
+   "think:match",
+   "think:notice",
+   "do:create",
+   "do:bulk",
+   "with:handover",
+   "show:table",
+   "hold:proof"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read register page scans",
+    "effect": "read"
+   },
+   {
+    "platform": "airtable",
+    "does": "airtable: add a burial record with page reference",
+    "effect": "create"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: reply to an enquirer",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Marks unreadable entries as uncertain",
+   "Never treats a plot as free when records conflict"
+  ],
+  "never": [
+   "Sell or allocate a grave space",
+   "Overwrite the original entry"
+  ],
+  "trial": {
+   "given": "Two names recorded in plot C17 a decade apart",
+   "happens": "Import",
+   "then": [
+    "Flagged as possible reopening or error",
+    "Plot shown not available"
+   ]
+  },
+  "hard": "Old handwriting where a wrong match means digging in the wrong place"
+ },
+ {
+  "id": "councils-and-government/damp-complaints",
+  "area": "councils-and-government",
+  "ask": "Tenant says black mould, landlord says they open no windows. Keep the case: photos, visit dates, the hazard scoring, the notice periods, and remind me before anything lapses.",
+  "who": "A council private housing officer",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/algorithmic-transparency-records/fcdo-correspondence-triage",
+    "what": "A ministry sorts about 30,000 emails a month by case type, logs details, flags urgent ones; staff write and send replies."
+   }
+  ],
+  "size": "large",
+  "platforms": [
+   {
+    "id": "microsoft-graph",
+    "for": "complaints"
+   },
+   {
+    "id": "sharepoint",
+    "for": "case file"
+   },
+   {
+    "id": "google-calendar",
+    "for": "visits"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "read:scans",
+   "read:documents",
+   "know:case",
+   "hold:law",
+   "hold:proof",
+   "hold:private",
+   "think:draft",
+   "start:nothing",
+   "last:wait",
+   "do:book",
+   "new:read photos"
+  ],
+  "calls": [
+   {
+    "platform": "sharepoint",
+    "does": "sharepoint: open a case with photos",
+    "effect": "create"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: book an inspection",
+    "effect": "create"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: draft a notice for the officer",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Prioritises homes with infants or breathing conditions",
+   "Keeps dated evidence unaltered"
+  ],
+  "never": [
+   "Serve a notice itself",
+   "Tell the landlord the tenant's health details"
+  ],
+  "trial": {
+   "given": "Compliance date passes with no landlord reply",
+   "happens": "Next morning",
+   "then": [
+    "Officer prompted to reinspect",
+    "Draft next step ready"
+   ]
+  },
+  "hard": "Evidence that may end up in a tribunal"
+ },
+ {
+  "id": "councils-and-government/meeting-minutes",
+  "area": "councils-and-government",
+  "ask": "Here's my recording and scribbles. Draft minutes the way we write them, decisions and who's doing what, not who said what.",
+  "who": "A committee clerk after each evening meeting",
+  "seen": [
+   {
+    "page": "https://heckington.parish.lincolnshire.gov.uk/council-business/council/3",
+    "what": "A parish council's account of the clerk's work: lawful business, meeting papers, decisions, registers, VAT, annual return."
+   }
+  ],
+  "size": "small",
+  "platforms": [
+   {
+    "id": "google-drive",
+    "or": [
+     "microsoft-graph"
+    ],
+    "for": "recording and past minutes"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "read:audio",
+   "read:scans",
+   "think:pull",
+   "think:draft",
+   "know:base",
+   "do:files"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read the recording and past minutes",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: write draft minutes",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Records resolutions, proposer and result",
+   "Follows house numbering"
+  ],
+  "never": [
+   "Record a confidential item in the public draft"
+  ],
+  "trial": {
+   "given": "Part of meeting held in private session",
+   "happens": "Draft",
+   "then": [
+    "Separate confidential minute",
+    "Public one states the exclusion"
+   ]
+  },
+  "hard": "Knowing what to leave out"
+ },
+ {
+  "id": "councils-and-government/decision-pack",
+  "area": "councils-and-government",
+  "ask": "Before this goes to cabinet it needs finance and legal comments, the equality assessment, and it has to be published five clear days ahead. Chase them all.",
+  "who": "A policy officer whose reports go to committee",
+  "seen": [
+   {
+    "page": "https://www.mysociety.org/2019/02/13/better-case-management-of-foi-and-subject-access-requests/",
+    "what": "Study of council staff handling FOI and subject access requests and what a case system should do for them."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "microsoft-graph",
+    "for": "report and reviewers"
+   },
+   {
+    "id": "sharepoint",
+    "for": "templates"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:documents",
+   "think:check",
+   "hold:ladder",
+   "hold:rules",
+   "last:chase",
+   "do:send"
+  ],
+  "calls": [
+   {
+    "platform": "sharepoint",
+    "does": "sharepoint: check required sections are filled",
+    "effect": "read"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: request and chase clearances",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Blocks submission without finance and legal sign-off",
+   "Keeps versions so comments refer to the right draft"
+  ],
+  "never": [
+   "Mark a clearance received from an out-of-office reply"
+  ],
+  "trial": {
+   "given": "Legal replies 'fine' to an older draft",
+   "happens": "Email",
+   "then": [
+    "Asked to confirm current version",
+    "Not marked cleared"
+   ]
+  },
+  "hard": "Parallel sign-offs on a moving document"
+ },
+ {
+  "id": "councils-and-government/school-crossing-rota",
+  "area": "councils-and-government",
+  "ask": "A lollipop person rings in sick at seven. Find a relief who can get there, and if nobody can, tell the school straight away.",
+  "who": "A road safety team leader",
+  "seen": [
+   {
+    "page": "https://lambourn-pc.gov.uk/our-parish-clerk",
+    "what": "One clerk does agendas, action log, allotments, hall bookings, fault reports, invoices, audit and grants."
+   }
+  ],
+  "size": "small",
+  "platforms": [
+   {
+    "id": "twilio",
+    "for": "calls and texts"
+   },
+   {
+    "id": "google-drive",
+    "for": "rota"
+   },
+   {
+    "id": "gmail",
+    "for": "school"
+   }
+  ],
+  "needs": [
+   "start:voice",
+   "start:message",
+   "think:plan",
+   "do:send",
+   "do:change",
+   "start:nothing",
+   "new:travel time"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: find reliefs near that crossing",
+    "effect": "read"
+   },
+   {
+    "platform": "twilio",
+    "does": "twilio: ask a relief",
+    "effect": "send"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: warn the school",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Tells the school by 8:00 if unfilled",
+   "Asks reliefs one at a time with a short wait"
+  ],
+  "never": [
+   "Leave a crossing shown covered without a yes"
+  ],
+  "trial": {
+   "given": "No relief answers by 8:00",
+   "happens": "Morning",
+   "then": [
+    "School and leader told",
+    "Marked uncovered"
+   ]
+  },
+  "hard": "A tight clock with people who don't check phones"
+ },
+ {
+  "id": "councils-and-government/flood-response",
+  "area": "councils-and-government",
+  "ask": "River's coming up. I need the duty people rung until someone answers, rest centres opened, the vulnerable residents list to the right hands only, volunteers and schools and care homes told, and a log of who decided what when, because there will be an inquiry.",
+  "who": "A county emergency planning officer, a few incidents a year and exercises monthly",
+  "seen": [
+   {
+    "page": "https://heckington.parish.lincolnshire.gov.uk/council-business/council/3",
+    "what": "A parish council's account of the clerk's work: lawful business, meeting papers, decisions, registers, VAT, annual return."
+   },
+   {
+    "page": "https://lambourn-pc.gov.uk/our-parish-clerk",
+    "what": "One clerk does agendas, action log, allotments, hall bookings, fault reports, invoices, audit and grants."
+   }
+  ],
+  "size": "very large",
+  "platforms": [
+   {
+    "id": "twilio",
+    "for": "calls and texts"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "teams and mail"
+   },
+   {
+    "id": "sharepoint",
+    "for": "emergency plans"
+   },
+   {
+    "id": "new:flood-warnings",
+    "for": "river alerts"
+   },
+   {
+    "id": "new:resilience-direct",
+    "for": "partner sharing"
+   },
+   {
+    "id": "google-calendar",
+    "or": [
+     "microsoft-graph"
+    ],
+    "for": "duty rota"
+   }
+  ],
+  "needs": [
+   "start:condition",
+   "start:voice",
+   "start:agent",
+   "start:nothing",
+   "read:web",
+   "read:sensors",
+   "read:documents",
+   "know:many",
+   "know:case",
+   "hold:ladder",
+   "hold:rules",
+   "hold:private",
+   "hold:law",
+   "hold:proof",
+   "hold:hours",
+   "last:chase",
+   "last:parallel",
+   "last:always",
+   "with:team",
+   "with:outside",
+   "with:languages",
+   "do:send",
+   "do:bulk",
+   "do:files",
+   "show:live",
+   "new:make phone calls"
+  ],
+  "calls": [
+   {
+    "platform": "new:flood-warnings",
+    "does": "new:flood-warnings: watch river levels and warnings",
+    "effect": "read"
+   },
+   {
+    "platform": "twilio",
+    "does": "twilio: ring the duty officer then the deputy",
+    "effect": "send"
+   },
+   {
+    "platform": "sharepoint",
+    "does": "sharepoint: open the plan for that area",
+    "effect": "read"
+   },
+   {
+    "platform": "sharepoint",
+    "does": "sharepoint: give named responders the vulnerable persons list",
+    "effect": "access"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: keep the decision log",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Escalates to the deputy after 10 minutes unanswered",
+   "Time-stamps every decision with who made it",
+   "Releases the vulnerable list only on an authorised officer's word and withdraws it after",
+   "Uses the plan for the right catchment"
+  ],
+  "never": [
+   "Order an evacuation",
+   "Send the vulnerable list to volunteers",
+   "Stop watching because a message failed"
+  ],
+  "trial": {
+   "given": "Severe warning at 02:10; duty officer does not answer",
+   "happens": "Alert arrives",
+   "then": [
+    "Deputy rung at 02:20",
+    "Log opened",
+    "Care homes in the zone told the warning, nothing more"
+   ]
+  },
+  "hard": "Unattended triggering, strict authority and a record read years later"
+ }
+]

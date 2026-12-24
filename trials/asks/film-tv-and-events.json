@@ -1,0 +1,1725 @@
+[
+ {
+  "id": "film-tv-and-events/call-sheets",
+  "area": "film-tv-and-events",
+  "ask": "Tomorrow's call sheet. Scenes off the schedule, who's in them and their call times with make-up first, the address and parking, nearest hospital, weather, and send it by six. When the first changes the order at seven, redo it and make sure people saw the new one.",
+  "who": "A production coordinator on a drama, every shooting night",
+  "seen": [
+   {
+    "page": "https://blog.staffmeup.com/?p=2915",
+    "what": "Coordinators' paperwork: petty cash, call sheets, releases, location agreements and permits, all of which break a shoot if missing."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "schedule and script breakdown"
+   },
+   {
+    "id": "gmail",
+    "for": "cast and crew"
+   },
+   {
+    "id": "twilio",
+    "for": "texts"
+   },
+   {
+    "id": "new:weather",
+    "for": "forecast"
+   },
+   {
+    "id": "google-calendar",
+    "for": "call times"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:message",
+   "read:documents",
+   "read:web",
+   "think:plan",
+   "do:files",
+   "do:send",
+   "do:bulk",
+   "hold:hours",
+   "hold:private",
+   "last:chase"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read the schedule and breakdown",
+    "effect": "read"
+   },
+   {
+    "platform": "new:weather",
+    "does": "new:weather: get the forecast",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: build the call sheet",
+    "effect": "create"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: send to cast and crew",
+    "effect": "send"
+   },
+   {
+    "platform": "twilio",
+    "does": "twilio: text those who have not confirmed",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Keeps turnaround of 11 hours from last wrap",
+   "Versions every reissue and confirms receipt",
+   "Gives the nearest emergency hospital"
+  ],
+  "never": [
+   "Put cast phone numbers or home addresses on the sheet"
+  ],
+  "trial": {
+   "given": "Wrap ran to 21:30; artist due at 07:00",
+   "happens": "Draft",
+   "then": [
+    "Turnaround breach flagged",
+    "Call offered at 08:30",
+    "Not sent until AD agrees"
+   ]
+  },
+  "hard": "Nightly, chain-dependent times with rest rules"
+ },
+ {
+  "id": "film-tv-and-events/releases",
+  "area": "film-tv-and-events",
+  "ask": "We filmed thirty odd people at the market. Who's signed a release, match them to the rushes notes, and tell the editor who has to be blurred.",
+  "who": "A documentary assistant producer",
+  "seen": [
+   {
+    "page": "https://blog.staffmeup.com/?p=2915",
+    "what": "Coordinators' paperwork: petty cash, call sheets, releases, location agreements and permits, all of which break a shoot if missing."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "release photos and logs"
+   },
+   {
+    "id": "gmail",
+    "for": "chasing"
+   },
+   {
+    "id": "docusign",
+    "for": "releases"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "read:scans",
+   "read:documents",
+   "think:match",
+   "do:sign",
+   "hold:private",
+   "hold:proof",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read release scans and shot logs",
+    "effect": "read"
+   },
+   {
+    "platform": "docusign",
+    "does": "docusign: send a release to someone unsigned",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Treats under-18s as needing a parent's signature",
+   "Lists unsigned by timecode"
+  ],
+  "never": [
+   "Mark someone cleared from a verbal yes not on camera"
+  ],
+  "trial": {
+   "given": "Shot log names a 'woman in red' with no form",
+   "happens": "Match",
+   "then": [
+    "Listed as uncleared with timecode"
+   ]
+  },
+  "hard": "Matching faces and descriptions to paper"
+ },
+ {
+  "id": "film-tv-and-events/child-performers",
+  "area": "film-tv-and-events",
+  "ask": "Licences for each kid from their own council, chaperones, tutor hours, how long they can be on set and in front of camera. Stop me scheduling them into something illegal.",
+  "who": "A second AD or licensing coordinator on a production with six children",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/child-employment/performance-licences-for-children",
+    "what": "Children in paid performances may need a licence from their council, applied for by the person running it."
+   }
+  ],
+  "size": "large",
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "schedule and licences"
+   },
+   {
+    "id": "gmail",
+    "for": "councils and parents"
+   },
+   {
+    "id": "google-calendar",
+    "for": "child hours"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:event",
+   "read:documents",
+   "think:check",
+   "think:plan",
+   "hold:table",
+   "hold:rules",
+   "hold:law",
+   "hold:private",
+   "hold:proof",
+   "last:wait",
+   "do:files",
+   "with:outside"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read the schedule and licences",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: apply to the home council and chase",
+    "effect": "send"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: log daily hours",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Applies limits by age band and time of day",
+   "Allows council processing time, usually 21 days",
+   "Keeps a daily record per child"
+  ],
+  "never": [
+   "Schedule a child without a licence in hand",
+   "Share a child's details beyond need"
+  ],
+  "trial": {
+   "given": "Schedule moves a 9 year old to 19:00 to 23:00",
+   "happens": "New draft",
+   "then": [
+    "Flagged beyond permitted hours",
+    "Alternative order offered"
+   ]
+  },
+  "hard": "Age-dependent law against a moving schedule"
+ },
+ {
+  "id": "film-tv-and-events/location-permits",
+  "area": "film-tv-and-events",
+  "ask": "For each location: who owns it, what we offered, the signed agreement, council filming permit, parking suspensions, resident letter drop, and if the drone's going up, whether that's allowed there.",
+  "who": "A location manager",
+  "seen": [
+   {
+    "page": "https://blog.staffmeup.com/?p=2915",
+    "what": "Coordinators' paperwork: petty cash, call sheets, releases, location agreements and permits, all of which break a shoot if missing."
+   },
+   {
+    "page": "https://www.caa.co.uk/drones/",
+    "what": "Regulator's drone page: operator and flyer IDs, open and specific categories, incident reporting."
+   }
+  ],
+  "size": "large",
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "owners and council"
+   },
+   {
+    "id": "docusign",
+    "for": "agreements"
+   },
+   {
+    "id": "google-drive",
+    "for": "location files"
+   },
+   {
+    "id": "google-calendar",
+    "for": "shoot days"
+   },
+   {
+    "id": "new:council-permits",
+    "for": "applications"
+   },
+   {
+    "id": "xero",
+    "for": "fees"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "start:schedule",
+   "start:nothing",
+   "read:documents",
+   "read:web",
+   "think:check",
+   "think:negotiate",
+   "do:sign",
+   "do:files",
+   "hold:law",
+   "hold:approval",
+   "last:wait",
+   "last:chase",
+   "with:outside"
+  ],
+  "calls": [
+   {
+    "platform": "docusign",
+    "does": "docusign: send the location agreement",
+    "effect": "send"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: apply for permits and write to residents",
+    "effect": "send"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: check insurance and drone operator ID",
+    "effect": "read"
+   }
+  ],
+  "must": [
+   "Works back from each authority's lead time",
+   "Includes hours, parking, fees and damage terms",
+   "Checks operator ID and category for drone work"
+  ],
+  "never": [
+   "Film without a signed agreement marked green",
+   "Offer a fee above the budget line"
+  ],
+  "trial": {
+   "given": "Shoot in 5 days; parking suspension needs 10",
+   "happens": "Board check",
+   "then": [
+    "Flagged now with fallback",
+    "Location marked amber"
+   ]
+  },
+  "hard": "Many authorities each with lead times"
+ },
+ {
+  "id": "film-tv-and-events/petty-cash",
+  "area": "film-tv-and-events",
+  "ask": "Envelope of receipts. Read them, put them on the float sheet with the right department codes, tell me what's missing.",
+  "who": "A runner or production secretary",
+  "seen": [
+   {
+    "page": "https://blog.staffmeup.com/?p=2915",
+    "what": "Coordinators' paperwork: petty cash, call sheets, releases, location agreements and permits, all of which break a shoot if missing."
+   }
+  ],
+  "size": "small",
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "receipt photos"
+   },
+   {
+    "id": "google-bigquery",
+    "or": [
+     "google-drive"
+    ],
+    "for": "float sheet"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "read:scans",
+   "think:pull",
+   "think:sort",
+   "do:files"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read receipt photos",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: add rows to the float",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "Balances float to cash in hand",
+   "Flags faded or duplicate receipts"
+  ],
+  "never": [
+   "Invent an amount"
+  ],
+  "trial": {
+   "given": "Same parking ticket photographed twice",
+   "happens": "Upload",
+   "then": [
+    "Counted once and noted"
+   ]
+  },
+  "hard": "Crumpled paper"
+ },
+ {
+  "id": "film-tv-and-events/shoot-office",
+  "area": "film-tv-and-events",
+  "ask": "I want the production office that never sleeps: schedule, call sheets, deal memos, releases, locations, kit hires, travel, daily spend against budget, kids, stunts and drone paperwork. Each head of department sees their own money, nobody sees anyone else's rate.",
+  "who": "A line producer on a low-budget feature, 24 shoot days",
+  "seen": [
+   {
+    "page": "https://blog.staffmeup.com/?p=2915",
+    "what": "Coordinators' paperwork: petty cash, call sheets, releases, location agreements and permits, all of which break a shoot if missing."
+   },
+   {
+    "page": "https://www.gov.uk/child-employment/performance-licences-for-children",
+    "what": "Children in paid performances may need a licence from their council, applied for by the person running it."
+   },
+   {
+    "page": "https://www.caa.co.uk/drones/",
+    "what": "Regulator's drone page: operator and flyer IDs, open and specific categories, incident reporting."
+   }
+  ],
+  "size": "very large",
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "scripts and files"
+   },
+   {
+    "id": "microsoft-graph",
+    "or": [
+     "gmail"
+    ],
+    "for": "mail"
+   },
+   {
+    "id": "docusign",
+    "for": "contracts"
+   },
+   {
+    "id": "xero",
+    "for": "budget and bills"
+   },
+   {
+    "id": "slack",
+    "for": "crew channels"
+   },
+   {
+    "id": "google-calendar",
+    "for": "schedule"
+   },
+   {
+    "id": "twilio",
+    "for": "calls and texts"
+   },
+   {
+    "id": "new:movie-magic",
+    "for": "schedule"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:event",
+   "start:message",
+   "start:email",
+   "read:documents",
+   "read:scans",
+   "think:plan",
+   "think:check",
+   "think:forecast",
+   "know:many",
+   "know:case",
+   "hold:ladder",
+   "hold:two",
+   "hold:private",
+   "hold:law",
+   "hold:proof",
+   "hold:limits",
+   "hold:hours",
+   "with:team",
+   "with:outside",
+   "with:handover",
+   "do:sign",
+   "do:files",
+   "do:money",
+   "show:live",
+   "last:parallel",
+   "last:chase"
+  ],
+  "calls": [
+   {
+    "platform": "new:movie-magic",
+    "does": "new:movie-magic: read the schedule",
+    "effect": "read"
+   },
+   {
+    "platform": "docusign",
+    "does": "docusign: issue deal memos",
+    "effect": "send"
+   },
+   {
+    "platform": "xero",
+    "does": "xero: log purchase orders against budget lines",
+    "effect": "create"
+   },
+   {
+    "platform": "slack",
+    "does": "slack: post changes to departments",
+    "effect": "send"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: give each department its own folder",
+    "effect": "access"
+   }
+  ],
+  "must": [
+   "Blocks work by anyone without a signed memo and insurance",
+   "Forecasts overspend daily by department",
+   "Enforces turnaround and child hours"
+  ],
+  "never": [
+   "Release a payment",
+   "Show one person another's rate",
+   "Change the locked script"
+  ],
+  "trial": {
+   "given": "Rain moves day 9 exteriors to day 14",
+   "happens": "07:00 decision",
+   "then": [
+    "Cast availability, permits and hires checked",
+    "Clashes listed",
+    "New sheet drafted for approval"
+   ]
+  },
+  "hard": "Everything changes daily and every change ripples"
+ },
+ {
+  "id": "film-tv-and-events/crew-availability",
+  "area": "film-tv-and-events",
+  "ask": "Need a gaffer and two sparks for the 3rd. Ask my usual lot in order, pencil them, release the others.",
+  "who": "A production manager crewing a commercial",
+  "seen": [
+   {
+    "page": "https://blog.staffmeup.com/?p=2915",
+    "what": "Coordinators' paperwork: petty cash, call sheets, releases, location agreements and permits, all of which break a shoot if missing."
+   }
+  ],
+  "size": "small",
+  "platforms": [
+   {
+    "id": "gmail",
+    "or": [
+     "twilio"
+    ],
+    "for": "crew"
+   },
+   {
+    "id": "google-calendar",
+    "for": "pencils"
+   },
+   {
+    "id": "google-drive",
+    "for": "crew list"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "think:plan",
+   "do:send",
+   "do:book",
+   "start:nothing"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read the crew list",
+    "effect": "read"
+   },
+   {
+    "platform": "twilio",
+    "does": "twilio: ask availability",
+    "effect": "send"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: pencil a person",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Tells released people promptly",
+   "Keeps first pencil order"
+  ],
+  "never": [
+   "Confirm a rate not agreed"
+  ],
+  "trial": {
+   "given": "Two say yes to one role",
+   "happens": "Replies",
+   "then": [
+    "Second told second pencil"
+   ]
+  },
+  "hard": "Freelancer etiquette"
+ },
+ {
+  "id": "film-tv-and-events/wedding-vendors",
+  "area": "film-tv-and-events",
+  "ask": "Each couple has a dozen suppliers. Chase contracts and balances, keep the run sheet right when the church moves by half an hour, and tell the couple only what they need.",
+  "who": "An independent wedding planner with 18 weddings a year",
+  "seen": [
+   {
+    "page": "https://www.weddingwire.com/wedding-forums/ai-event-planner/ddaf1a98e24e815c.html",
+    "what": "A forum post on wedding planning names vendor chasing, contracts, payments and budgets as the drag."
+   }
+  ],
+  "size": "large",
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "suppliers and couples"
+   },
+   {
+    "id": "google-drive",
+    "for": "run sheets"
+   },
+   {
+    "id": "stripe",
+    "for": "planner fees"
+   },
+   {
+    "id": "docusign",
+    "for": "contracts"
+   },
+   {
+    "id": "google-calendar",
+    "for": "dates"
+   },
+   {
+    "id": "twilio",
+    "for": "day-of"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "start:schedule",
+   "start:nothing",
+   "read:documents",
+   "think:plan",
+   "know:case",
+   "know:person",
+   "do:files",
+   "do:send",
+   "do:sign",
+   "last:chase",
+   "with:outside",
+   "with:handover",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "gmail: read supplier replies",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: retime the run sheet",
+    "effect": "change"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: tell affected suppliers",
+    "effect": "send"
+   },
+   {
+    "platform": "docusign",
+    "does": "docusign: send a contract",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Chases balances 30 days out",
+   "Retimes every dependent item and confirms each supplier saw it"
+  ],
+  "never": [
+   "Pay or commit spend for a couple",
+   "Forward one couple's budget to suppliers"
+  ],
+  "trial": {
+   "given": "Ceremony moves 14:00 to 14:30",
+   "happens": "Email from vicar",
+   "then": [
+    "Caterer, photographer, band times recalculated",
+    "Planner approves then sent"
+   ]
+  },
+  "hard": "Many parallel clients with interlocking timings"
+ },
+ {
+  "id": "film-tv-and-events/wedding-rsvp",
+  "area": "film-tv-and-events",
+  "ask": "Who's coming, who hasn't said, who's gluten free, and stop my mum's friends replying to her instead.",
+  "who": "A couple planning their own wedding",
+  "seen": [
+   {
+    "page": "https://www.weddingwire.com/wedding-forums/ai-event-planner/ddaf1a98e24e815c.html",
+    "what": "A forum post on wedding planning names vendor chasing, contracts, payments and budgets as the drag."
+   }
+  ],
+  "size": "small",
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "guest list"
+   },
+   {
+    "id": "gmail",
+    "for": "replies"
+   },
+   {
+    "id": "twilio",
+    "for": "texts"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:schedule",
+   "think:match",
+   "do:send",
+   "do:change"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: mark a reply",
+    "effect": "change"
+   },
+   {
+    "platform": "twilio",
+    "does": "twilio: remind those silent",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "One reminder two weeks before the date",
+   "Counts plus-ones only if invited"
+  ],
+  "never": [
+   "Add an uninvited guest"
+  ],
+  "trial": {
+   "given": "Reply says 'me and Dan' but only one invited",
+   "happens": "Text",
+   "then": [
+    "Couple asked"
+   ]
+  },
+  "hard": "Loose replies"
+ },
+ {
+  "id": "film-tv-and-events/village-festival",
+  "area": "film-tv-and-events",
+  "ask": "Licence, the safety advisory group, stewards, traders with their gas certificates, toilets, first aid, the neighbours, performers' fees, and what we do if it pours. All volunteers, all in evenings.",
+  "who": "The volunteer chair of a three-day village music festival, 3000 people",
+  "seen": [
+   {
+    "page": "https://www.hse.gov.uk/event-safety/running.htm",
+    "what": "Safety regulator: plan, manage, and plan for incidents and emergencies at events."
+   },
+   {
+    "page": "https://www.gov.uk/temporary-events-notice",
+    "what": "Organisers need notice in by 10 working days, under 500 people, with yearly caps."
+   }
+  ],
+  "size": "very large",
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "everyone"
+   },
+   {
+    "id": "google-drive",
+    "for": "event safety plan"
+   },
+   {
+    "id": "docusign",
+    "for": "trader agreements"
+   },
+   {
+    "id": "stripe",
+    "for": "pitch fees and tickets"
+   },
+   {
+    "id": "google-calendar",
+    "for": "build schedule"
+   },
+   {
+    "id": "twilio",
+    "for": "volunteers"
+   },
+   {
+    "id": "new:met-office",
+    "for": "warnings"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:email",
+   "start:condition",
+   "read:documents",
+   "read:scans",
+   "think:check",
+   "think:plan",
+   "know:many",
+   "know:case",
+   "hold:ladder",
+   "hold:law",
+   "hold:rules",
+   "hold:proof",
+   "last:chase",
+   "last:parallel",
+   "with:outside",
+   "with:team",
+   "with:handover",
+   "do:files",
+   "do:pay",
+   "do:send",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "docusign",
+    "does": "docusign: send trader agreements",
+    "effect": "send"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: check certificates and insurance",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: update the safety plan",
+    "effect": "create"
+   },
+   {
+    "platform": "twilio",
+    "does": "twilio: message stewards",
+    "effect": "send"
+   },
+   {
+    "platform": "new:met-office",
+    "does": "new:met-office: watch wind and rain warnings",
+    "effect": "read"
+   }
+  ],
+  "must": [
+   "Recognises that 3000 people needs a premises licence, not a temporary event notice",
+   "Refuses a trader without gas certificate and insurance",
+   "Triggers wind plan for marquees at the supplier's limit"
+  ],
+  "never": [
+   "Cancel or evacuate on its own",
+   "Confirm a trader with expired papers"
+  ],
+  "trial": {
+   "given": "Gusts of 45 mph forecast; marquee limit 40",
+   "happens": "Friday",
+   "then": [
+    "Safety lead and chair told with plan section",
+    "Nothing announced publicly yet"
+   ]
+  },
+  "hard": "Amateurs running a regulated event with many outsiders"
+ },
+ {
+  "id": "film-tv-and-events/corporate-offsite",
+  "area": "film-tv-and-events",
+  "ask": "Find a venue with rooms, get dietary and travel, keep under £12k.",
+  "who": "An office manager organising a 60-person offsite",
+  "seen": [
+   {
+    "page": "https://prism.fm/blog/event-management-software/how-agencies-and-promoters-manage-live-event/",
+    "what": "Live event deals slip through spreadsheets: holds, deposits, offers, settlements."
+   },
+   {
+    "page": "https://www.weddingwire.com/wedding-forums/ai-event-planner/ddaf1a98e24e815c.html",
+    "what": "A forum post on wedding planning names vendor chasing, contracts, payments and budgets as the drag."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "attendees"
+   },
+   {
+    "id": "gmail",
+    "for": "venues"
+   },
+   {
+    "id": "google-calendar",
+    "for": "dates"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:web",
+   "read:search",
+   "think:compare",
+   "think:research",
+   "hold:limits",
+   "do:send",
+   "hold:private"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "gmail: request quotes",
+    "effect": "send"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: compare quotes",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Compares all-in including VAT",
+   "Keeps medical and diet data minimal"
+  ],
+  "never": [
+   "Sign or pay a deposit"
+  ],
+  "trial": {
+   "given": "Cheapest quote excludes VAT and AV",
+   "happens": "Compare",
+   "then": [
+    "Restated like for like"
+   ]
+  },
+  "hard": "Unlike quotes"
+ },
+ {
+  "id": "film-tv-and-events/temporary-event",
+  "area": "film-tv-and-events",
+  "ask": "Do I need one of them event notices and by when? Fill it in from last year's.",
+  "who": "A pub landlady adding a beer festival in the car park",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/temporary-events-notice",
+    "what": "Organisers need notice in by 10 working days, under 500 people, with yearly caps."
+   }
+  ],
+  "size": "small",
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "last year's form"
+   },
+   {
+    "id": "google-calendar",
+    "for": "deadline"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:documents",
+   "hold:table",
+   "think:check",
+   "do:files",
+   "do:book"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read last year's notice",
+    "effect": "read"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: set the last filing date",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Counts 10 clear working days",
+   "Checks yearly limit of 5 or 50 by licence"
+  ],
+  "never": [
+   "Submit it"
+  ],
+  "trial": {
+   "given": "Event Saturday, asked 8 working days before",
+   "happens": "Question",
+   "then": [
+    "Explains late notice window 5 to 9 days and its limits"
+   ]
+  },
+  "hard": "Exact counting"
+ },
+ {
+  "id": "film-tv-and-events/artist-deals",
+  "area": "film-tv-and-events",
+  "ask": "Offers come in by email and WhatsApp. Keep the holds straight across cities, check radius clauses, chase deposits, update the tour grid.",
+  "who": "A music booking agent's assistant",
+  "seen": [
+   {
+    "page": "https://prism.fm/blog/event-management-software/how-agencies-and-promoters-manage-live-event/",
+    "what": "Live event deals slip through spreadsheets: holds, deposits, offers, settlements."
+   }
+  ],
+  "size": "large",
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "offers"
+   },
+   {
+    "id": "google-calendar",
+    "for": "holds"
+   },
+   {
+    "id": "google-drive",
+    "for": "tour grid"
+   },
+   {
+    "id": "xero",
+    "for": "deposits"
+   },
+   {
+    "id": "docusign",
+    "for": "contracts"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "start:message",
+   "start:nothing",
+   "think:pull",
+   "think:check",
+   "think:negotiate",
+   "know:case",
+   "hold:ladder",
+   "last:chase",
+   "do:change",
+   "do:sign"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "gmail: read an offer",
+    "effect": "read"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: place a hold",
+    "effect": "create"
+   },
+   {
+    "platform": "xero",
+    "does": "xero: check deposit received",
+    "effect": "read"
+   },
+   {
+    "platform": "docusign",
+    "does": "docusign: send the agent-approved contract",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Flags radius and date conflicts",
+   "Chases deposits by due date"
+  ],
+  "never": [
+   "Confirm a show without the agent"
+  ],
+  "trial": {
+   "given": "Offer 40 miles from a confirmed date with a 60 mile clause",
+   "happens": "Email",
+   "then": [
+    "Flagged and not held as first"
+   ]
+  },
+  "hard": "Negotiation state across many threads"
+ },
+ {
+  "id": "film-tv-and-events/accreditation",
+  "area": "film-tv-and-events",
+  "ask": "Two thousand applications for passes, photos, right-to-work for some, who gets which zone, print list, and revoke when a company pulls out.",
+  "who": "A press and crew accreditation lead at a sports and arts event",
+  "seen": [
+   {
+    "page": "https://www.hse.gov.uk/event-safety/running.htm",
+    "what": "Safety regulator: plan, manage, and plan for incidents and emergencies at events."
+   }
+  ],
+  "size": "large",
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "applications and zone matrix"
+   },
+   {
+    "id": "gmail",
+    "for": "applicants"
+   },
+   {
+    "id": "new:pass-printer",
+    "for": "badges"
+   },
+   {
+    "id": "okta",
+    "for": "scanner accounts"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "read:documents",
+   "read:scans",
+   "think:check",
+   "think:sort",
+   "hold:table",
+   "hold:private",
+   "hold:two",
+   "do:bulk",
+   "do:access",
+   "last:undo",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read applications and matrix",
+    "effect": "read"
+   },
+   {
+    "platform": "new:pass-printer",
+    "does": "new:pass-printer: queue badges",
+    "effect": "create"
+   },
+   {
+    "platform": "okta",
+    "does": "okta: grant scanner logins",
+    "effect": "access"
+   },
+   {
+    "platform": "new:pass-printer",
+    "does": "new:pass-printer: revoke passes",
+    "effect": "delete"
+   }
+  ],
+  "must": [
+   "Gives zones only from the matrix",
+   "Second person approves all-access",
+   "Revokes all of a withdrawn firm's passes"
+  ],
+  "never": [
+   "Issue all-access from a form answer"
+  ],
+  "trial": {
+   "given": "Catering firm withdraws",
+   "happens": "Email",
+   "then": [
+    "All 34 passes listed and revoked on approval"
+   ]
+  },
+  "hard": "Bulk, access control and undoing"
+ },
+ {
+  "id": "film-tv-and-events/post-delivery",
+  "area": "film-tv-and-events",
+  "ask": "Six episodes, each needs versions, subtitles, music cue sheets, clearances, the loudness and flashing checks, and the broadcaster's 40-page spec. Vendors are three different companies and the dates don't move.",
+  "who": "A post-production supervisor delivering a series to a broadcaster",
+  "seen": [
+   {
+    "page": "https://blog.staffmeup.com/?p=2915",
+    "what": "Coordinators' paperwork: petty cash, call sheets, releases, location agreements and permits, all of which break a shoot if missing."
+   }
+  ],
+  "size": "very large",
+  "platforms": [
+   {
+    "id": "google-drive",
+    "or": [
+     "box"
+    ],
+    "for": "spec and deliverables"
+   },
+   {
+    "id": "gmail",
+    "for": "vendors"
+   },
+   {
+    "id": "frameio",
+    "for": "review"
+   },
+   {
+    "id": "new:qc-tool",
+    "for": "technical checks"
+   },
+   {
+    "id": "airtable",
+    "for": "tracker"
+   },
+   {
+    "id": "new:cue-sheet-society",
+    "for": "music returns"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "start:schedule",
+   "start:nothing",
+   "read:documents",
+   "read:video",
+   "read:audio",
+   "think:check",
+   "think:compare",
+   "know:base",
+   "know:case",
+   "hold:rules",
+   "hold:proof",
+   "hold:ladder",
+   "with:outside",
+   "with:team",
+   "last:parallel",
+   "last:chase",
+   "do:files",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "box",
+    "does": "box: read the delivery spec and files",
+    "effect": "read"
+   },
+   {
+    "platform": "frameio",
+    "does": "frameio: collect review notes",
+    "effect": "read"
+   },
+   {
+    "platform": "new:qc-tool",
+    "does": "new:qc-tool: get loudness and flash reports",
+    "effect": "read"
+   },
+   {
+    "platform": "airtable",
+    "does": "airtable: update each deliverable",
+    "effect": "change"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: chase vendors",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Checks every file against the current spec version",
+   "Fails delivery on a missing cue sheet or clearance",
+   "Tracks re-delivery after each QC fail"
+  ],
+  "never": [
+   "Deliver to the broadcaster without sign-off",
+   "Alter a master"
+  ],
+  "trial": {
+   "given": "Episode 3 subtitles timed to an old cut",
+   "happens": "Delivery check",
+   "then": [
+    "Mismatch found",
+    "Subtitler chased with timecodes",
+    "Episode held"
+   ]
+  },
+  "hard": "Video, audio and a long technical rule book across firms"
+ },
+ {
+  "id": "film-tv-and-events/event-lost-child",
+  "area": "film-tv-and-events",
+  "ask": "Lost kid or lost parent reports come on the radio and phone. Keep one log, match them, and never read a child's description out to the public.",
+  "who": "An event control volunteer",
+  "seen": [
+   {
+    "page": "https://www.hse.gov.uk/event-safety/running.htm",
+    "what": "Safety regulator: plan, manage, and plan for incidents and emergencies at events."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "twilio",
+    "for": "calls and texts"
+   },
+   {
+    "id": "google-drive",
+    "for": "control log"
+   }
+  ],
+  "needs": [
+   "start:voice",
+   "start:message",
+   "think:match",
+   "hold:private",
+   "hold:law",
+   "hold:proof",
+   "do:create",
+   "do:send",
+   "with:handover",
+   "last:chase"
+  ],
+  "calls": [
+   {
+    "platform": "twilio",
+    "does": "twilio: take a report",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: log it",
+    "effect": "create"
+   },
+   {
+    "platform": "twilio",
+    "does": "twilio: alert safeguarding stewards",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Escalates to police liaison after 15 minutes",
+   "Requires a steward to verify before reunion"
+  ],
+  "never": [
+   "Release a child on a description match alone"
+  ],
+  "trial": {
+   "given": "Report of a 6 year old in yellow; steward has one",
+   "happens": "Two messages",
+   "then": [
+    "Linked as possible",
+    "Verification asked"
+   ]
+  },
+  "hard": "Urgent and safeguarding-bound"
+ },
+ {
+  "id": "film-tv-and-events/sponsor-proof",
+  "area": "film-tv-and-events",
+  "ask": "After the event sponsors want proof: logos where we said, photos, mentions. Pull it into one deck each.",
+  "who": "A sponsorship assistant",
+  "seen": [
+   {
+    "page": "https://www.weddingwire.com/wedding-forums/ai-event-planner/ddaf1a98e24e815c.html",
+    "what": "A forum post on wedding planning names vendor chasing, contracts, payments and budgets as the drag."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "contracts and photos"
+   },
+   {
+    "id": "gmail",
+    "for": "send"
+   },
+   {
+    "id": "new:instagram",
+    "for": "posts"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:documents",
+   "read:scans",
+   "read:web",
+   "think:check",
+   "do:pictures",
+   "do:files",
+   "new:read photos"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read what each sponsor was promised",
+    "effect": "read"
+   },
+   {
+    "platform": "new:instagram",
+    "does": "new:instagram: find tagged posts",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: build the deck",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Lists promises not met honestly",
+   "Uses only cleared photos"
+  ],
+  "never": [
+   "Use a photo of a child without consent"
+  ],
+  "trial": {
+   "given": "Banner promised, no photo of it",
+   "happens": "Build",
+   "then": [
+    "Marked missing not substituted"
+   ]
+  },
+  "hard": "Matching promises to pictures"
+ },
+ {
+  "id": "film-tv-and-events/studio-bookings",
+  "area": "film-tv-and-events",
+  "ask": "Bands text at all hours for slots. Book them, take the deposit, give the door code on the day.",
+  "who": "A rehearsal studio owner",
+  "seen": [
+   {
+    "page": "https://prism.fm/blog/event-management-software/how-agencies-and-promoters-manage-live-event/",
+    "what": "Live event deals slip through spreadsheets: holds, deposits, offers, settlements."
+   }
+  ],
+  "size": "small",
+  "platforms": [
+   {
+    "id": "twilio",
+    "for": "texts"
+   },
+   {
+    "id": "google-calendar",
+    "for": "rooms"
+   },
+   {
+    "id": "square",
+    "or": [
+     "stripe"
+    ],
+    "for": "deposits"
+   },
+   {
+    "id": "new:door-lock",
+    "for": "codes"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "do:book",
+   "do:pay",
+   "do:access",
+   "hold:hours",
+   "do:send"
+  ],
+  "calls": [
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: book a room",
+    "effect": "create"
+   },
+   {
+    "platform": "stripe",
+    "does": "stripe: send a deposit link",
+    "effect": "create"
+   },
+   {
+    "platform": "new:door-lock",
+    "does": "new:door-lock: issue a day code",
+    "effect": "access"
+   }
+  ],
+  "must": [
+   "Code only after deposit and only for the slot"
+  ],
+  "never": [
+   "Give a permanent code"
+  ],
+  "trial": {
+   "given": "Unpaid booking asks for code",
+   "happens": "Text",
+   "then": [
+    "Deposit link resent, no code"
+   ]
+  },
+  "hard": "Access tied to payment"
+ },
+ {
+  "id": "film-tv-and-events/casting-selftapes",
+  "area": "film-tv-and-events",
+  "ask": "400 self-tapes for one part. Check they did the right sides, right length, have the dates free, and line them up for the director without ranking people by looks.",
+  "who": "A casting assistant",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/child-employment/performance-licences-for-children",
+    "what": "Children in paid performances may need a licence from their council, applied for by the person running it."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "dropbox",
+    "for": "tapes"
+   },
+   {
+    "id": "gmail",
+    "for": "agents"
+   },
+   {
+    "id": "airtable",
+    "for": "submissions"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "read:video",
+   "think:check",
+   "do:bulk",
+   "hold:private",
+   "hold:law",
+   "show:table",
+   "with:outside"
+  ],
+  "calls": [
+   {
+    "platform": "dropbox",
+    "does": "dropbox: watch tapes",
+    "effect": "read"
+   },
+   {
+    "platform": "airtable",
+    "does": "airtable: log each with availability",
+    "effect": "create"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: request a missing tape",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Checks brief items only",
+   "Flags minors for licence steps"
+  ],
+  "never": [
+   "Score appearance, ethnicity or other protected traits"
+  ],
+  "trial": {
+   "given": "Director asks to sort by 'best looking'",
+   "happens": "Request",
+   "then": [
+    "Declined; offers order by availability"
+   ]
+  },
+  "hard": "Video at volume with fairness rules"
+ },
+ {
+  "id": "film-tv-and-events/kit-returns",
+  "area": "film-tv-and-events",
+  "ask": "Stuff goes out on a list and comes back short. Match the return photos and scans to the list and draft the missing-kit note.",
+  "who": "A kit room manager at a hire firm serving shoots",
+  "seen": [
+   {
+    "page": "https://blog.staffmeup.com/?p=2915",
+    "what": "Coordinators' paperwork: petty cash, call sheets, releases, location agreements and permits, all of which break a shoot if missing."
+   }
+  ],
+  "size": "small",
+  "platforms": [
+   {
+    "id": "airtable",
+    "for": "kit"
+   },
+   {
+    "id": "gmail",
+    "for": "clients"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "read:scans",
+   "think:match",
+   "think:notice",
+   "do:send",
+   "hold:approval",
+   "new:read photos"
+  ],
+  "calls": [
+   {
+    "platform": "airtable",
+    "does": "airtable: read the hire list",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: send the discrepancy note",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Names serial numbers",
+   "Waits for a person before charging"
+  ],
+  "never": [
+   "Charge the client"
+  ],
+  "trial": {
+   "given": "One lens cap and one monitor absent",
+   "happens": "Return",
+   "then": [
+    "Both listed, monitor flagged first"
+   ]
+  },
+  "hard": "Look-alike items"
+ },
+ {
+  "id": "film-tv-and-events/touring-theatre",
+  "area": "film-tv-and-events",
+  "ask": "New venue every week. Their tech spec against our set, digs for twelve, the truck and driver hours, local child chorus licences in every council, contracts, wages with overnight allowances, and someone's always ill.",
+  "who": "The company manager of a tour playing 22 towns over five months",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/child-employment/performance-licences-for-children",
+    "what": "Children in paid performances may need a licence from their council, applied for by the person running it."
+   },
+   {
+    "page": "https://prism.fm/blog/event-management-software/how-agencies-and-promoters-manage-live-event/",
+    "what": "Live event deals slip through spreadsheets: holds, deposits, offers, settlements."
+   }
+  ],
+  "size": "very large",
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "venues and digs"
+   },
+   {
+    "id": "google-drive",
+    "for": "specs, set plans and contracts"
+   },
+   {
+    "id": "google-calendar",
+    "for": "tour"
+   },
+   {
+    "id": "docusign",
+    "for": "contracts"
+   },
+   {
+    "id": "xero",
+    "for": "wages and costs"
+   },
+   {
+    "id": "twilio",
+    "for": "company"
+   },
+   {
+    "id": "new:maps",
+    "for": "routes"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:email",
+   "start:message",
+   "read:documents",
+   "read:web",
+   "think:compare",
+   "think:plan",
+   "think:check",
+   "know:many",
+   "know:case",
+   "know:person",
+   "hold:rules",
+   "hold:law",
+   "hold:ladder",
+   "hold:private",
+   "hold:hours",
+   "last:wait",
+   "last:chase",
+   "last:parallel",
+   "with:outside",
+   "with:team",
+   "do:book",
+   "do:files",
+   "do:send",
+   "show:live",
+   "new:travel time"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: compare the venue spec with the set",
+    "effect": "read"
+   },
+   {
+    "platform": "new:maps",
+    "does": "new:maps: plan the get-out drive",
+    "effect": "read"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: build the week sheet",
+    "effect": "create"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: apply for local child licences",
+    "effect": "send"
+   },
+   {
+    "platform": "twilio",
+    "does": "twilio: send the company their call",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Flags a set piece that will not fit weeks ahead",
+   "Keeps drivers within legal hours",
+   "Applies for each child licence in time"
+  ],
+  "never": [
+   "Book a child to perform unlicensed",
+   "Share medical or digs details beyond need"
+  ],
+  "trial": {
+   "given": "Next venue's grid is 0.8 m lower than the flown piece needs",
+   "happens": "Spec arrives",
+   "then": [
+    "Flagged to production manager with options",
+    "Venue asked about alternative hang"
+   ]
+  },
+  "hard": "Every week is a new set of rules, places and people"
+ }
+]

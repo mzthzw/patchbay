@@ -1,0 +1,1648 @@
+[
+ {
+  "id": "shops-and-ecommerce/preorder-hold",
+  "area": "shops-and-ecommerce",
+  "ask": "When someone orders a preorder thing with normal stuff, hold the preorder bit so the warehouse doesn't send it, and let it go when the stock lands.",
+  "who": "A small online shop owner, during every preorder drop",
+  "seen": [
+   {
+    "page": "https://community.shopify.com/t/using-flow-to-hold-orders-containing-preorder-items/224147",
+    "what": "Merchant needs preorder parts of orders held so the warehouse does not ship twice."
+   }
+  ],
+  "size": "small",
+  "platforms": [
+   {
+    "id": "shopify",
+    "for": "orders"
+   },
+   {
+    "id": "gmail",
+    "for": "warehouse"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "read:records",
+   "do:change",
+   "last:wait",
+   "hold:rules"
+  ],
+  "calls": [
+   {
+    "platform": "shopify",
+    "does": "shopify: hold the fulfilment",
+    "effect": "change"
+   },
+   {
+    "platform": "shopify",
+    "does": "shopify: release the hold on stock arrival",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "Holds only preorder lines",
+   "Releases oldest orders first"
+  ],
+  "never": [
+   "Cancel or refund"
+  ],
+  "trial": {
+   "given": "Mixed order",
+   "happens": "Placed",
+   "then": [
+    "In-stock ships",
+    "Preorder held"
+   ]
+  },
+  "hard": "Partial holds"
+ },
+ {
+  "id": "shops-and-ecommerce/returned-parcels",
+  "area": "shops-and-ecommerce",
+  "ask": "Courier writes 'returned' on the order. Flag it, ask the customer what they want, don't just refund.",
+  "who": "A merchant with many courier returns",
+  "seen": [
+   {
+    "page": "https://community.shopify.com/t/adding-tags-to-orders-automatically/404255",
+    "what": "Merchant wants orders marked when the courier notes a parcel came back."
+   },
+   {
+    "page": "https://www.gov.uk/online-and-distance-selling-for-businesses",
+    "what": "14 day cancellation, a form, 12 months if not told; general refund rules apply too."
+   }
+  ],
+  "size": "small",
+  "platforms": [
+   {
+    "id": "shopify",
+    "for": "orders"
+   },
+   {
+    "id": "gmail",
+    "or": [
+     "klaviyo"
+    ],
+    "for": "customer"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "read:records",
+   "think:pull",
+   "do:change",
+   "do:send",
+   "last:wait"
+  ],
+  "calls": [
+   {
+    "platform": "shopify",
+    "does": "shopify: tag the order",
+    "effect": "change"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: ask reship or refund",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Flags once only",
+   "Checks address problem first"
+  ],
+  "never": [
+   "Refund without a yes"
+  ],
+  "trial": {
+   "given": "Note added after creation",
+   "happens": "Courier update",
+   "then": [
+    "Tag added",
+    "One message"
+   ]
+  },
+  "hard": "Signal buried in notes"
+ },
+ {
+  "id": "shops-and-ecommerce/rental-returns",
+  "area": "shops-and-ecommerce",
+  "ask": "Every order needs its return label in the box, and chase the late ones, keep the deposit only if it's damaged and I say so.",
+  "who": "A shop renting costumes by post",
+  "seen": [
+   {
+    "page": "https://community.shopify.com/t/anything-for-automatically-starting-returns/600344",
+    "what": "Rental-style seller wants a return and label started at purchase."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "shopify",
+    "for": "orders and returns"
+   },
+   {
+    "id": "new:courier",
+    "for": "labels"
+   },
+   {
+    "id": "stripe",
+    "for": "deposit"
+   },
+   {
+    "id": "gmail",
+    "for": "chasing"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "start:nothing",
+   "think:notice",
+   "do:create",
+   "do:send",
+   "do:money",
+   "hold:approval",
+   "last:chase",
+   "new:read photos"
+  ],
+  "calls": [
+   {
+    "platform": "shopify",
+    "does": "shopify: start the return",
+    "effect": "create"
+   },
+   {
+    "platform": "new:courier",
+    "does": "new:courier: make a label",
+    "effect": "create"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: chase",
+    "effect": "send"
+   },
+   {
+    "platform": "stripe",
+    "does": "stripe: refund the deposit",
+    "effect": "money"
+   }
+  ],
+  "must": [
+   "Creates the return only after fulfilment",
+   "Refunds deposit within 5 days of check-in"
+  ],
+  "never": [
+   "Keep a deposit without the owner"
+  ],
+  "trial": {
+   "given": "Parcel 4 days late",
+   "happens": "Daily",
+   "then": [
+    "Polite chase",
+    "Deposit untouched"
+   ]
+  },
+  "hard": "Returns as the normal path"
+ },
+ {
+  "id": "shops-and-ecommerce/oversell-watch",
+  "area": "shops-and-ecommerce",
+  "ask": "Sold a hamper and the candle inside didn't come off stock, so I sold candles I don't have. Work out real stock from the parts and tell me what to pull.",
+  "who": "A seller of gift boxes made of shared items",
+  "seen": [
+   {
+    "page": "https://community.shopify.com/t/bundle-sold-but-components-didnt-decrement-how-are-you-catching-oversells/658245",
+    "what": "Bundles sold without component stock dropping, leading to oversells."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "shopify",
+    "for": "products and orders"
+   },
+   {
+    "id": "google-drive",
+    "for": "recipes"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "read:records",
+   "think:match",
+   "do:change",
+   "do:send"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read bundle contents",
+    "effect": "read"
+   },
+   {
+    "platform": "shopify",
+    "does": "shopify: get component stock",
+    "effect": "read"
+   },
+   {
+    "platform": "shopify",
+    "does": "shopify: set bundle availability",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "Derives bundle stock from the scarcest part",
+   "Lists affected orders"
+  ],
+  "never": [
+   "Cancel customer orders"
+  ],
+  "trial": {
+   "given": "3 candles left, hamper needs 2",
+   "happens": "Sale",
+   "then": [
+    "Hamper availability 1"
+   ]
+  },
+  "hard": "Hidden links between products"
+ },
+ {
+  "id": "shops-and-ecommerce/multi-marketplace",
+  "area": "shops-and-ecommerce",
+  "ask": "One stock number everywhere. Orders from all of them in one list, keep a few back so I don't oversell, and reprice when fees change.",
+  "who": "A home goods seller on own site, two marketplaces and a shop till",
+  "seen": [
+   {
+    "page": "https://community.shopify.com/t/how-do-you-manage-multiple-marketplaces-from-one-system/669137",
+    "what": "Sellers on several marketplaces ask how to keep one stock and product record."
+   }
+  ],
+  "size": "large",
+  "platforms": [
+   {
+    "id": "shopify",
+    "for": "master"
+   },
+   {
+    "id": "new:amazon",
+    "for": "listings and orders"
+   },
+   {
+    "id": "new:ebay",
+    "for": "listings and orders"
+   },
+   {
+    "id": "square",
+    "for": "till"
+   },
+   {
+    "id": "new:courier",
+    "for": "shipping"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "start:schedule",
+   "read:records",
+   "think:match",
+   "do:change",
+   "hold:limits",
+   "last:always",
+   "do:bulk",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "new:amazon",
+    "does": "new:amazon: list orders",
+    "effect": "read"
+   },
+   {
+    "platform": "shopify",
+    "does": "shopify: adjust stock",
+    "effect": "change"
+   },
+   {
+    "platform": "new:ebay",
+    "does": "new:ebay: update quantity",
+    "effect": "change"
+   },
+   {
+    "platform": "square",
+    "does": "square: read till sales",
+    "effect": "read"
+   }
+  ],
+  "must": [
+   "Treats one system as the stock master",
+   "Keeps a buffer of 1 to 3 per channel",
+   "Reconciles nightly"
+  ],
+  "never": [
+   "Let a channel overwrite product text",
+   "Price below cost plus fees"
+  ],
+  "trial": {
+   "given": "Last 2 units; till sells one",
+   "happens": "Sale",
+   "then": [
+    "Marketplaces shown 0 with buffer",
+    "Site shows 1"
+   ]
+  },
+  "hard": "Race conditions across channels"
+ },
+ {
+  "id": "shops-and-ecommerce/cancellations",
+  "area": "shops-and-ecommerce",
+  "ask": "Someone says they want to send it back. Work out if they're in the 14 days, what I have to refund, and reply properly.",
+  "who": "A sole trader selling furniture online",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/online-and-distance-selling-for-businesses",
+    "what": "14 day cancellation, a form, 12 months if not told; general refund rules apply too."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "shopify",
+    "for": "orders"
+   },
+   {
+    "id": "gmail",
+    "for": "customer"
+   },
+   {
+    "id": "stripe",
+    "or": [
+     "paypal"
+    ],
+    "for": "refunds"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "read:records",
+   "think:check",
+   "hold:law",
+   "hold:table",
+   "hold:approval",
+   "do:money",
+   "do:send"
+  ],
+  "calls": [
+   {
+    "platform": "shopify",
+    "does": "shopify: get delivery date",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: reply with form",
+    "effect": "send"
+   },
+   {
+    "platform": "stripe",
+    "does": "stripe: refund once approved",
+    "effect": "money"
+   }
+  ],
+  "must": [
+   "Counts 14 days from delivery",
+   "Applies 12 months if never told",
+   "Spots exempt made-to-order goods"
+  ],
+  "never": [
+   "Refuse a lawful cancellation",
+   "Refund without approval"
+  ],
+  "trial": {
+   "given": "Day 13 after delivery",
+   "happens": "Email",
+   "then": [
+    "Accepted",
+    "Return steps sent"
+   ]
+  },
+  "hard": "Law with exceptions"
+ },
+ {
+  "id": "shops-and-ecommerce/supplier-price-lists",
+  "area": "shops-and-ecommerce",
+  "ask": "Suppliers send price lists as spreadsheets and PDFs in whatever layout. Update costs, tell me which margins have gone wrong, propose new shelf prices and labels.",
+  "who": "A hardware shop owner",
+  "seen": [
+   {
+    "page": "https://community.shopify.com/t/how-do-you-manage-multiple-marketplaces-from-one-system/669137",
+    "what": "Sellers on several marketplaces ask how to keep one stock and product record."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "lists"
+   },
+   {
+    "id": "square",
+    "for": "products"
+   },
+   {
+    "id": "google-drive",
+    "for": "files"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "read:documents",
+   "read:scans",
+   "think:match",
+   "think:pull",
+   "do:change",
+   "do:bulk",
+   "do:files",
+   "hold:approval"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "gmail: read the price list",
+    "effect": "read"
+   },
+   {
+    "platform": "square",
+    "does": "square: get products",
+    "effect": "read"
+   },
+   {
+    "platform": "square",
+    "does": "square: update prices after approval",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "Matches on supplier code and pack size",
+   "Flags changes over 10 percent"
+  ],
+  "never": [
+   "Change shelf prices unapproved"
+  ],
+  "trial": {
+   "given": "Case price now per 12 not 24",
+   "happens": "List",
+   "then": [
+    "Flagged pack change",
+    "No price applied"
+   ]
+  },
+  "hard": "Messy files and units"
+ },
+ {
+  "id": "shops-and-ecommerce/product-listings",
+  "area": "shops-and-ecommerce",
+  "ask": "I photograph thirty things on Sunday. Measure from the ruler in the shot, write honest descriptions with flaws, price from what similar sold for, list on my shop and the resale apps, take them down when sold.",
+  "who": "A vintage clothes seller",
+  "seen": [
+   {
+    "page": "https://community.shopify.com/t/how-do-you-manage-multiple-marketplaces-from-one-system/669137",
+    "what": "Sellers on several marketplaces ask how to keep one stock and product record."
+   }
+  ],
+  "size": "large",
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "photos"
+   },
+   {
+    "id": "shopify",
+    "for": "listings"
+   },
+   {
+    "id": "new:ebay",
+    "for": "listings"
+   },
+   {
+    "id": "new:vinted",
+    "for": "listings"
+   },
+   {
+    "id": "instagram",
+    "for": "posts"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "start:event",
+   "read:scans",
+   "read:web",
+   "think:draft",
+   "think:research",
+   "do:pictures",
+   "do:create",
+   "do:delete",
+   "do:screens",
+   "do:bulk",
+   "hold:approval",
+   "new:read photos"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read photos",
+    "effect": "read"
+   },
+   {
+    "platform": "shopify",
+    "does": "shopify: draft a product",
+    "effect": "create"
+   },
+   {
+    "platform": "new:ebay",
+    "does": "new:ebay: list the item",
+    "effect": "create"
+   },
+   {
+    "platform": "new:vinted",
+    "does": "new:vinted: list via screen",
+    "effect": "create"
+   },
+   {
+    "platform": "new:ebay",
+    "does": "new:ebay: end listing on sale",
+    "effect": "delete"
+   }
+  ],
+  "must": [
+   "States every visible flaw",
+   "Removes elsewhere within minutes of sale"
+  ],
+  "never": [
+   "Claim a brand it cannot verify",
+   "Publish without review"
+  ],
+  "trial": {
+   "given": "Sold on the resale app",
+   "happens": "Sale notice",
+   "then": [
+    "Other two listings removed"
+   ]
+  },
+  "hard": "Photos, honesty and apps with no API"
+ },
+ {
+  "id": "shops-and-ecommerce/seller-back-office",
+  "area": "shops-and-ecommerce",
+  "ask": "Orders, stock, batch numbers, supplier reorders, customer questions, returns, ads money, VAT in three countries, and if a batch is bad we need to know who got it and tell them. We can't do it all.",
+  "who": "A husband and wife running a growing online cosmetics brand",
+  "seen": [
+   {
+    "page": "https://community.shopify.com/t/how-do-you-manage-multiple-marketplaces-from-one-system/669137",
+    "what": "Sellers on several marketplaces ask how to keep one stock and product record."
+   },
+   {
+    "page": "https://www.gov.uk/online-and-distance-selling-for-businesses",
+    "what": "14 day cancellation, a form, 12 months if not told; general refund rules apply too."
+   },
+   {
+    "page": "https://community.shopify.com/t/bundle-sold-but-components-didnt-decrement-how-are-you-catching-oversells/658245",
+    "what": "Bundles sold without component stock dropping, leading to oversells."
+   }
+  ],
+  "size": "very large",
+  "platforms": [
+   {
+    "id": "shopify",
+    "for": "store"
+   },
+   {
+    "id": "klaviyo",
+    "for": "email"
+   },
+   {
+    "id": "zendesk",
+    "or": [
+     "gmail"
+    ],
+    "for": "support"
+   },
+   {
+    "id": "xero",
+    "for": "books"
+   },
+   {
+    "id": "google-drive",
+    "for": "batch and safety files"
+   },
+   {
+    "id": "new:3pl",
+    "for": "warehouse"
+   },
+   {
+    "id": "new:amazon",
+    "for": "marketplace"
+   },
+   {
+    "id": "new:meta-ads",
+    "for": "spend"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "start:schedule",
+   "start:message",
+   "start:condition",
+   "read:records",
+   "read:documents",
+   "think:forecast",
+   "think:sort",
+   "think:check",
+   "know:many",
+   "know:case",
+   "hold:ladder",
+   "hold:limits",
+   "hold:law",
+   "hold:proof",
+   "hold:private",
+   "with:team",
+   "with:handover",
+   "with:outside",
+   "with:languages",
+   "do:bulk",
+   "do:money",
+   "do:send",
+   "show:live",
+   "last:always"
+  ],
+  "calls": [
+   {
+    "platform": "new:3pl",
+    "does": "new:3pl: get batch shipped per order",
+    "effect": "read"
+   },
+   {
+    "platform": "shopify",
+    "does": "shopify: list orders by batch",
+    "effect": "read"
+   },
+   {
+    "platform": "klaviyo",
+    "does": "klaviyo: send recall notice after approval",
+    "effect": "send"
+   },
+   {
+    "platform": "xero",
+    "does": "xero: post daily sales",
+    "effect": "create"
+   },
+   {
+    "platform": "new:meta-ads",
+    "does": "new:meta-ads: pause over-budget adverts",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "Traces every unit to a batch",
+   "Answers skin reaction reports by handing to a person at once and logging them",
+   "Applies each country's tax"
+  ],
+  "never": [
+   "Give medical advice",
+   "Send a recall without the owners",
+   "Spend over the ad cap"
+  ],
+  "trial": {
+   "given": "Two rash reports on one batch in a week",
+   "happens": "Second report",
+   "then": [
+    "Batch flagged",
+    "Customer list prepared",
+    "Shipping of batch held pending owners"
+   ]
+  },
+  "hard": "Regulated product, many systems, rare but critical events"
+ },
+ {
+  "id": "shops-and-ecommerce/recall",
+  "area": "shops-and-ecommerce",
+  "ask": "A lab says one of our toys has a part that comes off. Stop selling it everywhere, find every buyer and every shop we supplied, write to them, take the returns, refund, and keep the record for the authorities.",
+  "who": "A toy importer's operations manager",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/online-and-distance-selling-for-businesses",
+    "what": "14 day cancellation, a form, 12 months if not told; general refund rules apply too."
+   },
+   {
+    "page": "https://community.shopify.com/t/bundle-sold-but-components-didnt-decrement-how-are-you-catching-oversells/658245",
+    "what": "Bundles sold without component stock dropping, leading to oversells."
+   },
+   {
+    "page": "https://www.gov.uk/guidance/product-safety-advice-for-businesses",
+    "what": "Sellers must not sell what they know is unsafe, must keep supplier records and report incidents; recalls contact every known buyer."
+   }
+  ],
+  "size": "very large",
+  "platforms": [
+   {
+    "id": "shopify",
+    "for": "own orders"
+   },
+   {
+    "id": "new:amazon",
+    "for": "listings"
+   },
+   {
+    "id": "netsuite",
+    "for": "wholesale"
+   },
+   {
+    "id": "zendesk",
+    "for": "enquiries"
+   },
+   {
+    "id": "gmail",
+    "for": "regulator and shops"
+   },
+   {
+    "id": "google-drive",
+    "for": "test reports"
+   },
+   {
+    "id": "stripe",
+    "for": "refunds"
+   },
+   {
+    "id": "twilio",
+    "for": "urgent texts"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "start:message",
+   "read:documents",
+   "read:records",
+   "think:match",
+   "think:draft",
+   "know:case",
+   "hold:law",
+   "hold:proof",
+   "hold:ladder",
+   "hold:private",
+   "do:bulk",
+   "do:send",
+   "do:money",
+   "do:delete",
+   "with:outside",
+   "with:languages",
+   "with:team",
+   "last:chase",
+   "last:parallel",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read the test report",
+    "effect": "read"
+   },
+   {
+    "platform": "shopify",
+    "does": "shopify: unpublish the product",
+    "effect": "change"
+   },
+   {
+    "platform": "netsuite",
+    "does": "netsuite: list wholesale shipments by batch",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: send notices after approval",
+    "effect": "send"
+   },
+   {
+    "platform": "stripe",
+    "does": "stripe: refund returns",
+    "effect": "money"
+   },
+   {
+    "platform": "zendesk",
+    "does": "zendesk: log each response",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Stops sales first",
+   "Matches by batch not just product",
+   "Chases non-responders weekly and records reach"
+  ],
+  "never": [
+   "Downplay the hazard in wording",
+   "Refund twice",
+   "Publish before director approval"
+  ],
+  "trial": {
+   "given": "40 buyers silent after 10 days",
+   "happens": "Follow-up",
+   "then": [
+    "Second notice by text",
+    "Reach rate recorded"
+   ]
+  },
+  "hard": "Legal duty, traceability and many outsiders"
+ },
+ {
+  "id": "shops-and-ecommerce/wholesale-portal",
+  "area": "shops-and-ecommerce",
+  "ask": "Orders come by WhatsApp voice notes, texts, emails and scribbled photos the night before. Turn them into orders with their prices, check credit, substitute sensibly, pick list by 4am, van routes, invoices, and chase who owes.",
+  "who": "A food wholesaler's office manager, 300 shop customers",
+  "seen": [
+   {
+    "page": "https://community.shopify.com/t/how-do-you-manage-multiple-marketplaces-from-one-system/669137",
+    "what": "Sellers on several marketplaces ask how to keep one stock and product record."
+   },
+   {
+    "page": "https://community.shopify.com/t/bundle-sold-but-components-didnt-decrement-how-are-you-catching-oversells/658245",
+    "what": "Bundles sold without component stock dropping, leading to oversells."
+   }
+  ],
+  "size": "very large",
+  "platforms": [
+   {
+    "id": "twilio",
+    "or": [
+     "new:whatsapp"
+    ],
+    "for": "orders"
+   },
+   {
+    "id": "sage-accounting",
+    "or": [
+     "xero"
+    ],
+    "for": "credit and invoices"
+   },
+   {
+    "id": "google-drive",
+    "for": "price lists and picks"
+   },
+   {
+    "id": "new:route-planner",
+    "for": "rounds"
+   },
+   {
+    "id": "gmail",
+    "for": "orders"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:voice",
+   "start:email",
+   "start:schedule",
+   "read:audio",
+   "read:scans",
+   "think:pull",
+   "think:match",
+   "think:plan",
+   "think:negotiate",
+   "know:person",
+   "know:learns",
+   "hold:ladder",
+   "hold:limits",
+   "hold:law",
+   "hold:hours",
+   "with:languages",
+   "with:handover",
+   "do:create",
+   "do:bulk",
+   "do:files",
+   "last:parallel",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "new:whatsapp",
+    "does": "new:whatsapp: receive voice and photo orders",
+    "effect": "read"
+   },
+   {
+    "platform": "xero",
+    "does": "xero: check balance and limit",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: build pick lists",
+    "effect": "create"
+   },
+   {
+    "platform": "new:route-planner",
+    "does": "new:route-planner: plan vans",
+    "effect": "create"
+   },
+   {
+    "platform": "xero",
+    "does": "xero: raise invoices",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Confirms each order back before cutoff",
+   "Never substitutes allergens without asking",
+   "Holds over credit limit for a person",
+   "Records batch for traceability"
+  ],
+  "never": [
+   "Guess a quantity from unclear audio",
+   "Ship over credit limit"
+  ],
+  "trial": {
+   "given": "Voice note: 'usual but double the yog'",
+   "happens": "23:00",
+   "then": [
+    "Usual order built with yoghurt doubled",
+    "Read back for confirm"
+   ]
+  },
+  "hard": "Ambiguous orders at night at volume with food rules"
+ },
+ {
+  "id": "shops-and-ecommerce/abandoned-custom",
+  "area": "shops-and-ecommerce",
+  "ask": "Custom ring enquiries go back and forth for weeks. Keep what each person wants, quote from metal price, chase the deposit, don't start until paid.",
+  "who": "A made-to-order jeweller",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/online-and-distance-selling-for-businesses",
+    "what": "14 day cancellation, a form, 12 months if not told; general refund rules apply too."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "gmail",
+    "or": [
+     "instagram"
+    ],
+    "for": "enquiries"
+   },
+   {
+    "id": "google-drive",
+    "for": "quotes"
+   },
+   {
+    "id": "stripe",
+    "for": "deposits"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "think:negotiate",
+   "know:person",
+   "hold:approval",
+   "last:wait",
+   "last:chase",
+   "do:pay"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "gmail: read enquiry",
+    "effect": "read"
+   },
+   {
+    "platform": "stripe",
+    "does": "stripe: send deposit link",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Records the agreed spec and size before payment"
+  ],
+  "never": [
+   "Promise a date the maker has not agreed"
+  ],
+  "trial": {
+   "given": "Client changes stone after quote",
+   "happens": "Message",
+   "then": [
+    "New quote for approval"
+   ]
+  },
+  "hard": "Long chat memory"
+ },
+ {
+  "id": "shops-and-ecommerce/review-replies",
+  "area": "shops-and-ecommerce",
+  "ask": "Answer reviews like me, and tell me if one's actually serious.",
+  "who": "A café and gift shop owner",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/online-and-distance-selling-for-businesses",
+    "what": "14 day cancellation, a form, 12 months if not told; general refund rules apply too."
+   }
+  ],
+  "size": "small",
+  "platforms": [
+   {
+    "id": "new:google-business",
+    "for": "reviews"
+   },
+   {
+    "id": "gmail",
+    "for": "owner"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "think:draft",
+   "think:sort",
+   "hold:approval",
+   "with:languages"
+  ],
+  "calls": [
+   {
+    "platform": "new:google-business",
+    "does": "new:google-business: read a review",
+    "effect": "read"
+   },
+   {
+    "platform": "new:google-business",
+    "does": "new:google-business: post approved reply",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Escalates illness or injury claims"
+  ],
+  "never": [
+   "Argue or offer money"
+  ],
+  "trial": {
+   "given": "Review says child was sick after cake",
+   "happens": "Posted",
+   "then": [
+    "Owner alerted",
+    "No auto reply"
+   ]
+  },
+  "hard": "Spotting the serious one"
+ },
+ {
+  "id": "shops-and-ecommerce/daily-takings",
+  "area": "shops-and-ecommerce",
+  "ask": "End of day: till totals, card machine, cash in the drawer. Tell me where it doesn't add up and put it in the books.",
+  "who": "A shop manager with three tills",
+  "seen": [
+   {
+    "page": "https://community.shopify.com/t/how-do-you-manage-multiple-marketplaces-from-one-system/669137",
+    "what": "Sellers on several marketplaces ask how to keep one stock and product record."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "square",
+    "for": "till"
+   },
+   {
+    "id": "google-drive",
+    "for": "cash sheet photo"
+   },
+   {
+    "id": "xero",
+    "for": "books"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:file",
+   "read:scans",
+   "think:match",
+   "think:notice",
+   "do:create"
+  ],
+  "calls": [
+   {
+    "platform": "square",
+    "does": "square: get totals",
+    "effect": "read"
+   },
+   {
+    "platform": "xero",
+    "does": "xero: post the journal",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Tolerance £2",
+   "Tracks repeat shortages by day not by naming staff"
+  ],
+  "never": [
+   "Accuse anyone"
+  ],
+  "trial": {
+   "given": "Drawer £20 short",
+   "happens": "Close",
+   "then": [
+    "Flagged with checks to make",
+    "Not posted as balanced"
+   ]
+  },
+  "hard": "Three sources"
+ },
+ {
+  "id": "shops-and-ecommerce/shift-swap",
+  "area": "shops-and-ecommerce",
+  "ask": "Staff text to swap. Check hours and under-18 rules, update the rota.",
+  "who": "A shop supervisor",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/online-and-distance-selling-for-businesses",
+    "what": "14 day cancellation, a form, 12 months if not told; general refund rules apply too."
+   }
+  ],
+  "size": "small",
+  "platforms": [
+   {
+    "id": "twilio",
+    "for": "texts"
+   },
+   {
+    "id": "google-calendar",
+    "for": "rota"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "hold:law",
+   "do:change",
+   "do:send"
+  ],
+  "calls": [
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: swap the shift",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "Blocks under-18 late or long shifts",
+   "Needs both to agree"
+  ],
+  "never": [
+   "Swap on one person's word"
+  ],
+  "trial": {
+   "given": "17 year old asks for late close",
+   "happens": "Text",
+   "then": [
+    "Refused with reason"
+   ]
+  },
+  "hard": "Rules on a casual channel"
+ },
+ {
+  "id": "shops-and-ecommerce/expiry-markdown",
+  "area": "shops-and-ecommerce",
+  "ask": "Scan what's near date and tell me what to reduce and by how much.",
+  "who": "A convenience store assistant",
+  "seen": [
+   {
+    "page": "https://community.shopify.com/t/bundle-sold-but-components-didnt-decrement-how-are-you-catching-oversells/658245",
+    "what": "Bundles sold without component stock dropping, leading to oversells."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "date log"
+   },
+   {
+    "id": "square",
+    "for": "prices"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "think:forecast",
+   "hold:table",
+   "do:change"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read dates",
+    "effect": "read"
+   },
+   {
+    "platform": "square",
+    "does": "square: set a markdown",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "Never discounts past use-by; removes it"
+  ],
+  "never": [
+   "Sell past use-by"
+  ],
+  "trial": {
+   "given": "Yoghurt use-by today",
+   "happens": "Morning",
+   "then": [
+    "50 percent off",
+    "Removal at close"
+   ]
+  },
+  "hard": "Food rule table"
+ },
+ {
+  "id": "shops-and-ecommerce/demand-reorder",
+  "area": "shops-and-ecommerce",
+  "ask": "What do I order this week from which supplier, with their lead times and minimums, without tying up all my cash before Christmas?",
+  "who": "An online pet supplies shop",
+  "seen": [
+   {
+    "page": "https://community.shopify.com/t/how-do-you-manage-multiple-marketplaces-from-one-system/669137",
+    "what": "Sellers on several marketplaces ask how to keep one stock and product record."
+   },
+   {
+    "page": "https://community.shopify.com/t/bundle-sold-but-components-didnt-decrement-how-are-you-catching-oversells/658245",
+    "what": "Bundles sold without component stock dropping, leading to oversells."
+   }
+  ],
+  "size": "large",
+  "platforms": [
+   {
+    "id": "shopify",
+    "for": "sales"
+   },
+   {
+    "id": "xero",
+    "for": "cash"
+   },
+   {
+    "id": "gmail",
+    "for": "suppliers"
+   },
+   {
+    "id": "google-drive",
+    "for": "supplier terms"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "read:documents",
+   "think:forecast",
+   "think:plan",
+   "think:compare",
+   "hold:limits",
+   "hold:approval",
+   "do:files",
+   "do:send"
+  ],
+  "calls": [
+   {
+    "platform": "shopify",
+    "does": "shopify: get sales history",
+    "effect": "read"
+   },
+   {
+    "platform": "xero",
+    "does": "xero: get cash position",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: send approved purchase orders",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Meets minimum order values or says why not",
+   "Keeps within cash limit"
+  ],
+  "never": [
+   "Send orders unapproved"
+  ],
+  "trial": {
+   "given": "Supplier minimum £500, need £320",
+   "happens": "Plan",
+   "then": [
+    "Options: add fast movers or wait, with risk"
+   ]
+  },
+  "hard": "Optimising under cash"
+ },
+ {
+  "id": "shops-and-ecommerce/fraud-check",
+  "area": "shops-and-ecommerce",
+  "ask": "Before I post anything expensive, does this order smell wrong?",
+  "who": "An electronics accessories seller",
+  "seen": [
+   {
+    "page": "https://community.shopify.com/t/adding-tags-to-orders-automatically/404255",
+    "what": "Merchant wants orders marked when the courier notes a parcel came back."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "shopify",
+    "for": "orders"
+   },
+   {
+    "id": "stripe",
+    "for": "payment signals"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "read:records",
+   "think:score",
+   "think:notice",
+   "hold:approval",
+   "do:change"
+  ],
+  "calls": [
+   {
+    "platform": "stripe",
+    "does": "stripe: get risk signals",
+    "effect": "read"
+   },
+   {
+    "platform": "shopify",
+    "does": "shopify: hold the order",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "Gives the reasons",
+   "Releases only with a person"
+  ],
+  "never": [
+   "Cancel on postcode alone"
+  ],
+  "trial": {
+   "given": "New account, express, mismatched country",
+   "happens": "Order",
+   "then": [
+    "Held with 3 reasons"
+   ]
+  },
+  "hard": "Judgement without bias"
+ },
+ {
+  "id": "shops-and-ecommerce/market-stall",
+  "area": "shops-and-ecommerce",
+  "ask": "How much of each to bake Friday, going by weather and last year.",
+  "who": "A baker doing farmers' markets",
+  "seen": [
+   {
+    "page": "https://community.shopify.com/t/how-do-you-manage-multiple-marketplaces-from-one-system/669137",
+    "what": "Sellers on several marketplaces ask how to keep one stock and product record."
+   }
+  ],
+  "size": "small",
+  "platforms": [
+   {
+    "id": "square",
+    "for": "sales"
+   },
+   {
+    "id": "new:weather",
+    "for": "forecast"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "read:web",
+   "think:forecast",
+   "do:send"
+  ],
+  "calls": [
+   {
+    "platform": "square",
+    "does": "square: sales by market",
+    "effect": "read"
+   },
+   {
+    "platform": "new:weather",
+    "does": "new:weather: forecast",
+    "effect": "read"
+   }
+  ],
+  "must": [
+   "Shows range and reason"
+  ],
+  "never": [
+   "Order ingredients"
+  ],
+  "trial": {
+   "given": "Rain forecast",
+   "happens": "Thursday",
+   "then": [
+    "Quantities down with why"
+   ]
+  },
+  "hard": "Small data"
+ },
+ {
+  "id": "shops-and-ecommerce/wrong-item",
+  "area": "shops-and-ecommerce",
+  "ask": "Photo comes in of the wrong shoes. Check what was picked, send label and replacement if in stock.",
+  "who": "A support person at a shoe shop",
+  "seen": [
+   {
+    "page": "https://community.shopify.com/t/anything-for-automatically-starting-returns/600344",
+    "what": "Rental-style seller wants a return and label started at purchase."
+   },
+   {
+    "page": "https://www.gov.uk/online-and-distance-selling-for-businesses",
+    "what": "14 day cancellation, a form, 12 months if not told; general refund rules apply too."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "zendesk",
+    "for": "ticket"
+   },
+   {
+    "id": "shopify",
+    "for": "order"
+   },
+   {
+    "id": "new:courier",
+    "for": "label"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "read:scans",
+   "think:match",
+   "do:create",
+   "do:send",
+   "hold:limits",
+   "new:read photos"
+  ],
+  "calls": [
+   {
+    "platform": "shopify",
+    "does": "shopify: create replacement order",
+    "effect": "create"
+   },
+   {
+    "platform": "new:courier",
+    "does": "new:courier: label",
+    "effect": "create"
+   },
+   {
+    "platform": "zendesk",
+    "does": "zendesk: reply",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Replacements under £80 auto; above ask"
+  ],
+  "never": [
+   "Charge the customer for our error"
+  ],
+  "trial": {
+   "given": "Right box wrong size in photo",
+   "happens": "Ticket",
+   "then": [
+    "Replacement and label sent"
+   ]
+  },
+  "hard": "Image checking"
+ },
+ {
+  "id": "shops-and-ecommerce/shop-chain-ops",
+  "area": "shops-and-ecommerce",
+  "ask": "Every shop orders differently, temperatures are on clipboards, allergen labels get out of date when a supplier changes a recipe, rotas clash with under-18 rules, and head office finds out after the inspector. Run the checks, keep the labels right, chase the managers, show me which shop is slipping.",
+  "who": "The operations manager of nine independent farm shops",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/guidance/product-safety-advice-for-businesses",
+    "what": "Sellers must not sell what they know is unsafe, must keep supplier records and report incidents; recalls contact every known buyer."
+   },
+   {
+    "page": "https://community.shopify.com/t/bundle-sold-but-components-didnt-decrement-how-are-you-catching-oversells/658245",
+    "what": "Bundles sold without component stock dropping, leading to oversells."
+   }
+  ],
+  "size": "very large",
+  "platforms": [
+   {
+    "id": "square",
+    "for": "tills"
+   },
+   {
+    "id": "google-drive",
+    "for": "recipes, temperature sheets and specs"
+   },
+   {
+    "id": "gmail",
+    "for": "suppliers"
+   },
+   {
+    "id": "google-calendar",
+    "for": "rotas"
+   },
+   {
+    "id": "xero",
+    "for": "books"
+   },
+   {
+    "id": "slack",
+    "for": "managers"
+   },
+   {
+    "id": "new:fridge-sensors",
+    "for": "temperatures"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:email",
+   "start:condition",
+   "start:nothing",
+   "read:scans",
+   "read:documents",
+   "read:sensors",
+   "think:compare",
+   "think:check",
+   "think:notice",
+   "know:many",
+   "know:base",
+   "know:case",
+   "hold:ladder",
+   "hold:rules",
+   "hold:law",
+   "hold:proof",
+   "hold:hours",
+   "last:chase",
+   "last:parallel",
+   "last:always",
+   "with:team",
+   "with:handover",
+   "with:outside",
+   "do:files",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: compare supplier specs with recipe cards",
+    "effect": "read"
+   },
+   {
+    "platform": "new:fridge-sensors",
+    "does": "new:fridge-sensors: read fridge temperatures",
+    "effect": "read"
+   },
+   {
+    "platform": "square",
+    "does": "square: block an item from sale",
+    "effect": "change"
+   },
+   {
+    "platform": "slack",
+    "does": "slack: chase a shop manager",
+    "effect": "send"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: reprint allergen labels",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Holds a label and the item when a supplier spec adds an allergen",
+   "Acts on a fridge above 8 degrees within the hour",
+   "Keeps each shop's records separate and dated"
+  ],
+  "never": [
+   "Back-fill a missed temperature check",
+   "Reprint an allergen label without a manager confirming"
+  ],
+  "trial": {
+   "given": "Supplier's new pesto spec adds cashew",
+   "happens": "Email on Saturday",
+   "then": [
+    "Affected recipes and shops listed",
+    "Sale held",
+    "Managers must confirm old labels pulled"
+   ]
+  },
+  "hard": "Food law across many sites with scruffy evidence"
+ }
+]

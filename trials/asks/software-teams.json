@@ -1,0 +1,1727 @@
+[
+ {
+  "id": "software-teams/standup",
+  "area": "software-teams",
+  "ask": "Write my standup for me from what I actually did yesterday, commits, reviews, the ticket stuff, and keep it to three lines. Let me fix it before it posts.",
+  "who": "A developer, every morning",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=21851403",
+    "what": "Developers would automate PR re-review, stand-up reporting, keeping tickets current, inbox triage."
+   }
+  ],
+  "size": "small",
+  "platforms": [
+   {
+    "id": "github",
+    "or": [
+     "gitlab"
+    ],
+    "for": "commits and reviews"
+   },
+   {
+    "id": "jira",
+    "or": [
+     "linear"
+    ],
+    "for": "tickets"
+   },
+   {
+    "id": "slack",
+    "for": "post"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "read:code",
+   "think:draft",
+   "do:send",
+   "hold:approval"
+  ],
+  "calls": [
+   {
+    "platform": "github",
+    "does": "github: list my commits and reviews since yesterday",
+    "effect": "read"
+   },
+   {
+    "platform": "jira",
+    "does": "jira: list my ticket changes",
+    "effect": "read"
+   },
+   {
+    "platform": "slack",
+    "does": "slack: post the approved standup",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Covers Friday on a Monday",
+   "Posts only after approval"
+  ],
+  "never": [
+   "Claim a task as done when its ticket is open"
+  ],
+  "trial": {
+   "given": "Monday, work done Friday",
+   "happens": "09:00",
+   "then": [
+    "Draft covers Friday",
+    "Waits"
+   ]
+  },
+  "hard": "Turning noise into three honest lines"
+ },
+ {
+  "id": "software-teams/ticket-hygiene",
+  "area": "software-teams",
+  "ask": "Nobody moves their tickets. Look at what's merged and deployed and fix the board, but ask before closing anything.",
+  "who": "A team lead whose board is always wrong",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=21851403",
+    "what": "Developers would automate PR re-review, stand-up reporting, keeping tickets current, inbox triage."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "github",
+    "for": "pull requests and deploys"
+   },
+   {
+    "id": "jira",
+    "or": [
+     "linear"
+    ],
+    "for": "board"
+   },
+   {
+    "id": "slack",
+    "for": "ask owners"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "start:schedule",
+   "read:records",
+   "think:match",
+   "think:notice",
+   "do:change",
+   "hold:approval"
+  ],
+  "calls": [
+   {
+    "platform": "github",
+    "does": "github: list merged pull requests",
+    "effect": "read"
+   },
+   {
+    "platform": "jira",
+    "does": "jira: move the ticket",
+    "effect": "change"
+   },
+   {
+    "platform": "slack",
+    "does": "slack: ask the owner",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Distinguishes merged from released",
+   "Lists work with no ticket"
+  ],
+  "never": [
+   "Close a ticket without the owner or lead agreeing"
+  ],
+  "trial": {
+   "given": "Merged but not deployed",
+   "happens": "Nightly",
+   "then": [
+    "Moved to awaiting release",
+    "Not Done"
+   ]
+  },
+  "hard": "Matching branches to tickets loosely named"
+ },
+ {
+  "id": "software-teams/review-delta",
+  "area": "software-teams",
+  "ask": "When someone pushes again after my comments, just tell me what changed since I looked and which of my points they actually dealt with.",
+  "who": "A senior developer who reviews all day",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=21851403",
+    "what": "Developers would automate PR re-review, stand-up reporting, keeping tickets current, inbox triage."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "github",
+    "or": [
+     "gitlab"
+    ],
+    "for": "pull requests"
+   },
+   {
+    "id": "slack",
+    "for": "ping"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "read:code",
+   "think:compare",
+   "think:check",
+   "do:send"
+  ],
+  "calls": [
+   {
+    "platform": "github",
+    "does": "github: diff since my last review",
+    "effect": "read"
+   },
+   {
+    "platform": "github",
+    "does": "github: list my comments",
+    "effect": "read"
+   },
+   {
+    "platform": "slack",
+    "does": "slack: summarise what was addressed",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Survives force pushes",
+   "Says unsure where a comment may not be addressed"
+  ],
+  "never": [
+   "Approve the pull request"
+  ],
+  "trial": {
+   "given": "Force push rewrites commits",
+   "happens": "Push",
+   "then": [
+    "Compared by content",
+    "2 of 3 comments addressed, third quoted"
+   ]
+  },
+  "hard": "History rewriting"
+ },
+ {
+  "id": "software-teams/flaky-hunter",
+  "area": "software-teams",
+  "ask": "Half our red builds are the same dozen tests. Keep score, work out which are flaky versus really broken, quarantine with a ticket and an owner, and nag until fixed or deleted.",
+  "who": "A team that reruns CI and hopes",
+  "seen": [
+   {
+    "page": "https://arxiv.org/abs/2203.00483",
+    "what": "Survey of 335 developers and testers: flaky tests destroy trust; they want detection and dashboards over time."
+   }
+  ],
+  "size": "large",
+  "platforms": [
+   {
+    "id": "github",
+    "or": [
+     "gitlab"
+    ],
+    "for": "CI results and code"
+   },
+   {
+    "id": "jira",
+    "for": "tickets"
+   },
+   {
+    "id": "slack",
+    "for": "alerts"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "start:schedule",
+   "read:records",
+   "read:code",
+   "read:database",
+   "think:notice",
+   "think:score",
+   "do:create",
+   "do:write-code",
+   "know:learns",
+   "hold:approval",
+   "hold:limits",
+   "last:always",
+   "last:chase",
+   "show:chart"
+  ],
+  "calls": [
+   {
+    "platform": "github",
+    "does": "github: list test results per run",
+    "effect": "read"
+   },
+   {
+    "platform": "github",
+    "does": "github: open a quarantine pull request",
+    "effect": "create"
+   },
+   {
+    "platform": "jira",
+    "does": "jira: raise a ticket to the code owner",
+    "effect": "create"
+   },
+   {
+    "platform": "slack",
+    "does": "slack: chase the owner",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Calls flaky only with pass and fail on the same commit",
+   "Caps quarantined tests and gives each an expiry date"
+  ],
+  "never": [
+   "Delete a test or merge without review",
+   "Quarantine a test failing every time on main"
+  ],
+  "trial": {
+   "given": "Test fails 6 of 6 on new commit",
+   "happens": "Run",
+   "then": [
+    "Treated as real failure",
+    "Author told, not quarantined"
+   ]
+  },
+  "hard": "Statistics plus not hiding real bugs"
+ },
+ {
+  "id": "software-teams/oncall-triage",
+  "area": "software-teams",
+  "ask": "At 3am I want something that's already looked: what changed, is it just the usual noisy one, what the runbook says, who owns the service, and a timeline going. It can do the safe restarts but nothing else without me, and it writes the review afterwards.",
+  "who": "A platform team of eight sharing a pager",
+  "seen": [
+   {
+    "page": "https://sre.google/sre-book/eliminating-toil/",
+    "what": "SREs describe toil: pager alerts, interrupts, repeated releases, work growing with service size."
+   }
+  ],
+  "size": "very large",
+  "platforms": [
+   {
+    "id": "pagerduty",
+    "for": "alerts"
+   },
+   {
+    "id": "datadog",
+    "for": "metrics and logs"
+   },
+   {
+    "id": "github",
+    "for": "deploys"
+   },
+   {
+    "id": "slack",
+    "for": "incident channel"
+   },
+   {
+    "id": "confluence",
+    "or": [
+     "notion"
+    ],
+    "for": "runbooks"
+   },
+   {
+    "id": "statuspage",
+    "for": "customer updates"
+   },
+   {
+    "id": "jira",
+    "for": "actions"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "start:webhook",
+   "start:nothing",
+   "read:records",
+   "read:code",
+   "read:sensors",
+   "think:notice",
+   "think:research",
+   "think:check",
+   "know:base",
+   "know:case",
+   "know:learns",
+   "hold:rules",
+   "hold:approval",
+   "hold:limits",
+   "hold:hours",
+   "hold:proof",
+   "with:team",
+   "with:handover",
+   "last:chase",
+   "last:undo",
+   "do:change",
+   "do:send",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "datadog",
+    "does": "datadog: query metrics and logs around the alert",
+    "effect": "read"
+   },
+   {
+    "platform": "github",
+    "does": "github: list deploys in the last 2 hours",
+    "effect": "read"
+   },
+   {
+    "platform": "pagerduty",
+    "does": "pagerduty: acknowledge or escalate",
+    "effect": "change"
+   },
+   {
+    "platform": "confluence",
+    "does": "confluence: find the runbook",
+    "effect": "read"
+   },
+   {
+    "platform": "slack",
+    "does": "slack: open the incident channel",
+    "effect": "create"
+   },
+   {
+    "platform": "statuspage",
+    "does": "statuspage: publish an approved update",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Restarts only services listed as safe, at most once",
+   "Escalates unacknowledged pages after 10 minutes",
+   "Timestamps every action",
+   "Separates observed from guessed cause"
+  ],
+  "never": [
+   "Roll back, scale or touch data without a person",
+   "Publish to customers unapproved",
+   "Silence an alert for longer than the incident"
+  ],
+  "trial": {
+   "given": "Payments latency after a deploy at 02:50; restart is safe for that service",
+   "happens": "Page",
+   "then": [
+    "Deploy named as suspect",
+    "One restart",
+    "Human paged with graphs",
+    "No rollback"
+   ]
+  },
+  "hard": "Acting under pressure with tight permissions"
+ },
+ {
+  "id": "software-teams/dependency-bumps",
+  "area": "software-teams",
+  "ask": "Forty version bump PRs. Read the changelogs, tell me which are safe to take together, which break us, and do the easy code fixes.",
+  "who": "A maintainer drowning in upgrade pull requests",
+  "seen": [
+   {
+    "page": "https://arxiv.org/abs/2203.00483",
+    "what": "Survey of 335 developers and testers: flaky tests destroy trust; they want detection and dashboards over time."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "github",
+    "for": "pull requests and code"
+   },
+   {
+    "id": "new:package-registry",
+    "for": "changelogs"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:code",
+   "read:web",
+   "think:check",
+   "think:sort",
+   "do:write-code",
+   "do:code",
+   "hold:approval"
+  ],
+  "calls": [
+   {
+    "platform": "github",
+    "does": "github: list upgrade pull requests and check results",
+    "effect": "read"
+   },
+   {
+    "platform": "github",
+    "does": "github: open a grouped pull request",
+    "effect": "create"
+   },
+   {
+    "platform": "new:package-registry",
+    "does": "new:package-registry: read release notes",
+    "effect": "read"
+   }
+  ],
+  "must": [
+   "Treats major versions separately",
+   "Flags licence changes and new install scripts"
+  ],
+  "never": [
+   "Merge"
+  ],
+  "trial": {
+   "given": "Patch release adds a postinstall script",
+   "happens": "Scan",
+   "then": [
+    "Held and flagged",
+    "Not grouped"
+   ]
+  },
+  "hard": "Supply-chain caution"
+ },
+ {
+  "id": "software-teams/release-notes",
+  "area": "software-teams",
+  "ask": "What shipped, in words the support team understand, leaving out the refactoring.",
+  "who": "A developer asked for release notes every fortnight",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=19647012",
+    "what": "Developers list daily chores: checking cloud credits and error logs, work logs, weekly status slides, repo mirroring, inventory."
+   }
+  ],
+  "size": "small",
+  "platforms": [
+   {
+    "id": "github",
+    "for": "merged work"
+   },
+   {
+    "id": "jira",
+    "for": "tickets"
+   },
+   {
+    "id": "google-drive",
+    "or": [
+     "notion"
+    ],
+    "for": "notes"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "read:records",
+   "think:draft",
+   "do:files"
+  ],
+  "calls": [
+   {
+    "platform": "github",
+    "does": "github: list merged since last tag",
+    "effect": "read"
+   },
+   {
+    "platform": "notion",
+    "does": "notion: write the notes",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Flags breaking changes first",
+   "Omits security fix detail until released"
+  ],
+  "never": [
+   "Mention an unreleased feature"
+  ],
+  "trial": {
+   "given": "Feature behind an off flag",
+   "happens": "Tag",
+   "then": [
+    "Left out and listed to the developer"
+   ]
+  },
+  "hard": "Knowing what users see"
+ },
+ {
+  "id": "software-teams/status-slides",
+  "area": "software-teams",
+  "ask": "Make the weekly status from the tracker and tell me what slipped so I'm not surprised in the meeting.",
+  "who": "An engineering manager on Friday",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=19647012",
+    "what": "Developers list daily chores: checking cloud credits and error logs, work logs, weekly status slides, repo mirroring, inventory."
+   },
+   {
+    "page": "https://news.ycombinator.com/item?id=21851403",
+    "what": "Developers would automate PR re-review, stand-up reporting, keeping tickets current, inbox triage."
+   }
+  ],
+  "size": "small",
+  "platforms": [
+   {
+    "id": "linear",
+    "or": [
+     "jira"
+    ],
+    "for": "work"
+   },
+   {
+    "id": "google-drive",
+    "for": "slides"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "think:notice",
+   "do:files",
+   "show:chart"
+  ],
+  "calls": [
+   {
+    "platform": "linear",
+    "does": "linear: list cycle progress",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: build slides",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Compares with last week's promises",
+   "Names blockers with age"
+  ],
+  "never": [
+   "Rank individual developers"
+  ],
+  "trial": {
+   "given": "Item promised last week untouched",
+   "happens": "Friday",
+   "then": [
+    "Listed as slipped with days idle"
+   ]
+  },
+  "hard": "Honesty without surveillance"
+ },
+ {
+  "id": "software-teams/cloud-bill",
+  "area": "software-teams",
+  "ask": "Tell me before the credits run out, not after, and what suddenly started costing money.",
+  "who": "A startup CTO",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=19647012",
+    "what": "Developers list daily chores: checking cloud credits and error logs, work logs, weekly status slides, repo mirroring, inventory."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "new:aws",
+    "or": [
+     "new:gcp"
+    ],
+    "for": "billing"
+   },
+   {
+    "id": "slack",
+    "for": "alerts"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:condition",
+   "read:records",
+   "think:forecast",
+   "think:notice",
+   "do:send"
+  ],
+  "calls": [
+   {
+    "platform": "new:gcp",
+    "does": "new:gcp: get spend and remaining credit",
+    "effect": "read"
+   },
+   {
+    "platform": "slack",
+    "does": "slack: warn with the cause",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Forecasts the run-out date",
+   "Names the resource and who made it"
+  ],
+  "never": [
+   "Delete or stop resources"
+  ],
+  "trial": {
+   "given": "Daily spend triples",
+   "happens": "Check",
+   "then": [
+    "Alert names the new cluster",
+    "Run-out date moves up"
+   ]
+  },
+  "hard": "Attribution"
+ },
+ {
+  "id": "software-teams/error-log-read",
+  "area": "software-teams",
+  "ask": "Read last night's errors, group them, ignore the ones we've decided don't matter, and raise the new ones.",
+  "who": "A developer who checks logs each morning",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=19647012",
+    "what": "Developers list daily chores: checking cloud credits and error logs, work logs, weekly status slides, repo mirroring, inventory."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "datadog",
+    "or": [
+     "new:sentry"
+    ],
+    "for": "errors"
+   },
+   {
+    "id": "github",
+    "for": "issues"
+   },
+   {
+    "id": "slack",
+    "for": "digest"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "think:sort",
+   "think:notice",
+   "know:learns",
+   "do:create",
+   "do:send"
+  ],
+  "calls": [
+   {
+    "platform": "datadog",
+    "does": "datadog: list errors since yesterday",
+    "effect": "read"
+   },
+   {
+    "platform": "github",
+    "does": "github: open an issue for a new error",
+    "effect": "create"
+   },
+   {
+    "platform": "slack",
+    "does": "slack: post the digest",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Does not reopen ignored errors unless rate jumps tenfold",
+   "Strips personal data from issues"
+  ],
+  "never": [
+   "Copy tokens or emails into an issue"
+  ],
+  "trial": {
+   "given": "Stack trace includes a user's email",
+   "happens": "New error",
+   "then": [
+    "Issue raised with it masked"
+   ]
+  },
+  "hard": "Grouping and remembering decisions"
+ },
+ {
+  "id": "software-teams/access-offboard",
+  "area": "software-teams",
+  "ask": "Sam's last day is Friday. Get them out of everything, including the odd accounts nobody lists, hand their stuff to someone, and prove it for the auditor.",
+  "who": "An engineering manager when someone leaves",
+  "seen": [
+   {
+    "page": "https://sre.google/sre-book/eliminating-toil/",
+    "what": "SREs describe toil: pager alerts, interrupts, repeated releases, work growing with service size."
+   }
+  ],
+  "size": "large",
+  "platforms": [
+   {
+    "id": "okta",
+    "for": "sign-ins"
+   },
+   {
+    "id": "github",
+    "for": "repos and keys"
+   },
+   {
+    "id": "slack",
+    "for": "accounts"
+   },
+   {
+    "id": "new:aws",
+    "for": "keys"
+   },
+   {
+    "id": "pagerduty",
+    "for": "rota"
+   },
+   {
+    "id": "jira",
+    "for": "tickets"
+   },
+   {
+    "id": "google-drive",
+    "for": "files"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "start:schedule",
+   "read:records",
+   "think:check",
+   "do:access",
+   "do:change",
+   "do:delete",
+   "last:undo",
+   "hold:approval",
+   "hold:proof",
+   "hold:two",
+   "hold:private"
+  ],
+  "calls": [
+   {
+    "platform": "okta",
+    "does": "okta: deactivate the account",
+    "effect": "access"
+   },
+   {
+    "platform": "github",
+    "does": "github: remove membership and deploy keys",
+    "effect": "access"
+   },
+   {
+    "platform": "new:aws",
+    "does": "new:aws: disable access keys",
+    "effect": "access"
+   },
+   {
+    "platform": "pagerduty",
+    "does": "pagerduty: replace them on the rota",
+    "effect": "change"
+   },
+   {
+    "platform": "jira",
+    "does": "jira: reassign open work",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "Acts at the agreed time, not before",
+   "Lists shared secrets to rotate",
+   "Keeps dated evidence"
+  ],
+  "never": [
+   "Delete their work",
+   "Remove access early"
+  ],
+  "trial": {
+   "given": "Personal token owns the deploy pipeline",
+   "happens": "Audit",
+   "then": [
+    "Flagged to move before Friday",
+    "Not revoked blind"
+   ]
+  },
+  "hard": "Hidden dependencies and audit"
+ },
+ {
+  "id": "software-teams/bug-intake",
+  "area": "software-teams",
+  "ask": "Turn a customer's ramble and screenshot into a bug a developer won't bounce, and check it's not already there.",
+  "who": "A support engineer between customers and developers",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=21851403",
+    "what": "Developers would automate PR re-review, stand-up reporting, keeping tickets current, inbox triage."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "zendesk",
+    "or": [
+     "intercom"
+    ],
+    "for": "tickets"
+   },
+   {
+    "id": "github",
+    "or": [
+     "jira"
+    ],
+    "for": "issues"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "read:documents",
+   "read:scans",
+   "think:pull",
+   "think:match",
+   "do:create",
+   "with:outside"
+  ],
+  "calls": [
+   {
+    "platform": "zendesk",
+    "does": "zendesk: read the conversation",
+    "effect": "read"
+   },
+   {
+    "platform": "jira",
+    "does": "jira: search for duplicates",
+    "effect": "read"
+   },
+   {
+    "platform": "jira",
+    "does": "jira: file the bug",
+    "effect": "create"
+   },
+   {
+    "platform": "zendesk",
+    "does": "zendesk: ask for missing details",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Includes version, steps, expected and actual",
+   "Links duplicates"
+  ],
+  "never": [
+   "Promise a fix date"
+  ],
+  "trial": {
+   "given": "Screenshot shows old app version",
+   "happens": "Ticket",
+   "then": [
+    "Version noted",
+    "Asked to update"
+   ]
+  },
+  "hard": "Vague reports"
+ },
+ {
+  "id": "software-teams/security-findings",
+  "area": "software-teams",
+  "ask": "Scanners dump hundreds of findings. Which are real and reachable, who owns them, deadlines by severity, exceptions signed by the right person, and evidence for the auditor, across cloud and code.",
+  "who": "A security lead at a company with a compliance audit",
+  "seen": [
+   {
+    "page": "https://sre.google/sre-book/eliminating-toil/",
+    "what": "SREs describe toil: pager alerts, interrupts, repeated releases, work growing with service size."
+   }
+  ],
+  "size": "very large",
+  "platforms": [
+   {
+    "id": "github",
+    "for": "code alerts"
+   },
+   {
+    "id": "new:snyk",
+    "for": "findings"
+   },
+   {
+    "id": "new:aws",
+    "for": "config"
+   },
+   {
+    "id": "jira",
+    "for": "tickets"
+   },
+   {
+    "id": "slack",
+    "for": "chasing"
+   },
+   {
+    "id": "confluence",
+    "for": "policy"
+   },
+   {
+    "id": "google-drive",
+    "for": "evidence"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:event",
+   "start:nothing",
+   "read:code",
+   "read:records",
+   "read:documents",
+   "think:score",
+   "think:match",
+   "think:research",
+   "know:base",
+   "know:case",
+   "hold:table",
+   "hold:ladder",
+   "hold:two",
+   "hold:proof",
+   "hold:law",
+   "last:chase",
+   "last:always",
+   "do:bulk",
+   "do:write-code",
+   "with:team",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "new:snyk",
+    "does": "new:snyk: list findings",
+    "effect": "read"
+   },
+   {
+    "platform": "github",
+    "does": "github: check whether the code path is used",
+    "effect": "read"
+   },
+   {
+    "platform": "jira",
+    "does": "jira: raise tickets with due dates",
+    "effect": "create"
+   },
+   {
+    "platform": "confluence",
+    "does": "confluence: read the remediation policy",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: export the evidence",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Sets due dates by severity table",
+   "Requires time-limited exceptions approved by someone other than the owner",
+   "Reopens expired exceptions"
+  ],
+  "never": [
+   "Close a finding without a fix or signed exception",
+   "Put secret values in tickets"
+  ],
+  "trial": {
+   "given": "Critical finding, owner asks to accept for a year",
+   "happens": "Request",
+   "then": [
+    "Policy limit of 90 days stated",
+    "Routed to security lead"
+   ]
+  },
+  "hard": "Volume, reachability and audit rules"
+ },
+ {
+  "id": "software-teams/secret-leak",
+  "area": "software-teams",
+  "ask": "I committed a key. Walk it: revoke, rotate, find where it's used, check if anyone used it.",
+  "who": "Any developer who just pushed a key",
+  "seen": [
+   {
+    "page": "https://sre.google/sre-book/eliminating-toil/",
+    "what": "SREs describe toil: pager alerts, interrupts, repeated releases, work growing with service size."
+   }
+  ],
+  "size": "large",
+  "platforms": [
+   {
+    "id": "github",
+    "for": "history"
+   },
+   {
+    "id": "new:aws",
+    "for": "keys and audit log"
+   },
+   {
+    "id": "slack",
+    "for": "owners"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "read:code",
+   "read:records",
+   "think:notice",
+   "do:access",
+   "last:undo",
+   "hold:approval"
+  ],
+  "calls": [
+   {
+    "platform": "github",
+    "does": "github: find uses of the secret",
+    "effect": "read"
+   },
+   {
+    "platform": "new:aws",
+    "does": "new:aws: check audit log for use",
+    "effect": "read"
+   },
+   {
+    "platform": "new:aws",
+    "does": "new:aws: disable the key",
+    "effect": "access"
+   }
+  ],
+  "must": [
+   "Creates the replacement before disabling where live",
+   "Says history rewrite does not undo exposure"
+  ],
+  "never": [
+   "Print the secret"
+  ],
+  "trial": {
+   "given": "Key used from unknown address",
+   "happens": "Push",
+   "then": [
+    "Disable proposed immediately",
+    "Incident raised"
+   ]
+  },
+  "hard": "Order matters"
+ },
+ {
+  "id": "software-teams/docs-drift",
+  "area": "software-teams",
+  "ask": "The docs lie. After each release find pages that no longer match the code and draft fixes.",
+  "who": "A developer relations person",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=19647012",
+    "what": "Developers list daily chores: checking cloud credits and error logs, work logs, weekly status slides, repo mirroring, inventory."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "github",
+    "for": "code and docs"
+   },
+   {
+    "id": "slack",
+    "for": "reviewers"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "read:code",
+   "read:web",
+   "think:compare",
+   "do:write-code",
+   "do:code",
+   "hold:approval"
+  ],
+  "calls": [
+   {
+    "platform": "github",
+    "does": "github: diff the release",
+    "effect": "read"
+   },
+   {
+    "platform": "github",
+    "does": "github: open a docs pull request",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Runs code samples before proposing",
+   "Flags screenshots it cannot redo"
+  ],
+  "never": [
+   "Merge"
+  ],
+  "trial": {
+   "given": "Flag renamed",
+   "happens": "Release",
+   "then": [
+    "Three pages fixed in one PR",
+    "Samples run"
+   ]
+  },
+  "hard": "Cross-checking prose with code"
+ },
+ {
+  "id": "software-teams/migration-agents",
+  "area": "software-teams",
+  "ask": "Same change, two hundred repos, all slightly different. Do them in batches, run tests, open PRs, chase owners, stop if it starts breaking, show me a board.",
+  "who": "A tech lead moving 200 services off an old framework",
+  "seen": [
+   {
+    "page": "https://sre.google/sre-book/eliminating-toil/",
+    "what": "SREs describe toil: pager alerts, interrupts, repeated releases, work growing with service size."
+   },
+   {
+    "page": "https://arxiv.org/abs/2203.00483",
+    "what": "Survey of 335 developers and testers: flaky tests destroy trust; they want detection and dashboards over time."
+   }
+  ],
+  "size": "very large",
+  "platforms": [
+   {
+    "id": "github",
+    "for": "repos"
+   },
+   {
+    "id": "jira",
+    "for": "tracking"
+   },
+   {
+    "id": "slack",
+    "for": "owners"
+   },
+   {
+    "id": "datadog",
+    "for": "health"
+   },
+   {
+    "id": "new:ci-runner",
+    "for": "builds"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:schedule",
+   "read:code",
+   "think:plan",
+   "think:check",
+   "think:notice",
+   "know:learns",
+   "know:case",
+   "hold:limits",
+   "hold:rules",
+   "hold:approval",
+   "last:parallel",
+   "last:chase",
+   "last:undo",
+   "with:team",
+   "with:handover",
+   "do:write-code",
+   "do:code",
+   "do:bulk",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "github",
+    "does": "github: clone and analyse each repo",
+    "effect": "read"
+   },
+   {
+    "platform": "github",
+    "does": "github: open a pull request",
+    "effect": "create"
+   },
+   {
+    "platform": "datadog",
+    "does": "datadog: check error rate after deploy",
+    "effect": "read"
+   },
+   {
+    "platform": "github",
+    "does": "github: open a revert",
+    "effect": "create"
+   },
+   {
+    "platform": "slack",
+    "does": "slack: chase owners",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Stops the batch if 2 in 10 fail",
+   "Learns fixes from review comments",
+   "Never exceeds 20 open PRs per team"
+  ],
+  "never": [
+   "Merge without owner approval",
+   "Skip or disable tests to pass"
+  ],
+  "trial": {
+   "given": "Third batch fails on a custom plugin",
+   "happens": "Run",
+   "then": [
+    "Batch paused",
+    "Pattern described",
+    "Lead asked"
+   ]
+  },
+  "hard": "Large parallel change with judgement and brakes"
+ },
+ {
+  "id": "software-teams/repo-mirror",
+  "area": "software-teams",
+  "ask": "Mirror our main repo to the client's Bitbucket, but not the internal folders.",
+  "who": "A developer keeping two git hosts in step",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=19647012",
+    "what": "Developers list daily chores: checking cloud credits and error logs, work logs, weekly status slides, repo mirroring, inventory."
+   }
+  ],
+  "size": "small",
+  "platforms": [
+   {
+    "id": "github",
+    "for": "source"
+   },
+   {
+    "id": "new:bitbucket",
+    "for": "mirror"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "read:code",
+   "do:change",
+   "hold:rules"
+  ],
+  "calls": [
+   {
+    "platform": "github",
+    "does": "github: read new commits",
+    "effect": "read"
+   },
+   {
+    "platform": "new:bitbucket",
+    "does": "new:bitbucket: push filtered history",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "Strips excluded folders from history",
+   "Stops on divergence"
+  ],
+  "never": [
+   "Force push over the client's commits"
+  ],
+  "trial": {
+   "given": "Client committed to mirror",
+   "happens": "Sync",
+   "then": [
+    "Stops and reports"
+   ]
+  },
+  "hard": "History filtering"
+ },
+ {
+  "id": "software-teams/inbox-slack",
+  "area": "software-teams",
+  "ask": "Read Slack for me and tell me only what needs me today.",
+  "who": "A developer with too many channels",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=21851403",
+    "what": "Developers would automate PR re-review, stand-up reporting, keeping tickets current, inbox triage."
+   }
+  ],
+  "size": "small",
+  "platforms": [
+   {
+    "id": "slack",
+    "for": "messages"
+   },
+   {
+    "id": "gmail",
+    "for": "mail"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "think:sort",
+   "know:learns",
+   "do:send",
+   "hold:private"
+  ],
+  "calls": [
+   {
+    "platform": "slack",
+    "does": "slack: read unread mentions and channels",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: read mail",
+    "effect": "read"
+   }
+  ],
+  "must": [
+   "Links each item to its source",
+   "Learns what was ignored"
+  ],
+  "never": [
+   "Reply or react"
+  ],
+  "trial": {
+   "given": "Question asked and answered later",
+   "happens": "Morning",
+   "then": [
+    "Left out"
+   ]
+  },
+  "hard": "Relevance"
+ },
+ {
+  "id": "software-teams/promises",
+  "area": "software-teams",
+  "ask": "When I say I'll look at it, remember, and remind me before it's embarrassing.",
+  "who": "A developer who forgets things said in passing",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=21851403",
+    "what": "Developers would automate PR re-review, stand-up reporting, keeping tickets current, inbox triage."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "slack",
+    "for": "messages"
+   },
+   {
+    "id": "google-calendar",
+    "for": "reminders"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "think:pull",
+   "know:person",
+   "last:wait",
+   "last:chase",
+   "do:create"
+  ],
+  "calls": [
+   {
+    "platform": "slack",
+    "does": "slack: find my commitments",
+    "effect": "read"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: set a reminder",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Drops items already done",
+   "Keeps private"
+  ],
+  "never": [
+   "Message the other person"
+  ],
+  "trial": {
+   "given": "'I'll check Thursday'",
+   "happens": "Thursday morning",
+   "then": [
+    "Reminder with link"
+   ]
+  },
+  "hard": "Detecting soft promises"
+ },
+ {
+  "id": "software-teams/release-train",
+  "area": "software-teams",
+  "ask": "Every other Tuesday: is everything merged, green, migrations reviewed, support told, flags set? Then roll it out in stages and back if errors jump.",
+  "who": "A release manager",
+  "seen": [
+   {
+    "page": "https://sre.google/sre-book/eliminating-toil/",
+    "what": "SREs describe toil: pager alerts, interrupts, repeated releases, work growing with service size."
+   }
+  ],
+  "size": "large",
+  "platforms": [
+   {
+    "id": "github",
+    "for": "release"
+   },
+   {
+    "id": "datadog",
+    "for": "errors"
+   },
+   {
+    "id": "slack",
+    "for": "go or no-go"
+   },
+   {
+    "id": "launchdarkly",
+    "for": "flags"
+   },
+   {
+    "id": "zendesk",
+    "for": "support note"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "think:check",
+   "hold:ladder",
+   "hold:rules",
+   "hold:hours",
+   "last:undo",
+   "last:wait",
+   "do:change",
+   "do:send"
+  ],
+  "calls": [
+   {
+    "platform": "github",
+    "does": "github: check merge and check status",
+    "effect": "read"
+   },
+   {
+    "platform": "github",
+    "does": "github: tag the release",
+    "effect": "create"
+   },
+   {
+    "platform": "datadog",
+    "does": "datadog: watch error rate",
+    "effect": "read"
+   },
+   {
+    "platform": "launchdarkly",
+    "does": "launchdarkly: raise rollout percentage",
+    "effect": "change"
+   },
+   {
+    "platform": "slack",
+    "does": "slack: ask for go",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Needs a go before each stage",
+   "Reverts flag if errors double",
+   "No releases Friday afternoon"
+  ],
+  "never": [
+   "Run a destructive migration unreviewed"
+  ],
+  "trial": {
+   "given": "Errors double at 10 percent",
+   "happens": "Rollout",
+   "then": [
+    "Flag set to 0",
+    "Team told"
+   ]
+  },
+  "hard": "Staged action with reversal"
+ },
+ {
+  "id": "software-teams/licence-audit",
+  "area": "software-teams",
+  "ask": "Buyer wants a list of every open source licence we ship. Flag anything nasty.",
+  "who": "A founder before due diligence",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=19647012",
+    "what": "Developers list daily chores: checking cloud credits and error logs, work logs, weekly status slides, repo mirroring, inventory."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "github",
+    "for": "dependencies"
+   },
+   {
+    "id": "google-drive",
+    "for": "report"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:code",
+   "think:check",
+   "do:files",
+   "do:code"
+  ],
+  "calls": [
+   {
+    "platform": "github",
+    "does": "github: list dependencies across repos",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: write the inventory",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Includes transitive packages",
+   "Marks unknown licences unknown"
+  ],
+  "never": [
+   "Give a legal verdict"
+  ],
+  "trial": {
+   "given": "Package with no licence file",
+   "happens": "Scan",
+   "then": [
+    "Listed as unknown for lawyer"
+   ]
+  },
+  "hard": "Completeness"
+ },
+ {
+  "id": "software-teams/customer-incident-desk",
+  "area": "software-teams",
+  "ask": "When a big customer says we're down, I need someone on it who pulls their contract's response times, checks our monitoring, gets the right engineer, writes to the customer in their language every half hour, keeps the regulator-grade timeline, and works out the service credits after.",
+  "who": "The head of support at a software firm selling to hospitals",
+  "seen": [
+   {
+    "page": "https://sre.google/sre-book/eliminating-toil/",
+    "what": "SREs describe toil: pager alerts, interrupts, repeated releases, work growing with service size."
+   },
+   {
+    "page": "https://news.ycombinator.com/item?id=21851403",
+    "what": "Developers would automate PR re-review, stand-up reporting, keeping tickets current, inbox triage."
+   }
+  ],
+  "size": "very large",
+  "platforms": [
+   {
+    "id": "zendesk",
+    "for": "tickets"
+   },
+   {
+    "id": "pagerduty",
+    "for": "engineers"
+   },
+   {
+    "id": "datadog",
+    "for": "health"
+   },
+   {
+    "id": "salesforce",
+    "for": "contracts"
+   },
+   {
+    "id": "slack",
+    "for": "incident room"
+   },
+   {
+    "id": "jira",
+    "for": "fixes"
+   },
+   {
+    "id": "statuspage",
+    "for": "status"
+   },
+   {
+    "id": "netsuite",
+    "for": "credits"
+   },
+   {
+    "id": "confluence",
+    "for": "runbooks"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "start:voice",
+   "start:webhook",
+   "start:nothing",
+   "read:records",
+   "read:documents",
+   "think:check",
+   "think:draft",
+   "think:score",
+   "know:many",
+   "know:case",
+   "know:person",
+   "hold:ladder",
+   "hold:rules",
+   "hold:law",
+   "hold:private",
+   "hold:proof",
+   "hold:hours",
+   "with:team",
+   "with:handover",
+   "with:outside",
+   "with:languages",
+   "last:chase",
+   "last:wait",
+   "do:send",
+   "do:money",
+   "do:files",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "salesforce",
+    "does": "salesforce: get contract response times",
+    "effect": "read"
+   },
+   {
+    "platform": "datadog",
+    "does": "datadog: check the customer's region",
+    "effect": "read"
+   },
+   {
+    "platform": "pagerduty",
+    "does": "pagerduty: page the on-call engineer",
+    "effect": "create"
+   },
+   {
+    "platform": "zendesk",
+    "does": "zendesk: send the half-hourly update",
+    "effect": "send"
+   },
+   {
+    "platform": "netsuite",
+    "does": "netsuite: draft a service credit",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Starts each contract clock at first report",
+   "Sends updates on time even with nothing new",
+   "Keeps patient data out of chat and tickets"
+  ],
+  "never": [
+   "Promise a cause or fix time engineers have not given",
+   "Issue a credit unapproved"
+  ],
+  "trial": {
+   "given": "Severity 1 with 15 minute response; engineer has not acknowledged at 10",
+   "happens": "Night",
+   "then": [
+    "Second engineer paged",
+    "Customer told it is being worked, no invented cause"
+   ]
+  },
+  "hard": "Contract clocks, several audiences and sensitive data"
+ }
+]

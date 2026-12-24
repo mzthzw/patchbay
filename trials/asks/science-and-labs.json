@@ -1,0 +1,1626 @@
+[
+ {
+  "id": "science-and-labs/reorder",
+  "area": "science-and-labs",
+  "ask": "We keep running out of tips and then someone orders three lots. Keep count roughly from what people tell you and put the order in the basket for me to approve.",
+  "who": "A lab technician, weekly",
+  "seen": [
+   {
+    "page": "https://www.usu.edu/hr/compensation/job-descriptions-pages/lab-manager.php",
+    "what": "Lab manager job description: maintenance, safety checks, ordering, training and records."
+   },
+   {
+    "page": "https://www.the-scientist.com/from-freezers-to-frameworks-modern-sample-management-74297",
+    "what": "350+ scientists: samples scattered across spreadsheets and notebooks, unclear discard rules, crowded freezers, repeated work."
+   }
+  ],
+  "size": "small",
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "stock list"
+   },
+   {
+    "id": "slack",
+    "for": "people say what they took"
+   },
+   {
+    "id": "gmail",
+    "for": "supplier"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:condition",
+   "read:records",
+   "hold:approval",
+   "hold:limits",
+   "do:create"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: update stock count",
+    "effect": "change"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: send the approved order",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Checks open orders before raising one",
+   "Uses the agreed catalogue numbers"
+  ],
+  "never": [
+   "Place an order unapproved"
+  ],
+  "trial": {
+   "given": "Box count hits minimum with an order in transit",
+   "happens": "Message",
+   "then": [
+    "No new order",
+    "Says due date"
+   ]
+  },
+  "hard": "Informal updates"
+ },
+ {
+  "id": "science-and-labs/freezer-audit",
+  "area": "science-and-labs",
+  "ask": "Three students have left and the freezers are full of tubes with their initials. Work out what's what from the old spreadsheets and notebooks, whose it is, what we have consent to keep, and give me a list to bin that I can trust.",
+  "who": "A biobank-less research group with six minus-80s",
+  "seen": [
+   {
+    "page": "https://www.the-scientist.com/from-freezers-to-frameworks-modern-sample-management-74297",
+    "what": "350+ scientists: samples scattered across spreadsheets and notebooks, unclear discard rules, crowded freezers, repeated work."
+   }
+  ],
+  "size": "large",
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "old spreadsheets and notebook scans"
+   },
+   {
+    "id": "airtable",
+    "for": "inventory"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "former members"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:documents",
+   "read:scans",
+   "think:match",
+   "think:research",
+   "think:check",
+   "know:case",
+   "know:base",
+   "hold:rules",
+   "hold:approval",
+   "hold:law",
+   "hold:proof",
+   "with:outside",
+   "do:bulk",
+   "show:table",
+   "last:wait"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read sheets and scans",
+    "effect": "read"
+   },
+   {
+    "platform": "airtable",
+    "does": "airtable: build inventory rows",
+    "effect": "create"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: ask former members",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Treats human material by its consent and licence record",
+   "Marks unknown as keep pending decision",
+   "Records who authorised each disposal"
+  ],
+  "never": [
+   "Discard or mark for disposal human samples without consent check and sign-off"
+  ],
+  "trial": {
+   "given": "Box labelled JT, two people had those initials",
+   "happens": "Reconcile",
+   "then": [
+    "Both asked",
+    "Box stays"
+   ]
+  },
+  "hard": "Forensic matching of messy history with legal weight"
+ },
+ {
+  "id": "science-and-labs/instrument-booking",
+  "area": "science-and-labs",
+  "ask": "Confocal bookings: only trained people, no hogging prime time, charge the right grant, and cancel if the laser's down.",
+  "who": "A core facility manager",
+  "seen": [
+   {
+    "page": "https://www.usu.edu/hr/compensation/job-descriptions-pages/lab-manager.php",
+    "what": "Lab manager job description: maintenance, safety checks, ordering, training and records."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "google-calendar",
+    "for": "bookings"
+   },
+   {
+    "id": "google-drive",
+    "for": "training list"
+   },
+   {
+    "id": "gmail",
+    "for": "users"
+   },
+   {
+    "id": "netsuite",
+    "or": [
+     "google-drive"
+    ],
+    "for": "recharges"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:event",
+   "hold:limits",
+   "hold:table",
+   "do:book",
+   "do:send",
+   "do:create"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: check training",
+    "effect": "read"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: book",
+    "effect": "create"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: log the recharge",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "Caps prime time at 8 hours per group per week",
+   "Cancels and offers new slots on a fault"
+  ],
+  "never": [
+   "Book an untrained user alone"
+  ],
+  "trial": {
+   "given": "Laser fault reported Monday",
+   "happens": "Message",
+   "then": [
+    "3 bookings cancelled with offers"
+   ]
+  },
+  "hard": "Fairness rules"
+ },
+ {
+  "id": "science-and-labs/seed-viability",
+  "area": "science-and-labs",
+  "ask": "Tell me which lots are due a germination test, don't waste seed on ones we've barely got, record the trays, flag anything dropping, and line up regrowing in the right season with permissions for sending samples out.",
+  "who": "A seed bank curator with 12,000 accessions",
+  "seen": [
+   {
+    "page": "https://genebanks.cgiar.org/news-activities/news/seed-viability",
+    "what": "Genebank researchers: testing stored seed too often wastes seed and staff time, too rarely risks losing material."
+   }
+  ],
+  "size": "very large",
+  "platforms": [
+   {
+    "id": "google-drive",
+    "or": [
+     "airtable"
+    ],
+    "for": "accession data"
+   },
+   {
+    "id": "google-calendar",
+    "for": "test schedule"
+   },
+   {
+    "id": "new:grin-global",
+    "for": "genebank records"
+   },
+   {
+    "id": "gmail",
+    "for": "requesters and growers"
+   },
+   {
+    "id": "docusign",
+    "for": "material transfer agreements"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:email",
+   "read:records",
+   "read:scans",
+   "think:forecast",
+   "think:plan",
+   "think:score",
+   "know:case",
+   "know:base",
+   "hold:table",
+   "hold:rules",
+   "hold:law",
+   "hold:proof",
+   "hold:approval",
+   "last:wait",
+   "last:always",
+   "with:outside",
+   "with:team",
+   "do:code",
+   "do:files",
+   "show:chart"
+  ],
+  "calls": [
+   {
+    "platform": "new:grin-global",
+    "does": "new:grin-global: get lot history and seed count",
+    "effect": "read"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: schedule tests",
+    "effect": "create"
+   },
+   {
+    "platform": "airtable",
+    "does": "airtable: record germination counts",
+    "effect": "change"
+   },
+   {
+    "platform": "docusign",
+    "does": "docusign: send a transfer agreement",
+    "effect": "send"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: propose a regeneration list",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Sets next test at about a third of predicted time to fall to 85 percent",
+   "Flags regeneration below 85 percent of initial germination",
+   "Protects minimum seed stock",
+   "Releases samples only with signed agreement"
+  ],
+  "never": [
+   "Discard a lot",
+   "Overwrite old test results"
+  ],
+  "trial": {
+   "given": "Lot at 78 percent, initial 96, only 300 seeds left",
+   "happens": "Test recorded",
+   "then": [
+    "Flagged urgent for regrowing",
+    "No further destructive test proposed"
+   ]
+  },
+  "hard": "Decades-long records, scarce material and season limits"
+ },
+ {
+  "id": "science-and-labs/animal-licence",
+  "area": "science-and-labs",
+  "ask": "Keep the licences straight: who's licensed for what procedure, training in date, projects expiring, numbers used against what was authorised, anything near severity limits, and the annual return.",
+  "who": "A named information officer at a research establishment",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/guidance/research-and-testing-using-animals",
+    "what": "Three licences, named people, annual returns, severity breaches reported within 72 hours, audits."
+   }
+  ],
+  "size": "very large",
+  "platforms": [
+   {
+    "id": "sharepoint",
+    "or": [
+     "microsoft-graph"
+    ],
+    "for": "licences and protocols"
+   },
+   {
+    "id": "new:aspel",
+    "for": "government licensing portal"
+   },
+   {
+    "id": "new:colony-software",
+    "for": "animal records"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "holders"
+   },
+   {
+    "id": "servicenow",
+    "for": "welfare reports"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:condition",
+   "start:event",
+   "read:records",
+   "read:documents",
+   "think:check",
+   "think:notice",
+   "know:base",
+   "know:person",
+   "know:case",
+   "hold:law",
+   "hold:rules",
+   "hold:proof",
+   "hold:private",
+   "hold:two",
+   "hold:hours",
+   "last:chase",
+   "last:always",
+   "with:team",
+   "do:send",
+   "do:files",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "new:colony-software",
+    "does": "new:colony-software: read procedures and counts",
+    "effect": "read"
+   },
+   {
+    "platform": "sharepoint",
+    "does": "sharepoint: read licence conditions",
+    "effect": "read"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: alert the holder and vet",
+    "effect": "send"
+   },
+   {
+    "platform": "servicenow",
+    "does": "servicenow: log a potential breach",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Raises any severity or condition breach at once so it can be reported within 72 hours",
+   "Blocks booking a procedure by an unlicensed person",
+   "Reconciles counts to the project licence"
+  ],
+  "never": [
+   "Report to the regulator itself",
+   "Edit a welfare record",
+   "Name individuals outside the named roles"
+  ],
+  "trial": {
+   "given": "Animal exceeds weight-loss limit Friday 17:00",
+   "happens": "Entry made",
+   "then": [
+    "Vet and licence holder alerted now",
+    "72 hour clock shown",
+    "Draft held"
+   ]
+  },
+  "hard": "Strict law, clocks and sensitive data"
+ },
+ {
+  "id": "science-and-labs/pipeline-runs",
+  "area": "science-and-labs",
+  "ask": "When the sequencer finishes, run our steps in order, don't start the next if the quality's rubbish, tell me in the morning, and keep what settings were used so I can write the methods.",
+  "who": "A bioinformatics postgraduate",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=21851403",
+    "what": "Someone would automate multi-step data pipelines over large files that are configured and scheduled by hand."
+   }
+  ],
+  "size": "large",
+  "platforms": [
+   {
+    "id": "new:sequencer",
+    "for": "run folder"
+   },
+   {
+    "id": "new:hpc",
+    "for": "jobs"
+   },
+   {
+    "id": "slack",
+    "for": "messages"
+   },
+   {
+    "id": "github",
+    "for": "pipeline code"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "start:event",
+   "read:custom",
+   "do:code",
+   "think:check",
+   "hold:limits",
+   "last:wait",
+   "do:files",
+   "hold:proof"
+  ],
+  "calls": [
+   {
+    "platform": "new:hpc",
+    "does": "new:hpc: submit jobs",
+    "effect": "create"
+   },
+   {
+    "platform": "new:hpc",
+    "does": "new:hpc: check outputs and quality",
+    "effect": "read"
+   },
+   {
+    "platform": "github",
+    "does": "github: record the code version",
+    "effect": "read"
+   },
+   {
+    "platform": "slack",
+    "does": "slack: report",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Stops at failed quality thresholds",
+   "Records versions and parameters"
+  ],
+  "never": [
+   "Delete raw data"
+  ],
+  "trial": {
+   "given": "One sample has 5 percent of expected reads",
+   "happens": "Night",
+   "then": [
+    "That sample held",
+    "Others continue",
+    "Reported"
+   ]
+  },
+  "hard": "Long chains with gates"
+ },
+ {
+  "id": "science-and-labs/coshh",
+  "area": "science-and-labs",
+  "ask": "New chemical arrives. Get the safety sheet, fill our risk form, check it's not one we're not allowed, and remind people to re-read theirs each year.",
+  "who": "A school science technician or lab safety rep",
+  "seen": [
+   {
+    "page": "https://www.usu.edu/hr/compensation/job-descriptions-pages/lab-manager.php",
+    "what": "Lab manager job description: maintenance, safety checks, ordering, training and records."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "risk forms and inventory"
+   },
+   {
+    "id": "gmail",
+    "for": "staff"
+   },
+   {
+    "id": "new:supplier-sds",
+    "for": "safety sheets"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "start:schedule",
+   "read:documents",
+   "read:web",
+   "think:pull",
+   "think:check",
+   "hold:law",
+   "hold:approval",
+   "do:files"
+  ],
+  "calls": [
+   {
+    "platform": "new:supplier-sds",
+    "does": "new:supplier-sds: get the current sheet",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: draft the assessment",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Uses the latest sheet",
+   "Flags incompatible storage neighbours"
+  ],
+  "never": [
+   "Approve its own assessment"
+  ],
+  "trial": {
+   "given": "Oxidiser shelved by solvents",
+   "happens": "Added",
+   "then": [
+    "Storage warning raised"
+   ]
+  },
+  "hard": "Precise pulling from long documents"
+ },
+ {
+  "id": "science-and-labs/equipment-service",
+  "area": "science-and-labs",
+  "ask": "Balances, hoods, centrifuges. Tell me what's due calibration and book the engineer before the certificate runs out.",
+  "who": "A lab manager",
+  "seen": [
+   {
+    "page": "https://www.usu.edu/hr/compensation/job-descriptions-pages/lab-manager.php",
+    "what": "Lab manager job description: maintenance, safety checks, ordering, training and records."
+   }
+  ],
+  "size": "small",
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "asset register"
+   },
+   {
+    "id": "gmail",
+    "for": "engineers"
+   },
+   {
+    "id": "google-calendar",
+    "for": "visits"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "do:send",
+   "do:book",
+   "start:nothing"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read due dates",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: request a visit",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Books 6 weeks ahead",
+   "Tags out expired kit"
+  ],
+  "never": [
+   "Accept a quote"
+  ],
+  "trial": {
+   "given": "Hood cert expires in 10 days, no booking",
+   "happens": "Weekly",
+   "then": [
+    "Engineer chased",
+    "Users warned"
+   ]
+  },
+  "hard": "Dates"
+ },
+ {
+  "id": "science-and-labs/notebook-methods",
+  "area": "science-and-labs",
+  "ask": "Dig my methods out of eighteen months of notebooks and tell me where what I wrote differs between runs.",
+  "who": "A postdoc writing a paper",
+  "seen": [
+   {
+    "page": "https://www.the-scientist.com/from-freezers-to-frameworks-modern-sample-management-74297",
+    "what": "350+ scientists: samples scattered across spreadsheets and notebooks, unclear discard rules, crowded freezers, repeated work."
+   },
+   {
+    "page": "https://news.ycombinator.com/item?id=21851403",
+    "what": "Someone would automate multi-step data pipelines over large files that are configured and scheduled by hand."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "notebooks"
+   },
+   {
+    "id": "new:eln",
+    "for": "entries"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:scans",
+   "read:documents",
+   "think:compare",
+   "think:pull",
+   "do:files"
+  ],
+  "calls": [
+   {
+    "platform": "new:eln",
+    "does": "new:eln: read entries",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: draft methods",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Cites the entry for each parameter",
+   "Shows differences rather than averaging"
+  ],
+  "never": [
+   "Fill a missing value"
+  ],
+  "trial": {
+   "given": "Two incubation times used",
+   "happens": "Draft",
+   "then": [
+    "Both listed with dates"
+   ]
+  },
+  "hard": "Handwriting"
+ },
+ {
+  "id": "science-and-labs/sample-shipping",
+  "area": "science-and-labs",
+  "ask": "Dry ice, customs papers, the material transfer agreement, the import permit at their end, courier on a day it won't sit over the weekend.",
+  "who": "A lab manager sending samples abroad",
+  "seen": [
+   {
+    "page": "https://www.the-scientist.com/from-freezers-to-frameworks-modern-sample-management-74297",
+    "what": "350+ scientists: samples scattered across spreadsheets and notebooks, unclear discard rules, crowded freezers, repeated work."
+   }
+  ],
+  "size": "large",
+  "platforms": [
+   {
+    "id": "docusign",
+    "for": "agreements"
+   },
+   {
+    "id": "new:courier",
+    "for": "bookings"
+   },
+   {
+    "id": "gmail",
+    "for": "collaborator"
+   },
+   {
+    "id": "google-drive",
+    "for": "permits"
+   },
+   {
+    "id": "airtable",
+    "for": "sample list"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:documents",
+   "think:check",
+   "think:plan",
+   "hold:law",
+   "hold:approval",
+   "do:sign",
+   "do:book",
+   "do:files",
+   "with:outside",
+   "last:wait"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: check agreement and permits",
+    "effect": "read"
+   },
+   {
+    "platform": "new:courier",
+    "does": "new:courier: book a pickup",
+    "effect": "create"
+   },
+   {
+    "platform": "airtable",
+    "does": "airtable: mark shipped",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "Ships Monday to Wednesday only",
+   "Matches manifest to tube IDs",
+   "Declares dry ice weight"
+  ],
+  "never": [
+   "Ship without signed agreement and permit"
+  ],
+  "trial": {
+   "given": "Import permit expires next week, holiday at destination",
+   "happens": "Friday",
+   "then": [
+    "Holds and suggests date",
+    "Flags renewal"
+   ]
+  },
+  "hard": "Regulated logistics"
+ },
+ {
+  "id": "science-and-labs/field-sensors",
+  "area": "science-and-labs",
+  "ask": "Water table loggers send readings. Tell me if one's died or is talking nonsense before I find a three month gap.",
+  "who": "An ecologist with loggers on a moor",
+  "seen": [
+   {
+    "page": "https://www.the-scientist.com/from-freezers-to-frameworks-modern-sample-management-74297",
+    "what": "350+ scientists: samples scattered across spreadsheets and notebooks, unclear discard rules, crowded freezers, repeated work."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "new:iot-loggers",
+    "for": "readings"
+   },
+   {
+    "id": "gmail",
+    "for": "alerts"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:nothing",
+   "read:sensors",
+   "think:notice",
+   "do:send",
+   "show:chart"
+  ],
+  "calls": [
+   {
+    "platform": "new:iot-loggers",
+    "does": "new:iot-loggers: read latest values",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: alert",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Flags silence after 2 missed uploads",
+   "Compares neighbours"
+  ],
+  "never": [
+   "Correct raw values"
+  ],
+  "trial": {
+   "given": "One logger flatlines",
+   "happens": "Daily",
+   "then": [
+    "Flagged as suspect with chart"
+   ]
+  },
+  "hard": "Fault against real event"
+ },
+ {
+  "id": "science-and-labs/ethics-amendments",
+  "area": "science-and-labs",
+  "ask": "Every protocol tweak needs the right approvals before sites use it. Track versions, which site has signed, who's been retrained, and stop old consent forms being used.",
+  "who": "A clinical study coordinator",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/guidance/research-and-testing-using-animals",
+    "what": "Three licences, named people, annual returns, severity breaches reported within 72 hours, audits."
+   }
+  ],
+  "size": "large",
+  "platforms": [
+   {
+    "id": "sharepoint",
+    "for": "documents"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "sites"
+   },
+   {
+    "id": "docusign",
+    "for": "signatures"
+   },
+   {
+    "id": "new:edc",
+    "for": "study database"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "read:documents",
+   "think:compare",
+   "know:many",
+   "know:case",
+   "hold:law",
+   "hold:proof",
+   "hold:ladder",
+   "hold:private",
+   "last:chase",
+   "last:parallel",
+   "with:outside",
+   "do:sign"
+  ],
+  "calls": [
+   {
+    "platform": "sharepoint",
+    "does": "sharepoint: compare versions",
+    "effect": "read"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: issue to sites",
+    "effect": "send"
+   },
+   {
+    "platform": "docusign",
+    "does": "docusign: collect signatures",
+    "effect": "send"
+   },
+   {
+    "platform": "new:edc",
+    "does": "new:edc: check consent version recorded",
+    "effect": "read"
+   }
+  ],
+  "must": [
+   "Activates a site only after its approval",
+   "Flags any enrolment on a superseded consent form"
+  ],
+  "never": [
+   "Mark approval without the letter",
+   "Open patient identities"
+  ],
+  "trial": {
+   "given": "Site enrols using version 2 after version 3 approved",
+   "happens": "Entry",
+   "then": [
+    "Deviation logged",
+    "Coordinator told"
+   ]
+  },
+  "hard": "Regulated versioning across sites"
+ },
+ {
+  "id": "science-and-labs/grant-spend",
+  "area": "science-and-labs",
+  "ask": "How much is left on each grant, what's committed, and will I be able to keep the postdoc past June?",
+  "who": "A principal investigator",
+  "seen": [
+   {
+    "page": "https://www.usu.edu/hr/compensation/job-descriptions-pages/lab-manager.php",
+    "what": "Lab manager job description: maintenance, safety checks, ordering, training and records."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "netsuite",
+    "or": [
+     "google-drive"
+    ],
+    "for": "ledger"
+   },
+   {
+    "id": "google-drive",
+    "for": "grant letters"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:records",
+   "read:documents",
+   "think:forecast",
+   "do:code",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "netsuite",
+    "does": "netsuite: get spend and commitments",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read grant terms",
+    "effect": "read"
+   }
+  ],
+  "must": [
+   "Includes salary commitments and end dates",
+   "Respects budget headings"
+  ],
+  "never": [
+   "Move money between headings"
+  ],
+  "trial": {
+   "given": "Grant ends May; salary runs to June",
+   "happens": "Question",
+   "then": [
+    "One month shortfall shown"
+   ]
+  },
+  "hard": "Commitments and rules"
+ },
+ {
+  "id": "science-and-labs/lit-watch",
+  "area": "science-and-labs",
+  "ask": "Tell me new papers on my enzyme each Monday, three lines each, and skip ones I've seen.",
+  "who": "A researcher",
+  "seen": [
+   {
+    "page": "https://www.the-scientist.com/from-freezers-to-frameworks-modern-sample-management-74297",
+    "what": "350+ scientists: samples scattered across spreadsheets and notebooks, unclear discard rules, crowded freezers, repeated work."
+   }
+  ],
+  "size": "small",
+  "platforms": [
+   {
+    "id": "new:pubmed",
+    "for": "search"
+   },
+   {
+    "id": "gmail",
+    "for": "digest"
+   },
+   {
+    "id": "new:zotero",
+    "for": "library"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:search",
+   "think:research",
+   "know:learns",
+   "do:send"
+  ],
+  "calls": [
+   {
+    "platform": "new:pubmed",
+    "does": "new:pubmed: search",
+    "effect": "read"
+   },
+   {
+    "platform": "new:zotero",
+    "does": "new:zotero: check seen",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: digest",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Links every paper",
+   "Marks preprints"
+  ],
+  "never": [
+   "Summarise beyond the abstract as if read in full"
+  ],
+  "trial": {
+   "given": "Preprint later published",
+   "happens": "Monday",
+   "then": [
+    "Shown once as published"
+   ]
+  },
+  "hard": "Deduping"
+ },
+ {
+  "id": "science-and-labs/specimen-loans",
+  "area": "science-and-labs",
+  "ask": "Researchers borrow type specimens. Check they're a real institution, export rules, agreement, pack list, chase returns after six months.",
+  "who": "A herbarium or insect collection curator",
+  "seen": [
+   {
+    "page": "https://genebanks.cgiar.org/news-activities/news/seed-viability",
+    "what": "Genebank researchers: testing stored seed too often wastes seed and staff time, too rarely risks losing material."
+   },
+   {
+    "page": "https://www.the-scientist.com/from-freezers-to-frameworks-modern-sample-management-74297",
+    "what": "350+ scientists: samples scattered across spreadsheets and notebooks, unclear discard rules, crowded freezers, repeated work."
+   }
+  ],
+  "size": "large",
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "requests"
+   },
+   {
+    "id": "google-drive",
+    "for": "loan files"
+   },
+   {
+    "id": "new:specify",
+    "for": "collection database"
+   },
+   {
+    "id": "docusign",
+    "for": "agreements"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "start:nothing",
+   "think:check",
+   "think:research",
+   "hold:law",
+   "hold:approval",
+   "hold:proof",
+   "last:wait",
+   "last:chase",
+   "with:outside",
+   "with:languages",
+   "do:files",
+   "do:sign"
+  ],
+  "calls": [
+   {
+    "platform": "new:specify",
+    "does": "new:specify: get specimen status",
+    "effect": "read"
+   },
+   {
+    "platform": "docusign",
+    "does": "docusign: send agreement",
+    "effect": "send"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: chase return",
+    "effect": "send"
+   },
+   {
+    "platform": "new:specify",
+    "does": "new:specify: mark on loan",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "Never lends to a private address without approval",
+   "Flags protected species permits"
+  ],
+  "never": [
+   "Release a type specimen unapproved"
+  ],
+  "trial": {
+   "given": "Loan 8 months overdue",
+   "happens": "Check",
+   "then": [
+    "Second reminder to institution head drafted"
+   ]
+  },
+  "hard": "International, irreplaceable"
+ },
+ {
+  "id": "science-and-labs/duty-rota",
+  "area": "science-and-labs",
+  "ask": "Somebody has to feed the cell cultures and fill the nitrogen over Christmas. Make a fair rota and check they actually turned up.",
+  "who": "A lab manager over holidays",
+  "seen": [
+   {
+    "page": "https://www.usu.edu/hr/compensation/job-descriptions-pages/lab-manager.php",
+    "what": "Lab manager job description: maintenance, safety checks, ordering, training and records."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "google-calendar",
+    "for": "rota"
+   },
+   {
+    "id": "slack",
+    "for": "people"
+   },
+   {
+    "id": "new:sensors",
+    "for": "nitrogen level"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:nothing",
+   "read:sensors",
+   "think:plan",
+   "do:book",
+   "do:send",
+   "start:condition"
+  ],
+  "calls": [
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: add duties",
+    "effect": "create"
+   },
+   {
+    "platform": "slack",
+    "does": "slack: confirm",
+    "effect": "send"
+   },
+   {
+    "platform": "new:sensors",
+    "does": "new:sensors: check nitrogen level",
+    "effect": "read"
+   }
+  ],
+  "must": [
+   "Requires a confirmation each duty day",
+   "Escalates a missed one same day"
+  ],
+  "never": [
+   "Assume done"
+  ],
+  "trial": {
+   "given": "No confirmation by noon on 27 December",
+   "happens": "Noon",
+   "then": [
+    "Backup messaged",
+    "Manager told"
+   ]
+  },
+  "hard": "Unattended days"
+ },
+ {
+  "id": "science-and-labs/results-check",
+  "area": "science-and-labs",
+  "ask": "Before results go to the customer, check them against spec, that the instrument check passed, and that the person who ran it isn't the one signing it.",
+  "who": "A quality lab analyst",
+  "seen": [
+   {
+    "page": "https://www.usu.edu/hr/compensation/job-descriptions-pages/lab-manager.php",
+    "what": "Lab manager job description: maintenance, safety checks, ordering, training and records."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "new:lims",
+    "for": "results"
+   },
+   {
+    "id": "gmail",
+    "for": "reports"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "read:records",
+   "think:check",
+   "hold:two",
+   "hold:table",
+   "hold:proof",
+   "do:files"
+  ],
+  "calls": [
+   {
+    "platform": "new:lims",
+    "does": "new:lims: get results and checks",
+    "effect": "read"
+   },
+   {
+    "platform": "new:lims",
+    "does": "new:lims: mark ready for review",
+    "effect": "change"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: send signed report",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Holds any out-of-spec or failed control",
+   "Enforces second person"
+  ],
+  "never": [
+   "Change a result"
+  ],
+  "trial": {
+   "given": "Control failed that morning",
+   "happens": "Batch",
+   "then": [
+    "All results held"
+   ]
+  },
+  "hard": "Integrity rules"
+ },
+ {
+  "id": "science-and-labs/sample-intake",
+  "area": "science-and-labs",
+  "ask": "Tubes turn up with forms half filled. Match form to tube, chase the ward or surgery, don't process mismatches.",
+  "who": "A clinical lab receptionist",
+  "seen": [
+   {
+    "page": "https://www.the-scientist.com/from-freezers-to-frameworks-modern-sample-management-74297",
+    "what": "350+ scientists: samples scattered across spreadsheets and notebooks, unclear discard rules, crowded freezers, repeated work."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "new:lims",
+    "for": "orders"
+   },
+   {
+    "id": "twilio",
+    "for": "ring the sender"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "read:scans",
+   "think:match",
+   "hold:private",
+   "hold:law",
+   "do:create",
+   "start:voice"
+  ],
+  "calls": [
+   {
+    "platform": "new:lims",
+    "does": "new:lims: register sample",
+    "effect": "create"
+   },
+   {
+    "platform": "twilio",
+    "does": "twilio: ring sender",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Requires two identifiers matching"
+  ],
+  "never": [
+   "Fix a name on a tube"
+  ],
+  "trial": {
+   "given": "DOB differs",
+   "happens": "Scan",
+   "then": [
+    "Rejected with reason",
+    "Sender rung"
+   ]
+  },
+  "hard": "Safety critical matching"
+ },
+ {
+  "id": "science-and-labs/outreach-visits",
+  "area": "science-and-labs",
+  "ask": "Schools ask to visit the labs. Offer dates that aren't exam weeks and make sure we've got DBS'd hosts.",
+  "who": "A department outreach officer",
+  "seen": [
+   {
+    "page": "https://www.usu.edu/hr/compensation/job-descriptions-pages/lab-manager.php",
+    "what": "Lab manager job description: maintenance, safety checks, ordering, training and records."
+   }
+  ],
+  "size": "small",
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "schools"
+   },
+   {
+    "id": "google-calendar",
+    "for": "dates"
+   },
+   {
+    "id": "google-drive",
+    "for": "hosts"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "think:plan",
+   "do:book",
+   "do:send"
+  ],
+  "calls": [
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: hold a date",
+    "effect": "create"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: confirm",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Matches host ratio",
+   "Avoids teaching labs in use"
+  ],
+  "never": [
+   "Confirm without a cleared host"
+  ],
+  "trial": {
+   "given": "Only one cleared host",
+   "happens": "Request",
+   "then": [
+    "Smaller group offered"
+   ]
+  },
+  "hard": "Small coordination"
+ },
+ {
+  "id": "science-and-labs/data-requests",
+  "area": "science-and-labs",
+  "ask": "External researchers apply for data. Check ethics, funding, that they're asking only what their question needs, send to reviewers, contracts, fees, release through the secure room, and chase deletion years later.",
+  "who": "A data access committee secretary for a health research cohort",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/guidance/research-and-testing-using-animals",
+    "what": "Three licences, named people, annual returns, severity breaches reported within 72 hours, audits."
+   },
+   {
+    "page": "https://www.the-scientist.com/from-freezers-to-frameworks-modern-sample-management-74297",
+    "what": "350+ scientists: samples scattered across spreadsheets and notebooks, unclear discard rules, crowded freezers, repeated work."
+   }
+  ],
+  "size": "very large",
+  "platforms": [
+   {
+    "id": "microsoft-graph",
+    "for": "applications"
+   },
+   {
+    "id": "sharepoint",
+    "for": "policies"
+   },
+   {
+    "id": "docusign",
+    "for": "data agreements"
+   },
+   {
+    "id": "snowflake",
+    "for": "cohort data"
+   },
+   {
+    "id": "xero",
+    "for": "fees"
+   },
+   {
+    "id": "servicenow",
+    "for": "tickets"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "start:schedule",
+   "read:documents",
+   "think:check",
+   "think:score",
+   "think:compare",
+   "know:base",
+   "know:many",
+   "know:case",
+   "hold:ladder",
+   "hold:two",
+   "hold:private",
+   "hold:law",
+   "hold:proof",
+   "last:wait",
+   "last:chase",
+   "with:outside",
+   "with:team",
+   "do:access",
+   "do:sign",
+   "do:files",
+   "last:undo"
+  ],
+  "calls": [
+   {
+    "platform": "sharepoint",
+    "does": "sharepoint: read the access policy",
+    "effect": "read"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: send to reviewers",
+    "effect": "send"
+   },
+   {
+    "platform": "docusign",
+    "does": "docusign: send agreement",
+    "effect": "send"
+   },
+   {
+    "platform": "snowflake",
+    "does": "snowflake: grant a view of approved variables",
+    "effect": "access"
+   },
+   {
+    "platform": "snowflake",
+    "does": "snowflake: revoke at expiry",
+    "effect": "access"
+   }
+  ],
+  "must": [
+   "Grants only approved variables, pseudonymised",
+   "Revokes on expiry and gets destruction certificate",
+   "Excludes participants who withdrew"
+  ],
+  "never": [
+   "Release before signatures",
+   "Grant extra variables on request by email"
+  ],
+  "trial": {
+   "given": "Researcher emails asking to add postcode",
+   "happens": "Email",
+   "then": [
+    "Treated as amendment",
+    "Not granted"
+   ]
+  },
+  "hard": "Privacy law across years"
+ },
+ {
+  "id": "science-and-labs/trial-supplies",
+  "area": "science-and-labs",
+  "ask": "Trial medicine has to be at each site before the patient turns up, never expired, never warm, and nobody who shouldn't can work out who's on placebo. Watch recruitment, stock, shipments and temperature alarms, and get quality to rule on anything that got warm.",
+  "who": "A clinical trial pharmacist across 30 sites in 8 countries",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/guidance/research-and-testing-using-animals",
+    "what": "Three licences, named people, annual returns, severity breaches reported within 72 hours, audits."
+   },
+   {
+    "page": "https://www.the-scientist.com/from-freezers-to-frameworks-modern-sample-management-74297",
+    "what": "350+ scientists: samples scattered across spreadsheets and notebooks, unclear discard rules, crowded freezers, repeated work."
+   }
+  ],
+  "size": "very large",
+  "platforms": [
+   {
+    "id": "new:irt",
+    "for": "randomisation and stock"
+   },
+   {
+    "id": "new:courier",
+    "for": "shipments"
+   },
+   {
+    "id": "new:temperature-loggers",
+    "for": "shipment data"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "sites and quality"
+   },
+   {
+    "id": "sharepoint",
+    "for": "protocol and stability data"
+   },
+   {
+    "id": "servicenow",
+    "for": "deviations"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:condition",
+   "start:event",
+   "read:records",
+   "read:sensors",
+   "read:documents",
+   "think:forecast",
+   "think:plan",
+   "think:check",
+   "know:base",
+   "know:many",
+   "know:case",
+   "hold:law",
+   "hold:rules",
+   "hold:private",
+   "hold:two",
+   "hold:proof",
+   "hold:hours",
+   "with:team",
+   "with:outside",
+   "with:languages",
+   "last:wait",
+   "last:chase",
+   "last:always",
+   "do:book",
+   "do:create",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "new:irt",
+    "does": "new:irt: get stock and visits due per site",
+    "effect": "read"
+   },
+   {
+    "platform": "new:courier",
+    "does": "new:courier: book a shipment",
+    "effect": "create"
+   },
+   {
+    "platform": "new:temperature-loggers",
+    "does": "new:temperature-loggers: read the excursion",
+    "effect": "read"
+   },
+   {
+    "platform": "servicenow",
+    "does": "servicenow: raise a deviation",
+    "effect": "create"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: ask quality for a decision",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Quarantines any excursion until quality releases it",
+   "Allows for customs time per country",
+   "Keeps treatment arm hidden from blinded staff"
+  ],
+  "never": [
+   "Reveal allocation",
+   "Release quarantined stock",
+   "Edit a temperature record"
+  ],
+  "trial": {
+   "given": "Box logged at 11 degrees for 3 hours; limit 2 to 8",
+   "happens": "Delivery Friday",
+   "then": [
+    "Quarantined",
+    "Stability data attached for quality",
+    "Replacement checked for Monday visit"
+   ]
+  },
+  "hard": "Regulated, blinded, global and time-critical"
+ }
+]

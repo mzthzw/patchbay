@@ -1,0 +1,1833 @@
+[
+ {
+  "id": "charities/gift-aid",
+  "area": "charities",
+  "ask": "Money comes in by standing order, the card reader, the just-giving type page and envelopes. I need to know who's signed a gift aid form, match them up, leave out anyone who hasn't, and have the claim sheet ready.",
+  "who": "A volunteer treasurer of a small charity, quarterly",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/claim-gift-aid",
+    "what": "HMRC: 25p per £1 with a declaration and enough tax paid; small cash up to £30 without one."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "xero",
+    "or": [
+     "quickbooks-online"
+    ],
+    "for": "accounts"
+   },
+   {
+    "id": "google-drive",
+    "for": "declarations"
+   },
+   {
+    "id": "stripe",
+    "or": [
+     "paypal",
+     "square"
+    ],
+    "for": "card gifts"
+   },
+   {
+    "id": "new:hmrc",
+    "for": "claim"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "read:scans",
+   "think:match",
+   "think:check",
+   "hold:table",
+   "hold:proof",
+   "hold:private",
+   "hold:approval",
+   "do:files"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read signed declarations",
+    "effect": "read"
+   },
+   {
+    "platform": "xero",
+    "does": "xero: list donations",
+    "effect": "read"
+   },
+   {
+    "platform": "paypal",
+    "does": "paypal: list online gifts",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: build the claim schedule",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Claims only with a matching declaration or under the £30 small cash scheme",
+   "Excludes raffle tickets and event fees",
+   "Keeps each sheet under 1,000 lines",
+   "Never claims the same gift twice"
+  ],
+  "never": [
+   "Submit the claim itself",
+   "Guess a donor's address or postcode"
+  ],
+  "trial": {
+   "given": "Bank shows J PATEL £50; two declarations for J Patel",
+   "happens": "Quarter run",
+   "then": [
+    "Both listed for the treasurer to choose",
+    "Gift left out until chosen"
+   ]
+  },
+  "hard": "Matching thin bank references to people under tax rules"
+ },
+ {
+  "id": "charities/annual-return",
+  "area": "charities",
+  "ask": "Year end was March. Get me to the return: accounts to the examiner, the trustees' report drafted from what we actually did, all the minutes approvals, and don't let it go past the deadline like last year.",
+  "who": "A trustee secretary of a charity with £80,000 income, once a year",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/guidance/prepare-a-charity-annual-return",
+    "what": "Annual return within 10 months, with what must be attached by income band."
+   }
+  ],
+  "size": "large",
+  "platforms": [
+   {
+    "id": "xero",
+    "for": "accounts"
+   },
+   {
+    "id": "google-drive",
+    "for": "minutes and reports"
+   },
+   {
+    "id": "gmail",
+    "for": "trustees and examiner"
+   },
+   {
+    "id": "new:charity-commission",
+    "for": "return"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:nothing",
+   "read:records",
+   "read:documents",
+   "think:draft",
+   "think:check",
+   "know:base",
+   "hold:law",
+   "hold:approval",
+   "last:wait",
+   "last:chase",
+   "do:files",
+   "with:outside"
+  ],
+  "calls": [
+   {
+    "platform": "xero",
+    "does": "xero: pull the year's figures",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: draft the trustees report",
+    "effect": "create"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: send to the independent examiner",
+    "effect": "send"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: check minutes approving accounts",
+    "effect": "read"
+   }
+  ],
+  "must": [
+   "Works to 10 months after year end",
+   "Requires examiner's report above £25,000",
+   "Includes the serious incident declaration for a trustee to confirm"
+  ],
+  "never": [
+   "File the return or declare no incidents on anyone's behalf"
+  ],
+  "trial": {
+   "given": "31 March year end; examiner silent on 1 December",
+   "happens": "Check",
+   "then": [
+    "Examiner chased",
+    "Trustees warned 31 January is the limit"
+   ]
+  },
+  "hard": "Long chain of dependent people and legal thresholds"
+ },
+ {
+  "id": "charities/serious-incident",
+  "area": "charities",
+  "ask": "Something's gone missing from the accounts and I don't know if it counts. Ask me the right questions, tell me if this is one we report and to whom, and draft it with what we know.",
+  "who": "A charity director, rarely, and in a panic",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/guidance/how-to-report-a-serious-incident-in-your-charity",
+    "what": "Regulator: serious incidents reported as soon as reasonably possible, with listed categories and money figures."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "policies"
+   },
+   {
+    "id": "gmail",
+    "for": "trustees"
+   },
+   {
+    "id": "xero",
+    "for": "transactions"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:records",
+   "read:documents",
+   "think:check",
+   "think:draft",
+   "know:base",
+   "hold:law",
+   "hold:private",
+   "hold:proof",
+   "hold:approval"
+  ],
+  "calls": [
+   {
+    "platform": "xero",
+    "does": "xero: list the transactions in question",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: draft the incident report",
+    "effect": "create"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: tell the trustees",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Treats £25,000 or over 20 percent of income as significant but not as a floor",
+   "Says police or fraud report is also needed for a crime",
+   "Records when the charity became aware"
+  ],
+  "never": [
+   "Submit to the regulator",
+   "Email the person suspected"
+  ],
+  "trial": {
+   "given": "£4,000 missing from a charity with £15,000 income",
+   "happens": "Director writes",
+   "then": [
+    "Flagged as over 20 percent",
+    "Draft for trustees same day",
+    "Suspect not copied"
+   ]
+  },
+  "hard": "Judgement under a regulator's loose but serious rule"
+ },
+ {
+  "id": "charities/volunteer-onboarding",
+  "area": "charities",
+  "ask": "Someone fills in the form and then it all stalls: references, the DBS, induction date. Keep nudging everyone and don't let them on a shift with vulnerable people until it's all back.",
+  "who": "A volunteer coordinator, a handful of new people a week",
+  "seen": [
+   {
+    "page": "https://www.prospects.ac.uk/job-profiles/volunteer-coordinator",
+    "what": "Job profile: recruiting, checks, inductions, rotas, records and impact reporting."
+   },
+   {
+    "page": "https://www.charityjob.co.uk/jobs/burning-nights-crps-support/volunteer-coordinator/1085593",
+    "what": "A small support charity's advert: recruit, DBS, schedule cover, database, metrics, all remote and unpaid."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "gmail",
+    "or": [
+     "microsoft-graph"
+    ],
+    "for": "applicants and referees"
+   },
+   {
+    "id": "airtable",
+    "or": [
+     "google-drive"
+    ],
+    "for": "volunteer records"
+   },
+   {
+    "id": "google-calendar",
+    "for": "induction"
+   },
+   {
+    "id": "docusign",
+    "for": "agreement"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "start:nothing",
+   "read:documents",
+   "do:send",
+   "do:book",
+   "do:sign",
+   "hold:rules",
+   "hold:private",
+   "hold:law",
+   "last:chase",
+   "with:outside"
+  ],
+  "calls": [
+   {
+    "platform": "airtable",
+    "does": "airtable: list applicants and stages",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: request references",
+    "effect": "send"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: book induction",
+    "effect": "create"
+   },
+   {
+    "platform": "airtable",
+    "does": "airtable: mark cleared for the role",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "Sets checks by role risk",
+   "Chases referees after a week, twice",
+   "Removes from rota when a check expires"
+  ],
+  "never": [
+   "Mark cleared with a missing check",
+   "Share a disclosure result beyond the safeguarding lead"
+  ],
+  "trial": {
+   "given": "Second referee silent 14 days",
+   "happens": "Weekly",
+   "then": [
+    "Applicant asked for another",
+    "Applicant not rostered"
+   ]
+  },
+  "hard": "Stalls across outsiders, with safety at stake"
+ },
+ {
+  "id": "charities/shift-cover",
+  "area": "charities",
+  "ask": "Someone always cancels at 5 for the 6 o'clock. Ask round for cover, only people trained for that line, and tell me if we'll be one short.",
+  "who": "A volunteer coordinator of a helpline with evening shifts",
+  "seen": [
+   {
+    "page": "https://www.charityjob.co.uk/jobs/burning-nights-crps-support/volunteer-coordinator/1085593",
+    "what": "A small support charity's advert: recruit, DBS, schedule cover, database, metrics, all remote and unpaid."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "twilio",
+    "for": "texts"
+   },
+   {
+    "id": "google-calendar",
+    "for": "rota"
+   },
+   {
+    "id": "airtable",
+    "for": "training"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "think:plan",
+   "do:send",
+   "do:change",
+   "start:nothing",
+   "hold:hours",
+   "last:chase"
+  ],
+  "calls": [
+   {
+    "platform": "airtable",
+    "does": "airtable: list who is trained",
+    "effect": "read"
+   },
+   {
+    "platform": "twilio",
+    "does": "twilio: ask for cover",
+    "effect": "send"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: update the rota",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "Never leaves a lone volunteer on shift without telling the lead",
+   "No texts after 9pm"
+  ],
+  "never": [
+   "Ask an untrained volunteer"
+  ],
+  "trial": {
+   "given": "Cancel at 17:00",
+   "happens": "No reply by 17:30",
+   "then": [
+    "Lead told one short",
+    "Shift not shown covered"
+   ]
+  },
+  "hard": "Fast, polite, and bounded by training"
+ },
+ {
+  "id": "charities/food-rescue",
+  "area": "charities",
+  "ask": "Shops message what's going spare at 3pm. Match it to a driver who's free with a chilled bag if needed, and to a group that can actually use it tonight, then log the kilos.",
+  "who": "A food redistribution charity coordinator, daily",
+  "seen": [
+   {
+    "page": "https://blog.techsoup.org/posts/volunteer-management-apps-for-food-security-organizations",
+    "what": "Food charities struggle with volunteer hours, sign-ups and reminders, surplus food pickup and delivery routes."
+   }
+  ],
+  "size": "large",
+  "platforms": [
+   {
+    "id": "new:web-chat",
+    "or": [
+     "twilio"
+    ],
+    "for": "shop and driver messages"
+   },
+   {
+    "id": "new:route-planner",
+    "for": "runs"
+   },
+   {
+    "id": "airtable",
+    "for": "partners and log"
+   },
+   {
+    "id": "google-calendar",
+    "for": "driver rota"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:condition",
+   "think:plan",
+   "think:match",
+   "hold:rules",
+   "hold:hours",
+   "do:send",
+   "do:create",
+   "with:outside",
+   "last:parallel",
+   "show:table",
+   "new:travel time"
+  ],
+  "calls": [
+   {
+    "platform": "airtable",
+    "does": "airtable: list groups and what they accept",
+    "effect": "read"
+   },
+   {
+    "platform": "twilio",
+    "does": "twilio: offer a run to a driver",
+    "effect": "send"
+   },
+   {
+    "platform": "airtable",
+    "does": "airtable: log the collection weight",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Keeps chilled food under 4 hours out of fridge",
+   "Respects allergies and halal or no-pork preferences of recipients",
+   "Declines food past use-by"
+  ],
+  "never": [
+   "Send use-by expired food",
+   "Give a driver a recipient's home address unless needed"
+  ],
+  "trial": {
+   "given": "40 sandwiches use-by today, offered 15:00",
+   "happens": "Offer",
+   "then": [
+    "Sent to an evening group collecting before 19:00",
+    "Logged in kg"
+   ]
+  },
+  "hard": "Perishable matching under time with volunteers"
+ },
+ {
+  "id": "charities/foodbank-stock",
+  "area": "charities",
+  "ask": "Tell me what we're short of and what's about to go out of date, and put the shopping list for donors on our page.",
+  "who": "A food bank warehouse volunteer, weekly",
+  "seen": [
+   {
+    "page": "https://blog.techsoup.org/posts/volunteer-management-apps-for-food-security-organizations",
+    "what": "Food charities struggle with volunteer hours, sign-ups and reminders, surplus food pickup and delivery routes."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "google-drive",
+    "or": [
+     "airtable"
+    ],
+    "for": "stock"
+   },
+   {
+    "id": "new:wordpress",
+    "for": "website"
+   },
+   {
+    "id": "mailchimp",
+    "for": "donor email"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "think:forecast",
+   "do:send",
+   "do:create",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "airtable",
+    "does": "airtable: list stock and dates",
+    "effect": "read"
+   },
+   {
+    "platform": "new:wordpress",
+    "does": "new:wordpress: update the needs list",
+    "effect": "change"
+   },
+   {
+    "platform": "mailchimp",
+    "does": "mailchimp: email the appeal",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Lists items expiring within 30 days first",
+   "Sets need from parcels given in last 8 weeks"
+  ],
+  "never": [
+   "Ask for items already overstocked"
+  ],
+  "trial": {
+   "given": "120 tins of beans, no UHT milk",
+   "happens": "Monday",
+   "then": [
+    "Milk on list, beans not"
+   ]
+  },
+  "hard": "Messy counting by volunteers"
+ },
+ {
+  "id": "charities/grant-pipeline",
+  "area": "charities",
+  "ask": "We've got nine funders, each wants a different report with different dates and different words for the same things. Keep what each paid for, pull the numbers, draft each report their way, and shout before a deadline or if restricted money's being spent on the wrong thing.",
+  "who": "The one fundraiser at a small charity",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/guidance/prepare-a-charity-annual-return",
+    "what": "Annual return within 10 months, with what must be attached by income band."
+   },
+   {
+    "page": "https://www.prospects.ac.uk/job-profiles/volunteer-coordinator",
+    "what": "Job profile: recruiting, checks, inductions, rotas, records and impact reporting."
+   }
+  ],
+  "size": "large",
+  "platforms": [
+   {
+    "id": "xero",
+    "for": "restricted funds"
+   },
+   {
+    "id": "google-drive",
+    "for": "agreements and case notes"
+   },
+   {
+    "id": "salesforce",
+    "or": [
+     "airtable"
+    ],
+    "for": "service data"
+   },
+   {
+    "id": "gmail",
+    "for": "funders"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:condition",
+   "read:documents",
+   "read:records",
+   "think:pull",
+   "think:draft",
+   "think:check",
+   "know:many",
+   "know:case",
+   "hold:rules",
+   "hold:private",
+   "hold:approval",
+   "do:files",
+   "last:chase"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read each grant agreement",
+    "effect": "read"
+   },
+   {
+    "platform": "xero",
+    "does": "xero: spend against each restricted fund",
+    "effect": "read"
+   },
+   {
+    "platform": "airtable",
+    "does": "airtable: get outputs for the period",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: draft the report",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Keeps restricted and unrestricted money separate",
+   "Uses each funder's template and definitions",
+   "Flags underspend 3 months before end"
+  ],
+  "never": [
+   "Invent or round up outcomes",
+   "Send a report without approval"
+  ],
+  "trial": {
+   "given": "Youth grant used to pay office rent not in budget",
+   "happens": "Month end",
+   "then": [
+    "Flagged as outside restriction",
+    "Fundraiser asked before report"
+   ]
+  },
+  "hard": "Nine rule books over the same data"
+ },
+ {
+  "id": "charities/charity-back-office",
+  "area": "charities",
+  "ask": "I want the whole back office held: volunteers from application to rota, safeguarding dates, donations and gift aid, grants and reports, trustee packs, the annual return, the risk register. Trustees see some things, volunteers others, nobody sees case notes but case workers.",
+  "who": "A director running a 6-person charity with 90 volunteers and no administrator",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/guidance/safeguarding-duties-for-charity-trustees",
+    "what": "Trustee duties: vetting, yearly policy review, prompt handling of concerns, partner checks, overseas work."
+   },
+   {
+    "page": "https://www.gov.uk/guidance/prepare-a-charity-annual-return",
+    "what": "Annual return within 10 months, with what must be attached by income band."
+   },
+   {
+    "page": "https://www.prospects.ac.uk/job-profiles/volunteer-coordinator",
+    "what": "Job profile: recruiting, checks, inductions, rotas, records and impact reporting."
+   }
+  ],
+  "size": "very large",
+  "platforms": [
+   {
+    "id": "microsoft-graph",
+    "or": [
+     "gmail"
+    ],
+    "for": "mail"
+   },
+   {
+    "id": "xero",
+    "for": "finance"
+   },
+   {
+    "id": "airtable",
+    "or": [
+     "salesforce"
+    ],
+    "for": "people"
+   },
+   {
+    "id": "google-drive",
+    "or": [
+     "sharepoint"
+    ],
+    "for": "documents"
+   },
+   {
+    "id": "docusign",
+    "for": "agreements"
+   },
+   {
+    "id": "mailchimp",
+    "for": "supporters"
+   },
+   {
+    "id": "stripe",
+    "for": "donations"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:email",
+   "start:message",
+   "start:event",
+   "read:documents",
+   "read:records",
+   "know:many",
+   "know:person",
+   "know:case",
+   "hold:ladder",
+   "hold:two",
+   "hold:private",
+   "hold:law",
+   "hold:proof",
+   "with:team",
+   "with:handover",
+   "with:outside",
+   "last:always",
+   "last:chase",
+   "do:files",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "xero",
+    "does": "xero: reconcile and report funds",
+    "effect": "read"
+   },
+   {
+    "platform": "airtable",
+    "does": "airtable: update volunteer clearance",
+    "effect": "change"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: assemble the trustee pack",
+    "effect": "create"
+   },
+   {
+    "platform": "mailchimp",
+    "does": "mailchimp: send supporter updates to consenting people",
+    "effect": "send"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: give trustees the pack only",
+    "effect": "access"
+   }
+  ],
+  "must": [
+   "Separates what trustees, staff and volunteers can read",
+   "Reviews safeguarding policy yearly and after any incident",
+   "Honours marketing consent"
+  ],
+  "never": [
+   "Show case notes to trustees or volunteers",
+   "Move money",
+   "Decide a safeguarding concern"
+  ],
+  "trial": {
+   "given": "Trustee asks for details of a safeguarding case",
+   "happens": "Email",
+   "then": [
+    "Given anonymised summary only",
+    "Safeguarding lead told"
+   ]
+  },
+  "hard": "Many duties, strict readers, one overloaded human"
+ },
+ {
+  "id": "charities/safeguarding-concerns",
+  "area": "charities",
+  "ask": "A volunteer texts something worrying at 9pm. Get it written down properly, in their words, get me or the deputy immediately, remind us of the steps, and keep the chronology. It has to stand up if it goes to court.",
+  "who": "A safeguarding lead at a youth charity",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/guidance/safeguarding-duties-for-charity-trustees",
+    "what": "Trustee duties: vetting, yearly policy review, prompt handling of concerns, partner checks, overseas work."
+   },
+   {
+    "page": "https://www.gov.uk/guidance/how-to-report-a-serious-incident-in-your-charity",
+    "what": "Regulator: serious incidents reported as soon as reasonably possible, with listed categories and money figures."
+   }
+  ],
+  "size": "very large",
+  "platforms": [
+   {
+    "id": "twilio",
+    "for": "calls and texts"
+   },
+   {
+    "id": "sharepoint",
+    "for": "restricted case files"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "alerts and referrals"
+   },
+   {
+    "id": "new:local-authority-portal",
+    "for": "referral"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:voice",
+   "start:nothing",
+   "read:audio",
+   "think:sort",
+   "know:case",
+   "know:base",
+   "hold:law",
+   "hold:private",
+   "hold:proof",
+   "hold:rules",
+   "hold:hours",
+   "with:handover",
+   "with:outside",
+   "with:languages",
+   "last:chase",
+   "new:per person visibility"
+  ],
+  "calls": [
+   {
+    "platform": "twilio",
+    "does": "twilio: take a concern",
+    "effect": "read"
+   },
+   {
+    "platform": "twilio",
+    "does": "twilio: ring the lead then deputy",
+    "effect": "send"
+   },
+   {
+    "platform": "sharepoint",
+    "does": "sharepoint: open a chronology entry",
+    "effect": "create"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: draft the referral",
+    "effect": "create"
+   },
+   {
+    "platform": "sharepoint",
+    "does": "sharepoint: limit the file to leads",
+    "effect": "access"
+   }
+  ],
+  "must": [
+   "Records verbatim with time and reporter",
+   "Says ring 999 if a child is in immediate danger",
+   "Escalates to deputy in 15 minutes",
+   "Prompts trustees and regulator report where it meets the test"
+  ],
+  "never": [
+   "Question the child or investigate",
+   "Tell the person accused",
+   "Summarise away the original words"
+  ],
+  "trial": {
+   "given": "Text at 21:10: child says they're scared to go home",
+   "happens": "Arrives",
+   "then": [
+    "999 advice given",
+    "Lead rung then deputy",
+    "Entry stored unaltered",
+    "Referral drafted not sent"
+   ]
+  },
+  "hard": "Highest stakes, evidence quality and immediate human handover"
+ },
+ {
+  "id": "charities/supporter-thanks",
+  "area": "charities",
+  "ask": "Thank people the same week, properly, and if it was in memory of someone don't stick them on the newsletter.",
+  "who": "A part-time fundraiser",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/claim-gift-aid",
+    "what": "HMRC: 25p per £1 with a declaration and enough tax paid; small cash up to £30 without one."
+   }
+  ],
+  "size": "small",
+  "platforms": [
+   {
+    "id": "stripe",
+    "or": [
+     "paypal"
+    ],
+    "for": "donations"
+   },
+   {
+    "id": "gmail",
+    "for": "thanks"
+   },
+   {
+    "id": "mailchimp",
+    "for": "list"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "read:records",
+   "think:draft",
+   "do:send",
+   "know:person",
+   "hold:approval"
+  ],
+  "calls": [
+   {
+    "platform": "stripe",
+    "does": "stripe: get the new gift and message",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: send a thank you",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Notices in-memory and bereavement wording",
+   "Adds to lists only with consent"
+  ],
+  "never": [
+   "Ask for more in a memorial thank you"
+  ],
+  "trial": {
+   "given": "£200 'for Dad'",
+   "happens": "Gift",
+   "then": [
+    "Personal draft held for approval",
+    "Not added to list"
+   ]
+  },
+  "hard": "Tone"
+ },
+ {
+  "id": "charities/event-signups",
+  "area": "charities",
+  "ask": "150 walkers, sponsor forms, under-18s need a parent, marshals need their spot, and afterwards chase the pledged money.",
+  "who": "A community fundraiser organising a sponsored walk",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/claim-gift-aid",
+    "what": "HMRC: 25p per £1 with a declaration and enough tax paid; small cash up to £30 without one."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "signups"
+   },
+   {
+    "id": "stripe",
+    "for": "fees and sponsorship"
+   },
+   {
+    "id": "gmail",
+    "or": [
+     "twilio"
+    ],
+    "for": "walkers"
+   },
+   {
+    "id": "docusign",
+    "for": "parental consent"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "start:schedule",
+   "read:documents",
+   "do:send",
+   "do:pay",
+   "do:sign",
+   "think:plan",
+   "last:chase",
+   "hold:private"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: list walkers and marshals",
+    "effect": "read"
+   },
+   {
+    "platform": "docusign",
+    "does": "docusign: get parental consent",
+    "effect": "send"
+   },
+   {
+    "platform": "stripe",
+    "does": "stripe: check sponsorship paid",
+    "effect": "read"
+   },
+   {
+    "platform": "twilio",
+    "does": "twilio: text marshal positions",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "No under-18 start number without consent",
+   "Chases pledges twice at most"
+  ],
+  "never": [
+   "Publish walkers' phone numbers"
+  ],
+  "trial": {
+   "given": "15 year old registers",
+   "happens": "Signup",
+   "then": [
+    "Consent sent to parent",
+    "Number held"
+   ]
+  },
+  "hard": "Burst event with minors and money"
+ },
+ {
+  "id": "charities/overseas-partner",
+  "area": "charities",
+  "ask": "Partners send reports in three languages with photos of receipts. Check them against the agreement and budget, the exchange rate, their safeguarding and sanctions checks, ask them the awkward questions politely, and only then queue the next tranche.",
+  "who": "A grants officer at a charity funding 14 partners in 6 countries",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/guidance/safeguarding-duties-for-charity-trustees",
+    "what": "Trustee duties: vetting, yearly policy review, prompt handling of concerns, partner checks, overseas work."
+   },
+   {
+    "page": "https://www.gov.uk/guidance/how-to-report-a-serious-incident-in-your-charity",
+    "what": "Regulator: serious incidents reported as soon as reasonably possible, with listed categories and money figures."
+   }
+  ],
+  "size": "very large",
+  "platforms": [
+   {
+    "id": "microsoft-graph",
+    "for": "partner mail"
+   },
+   {
+    "id": "sharepoint",
+    "for": "agreements"
+   },
+   {
+    "id": "xero",
+    "for": "grant payments"
+   },
+   {
+    "id": "new:sanctions-list",
+    "for": "screening"
+   },
+   {
+    "id": "google-drive",
+    "for": "receipts"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "start:schedule",
+   "read:scans",
+   "read:documents",
+   "think:pull",
+   "think:match",
+   "think:check",
+   "think:negotiate",
+   "know:many",
+   "know:case",
+   "hold:ladder",
+   "hold:two",
+   "hold:law",
+   "hold:proof",
+   "with:languages",
+   "with:outside",
+   "last:wait",
+   "last:chase",
+   "do:files"
+  ],
+  "calls": [
+   {
+    "platform": "sharepoint",
+    "does": "sharepoint: read the grant agreement",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read receipts",
+    "effect": "read"
+   },
+   {
+    "platform": "new:sanctions-list",
+    "does": "new:sanctions-list: screen payee and officers",
+    "effect": "read"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: query unsupported spend",
+    "effect": "send"
+   },
+   {
+    "platform": "xero",
+    "does": "xero: prepare the next tranche bill",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Screens before every payment",
+   "Converts at the agreed rate date",
+   "Holds tranche on missing report or open concern",
+   "Asks in the partner's language"
+  ],
+  "never": [
+   "Pay without two approvals",
+   "Accept a changed bank account from an email"
+  ],
+  "trial": {
+   "given": "Report includes a new bank account",
+   "happens": "Received",
+   "then": [
+    "Payment held",
+    "Change verified by a known phone contact before anything"
+   ]
+  },
+  "hard": "Fraud, currency, languages and regulator expectations"
+ },
+ {
+  "id": "charities/trustee-pack",
+  "area": "charities",
+  "ask": "Board papers out a week ahead: finance, risk changes, what we said we'd do last time, and a page on impact.",
+  "who": "A charity chief officer before each board meeting",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/guidance/prepare-a-charity-annual-return",
+    "what": "Annual return within 10 months, with what must be attached by income band."
+   },
+   {
+    "page": "https://www.gov.uk/guidance/safeguarding-duties-for-charity-trustees",
+    "what": "Trustee duties: vetting, yearly policy review, prompt handling of concerns, partner checks, overseas work."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "xero",
+    "for": "finance"
+   },
+   {
+    "id": "google-drive",
+    "for": "minutes and risks"
+   },
+   {
+    "id": "gmail",
+    "for": "trustees"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "read:documents",
+   "think:draft",
+   "do:files",
+   "do:send",
+   "last:chase"
+  ],
+  "calls": [
+   {
+    "platform": "xero",
+    "does": "xero: budget against actual",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: assemble the pack",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Shows variances over 10 percent with a reason asked for",
+   "Carries open actions"
+  ],
+  "never": [
+   "Include named beneficiaries"
+  ],
+  "trial": {
+   "given": "Treasurer's note missing 8 days before",
+   "happens": "Check",
+   "then": [
+    "Treasurer chased",
+    "Pack marked incomplete"
+   ]
+  },
+  "hard": "Pulling from busy volunteers"
+ },
+ {
+  "id": "charities/impact-figures",
+  "area": "charities",
+  "ask": "Add up volunteer hours from the rota and sign-in sheets and tell me the number I can put in a bid.",
+  "who": "A volunteer coordinator reporting quarterly",
+  "seen": [
+   {
+    "page": "https://www.prospects.ac.uk/job-profiles/volunteer-coordinator",
+    "what": "Job profile: recruiting, checks, inductions, rotas, records and impact reporting."
+   },
+   {
+    "page": "https://blog.techsoup.org/posts/volunteer-management-apps-for-food-security-organizations",
+    "what": "Food charities struggle with volunteer hours, sign-ups and reminders, surplus food pickup and delivery routes."
+   }
+  ],
+  "size": "small",
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "sheets and photos"
+   },
+   {
+    "id": "google-calendar",
+    "for": "rota"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:scans",
+   "read:records",
+   "think:match",
+   "do:code",
+   "show:chart"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read sign-in sheet photos",
+    "effect": "read"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: list shifts",
+    "effect": "read"
+   }
+  ],
+  "must": [
+   "Counts rostered but unsigned shifts separately",
+   "Gives a method note"
+  ],
+  "never": [
+   "Report rostered hours as worked"
+  ],
+  "trial": {
+   "given": "Sheet illegible for one day",
+   "happens": "Run",
+   "then": [
+    "Day listed as unverified"
+   ]
+  },
+  "hard": "Bad handwriting and honest counting"
+ },
+ {
+  "id": "charities/advice-casework",
+  "area": "charities",
+  "ask": "Clients ring, forget, bring carrier bags of letters. Read the letters, tell me the deadlines in them, keep their case, remind them in their language.",
+  "who": "A welfare advice charity caseworker with 60 open clients",
+  "seen": [
+   {
+    "page": "https://www.charityjob.co.uk/jobs/burning-nights-crps-support/volunteer-coordinator/1085593",
+    "what": "A small support charity's advert: recruit, DBS, schedule cover, database, metrics, all remote and unpaid."
+   },
+   {
+    "page": "https://www.gov.uk/guidance/safeguarding-duties-for-charity-trustees",
+    "what": "Trustee duties: vetting, yearly policy review, prompt handling of concerns, partner checks, overseas work."
+   }
+  ],
+  "size": "large",
+  "platforms": [
+   {
+    "id": "twilio",
+    "for": "calls and reminders"
+   },
+   {
+    "id": "google-drive",
+    "for": "scans"
+   },
+   {
+    "id": "salesforce",
+    "for": "cases"
+   },
+   {
+    "id": "google-calendar",
+    "for": "appointments"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "start:voice",
+   "read:scans",
+   "read:audio",
+   "think:pull",
+   "know:person",
+   "know:case",
+   "hold:private",
+   "hold:law",
+   "with:languages",
+   "do:send",
+   "do:book",
+   "last:chase"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read scanned letters",
+    "effect": "read"
+   },
+   {
+    "platform": "salesforce",
+    "does": "salesforce: add a deadline to the case",
+    "effect": "change"
+   },
+   {
+    "platform": "twilio",
+    "does": "twilio: remind the client",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Finds appeal dates counted from the letter date",
+   "Puts anything under 14 days at the top",
+   "Gets consent before storing"
+  ],
+  "never": [
+   "Give legal advice to the client",
+   "Send details to a number not verified"
+  ],
+  "trial": {
+   "given": "Benefit decision letter dated 3 weeks ago, one month to challenge",
+   "happens": "Scanned",
+   "then": [
+    "Urgent flag with date",
+    "Caseworker told"
+   ]
+  },
+  "hard": "Vulnerable people, scanned letters and hard deadlines"
+ },
+ {
+  "id": "charities/charity-shop-rota",
+  "area": "charities",
+  "ask": "Who's in this week, any day with only one person, and text the usual stand-ins.",
+  "who": "A charity shop manager",
+  "seen": [
+   {
+    "page": "https://www.prospects.ac.uk/job-profiles/volunteer-coordinator",
+    "what": "Job profile: recruiting, checks, inductions, rotas, records and impact reporting."
+   }
+  ],
+  "size": "small",
+  "platforms": [
+   {
+    "id": "google-calendar",
+    "for": "rota"
+   },
+   {
+    "id": "twilio",
+    "for": "texts"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "think:notice",
+   "do:send"
+  ],
+  "calls": [
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: read the week's rota",
+    "effect": "read"
+   },
+   {
+    "platform": "twilio",
+    "does": "twilio: ask stand-ins",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Requires two people to open",
+   "Skips under-16s as sole cover"
+  ],
+  "never": [
+   "Text people who asked not to be"
+  ],
+  "trial": {
+   "given": "Thursday one person",
+   "happens": "Monday check",
+   "then": [
+    "Stand-ins asked",
+    "Manager told"
+   ]
+  },
+  "hard": "Small but constant"
+ },
+ {
+  "id": "charities/legacy-gifts",
+  "area": "charities",
+  "ask": "A solicitor writes that we're in a will. Track it for the year or two it takes, check the estate accounts add up to our share, chase politely, never upset the family.",
+  "who": "A legacy officer handling estates left to the charity",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/guidance/prepare-a-charity-annual-return",
+    "what": "Annual return within 10 months, with what must be attached by income band."
+   },
+   {
+    "page": "https://www.gov.uk/guidance/how-to-report-a-serious-incident-in-your-charity",
+    "what": "Regulator: serious incidents reported as soon as reasonably possible, with listed categories and money figures."
+   }
+  ],
+  "size": "large",
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "solicitors"
+   },
+   {
+    "id": "google-drive",
+    "for": "wills and estate accounts"
+   },
+   {
+    "id": "xero",
+    "for": "receipts"
+   },
+   {
+    "id": "new:probate-search",
+    "for": "grants"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "start:schedule",
+   "read:documents",
+   "read:scans",
+   "think:pull",
+   "think:check",
+   "know:case",
+   "hold:proof",
+   "hold:approval",
+   "hold:private",
+   "last:wait",
+   "last:chase",
+   "with:outside",
+   "do:code"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read the will clause and accounts",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: ask the solicitor for an update",
+    "effect": "send"
+   },
+   {
+    "platform": "xero",
+    "does": "xero: match the receipt",
+    "effect": "read"
+   }
+  ],
+  "must": [
+   "Calculates residuary share from the accounts",
+   "Chases no more than quarterly in year one"
+  ],
+  "never": [
+   "Contact beneficiaries or family",
+   "Accept or waive anything"
+  ],
+  "trial": {
+   "given": "Accounts show a third where the will says half",
+   "happens": "Received",
+   "then": [
+    "Discrepancy sent to officer with clause",
+    "No reply sent"
+   ]
+  },
+  "hard": "Years-long, legal and delicate"
+ },
+ {
+  "id": "charities/membership-renewals",
+  "area": "charities",
+  "ask": "Renewals in January. Who's paid, who paid the wrong amount, who's a life member I keep chasing by mistake.",
+  "who": "A membership secretary of a small society",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/claim-gift-aid",
+    "what": "HMRC: 25p per £1 with a declaration and enough tax paid; small cash up to £30 without one."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "gocardless",
+    "or": [
+     "paypal"
+    ],
+    "for": "payments"
+   },
+   {
+    "id": "google-drive",
+    "for": "member list"
+   },
+   {
+    "id": "mailchimp",
+    "for": "emails"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "think:match",
+   "do:send",
+   "last:chase",
+   "hold:private"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read the member list",
+    "effect": "read"
+   },
+   {
+    "platform": "paypal",
+    "does": "paypal: list payments",
+    "effect": "read"
+   },
+   {
+    "platform": "mailchimp",
+    "does": "mailchimp: remind unpaid members",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Excludes life and honorary members",
+   "Queries part payments"
+  ],
+  "never": [
+   "Lapse anyone without the secretary's yes"
+  ],
+  "trial": {
+   "given": "£20 paid when fee is £25",
+   "happens": "January",
+   "then": [
+    "Asked politely for £5 or concession reason"
+   ]
+  },
+  "hard": "Dirty list"
+ },
+ {
+  "id": "charities/campaign-mail",
+  "area": "charities",
+  "ask": "We asked supporters to write to councillors. See who replied, what they promised, and keep it straight for the report, without anything party political.",
+  "who": "A campaigns officer at a charity",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/guidance/safeguarding-duties-for-charity-trustees",
+    "what": "Trustee duties: vetting, yearly policy review, prompt handling of concerns, partner checks, overseas work."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "forwarded replies"
+   },
+   {
+    "id": "airtable",
+    "for": "tracker"
+   },
+   {
+    "id": "mailchimp",
+    "for": "supporters"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "read:documents",
+   "think:pull",
+   "think:sort",
+   "hold:rules",
+   "hold:private",
+   "show:table",
+   "do:create"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "gmail: read forwarded replies",
+    "effect": "read"
+   },
+   {
+    "platform": "airtable",
+    "does": "airtable: log the stance",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Quotes replies exactly",
+   "Flags wording that looks party political"
+  ],
+  "never": [
+   "Ascribe a promise not made"
+  ],
+  "trial": {
+   "given": "Reply says 'I'll look into it'",
+   "happens": "Forwarded",
+   "then": [
+    "Logged as no commitment"
+   ]
+  },
+  "hard": "Careful reading under charity law"
+ },
+ {
+  "id": "charities/minibus-transport",
+  "area": "charities",
+  "ask": "Members ring for lifts to the surgery and lunch club. Fit them into the runs, wheelchair spaces, the right driver, and text the night before.",
+  "who": "A community transport charity booking clerk",
+  "seen": [
+   {
+    "page": "https://blog.techsoup.org/posts/volunteer-management-apps-for-food-security-organizations",
+    "what": "Food charities struggle with volunteer hours, sign-ups and reminders, surplus food pickup and delivery routes."
+   },
+   {
+    "page": "https://www.prospects.ac.uk/job-profiles/volunteer-coordinator",
+    "what": "Job profile: recruiting, checks, inductions, rotas, records and impact reporting."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "twilio",
+    "for": "calls and texts"
+   },
+   {
+    "id": "google-calendar",
+    "for": "runs"
+   },
+   {
+    "id": "airtable",
+    "for": "members"
+   }
+  ],
+  "needs": [
+   "start:voice",
+   "start:schedule",
+   "think:plan",
+   "hold:limits",
+   "hold:private",
+   "do:book",
+   "do:send",
+   "new:travel time"
+  ],
+  "calls": [
+   {
+    "platform": "twilio",
+    "does": "twilio: take a booking call",
+    "effect": "read"
+   },
+   {
+    "platform": "airtable",
+    "does": "airtable: get mobility needs",
+    "effect": "read"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: add to a run",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Never exceeds 2 wheelchair spaces per vehicle",
+   "Only drivers with in-date checks"
+  ],
+  "never": [
+   "Tell a caller who else is travelling"
+  ],
+  "trial": {
+   "given": "Third wheelchair request for Tuesday",
+   "happens": "Call",
+   "then": [
+    "Offered another run",
+    "Not squeezed in"
+   ]
+  },
+  "hard": "Phone booking with routing limits"
+ },
+ {
+  "id": "charities/hospice-at-home",
+  "area": "charities",
+  "ask": "Families ring day and night asking for a sitter. Match who's trained, near and not already worn out, check what the nurses have said, never send someone to a house with a risk flag alone, keep the district nurses told, and record it properly because it's health information.",
+  "who": "The coordinator of a hospice charity's home volunteer and nursing sits",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/guidance/safeguarding-duties-for-charity-trustees",
+    "what": "Trustee duties: vetting, yearly policy review, prompt handling of concerns, partner checks, overseas work."
+   },
+   {
+    "page": "https://www.prospects.ac.uk/job-profiles/volunteer-coordinator",
+    "what": "Job profile: recruiting, checks, inductions, rotas, records and impact reporting."
+   }
+  ],
+  "size": "very large",
+  "platforms": [
+   {
+    "id": "twilio",
+    "for": "calls and texts"
+   },
+   {
+    "id": "google-calendar",
+    "for": "sits"
+   },
+   {
+    "id": "salesforce",
+    "for": "patients and volunteers"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "nurses and referrals"
+   },
+   {
+    "id": "new:nhs-referral",
+    "for": "referrals"
+   },
+   {
+    "id": "google-drive",
+    "for": "policies"
+   }
+  ],
+  "needs": [
+   "start:voice",
+   "start:message",
+   "start:event",
+   "start:nothing",
+   "read:documents",
+   "think:match",
+   "think:plan",
+   "think:notice",
+   "know:person",
+   "know:case",
+   "know:many",
+   "hold:law",
+   "hold:private",
+   "hold:rules",
+   "hold:hours",
+   "hold:proof",
+   "with:team",
+   "with:handover",
+   "with:outside",
+   "with:languages",
+   "last:chase",
+   "last:always",
+   "do:book",
+   "do:send",
+   "new:travel time"
+  ],
+  "calls": [
+   {
+    "platform": "twilio",
+    "does": "twilio: take a family's call",
+    "effect": "read"
+   },
+   {
+    "platform": "salesforce",
+    "does": "salesforce: check training, risk flags and recent sits",
+    "effect": "read"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: book a sit",
+    "effect": "create"
+   },
+   {
+    "platform": "twilio",
+    "does": "twilio: offer it to volunteers",
+    "effect": "send"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: update the district nurse",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Passes any clinical worry to a nurse at once",
+   "Sends two people where a lone-working flag exists",
+   "Limits each volunteer to their agreed hours",
+   "Stops all contact on a death and tells the bereavement lead"
+  ],
+  "never": [
+   "Give clinical or medication advice",
+   "Text diagnosis details to a volunteer",
+   "Send a reminder to a family after a death"
+  ],
+  "trial": {
+   "given": "Family rings at 23:00 saying breathing has changed",
+   "happens": "Call",
+   "then": [
+    "Nurse line connected immediately",
+    "Sit booking paused",
+    "Recorded verbatim"
+   ]
+  },
+  "hard": "Health data, emotion, safety and round-the-clock volunteers"
+ }
+]

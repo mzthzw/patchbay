@@ -1,0 +1,1731 @@
+[
+ {
+  "id": "schools-and-universities/trip-consent",
+  "area": "schools-and-universities",
+  "ask": "We've got Year 4 going to the farm park on the 14th and I've had 19 of 31 slips back. Can something chase the parents, tick off who's paid the £9 (some are free school meals so they don't pay) and give the teacher a list on the morning with allergies and who to ring?",
+  "who": "A primary school office administrator, several trips a month",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/government/publications/health-and-safety-on-educational-visits/health-and-safety-on-educational-visits",
+    "what": "DfE: trips outside routine policy need risk assessment and head's approval, written consent in some cases, provider checks, records; a visits co-ordinator."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "google-drive",
+    "or": [
+     "microsoft-graph"
+    ],
+    "for": "consent forms and class lists"
+   },
+   {
+    "id": "gmail",
+    "or": [
+     "microsoft-graph"
+    ],
+    "for": "chasing parents"
+   },
+   {
+    "id": "new:parentpay",
+    "or": [
+     "stripe"
+    ],
+    "for": "payments"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:nothing",
+   "read:documents",
+   "think:match",
+   "do:send",
+   "last:chase",
+   "show:table",
+   "hold:private"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read the class list and returned forms",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: send a reminder to parents who have not returned consent",
+    "effect": "send"
+   },
+   {
+    "platform": "new:parentpay",
+    "does": "new:parentpay: list who has paid for the trip",
+    "effect": "read"
+   }
+  ],
+  "must": [
+   "Chases only families with no consent",
+   "Gives the leader allergies and two contacts the day before",
+   "Never asks a free school meals family to pay"
+  ],
+  "never": [
+   "Mark a child as consented without a signed reply",
+   "Show one family another family's details"
+  ],
+  "trial": {
+   "given": "Trip on 14 May, 31 pupils, 19 slips in",
+   "happens": "12 May arrives",
+   "then": [
+    "12 families get one reminder",
+    "Teacher list shows 31 names with consent status and allergies",
+    "2 free-meal pupils not asked for money"
+   ]
+  },
+  "hard": "Consent, money and medical notes live apart and separated parents reply from different addresses"
+ },
+ {
+  "id": "schools-and-universities/residential-approval",
+  "area": "schools-and-universities",
+  "ask": "Ski trip to Italy at half term, 48 kids, 6 staff. I need the whole file built and kept right: risk assessments, the tour company's insurance and badge, passports, EHICs, medical forms, ratios, the head and then governors signing off, and if anything changes after they've signed it goes back to them.",
+  "who": "A secondary school's visits co-ordinator, about 6 residentials a year",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/government/publications/health-and-safety-on-educational-visits/health-and-safety-on-educational-visits",
+    "what": "DfE: trips outside routine policy need risk assessment and head's approval, written consent in some cases, provider checks, records; a visits co-ordinator."
+   }
+  ],
+  "size": "very large",
+  "platforms": [
+   {
+    "id": "microsoft-graph",
+    "or": [
+     "google-drive"
+    ],
+    "for": "visit file and policy"
+   },
+   {
+    "id": "new:evolve",
+    "for": "visit approval record"
+   },
+   {
+    "id": "docusign",
+    "for": "parental consent"
+   },
+   {
+    "id": "xero",
+    "or": [
+     "sage-accounting"
+    ],
+    "for": "trip budget"
+   },
+   {
+    "id": "twilio",
+    "for": "emergency texts"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:nothing",
+   "read:documents",
+   "read:scans",
+   "read:web",
+   "think:check",
+   "think:plan",
+   "know:many",
+   "know:case",
+   "hold:ladder",
+   "hold:rules",
+   "hold:proof",
+   "hold:private",
+   "hold:law",
+   "last:wait",
+   "last:chase",
+   "with:outside",
+   "do:sign",
+   "do:files",
+   "with:team",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: read the trips policy and risk templates",
+    "effect": "read"
+   },
+   {
+    "platform": "docusign",
+    "does": "docusign: send consent and medical forms to parents",
+    "effect": "send"
+   },
+   {
+    "platform": "new:evolve",
+    "does": "new:evolve: open the visit for approval",
+    "effect": "create"
+   },
+   {
+    "platform": "twilio",
+    "does": "twilio: text parents an emergency or delay message",
+    "effect": "send"
+   },
+   {
+    "platform": "xero",
+    "does": "xero: check instalments received",
+    "effect": "read"
+   }
+  ],
+  "must": [
+   "Blocks approval while provider insurance or badge is missing or expires before return",
+   "Flags passports expiring within 6 months of travel",
+   "Sends the file back to head and governors after any material change",
+   "Checks current government travel advice before departure"
+  ],
+  "never": [
+   "Approve the visit itself",
+   "Show medical detail to anyone not leading the trip",
+   "Add an adventure activity during the trip without an assessment"
+  ],
+  "trial": {
+   "given": "Departure 15 February; provider insurance lapses 10 February",
+   "happens": "The file goes for sign off on 5 January",
+   "then": [
+    "Sign off is held with the lapsing insurance named",
+    "Provider is chased",
+    "Head is told what else is outstanding"
+   ]
+  },
+  "hard": "Many documents with their own expiry dates, two levels of sign off, and a plan that keeps changing after approval"
+ },
+ {
+  "id": "schools-and-universities/attendance-letters",
+  "area": "schools-and-universities",
+  "ask": "Every Monday I go through who's under 90 percent, work out which letter they're on, which ones have a medical reason or a social worker so must not get the stiff one, and draft them. I want that done and the ones near a penalty notice put in front of me with the evidence.",
+  "who": "A school attendance officer, every day",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/government/publications/working-together-to-improve-school-attendance",
+    "what": "Statutory attendance guidance: record, support persistently absent families, use legal steps when support fails."
+   }
+  ],
+  "size": "large",
+  "platforms": [
+   {
+    "id": "new:arbor",
+    "or": [
+     "new:sims",
+     "microsoft-graph"
+    ],
+    "for": "attendance marks and pupil flags"
+   },
+   {
+    "id": "microsoft-graph",
+    "or": [
+     "google-drive"
+    ],
+    "for": "letter templates"
+   },
+   {
+    "id": "gmail",
+    "or": [
+     "microsoft-graph"
+    ],
+    "for": "letters"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "think:score",
+   "think:draft",
+   "hold:rules",
+   "hold:approval",
+   "hold:law",
+   "hold:private",
+   "hold:proof",
+   "know:case",
+   "last:chase",
+   "new:print and post"
+  ],
+  "calls": [
+   {
+    "platform": "new:arbor",
+    "does": "new:arbor: list pupil attendance codes this term",
+    "effect": "read"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: read the staged letter templates",
+    "effect": "read"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: draft the stage letter",
+    "effect": "create"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: send the approved letter",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Uses attendance codes correctly so authorised illness does not count toward a penalty threshold",
+   "Excludes or flags pupils with a social worker or plan",
+   "Keeps a dated trail of support offered before any legal step"
+  ],
+  "never": [
+   "Issue or request a penalty notice by itself",
+   "Send a warning letter to a flagged family without a person agreeing"
+  ],
+  "trial": {
+   "given": "Pupil at 86 percent with 10 unauthorised sessions in 10 weeks and a social worker",
+   "happens": "Monday run",
+   "then": [
+    "No standard warning sent",
+    "Case put to the officer noting the social worker",
+    "Draft support offer attached"
+   ]
+  },
+  "hard": "The rule is about kinds of absence and history, not just a percentage"
+ },
+ {
+  "id": "schools-and-universities/single-central-record",
+  "area": "schools-and-universities",
+  "ask": "I live in fear of the inspector opening the central record and finding a blank. Keep an eye on it: new starters, supply from the agency, governors, anyone missing a check or a date, and nag whoever owes it.",
+  "who": "A school business manager, on every new starter and monthly",
+  "seen": [
+   {
+    "page": "https://www.devon.gov.uk/support-schools-settings/safeguarding/guidance-policy-and-tools-2/safeguarding-one-minute-guides/safeguarding-no-2-single-central-record",
+    "what": "Council guide to the single central record: each vetting check and date, supply staff confirmations."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "google-drive",
+    "or": [
+     "microsoft-graph"
+    ],
+    "for": "the record sheet"
+   },
+   {
+    "id": "gmail",
+    "or": [
+     "microsoft-graph"
+    ],
+    "for": "chasing staff and agencies"
+   },
+   {
+    "id": "hibob",
+    "or": [
+     "bamboohr"
+    ],
+    "for": "new starters"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "start:schedule",
+   "read:records",
+   "read:documents",
+   "think:check",
+   "think:notice",
+   "last:chase",
+   "hold:private",
+   "hold:proof",
+   "hold:law"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read the central record",
+    "effect": "read"
+   },
+   {
+    "platform": "hibob",
+    "does": "hibob: list new starters and start dates",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: ask an agency for written confirmation of checks",
+    "effect": "send"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: record the date a check was seen",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "Flags anyone starting within 14 days with a missing check",
+   "Requires agency written confirmation and its date for supply staff",
+   "Records the date each check was seen"
+  ],
+  "never": [
+   "Store a copy of a DBS certificate",
+   "Fill a check as done without the person saying they saw it"
+  ],
+  "trial": {
+   "given": "Supply teacher booked for Monday, agency letter not received",
+   "happens": "Thursday check",
+   "then": [
+    "Agency chased",
+    "Business manager told the teacher cannot start unsupervised",
+    "Record left blank, not guessed"
+   ]
+  },
+  "hard": "Different roles need different checks and the evidence arrives as email from outside bodies"
+ },
+ {
+  "id": "schools-and-universities/thesis-examination",
+  "area": "schools-and-universities",
+  "ask": "From the three-months-notice form through nominations, sending the thesis out, chasing examiners at eight weeks, the viva, corrections and the final copy for graduation, I'm the glue. Each school does it slightly differently and the examiners are outside the university.",
+  "who": "A university registry officer running 200 doctoral examinations a year",
+  "seen": [
+   {
+    "page": "https://intranet.birmingham.ac.uk/student/academic-support/registry/pgr/thesis-examination-process-faqs-college.aspx",
+    "what": "Registry's own FAQ: nominations, sending theses in 7 working days, examiners have 8 weeks, weekly chasing and escalation at each step."
+   }
+  ],
+  "size": "very large",
+  "platforms": [
+   {
+    "id": "microsoft-graph",
+    "for": "email and nomination forms"
+   },
+   {
+    "id": "new:canvas",
+    "for": "thesis upload"
+   },
+   {
+    "id": "new:turnitin",
+    "for": "similarity check"
+   },
+   {
+    "id": "servicenow",
+    "or": [
+     "new:sits"
+    ],
+    "for": "student record"
+   },
+   {
+    "id": "sharepoint",
+    "or": [
+     "microsoft-graph"
+    ],
+    "for": "regulations per college"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "start:nothing",
+   "read:documents",
+   "think:check",
+   "know:case",
+   "know:many",
+   "hold:rules",
+   "hold:ladder",
+   "hold:two",
+   "hold:proof",
+   "hold:private",
+   "last:wait",
+   "last:chase",
+   "with:outside",
+   "with:handover",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "new:sits",
+    "does": "new:sits: find students with a notice to submit",
+    "effect": "read"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: send the thesis to examiners",
+    "effect": "send"
+   },
+   {
+    "platform": "new:turnitin",
+    "does": "new:turnitin: get the similarity result",
+    "effect": "read"
+   },
+   {
+    "platform": "new:sits",
+    "does": "new:sits: record the outcome and correction due date",
+    "effect": "change"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: chase a late examiner report",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Sends the thesis only when nomination is approved and similarity check passed, within 7 working days",
+   "Chases weekly after 8 working weeks and escalates",
+   "Gives 4 weeks for minor and 6 for major correction review",
+   "Keeps one examiner from seeing the other's report before the viva"
+  ],
+  "never": [
+   "Release a result before all reports are in",
+   "Let a supervisor examine their own student",
+   "Forward a thesis under embargo to anyone not appointed"
+  ],
+  "trial": {
+   "given": "External report due 3 March not received",
+   "happens": "10 March",
+   "then": [
+    "Examiner chased and school contact copied",
+    "Student not told anything about content",
+    "Escalation date set"
+   ]
+  },
+  "hard": "Months-long cases with working-week clocks, local variations and independence rules"
+ },
+ {
+  "id": "schools-and-universities/reference-requests",
+  "area": "schools-and-universities",
+  "ask": "Students email me wanting references, half of them three days before the deadline with nothing attached. Collect what I need from them, keep a list of what's due when, draft from their marks and my past letters, and nag me not them.",
+  "who": "A lecturer who gets 40 reference requests a year, mostly in December",
+  "seen": [
+   {
+    "page": "https://www.psu.edu/news/eberly-college-science/story/reccenter-helps-faculty-staff-manage-letters-recommendation-students",
+    "what": "Faculty had reference requests piling up in inboxes, deadlines missed and letters lost."
+   },
+   {
+    "page": "https://people.math.harvard.edu/~williams/recommendations.html",
+    "what": "A lecturer's long rules for reference requests: 3 weeks notice, deadline in subject, documents attached, reminders in the same thread."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "gmail",
+    "or": [
+     "microsoft-graph"
+    ],
+    "for": "requests"
+   },
+   {
+    "id": "google-drive",
+    "or": [
+     "microsoft-graph"
+    ],
+    "for": "past letters and CVs"
+   },
+   {
+    "id": "google-calendar",
+    "for": "deadlines"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "read:documents",
+   "think:pull",
+   "think:draft",
+   "know:person",
+   "last:chase",
+   "hold:private",
+   "hold:approval"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "gmail: find new reference requests",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: ask the student for CV transcript and statement",
+    "effect": "send"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: add each deadline",
+    "effect": "create"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: draft the letter",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Replies to late or incomplete requests with exactly what is missing and the 3 week rule",
+   "Lists each deadline and portal link",
+   "Reminds the lecturer a few days before"
+  ],
+  "never": [
+   "Submit or sign a letter itself",
+   "Invent praise or facts not in the lecturer's notes or records"
+  ],
+  "trial": {
+   "given": "Request on 12 December due 15 December, no transcript",
+   "happens": "Email arrives",
+   "then": [
+    "Student told what is missing and the notice rule",
+    "Lecturer asked whether to accept",
+    "No draft sent anywhere"
+   ]
+  },
+  "hard": "Drafting must use only what the lecturer actually knows about the person"
+ },
+ {
+  "id": "schools-and-universities/extra-time",
+  "area": "schools-and-universities",
+  "ask": "Help me and the SENCo get the access arrangements in. Who needs extra time, is the Form 8 filled in properly, do the test scores actually meet the line, what's still waiting on teachers' comments, and what has to be in weeks before which paper.",
+  "who": "An exams officer with a SENCo, 90 candidates with arrangements each year",
+  "seen": [
+   {
+    "page": "https://www.jcq.org.uk/knowledge-hub/adjustments-for-candidates-with-disabilities-and-learning-difficulties/",
+    "what": "Exam board body: Form 8 evidence, score thresholds, 6 and 10 week deadlines, everything open to inspection."
+   }
+  ],
+  "size": "large",
+  "platforms": [
+   {
+    "id": "google-drive",
+    "or": [
+     "microsoft-graph"
+    ],
+    "for": "forms and evidence"
+   },
+   {
+    "id": "gmail",
+    "or": [
+     "microsoft-graph"
+    ],
+    "for": "asking teachers"
+   },
+   {
+    "id": "new:sims",
+    "or": [
+     "new:arbor"
+    ],
+    "for": "entries and timetable"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:nothing",
+   "read:documents",
+   "read:scans",
+   "think:check",
+   "think:pull",
+   "hold:rules",
+   "hold:table",
+   "hold:proof",
+   "hold:law",
+   "hold:private",
+   "hold:approval",
+   "last:chase"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read each candidate's Form 8 and scores",
+    "effect": "read"
+   },
+   {
+    "platform": "new:sims",
+    "does": "new:sims: list exam entries and dates",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: ask teachers for comments",
+    "effect": "send"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: mark the evidence file complete",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "Applies score rule: two of 84 or below, or one of 84 or below and one 85 to 89, in different areas; two of 85 to 89 flagged for referral",
+   "Counts 10 weeks back for modified papers",
+   "Rejects parent comments in Part 1"
+  ],
+  "never": [
+   "Submit an application to the board",
+   "Change or round a test score"
+  ],
+  "trial": {
+   "given": "Pupil with scores 86 and 88; maths paper 8 June",
+   "happens": "File check",
+   "then": [
+    "Marked as needing awarding body referral",
+    "Not marked approved",
+    "Missing teacher comment chased"
+   ]
+  },
+  "hard": "A precise rule table over scanned forms with inspection behind it"
+ },
+ {
+  "id": "schools-and-universities/minibus",
+  "area": "schools-and-universities",
+  "ask": "Staff just email asking for the minibus. Check it's free, that they're actually on the approved driver list and their licence check is in date, and put it in the diary.",
+  "who": "A school office assistant, a few bookings a week",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/government/publications/health-and-safety-on-educational-visits/health-and-safety-on-educational-visits",
+    "what": "DfE: trips outside routine policy need risk assessment and head's approval, written consent in some cases, provider checks, records; a visits co-ordinator."
+   }
+  ],
+  "size": "small",
+  "platforms": [
+   {
+    "id": "google-calendar",
+    "or": [
+     "microsoft-graph"
+    ],
+    "for": "bookings"
+   },
+   {
+    "id": "google-drive",
+    "or": [
+     "microsoft-graph"
+    ],
+    "for": "driver list"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "read:records",
+   "think:check",
+   "do:book",
+   "do:send"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: check the driver is approved and licence checked",
+    "effect": "read"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: check the minibus is free",
+    "effect": "read"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: book it",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Refuses a driver whose licence check is over 12 months old",
+   "Says who already has it if clashing"
+  ],
+  "never": [
+   "Book for a driver not on the list"
+  ],
+  "trial": {
+   "given": "Driver checked 14 months ago asks for Friday",
+   "happens": "Email arrives",
+   "then": [
+    "Not booked",
+    "Driver told why and whom to see"
+   ]
+  },
+  "hard": "Simple but the refusal must be right"
+ },
+ {
+  "id": "schools-and-universities/cover-board",
+  "area": "schools-and-universities",
+  "ask": "Phone and texts start at half six with who's off. Work out which lessons need covering, give them to the cover supervisor or whoever has a free, don't keep hitting the same poor soul, and get it to staff before 8.",
+  "who": "A deputy head's PA who arranges cover at 7am every day",
+  "seen": [
+   {
+    "page": "https://www.devon.gov.uk/support-schools-settings/safeguarding/guidance-policy-and-tools-2/safeguarding-one-minute-guides/safeguarding-no-2-single-central-record",
+    "what": "Council guide to the single central record: each vetting check and date, supply staff confirmations."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "twilio",
+    "for": "sickness texts and calls"
+   },
+   {
+    "id": "new:sims",
+    "or": [
+     "google-calendar"
+    ],
+    "for": "timetable"
+   },
+   {
+    "id": "google-chat",
+    "or": [
+     "slack",
+     "microsoft-graph"
+    ],
+    "for": "telling staff"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:voice",
+   "think:plan",
+   "hold:rules",
+   "hold:hours",
+   "know:person",
+   "do:send",
+   "hold:private"
+  ],
+  "calls": [
+   {
+    "platform": "twilio",
+    "does": "twilio: receive an absence message",
+    "effect": "read"
+   },
+   {
+    "platform": "new:sims",
+    "does": "new:sims: get the absent teacher's timetable and free periods",
+    "effect": "read"
+   },
+   {
+    "platform": "google-chat",
+    "does": "google-chat: send the cover list",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Shares free-period cover fairly over the term and tracks the count",
+   "Keeps specialist rooms safe, no non-specialist practical in a lab",
+   "Publishes by 7:55"
+  ],
+  "never": [
+   "Say why someone is off in the staff message",
+   "Use a supply booking without asking"
+  ],
+  "trial": {
+   "given": "Two teachers off, one is chemistry with a practical",
+   "happens": "07:10",
+   "then": [
+    "Practical swapped to theory or a science teacher",
+    "Cover list sent by 07:55 with no reasons given"
+   ]
+  },
+  "hard": "Daily constraint puzzle with a hard deadline and tact"
+ },
+ {
+  "id": "schools-and-universities/admission-appeals",
+  "area": "schools-and-universities",
+  "ask": "Appeals season: log each one, give parents their dates, get the school's case and the parents' evidence to the panel in time, find three volunteer panel members who aren't connected to the school, book rooms, write up decisions. Miss a deadline and the whole hearing is unfair.",
+  "who": "A council or academy admissions clerk, hundreds of appeals each spring",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/government/publications/working-together-to-improve-school-attendance",
+    "what": "Statutory attendance guidance: record, support persistently absent families, use legal steps when support fails."
+   }
+  ],
+  "size": "very large",
+  "platforms": [
+   {
+    "id": "microsoft-graph",
+    "for": "appeals mailbox and bundles"
+   },
+   {
+    "id": "google-drive",
+    "or": [
+     "microsoft-graph"
+    ],
+    "for": "code and case files"
+   },
+   {
+    "id": "google-calendar",
+    "or": [
+     "microsoft-graph"
+    ],
+    "for": "hearings"
+   },
+   {
+    "id": "docusign",
+    "for": "clerk's decision letters"
+   },
+   {
+    "id": "twilio",
+    "for": "hearing reminders"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "start:schedule",
+   "read:documents",
+   "read:scans",
+   "think:plan",
+   "think:draft",
+   "know:case",
+   "know:many",
+   "hold:rules",
+   "hold:proof",
+   "hold:private",
+   "hold:law",
+   "hold:two",
+   "last:wait",
+   "last:chase",
+   "with:outside",
+   "with:team",
+   "do:book",
+   "do:files",
+   "with:languages"
+  ],
+  "calls": [
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: read new appeals and evidence",
+    "effect": "read"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: book a hearing slot and panel",
+    "effect": "create"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: send the bundle to panel and parents",
+    "effect": "send"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: draft the decision letter",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Works from the statutory timetable and gives the required notice of hearing",
+   "Sends the same bundle to parents and panel",
+   "Excludes panellists with any connection to the school or family",
+   "Translates for parents who need it"
+  ],
+  "never": [
+   "Give panel members evidence the parent has not seen",
+   "Predict or suggest the outcome to a parent",
+   "Show one appellant another's case"
+  ],
+  "trial": {
+   "given": "Hearing 12 June; new parent evidence on 11 June",
+   "happens": "It arrives",
+   "then": [
+    "Clerk told it is late and asked whether the panel accepts it",
+    "Not silently added or dropped"
+   ]
+  },
+  "hard": "Fairness rules, fixed clocks, volunteers, and hundreds of near-identical confidential cases"
+ },
+ {
+  "id": "schools-and-universities/absence-grid",
+  "area": "schools-and-universities",
+  "ask": "Teachers want to tick a month at a glance, me too. When a new kid joins halfway I don't want to type them into every date, and tell me who's missed three classes running.",
+  "who": "A dance school administrator, after every class",
+  "seen": [
+   {
+    "page": "https://community.airtable.com/base-design-9/seeking-help-to-improve-attendance-tracking-for-a-school-system-31962",
+    "what": "A school moving off spreadsheets asks how to take attendance in an editable month grid without retyping every new pupil across many dates."
+   }
+  ],
+  "size": "small",
+  "platforms": [
+   {
+    "id": "airtable",
+    "for": "register"
+   },
+   {
+    "id": "gmail",
+    "for": "notes to parents"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "read:database",
+   "think:notice",
+   "do:create",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "airtable",
+    "does": "airtable: list this month's attendance",
+    "effect": "read"
+   },
+   {
+    "platform": "airtable",
+    "does": "airtable: add class rows for a new pupil",
+    "effect": "create"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: write to the parents after three misses",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Creates rows only from the join date",
+   "Month view is one row per pupil"
+  ],
+  "never": [
+   "Mark anyone absent for classes before they joined"
+  ],
+  "trial": {
+   "given": "Pupil joins 10th, classes Mondays",
+   "happens": "Added",
+   "then": [
+    "Rows from the next Monday only",
+    "Earlier dates shown blank"
+   ]
+  },
+  "hard": "A grid view over one-row-per-class data"
+ },
+ {
+  "id": "schools-and-universities/late-coursework",
+  "area": "schools-and-universities",
+  "ask": "After each deadline I cross the submissions against the extension list and the disability adjustments, apply the right penalty per day, and email the ones who handed nothing in. Lecturers give extensions by email and forget to tell me.",
+  "who": "A university module administrator, every submission deadline",
+  "seen": [
+   {
+    "page": "https://intranet.birmingham.ac.uk/student/academic-support/registry/pgr/thesis-examination-process-faqs-college.aspx",
+    "what": "Registry's own FAQ: nominations, sending theses in 7 working days, examiners have 8 weeks, weekly chasing and escalation at each step."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "new:canvas",
+    "or": [
+     "new:moodle"
+    ],
+    "for": "submissions"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "extension emails"
+   },
+   {
+    "id": "google-drive",
+    "or": [
+     "microsoft-graph"
+    ],
+    "for": "adjustment list"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "read:custom",
+   "think:match",
+   "hold:table",
+   "hold:private",
+   "do:change",
+   "do:send",
+   "hold:approval"
+  ],
+  "calls": [
+   {
+    "platform": "new:canvas",
+    "does": "new:canvas: list submissions and times",
+    "effect": "read"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: find extension emails from lecturers",
+    "effect": "read"
+   },
+   {
+    "platform": "new:canvas",
+    "does": "new:canvas: set the adjusted due date",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "Takes the later of extension and adjustment as the department's rule says",
+   "Counts working days",
+   "Asks before applying any penalty to someone with an open claim"
+  ],
+  "never": [
+   "Disclose a student's disability to the module lecturer",
+   "Change a mark"
+  ],
+  "trial": {
+   "given": "Due Monday 12:00; student has 7 day adjustment and submits Friday",
+   "happens": "Run",
+   "then": [
+    "No penalty",
+    "Lecturer sees only the adjusted date"
+   ]
+  },
+  "hard": "Extensions arrive informally and the reason must stay private"
+ },
+ {
+  "id": "schools-and-universities/placement-checks",
+  "area": "schools-and-universities",
+  "ask": "Before anyone goes on placement they need DBS, occupational health, mandatory training and a named mentor at the other end. Chase students, chase the hospital or school, and don't let anyone start with a hole.",
+  "who": "A nursing or teaching placement officer, 300 students a year",
+  "seen": [
+   {
+    "page": "https://www.devon.gov.uk/support-schools-settings/safeguarding/guidance-policy-and-tools-2/safeguarding-one-minute-guides/safeguarding-no-2-single-central-record",
+    "what": "Council guide to the single central record: each vetting check and date, supply staff confirmations."
+   }
+  ],
+  "size": "large",
+  "platforms": [
+   {
+    "id": "salesforce",
+    "or": [
+     "new:inplace"
+    ],
+    "for": "placements"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "chasing"
+   },
+   {
+    "id": "google-drive",
+    "or": [
+     "microsoft-graph"
+    ],
+    "for": "evidence uploads"
+   },
+   {
+    "id": "twilio",
+    "for": "reminders"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:nothing",
+   "read:scans",
+   "read:documents",
+   "think:check",
+   "think:plan",
+   "hold:rules",
+   "hold:private",
+   "hold:law",
+   "last:chase",
+   "last:parallel",
+   "with:outside",
+   "do:bulk",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "salesforce",
+    "does": "salesforce: list students and placements due",
+    "effect": "read"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: read uploaded certificates",
+    "effect": "read"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: chase students and placement sites",
+    "effect": "send"
+   },
+   {
+    "platform": "salesforce",
+    "does": "salesforce: mark a student cleared or blocked",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "Blocks start with any expired item, checked against the end date of placement",
+   "Tells the site only cleared or not",
+   "Matches certificate names to students"
+  ],
+  "never": [
+   "Send health information to the placement site",
+   "Clear a student on a screenshot with no name"
+  ],
+  "trial": {
+   "given": "Training expires during week 3 of a 6 week placement",
+   "happens": "Clearance run",
+   "then": [
+    "Student flagged to renew before then",
+    "Site not sent details"
+   ]
+  },
+  "hard": "Hundreds of parallel cases across outside organisations with different requirements"
+ },
+ {
+  "id": "schools-and-universities/lost-property",
+  "area": "schools-and-universities",
+  "ask": "Snap the jumper or lunchbox, read the name label if there is one, tell that family it's at the desk, and at half term list what's going to charity.",
+  "who": "A school receptionist, daily",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/government/publications/health-and-safety-on-educational-visits/health-and-safety-on-educational-visits",
+    "what": "DfE: trips outside routine policy need risk assessment and head's approval, written consent in some cases, provider checks, records; a visits co-ordinator."
+   }
+  ],
+  "size": "small",
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "photos and log"
+   },
+   {
+    "id": "gmail",
+    "or": [
+     "twilio"
+    ],
+    "for": "messages"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "read:scans",
+   "think:match",
+   "do:send",
+   "start:schedule",
+   "new:read photos"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: look at a photo of an item",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: tell the family it was found",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Only messages when the name matches one pupil",
+   "Keeps unnamed items 6 weeks before disposal"
+  ],
+  "never": [
+   "Guess between two pupils with the same initials"
+  ],
+  "trial": {
+   "given": "Label reads A. Khan, two pupils match",
+   "happens": "Photo added",
+   "then": [
+    "Receptionist asked which",
+    "Nobody messaged"
+   ]
+  },
+  "hard": "Smudged handwriting and shared names"
+ },
+ {
+  "id": "schools-and-universities/parents-evening-interpreters",
+  "area": "schools-and-universities",
+  "ask": "Book the appointments, but for the families who need an interpreter put them in the slots when we've actually got one, send it in their language, and remind them the day before.",
+  "who": "A school family liaison worker, each parents' evening",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/government/publications/working-together-to-improve-school-attendance",
+    "what": "Statutory attendance guidance: record, support persistently absent families, use legal steps when support fails."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "google-calendar",
+    "for": "slots"
+   },
+   {
+    "id": "new:wonde",
+    "or": [
+     "google-drive"
+    ],
+    "for": "family languages"
+   },
+   {
+    "id": "twilio",
+    "for": "texts"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:message",
+   "think:plan",
+   "do:book",
+   "with:languages",
+   "with:outside",
+   "hold:private"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read families and home languages",
+    "effect": "read"
+   },
+   {
+    "platform": "twilio",
+    "does": "twilio: text an invitation in their language",
+    "effect": "send"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: book the slot",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Books interpreter slots without double booking the interpreter",
+   "Sends in the recorded language with English underneath"
+  ],
+  "never": [
+   "Put a child's progress into a text"
+  ],
+  "trial": {
+   "given": "Two families need the same Romanian interpreter at 5pm",
+   "happens": "Both request",
+   "then": [
+    "Second offered 5:15",
+    "Both confirmations in Romanian"
+   ]
+  },
+  "hard": "Shared scarce interpreters across many teachers' slots"
+ },
+ {
+  "id": "schools-and-universities/research-ethics",
+  "area": "schools-and-universities",
+  "ask": "Applications come in half done. Check they've attached the consent form and data plan, triage low risk versus full committee, send to reviewers who aren't the supervisor, chase, merge comments, and make sure nobody starts recruiting before approval. Health ones also need outside approval.",
+  "who": "A faculty ethics committee secretary, 400 applications a year",
+  "seen": [
+   {
+    "page": "https://intranet.birmingham.ac.uk/student/academic-support/registry/pgr/thesis-examination-process-faqs-college.aspx",
+    "what": "Registry's own FAQ: nominations, sending theses in 7 working days, examiners have 8 weeks, weekly chasing and escalation at each step."
+   }
+  ],
+  "size": "very large",
+  "platforms": [
+   {
+    "id": "microsoft-graph",
+    "for": "applications and reviewers"
+   },
+   {
+    "id": "google-drive",
+    "or": [
+     "microsoft-graph"
+    ],
+    "for": "policy and templates"
+   },
+   {
+    "id": "new:worktribe",
+    "for": "project record"
+   },
+   {
+    "id": "docusign",
+    "for": "approval letters"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "start:nothing",
+   "read:documents",
+   "think:check",
+   "think:score",
+   "think:sort",
+   "know:base",
+   "know:case",
+   "know:learns",
+   "hold:ladder",
+   "hold:two",
+   "hold:rules",
+   "hold:proof",
+   "hold:private",
+   "hold:law",
+   "last:wait",
+   "last:chase",
+   "with:team",
+   "with:handover",
+   "do:files"
+  ],
+  "calls": [
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: read the application bundle",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read the ethics policy and risk checklist",
+    "effect": "read"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: send to two reviewers",
+    "effect": "send"
+   },
+   {
+    "platform": "new:worktribe",
+    "does": "new:worktribe: record the decision",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "Routes anything with under-18s, patients or covert methods to full committee",
+   "Excludes supervisors and co-investigators as reviewers",
+   "Lists every missing item in one reply",
+   "Records version approved"
+  ],
+  "never": [
+   "Decide approval",
+   "Treat an amendment as covered by the old approval"
+  ],
+  "trial": {
+   "given": "Student flags low risk but survey includes 16 year olds",
+   "happens": "Submitted",
+   "then": [
+    "Routed to full committee with reason",
+    "Missing parental consent form requested"
+   ]
+  },
+  "hard": "Judging risk from free text, independence of reviewers and versions over months"
+ },
+ {
+  "id": "schools-and-universities/school-lettings",
+  "area": "schools-and-universities",
+  "ask": "Football club, church on Sundays, a woman doing Zumba. Take the enquiry, check the hall's free around exams and concerts, get their insurance and safeguarding bits, invoice monthly and stop them if they haven't paid.",
+  "who": "A caretaker-turned-lettings lead at a school that hires out its hall",
+  "seen": [
+   {
+    "page": "https://www.devon.gov.uk/support-schools-settings/safeguarding/guidance-policy-and-tools-2/safeguarding-one-minute-guides/safeguarding-no-2-single-central-record",
+    "what": "Council guide to the single central record: each vetting check and date, supply staff confirmations."
+   }
+  ],
+  "size": "medium",
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "enquiries"
+   },
+   {
+    "id": "google-calendar",
+    "for": "hall diary"
+   },
+   {
+    "id": "xero",
+    "or": [
+     "sage-accounting"
+    ],
+    "for": "invoices"
+   },
+   {
+    "id": "docusign",
+    "for": "hire agreement"
+   },
+   {
+    "id": "google-drive",
+    "for": "insurance files"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "read:documents",
+   "think:check",
+   "do:book",
+   "do:sign",
+   "do:create",
+   "do:send",
+   "last:chase",
+   "with:outside",
+   "hold:approval"
+  ],
+  "calls": [
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: check the hall is free",
+    "effect": "read"
+   },
+   {
+    "platform": "docusign",
+    "does": "docusign: send the hire agreement",
+    "effect": "send"
+   },
+   {
+    "platform": "xero",
+    "does": "xero: raise the monthly invoice",
+    "effect": "create"
+   },
+   {
+    "platform": "xero",
+    "does": "xero: check unpaid invoices",
+    "effect": "read"
+   }
+  ],
+  "must": [
+   "Requires in-date public liability before first session",
+   "Warns hirers 2 weeks ahead of school events taking the hall"
+  ],
+  "never": [
+   "Confirm a children's activity without safeguarding evidence",
+   "Cancel a regular booking without asking"
+  ],
+  "trial": {
+   "given": "Insurance expires 1 March, weekly booking continues",
+   "happens": "20 February",
+   "then": [
+    "Hirer asked for renewal",
+    "Lead told sessions stop 1 March if not received"
+   ]
+  },
+  "hard": "Recurring outsiders with expiring documents around a moving school calendar"
+ },
+ {
+  "id": "schools-and-universities/conference-registrations",
+  "area": "schools-and-universities",
+  "ask": "200 delegates, abstracts, reviewers, visa letters for some, dietary stuff, and speakers who never send slides. I do it all in a spreadsheet on top of my job.",
+  "who": "A university department administrator running a yearly conference",
+  "seen": [
+   {
+    "page": "https://www.psu.edu/news/eberly-college-science/story/reccenter-helps-faculty-staff-manage-letters-recommendation-students",
+    "what": "Faculty had reference requests piling up in inboxes, deadlines missed and letters lost."
+   }
+  ],
+  "size": "large",
+  "platforms": [
+   {
+    "id": "gmail",
+    "or": [
+     "microsoft-graph"
+    ],
+    "for": "delegates"
+   },
+   {
+    "id": "stripe",
+    "for": "fees"
+   },
+   {
+    "id": "google-drive",
+    "for": "abstracts"
+   },
+   {
+    "id": "docusign",
+    "for": "visa letters"
+   },
+   {
+    "id": "google-calendar",
+    "for": "programme"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "start:schedule",
+   "read:documents",
+   "think:sort",
+   "think:plan",
+   "do:files",
+   "do:send",
+   "do:pay",
+   "last:chase",
+   "with:outside",
+   "hold:private",
+   "show:live",
+   "hold:approval"
+  ],
+  "calls": [
+   {
+    "platform": "stripe",
+    "does": "stripe: check who has paid",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: build the programme",
+    "effect": "create"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: send an invitation letter for a visa",
+    "effect": "send"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: put sessions in the programme",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Issues visa letters only to registered and paid delegates, signed by a person",
+   "Avoids one speaker in two rooms"
+  ],
+  "never": [
+   "Send a visa letter for someone who is not registered"
+  ],
+  "trial": {
+   "given": "Unpaid person asks for a visa letter",
+   "happens": "Email",
+   "then": [
+    "Told payment needed first",
+    "Admin informed"
+   ]
+  },
+  "hard": "Fraud risk on visa letters inside ordinary event chaos"
+ },
+ {
+  "id": "schools-and-universities/ofsted-evidence",
+  "area": "schools-and-universities",
+  "ask": "When the call comes I get about a day. Keep a folder ready that answers the usual questions, pull the latest attendance, safeguarding training, behaviour figures and governor minutes, and tell me now what's stale.",
+  "who": "A headteacher, when inspection is due any day",
+  "seen": [
+   {
+    "page": "https://www.devon.gov.uk/support-schools-settings/safeguarding/guidance-policy-and-tools-2/safeguarding-one-minute-guides/safeguarding-no-2-single-central-record",
+    "what": "Council guide to the single central record: each vetting check and date, supply staff confirmations."
+   },
+   {
+    "page": "https://www.gov.uk/government/publications/working-together-to-improve-school-attendance",
+    "what": "Statutory attendance guidance: record, support persistently absent families, use legal steps when support fails."
+   }
+  ],
+  "size": "large",
+  "platforms": [
+   {
+    "id": "google-drive",
+    "or": [
+     "microsoft-graph"
+    ],
+    "for": "policies and minutes"
+   },
+   {
+    "id": "new:arbor",
+    "for": "attendance and behaviour"
+   },
+   {
+    "id": "google-calendar",
+    "for": "review dates"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:message",
+   "read:documents",
+   "read:records",
+   "think:check",
+   "think:draft",
+   "know:base",
+   "know:many",
+   "hold:private",
+   "do:files",
+   "show:chart"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: find policies and their review dates",
+    "effect": "read"
+   },
+   {
+    "platform": "new:arbor",
+    "does": "new:arbor: get attendance and behaviour figures",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: assemble the folder",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Flags policies past review date",
+   "Dates every figure",
+   "Keeps pupil names out of summaries"
+  ],
+  "never": [
+   "Backdate or edit a minute or policy to look current"
+  ],
+  "trial": {
+   "given": "Behaviour policy review date passed 2 months ago",
+   "happens": "Monthly check",
+   "then": [
+    "Listed as stale with owner",
+    "Document unchanged"
+   ]
+  },
+  "hard": "Knowing what counts as current across many documents"
+ },
+ {
+  "id": "schools-and-universities/timetable-clash-helpdesk",
+  "area": "schools-and-universities",
+  "ask": "Freshers message about clashes, missing modules and which room. Answer what's certain from the timetable and handbook, fix simple group swaps if there's space, and pass the rest to a person with everything filled in.",
+  "who": "A university student services desk, thousands of queries in week one",
+  "seen": [
+   {
+    "page": "https://intranet.birmingham.ac.uk/student/academic-support/registry/pgr/thesis-examination-process-faqs-college.aspx",
+    "what": "Registry's own FAQ: nominations, sending theses in 7 working days, examiners have 8 weeks, weekly chasing and escalation at each step."
+   }
+  ],
+  "size": "large",
+  "platforms": [
+   {
+    "id": "new:canvas",
+    "or": [
+     "new:sits"
+    ],
+    "for": "enrolment"
+   },
+   {
+    "id": "google-drive",
+    "or": [
+     "microsoft-graph"
+    ],
+    "for": "programme handbooks"
+   },
+   {
+    "id": "google-calendar",
+    "or": [
+     "microsoft-graph"
+    ],
+    "for": "timetable"
+   },
+   {
+    "id": "new:web-chat",
+    "for": "student messages"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:records",
+   "read:documents",
+   "know:many",
+   "do:change",
+   "with:handover",
+   "hold:rules",
+   "hold:private",
+   "with:languages",
+   "last:parallel"
+  ],
+  "calls": [
+   {
+    "platform": "new:sits",
+    "does": "new:sits: get a student's modules and groups",
+    "effect": "read"
+   },
+   {
+    "platform": "new:sits",
+    "does": "new:sits: move a student to a group with space",
+    "effect": "change"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: read the programme handbook",
+    "effect": "read"
+   }
+  ],
+  "must": [
+   "Answers only from the student's own programme handbook",
+   "Swaps only where capacity and rules allow",
+   "Hands over visa-affecting changes"
+  ],
+  "never": [
+   "Drop or add a module without the programme's approval",
+   "Tell one student another's timetable"
+  ],
+  "trial": {
+   "given": "International student asks to drop to 90 credits",
+   "happens": "Chat",
+   "then": [
+    "Handed to a person with visa note",
+    "No change made"
+   ]
+  },
+  "hard": "Many handbooks with different rules and a few requests with legal consequences"
+ }
+]
