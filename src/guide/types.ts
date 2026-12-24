@@ -40,6 +40,12 @@ export interface Ask {
   /** Must be settled before the agent can run; or before it can be written out; or before real accounts; or can wait. */
   before: "try" | "write" | "live" | "never";
   options?: string[];
+  /** basic: somebody who knows the work and not the systems can answer it. advanced: in Basic it is settled for them, with its reason. */
+  level: "basic" | "advanced";
+  /** For Basic, where the words above speak of systems. Choices by id. Anything absent is the same. */
+  plain?: { ask?: string; why?: string; choices?: Record<string, { label: string; about?: string }> };
+  /** Only somebody who runs the platform can do it, so Basic writes the request out for them. */
+  administrator?: true;
 }
 export interface Choice { id: string; label: string; about?: string; logo?: string; leads?: string }
 
@@ -88,11 +94,13 @@ export interface Where {
   next?: Ask;
   /** Asked together with `next`, since they belong together. Three at most. */
   also: Ask[];
-  settled: { ask: Ask; value: unknown; by: Settled["by"]; /** In a few plain words: "Reminders wait for your yes". */ did: string; why?: string }[];
+  settled: { ask: Ask; /** Basic: settled by the guide, and not written down yet. */ usual?: true; value: unknown; by: Settled["by"]; /** In a few plain words: "Reminders wait for your yes". */ did: string; why?: string }[];
   /** What the agent can already do, tried and true. */
   works: string[];
   /** Rough effort left, in questions. */
   left: number;
+  /** Basic: how many questions were left to the guide, listed in `settled` with their reasons. */
+  forYou?: number;
   /** What is wrong that no question would put right. */
   problems: Problem[];
 }
@@ -112,7 +120,7 @@ export interface Plan {
   /** How it should work, as told to the model. */
   instructions: string;
   starts: (Item & { start: Start })[];
-  platforms: (Item & { platform: string; name: string; /** Not in the catalogue, and what would bring it in. */ missing?: string })[];
+  platforms: (Item & { platform: string; name: string; /** Not in the catalogue, and what would bring it in. */ missing?: string; /** In the catalogue, and its calls have to be fetched first. It is asked about, and not put in until then. */ fetch?: true })[];
   actions: (Item & { call: string; platform: string; effect: Effect; /** Others that may be meant. */ or?: string[] })[];
   knowledge: (Item & { base: string })[];
   rules: (Item & { /** Merge patch on the blueprint. Absent: told to the model as a sentence, `says`. */ set?: Record<string, unknown>; /** An amount from which somebody says yes. Put on every tool that has an amount. */ over?: { amount: number; currency: string; who?: string } })[];
@@ -154,4 +162,28 @@ export interface Thoughts {
 }
 
 /** What an answer or a decision does. `patch` is a merge patch on the blueprint, as PATCH takes. */
-export interface Done { ask: string; value: unknown; patch: Record<string, unknown>; did: string; why?: string }
+export interface Done {
+  ask: string; value: unknown; patch: Record<string, unknown>; did: string; why?: string;
+  /** A command that finishes it, for the face to run: "pull shopify". */
+  run?: { command: string; says: string; /** It comes first: run it, then give the same answer again. */ again?: true };
+}
+/** Several answers as one change, so that one undo takes back all of it. */
+export interface Changed { done: Done[]; patch: Record<string, unknown>; blueprint: Blueprint }
+
+/** Where somebody is while they type to the guide: the page, the agent's part picked out on it, and the question on the screen. */
+export interface Here { step?: StepId; /** A part by name (parts.ts), a question's id, or a setting's. */ at?: string; ask?: string; level?: "basic" | "advanced" }
+/**
+ * What the guide makes of something typed to it, with no model: an answer, changes and the next question. `understood`:
+ * whether all of it was acted on. Where it was not, `says` tells what was left.
+ */
+export interface Reply {
+  says: string; done: Done[]; next?: Ask; understood: boolean;
+  /** All of `done` as one change. */
+  patch?: Record<string, unknown>;
+  /** The last change is to be taken back. */
+  undo?: true;
+  /** A page to bring up, for what only a person does there: signing in, a yes, real accounts, removing. */
+  open?: { step: StepId; at?: string };
+  /** What was typed holds a secret. It is not kept, sent on or shown again; the field for it opens instead. */
+  secret?: true;
+}

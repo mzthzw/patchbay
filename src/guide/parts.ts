@@ -3,6 +3,7 @@
 // leave out. The marks are made here by comparing the agent before and after a change, so none can be forgotten.
 import type { Blueprint, Start, Test } from "../blueprint/types.ts";
 import type { Added } from "../live/types.ts";
+import { frontFace, hostFace, plainName } from "./known.ts";
 import type { Settled } from "./types.ts";
 import { cap, isObject, plural, spaced, uniq } from "./words.ts";
 
@@ -12,9 +13,9 @@ const START: Record<Start["on"], string> = { message: "Starts when someone write
 const DO: Record<string, string> = { create: "creates", change: "changes", delete: "deletes", send: "sends", money: "moves money", access: "changes who has access", read: "reads" };
 /** Things in a list with a name of their own. */
 const NAMED: [keyof Blueprint, (x: any) => string, (x: any) => string][] = [
-  ["platforms", (p) => p.alias ?? p.id, (p) => `Works in ${p.alias ?? p.id}`], ["tools", (t) => t.name, (t) => cap(spaced(String(t.name)))],
-  ["reach", (r) => r.platform, (r) => `May find its own calls in ${r.platform}`], ["knowledge", (k) => k.base, (k) => `Looks things up in ${k.base}`],
-  ["flows", (f) => f.id, (f) => f.title ?? f.id], ["memory", (m) => m.about, (m) => `Remembers: ${m.keep}`], ["fronts", (f) => f.id, (f) => `People reach it by ${f.id}`],
+  ["platforms", (p) => p.alias ?? p.id, (p) => `Works in ${p.alias ?? plainName(p.id)}`], ["tools", (t) => t.name, (t) => cap(spaced(String(t.name)))],
+  ["reach", (r) => r.platform, (r) => `May find its own calls in ${plainName(r.platform)}`], ["knowledge", (k) => k.base, (k) => `Looks things up in ${k.base}`],
+  ["flows", (f) => f.id, (f) => f.title ?? f.id], ["memory", (m) => m.about, (m) => `Remembers: ${m.keep}`], ["fronts", (f) => f.id, (f) => `People reach it by ${frontFace(f.id)?.name ?? f.id}`],
 ];
 /** Parts that are one thing each, whatever is inside. */
 const WHOLE: [string, string][] = [["handover", "Hands over to a person"], ["watch", "Somebody is told when it is not well"], ["spend", "A limit on what it spends"], ["guards", "What holds it back"], ["abilities", "What it can do besides calling platforms"], ["team", "Works with other agents"]];
@@ -29,7 +30,7 @@ export function partsOf(b: Partial<Blueprint>): Piece[] {
   for (const never of b.rules?.never ?? []) out.push({ id: `rules.never.${key(never)}`, says: `Never: ${never}`, value: never, path: ["rules", "never"] });
   for (const book of b.rules?.books ?? []) out.push({ id: `rules.books.${book}`, says: `Held to the rule book ${book}`, value: book, path: ["rules", "books"] });
   for (const [name, s] of Object.entries(b.settings ?? {})) out.push({ id: `settings.${name}`, says: s?.about ?? cap(spaced(name)), value: s, path: ["settings", name] });
-  if (b.host) out.push({ id: "host", says: `Runs on ${b.host.id}`, value: b.host.id, path: ["host"] });
+  if (b.host) out.push({ id: "host", says: `Runs on ${hostFace(b.host.id)?.name ?? b.host.id}`, value: b.host.id, path: ["host"] });
   for (const [k, says] of WHOLE) if ((b as any)[k] !== undefined) out.push({ id: k, says, value: (b as any)[k], path: [k] });
   return out;
 }
@@ -73,9 +74,12 @@ export function leaveOut(b: Blueprint, ids: string[]): { patch: Record<string, u
   const take = (id: string, why: string) => { if (!gone.has(id)) { gone.add(id); also.push(why); } };
   for (const p of parts) if (gone.has(p.id) && p.id.startsWith("platforms.")) {
     const name = p.id.slice(10);
-    for (const t of b.tools) if (t.steps.some((s) => callsIn(s).some((c) => c.split(".")[0] === name))) take(`tools.${t.name}`, `${cap(spaced(t.name))}, which works in ${name}`);
+    for (const t of b.tools) if (t.steps.some((s) => callsIn(s).some((c) => c.split(".")[0] === name))) take(`tools.${t.name}`, `“${cap(spaced(t.name))}”`);
     for (const r of b.reach ?? []) if (r.platform === name) take(`reach.${name}`, `Its reach in ${name}`);
   }
+  // Work that lasts loses a tool, or goes where it has none left. The guide's own reminders are made again by whoever asked (lay.ts).
+  const lost: [string, string, string[]][] = [];
+  for (const f of b.flows ?? []) for (const s of f.steps ?? []) if ("think" in s && s.tools?.some((t) => gone.has(`tools.${t}`))) { const left = s.tools.filter((t) => !gone.has(`tools.${t}`)); if (!left.length || f.id === "follow_up") take(`flows.${f.id}`, `“${f.title ?? f.id}”, which needs it`); else lost.push([f.id, s.id, left]); }
   const tests = b.tests.filter((t) => b.tools.some((x) => gone.has(`tools.${x.name}`) && uses(t, x.name)));
   if (tests.length) also.push(plural(tests.length, "test"));
   const patch: any = {};
@@ -86,6 +90,7 @@ export function leaveOut(b: Blueprint, ids: string[]): { patch: Record<string, u
     else if (p.path[1] === "books") set(["rules", "books"], (b.rules.books ?? []).filter((n) => !gone.has(`rules.books.${n}`)));
     else set(p.path, null);
   }
+  for (const [f, s, left] of lost) if (!gone.has(`flows.${f}`)) set(["flows", f, "steps", s, "tools"], left);
   if (tests.length) set(["tests"], b.tests.filter((t) => !tests.includes(t)));
   patch.guide = Object.fromEntries([...gone].filter((id) => b.guide?.[id]).map((id) => [id, null]));
   return { patch, also: uniq(also) };

@@ -1,0 +1,81 @@
+// One sitting with the guide, for whichever face shows it: the agent, what is asked now, and every answer as one change that
+// can be taken back. It keeps nothing but the way back.
+import { patched } from "../blueprint/file.ts";
+import { between } from "../blueprint/versions.ts";
+import type { Blueprint } from "../blueprint/types.ts";
+import type { StepId } from "../server/api.ts";
+import type { Connection } from "../server/connect.ts";
+import { lay } from "./lay.ts";
+import { partsOf } from "./parts.ts";
+import { plan as planOf } from "./plan.ts";
+import { reply } from "./reply.ts";
+import type { Ask, Changed, Done, Plan, Reply, Seen, Where } from "./types.ts";
+import { answer, askOf, decide, where, type Mode } from "./where.ts";
+import { slug } from "./words.ts";
+import type { Stand, Workshop } from "./workshop.ts";
+
+export interface Took { did: string[]; /** Parts that are new or changed, for the drawing to show. */ fresh: Set<string>; run?: Done["run"] }
+
+export class Session {
+  readonly shop: Workshop; readonly zone: string; name = ""; level: Mode["level"];
+  #stand: Stand | undefined; #way: { was: Partial<Blueprint>; now: Partial<Blueprint>; ask?: string }[] = [];
+  #extra: Pick<Seen, "connections" | "tests" | "written" | "risks" | "outs"> = {};
+  constructor(shop: Workshop, options: { level?: Mode["level"]; zone?: string } = {}) { this.shop = shop; this.level = options.level; this.zone = options.zone ?? Intl.DateTimeFormat().resolvedOptions().timeZone; }
+
+  // ---- a new one
+  plan(asked: string): Plan { return planOf(asked, this.shop.shelf, { zone: this.zone, bases: this.shop.bases() }); }
+  /** Makes the agent of a plan the person has looked over. */
+  async begin(plan: Plan, off: string[] = []): Promise<void> {
+    const base = { patchbay: 1, asked: plan.asked } as Partial<Blueprint>;
+    const b = patched(base, lay(plan, this.shop.shelf, { base, without: off, by: "person", bases: this.shop.bases().map((x) => x.name), zone: this.zone, now: new Date().toISOString() })) as Partial<Blueprint>;
+    await this.open((await this.shop.create(slug(plan.title).slice(0, 48).replace(/-+$/, "") || "agent", b)).name);
+  }
+  async open(name: string): Promise<void> { this.#stand = await this.shop.read(name); this.name = name; this.#way = []; await this.look(); }
+  /** Reads again what may have changed elsewhere. */
+  async look(): Promise<void> {
+    this.#stand = await this.shop.read(this.name);
+    const quiet = async <T>(p: Promise<T> | undefined) => { try { return await p; } catch { return undefined; } };
+    const [connections, risks, outs] = await Promise.all([quiet<Connection[]>(this.shop.connections?.(this.name)), quiet(this.shop.risks?.(this.name)), quiet(this.shop.outs?.(this.name))]);
+    this.#extra = { ...this.#extra, ...(connections ? { connections } : {}), ...(risks ? { risks } : {}), ...(outs ? { outs } : {}) };
+  }
+
+  get stand(): Stand { return this.#stand!; }
+  get blueprint(): Blueprint { return this.#stand!.blueprint; }
+  get tests() { return this.#extra.tests; }
+  seen(): Seen { return { blueprint: this.blueprint, problems: this.stand.problems, zone: this.zone, there: { bases: this.shop.bases() }, ...(this.shop.house?.() ? { house: this.shop.house() } : {}), ...this.#extra }; }
+  where(step?: StepId): Where { return where(this.seen(), this.shop.shelf, { level: this.level, ...(step ? { step } : {}) }); }
+  ask(id: string): Ask { return askOf(this.seen(), this.shop.shelf, id, this.level); }
+
+  // ---- answers
+  answer(id: string, value: unknown) { return this.#take(answer(this.seen(), this.shop.shelf, id, value, { level: this.level }), id); }
+  decide(which: string) { return this.#take(decide(this.seen(), this.shop.shelf, which), which); }
+  async say(text: string, here: { ask?: string; step?: StepId; at?: string } = {}): Promise<Reply> {
+    const r = reply(text, this.seen(), { ...here, level: this.level }, this.shop.shelf);
+    if (r.undo) { if (!(await this.back())) return { ...r, says: "There is nothing to take back." }; }
+    else if (r.patch) await this.change(r.patch, here.ask);
+    return r;
+  }
+  async #take(c: Changed, ask: string): Promise<Took> {
+    const run = c.done.find((d) => d.run)?.run;
+    const fresh = Object.keys(c.patch).length ? await this.change(c.patch, ask) : new Set<string>();
+    return { did: c.done.filter((d) => !d.run?.again).map((d) => d.did), fresh, ...(run ? { run } : {}) };
+  }
+  /** One change, kept so that it can be taken back. */
+  async change(patch: Record<string, unknown>, ask?: string, by: "guide" | "terminal" = "guide"): Promise<Set<string>> {
+    const was = structuredClone(this.blueprint);
+    this.#stand = await this.shop.patch(this.name, patch, by);
+    if (JSON.stringify(was) !== JSON.stringify(this.blueprint)) this.#way.push({ was, now: structuredClone(this.blueprint), ...(ask ? { ask } : {}) });
+    const before = new Map(partsOf(was).map((p) => [p.id, JSON.stringify(p.value)]));
+    return new Set(partsOf(this.blueprint).filter((p) => before.get(p.id) !== JSON.stringify(p.value)).map((p) => p.id));
+  }
+  /** Takes back the last change made here, and nothing anybody else did since. */
+  async back(): Promise<{ ask?: string } | undefined> {
+    const last = this.#way.pop(); if (!last) return undefined;
+    this.#stand = await this.shop.patch(this.name, between(last.now, last.was), "guide");
+    return last.ask ? { ask: last.ask } : {};
+  }
+  get canGoBack() { return this.#way.length > 0; }
+
+  async test() { if (!this.shop.test) return undefined; const tests = await this.shop.test(this.name, { on: "practice" }); this.#extra.tests = tests; return tests; }
+  async write(to?: string) { if (!this.shop.write) return undefined; const w = await this.shop.write(this.name, to); this.#extra.written = w.path; return w; }
+}

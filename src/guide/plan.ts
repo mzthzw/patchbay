@@ -5,7 +5,7 @@ import type { Shelf } from "../blueprint/shelf.ts";
 import type { Effect } from "../catalogue/types.ts";
 import type { Found, Passage, Source } from "../learn/types.ts";
 import { cannotOf } from "./cannot.ts";
-import { EXACT, FRONTS, frontFace, hostFace, system, SYSTEMS, type SystemId } from "./known.ts";
+import { EXACT, FRONTS, frontFace, hostFace, platformName, system, SYSTEMS, type SystemId } from "./known.ts";
 import { read, type Reading } from "./read.ts";
 import { instructionsOf, jobOf, titleOf } from "./say.ts";
 import type { Ask, Item, Plan, Thoughts } from "./types.ts";
@@ -34,8 +34,8 @@ export function platformsIn(r: Reading, shelf: Shelf, uses: string[] = []): Mean
   const bring = (name: string) => `${name} is not in the catalogue yet. \`patchbay add <address or file>\` brings it in from its API description.`;
   for (const n of r.named) {
     if (out.some((o) => o.platform === n.platform)) { const o = out.find((x) => x.platform === n.platform)!; o.systems = uniq([...o.systems, ...n.systems]); continue; }
-    const p = here(n.platform), systems = n.systems.length ? n.systems : SYSTEMS.filter((s) => s.from.includes(n.platform)).map((s) => s.id);
-    out.push({ id: n.platform, platform: n.platform, name: p?.name ?? n.name, sure: "said", why: quote(n.from), systems, ...(p ? {} : { missing: bring(n.name) }) });
+    const p = here(n.platform), name = p ? platformName(shelf, p.id) : n.name, systems = n.systems.length ? n.systems : SYSTEMS.filter((s) => s.from.includes(n.platform)).map((s) => s.id);
+    out.push({ id: n.platform, platform: n.platform, name, sure: "said", why: quote(n.from), systems, ...(p ? {} : { missing: bring(n.name) }) });
   }
   const google = out.some((o) => /^(google|gmail)/.test(o.platform ?? ""));
   for (const s of r.systems) {
@@ -44,8 +44,8 @@ export function platformsIn(r: Reading, shelf: Shelf, uses: string[] = []): Mean
     const theirs = serves.from.find((id) => uses.includes(id) && here(id));
     const near = google ? [...serves.from].sort((a, b) => Number(/^(google|gmail)/.test(b)) - Number(/^(google|gmail)/.test(a))) : serves.from;
     const pick = theirs ?? near.find((id) => here(id));
-    const why = theirs ? `${quote(s.from)}, and you use ${here(theirs)!.name}` : `${quote(s.from)}. Which one is not said`;
-    if (pick) out.push({ id: s.id, platform: pick, name: here(pick)!.name, sure: theirs ? "likely" : "guess", why, systems: [s.id] });
+    const why = theirs ? `${quote(s.from)}, and you use ${platformName(shelf, theirs)}` : `${quote(s.from)}. Which one is not said`;
+    if (pick) out.push({ id: s.id, platform: pick, name: platformName(shelf, pick), sure: theirs ? "likely" : "guess", why, systems: [s.id] });
     else out.push({ id: s.id, name: cap(serves.name), sure: "guess", why: quote(s.from), systems: [s.id], missing: `None of its kind is in the catalogue yet. Name yours, and \`patchbay add <address or file>\` brings it in.` });
   }
   return out;
@@ -79,7 +79,8 @@ export function actionsIn(r: Reading, meant: Meant[], shelf: Shelf, alone: boole
     }
     // The plain use of a system stands for it only where nothing firmer was said.
     const firm = mine.filter((a) => a.firm);
-    out.push(...(firm.length >= 2 ? [...firm, ...mine.filter((a) => !a.firm && a.effect !== "read")] : mine).slice(0, r.needs.size > 14 ? 7 : 5));
+    const kept = mine.filter((a) => a.firm || !firm.some((f) => (f.effect === "read") === (a.effect === "read")));
+    out.push(...kept.slice(0, r.needs.size > 14 ? 7 : 5));
   }
   return uniq(out, (a) => a.call);
 }
@@ -114,14 +115,14 @@ export function plan(asked: string, shelf: Shelf, options: PlanOptions = {}): Pl
 
   // ---- platforms and actions
   const meant = platformsIn(wide, shelf, options.uses);
-  for (const x of t.platforms ?? []) if (!meant.some((m) => m.platform === x.id)) { const p = shelf.platform(x.id); meant.push({ id: x.id, platform: x.id, name: p?.name ?? x.id, sure: "likely", why: x.why ?? "Worked out by your coding agent", systems: SYSTEMS.filter((s) => s.from.includes(x.id)).map((s) => s.id), ...(p ? {} : { missing: `${x.id} is not in the catalogue yet` }) }); }
+  for (const x of t.platforms ?? []) if (!meant.some((m) => m.platform === x.id)) { const p = shelf.platform(x.id); meant.push({ id: x.id, platform: x.id, name: platformName(shelf, x.id), sure: "likely", why: x.why ?? "Worked out by your coding agent", systems: SYSTEMS.filter((s) => s.from.includes(x.id)).map((s) => s.id), ...(p ? {} : { missing: `${x.id} is not in the catalogue yet` }) }); }
   for (const m of meant) if (!r.named.some((n) => n.platform === m.platform) && wide !== r) { const f = brought.find((b) => b.kind === "platform" && m.platform && read(b.says, shelf.platforms()).named.some((n) => n.platform === m.platform)); if (f) { m.sure = "said"; m.why = where(f); m.from = from(f); } }
-  const platforms: Plan["platforms"] = meant.filter((m) => !drop.has(`platforms.${m.platform ?? m.id}`)).map((m) => ({ id: `platforms.${m.platform ?? m.id}`, says: `Works in ${m.name}`, why: m.why, sure: m.sure, platform: m.platform ?? String(m.id), name: m.name, ...(m.missing ? { missing: m.missing } : {}), ...(m.from ? { from: m.from } : {}) }));
+  const platforms: Plan["platforms"] = meant.filter((m) => !drop.has(`platforms.${m.platform ?? m.id}`)).map((m) => ({ id: `platforms.${m.platform ?? m.id}`, says: `Works in ${m.name}`, why: m.why, sure: m.sure, platform: m.platform ?? String(m.id), name: m.name, ...(m.missing ? { missing: m.missing } : m.platform && !shelf.calls(m.platform).length ? { fetch: true as const } : {}), ...(m.from ? { from: m.from } : {}) }));
   const acts = actionsIn(wide, meant, shelf, alone && outsiders);
   let actions: Plan["actions"] = acts.map((a) => ({ id: `actions.${a.call}`, says: a.says, why: quote(a.from), sure: a.firm ? "likely" as const : "guess" as const, call: a.call, platform: a.platform, effect: a.effect, ...(a.or.length ? { or: a.or } : {}) }));
   if (t.actions) {
     actions = t.actions.flatMap((a) => { const op = shelf.get(a.call); return op ? [{ id: `actions.${op.id}`, says: op.title, why: a.why ?? "Worked out by your coding agent", sure: "likely" as const, call: op.id, platform: op.id.split(".")[0]!, effect: op.effect }] : []; });
-    for (const a of actions) if (!platforms.some((p) => p.platform === a.platform)) { const p = shelf.platform(a.platform)!; platforms.push({ id: `platforms.${p.id}`, says: `Works in ${p.name}`, why: "What it does needs it", sure: "likely", platform: p.id, name: p.name }); }
+    for (const a of actions) if (!platforms.some((p) => p.platform === a.platform)) { const p = shelf.platform(a.platform)!; platforms.push({ id: `platforms.${p.id}`, says: `Works in ${platformName(shelf, p.id)}`, why: "What it does needs it", sure: "likely", platform: p.id, name: platformName(shelf, p.id) }); }
   }
   actions = actions.filter((a) => !drop.has(a.id));
   const does = new Set(actions.map((a) => a.effect));

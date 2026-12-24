@@ -7,7 +7,7 @@ import { platformOf, type Shelf } from "../blueprint/shelf.ts";
 import type { Effect, Operation, Param, Shape } from "../catalogue/types.ts";
 import type { Hold } from "../catalogue/facts.ts";
 import { fixed, isSetting, listAt, paramShape, shapeAt } from "../runtime/calls.ts";
-import { cap, cut, snake, spaced } from "./words.ts";
+import { cap, cut, lead, snake, spaced } from "./words.ts";
 
 const VERB: Record<string, string> = { list: "list", get: "get", create: "create", update: "change", patch: "change", replace: "change", upsert: "save", delete: "delete", remove: "remove", search: "search", query: "query", send: "send", post: "post", add: "add", approve: "approve", cancel: "cancel" };
 const single = (w: string) => (/(ss|us|is)$/.test(w) ? w : /ies$/.test(w) ? w.slice(0, -3) + "y" : /(ch|sh|x|ss)es$/.test(w) ? w.slice(0, -2) : w.replace(/s$/, ""));
@@ -57,7 +57,7 @@ const friendly = (path: string[]) => { const at = path.filter((p) => p !== "0").
 
 function leaves(shape: Shape, path: string[] = [], depth = 0): Leaf[] {
   if (shape.readOnly || depth > 5) return [];
-  if (shape.type === "object") return Object.entries(shape.fields ?? {}).flatMap(([k, s]) => (DULL.test(k) && !/^attachments?$/.test(k) ? [] : leaves(s, [...path, k], depth + 1)));
+  if (shape.type === "object") return Object.entries(shape.fields ?? {}).flatMap(([k, s]) => ((DULL.test(k) && !/^attachments?$/.test(k)) || (s.type === "object" && s.required?.length && !shape.required?.includes(k)) ? [] : leaves(s, [...path, k], depth + 1)));
   if (shape.type === "array") return shape.items && shape.items.type === "object" ? leaves(shape.items, [...path, "0"], depth + 1) : leaf(shape, path);
   return leaf(shape, path);
 }
@@ -83,10 +83,12 @@ const OPEN: Record<string, Record<string, unknown>> = {
   "hubspot.company": { "properties.name": "title*", "properties.domain": "domain", "properties.phone": "phone", associations: [] },
   "hubspot.deal": { "properties.dealname": "title*", "properties.dealstage": "stage*", "properties.amount": "amount", "properties.closedate": "due", associations: [] },
   "hubspot.ticket": { "properties.subject": "subject*", "properties.hs_pipeline_stage": "stage*", "properties.content": "text", "properties.hs_ticket_priority": "priority", associations: [] },
+  "hubspot.task": { "properties.hs_task_subject": "subject*", "properties.hs_task_body": "text", "properties.hs_timestamp": "due*", associations: [] },
+  "hubspot.note": { "properties.hs_note_body": "text*", "properties.hs_timestamp": "time*", associations: [] },
   // https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issues/
   "jira.issue": { "fields.project.key": "project*", "fields.issuetype.name": "type*", "fields.summary": "title*", "fields.labels": "labels" },
 };
-const ABOUT: Record<string, string> = { email: "Their email address", first_name: "First name", last_name: "Last name", phone: "Phone number", title: "Its name or title", domain: "Their web address, e.g. harrowmere.example", stage: "The id of the stage", amount: "How much", due: "When it is due", subject: "The subject line", text: "What it says", priority: "LOW, MEDIUM or HIGH", project: "The key of the project", type: "Which kind, e.g. Task or Bug", labels: "Labels to put on it" };
+const ABOUT: Record<string, string> = { email: "Their email address", first_name: "First name", last_name: "Last name", phone: "Phone number", title: "Its name or title", domain: "Their web address, e.g. harrowmere.example", stage: "The id of the stage", amount: "How much", due: "When it is due", subject: "The subject line", text: "What it says", priority: "LOW, MEDIUM or HIGH", project: "The key of the project", type: "Which kind, e.g. Task or Bug", labels: "Labels to put on it", time: "When it was, e.g. 2026-06-15T09:00:00Z" };
 
 /** Fields a call cannot do without: the description's own, and the vendor's rules where the description is silent. */
 function needed(op: Operation, holds: Hold[]): string[][] {
@@ -106,9 +108,9 @@ function put(into: any, path: string[], value: unknown): void {
   path.forEach((k, i) => { const key = Array.isArray(o) ? Number(k) : k; if (i === path.length - 1) o[key] = value; else o = o[key] ??= path[i + 1] === "0" ? [] : {}; });
 }
 
-export interface Made { tool: Tool; op: Operation }
+export interface Made { tool: Tool; op: Operation; /** What it is for, in a few plain words. */ says?: string }
 
-/** A tool that makes one call. `for`: what the person said it is for, in a few words. */
+/** A tool that makes one call. `says`: what it is for, in place of the vendor's own title. */
 export function toolFor(op: Operation, shelf: Shelf, options: { platform?: string; taken?: Iterable<string>; says?: string; head?: string; zone?: string } = {}): Tool {
   const facts = shelf.facts(platformOf(op.id)), where = options.platform ?? shelf.platform(platformOf(op.id))?.name ?? platformOf(op.id);
   const input: Tool["input"] = {}, given: Record<string, unknown> = {};
@@ -152,9 +154,10 @@ export function toolFor(op: Operation, shelf: Shelf, options: { platform?: strin
   }
   zones(given, op.body, options.zone ?? "UTC");
   const name = nameFor(op, options.taken);
-  const what = op.effect === "read" ? `${plainTitle(op)} in ${where}. Use it to look things up; it changes nothing` : `${plainTitle(op)} in ${where}. ${AFTER[op.effect]}`;
+  const title = options.says ?? plainTitle(op);
+  const what = op.effect === "read" ? `${title} in ${where}. Use it to look things up; it changes nothing` : `${title} in ${where}. ${AFTER[op.effect]}`;
   const id = /^(list|search|query|get)$/.test(op.id.split(".").at(-1)!) ? "find" : "do";
-  return { name, use: `${options.says ? `${options.says}. ` : ""}${what}.`, input, steps: [{ id, call: options.head ? options.head + op.id.slice(platformOf(op.id).length) : op.id, ...(Object.keys(given).length ? { with: given } : {}) }] };
+  return { name, use: `${what}.`, input, steps: [{ id, call: options.head ? options.head + op.id.slice(platformOf(op.id).length) : op.id, ...(Object.keys(given).length ? { with: given } : {}) }] };
 }
 /** A time beside its zone, where a call takes them apart: { dateTime, timeZone }. */
 function zones(v: unknown, s: Shape | undefined, zone: string): void {
@@ -222,7 +225,7 @@ export function testFor(tool: Tool, op: Operation, tools: Made[], shelf: Shelf, 
   script.push({ use: tool.name, ...(Object.keys(values).length ? { with: values } : {}) }, { say: op.effect === "read" ? "Here is what I found." : "Done." });
   const call = "call" in tool.steps[0]! ? tool.steps[0].call : op.id;
   return {
-    name: says ? cap(says) : cap(spaced(tool.name)), say: [TRY[op.effect](spaced(tool.name))], script,
+    name: says ? cap(says) : cap(spaced(tool.name)), say: [TRY[op.effect](says ? lead(says) : spaced(tool.name))], script,
     then: op.effect === "read" ? [{ calls: call }] : [{ asks: true }, { calls: call, times: 1 }],
   };
 }

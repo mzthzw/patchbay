@@ -142,14 +142,20 @@ export function limitsIn(text: string): Limit[] {
   return uniq(out, (x) => `${x.way}${x.amount}`);
 }
 
+/** Whether a clause forbids something. "They don't pay" and "why don't we" tell of something, and forbid nothing. */
+const bans = (clause: string) => !/\?\s*$/.test(clause) && !/^(I|we|I'?ve|we'?ve|I'?m)\b/i.test(clause) && (/\b((it|this|that|they|must|should) must ?n[o']t|must ?n[o']t be|must never|(it|they) (is|are|'s|'re) not (allowed )?to|won'?t have (it|them|any)|can'?t have (it|them|any))\b/i.test(clause)
+  || /^(and |but |or |so |also |please |it |this |should |can |to |has to |- )*never (?!again|find|found|get|got|came|works?|knew?|sure|seem)\w/i.test(clause)
+  || /\b(don'?t|do not) (ever |just )?(let|send|tell|make|touch|change|put|give|book|charge|pay|promise|delete|post|share|email|ring|call|move|cancel|reply|answer|show|use|guess|invent)\b/i.test(clause) && !/\b(I|we|you|they|people|who|which|that|families|customers|clients|parents|why|if|when)\s+(really |just |still |often )?(don'?t|do not)\b/i.test(clause));
+
 function toldIn(parts: string[]): Told[] {
   const out: Told[] = [];
   for (const part of parts) {
-    const kind = /\b(never|must ?n[o']t|don'?t (let|send|tell|ever|make|touch|change|put|give|book|charge|pay|promise)|won'?t have|not allowed|(is|are) not to|can'?t (have|be|go))\b/i.test(part) ? "never"
+    const ban = part.split(/(?<=[,;:])\s+|\s+(?=(?:and|but) (?:never|don'?t|do not)\b)/i).filter(bans);
+    const kind = ban.length ? "never"
       : /\b((let|show) me (see|check|look|first|read|approve)|(ask|check with) me|before (it|anything|they|any of it) (goes|go|is sent|gets sent)|i('ll| will| want to| have to|'d like to)? ?(check|read|approve|press send|say yes|sign (it )?off)|just (looks?|check) and says? yes|without (me|my|asking)|sign(s|ed)? (it |them )?off|approv\w+)\b/i.test(part) ? "ask"
       : /\bonly (if|when|after|the|what|for|people|on|to)\b/i.test(part) ? "only"
       : /\b(must|always|has to|have to be|needs? to be|go first|goes first|make sure)\b/i.test(part) ? "always" : undefined;
-    if (kind && part.length > 8) out.push({ kind, says: cap(cut(part, 220)), from: part });
+    if (kind && part.length > 8) out.push({ kind, says: cap(cut(kind === "never" ? ban.join(" ").replace(/^(and|but)\s+/i, "").replace(/[,;:]$/, "") : part, 220)), from: part });
   }
   return out;
 }
