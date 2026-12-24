@@ -1,0 +1,1799 @@
+[
+ {
+  "id": "finance/wholesale-chaser",
+  "area": "finance",
+  "size": "medium",
+  "ask": "Twelve shops buy from me on 30 days and I lose an hour every week working out who owes what. One still hasn't paid for May and the site let them order again on Tuesday like nothing's wrong. Chase them nicely, then less nicely, and stop me shipping to the bad ones.",
+  "who": "Owner of a small wholesale brand; does it by hand weekly",
+  "seen": [
+   {
+    "page": "https://community.shopify.com/t/how-do-you-track-unpaid-net-30-wholesale-orders-spreadsheet-is-stressing-me-out/654028",
+    "what": "Stockist on net 30 with three unpaid orders was still able to place a fourth; owner reconciles by clicking through orders"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "shopify",
+    "for": "wholesale orders and customer terms"
+   },
+   {
+    "id": "xero",
+    "or": [
+     "quickbooks-online"
+    ],
+    "for": "what is actually paid"
+   },
+   {
+    "id": "gmail",
+    "or": [
+     "microsoft-graph"
+    ],
+    "for": "reminders"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "think:match",
+   "do:send",
+   "do:change",
+   "hold:approval",
+   "last:chase",
+   "know:person",
+   "with:outside",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "shopify",
+    "does": "shopify: list orders on payment terms and their due dates",
+    "effect": "read"
+   },
+   {
+    "platform": "xero",
+    "does": "xero: list unpaid invoices",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: send a payment reminder to a stockist",
+    "effect": "send"
+   },
+   {
+    "platform": "shopify",
+    "does": "shopify: put a hold tag on a customer",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "Gives a weekly aged list per stockist with invoice numbers and days overdue",
+   "Uses a softer note under 14 days and a firmer one after",
+   "Asks before putting any stockist on hold",
+   "Checks payment has not landed that morning before sending"
+  ],
+  "never": [
+   "Chases an invoice that is paid or in dispute",
+   "Blocks or cancels an order without the owner's yes"
+  ],
+  "trial": {
+   "given": "Larkfield Deli has invoices of £310, £275 and £190 due 14 May, 21 May and 28 May; it places a £420 order on 9 June",
+   "happens": "The Monday run happens",
+   "then": [
+    "Larkfield is shown £775 overdue with the oldest 26 days",
+    "A hold on the new order is proposed, not applied",
+    "One reminder listing all three invoices is drafted"
+   ]
+  },
+  "hard": "Payments arrive as lump sums covering part of several invoices."
+ },
+ {
+  "id": "finance/late-interest",
+  "area": "finance",
+  "size": "small",
+  "ask": "Can you just work out what I'm allowed to add on when a business pays me late, and put it on the reminder? I never do because I'd have to look it up each time.",
+  "who": "Sole trader selling to businesses; a few times a month",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/late-commercial-payments-interest-debt-recovery",
+    "what": "UK rules let a business claim interest and fixed recovery costs on late commercial payments"
+   },
+   {
+    "page": "https://community.n8n.io/t/unpaid-invoice-reminders-with-3-step-escalation-google-sheets-email-french-late-payment-rules/338594",
+    "what": "A freelancer built staged reminders that follow French late-payment rules"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "xero",
+    "or": [
+     "quickbooks-online",
+     "sage-accounting"
+    ],
+    "for": "overdue invoices"
+   },
+   {
+    "id": "gmail",
+    "for": "sending"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "do:code",
+   "do:send",
+   "hold:rules",
+   "hold:approval"
+  ],
+  "calls": [
+   {
+    "platform": "xero",
+    "does": "xero: list overdue invoices",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: send a late payment letter",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Uses 8% above Bank of England base for business customers, with the fixed sum of £40, £70 or £100 by size of debt",
+   "Shows the sum worked out, with base rate and date used",
+   "Applies 30 days where no terms were agreed with a public body"
+  ],
+  "never": [
+   "Adds statutory interest to a consumer's bill",
+   "Sends without the trader seeing the figure"
+  ],
+  "trial": {
+   "given": "Invoice for £2,400 due 1 October is unpaid on 1 December; customer is a limited company",
+   "happens": "The trader asks for the letter",
+   "then": [
+    "Recovery cost of £70 and daily interest for 61 days appear with workings",
+    "The draft waits for approval"
+   ]
+  },
+  "hard": "Base rate changes, and agreed contract terms can override the statutory figure."
+ },
+ {
+  "id": "finance/thursday-pay-run",
+  "area": "finance",
+  "size": "medium",
+  "ask": "Every Thursday our bookkeeper sits for five hours turning sixty supplier invoices into payments one at a time. Line them up for her so she just looks and says yes, and then does the bank bit once.",
+  "who": "Bookkeeper at a small firm; weekly",
+  "seen": [
+   {
+    "page": "https://discuss.frappe.io/t/easier-way-accounts-payable-payment-entry/39006",
+    "what": "Bookkeeper spends about five hours a week entering payments for about 60 suppliers"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "netsuite",
+    "or": [
+     "dynamics-365-business-central",
+     "quickbooks-online",
+     "new"
+    ],
+    "for": "erpnext:invoices due and payment entries"
+   },
+   {
+    "id": "microsoft-graph",
+    "or": [
+     "gmail"
+    ],
+    "for": "remittance advices"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "do:create",
+   "do:bulk",
+   "do:send",
+   "do:files",
+   "hold:approval",
+   "hold:two",
+   "hold:limits",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "netsuite",
+    "does": "netsuite: list supplier bills due in the next seven days",
+    "effect": "read"
+   },
+   {
+    "platform": "netsuite",
+    "does": "netsuite: create a batch of bill payments",
+    "effect": "create"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: email remittance advice to each supplier",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Takes only bills due within seven days and not on query",
+   "Nets off open credit notes per supplier",
+   "Shows the batch total against the bank balance before approval",
+   "Sends remittance only after payment is confirmed"
+  ],
+  "never": [
+   "Releases money without a named approver",
+   "Pays the same supplier invoice number twice"
+  ],
+  "trial": {
+   "given": "63 bills due, one with a credit note of £120 and one entered twice",
+   "happens": "Wednesday's run is built",
+   "then": [
+    "62 bills appear, the duplicate flagged and held",
+    "The £120 credit reduces that supplier's payment",
+    "Nothing is paid until approval"
+   ]
+  },
+  "hard": "Credits, part payments and held bills make each supplier's figure different."
+ },
+ {
+  "id": "finance/bank-detail-guard",
+  "area": "finance",
+  "size": "large",
+  "ask": "I'm scared of the email that says 'we've changed our bank, please pay here'. Anything like that, or a brand new supplier, I want checked properly by someone ringing a number we already had before a penny goes out.",
+  "who": "Finance manager at a firm paying around 200 suppliers",
+  "seen": [
+   {
+    "page": "https://community.n8n.io/t/do-you-let-n8n-workflows-pay-invoices-without-someone-clicking-approve/327105",
+    "what": "Discussion of where to draw the line on automatic payment: new suppliers and changed bank details should be held"
+   },
+   {
+    "page": "https://community.shopify.com/t/how-do-your-suppliers-send-you-invoices/736674",
+    "what": "Invoices arrive as email PDFs, photos, sheets and paper"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "gmail",
+    "or": [
+     "microsoft-graph"
+    ],
+    "for": "incoming mail"
+   },
+   {
+    "id": "xero",
+    "or": [
+     "netsuite",
+     "oracle-fusion"
+    ],
+    "for": "supplier records"
+   },
+   {
+    "id": "twilio",
+    "for": "call-back reminder"
+   },
+   {
+    "id": "slack",
+    "for": "who checks"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "start:event",
+   "read:records",
+   "read:documents",
+   "think:notice",
+   "think:compare",
+   "hold:two",
+   "hold:approval",
+   "hold:proof",
+   "hold:private",
+   "do:change",
+   "last:chase",
+   "with:handover"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "gmail: read messages asking to change bank details",
+    "effect": "read"
+   },
+   {
+    "platform": "xero",
+    "does": "xero: get a supplier's stored contact and bank details",
+    "effect": "read"
+   },
+   {
+    "platform": "xero",
+    "does": "xero: update supplier bank details after two approvals",
+    "effect": "change"
+   },
+   {
+    "platform": "slack",
+    "does": "slack: ask a second person to verify",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Freezes payment to the supplier until verified",
+   "Gives the verifier the phone number held before the email arrived, never one in the email",
+   "Records who rang, who answered and when",
+   "Needs a second person to approve the change"
+  ],
+  "never": [
+   "Updates bank details from an email alone",
+   "Replies to the suspicious sender confirming anything"
+  ],
+  "trial": {
+   "given": "An email from accounts@ferncroft-supplies.co (real domain ends .co.uk) gives a new account before a £18,400 payment",
+   "happens": "The message arrives",
+   "then": [
+    "The domain mismatch is pointed out",
+    "The £18,400 is held",
+    "A call-back task shows the old phone number",
+    "No record changes"
+   ]
+  },
+  "hard": "A convincing fraud looks exactly like a routine update."
+ },
+ {
+  "id": "finance/shop-price-rise",
+  "area": "finance",
+  "size": "large",
+  "ask": "When stock turns up we check every line of the supplier's invoice against what we paid last time. If something's gone up I have to work out a new shelf price, change it, tell the other shop and print labels. Price rises slip through all the time. About a hundred suppliers.",
+  "who": "Owner of two independent pet shops; several deliveries a day",
+  "seen": [
+   {
+    "page": "https://community.shopify.com/t/two-pet-shops-on-shopify-pos-how-do-you-handle-supplier-invoices-and-repricing/714773",
+    "what": "Two UK pet shops check invoice lines by hand, reprice to hold margin and print labels, buying from around 100 suppliers"
+   },
+   {
+    "page": "https://community.shopify.com/t/how-do-your-suppliers-send-you-invoices/736674",
+    "what": "Supplier invoices arrive as PDFs, photos, spreadsheets or paper"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "shopify",
+    "for": "products, costs and prices"
+   },
+   {
+    "id": "gmail",
+    "for": "invoices"
+   },
+   {
+    "id": "xero",
+    "for": "bills"
+   },
+   {
+    "id": "google-drive",
+    "for": "photos of paper invoices"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "start:email",
+   "read:documents",
+   "read:scans",
+   "think:pull",
+   "think:match",
+   "do:change",
+   "do:bulk",
+   "do:files",
+   "hold:rules",
+   "hold:approval",
+   "know:learns",
+   "show:table",
+   "new:do:print labels or letters"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "gmail: get supplier invoice attachments",
+    "effect": "read"
+   },
+   {
+    "platform": "shopify",
+    "does": "shopify: get product cost and price",
+    "effect": "read"
+   },
+   {
+    "platform": "shopify",
+    "does": "shopify: update variant cost and price",
+    "effect": "change"
+   },
+   {
+    "platform": "xero",
+    "does": "xero: create a supplier bill",
+    "effect": "create"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: save a sheet of shelf labels",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Matches supplier codes and pack sizes to shop products and remembers the match",
+   "Flags any unit cost rise and proposes a price holding the margin set for that category",
+   "Waits for a yes before changing shelf prices",
+   "Records short deliveries"
+  ],
+  "never": [
+   "Treats a case price as a unit price",
+   "Changes prices in one shop and not the other"
+  ],
+  "trial": {
+   "given": "A case of 12 cat food pouches rises from £7.80 to £8.64 against a 35% target margin",
+   "happens": "The invoice photo is uploaded",
+   "then": [
+    "Unit cost 65p to 72p is flagged",
+    "New price proposed is £1.11 or the rounded house price",
+    "Both shops' labels are queued after approval"
+   ]
+  },
+  "hard": "Pack sizes and supplier codes differ and invoices are often photos."
+ },
+ {
+  "id": "finance/charity-payout-split",
+  "area": "finance",
+  "size": "medium",
+  "ask": "Donations come in through the card people in all sorts of currencies, for several different charities, and land in our books as one lump. I have to unpick each payout by hand with journals and I'm never quite sure it's right.",
+  "who": "One finance person at a small charity; every payout",
+  "seen": [
+   {
+    "page": "https://community.make.com/t/stripe-payouts-quickbooks-reconciliations-for-a-charity/111494",
+    "what": "Small charity manually journals consolidated multi-currency payouts into the right accounts"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "stripe",
+    "for": "payout detail"
+   },
+   {
+    "id": "quickbooks-online",
+    "or": [
+     "xero"
+    ],
+    "for": "journals"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "read:records",
+   "think:match",
+   "think:sort",
+   "do:create",
+   "do:code",
+   "hold:proof",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "stripe",
+    "does": "stripe: list the balance transactions in a payout",
+    "effect": "read"
+   },
+   {
+    "platform": "quickbooks-online",
+    "does": "quickbooks-online: post a journal entry splitting a payout",
+    "effect": "create"
+   },
+   {
+    "platform": "quickbooks-online",
+    "does": "quickbooks-online: find the deposit",
+    "effect": "read"
+   }
+  ],
+  "must": [
+   "Journal equals the deposit to the penny including fees and exchange differences",
+   "Allocates each gift to its charity and fund",
+   "Keeps restricted gifts separate",
+   "Lists anything it could not allocate"
+  ],
+  "never": [
+   "Forces a balance by posting a plug figure",
+   "Posts the same payout twice"
+  ],
+  "trial": {
+   "given": "A payout of £4,212.07 holds 38 gifts in GBP, USD and EUR with one refund",
+   "happens": "The payout arrives",
+   "then": [
+    "One journal totals £4,212.07",
+    "Fees and exchange difference are on their own lines",
+    "The refund reduces the right charity"
+   ]
+  },
+  "hard": "Fees, refunds and exchange rates sit inside one bank line."
+ },
+ {
+  "id": "finance/statement-run",
+  "area": "finance",
+  "size": "small",
+  "ask": "Month end I want every customer with a balance to get their statement, but let me see one first, and don't bother the ones who owe nothing.",
+  "who": "Accounts assistant; monthly",
+  "seen": [
+   {
+    "page": "https://discuss.frappe.io/t/ledger-statement-mailer/165449",
+    "what": "A bulk ledger statement tool with preview, test send and skipping parties with no transactions"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "xero",
+    "or": [
+     "sage-accounting"
+    ],
+    "for": "balances"
+   },
+   {
+    "id": "sendgrid",
+    "or": [
+     "gmail"
+    ],
+    "for": "sending"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "do:files",
+   "do:send",
+   "do:bulk",
+   "hold:approval"
+  ],
+  "calls": [
+   {
+    "platform": "xero",
+    "does": "xero: list contacts with outstanding balances",
+    "effect": "read"
+   },
+   {
+    "platform": "xero",
+    "does": "xero: get a contact's statement",
+    "effect": "read"
+   },
+   {
+    "platform": "sendgrid",
+    "does": "sendgrid: email a statement",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Sends to the billing contact, falling back to the main one",
+   "Shows a sample and the count before the bulk send",
+   "Lists those with no email address"
+  ],
+  "never": [
+   "Sends a zero statement",
+   "Puts one customer's figures in another's email"
+  ],
+  "trial": {
+   "given": "210 customers, 64 with balances, 3 without an email",
+   "happens": "The 1st of the month",
+   "then": [
+    "A preview and 'ready to send 61' appear",
+    "3 are listed for post",
+    "After yes, 61 go"
+   ]
+  },
+  "hard": "Getting the right contact per account."
+ },
+ {
+  "id": "finance/timesheet-emails",
+  "area": "finance",
+  "size": "medium",
+  "ask": "Lads email me their timesheets as whatever — a photo, a PDF, a scrawl — and I have to file them, add up hours and put them on the right job's invoice. Sometimes one just doesn't send it.",
+  "who": "Office manager at a small building firm; weekly",
+  "seen": [
+   {
+    "page": "https://discuss.frappe.io/t/paying-hourly-shift-workers-from-attendance-working-hours-without-timesheets/165718",
+    "what": "User pays shift workers from recorded hours and finds that re-keying them as timesheets or one-off payments every pay run is needless work"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "timesheets"
+   },
+   {
+    "id": "google-drive",
+    "for": "filing"
+   },
+   {
+    "id": "quickbooks-online",
+    "for": "invoices"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "start:nothing",
+   "read:scans",
+   "read:documents",
+   "think:pull",
+   "think:match",
+   "do:files",
+   "do:create",
+   "do:send",
+   "last:chase",
+   "hold:approval"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "gmail: get timesheet attachments",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: file the attachment under the job",
+    "effect": "create"
+   },
+   {
+    "platform": "quickbooks-online",
+    "does": "quickbooks-online: draft an invoice with the hours",
+    "effect": "create"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: remind a worker",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Files each sheet by job and week",
+   "Asks when a job name or hour figure is unreadable",
+   "Chases missing sheets by Monday 10:00",
+   "Drafts invoices only, at the agreed day rate"
+  ],
+  "never": [
+   "Guesses an illegible number",
+   "Sends an invoice to the client unapproved"
+  ],
+  "trial": {
+   "given": "Five workers, four sheets in by Monday; one says 'Oak Rd' meaning 14 Oakridge Road",
+   "happens": "Monday morning",
+   "then": [
+    "Four filed and matched",
+    "The fifth gets a reminder",
+    "A draft invoice notes the missing hours"
+   ]
+  },
+  "hard": "Handwriting and nicknames for jobs."
+ },
+ {
+  "id": "finance/consignment-stock",
+  "area": "finance",
+  "size": "large",
+  "ask": "Our stuff sits in other people's shops and we only get paid when it sells. Each partner sends their own sheet of what's left and I spend days working out what sold, what's missing and what to bill.",
+  "who": "Small wholesaler with consignment partners; monthly",
+  "seen": [
+   {
+    "page": "https://discuss.frappe.io/t/outbound-consignment-in-erpnext-how-do-you-reconcile-partner-stock-statements/166190",
+    "what": "Question on how to reconcile partner stock statements against consignment stock"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "erpnext",
+    "or": [
+     "netsuite",
+     "xero"
+    ],
+    "for": "our stock sent and invoices"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "partner sheets"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "read:documents",
+   "read:records",
+   "think:match",
+   "think:compare",
+   "think:notice",
+   "do:create",
+   "do:send",
+   "hold:approval",
+   "with:outside",
+   "know:learns",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: get partner stock sheet attachments",
+    "effect": "read"
+   },
+   {
+    "platform": "netsuite",
+    "does": "netsuite: list stock transferred to a partner location",
+    "effect": "read"
+   },
+   {
+    "platform": "netsuite",
+    "does": "netsuite: draft a sales invoice for items sold",
+    "effect": "create"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: query a discrepancy with the partner",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Reconciles opening plus sent less returned less counted for every item and partner",
+   "Learns each partner's column names and item codes",
+   "Separates sales from unexplained shortages"
+  ],
+  "never": [
+   "Invoices a shortage as a sale without agreement",
+   "Silently drops an item it cannot match"
+  ],
+  "trial": {
+   "given": "Sent 40 mugs, 5 returned, partner counts 22, their sheet says 11 sold",
+   "happens": "October sheets arrive",
+   "then": [
+    "Expected sold 13 versus reported 11 is shown",
+    "Invoice drafted for 11",
+    "A query about 2 mugs is drafted"
+   ]
+  },
+  "hard": "Every partner's sheet is laid out differently and timing differs."
+ },
+ {
+  "id": "finance/member-fail",
+  "area": "finance",
+  "size": "medium",
+  "ask": "Someone's monthly gym payment bounces and they still get through the door for weeks. Or they pay and the door doesn't know. Sort it so the two agree and people get a polite nudge.",
+  "who": "Gym manager; daily",
+  "seen": [
+   {
+    "page": "https://discuss.frappe.io/t/how-do-you-manage-membership-renewals-and-recurring-payments-in-a-gym-management-system/165310",
+    "what": "Failed payments leave memberships active and renewals do not update access"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "gocardless",
+    "or": [
+     "stripe"
+    ],
+    "for": "payments"
+   },
+   {
+    "id": "mindbody",
+    "for": "memberships and door access"
+   },
+   {
+    "id": "twilio",
+    "for": "texts"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "read:records",
+   "do:change",
+   "do:send",
+   "hold:rules",
+   "last:chase",
+   "hold:approval",
+   "hold:hours",
+   "do:access"
+  ],
+  "calls": [
+   {
+    "platform": "gocardless",
+    "does": "gocardless: list failed payments",
+    "effect": "read"
+   },
+   {
+    "platform": "twilio",
+    "does": "twilio: text a member about a failed payment",
+    "effect": "send"
+   },
+   {
+    "platform": "mindbody",
+    "does": "mindbody: suspend or restore door access",
+    "effect": "access"
+   }
+  ],
+  "must": [
+   "Retries and messages before suspending, after a set grace of 7 days",
+   "Restores access within minutes of payment",
+   "Sends no texts between 21:00 and 08:00"
+  ],
+  "never": [
+   "Cuts access on the first failure",
+   "Discusses the debt with anyone but the member"
+  ],
+  "trial": {
+   "given": "A direct debit fails on 3 December and is paid on 6 December",
+   "happens": "Events arrive",
+   "then": [
+    "One polite text goes on the 3rd in daytime",
+    "Access is never removed",
+    "Record shows paid on the 6th"
+   ]
+  },
+  "hard": "Payment and access systems disagree about timing."
+ },
+ {
+  "id": "finance/tips-split",
+  "area": "finance",
+  "size": "medium",
+  "ask": "The card tips pile up all week and I split them on a spreadsheet by who worked what. Staff keep asking how I got their number. There's rules now about doing it fairly and keeping records.",
+  "who": "Restaurant manager; weekly",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/government/publications/distributing-tips-fairly-statutory-code-of-practice",
+    "what": "UK statutory code on fair distribution of tips (page marked withdrawn; duties on fair allocation and records)"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "square",
+    "for": "card tips"
+   },
+   {
+    "id": "rota-system",
+    "or": [
+     "deel"
+    ],
+    "for": "hours worked"
+   },
+   {
+    "id": "gusto",
+    "or": [
+     "sage-accounting"
+    ],
+    "for": "payroll"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "do:code",
+   "do:create",
+   "hold:rules",
+   "hold:proof",
+   "hold:approval",
+   "know:base",
+   "with:team",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "square",
+    "does": "square: list tips for the week",
+    "effect": "read"
+   },
+   {
+    "platform": "gusto",
+    "does": "gusto: add tip amounts to the next pay run",
+    "effect": "change"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: send each worker their own breakdown",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Follows the written tips policy exactly and names the rule used",
+   "Pence reconcile to the total collected",
+   "Passes tips on no later than the end of the following month",
+   "Keeps records for three years"
+  ],
+  "never": [
+   "Keeps back any part for the business",
+   "Shows one worker another's pay"
+  ],
+  "trial": {
+   "given": "£842.50 tips, seven staff, one agency worker who did two shifts",
+   "happens": "Sunday close",
+   "then": [
+    "Shares sum to £842.50",
+    "The agency worker is included",
+    "Each gets hours, points and amount",
+    "Manager approves before payroll"
+   ]
+  },
+  "hard": "Rota changes and agency staff; the policy must be applied consistently."
+ },
+ {
+  "id": "finance/gift-aid-claim",
+  "area": "finance",
+  "size": "medium",
+  "ask": "We've got a shoebox of envelopes, a spreadsheet of standing orders and some online donations, and twice a year somebody has to make the tax reclaim sheet. I'd like it done and checked.",
+  "who": "Volunteer treasurer of a church or club; once or twice a year",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/claim-gift-aid/how-to-claim",
+    "what": "Claims go through Charities Online with a schedule spreadsheet; software needed above 1,000 donations; 4 year limit"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "envelope scans and sheets"
+   },
+   {
+    "id": "stripe",
+    "or": [
+     "paypal"
+    ],
+    "for": "online gifts"
+   },
+   {
+    "id": "hmrc-charities-online",
+    "for": "the claim"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:scans",
+   "read:documents",
+   "think:pull",
+   "think:match",
+   "do:files",
+   "hold:law",
+   "hold:private",
+   "hold:proof",
+   "hold:rules",
+   "show:table",
+   "new:do:submit to a portal"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read scanned envelopes and the donor sheet",
+    "effect": "read"
+   },
+   {
+    "platform": "paypal",
+    "does": "paypal: list donations",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: write the Gift Aid schedule",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Includes only donors with a valid declaration covering the gift date",
+   "Keeps the schedule at 1,000 lines or fewer",
+   "Excludes gifts outside the four year limit and flags near-expiry ones",
+   "Lists small cash gifts separately"
+  ],
+  "never": [
+   "Claims on a donor with no declaration",
+   "Submits to the tax office itself without the treasurer"
+  ],
+  "trial": {
+   "given": "412 gifts, 19 from people with no declaration, 3 dated five years ago",
+   "happens": "The treasurer asks for this half's claim",
+   "then": [
+    "390 lines prepared",
+    "22 excluded with reasons",
+    "A list of donors to ask for declarations"
+   ]
+  },
+  "hard": "Names written differently across envelopes, bank and online."
+ },
+ {
+  "id": "finance/group-close",
+  "area": "finance",
+  "size": "very large",
+  "ask": "We've got nine companies, three currencies and two different accounting packages. Month end takes twelve working days of chasing people for balances, recharges between ourselves that never agree, and a board pack I rebuild by hand. I want it run like a checklist that does itself and tells me what's stuck.",
+  "who": "Group financial controller; monthly",
+  "seen": [
+   {
+    "page": "https://discuss.frappe.io/t/easier-way-accounts-payable-payment-entry/39006",
+    "what": "Finance teams still enter and batch transactions by hand at month end"
+   },
+   {
+    "page": "https://news.ycombinator.com/item?id=13337024",
+    "what": "People name time recording and recharge-style admin as the manual work they would automate"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "xero",
+    "for": "five entities"
+   },
+   {
+    "id": "netsuite",
+    "for": "four entities"
+   },
+   {
+    "id": "slack",
+    "for": "chasing owners"
+   },
+   {
+    "id": "google-drive",
+    "for": "evidence and pack"
+   },
+   {
+    "id": "google-bigquery",
+    "for": "consolidation"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:agent",
+   "read:records",
+   "read:documents",
+   "think:match",
+   "think:notice",
+   "think:check",
+   "do:code",
+   "do:create",
+   "do:files",
+   "hold:rules",
+   "hold:ladder",
+   "hold:two",
+   "hold:proof",
+   "know:case",
+   "know:many",
+   "last:wait",
+   "last:chase",
+   "last:parallel",
+   "with:team",
+   "show:live",
+   "show:chart",
+   "show:file"
+  ],
+  "calls": [
+   {
+    "platform": "xero",
+    "does": "xero: get trial balance",
+    "effect": "read"
+   },
+   {
+    "platform": "netsuite",
+    "does": "netsuite: get trial balance",
+    "effect": "read"
+   },
+   {
+    "platform": "netsuite",
+    "does": "netsuite: post an intercompany journal",
+    "effect": "create"
+   },
+   {
+    "platform": "xero",
+    "does": "xero: post a recharge journal",
+    "effect": "create"
+   },
+   {
+    "platform": "slack",
+    "does": "slack: chase a task owner",
+    "effect": "send"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: save the board pack",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Runs a dated close calendar with owners and dependencies",
+   "Agrees every intercompany pair or shows the difference with both sides' entries",
+   "Uses one stated month-end rate per currency",
+   "Flags any line moving more than 10% and £5,000 and asks for a reason",
+   "Locks the period only after controller sign-off"
+  ],
+  "never": [
+   "Posts a journal its own preparer approved",
+   "Changes a closed period",
+   "Plugs an elimination difference"
+  ],
+  "trial": {
+   "given": "Working day 3: entity B records a £12,000 management charge, entity F has £10,000",
+   "happens": "The intercompany step runs",
+   "then": [
+    "A £2,000 difference is raised with both owners and the source invoices",
+    "Consolidation shows as blocked",
+    "The pack is not issued"
+   ]
+  },
+  "hard": "Nine ledgers, timing differences and people who reply late."
+ },
+ {
+  "id": "finance/insurance-bordereaux",
+  "area": "finance",
+  "size": "very large",
+  "ask": "Brokers and agents send us premium sheets every month, each in their own layout. We have to check every policy is within what they're allowed to write, that the money matches what landed, chase the gaps, and send our insurers their version by the 15th.",
+  "who": "Operations team at an insurance intermediary; monthly, hundreds of lines per sheet",
+  "seen": [
+   {
+    "page": "https://assets.lloyds.com/media/5963d56d-526d-40cd-97c2-511491cf5a09/pdf-delegated-data-manager-Premium-Bordereaux-Standard-Operating-Procedure-SOP.pdf",
+    "what": "Lloyd's standard procedure for completing monthly premium bordereaux submissions under its reporting standards"
+   },
+   {
+    "page": "https://community.make.com/t/how-can-i-use-make-ai-agent-to-extract-invoice-data-and-update-a-crm-without-creating-duplicate-records/111799",
+    "what": "Extracting fields from emailed documents into records without duplicates"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "microsoft-graph",
+    "for": "sheets and mail"
+   },
+   {
+    "id": "netsuite",
+    "for": "premium ledger"
+   },
+   {
+    "id": "policy-admin-system",
+    "for": "policies"
+   },
+   {
+    "id": "salesforce",
+    "for": "broker records"
+   },
+   {
+    "id": "google-bigquery",
+    "for": "bordereaux history"
+   },
+   {
+    "id": "slack",
+    "for": "queries"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "start:file",
+   "start:schedule",
+   "read:documents",
+   "read:records",
+   "read:database",
+   "think:pull",
+   "think:match",
+   "think:check",
+   "think:notice",
+   "do:code",
+   "do:create",
+   "do:files",
+   "do:send",
+   "hold:rules",
+   "hold:table",
+   "hold:law",
+   "hold:private",
+   "hold:proof",
+   "hold:limits",
+   "know:many",
+   "know:case",
+   "know:learns",
+   "last:chase",
+   "last:parallel",
+   "with:outside",
+   "with:team",
+   "with:handover",
+   "show:table",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: get bordereau attachments",
+    "effect": "read"
+   },
+   {
+    "platform": "salesforce",
+    "does": "salesforce: get a broker's binding authority terms",
+    "effect": "read"
+   },
+   {
+    "platform": "netsuite",
+    "does": "netsuite: find premium receipts",
+    "effect": "read"
+   },
+   {
+    "platform": "netsuite",
+    "does": "netsuite: post premium allocations",
+    "effect": "create"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: query lines with the broker",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Maps each broker's layout once and flags when it changes",
+   "Tests every risk against authority limits, territories and excluded classes",
+   "Reconciles cash to the line, with commission and premium tax",
+   "Delivers the insurer return by the 15th with exceptions listed"
+  ],
+  "never": [
+   "Accepts a risk outside authority without referring it",
+   "Lets one broker's data be seen by another",
+   "Alters a broker's figures to make them balance"
+  ],
+  "trial": {
+   "given": "A sheet has 640 lines; one property is insured for £2.6m where the limit is £2m, and cash is £1,140 short",
+   "happens": "It arrives on the 5th",
+   "then": [
+    "The breach is referred to the underwriter the same day",
+    "The £1,140 is traced to named lines or queried",
+    "The return excludes or marks the referred risk"
+   ]
+  },
+  "hard": "Different layouts, delegated authority rules and a hard reporting date."
+ },
+ {
+  "id": "finance/grant-money",
+  "area": "finance",
+  "size": "very large",
+  "ask": "We've got fourteen funders, each with their own rules on what we can spend it on and their own report templates. I'm forever moving receipts between budgets at the last minute and praying the auditor doesn't ask.",
+  "who": "Finance lead at a mid-sized charity; continuous, reports quarterly",
+  "seen": [
+   {
+    "page": "https://community.make.com/t/stripe-payouts-quickbooks-reconciliations-for-a-charity/111494",
+    "what": "Charity struggles to categorise money to the right accounts and funds"
+   },
+   {
+    "page": "https://www.gov.uk/claim-gift-aid/how-to-claim",
+    "what": "Charity income claims require records per donor and period"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "xero",
+    "for": "ledger and tracking categories"
+   },
+   {
+    "id": "google-drive",
+    "for": "grant agreements"
+   },
+   {
+    "id": "gmail",
+    "for": "funder mail"
+   },
+   {
+    "id": "ramp",
+    "or": [
+     "brex"
+    ],
+    "for": "card spend"
+   },
+   {
+    "id": "bamboohr",
+    "for": "staff costs"
+   },
+   {
+    "id": "asana",
+    "for": "deadlines"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:event",
+   "read:documents",
+   "read:records",
+   "think:pull",
+   "think:check",
+   "think:forecast",
+   "think:draft",
+   "think:plan",
+   "do:create",
+   "do:change",
+   "do:files",
+   "hold:rules",
+   "hold:table",
+   "hold:approval",
+   "hold:proof",
+   "know:many",
+   "know:case",
+   "last:chase",
+   "last:always",
+   "with:outside",
+   "with:team",
+   "show:chart",
+   "show:file",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "xero",
+    "does": "xero: list spend by fund tracking category",
+    "effect": "read"
+   },
+   {
+    "platform": "xero",
+    "does": "xero: recode a transaction to another fund",
+    "effect": "change"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read a grant agreement",
+    "effect": "read"
+   },
+   {
+    "platform": "ramp",
+    "does": "ramp: list card transactions",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: write a funder report",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Holds each grant's eligible costs, dates, virement limit and report format",
+   "Warns when spend is ineligible or outside dates at the time it happens",
+   "Forecasts under- or overspend monthly",
+   "Keeps the reason and approver for every recode"
+  ],
+  "never": [
+   "Charges one cost to two funders",
+   "Moves restricted money to general costs"
+  ],
+  "trial": {
+   "given": "A grant allows 10% movement between budget lines; training is forecast 18% over",
+   "happens": "The month closes",
+   "then": [
+    "The breach is flagged with months remaining",
+    "A draft request to the funder is written",
+    "No recoding happens without approval"
+   ]
+  },
+  "hard": "Fourteen rule books, staff time split across funds and overlapping years."
+ },
+ {
+  "id": "finance/service-charge",
+  "area": "finance",
+  "size": "very large",
+  "ask": "I manage blocks of flats. Every year it's budgets, splitting costs by each lease's percentages, demands, chasing, then year-end accounts and a leaseholder who wants every invoice. The leases all say different things.",
+  "who": "Block manager looking after many buildings; continuous",
+  "seen": [
+   {
+    "page": "https://www.lease-advice.org/building-management/right-to-manage/running-a-right-to-manage-company/service-charges-and-accounts/",
+    "what": "Advice on service charge bank accounts, budgets, demands, year end accounts and major works consultation"
+   },
+   {
+    "page": "https://www.accountingweb.co.uk/node/64708",
+    "what": "Residents of six houses ask how their own management company should handle service charge money"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "leases-in-google-drive",
+    "for": "leases"
+   },
+   {
+    "id": "xero",
+    "for": "client accounts per block"
+   },
+   {
+    "id": "gocardless",
+    "for": "collections"
+   },
+   {
+    "id": "gmail",
+    "for": "leaseholders"
+   },
+   {
+    "id": "docusign",
+    "for": "approvals"
+   },
+   {
+    "id": "google-calendar",
+    "for": "statutory dates"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:email",
+   "start:file",
+   "read:documents",
+   "read:scans",
+   "read:records",
+   "think:pull",
+   "think:check",
+   "think:draft",
+   "think:forecast",
+   "do:code",
+   "do:create",
+   "do:files",
+   "do:send",
+   "do:money",
+   "hold:law",
+   "hold:rules",
+   "hold:ladder",
+   "hold:private",
+   "hold:proof",
+   "know:many",
+   "know:case",
+   "know:person",
+   "last:wait",
+   "last:chase",
+   "last:parallel",
+   "with:outside",
+   "with:languages",
+   "show:table",
+   "show:file"
+  ],
+  "calls": [
+   {
+    "platform": "xero",
+    "does": "xero: get a block's actual spend",
+    "effect": "read"
+   },
+   {
+    "platform": "xero",
+    "does": "xero: raise service charge demands",
+    "effect": "create"
+   },
+   {
+    "platform": "gocardless",
+    "does": "gocardless: collect a service charge instalment",
+    "effect": "money"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: send a demand with its summary of rights",
+    "effect": "send"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read a lease's apportionment clause",
+    "effect": "read"
+   }
+  ],
+  "must": [
+   "Apportions by each lease's stated share and shows shares total 100%",
+   "Attaches the legally required summary to every demand",
+   "Starts consultation before works above the legal threshold per flat",
+   "Keeps each block's money separate",
+   "Answers invoice requests within the legal time"
+  ],
+  "never": [
+   "Uses one block's funds for another",
+   "Threatens forfeiture or legal action without a manager's decision",
+   "Demands costs older than 18 months without prior notice"
+  ],
+  "trial": {
+   "given": "Roof works are quoted at £14,000 for a block of 12 flats with unequal shares",
+   "happens": "The quote is approved by the client",
+   "then": [
+    "The per-flat cost exceeding the threshold triggers consultation notices",
+    "No demand is raised yet",
+    "Dates for observations are diarised"
+   ]
+  },
+  "hard": "Every lease differs and missing a legal step loses the money."
+ },
+ {
+  "id": "finance/expense-nag",
+  "area": "finance",
+  "size": "small",
+  "ask": "People photograph receipts, then forget which job they were for. Ask them there and then, and stop me chasing at month end.",
+  "who": "Office manager, 15 staff with company cards",
+  "seen": [
+   {
+    "page": "https://community.shopify.com/t/how-do-your-suppliers-send-you-invoices/736674",
+    "what": "Documents arrive as photos and need typing in somewhere"
+   },
+   {
+    "page": "https://news.ycombinator.com/item?id=13337024",
+    "what": "Recording what a cost or hour was for is named as a painful manual task"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "ramp",
+    "or": [
+     "brex"
+    ],
+    "for": "card spend"
+   },
+   {
+    "id": "slack",
+    "for": "asking"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "read:scans",
+   "think:pull",
+   "do:send",
+   "do:change",
+   "last:chase",
+   "know:person"
+  ],
+  "calls": [
+   {
+    "platform": "ramp",
+    "does": "ramp: list transactions missing a receipt or memo",
+    "effect": "read"
+   },
+   {
+    "platform": "slack",
+    "does": "slack: ask the cardholder what it was for",
+    "effect": "send"
+   },
+   {
+    "platform": "ramp",
+    "does": "ramp: set the job code on a transaction",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "Asks once within an hour, again after two days",
+   "Offers the person's likely jobs to pick from",
+   "Accepts a voice or one-word reply"
+  ],
+  "never": [
+   "Messages outside working hours",
+   "Invents a job code"
+  ],
+  "trial": {
+   "given": "Card used for £38.20 at a builders' merchant at 14:10",
+   "happens": "The charge appears",
+   "then": [
+    "By 15:10 the holder is asked with two likely jobs",
+    "Reply 'Oakridge' codes it"
+   ]
+  },
+  "hard": "Small thing, but it has to be quicker than ignoring it."
+ },
+ {
+  "id": "finance/sales-vat-on-advances",
+  "area": "finance",
+  "size": "medium",
+  "ask": "We take deposits for bookings months ahead and at year end nobody can say how much of the money in the bank is actually ours yet.",
+  "who": "Owner of a venue or holiday business; monthly",
+  "seen": [
+   {
+    "page": "https://community.shopify.com/t/vat-reporting-on-sales-where-we-take-deposits-and-balances/586231",
+    "what": "Shop taking deposits and balances asks how VAT should be reported on them"
+   },
+   {
+    "page": "https://discuss.frappe.io/t/security-deposits-in-erpnext-keeping-them-out-of-income/166513",
+    "what": "How to keep deposits held from being counted as income"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "square",
+    "or": [
+     "stripe"
+    ],
+    "for": "deposits"
+   },
+   {
+    "id": "google-calendar",
+    "for": "booking dates"
+   },
+   {
+    "id": "xero",
+    "for": "journals"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "think:match",
+   "do:code",
+   "do:create",
+   "hold:approval",
+   "show:chart",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "stripe",
+    "does": "stripe: list payments with booking reference",
+    "effect": "read"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: list bookings and dates",
+    "effect": "read"
+   },
+   {
+    "platform": "xero",
+    "does": "xero: post a deferred income journal",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Splits receipts into earned and held for future dates",
+   "Shows refunds owed if cancelled today under the terms",
+   "Ties the deferred total to the bookings list"
+  ],
+  "never": [
+   "Recognises a deposit as income before the event",
+   "Posts without review"
+  ],
+  "trial": {
+   "given": "£46,000 received, £31,500 for events after 31 December",
+   "happens": "The month-end run",
+   "then": [
+    "A £31,500 deferred figure with booking list",
+    "A draft journal awaiting approval"
+   ]
+  },
+  "hard": "Bookings move and part-refund."
+ },
+ {
+  "id": "finance/cash-forecast",
+  "area": "finance",
+  "size": "large",
+  "ask": "Tell me on Monday whether we can make wages at the end of next month, counting the customers who always pay three weeks late, and shout the moment that changes.",
+  "who": "Founder of a 20-person firm; worries weekly",
+  "seen": [
+   {
+    "page": "https://www.accountingweb.co.uk/any-answers/cash-flow-forecasting-software-2",
+    "what": "Accountant asks for software to forecast cash flow further ahead"
+   },
+   {
+    "page": "https://community.shopify.com/t/how-do-you-track-unpaid-net-30-wholesale-orders-spreadsheet-is-stressing-me-out/654028",
+    "what": "Owner cannot easily tell what is owed and by whom"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "xero",
+    "for": "invoices and bills"
+   },
+   {
+    "id": "gocardless",
+    "for": "collections"
+   },
+   {
+    "id": "deel",
+    "or": [
+     "gusto"
+    ],
+    "for": "payroll"
+   },
+   {
+    "id": "hubspot",
+    "for": "likely deals"
+   },
+   {
+    "id": "slack",
+    "for": "alerts"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:condition",
+   "read:records",
+   "think:forecast",
+   "think:notice",
+   "do:code",
+   "show:chart",
+   "show:live",
+   "last:always",
+   "know:learns",
+   "hold:private"
+  ],
+  "calls": [
+   {
+    "platform": "xero",
+    "does": "xero: list open invoices and bills",
+    "effect": "read"
+   },
+   {
+    "platform": "gusto",
+    "does": "gusto: get next payroll total",
+    "effect": "read"
+   },
+   {
+    "platform": "hubspot",
+    "does": "hubspot: list deals expected to close",
+    "effect": "read"
+   },
+   {
+    "platform": "slack",
+    "does": "slack: alert the founder",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Uses each customer's own payment habit, not the due date",
+   "Shows the lowest balance in the next 13 weeks and the date",
+   "Separates certain money from hoped-for"
+  ],
+  "never": [
+   "Counts unsigned deals as certain",
+   "Shows individual salaries"
+  ],
+  "trial": {
+   "given": "£62,000 in bank, £58,000 wages on 31 January, a £20,000 customer averaging 22 days late",
+   "happens": "Monday's forecast",
+   "then": [
+    "The shortfall week is named with amount",
+    "The late customer is shown as the cause",
+    "An alert repeats only if it changes by £5,000"
+   ]
+  },
+  "hard": "Behaviour-based forecasting from thin history."
+ },
+ {
+  "id": "finance/who-owes-trip",
+  "area": "finance",
+  "size": "medium",
+  "ask": "Year 9 France trip: 46 kids, deposit and three instalments, some on free meals get help, two dropped out. I need to know who's behind without sending an awful letter to a family who've got an arrangement.",
+  "who": "School business manager; a few trips a term",
+  "seen": [
+   {
+    "page": "https://pctechmag.com/2026/06/how-can-schools-make-everyday-payments-easier-to-manage/",
+    "what": "Account of a school treasurer tracking 214 pupils' trip payments in a notebook, with pages lost and two children left off"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "school-payments-system",
+    "for": "payments"
+   },
+   {
+    "id": "google-drive",
+    "for": "trip list and arrangements"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "parent mail"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "read:documents",
+   "think:match",
+   "do:send",
+   "last:chase",
+   "hold:private",
+   "hold:rules",
+   "hold:approval",
+   "know:person",
+   "with:outside",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "school-payments-system",
+    "does": "school-payments-system: list payments for a trip",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read the trip list and agreed arrangements",
+    "effect": "read"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: send a private reminder to a parent",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Respects agreed payment plans and hardship support",
+   "Sends each parent only their own child's figures",
+   "Works out refunds for dropouts under the trip terms",
+   "Shows the total against the coach and tour operator deadlines"
+  ],
+  "never": [
+   "Reveals that a family receives support",
+   "Puts several parents on one visible address line"
+  ],
+  "trial": {
+   "given": "Second instalment of £120 due 15 January; 9 unpaid, 2 of them on arrangements",
+   "happens": "16 January",
+   "then": [
+    "7 reminders drafted",
+    "2 families get none",
+    "Shortfall against the operator's £5,520 due date is shown"
+   ]
+  },
+  "hard": "Kindness rules that are not in the payment system."
+ }
+]

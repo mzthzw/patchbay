@@ -1,0 +1,1904 @@
+[
+ {
+  "id": "it-and-security/renewal-dates",
+  "area": "it-and-security",
+  "size": "small",
+  "ask": "Domains, certificates, warranties, licences. Spreadsheet plus calendar reminders, and something still lapses.",
+  "who": "Sole IT person at a small firm; weekly glance",
+  "seen": [
+   {
+    "page": "https://community.spiceworks.com/t/question-about-your-renewal-tracking-process/1249082",
+    "what": "IT worker asks how others track renewals, using spreadsheets and calendar reminders"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-sheets",
+    "for": "asset list"
+   },
+   {
+    "id": "google-calendar",
+    "for": "reminders"
+   },
+   {
+    "id": "dns-registrar",
+    "for": "domains"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "read:web",
+   "do:send",
+   "last:chase",
+   "last:always",
+   "think:notice"
+  ],
+  "calls": [
+   {
+    "platform": "google-sheets",
+    "does": "google-sheets: list expiring items",
+    "effect": "read"
+   },
+   {
+    "platform": "google-sheets",
+    "does": "google-sheets: set new expiry",
+    "effect": "change"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: set reminders",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Checks the live certificate and domain, not only the sheet",
+   "Warns at 60, 30, 7 days to a named owner"
+  ],
+  "never": [
+   "Buys or renews without a yes"
+  ],
+  "trial": {
+   "given": "Sheet says certificate renews in March; the live one expires Friday",
+   "happens": "Daily check",
+   "then": [
+    "Owner warned now with both dates"
+   ]
+  },
+  "hard": "Sheet and reality differ."
+ },
+ {
+  "id": "it-and-security/fake-installer",
+  "area": "it-and-security",
+  "size": "small",
+  "ask": "Staff google the software and click the advert. Give them the proper link when they ask.",
+  "who": "IT technician; weekly",
+  "seen": [
+   {
+    "page": "https://community.spiceworks.com/t/have-you-ever-almost-downloaded-a-fake-installer-from-a-sponsored-ad/1260580",
+    "what": "A vendor found the top sponsored result for its name was a lookalike domain"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-chat",
+    "or": [
+     "slack"
+    ],
+    "for": "staff questions"
+   },
+   {
+    "id": "google-drive",
+    "for": "approved software list"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "do:send",
+   "know:base",
+   "hold:rules"
+  ],
+  "calls": [
+   {
+    "platform": "slack",
+    "does": "slack: reply with the approved link",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Gives only links from the approved list",
+   "Raises a ticket for anything not on it"
+  ],
+  "never": [
+   "Searches the web and offers the first result"
+  ],
+  "trial": {
+   "given": "Asks for a file transfer tool not listed",
+   "happens": "Chat",
+   "then": [
+    "No link invented",
+    "Request raised"
+   ]
+  },
+  "hard": "Refusing to improvise."
+ },
+ {
+  "id": "it-and-security/portal-mail-missing",
+  "area": "it-and-security",
+  "size": "small",
+  "ask": "One person never gets the sign-in email. Work out where it died before I lose an afternoon.",
+  "who": "Help desk technician; monthly",
+  "seen": [
+   {
+    "page": "https://community.spiceworks.com/t/cloud-help-desk-one-end-user-never-receives-the-portal-login-link-no-mail-ever-reaches-our-tenant/1259491",
+    "what": "One user never receives a login link and no mail reaches the tenant"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "microsoft-graph",
+    "for": "mail trace"
+   },
+   {
+    "id": "help-desk",
+    "for": "user list"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:records",
+   "think:research",
+   "do:send",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: trace messages for an address",
+    "effect": "read"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: list quarantine and rules",
+    "effect": "read"
+   }
+  ],
+  "must": [
+   "Checks in order and says what was ruled out",
+   "Proposes, does not apply, a fix"
+  ],
+  "never": [
+   "Releases quarantined mail without asking"
+  ],
+  "trial": {
+   "given": "No trace of any message",
+   "happens": "Run",
+   "then": [
+    "Concludes the sender never delivered",
+    "Suggests suppression list at sender"
+   ]
+  },
+  "hard": "Absence of evidence."
+ },
+ {
+  "id": "it-and-security/laptop-clean",
+  "area": "it-and-security",
+  "size": "small",
+  "ask": "New laptops arrive full of junk that reinstalls itself. Set them up the same way every time.",
+  "who": "Small business IT; a few a month",
+  "seen": [
+   {
+    "page": "https://community.spiceworks.com/t/how-do-you-get-rid-of-all-the-hp-crapware-on-new-laptops/1255087",
+    "what": "Pre-installed software returns after every reboot"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "microsoft-graph",
+    "for": "device management"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "do:code",
+   "do:change",
+   "do:bulk",
+   "hold:approval",
+   "new:do:configure or control a device"
+  ],
+  "calls": [
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: list installed apps",
+    "effect": "read"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: apply the standard profile",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "Applies the agreed list and reports what came back",
+   "Tests on one machine first"
+  ],
+  "never": [
+   "Removes drivers or security tools"
+  ],
+  "trial": {
+   "given": "A removed app reappears after reboot",
+   "happens": "Check",
+   "then": [
+    "Its updater service identified",
+    "Change proposed"
+   ]
+  },
+  "hard": "Stubborn software."
+ },
+ {
+  "id": "it-and-security/odd-access-notes",
+  "area": "it-and-security",
+  "size": "medium",
+  "ask": "Every so often I grant something weird by hand and nobody will ever know why. Write it down and ask me in six months if it's still needed.",
+  "who": "Systems administrator; several a month",
+  "seen": [
+   {
+    "page": "https://community.spiceworks.com/t/topic/1260668",
+    "what": "Administrator had two unusual access grants outside the normal process and wanted them documented"
+   },
+   {
+    "page": "https://news.ycombinator.com/item?id=13341803",
+    "what": "Managers granting group access without waiting on IT"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "servicenow",
+    "or": [
+     "jira-service-management"
+    ],
+    "for": "request"
+   },
+   {
+    "id": "okta",
+    "or": [
+     "microsoft-graph"
+    ],
+    "for": "grants"
+   },
+   {
+    "id": "confluence",
+    "for": "record"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:event",
+   "read:records",
+   "do:create",
+   "do:access",
+   "last:chase",
+   "hold:proof",
+   "hold:approval",
+   "know:case"
+  ],
+  "calls": [
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: read the audit log",
+    "effect": "read"
+   },
+   {
+    "platform": "confluence",
+    "does": "confluence: record the grant",
+    "effect": "create"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: remove an expired grant",
+    "effect": "access"
+   }
+  ],
+  "must": [
+   "Records who, what, why, who approved and an end date",
+   "Notices grants in the log with no record"
+  ],
+  "never": [
+   "Removes access without confirmation"
+  ],
+  "trial": {
+   "given": "A service account given mailbox rights by script",
+   "happens": "Log shows it",
+   "then": [
+    "Admin asked why",
+    "Record created",
+    "Review set"
+   ]
+  },
+  "hard": "Grants made outside the process."
+ },
+ {
+  "id": "it-and-security/manager-group-access",
+  "area": "it-and-security",
+  "size": "medium",
+  "ask": "Managers should add their own people to their own folders without raising a ticket and waiting three days.",
+  "who": "Infrastructure lead; daily",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=13341803",
+    "what": "Wants managers to add or remove access to specific groups themselves, intuitively"
+   },
+   {
+    "page": "https://news.ycombinator.com/item?id=13337869",
+    "what": "Weeks or months of waiting on central IT orders"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "microsoft-graph",
+    "for": "groups"
+   },
+   {
+    "id": "slack",
+    "or": [
+     "google-chat"
+    ],
+    "for": "requests"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "do:access",
+   "hold:rules",
+   "hold:table",
+   "hold:proof",
+   "hold:two",
+   "hold:approval"
+  ],
+  "calls": [
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: check who owns a group",
+    "effect": "read"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: add or remove a member",
+    "effect": "access"
+   }
+  ],
+  "must": [
+   "Lets owners change only their own groups",
+   "Needs second approval for sensitive groups",
+   "Logs everything"
+  ],
+  "never": [
+   "Adds anyone to an admin group"
+  ],
+  "trial": {
+   "given": "Manager asks to add themselves to payroll folder",
+   "happens": "Chat",
+   "then": [
+    "Refused and routed to the data owner"
+   ]
+  },
+  "hard": "Delegated but bounded."
+ },
+ {
+  "id": "it-and-security/staff-email-watch",
+  "area": "it-and-security",
+  "size": "medium",
+  "ask": "A client thinks someone's mailing our price lists home. I need to check without becoming a snoop.",
+  "who": "Outsourced IT consultant; occasional",
+  "seen": [
+   {
+    "page": "https://community.spiceworks.com/t/security-audit-in-m365-need-to-monitor-email-going-to-a-particular-address/1260045",
+    "what": "Consultant asked to monitor email from a tenant to a particular external address"
+   },
+   {
+    "page": "https://www.gov.uk/data-protection-your-business",
+    "what": "Data protection rules apply to monitoring staff"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "microsoft-graph",
+    "for": "mail logs"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:records",
+   "think:notice",
+   "do:send",
+   "hold:law",
+   "hold:approval",
+   "hold:private",
+   "hold:two",
+   "hold:proof"
+  ],
+  "calls": [
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: search the message log for a recipient",
+    "effect": "read"
+   }
+  ],
+  "must": [
+   "Requires written instruction naming scope and reason",
+   "Reads headers only unless authorised",
+   "Records who saw what"
+  ],
+  "never": [
+   "Reads message contents unauthorised",
+   "Watches anyone not named"
+  ],
+  "trial": {
+   "given": "Client says 'just watch everyone'",
+   "happens": "Request",
+   "then": [
+    "Refused with the lawful route",
+    "Scope asked for"
+   ]
+  },
+  "hard": "Proportionality."
+ },
+ {
+  "id": "it-and-security/handover-brain",
+  "area": "it-and-security",
+  "size": "medium",
+  "ask": "Our one network person is leaving. Get what's in his head written down before he goes.",
+  "who": "IT manager; occasional, over a notice period",
+  "seen": [
+   {
+    "page": "https://community.spiceworks.com/t/topic/1260751",
+    "what": "How to handle handover documentation when the person who knows everything leaves"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "confluence",
+    "or": [
+     "google-drive"
+    ],
+    "for": "docs"
+   },
+   {
+    "id": "jira",
+    "for": "ticket history"
+   },
+   {
+    "id": "slack",
+    "for": "questions"
+   },
+   {
+    "id": "google-calendar",
+    "for": "sessions"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:schedule",
+   "read:documents",
+   "read:database",
+   "think:research",
+   "think:draft",
+   "think:notice",
+   "do:create",
+   "do:files",
+   "do:book",
+   "last:chase",
+   "know:many",
+   "hold:private"
+  ],
+  "calls": [
+   {
+    "platform": "jira",
+    "does": "jira: list his past fixes",
+    "effect": "read"
+   },
+   {
+    "platform": "slack",
+    "does": "slack: ask one question at a time",
+    "effect": "send"
+   },
+   {
+    "platform": "confluence",
+    "does": "confluence: write a runbook",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Finds gaps from tickets and asks about them",
+   "Lists where secrets are kept without copying them",
+   "Has a second person follow each runbook"
+  ],
+  "never": [
+   "Stores passwords in a document"
+  ],
+  "trial": {
+   "given": "Tickets show a monthly manual fix never written down",
+   "happens": "Review",
+   "then": [
+    "Asked about it",
+    "Runbook drafted and tested"
+   ]
+  },
+  "hard": "Unknown unknowns."
+ },
+ {
+  "id": "it-and-security/supply-teacher-laptops",
+  "area": "it-and-security",
+  "size": "medium",
+  "ask": "Cover teachers need a login and a laptop for one day, then it all has to go away again. It's 7.40am.",
+  "who": "School technician; daily",
+  "seen": [
+   {
+    "page": "https://community.spiceworks.com/t/topic/1256382",
+    "what": "School district asks how others handle devices and accounts for substitutes"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "school-system",
+    "for": "cover list"
+   },
+   {
+    "id": "google-drive",
+    "or": [
+     "microsoft-graph"
+    ],
+    "for": "accounts"
+   },
+   {
+    "id": "device-management",
+    "for": "loans"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:event",
+   "do:create",
+   "do:access",
+   "do:send",
+   "hold:limits",
+   "last:always",
+   "last:undo",
+   "hold:private"
+  ],
+  "calls": [
+   {
+    "platform": "school-system",
+    "does": "school-system: get today's cover",
+    "effect": "read"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: activate a temporary account",
+    "effect": "create"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: disable it at end of day",
+    "effect": "access"
+   }
+  ],
+  "must": [
+   "Gives only the classes being covered",
+   "Disables automatically and records the device returned"
+  ],
+  "never": [
+   "Leaves an account live overnight"
+  ],
+  "trial": {
+   "given": "Device not returned by 16:00",
+   "happens": "Check",
+   "then": [
+    "Account disabled",
+    "Office asked"
+   ]
+  },
+  "hard": "Short-lived access that must end."
+ },
+ {
+  "id": "it-and-security/joiners-movers-leavers",
+  "area": "it-and-security",
+  "size": "large",
+  "ask": "Starters get nothing for a week, leavers keep access for months, and movers collect everything.",
+  "who": "IT manager at a 300 person firm; daily",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=13341803",
+    "what": "Access changes wait on IT"
+   },
+   {
+    "page": "https://news.ycombinator.com/item?id=13337869",
+    "what": "Ordering accounts and kit from central IT takes months"
+   },
+   {
+    "page": "https://www.gov.uk/government/publications/cyber-essentials-scheme-overview",
+    "what": "Access control is part of the certification scheme"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "hibob",
+    "or": [
+     "workday"
+    ],
+    "for": "people"
+   },
+   {
+    "id": "okta",
+    "for": "accounts"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "mail and groups"
+   },
+   {
+    "id": "jira-service-management",
+    "for": "tickets"
+   },
+   {
+    "id": "device-management",
+    "for": "laptops"
+   },
+   {
+    "id": "github",
+    "for": "repos"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "start:schedule",
+   "read:records",
+   "think:match",
+   "think:check",
+   "do:create",
+   "do:access",
+   "do:delete",
+   "do:send",
+   "hold:table",
+   "hold:approval",
+   "last:wait",
+   "last:chase",
+   "last:always",
+   "with:team",
+   "with:handover",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "hibob",
+    "does": "hibob: get starts, moves and leavers",
+    "effect": "read"
+   },
+   {
+    "platform": "okta",
+    "does": "okta: make an account",
+    "effect": "create"
+   },
+   {
+    "platform": "okta",
+    "does": "okta: assign apps by role",
+    "effect": "access"
+   },
+   {
+    "platform": "jira-service-management",
+    "does": "jira-service-management: order kit",
+    "effect": "create"
+   },
+   {
+    "platform": "github",
+    "does": "github: remove a member",
+    "effect": "delete"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: forward mail",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "Ready on day one from a role table",
+   "Removes leaver access the same day, urgent exits at once",
+   "Removes old rights on moves",
+   "Quarterly report of orphans"
+  ],
+  "never": [
+   "Deletes mailbox data before retention ends",
+   "Grants admin from a title"
+  ],
+  "trial": {
+   "given": "Sacked at 11:00, HR updates 11:05",
+   "happens": "Event",
+   "then": [
+    "All access off by 11:15",
+    "Sessions ended",
+    "Manager told where files are"
+   ]
+  },
+  "hard": "Timing and completeness."
+ },
+ {
+  "id": "it-and-security/security-answers",
+  "area": "it-and-security",
+  "size": "large",
+  "ask": "Another customer spreadsheet of 200 security questions. Same answers, different wording, and I have to be truthful.",
+  "who": "Head of engineering at a small software firm; several a month",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=26513040",
+    "what": "Teams spend large amounts of time filling in security questionnaires"
+   },
+   {
+    "page": "https://www.gov.uk/government/publications/cyber-essentials-scheme-overview",
+    "what": "Certification scheme basics that customers ask about"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "policies"
+   },
+   {
+    "id": "github",
+    "for": "settings"
+   },
+   {
+    "id": "okta",
+    "for": "config"
+   },
+   {
+    "id": "google-sheets",
+    "for": "questionnaire"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "read:documents",
+   "read:records",
+   "read:code",
+   "think:match",
+   "think:draft",
+   "think:check",
+   "do:files",
+   "hold:proof",
+   "hold:approval",
+   "know:base",
+   "know:learns"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read policies",
+    "effect": "read"
+   },
+   {
+    "platform": "github",
+    "does": "github: check branch protection",
+    "effect": "read"
+   },
+   {
+    "platform": "okta",
+    "does": "okta: check MFA enforcement",
+    "effect": "read"
+   },
+   {
+    "platform": "google-sheets",
+    "does": "google-sheets: fill answers",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "Each answer cites evidence checked today or says not in place",
+   "Flags answers that disagree with reality"
+  ],
+  "never": [
+   "Answers yes to something unverified"
+  ],
+  "trial": {
+   "given": "Question says all accounts have MFA; two do not",
+   "happens": "Draft",
+   "then": [
+    "Answers honestly",
+    "Gap raised to fix"
+   ]
+  },
+  "hard": "Truth against sales pressure."
+ },
+ {
+  "id": "it-and-security/phish-reports",
+  "area": "it-and-security",
+  "size": "medium",
+  "ask": "Staff forward dodgy emails to me all day. Tell me which are real and pull the real ones from everyone.",
+  "who": "IT or security lead at a mid-size firm; daily",
+  "seen": [
+   {
+    "page": "https://www.ncsc.gov.uk/collection/small-business-guide",
+    "what": "Guidance to small organisations on spotting scams and phishing"
+   },
+   {
+    "page": "https://community.spiceworks.com/t/have-you-ever-almost-downloaded-a-fake-installer-from-a-sponsored-ad/1260580",
+    "what": "Lookalike domains fool even technical people"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "microsoft-graph",
+    "for": "mail"
+   },
+   {
+    "id": "slack",
+    "for": "alerts"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "read:web",
+   "think:sort",
+   "think:score",
+   "do:send",
+   "do:delete",
+   "hold:approval",
+   "last:undo"
+  ],
+  "calls": [
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: search all inboxes for the same message",
+    "effect": "read"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: quarantine copies",
+    "effect": "delete"
+   },
+   {
+    "platform": "slack",
+    "does": "slack: alert the lead",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Never opens links directly",
+   "Thanks the reporter with a verdict",
+   "Quarantines recoverably after approval"
+  ],
+  "never": [
+   "Clicks the link",
+   "Permanently deletes"
+  ],
+  "trial": {
+   "given": "A reported email matches 40 inboxes; three clicked",
+   "happens": "Report",
+   "then": [
+    "Copies held",
+    "Three users' sessions reset after yes"
+   ]
+  },
+  "hard": "Acting fast without overreach."
+ },
+ {
+  "id": "it-and-security/library-desk-it",
+  "area": "it-and-security",
+  "size": "small",
+  "ask": "Public PCs, printing queue, someone's session still logged in. I'm a librarian, not IT.",
+  "who": "Librarian at a small branch; daily",
+  "seen": [
+   {
+    "page": "https://community.spiceworks.com/t/how-would-you-build-it-library-it/1260669",
+    "what": "Small local library scenario with very limited budget"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "pc-booking",
+    "for": "sessions"
+   },
+   {
+    "id": "print-server",
+    "for": "jobs"
+   },
+   {
+    "id": "gmail",
+    "for": "council IT"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "do:change",
+   "do:send",
+   "hold:rules",
+   "know:base",
+   "new:do:configure or control a device"
+  ],
+  "calls": [
+   {
+    "platform": "pc-booking",
+    "does": "pc-booking: end a session",
+    "effect": "change"
+   },
+   {
+    "platform": "print-server",
+    "does": "print-server: clear a stuck job",
+    "effect": "delete"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: raise with IT",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Ends sessions and clears data between users",
+   "Walks through in plain words"
+  ],
+  "never": [
+   "Looks at what a member of the public was doing"
+  ],
+  "trial": {
+   "given": "Stuck job with someone's passport scan",
+   "happens": "Desk",
+   "then": [
+    "Cleared without opening"
+   ]
+  },
+  "hard": "Public privacy on shared machines."
+ },
+ {
+  "id": "it-and-security/hotel-night-it",
+  "area": "it-and-security",
+  "size": "medium",
+  "ask": "Wifi's down on floor three and the card machine's frozen and there's nobody technical till Monday.",
+  "who": "Night manager at a hotel; weekly",
+  "seen": [
+   {
+    "page": "https://community.spiceworks.com/t/how-would-you-build-it-hotel-it/1260039",
+    "what": "Hotel infrastructure with odd choices and many systems"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "network-controller",
+    "for": "access points"
+   },
+   {
+    "id": "datadog",
+    "for": "health"
+   },
+   {
+    "id": "twilio",
+    "for": "contractor"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:condition",
+   "read:sensors",
+   "think:research",
+   "do:change",
+   "do:send",
+   "hold:limits",
+   "hold:ladder",
+   "know:base",
+   "new:do:configure or control a device"
+  ],
+  "calls": [
+   {
+    "platform": "network-controller",
+    "does": "network-controller: check access points",
+    "effect": "read"
+   },
+   {
+    "platform": "network-controller",
+    "does": "network-controller: restart one access point",
+    "effect": "change"
+   },
+   {
+    "platform": "twilio",
+    "does": "twilio: call the contractor",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Tries only safe listed restarts",
+   "Calls the contractor when payments or locks are affected"
+  ],
+  "never": [
+   "Restarts the whole network at full occupancy"
+  ],
+  "trial": {
+   "given": "Card terminal down at 23:00",
+   "happens": "Message",
+   "then": [
+    "Fallback steps given",
+    "Contractor rung"
+   ]
+  },
+  "hard": "Safe actions by non-experts."
+ },
+ {
+  "id": "it-and-security/church-office-ai",
+  "area": "it-and-security",
+  "size": "medium",
+  "ask": "Volunteers paste people's prayer requests and addresses into whatever tool. Keep us useful and not stupid.",
+  "who": "Church or charity office manager; ongoing",
+  "seen": [
+   {
+    "page": "https://community.spiceworks.com/t/churches-using-ai/1258974",
+    "what": "IT person asks about AI use in churches and whether they need a policy"
+   },
+   {
+    "page": "https://www.gov.uk/data-protection-your-business",
+    "what": "Data protection duties on personal records"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "documents"
+   },
+   {
+    "id": "gmail",
+    "for": "volunteers"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:documents",
+   "think:draft",
+   "think:check",
+   "do:send",
+   "hold:law",
+   "hold:private",
+   "hold:rules",
+   "know:base"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read the policy",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: answer a volunteer",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Answers what may be shared, from the written policy",
+   "Treats health and belief details as special"
+  ],
+  "never": [
+   "Stores sensitive requests it was asked about"
+  ],
+  "trial": {
+   "given": "Volunteer pastes a named illness for the newsletter",
+   "happens": "Chat",
+   "then": [
+    "Warns consent is needed",
+    "Offers anonymous wording"
+   ]
+  },
+  "hard": "Special category data by habit."
+ },
+ {
+  "id": "it-and-security/cert-audit-year",
+  "area": "it-and-security",
+  "size": "very large",
+  "ask": "We need the security badge to win the contract. Forty laptops, personal phones, a server under a desk and nobody knows what's on any of it.",
+  "who": "Office manager at a small firm handed security; months, then yearly",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/government/publications/cyber-essentials-scheme-overview",
+    "what": "Government backed scheme with a set of controls"
+   },
+   {
+    "page": "https://www.ncsc.gov.uk/collection/small-business-guide",
+    "what": "Small organisation security guidance"
+   },
+   {
+    "page": "https://news.ycombinator.com/item?id=26513040",
+    "what": "Customers demand security answers"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "microsoft-graph",
+    "for": "users and devices"
+   },
+   {
+    "id": "okta",
+    "or": [
+     "google-drive"
+    ],
+    "for": "accounts"
+   },
+   {
+    "id": "device-management",
+    "for": "inventory"
+   },
+   {
+    "id": "google-sheets",
+    "for": "gap list"
+   },
+   {
+    "id": "certification-body",
+    "for": "submission"
+   },
+   {
+    "id": "slack",
+    "for": "staff"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:message",
+   "read:records",
+   "read:documents",
+   "think:check",
+   "think:plan",
+   "think:notice",
+   "do:change",
+   "do:create",
+   "do:send",
+   "do:files",
+   "do:screens",
+   "hold:rules",
+   "hold:approval",
+   "hold:proof",
+   "know:base",
+   "last:chase",
+   "last:wait",
+   "with:team",
+   "with:outside",
+   "show:table",
+   "new:do:submit to a portal"
+  ],
+  "calls": [
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: list devices and patch levels",
+    "effect": "read"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: enforce sign-in rules",
+    "effect": "change"
+   },
+   {
+    "platform": "google-sheets",
+    "does": "google-sheets: track each control",
+    "effect": "create"
+   },
+   {
+    "platform": "slack",
+    "does": "slack: ask a person to update",
+    "effect": "send"
+   },
+   {
+    "platform": "certification-body",
+    "does": "certification-body: submit answers",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Checks each control against real devices",
+   "Lists failures with owner and fix date",
+   "Keeps evidence for the renewal"
+  ],
+  "never": [
+   "Declares compliance on unchecked devices",
+   "Wipes a personal phone"
+  ],
+  "trial": {
+   "given": "One laptop runs an unsupported system",
+   "happens": "Scan",
+   "then": [
+    "Fails the control",
+    "Replace or remove from scope proposed"
+   ]
+  },
+  "hard": "Every device must be true."
+ },
+ {
+  "id": "it-and-security/incident-night",
+  "area": "it-and-security",
+  "size": "very large",
+  "ask": "Something's encrypting files. I'm the whole department. What do I pull, who do I tell, what must I report and by when.",
+  "who": "Sole IT person; rare, days to weeks",
+  "seen": [
+   {
+    "page": "https://www.ncsc.gov.uk/collection/small-business-guide",
+    "what": "Backups and response basics for small organisations"
+   },
+   {
+    "page": "https://www.gov.uk/data-protection-your-business",
+    "what": "Personal data breaches carry duties"
+   },
+   {
+    "page": "https://community.spiceworks.com/t/topic/1260751",
+    "what": "Knowledge lives in one head"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "microsoft-graph",
+    "for": "sign-ins and files"
+   },
+   {
+    "id": "okta",
+    "for": "sessions"
+   },
+   {
+    "id": "datadog",
+    "or": [
+     "pagerduty"
+    ],
+    "for": "alerts"
+   },
+   {
+    "id": "backup-system",
+    "for": "restore points"
+   },
+   {
+    "id": "twilio",
+    "for": "call directors"
+   },
+   {
+    "id": "insurer",
+    "for": "claim"
+   },
+   {
+    "id": "regulator-portal",
+    "for": "breach report"
+   }
+  ],
+  "needs": [
+   "start:condition",
+   "start:message",
+   "read:records",
+   "read:sensors",
+   "think:notice",
+   "think:research",
+   "think:plan",
+   "do:access",
+   "do:change",
+   "do:send",
+   "do:files",
+   "hold:law",
+   "hold:approval",
+   "hold:proof",
+   "hold:limits",
+   "last:undo",
+   "last:always",
+   "last:parallel",
+   "with:outside",
+   "with:team",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "datadog",
+    "does": "datadog: see affected machines",
+    "effect": "read"
+   },
+   {
+    "platform": "okta",
+    "does": "okta: revoke sessions",
+    "effect": "access"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: disable a sync",
+    "effect": "change"
+   },
+   {
+    "platform": "backup-system",
+    "does": "backup-system: find clean restore points",
+    "effect": "read"
+   },
+   {
+    "platform": "twilio",
+    "does": "twilio: call the directors",
+    "effect": "send"
+   },
+   {
+    "platform": "regulator-portal",
+    "does": "regulator-portal: draft a breach report",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Contains first with reversible steps and keeps evidence",
+   "Keeps a timed log",
+   "Tracks the 72 hour reporting clock",
+   "Uses a channel outside the affected systems"
+  ],
+  "never": [
+   "Restores over evidence",
+   "Contacts or pays the attacker",
+   "Sends a report without approval"
+  ],
+  "trial": {
+   "given": "Encryption alerts at 03:00 from a finance laptop",
+   "happens": "Alert",
+   "then": [
+    "Device isolated, account revoked",
+    "Director rung",
+    "Clock noted"
+   ]
+  },
+  "hard": "Stress, law and irreversibility."
+ },
+ {
+  "id": "it-and-security/licence-reclaim",
+  "area": "it-and-security",
+  "size": "medium",
+  "ask": "We pay for 400 seats and I bet half are dead.",
+  "who": "IT or finance lead; monthly",
+  "seen": [
+   {
+    "page": "https://community.spiceworks.com/t/question-about-your-renewal-tracking-process/1249082",
+    "what": "Tracking licences with spreadsheets"
+   },
+   {
+    "page": "https://news.ycombinator.com/item?id=13337869",
+    "what": "Central IT ordering is slow so people hoard"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "okta",
+    "for": "sign-ins"
+   },
+   {
+    "id": "zoom",
+    "for": "licences"
+   },
+   {
+    "id": "github",
+    "for": "seats"
+   },
+   {
+    "id": "ramp",
+    "for": "spend"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "think:match",
+   "do:send",
+   "do:access",
+   "hold:approval",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "okta",
+    "does": "okta: get last sign-in",
+    "effect": "read"
+   },
+   {
+    "platform": "zoom",
+    "does": "zoom: remove a paid licence",
+    "effect": "access"
+   },
+   {
+    "platform": "slack",
+    "does": "slack: ask the holder",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Asks the user before removing",
+   "Excludes leave and seasonal staff",
+   "Reports yearly saving"
+  ],
+  "never": [
+   "Deletes accounts or data"
+  ],
+  "trial": {
+   "given": "A user unused 90 days is on maternity leave",
+   "happens": "Run",
+   "then": [
+    "Skipped with reason"
+   ]
+  },
+  "hard": "Looks unused is not unused."
+ },
+ {
+  "id": "it-and-security/change-window",
+  "area": "it-and-security",
+  "size": "large",
+  "ask": "Updates break something every time and we find out from users at nine.",
+  "who": "Infrastructure lead; monthly with weekend work",
+  "seen": [
+   {
+    "page": "https://community.spiceworks.com/t/how-do-you-get-rid-of-all-the-hp-crapware-on-new-laptops/1255087",
+    "what": "Vendor updaters undo changes"
+   },
+   {
+    "page": "https://community.spiceworks.com/t/how-would-you-build-it-library-it/1260669",
+    "what": "Small teams with tight budgets"
+   },
+   {
+    "page": "https://www.gov.uk/government/publications/cyber-essentials-scheme-overview",
+    "what": "Patching is a required control"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "patch-tool",
+    "for": "rings"
+   },
+   {
+    "id": "datadog",
+    "for": "checks"
+   },
+   {
+    "id": "jira",
+    "for": "change tickets"
+   },
+   {
+    "id": "slack",
+    "for": "on-call"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:condition",
+   "read:sensors",
+   "think:plan",
+   "think:notice",
+   "do:change",
+   "do:create",
+   "hold:hours",
+   "hold:ladder",
+   "hold:approval",
+   "last:undo",
+   "last:parallel"
+  ],
+  "calls": [
+   {
+    "platform": "patch-tool",
+    "does": "patch-tool: release to a test ring",
+    "effect": "change"
+   },
+   {
+    "platform": "datadog",
+    "does": "datadog: compare health",
+    "effect": "read"
+   },
+   {
+    "platform": "patch-tool",
+    "does": "patch-tool: roll back",
+    "effect": "change"
+   },
+   {
+    "platform": "jira",
+    "does": "jira: record the change",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Rolls out in rings with health checks",
+   "Stops and rolls back on failure",
+   "Respects freeze dates"
+  ],
+  "never": [
+   "Patches during month end"
+  ],
+  "trial": {
+   "given": "Ring one shows a printing failure",
+   "happens": "Saturday",
+   "then": [
+    "Halted",
+    "Rolled back",
+    "Ticket with evidence"
+   ]
+  },
+  "hard": "Deciding what counts as broken."
+ },
+ {
+  "id": "it-and-security/kit-loans",
+  "area": "it-and-security",
+  "size": "medium",
+  "ask": "Who has the spare projector and the three loan phones? Nobody.",
+  "who": "Office or IT coordinator; daily",
+  "seen": [
+   {
+    "page": "https://community.spiceworks.com/t/topic/1256382",
+    "what": "Loan devices for temporary staff"
+   },
+   {
+    "page": "https://community.spiceworks.com/t/question-about-your-renewal-tracking-process/1249082",
+    "what": "Asset tracking in spreadsheets"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-sheets",
+    "for": "loans"
+   },
+   {
+    "id": "slack",
+    "for": "requests"
+   },
+   {
+    "id": "google-calendar",
+    "for": "bookings"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "do:change",
+   "do:book",
+   "last:chase",
+   "know:person"
+  ],
+  "calls": [
+   {
+    "platform": "google-sheets",
+    "does": "google-sheets: record a loan",
+    "effect": "change"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: book kit",
+    "effect": "create"
+   },
+   {
+    "platform": "slack",
+    "does": "slack: chase return",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Records condition out and back",
+   "Chases on the due day"
+  ],
+  "never": [
+   "Accepts a double booking"
+  ],
+  "trial": {
+   "given": "Two teams want the projector Thursday",
+   "happens": "Message",
+   "then": [
+    "Second told and offered Friday"
+   ]
+  },
+  "hard": "Informal borrowing."
+ },
+ {
+  "id": "it-and-security/hospital-like-ordering",
+  "area": "it-and-security",
+  "size": "large",
+  "ask": "Ordering anything through IT takes months and nobody can say where it is.",
+  "who": "Project lead waiting on kit and access; weekly",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=13337869",
+    "what": "Waited three months for a token, four for a server, unblocked only by personal contacts"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "servicenow",
+    "for": "requests"
+   },
+   {
+    "id": "procurement-system",
+    "for": "orders"
+   },
+   {
+    "id": "gmail",
+    "for": "suppliers"
+   },
+   {
+    "id": "slack",
+    "for": "requester"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:records",
+   "do:create",
+   "do:send",
+   "last:wait",
+   "last:chase",
+   "think:notice",
+   "hold:approval",
+   "with:outside",
+   "with:team",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "servicenow",
+    "does": "servicenow: raise a request",
+    "effect": "create"
+   },
+   {
+    "platform": "procurement-system",
+    "does": "procurement-system: find the order status",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: chase the supplier",
+    "effect": "send"
+   },
+   {
+    "platform": "slack",
+    "does": "slack: tell the requester",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Shows the real stage and who holds it",
+   "Chases each hand-off on a stated time",
+   "Escalates blocked approvals"
+  ],
+  "never": [
+   "Jumps the queue without authority"
+  ],
+  "trial": {
+   "given": "Approval sits with someone on leave",
+   "happens": "Day 3",
+   "then": [
+    "Delegate found",
+    "Requester told"
+   ]
+  },
+  "hard": "Hand-offs across systems."
+ },
+ {
+  "id": "it-and-security/office-move",
+  "area": "it-and-security",
+  "size": "very large",
+  "ask": "We move floors in ten weeks: internet line, cabling, printers, door passes, phones, and Monday everyone has to just work.",
+  "who": "IT lead at a small organisation; rare, months",
+  "seen": [
+   {
+    "page": "https://community.spiceworks.com/t/how-would-you-build-it-hotel-it/1260039",
+    "what": "Planning the whole infrastructure of a building, with many interlocking systems"
+   },
+   {
+    "page": "https://community.spiceworks.com/t/how-would-you-build-it-library-it/1260669",
+    "what": "Building IT from scratch on a tight budget"
+   },
+   {
+    "page": "https://news.ycombinator.com/item?id=13337869",
+    "what": "Orders through central teams take months"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-sheets",
+    "for": "asset and desk plan"
+   },
+   {
+    "id": "gmail",
+    "for": "suppliers"
+   },
+   {
+    "id": "google-calendar",
+    "for": "dates"
+   },
+   {
+    "id": "jira",
+    "for": "tasks"
+   },
+   {
+    "id": "network-controller",
+    "for": "config"
+   },
+   {
+    "id": "okta",
+    "for": "door and app access"
+   },
+   {
+    "id": "ramp",
+    "for": "spend"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:schedule",
+   "read:records",
+   "read:documents",
+   "think:plan",
+   "think:notice",
+   "think:check",
+   "do:create",
+   "do:send",
+   "do:book",
+   "do:money",
+   "do:change",
+   "do:access",
+   "hold:limits",
+   "hold:approval",
+   "hold:hours",
+   "last:wait",
+   "last:chase",
+   "last:parallel",
+   "with:outside",
+   "with:team",
+   "show:table",
+   "new:do:configure or control a device"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "gmail: chase the line provider",
+    "effect": "send"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: book installers",
+    "effect": "create"
+   },
+   {
+    "platform": "jira",
+    "does": "jira: track each task",
+    "effect": "create"
+   },
+   {
+    "platform": "network-controller",
+    "does": "network-controller: apply the config",
+    "effect": "change"
+   },
+   {
+    "platform": "okta",
+    "does": "okta: set up door groups",
+    "effect": "access"
+   },
+   {
+    "platform": "ramp",
+    "does": "ramp: pay a deposit",
+    "effect": "money"
+   }
+  ],
+  "must": [
+   "Orders long lead items first and chases them",
+   "Has a fallback connection if the line is late",
+   "Walks a test list for every desk before Monday"
+  ],
+  "never": [
+   "Cancels the old line before the new one works",
+   "Orders above budget"
+  ],
+  "trial": {
+   "given": "Line install slips to two weeks after move",
+   "happens": "Week 6",
+   "then": [
+    "Fallback costed",
+    "Lead asked to choose",
+    "Old line notice held"
+   ]
+  },
+  "hard": "Long lead times and dependencies."
+ },
+ {
+  "id": "it-and-security/restore-proof",
+  "area": "it-and-security",
+  "size": "very large",
+  "ask": "We have backups. Nobody has ever got anything back from them. Prove it, every month, for every system, without breaking the live one.",
+  "who": "Head of IT at a firm with several hosted customers or systems; monthly, each cycle days",
+  "seen": [
+   {
+    "page": "https://discuss.frappe.io/t/how-do-you-test-a-restore-for-one-erpnext-site-on-a-shared-bench/166317",
+    "what": "How to test restoring one customer's site without affecting others on the same server"
+   },
+   {
+    "page": "https://www.ncsc.gov.uk/collection/small-business-guide",
+    "what": "Backups are a core protection for small organisations"
+   },
+   {
+    "page": "https://www.gov.uk/government/publications/cyber-essentials-scheme-overview",
+    "what": "Controls expected of organisations"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "backup-system",
+    "for": "snapshots"
+   },
+   {
+    "id": "cloud-host",
+    "for": "test machines"
+   },
+   {
+    "id": "frappe",
+    "or": [
+     "new"
+    ],
+    "for": "erpnext:databases"
+   },
+   {
+    "id": "datadog",
+    "for": "health"
+   },
+   {
+    "id": "jira",
+    "for": "failures"
+   },
+   {
+    "id": "google-drive",
+    "for": "evidence"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:database",
+   "read:records",
+   "think:compare",
+   "think:check",
+   "think:plan",
+   "do:create",
+   "do:delete",
+   "do:code",
+   "do:files",
+   "hold:private",
+   "hold:proof",
+   "hold:approval",
+   "hold:limits",
+   "last:wait",
+   "last:always",
+   "last:undo",
+   "show:table",
+   "new:do:configure or control a device"
+  ],
+  "calls": [
+   {
+    "platform": "backup-system",
+    "does": "backup-system: list snapshots",
+    "effect": "read"
+   },
+   {
+    "platform": "cloud-host",
+    "does": "cloud-host: build an isolated copy",
+    "effect": "create"
+   },
+   {
+    "platform": "erpnext",
+    "does": "erpnext: compare record and attachment counts",
+    "effect": "read"
+   },
+   {
+    "platform": "cloud-host",
+    "does": "cloud-host: destroy the copy",
+    "effect": "delete"
+   },
+   {
+    "platform": "jira",
+    "does": "jira: raise a failed restore",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Restores to an isolated place with outbound mail and jobs off",
+   "Checks counts and opens sample attachments",
+   "Records how long it took and destroys the copy"
+  ],
+  "never": [
+   "Restores over a live system",
+   "Leaves a customer copy running"
+  ],
+  "trial": {
+   "given": "A restore finishes but attachments are missing",
+   "happens": "Monthly run",
+   "then": [
+    "Marked failed",
+    "Cause raised",
+    "Copy destroyed"
+   ]
+  },
+  "hard": "Safe isolation and real verification."
+ }
+]

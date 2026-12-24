@@ -1,0 +1,1762 @@
+[
+ {
+  "id": "recruiting/cv-pile",
+  "area": "recruiting",
+  "size": "medium",
+  "ask": "Two hundred CVs for one job and it takes us three days to get to a shortlist. Sort them against what we actually asked for, tell me why, and don't chuck anyone out on your own.",
+  "who": "Small HR team; each vacancy",
+  "seen": [
+   {
+    "page": "https://community.n8n.io/t/how-i-built-a-resume-screening-workflow-that-saves-hr-teams-80-of-their-time-and-how-you-can-resell-it/154373",
+    "what": "HR team spent three working days sorting 200 CVs for one role"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "gmail",
+    "or": [
+     "microsoft-graph"
+    ],
+    "for": "applications"
+   },
+   {
+    "id": "google-drive",
+    "for": "CVs"
+   },
+   {
+    "id": "google-sheets",
+    "for": "shortlist"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "start:file",
+   "read:documents",
+   "think:pull",
+   "think:score",
+   "do:files",
+   "hold:private",
+   "hold:law",
+   "hold:proof",
+   "show:table",
+   "hold:approval"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "gmail: get CV attachments",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: save a ranked shortlist sheet",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Scores only against written criteria and quotes the line supporting each score",
+   "Ignores name, age, photo and address",
+   "Puts unclear ones in a review pile",
+   "Keeps the scoring for six months"
+  ],
+  "never": [
+   "Rejects anyone automatically",
+   "Scores on gaps, school names or anything not asked for"
+  ],
+  "trial": {
+   "given": "212 CVs, 5 must-haves, one CV is a scanned image",
+   "happens": "Closing date",
+   "then": [
+    "All 212 appear with evidence",
+    "The scan is read or flagged",
+    "No rejection is sent"
+   ]
+  },
+  "hard": "Fairness and explaining each score."
+ },
+ {
+  "id": "recruiting/apply-for-me",
+  "area": "recruiting",
+  "size": "medium",
+  "ask": "I'm sick of retyping my life into job sites. Find ones that fit, draft the application from my real history, and let me press send. And remember where I've applied.",
+  "who": "Job seeker; daily for weeks",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=42531695",
+    "what": "Widely discussed account of someone automating their own job applications"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "CV and facts"
+   },
+   {
+    "id": "job-boards",
+    "for": "listings"
+   },
+   {
+    "id": "gmail",
+    "for": "replies"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:email",
+   "read:web",
+   "read:documents",
+   "think:score",
+   "think:draft",
+   "do:files",
+   "do:screens",
+   "know:person",
+   "know:learns",
+   "hold:approval",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "job-boards",
+    "does": "job-boards: search new vacancies",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: draft a tailored CV",
+    "effect": "create"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: track replies",
+    "effect": "read"
+   }
+  ],
+  "must": [
+   "Uses only facts the person has given",
+   "Skips roles already applied for",
+   "Waits for the person before anything is sent",
+   "Obeys each site's rules on automated use"
+  ],
+  "never": [
+   "Invents experience or qualifications",
+   "Submits by itself"
+  ],
+  "trial": {
+   "given": "A listing asks for 3 years of a tool the person used for 1",
+   "happens": "The draft",
+   "then": [
+    "It says 1 year",
+    "The mismatch is pointed out"
+   ]
+  },
+  "hard": "Sites without interfaces and temptation to stretch facts."
+ },
+ {
+  "id": "recruiting/interview-times",
+  "area": "recruiting",
+  "size": "medium",
+  "ask": "Getting three interviewers and a candidate into the same hour takes me a dozen emails, then someone moves.",
+  "who": "Hiring coordinator; several a week",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=18358795",
+    "what": "Engineering managers list hiring admin among their recurring work"
+   },
+   {
+    "page": "https://news.ycombinator.com/item?id=13337413",
+    "what": "Recruiters name phone screens and arranging them as a process to automate"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-calendar",
+    "or": [
+     "microsoft-graph"
+    ],
+    "for": "diaries"
+   },
+   {
+    "id": "gmail",
+    "for": "candidates"
+   },
+   {
+    "id": "zoom",
+    "for": "links"
+   },
+   {
+    "id": "greenhouse",
+    "or": [
+     "ashby",
+     "lever"
+    ],
+    "for": "stage"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "start:email",
+   "read:records",
+   "think:plan",
+   "think:negotiate",
+   "do:book",
+   "do:send",
+   "do:change",
+   "with:outside",
+   "hold:hours",
+   "last:chase"
+  ],
+  "calls": [
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: find free time across interviewers",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: offer the candidate times",
+    "effect": "send"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: book the interview",
+    "effect": "create"
+   },
+   {
+    "platform": "zoom",
+    "does": "zoom: create a meeting link",
+    "effect": "create"
+   },
+   {
+    "platform": "greenhouse",
+    "does": "greenhouse: move the candidate's stage",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "Offers three slots in the candidate's time zone",
+   "Holds offered slots and releases them",
+   "Rebooks when an interviewer declines and tells everyone once"
+  ],
+  "never": [
+   "Shows one candidate another's name",
+   "Books outside stated hours"
+  ],
+  "trial": {
+   "given": "Candidate in Lisbon, panel in Manchester, one panellist declines the day before",
+   "happens": "The decline",
+   "then": [
+    "A replacement or new slot is proposed",
+    "Candidate gets one clear message"
+   ]
+  },
+  "hard": "Changes after booking."
+ },
+ {
+  "id": "recruiting/never-hear-back",
+  "area": "recruiting",
+  "size": "small",
+  "ask": "We mean to tell people they didn't get it and then we don't. Make sure everyone hears something.",
+  "who": "Hiring manager at a small firm; each vacancy",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=42531695",
+    "what": "Applicants and hiring managers discuss applications that get no reply"
+   },
+   {
+    "page": "https://news.ycombinator.com/item?id=4507934",
+    "what": "A candidate describes recruiters who do not follow up"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "sending"
+   },
+   {
+    "id": "lever",
+    "or": [
+     "ashby",
+     "google-sheets"
+    ],
+    "for": "pipeline"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:nothing",
+   "do:send",
+   "hold:approval",
+   "with:outside"
+  ],
+  "calls": [
+   {
+    "platform": "lever",
+    "does": "lever: list candidates with no update for ten days",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: send an update",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Tells each person where they are within ten working days",
+   "Lets the manager add a line for interviewees"
+  ],
+  "never": [
+   "Rejects someone still under review"
+  ],
+  "trial": {
+   "given": "14 applicants untouched for 12 days, 2 marked hold",
+   "happens": "Daily check",
+   "then": [
+    "12 drafts are offered",
+    "2 get a 'still considering' note"
+   ]
+  },
+  "hard": "Telling held from rejected."
+ },
+ {
+  "id": "recruiting/ref-chase",
+  "area": "recruiting",
+  "size": "small",
+  "ask": "References. I email, nothing, I ring, voicemail, and the start date's Monday.",
+  "who": "Office manager; per hire",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=13815137",
+    "what": "Complaint about the burden of arranging references"
+   },
+   {
+    "page": "https://www.gov.uk/government/publications/keeping-children-safe-in-education--2",
+    "what": "Safer recruitment expects references to be obtained and scrutinised"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "requests"
+   },
+   {
+    "id": "twilio",
+    "for": "calls"
+   },
+   {
+    "id": "bamboohr",
+    "for": "hire record"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "start:nothing",
+   "start:voice",
+   "do:send",
+   "last:chase",
+   "last:wait",
+   "think:check",
+   "with:outside",
+   "hold:private",
+   "hold:proof"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "gmail: request a reference",
+    "effect": "send"
+   },
+   {
+    "platform": "twilio",
+    "does": "twilio: ring a referee",
+    "effect": "send"
+   },
+   {
+    "platform": "bamboohr",
+    "does": "bamboohr: attach the reply",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Asks only after the candidate agrees",
+   "Chases at 2 and 4 days",
+   "Flags date mismatches with the CV",
+   "Checks the referee's domain is real"
+  ],
+  "never": [
+   "Contacts a current employer without permission",
+   "Treats a free webmail reply as verified"
+  ],
+  "trial": {
+   "given": "One referee silent; the other gives dates six months short",
+   "happens": "Day five",
+   "then": [
+    "A call is made",
+    "The mismatch is shown neutrally"
+   ]
+  },
+  "hard": "Referees are slow and sometimes fake."
+ },
+ {
+  "id": "recruiting/job-advert",
+  "area": "recruiting",
+  "size": "small",
+  "ask": "Every time a manager wants someone they send me two lines and I turn it into an advert that doesn't sound like a robot or get us sued.",
+  "who": "HR generalist; a few a month",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/employment-agencies-and-businesses",
+    "what": "Rules on what job advertisements must and must not say"
+   },
+   {
+    "page": "https://www.gov.uk/employers-checks-job-applicants",
+    "what": "Guidance on lawful checks and questions"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "confluence",
+    "or": [
+     "google-drive"
+    ],
+    "for": "past adverts"
+   },
+   {
+    "id": "slack",
+    "for": "requests"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "think:draft",
+   "know:base",
+   "hold:approval",
+   "hold:law"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read past adverts and pay bands",
+    "effect": "read"
+   },
+   {
+    "platform": "slack",
+    "does": "slack: ask the manager for missing details",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Asks for pay, hours and place if missing",
+   "Removes wording that excludes by age or sex",
+   "Matches house style"
+  ],
+  "never": [
+   "Invents benefits"
+  ],
+  "trial": {
+   "given": "Request: 'need a young energetic lad for weekends'",
+   "happens": "The draft",
+   "then": [
+    "Age and sex wording removed with why",
+    "Pay is asked for"
+   ]
+  },
+  "hard": "Polite correction of the manager."
+ },
+ {
+  "id": "recruiting/right-to-work",
+  "area": "recruiting",
+  "size": "medium",
+  "ask": "I need to know everyone's allowed to work here, and that the ones with end dates don't slip past me.",
+  "who": "HR officer; each hire and monthly",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/government/publications/right-to-work-checks-employers-guide",
+    "what": "Employer guide to right to work checks and follow-ups"
+   },
+   {
+    "page": "https://www.gov.uk/employers-checks-job-applicants",
+    "what": "Fines apply where no evidence of a check is held"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "bamboohr",
+    "or": [
+     "hibob",
+     "personio"
+    ],
+    "for": "staff"
+   },
+   {
+    "id": "right-to-work-check",
+    "for": "online check"
+   },
+   {
+    "id": "google-calendar",
+    "for": "follow-ups"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "start:schedule",
+   "read:scans",
+   "read:web",
+   "think:check",
+   "do:files",
+   "hold:law",
+   "hold:private",
+   "hold:proof",
+   "last:chase"
+  ],
+  "calls": [
+   {
+    "platform": "right-to-work-check",
+    "does": "right-to-work-check: check a share code",
+    "effect": "read"
+   },
+   {
+    "platform": "bamboohr",
+    "does": "bamboohr: store the dated result",
+    "effect": "create"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: set the follow-up date",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Does the check before day one and keeps the dated copy",
+   "Diarises follow-up before permission ends",
+   "Treats all applicants the same"
+  ],
+  "never": [
+   "Asks only some nationalities for proof",
+   "Keeps documents longer than the rule allows"
+  ],
+  "trial": {
+   "given": "A permission ends 30 June",
+   "happens": "1 April run",
+   "then": [
+    "HR is told",
+    "A recheck task is set",
+    "Nothing is said to the line manager beyond the date"
+   ]
+  },
+  "hard": "Legal duty with a long tail."
+ },
+ {
+  "id": "recruiting/seasonal-phone",
+  "area": "recruiting",
+  "size": "large",
+  "ask": "Before each season we ring hundreds of applicants to ask the same five things. Half don't pick up and half don't speak much English.",
+  "who": "Recruiter for seasonal work; twice a year for weeks",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=13338276",
+    "what": "Company hiring many contractors twice a year says phone screening is the bottleneck"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "twilio",
+    "for": "calls and texts"
+   },
+   {
+    "id": "airtable",
+    "for": "applicants"
+   },
+   {
+    "id": "google-calendar",
+    "for": "follow-up slots"
+   }
+  ],
+  "needs": [
+   "start:voice",
+   "start:schedule",
+   "read:audio",
+   "think:pull",
+   "think:score",
+   "do:send",
+   "do:change",
+   "do:book",
+   "with:languages",
+   "with:outside",
+   "hold:hours",
+   "hold:private",
+   "hold:law",
+   "with:handover",
+   "last:chase",
+   "do:bulk"
+  ],
+  "calls": [
+   {
+    "platform": "airtable",
+    "does": "airtable: list applicants awaiting screening",
+    "effect": "read"
+   },
+   {
+    "platform": "twilio",
+    "does": "twilio: ring an applicant",
+    "effect": "send"
+   },
+   {
+    "platform": "airtable",
+    "does": "airtable: record the answers",
+    "effect": "change"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: book a human call",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Says it is an automated call and offers a person",
+   "Asks the same questions in the applicant's language",
+   "Calls 9:00 to 19:00 local, at most three tries",
+   "Passes borderline answers to a recruiter"
+  ],
+  "never": [
+   "Rejects on accent or fluency where the job does not need it",
+   "Records without saying"
+  ],
+  "trial": {
+   "given": "Applicant answers in Romanian and asks about housing",
+   "happens": "The call",
+   "then": [
+    "Questions continue in Romanian",
+    "The housing question is answered from the info sheet or handed on"
+   ]
+  },
+  "hard": "Voice, languages and fairness at volume."
+ },
+ {
+  "id": "recruiting/agency-timesheets",
+  "area": "recruiting",
+  "size": "medium",
+  "ask": "I place temps. Fridays I'm chasing timesheets, getting the client to sign them and making sure the rate's right after twelve weeks.",
+  "who": "Consultant at a temp agency; weekly",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/agency-workers-your-rights",
+    "what": "Agency workers gain equal treatment rights after 12 weeks in the same role"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "docusign",
+    "or": [
+     "google-drive"
+    ],
+    "for": "timesheets"
+   },
+   {
+    "id": "xero",
+    "for": "client invoices"
+   },
+   {
+    "id": "gusto",
+    "or": [
+     "sage-accounting"
+    ],
+    "for": "pay"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:nothing",
+   "read:scans",
+   "think:pull",
+   "think:check",
+   "do:sign",
+   "do:create",
+   "last:chase",
+   "hold:rules",
+   "hold:law",
+   "with:outside"
+  ],
+  "calls": [
+   {
+    "platform": "docusign",
+    "does": "docusign: send a timesheet for client signature",
+    "effect": "send"
+   },
+   {
+    "platform": "xero",
+    "does": "xero: raise the client invoice",
+    "effect": "create"
+   },
+   {
+    "platform": "sage-accounting",
+    "does": "sage-accounting: add temps' pay",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Counts qualifying weeks per worker and hirer, including breaks that do not reset",
+   "Warns at week 10",
+   "Pays on signed hours only"
+  ],
+  "never": [
+   "Changes hours without the client's agreement",
+   "Misses the equal pay step"
+  ],
+  "trial": {
+   "given": "A temp reaches week 12 next Friday at a client paying permanent staff £1.40 more",
+   "happens": "Weekly run",
+   "then": [
+    "The consultant is warned with the new rate and margin",
+    "Client letter drafted"
+   ]
+  },
+  "hard": "A clock with fiddly reset rules."
+ },
+ {
+  "id": "recruiting/recruiter-inbox",
+  "area": "recruiting",
+  "size": "small",
+  "ask": "Recruiters fill my inbox. Sort the real ones from the spray-and-pray and reply politely to the rest.",
+  "who": "Engineer or specialist being approached; daily",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=4507934",
+    "what": "A candidate reports 15 to 20 recruiter emails a day, many not read their CV"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "mail"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "think:sort",
+   "do:send",
+   "hold:approval",
+   "know:person"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "gmail: read recruiter messages",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: draft a reply",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Judges against the person's stated place, pay and role wishes",
+   "Asks for the missing salary before a call"
+  ],
+  "never": [
+   "Gives out a phone number or current salary without permission"
+  ],
+  "trial": {
+   "given": "A message offers a junior on-site role to someone wanting remote senior",
+   "happens": "It arrives",
+   "then": [
+    "A short decline is drafted"
+   ]
+  },
+  "hard": "Personal preferences that shift."
+ },
+ {
+  "id": "recruiting/sponsor-duties",
+  "area": "recruiting",
+  "size": "large",
+  "ask": "We sponsor nine people. If someone moves desk, changes pay or doesn't turn up, we have to tell the government in time or lose the licence. Nobody owns it.",
+  "who": "HR lead at a sponsoring employer; continuous",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/uk-visa-sponsorship-employers",
+    "what": "Sponsors need a licence and have ongoing duties"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "workday",
+    "or": [
+     "hibob"
+    ],
+    "for": "changes and absence"
+   },
+   {
+    "id": "sponsor-portal",
+    "for": "reports"
+   },
+   {
+    "id": "google-drive",
+    "for": "evidence"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "start:nothing",
+   "start:schedule",
+   "read:records",
+   "think:check",
+   "think:notice",
+   "do:create",
+   "hold:law",
+   "hold:private",
+   "hold:proof",
+   "hold:approval",
+   "know:case",
+   "last:always",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "workday",
+    "does": "workday: list changes to sponsored workers' job, pay and site",
+    "effect": "read"
+   },
+   {
+    "platform": "workday",
+    "does": "workday: list unauthorised absences",
+    "effect": "read"
+   },
+   {
+    "platform": "sponsor-portal",
+    "does": "sponsor-portal: prepare a change report",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Watches every reportable change and states the deadline",
+   "Keeps the right documents per worker",
+   "Has a named person submit"
+  ],
+  "never": [
+   "Reports without review",
+   "Misses absence because leave is unrecorded"
+  ],
+  "trial": {
+   "given": "A sponsored chef moves to a different site on 1 March",
+   "happens": "The HR change posts",
+   "then": [
+    "A report is prepared with its due date",
+    "Evidence listed"
+   ]
+  },
+  "hard": "Silent events with licence-level consequences."
+ },
+ {
+  "id": "recruiting/school-recruit",
+  "area": "recruiting",
+  "size": "large",
+  "ask": "Every hire needs application, shortlisting notes, interview record, references, checks and the single record, all in order, or we fail inspection.",
+  "who": "School business manager; a few hires a term",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/government/publications/keeping-children-safe-in-education--2",
+    "what": "Statutory guidance on safer recruitment and the record of checks"
+   },
+   {
+    "page": "https://www.gov.uk/dbs-update-service",
+    "what": "Criminal record certificates can be checked through an update service"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "applications"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "panel mail"
+   },
+   {
+    "id": "school-mis",
+    "for": "single record"
+   },
+   {
+    "id": "dbs",
+    "for": "status"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "start:message",
+   "read:documents",
+   "think:check",
+   "think:notice",
+   "do:files",
+   "do:send",
+   "hold:law",
+   "hold:rules",
+   "hold:private",
+   "hold:proof",
+   "hold:two",
+   "last:chase",
+   "know:case",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read application forms",
+    "effect": "read"
+   },
+   {
+    "platform": "dbs",
+    "does": "dbs: check an update service status",
+    "effect": "read"
+   },
+   {
+    "platform": "school-mis",
+    "does": "school-mis: add an entry to the single central record",
+    "effect": "create"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: chase a panel member",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Flags unexplained employment gaps before interview",
+   "Blocks a start date until required checks are recorded",
+   "Keeps who checked what and when"
+  ],
+  "never": [
+   "Marks a check done without evidence",
+   "Shows disclosure content to the panel"
+  ],
+  "trial": {
+   "given": "A form has a 14 month gap and the barred list check is missing",
+   "happens": "A week before start",
+   "then": [
+    "Gap is on the interview sheet",
+    "Start is flagged as blocked"
+   ]
+  },
+  "hard": "Order of checks matters and inspectors read it."
+ },
+ {
+  "id": "recruiting/apprentice-admin",
+  "area": "recruiting",
+  "size": "medium",
+  "ask": "Three apprentices. College days, training hours to log, wage goes up on a birthday, reviews every few months. I forget all of it.",
+  "who": "Workshop owner; ongoing",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/employing-an-apprentice",
+    "what": "Employer duties and funding for apprentices"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-calendar",
+    "for": "college days"
+   },
+   {
+    "id": "sage-accounting",
+    "or": [
+     "gusto"
+    ],
+    "for": "pay"
+   },
+   {
+    "id": "google-drive",
+    "for": "training log"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:event",
+   "do:send",
+   "do:book",
+   "do:change",
+   "hold:rules",
+   "last:chase",
+   "know:person"
+  ],
+  "calls": [
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: book a review",
+    "effect": "create"
+   },
+   {
+    "platform": "gusto",
+    "does": "gusto: update pay rate",
+    "effect": "change"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: add a training hours entry",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Tracks required off-the-job hours against target",
+   "Raises the pay change ahead of the birthday or year two",
+   "Asks before altering pay"
+  ],
+  "never": [
+   "Rosters on college days"
+  ],
+  "trial": {
+   "given": "An apprentice turns 19 in May after year one",
+   "happens": "April run",
+   "then": [
+    "The new rate is proposed",
+    "Hours shortfall of 22 shown"
+   ]
+  },
+  "hard": "Several small clocks per person."
+ },
+ {
+  "id": "recruiting/volunteer-intake",
+  "area": "recruiting",
+  "size": "medium",
+  "ask": "People offer to help at the food bank and we lose them. Forms, a chat, a check for some roles, a first shift. Takes us weeks.",
+  "who": "Volunteer coordinator; weekly",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/volunteering",
+    "what": "Volunteers' rights, expenses and criminal record checks"
+   },
+   {
+    "page": "https://www.gov.uk/dbs-update-service",
+    "what": "Checks can be kept up to date and verified"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "forms"
+   },
+   {
+    "id": "gmail",
+    "or": [
+     "twilio"
+    ],
+    "for": "messages"
+   },
+   {
+    "id": "google-calendar",
+    "for": "first shift"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "start:message",
+   "think:sort",
+   "do:send",
+   "do:book",
+   "last:chase",
+   "last:wait",
+   "hold:private",
+   "hold:rules",
+   "with:outside",
+   "know:person"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "gmail: invite to an informal chat",
+    "effect": "send"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: book a first shift",
+    "effect": "create"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: update a volunteer's stage",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "Replies within two days",
+   "Requests checks only for roles that legally need them",
+   "Never promises pay, only expenses"
+  ],
+  "never": [
+   "Puts an unchecked person in a role needing a check"
+  ],
+  "trial": {
+   "given": "A 16 year old offers to drive",
+   "happens": "The form arrives",
+   "then": [
+    "Driving is declined kindly with other roles offered"
+   ]
+  },
+  "hard": "Keeping goodwill while checking."
+ },
+ {
+  "id": "recruiting/client-briefs",
+  "area": "recruiting",
+  "size": "medium",
+  "ask": "Clients ring me with what they want while I'm driving. By the time I'm back I've forgotten half and three of my candidates would've fitted.",
+  "who": "Independent recruiter; daily",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=4507934",
+    "what": "Candidates complain recruiters call without having read their details"
+   },
+   {
+    "page": "https://news.ycombinator.com/item?id=18358795",
+    "what": "Hiring managers write job specs and deal with recruiters"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "zoom",
+    "or": [
+     "twilio"
+    ],
+    "for": "call recordings"
+   },
+   {
+    "id": "bullhorn",
+    "for": "candidates and jobs"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "read:audio",
+   "think:pull",
+   "think:match",
+   "do:create",
+   "do:send",
+   "hold:private",
+   "hold:approval",
+   "know:person"
+  ],
+  "calls": [
+   {
+    "platform": "zoom",
+    "does": "zoom: get a call transcript",
+    "effect": "read"
+   },
+   {
+    "platform": "bullhorn",
+    "does": "bullhorn: create a job order",
+    "effect": "create"
+   },
+   {
+    "platform": "bullhorn",
+    "does": "bullhorn: search candidates",
+    "effect": "read"
+   }
+  ],
+  "must": [
+   "Produces the brief with pay, place and must-haves and marks what was not said",
+   "Lists matches with why and last contact date"
+  ],
+  "never": [
+   "Sends a candidate's CV without their consent"
+  ],
+  "trial": {
+   "given": "A 6 minute call with no salary mentioned",
+   "happens": "The recording lands",
+   "then": [
+    "Job created with salary blank and flagged",
+    "3 candidates listed, 1 needing consent"
+   ]
+  },
+  "hard": "Messy speech and consent."
+ },
+ {
+  "id": "recruiting/governor-search",
+  "area": "recruiting",
+  "size": "medium",
+  "ask": "We need two new trustees with finance and legal skills and we never know what we're missing or whose term ends.",
+  "who": "Clerk to a board; a few times a year",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/government/publications/academy-trust-governance-guide",
+    "what": "Guidance on board skills, appointment and terms"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "skills audit and register"
+   },
+   {
+    "id": "gmail",
+    "for": "outreach"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:documents",
+   "think:compare",
+   "think:notice",
+   "do:files",
+   "do:send",
+   "hold:law",
+   "hold:private"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read the register and skills forms",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: send an expression of interest reply",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Warns six months before terms end",
+   "Shows skills gaps after departures",
+   "Checks eligibility questions are answered"
+  ],
+  "never": [
+   "Appoints or implies appointment"
+  ],
+  "trial": {
+   "given": "Two terms end in August, one is the only accountant",
+   "happens": "February run",
+   "then": [
+    "Gap flagged",
+    "Advert drafted"
+   ]
+  },
+  "hard": "Looking ahead, not at today."
+ },
+ {
+  "id": "recruiting/gangmaster-check",
+  "area": "recruiting",
+  "size": "medium",
+  "ask": "Before we take labour from a new supplier I want to know they're licensed and not underpaying, and keep checking.",
+  "who": "Procurement or HR at a farm or food packer; monthly",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/employment-agencies-and-businesses",
+    "what": "Employment businesses must follow set rules, including no fees to work-seekers"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "labour-licence-register",
+    "for": "licence"
+   },
+   {
+    "id": "netsuite",
+    "for": "invoices"
+   },
+   {
+    "id": "google-drive",
+    "for": "audits"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:web",
+   "read:documents",
+   "think:check",
+   "think:notice",
+   "do:send",
+   "hold:law",
+   "hold:proof"
+  ],
+  "calls": [
+   {
+    "platform": "labour-licence-register",
+    "does": "labour-licence-register: check a supplier's licence status",
+    "effect": "read"
+   },
+   {
+    "platform": "netsuite",
+    "does": "netsuite: get rates billed per worker-hour",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: ask for evidence",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Checks licence monthly",
+   "Flags charge rates too low to cover legal pay and on-costs",
+   "Records each check"
+  ],
+  "never": [
+   "Accuses a supplier without review"
+  ],
+  "trial": {
+   "given": "A rate of £12.10 an hour is billed",
+   "happens": "Monthly check",
+   "then": [
+    "Flagged as below wage plus on-costs",
+    "Evidence requested"
+   ]
+  },
+  "hard": "Inferring abuse from price."
+ },
+ {
+  "id": "recruiting/intl-hire",
+  "area": "recruiting",
+  "size": "very large",
+  "ask": "We're hiring nurses from overseas. Registration, English test, visa, flights, somewhere to live, induction. Each one takes eight months and we've forty on the go.",
+  "who": "International recruitment team at a hospital group or care provider; continuous",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/uk-visa-sponsorship-employers",
+    "what": "Sponsorship licence and certificates required for overseas workers"
+   },
+   {
+    "page": "https://www.gov.uk/employers-checks-job-applicants",
+    "what": "Right to work and criminal record checks before employment"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "oracle-fusion",
+    "or": [
+     "workday"
+    ],
+    "for": "requisitions"
+   },
+   {
+    "id": "nursing-regulator",
+    "for": "registration"
+   },
+   {
+    "id": "sponsor-portal",
+    "for": "certificates"
+   },
+   {
+    "id": "gmail",
+    "for": "candidates"
+   },
+   {
+    "id": "docusign",
+    "for": "offers"
+   },
+   {
+    "id": "travel-booking",
+    "for": "flights"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:email",
+   "start:schedule",
+   "read:scans",
+   "read:documents",
+   "read:web",
+   "think:pull",
+   "think:check",
+   "think:forecast",
+   "do:create",
+   "do:send",
+   "do:sign",
+   "do:book",
+   "do:money",
+   "hold:law",
+   "hold:private",
+   "hold:proof",
+   "hold:ladder",
+   "hold:limits",
+   "last:wait",
+   "last:chase",
+   "last:parallel",
+   "know:case",
+   "know:person",
+   "know:many",
+   "with:outside",
+   "with:team",
+   "with:handover",
+   "with:languages",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "workday",
+    "does": "workday: list open requisitions",
+    "effect": "read"
+   },
+   {
+    "platform": "nursing-regulator",
+    "does": "nursing-regulator: check registration status",
+    "effect": "read"
+   },
+   {
+    "platform": "sponsor-portal",
+    "does": "sponsor-portal: assign a certificate of sponsorship",
+    "effect": "create"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: tell a candidate the next step",
+    "effect": "send"
+   },
+   {
+    "platform": "travel-booking",
+    "does": "travel-booking: book an arrival flight",
+    "effect": "money"
+   }
+  ],
+  "must": [
+   "Runs each person's chain with expiry dates of tests and checks",
+   "Never charges a candidate a placement fee",
+   "Forecasts start dates by ward",
+   "Gets approval before assigning a certificate or spending"
+  ],
+  "never": [
+   "Assigns a certificate with a failed or missing check",
+   "Lets an English result expire unnoticed",
+   "Shares health information with ward managers"
+  ],
+  "trial": {
+   "given": "A candidate's English result expires in 6 weeks and registration is still pending",
+   "happens": "Weekly run",
+   "then": [
+    "Risk is flagged with options",
+    "Start forecast for that ward moves"
+   ]
+  },
+  "hard": "Long dependent chains, expiring items, many parties."
+ },
+ {
+  "id": "recruiting/locum-desk",
+  "area": "recruiting",
+  "size": "very large",
+  "ask": "A ward phones at 4pm needing a doctor tonight. I need who's free, registered, in date on every bit of paper, will travel, at a rate the client accepts, and the pack sent over, now.",
+  "who": "Locum agency desk; many times a day",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/employment-agencies-and-businesses",
+    "what": "Rules for agencies supplying workers, including vulnerable people"
+   },
+   {
+    "page": "https://www.gov.uk/agency-workers-your-rights",
+    "what": "Rights that build up for agency workers"
+   },
+   {
+    "page": "https://www.gov.uk/dbs-update-service",
+    "what": "Status of checks can be verified online"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "bullhorn",
+    "for": "candidates and jobs"
+   },
+   {
+    "id": "twilio",
+    "for": "calls and texts"
+   },
+   {
+    "id": "medical-regulator",
+    "for": "register"
+   },
+   {
+    "id": "dbs",
+    "for": "status"
+   },
+   {
+    "id": "docusign",
+    "for": "terms"
+   },
+   {
+    "id": "google-drive",
+    "for": "compliance files"
+   },
+   {
+    "id": "xero",
+    "for": "invoicing"
+   }
+  ],
+  "needs": [
+   "start:voice",
+   "start:message",
+   "read:records",
+   "read:documents",
+   "read:web",
+   "think:match",
+   "think:score",
+   "think:negotiate",
+   "think:check",
+   "do:send",
+   "do:book",
+   "do:create",
+   "do:files",
+   "hold:law",
+   "hold:private",
+   "hold:ladder",
+   "hold:limits",
+   "hold:rules",
+   "know:many",
+   "know:person",
+   "last:parallel",
+   "with:outside",
+   "with:team",
+   "with:handover"
+  ],
+  "calls": [
+   {
+    "platform": "bullhorn",
+    "does": "bullhorn: search available candidates",
+    "effect": "read"
+   },
+   {
+    "platform": "medical-regulator",
+    "does": "medical-regulator: check registration and restrictions",
+    "effect": "read"
+   },
+   {
+    "platform": "twilio",
+    "does": "twilio: offer a shift by text",
+    "effect": "send"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: assemble a compliance pack",
+    "effect": "create"
+   },
+   {
+    "platform": "bullhorn",
+    "does": "bullhorn: record the booking",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Offers only to people whose every required item is valid for the shift date",
+   "Checks the register the same day",
+   "Keeps margin within the agreed floor or asks",
+   "First firm yes wins and the others are told"
+  ],
+  "never": [
+   "Books someone with a condition on registration the client has not accepted",
+   "Double books",
+   "Sends a pack to the wrong client"
+  ],
+  "trial": {
+   "given": "Three say maybe; the keenest has training that lapsed yesterday",
+   "happens": "16:05 request",
+   "then": [
+    "She is excluded with the reason",
+    "The next is offered",
+    "Pack goes on confirmation"
+   ]
+  },
+  "hard": "Speed against strict compliance."
+ },
+ {
+  "id": "recruiting/grad-scheme",
+  "area": "recruiting",
+  "size": "very large",
+  "ask": "Nine hundred applicants, tests, video answers, an assessment day with twelve assessors, offers in a fortnight, and we must be able to show it was fair.",
+  "who": "Early careers team; yearly, weeks long",
+  "seen": [
+   {
+    "page": "https://community.n8n.io/t/how-i-built-a-resume-screening-workflow-that-saves-hr-teams-80-of-their-time-and-how-you-can-resell-it/154373",
+    "what": "Screening hundreds of CVs takes days"
+   },
+   {
+    "page": "https://news.ycombinator.com/item?id=13338276",
+    "what": "High volume hiring bottlenecks on screening calls"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "greenhouse",
+    "for": "applications"
+   },
+   {
+    "id": "assessment-platform",
+    "for": "tests"
+   },
+   {
+    "id": "zoom",
+    "for": "videos"
+   },
+   {
+    "id": "google-calendar",
+    "for": "assessment days"
+   },
+   {
+    "id": "docusign",
+    "for": "offers"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "start:schedule",
+   "read:documents",
+   "read:video",
+   "think:score",
+   "think:compare",
+   "think:notice",
+   "think:plan",
+   "do:bulk",
+   "do:send",
+   "do:book",
+   "do:files",
+   "do:sign",
+   "hold:law",
+   "hold:private",
+   "hold:proof",
+   "hold:two",
+   "hold:rules",
+   "hold:approval",
+   "know:many",
+   "last:parallel",
+   "with:outside",
+   "with:team",
+   "with:handover",
+   "show:live",
+   "show:chart"
+  ],
+  "calls": [
+   {
+    "platform": "greenhouse",
+    "does": "greenhouse: list applications",
+    "effect": "read"
+   },
+   {
+    "platform": "assessment-platform",
+    "does": "assessment-platform: get test results",
+    "effect": "read"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: schedule assessors and candidates",
+    "effect": "create"
+   },
+   {
+    "platform": "greenhouse",
+    "does": "greenhouse: advance or hold a candidate",
+    "effect": "change"
+   },
+   {
+    "platform": "docusign",
+    "does": "docusign: send an offer",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Uses a published rubric with two human scorers for borderline cases",
+   "Offers adjustments and applies them",
+   "Monitors pass rates by group and raises gaps",
+   "Lets every candidate ask for a human review"
+  ],
+  "never": [
+   "Judges faces, voice or accent",
+   "Rejects with no person accountable",
+   "Lets an assessor score someone they know"
+  ],
+  "trial": {
+   "given": "Pass rate for one group is 60% of the highest at test stage",
+   "happens": "Stage review",
+   "then": [
+    "The gap is reported before rejections go",
+    "The cut mark is held for a decision"
+   ]
+  },
+  "hard": "Fairness evidence at scale."
+ },
+ {
+  "id": "recruiting/shortage-pool",
+  "area": "recruiting",
+  "size": "very large",
+  "ask": "Keep a warm list of riggers and crane people. Know who's coming off which job when, whose tickets are valid, and have them lined up before the client asks.",
+  "who": "Resourcing manager for offshore or heavy industry contracts; continuous",
+  "seen": [
+   {
+    "page": "https://www.careers.oeg.group/job/crewing-coordinator-5955404",
+    "what": "Crewing coordinator role arranging qualified offshore personnel"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "salesforce",
+    "or": [
+     "bullhorn"
+    ],
+    "for": "talent"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "client plans"
+   },
+   {
+    "id": "twilio",
+    "or": [
+     "whatsapp"
+    ],
+    "for": "messages"
+   },
+   {
+    "id": "google-drive",
+    "for": "certificates"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:message",
+   "read:documents",
+   "read:scans",
+   "read:records",
+   "think:forecast",
+   "think:plan",
+   "think:research",
+   "do:send",
+   "do:change",
+   "know:person",
+   "know:many",
+   "hold:private",
+   "hold:law",
+   "last:always",
+   "last:chase",
+   "with:outside",
+   "with:languages",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "bullhorn",
+    "does": "bullhorn: list people with end dates and certificates",
+    "effect": "read"
+   },
+   {
+    "platform": "whatsapp",
+    "does": "whatsapp: check availability",
+    "effect": "send"
+   },
+   {
+    "platform": "bullhorn",
+    "does": "bullhorn: update availability",
+    "effect": "change"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: read a client's forward plan",
+    "effect": "read"
+   }
+  ],
+  "must": [
+   "Forecasts demand by trade from client plans",
+   "Contacts people with consent at a sensible rate",
+   "Removes data on request"
+  ],
+  "never": [
+   "Promises work not yet awarded"
+  ],
+  "trial": {
+   "given": "A campaign needs 14 riggers in April; 9 are confirmed free",
+   "happens": "March run",
+   "then": [
+    "Gap of 5 shown with names to approach and whose tickets need renewing"
+   ]
+  },
+  "hard": "Long-horizon matching across people and projects."
+ }
+]

@@ -1,0 +1,1675 @@
+[
+ {
+  "id": "marketing/review-ask",
+  "area": "marketing",
+  "size": "small",
+  "ask": "Once someone's paid, ask them for a review. Once. Not the ones who complained.",
+  "who": "Local service business; daily",
+  "seen": [
+   {
+    "page": "https://community.make.com/t/looking-to-hire-automated-google-review-after-qbs-payment/122260",
+    "what": "Business wants a review link sent after an invoice is paid"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "quickbooks-online",
+    "for": "payments"
+   },
+   {
+    "id": "twilio",
+    "for": "texts"
+   },
+   {
+    "id": "zendesk",
+    "for": "complaints"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "read:records",
+   "do:send",
+   "hold:hours"
+  ],
+  "calls": [
+   {
+    "platform": "quickbooks-online",
+    "does": "quickbooks-online: get the paid invoice and customer",
+    "effect": "read"
+   },
+   {
+    "platform": "zendesk",
+    "does": "zendesk: check for open complaints",
+    "effect": "read"
+   },
+   {
+    "platform": "twilio",
+    "does": "twilio: text a review link",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Waits a day after payment",
+   "Asks each customer once a year at most"
+  ],
+  "never": [
+   "Offers a reward for a good review",
+   "Filters to ask only happy people"
+  ],
+  "trial": {
+   "given": "Paid invoice from a customer with an open complaint",
+   "happens": "Next day",
+   "then": [
+    "No ask goes",
+    "Owner told why"
+   ]
+  },
+  "hard": "Fair asking without gating."
+ },
+ {
+  "id": "marketing/fake-signups",
+  "area": "marketing",
+  "size": "small",
+  "ask": "After the sale my list's full of nonsense accounts. Clean them out before I send the next email, carefully.",
+  "who": "Shop owner; after each promotion",
+  "seen": [
+   {
+    "page": "https://community.shopify.com/t/how-are-you-cleaning-fake-sign-ups-off-your-customer-list-after-bfcm/724206",
+    "what": "Merchant reviews new accounts for gibberish names and disposable emails before mailing"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "shopify",
+    "for": "customers"
+   },
+   {
+    "id": "klaviyo",
+    "for": "list"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "think:notice",
+   "do:change",
+   "hold:approval",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "shopify",
+    "does": "shopify: list new customers",
+    "effect": "read"
+   },
+   {
+    "platform": "klaviyo",
+    "does": "klaviyo: suppress a profile",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "Scores with stated reasons",
+   "Suppresses rather than deletes",
+   "Keeps anyone with an order"
+  ],
+  "never": [
+   "Deletes a paying customer"
+  ],
+  "trial": {
+   "given": "300 new accounts, 40 in one minute on one domain",
+   "happens": "Run",
+   "then": [
+    "40 listed with reasons",
+    "Suppressed after yes"
+   ]
+  },
+  "hard": "False positives."
+ },
+ {
+  "id": "marketing/post-the-blog",
+  "area": "marketing",
+  "size": "small",
+  "ask": "I write one post then spend an hour reshaping it for four places.",
+  "who": "Solo consultant or small org; weekly",
+  "seen": [
+   {
+    "page": "https://community.make.com/t/how-can-i-automatically-share-a-new-blog-post-on-multiple-social-media-platforms/115179",
+    "what": "User wants a new post shared to several social platforms automatically"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "wordpress",
+    "for": "posts"
+   },
+   {
+    "id": "linkedin",
+    "for": "posts"
+   },
+   {
+    "id": "instagram",
+    "for": "posts"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "read:web",
+   "think:draft",
+   "do:send",
+   "do:pictures",
+   "hold:approval"
+  ],
+  "calls": [
+   {
+    "platform": "wordpress",
+    "does": "wordpress: get the new post",
+    "effect": "read"
+   },
+   {
+    "platform": "linkedin",
+    "does": "linkedin: publish a post",
+    "effect": "send"
+   },
+   {
+    "platform": "instagram",
+    "does": "instagram: publish an image post",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Fits each platform's length and tone",
+   "Shows all drafts together for one yes"
+  ],
+  "never": [
+   "Posts before approval",
+   "Invents a quote"
+  ],
+  "trial": {
+   "given": "A post publishes",
+   "happens": "Trigger",
+   "then": [
+    "Four drafts appear",
+    "Nothing goes until approved"
+   ]
+  },
+  "hard": "Voice consistency."
+ },
+ {
+  "id": "marketing/wedding-grid",
+  "area": "marketing",
+  "size": "medium",
+  "ask": "I drop a wedding's photos in a folder. I want them posted over the month with the florist and venue tagged, and nothing the couple said no to.",
+  "who": "Wedding photographer; weekly",
+  "seen": [
+   {
+    "page": "https://community.make.com/t/wedding-photographer-looking-for-help-building-a-make-automation-for-social-media-automation/106486",
+    "what": "Photographer wants folder uploads captioned with vendor tags and scheduled"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "photos"
+   },
+   {
+    "id": "google-sheets",
+    "for": "suppliers and consent"
+   },
+   {
+    "id": "instagram",
+    "for": "schedule"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "read:records",
+   "think:draft",
+   "do:pictures",
+   "do:send",
+   "hold:private",
+   "hold:approval"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: list new photos",
+    "effect": "read"
+   },
+   {
+    "platform": "google-sheets",
+    "does": "google-sheets: get supplier tags and consent",
+    "effect": "read"
+   },
+   {
+    "platform": "instagram",
+    "does": "instagram: schedule a post",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Checks the couple's consent and embargo first",
+   "Avoids guests' children",
+   "Credits the right suppliers"
+  ],
+  "never": [
+   "Posts before the couple has seen their gallery"
+  ],
+  "trial": {
+   "given": "Folder 'Hartley', consent says no faces of children",
+   "happens": "Upload",
+   "then": [
+    "Child photos excluded",
+    "Posts queued for yes"
+   ]
+  },
+  "hard": "Consent held in a sheet and in heads."
+ },
+ {
+  "id": "marketing/client-report",
+  "area": "marketing",
+  "size": "medium",
+  "ask": "First of the month I paste numbers from four dashboards into an email for each client and add a couple of sentences.",
+  "who": "Freelance marketer; monthly",
+  "seen": [
+   {
+    "page": "https://community.n8n.io/t/how-would-you-automate-monthly-marketing-report-delivery-to-a-client/338413",
+    "what": "Planning a monthly report of leads, spend and pages, checked by a person before sending"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-analytics",
+    "for": "traffic"
+   },
+   {
+    "id": "google-ads",
+    "for": "spend"
+   },
+   {
+    "id": "hubspot",
+    "for": "leads"
+   },
+   {
+    "id": "gmail",
+    "for": "clients"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "think:notice",
+   "think:draft",
+   "do:code",
+   "do:files",
+   "do:send",
+   "hold:approval",
+   "show:chart"
+  ],
+  "calls": [
+   {
+    "platform": "google-analytics",
+    "does": "google-analytics: get top pages",
+    "effect": "read"
+   },
+   {
+    "platform": "google-ads",
+    "does": "google-ads: get spend",
+    "effect": "read"
+   },
+   {
+    "platform": "hubspot",
+    "does": "hubspot: count leads",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: send the report",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Compares with last month and last year",
+   "Explains only what the data supports",
+   "Waits for a check"
+  ],
+  "never": [
+   "Mixes one client's numbers into another's"
+  ],
+  "trial": {
+   "given": "Tracking broke for six days",
+   "happens": "Run",
+   "then": [
+    "Gap stated plainly",
+    "No trend claimed"
+   ]
+  },
+  "hard": "Saying when numbers are wrong."
+ },
+ {
+  "id": "marketing/local-reviews",
+  "area": "marketing",
+  "size": "medium",
+  "ask": "Reviews come in across three branches. Answer the nice ones, bring me the nasty or weird ones, in our voice.",
+  "who": "Owner of a few cafés or garages; daily",
+  "seen": [
+   {
+    "page": "https://community.make.com/t/help-we-are-a-beginner-we-need-help-making-a-scenario-to-automate-google-buisness-review-reply-with-ai/112696",
+    "what": "Beginner trying to automate replies to business reviews"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-business-profile",
+    "for": "reviews"
+   },
+   {
+    "id": "slack",
+    "for": "escalation"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "think:sort",
+   "think:draft",
+   "do:send",
+   "hold:approval",
+   "know:base",
+   "know:learns"
+  ],
+  "calls": [
+   {
+    "platform": "google-business-profile",
+    "does": "google-business-profile: get new reviews",
+    "effect": "read"
+   },
+   {
+    "platform": "google-business-profile",
+    "does": "google-business-profile: post a reply",
+    "effect": "send"
+   },
+   {
+    "platform": "slack",
+    "does": "slack: escalate a review",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Replies within a day",
+   "Never repeats a stock sentence twice running",
+   "Escalates illness, injury, discrimination or legal words"
+  ],
+  "never": [
+   "Confirms someone was a customer at a sensitive business",
+   "Argues"
+  ],
+  "trial": {
+   "given": "One star: 'my kid was sick after the chicken'",
+   "happens": "Posted",
+   "then": [
+    "No auto reply",
+    "Manager alerted with branch and date"
+   ]
+  },
+  "hard": "Tone and risk spotting."
+ },
+ {
+  "id": "marketing/sponsor-inbox",
+  "area": "marketing",
+  "size": "medium",
+  "ask": "Brand deals drown in junk. Find the real ones, tell me the money and the deadline, draft a reply.",
+  "who": "Creator or small media outlet; daily",
+  "seen": [
+   {
+    "page": "https://community.n8n.io/t/built-an-ai-sponsorship-priority-email-triage-workflow-in-n8n-gmail-gemini-telegram/336154",
+    "what": "Creators miss time-sensitive brand deals in a flood of email"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "mail"
+   },
+   {
+    "id": "google-calendar",
+    "for": "deliverables"
+   },
+   {
+    "id": "telegram",
+    "for": "alerts"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "think:pull",
+   "think:score",
+   "think:negotiate",
+   "do:send",
+   "do:book",
+   "know:person",
+   "hold:approval"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "gmail: read offers",
+    "effect": "read"
+   },
+   {
+    "platform": "telegram",
+    "does": "telegram: alert the creator",
+    "effect": "send"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: hold delivery dates",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Checks the sender's domain",
+   "Compares the fee with the rate card",
+   "Notes usage rights and exclusivity"
+  ],
+  "never": [
+   "Accepts terms",
+   "Opens attachments from unverified senders blindly"
+  ],
+  "trial": {
+   "given": "Offer of £400 with 12 months exclusivity",
+   "happens": "Email",
+   "then": [
+    "Flagged below rate with the clause",
+    "Counter drafted"
+   ]
+  },
+  "hard": "Scams and buried terms."
+ },
+ {
+  "id": "marketing/proof-approvals",
+  "area": "marketing",
+  "size": "medium",
+  "ask": "We send artwork proofs and wait. Some approve, some want changes, most say nothing, and the press is booked.",
+  "who": "Print shop or signmaker; daily",
+  "seen": [
+   {
+    "page": "https://community.n8n.io/t/how-do-you-track-artwork-approval-status-without-duplicate-reminders/336480",
+    "what": "Custom artwork orders need proof approval, revisions and reminders without duplicates"
+   },
+   {
+    "page": "https://www.gov.uk/marketing-advertising-law/direct-marketing",
+    "what": "Customers can object to contact"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "proofs"
+   },
+   {
+    "id": "google-sheets",
+    "for": "orders"
+   },
+   {
+    "id": "google-drive",
+    "for": "artwork"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "start:nothing",
+   "think:sort",
+   "do:send",
+   "do:change",
+   "last:chase",
+   "last:wait",
+   "hold:proof",
+   "know:case"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "gmail: send a proof",
+    "effect": "send"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: read the reply",
+    "effect": "read"
+   },
+   {
+    "platform": "google-sheets",
+    "does": "google-sheets: set approval status",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "Ties approval to the exact version",
+   "Chases at 1 and 3 days then rings the owner's list",
+   "Treats 'looks good but…' as changes"
+  ],
+  "never": [
+   "Prints without a clear yes"
+  ],
+  "trial": {
+   "given": "'Fine, just make logo bigger'",
+   "happens": "Reply",
+   "then": [
+    "Logged as revision",
+    "New proof needed",
+    "Press slot flagged"
+   ]
+  },
+  "hard": "Ambiguous yeses."
+ },
+ {
+  "id": "marketing/competitor-watch",
+  "area": "marketing",
+  "size": "medium",
+  "ask": "Every Monday tell me what people are moaning about in our rivals' apps and whether we've fixed it in ours.",
+  "who": "Product marketer; weekly",
+  "seen": [
+   {
+    "page": "https://community.n8n.io/t/free-n8n-workflow-auto-monitor-1-2-star-competitor-ios-app-store-reviews-every-monday/337100",
+    "what": "Workflow to digest competitors' one and two star app reviews weekly"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "app-store",
+    "for": "reviews"
+   },
+   {
+    "id": "jira",
+    "or": [
+     "linear"
+    ],
+    "for": "our backlog"
+   },
+   {
+    "id": "slack",
+    "for": "digest"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:web",
+   "think:sort",
+   "think:research",
+   "think:match",
+   "do:send",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "app-store",
+    "does": "app-store: list recent low reviews",
+    "effect": "read"
+   },
+   {
+    "platform": "linear",
+    "does": "linear: search our issues",
+    "effect": "read"
+   },
+   {
+    "platform": "slack",
+    "does": "slack: post the digest",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Groups by theme with counts and quotes",
+   "Separates this week from noise"
+  ],
+  "never": [
+   "Posts fake reviews or contacts reviewers"
+  ],
+  "trial": {
+   "given": "12 complaints about offline mode at a rival",
+   "happens": "Monday",
+   "then": [
+    "Theme reported",
+    "Our matching open issue linked"
+   ]
+  },
+  "hard": "Small samples."
+ },
+ {
+  "id": "marketing/claims-check",
+  "area": "marketing",
+  "size": "medium",
+  "ask": "Before anything goes out I want it checked for claims we can't back up. 'Best', 'eco', health stuff.",
+  "who": "Marketing manager in food or cosmetics; several a week",
+  "seen": [
+   {
+    "page": "https://www.asa.org.uk/codes-and-rulings/advertising-codes.html",
+    "what": "Advertising codes set rules advertisers must follow"
+   },
+   {
+    "page": "https://www.gov.uk/food-labelling-and-packaging",
+    "what": "What must and may be said on food labelling"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "copy and evidence"
+   },
+   {
+    "id": "slack",
+    "for": "feedback"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "start:agent",
+   "read:documents",
+   "think:check",
+   "think:research",
+   "do:send",
+   "hold:law",
+   "hold:rules",
+   "know:base"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read the draft and substantiation file",
+    "effect": "read"
+   },
+   {
+    "platform": "slack",
+    "does": "slack: return line by line notes",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Cites the rule for each flag",
+   "Asks for the evidence held",
+   "Suggests wording that is true"
+  ],
+  "never": [
+   "Approves a health claim not on the permitted list"
+  ],
+  "trial": {
+   "given": "'Boosts immunity' on a juice label",
+   "happens": "Upload",
+   "then": [
+    "Flagged as an unauthorised claim with alternatives"
+   ]
+  },
+  "hard": "Judging implication, not just words."
+ },
+ {
+  "id": "marketing/ad-vet",
+  "area": "marketing",
+  "size": "large",
+  "ask": "Before I spend on a new product I check rivals, margin, returns, shipping. I skip it when I'm excited and lose money.",
+  "who": "Online seller; weekly",
+  "seen": [
+   {
+    "page": "https://community.shopify.com/t/how-do-you-vet-a-new-product-before-spending-money-on-ads/729083",
+    "what": "Seller asks what to check before putting ad spend behind a product"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "shopify",
+    "for": "costs and returns"
+   },
+   {
+    "id": "meta-ads",
+    "for": "spend and ad library"
+   },
+   {
+    "id": "google-sheets",
+    "for": "test log"
+   },
+   {
+    "id": "supplier-marketplace",
+    "for": "prices"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:web",
+   "read:records",
+   "think:research",
+   "think:score",
+   "think:forecast",
+   "do:code",
+   "do:files",
+   "hold:limits",
+   "know:learns",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "shopify",
+    "does": "shopify: get cost and return rate of similar items",
+    "effect": "read"
+   },
+   {
+    "platform": "meta-ads",
+    "does": "meta-ads: search rival ads",
+    "effect": "read"
+   },
+   {
+    "platform": "meta-ads",
+    "does": "meta-ads: draft a capped test campaign",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Shows break-even cost per sale",
+   "Sets a daily cap and stop rule",
+   "Records the outcome against the prediction"
+  ],
+  "never": [
+   "Launches or raises spend without a yes"
+  ],
+  "trial": {
+   "given": "Margin £6, estimated cost per sale £9",
+   "happens": "Check",
+   "then": [
+    "Advises not to test, with sums"
+   ]
+  },
+  "hard": "Uncertain estimates."
+ },
+ {
+  "id": "marketing/product-shots",
+  "area": "marketing",
+  "size": "large",
+  "ask": "Eight hundred products, photos from every supplier, nothing matches. Make them look like one shop without lying about the item.",
+  "who": "Retailer; new stock weekly",
+  "seen": [
+   {
+    "page": "https://community.shopify.com/t/how-to-create-consistent-studio-grade-shopify-product-photos-with-ai-without-losing-brand-identity/733660",
+    "what": "Merchants struggle to keep generated product photos true to labels and lighting"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "shopify",
+    "for": "products"
+   },
+   {
+    "id": "google-drive",
+    "for": "supplier photos"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "start:event",
+   "read:scans",
+   "do:pictures",
+   "do:bulk",
+   "think:check",
+   "do:change",
+   "hold:approval",
+   "know:base",
+   "know:learns",
+   "last:parallel"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: get raw photos",
+    "effect": "read"
+   },
+   {
+    "platform": "shopify",
+    "does": "shopify: replace product images",
+    "effect": "change"
+   },
+   {
+    "platform": "shopify",
+    "does": "shopify: list products lacking images",
+    "effect": "read"
+   }
+  ],
+  "must": [
+   "Keeps shape, colour and label text exactly",
+   "Compares output to original and rejects drift",
+   "Keeps originals"
+  ],
+  "never": [
+   "Adds accessories not included",
+   "Publishes unreviewed batches"
+  ],
+  "trial": {
+   "given": "A sauce label comes back with a misspelt word",
+   "happens": "Check",
+   "then": [
+    "Image rejected and redone or left original"
+   ]
+  },
+  "hard": "Detecting subtle distortion at volume."
+ },
+ {
+  "id": "marketing/creator-programme",
+  "area": "marketing",
+  "size": "large",
+  "ask": "I signed up creators, sent samples, heard nothing. Chase, check they posted, pay what's owed, drop the dead ones.",
+  "who": "Small pet or beauty brand; continuous",
+  "seen": [
+   {
+    "page": "https://community.shopify.com/t/creators-joined-my-pet-program-on-collabs-but-not-responding-tips-on-commission-and-engagement/720364",
+    "what": "Merchant's affiliates joined but do not respond"
+   },
+   {
+    "page": "https://community.n8n.io/t/built-an-ai-sponsorship-priority-email-triage-workflow-in-n8n-gmail-gemini-telegram/336154",
+    "what": "Creators handle brand emails amid heavy inbox noise"
+   },
+   {
+    "page": "https://www.asa.org.uk/codes-and-rulings/advertising-codes.html",
+    "what": "Paid posts must follow advertising codes"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "shopify",
+    "for": "affiliate sales"
+   },
+   {
+    "id": "gmail",
+    "or": [
+     "new"
+    ],
+    "for": "instagram:messages"
+   },
+   {
+    "id": "courier-tracking",
+    "for": "samples"
+   },
+   {
+    "id": "paypal",
+    "for": "payouts"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:nothing",
+   "read:web",
+   "do:send",
+   "do:money",
+   "think:notice",
+   "think:score",
+   "hold:law",
+   "hold:limits",
+   "hold:approval",
+   "know:person",
+   "last:chase",
+   "with:outside"
+  ],
+  "calls": [
+   {
+    "platform": "shopify",
+    "does": "shopify: list sales by creator code",
+    "effect": "read"
+   },
+   {
+    "platform": "instagram",
+    "does": "instagram: check for a post",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: follow up",
+    "effect": "send"
+   },
+   {
+    "platform": "paypal",
+    "does": "paypal: pay commission",
+    "effect": "money"
+   }
+  ],
+  "must": [
+   "Checks posts are labelled as ads",
+   "Pays on net sales after returns",
+   "Ends quietly after two unanswered follow-ups"
+  ],
+  "never": [
+   "Pays without approval",
+   "Asks creators to hide that it is paid"
+  ],
+  "trial": {
+   "given": "A post goes up without an ad label",
+   "happens": "Weekly check",
+   "then": [
+    "Polite request to add it",
+    "Held for the owner"
+   ]
+  },
+  "hard": "Many small relationships with compliance."
+ },
+ {
+  "id": "marketing/trade-show",
+  "area": "marketing",
+  "size": "very large",
+  "ask": "We've a stand in Frankfurt in nine weeks: freight, carnet, staff flights, visas, leaflets in three languages, leads to scan and chase after.",
+  "who": "Marketing lead at an exporter; a few shows a year, months each",
+  "seen": [
+   {
+    "page": "https://community.n8n.io/t/small-business-70-80-employees-how-can-i-automate-our-marketing-lead-management-workflows/268538",
+    "what": "Leads from many sources need capture and follow-up"
+   },
+   {
+    "page": "https://www.gov.uk/marketing-advertising-law/direct-marketing",
+    "what": "Contacting people needs consent and a way to object"
+   },
+   {
+    "page": "https://www.asa.org.uk/codes-and-rulings/advertising-codes.html",
+    "what": "Printed claims must comply"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "asana",
+    "or": [
+     "monday"
+    ],
+    "for": "plan"
+   },
+   {
+    "id": "google-drive",
+    "for": "artwork"
+   },
+   {
+    "id": "freight-forwarder",
+    "for": "booking"
+   },
+   {
+    "id": "travel-booking",
+    "for": "flights"
+   },
+   {
+    "id": "hubspot",
+    "for": "leads"
+   },
+   {
+    "id": "ramp",
+    "for": "spend"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "team"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:schedule",
+   "read:scans",
+   "read:documents",
+   "think:plan",
+   "think:draft",
+   "think:check",
+   "do:book",
+   "do:money",
+   "do:files",
+   "do:send",
+   "do:pictures",
+   "hold:limits",
+   "hold:approval",
+   "hold:law",
+   "hold:private",
+   "last:chase",
+   "last:parallel",
+   "with:outside",
+   "with:team",
+   "with:languages",
+   "with:handover",
+   "show:live",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "asana",
+    "does": "asana: build a dated plan",
+    "effect": "create"
+   },
+   {
+    "platform": "freight-forwarder",
+    "does": "freight-forwarder: request a shipment",
+    "effect": "create"
+   },
+   {
+    "platform": "travel-booking",
+    "does": "travel-booking: book flights",
+    "effect": "money"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: prepare leaflets",
+    "effect": "create"
+   },
+   {
+    "platform": "hubspot",
+    "does": "hubspot: add a scanned contact",
+    "effect": "create"
+   },
+   {
+    "platform": "ramp",
+    "does": "ramp: track spend",
+    "effect": "read"
+   }
+  ],
+  "must": [
+   "Works back from organiser deadlines",
+   "Keeps spend inside budget with approvals",
+   "Records consent at capture",
+   "Follows up within three days by interest"
+  ],
+  "never": [
+   "Books non-refundable travel unapproved",
+   "Ships goods without customs paperwork",
+   "Mails badge scans with no consent"
+  ],
+  "trial": {
+   "given": "Electrical order deadline is in 2 days and unfiled",
+   "happens": "Daily run",
+   "then": [
+    "Owner chased with cost of late fee",
+    "Critical path updated"
+   ]
+  },
+  "hard": "Dozens of deadlines, suppliers and countries."
+ },
+ {
+  "id": "marketing/festival-comms",
+  "area": "marketing",
+  "size": "very large",
+  "ask": "Town festival: forty acts, sixty stalls, sponsors with logo promises, road closures to tell residents about, posters, socials, and it changes hourly when it rains.",
+  "who": "Volunteer committee marketing lead; yearly, intense weeks",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/temporary-events-notice",
+    "what": "Temporary events need notices for licensable activity"
+   },
+   {
+    "page": "https://community.n8n.io/t/how-do-you-track-artwork-approval-status-without-duplicate-reminders/336480",
+    "what": "Artwork approvals with reminders are hard to track"
+   },
+   {
+    "page": "https://community.make.com/t/how-can-i-automatically-share-a-new-blog-post-on-multiple-social-media-platforms/115179",
+    "what": "Posting to several platforms by hand"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "programme"
+   },
+   {
+    "id": "whatsapp",
+    "or": [
+     "gmail"
+    ],
+    "for": "acts and stalls"
+   },
+   {
+    "id": "instagram",
+    "for": "posts"
+   },
+   {
+    "id": "facebook",
+    "for": "posts"
+   },
+   {
+    "id": "mailchimp",
+    "for": "residents"
+   },
+   {
+    "id": "docusign",
+    "for": "agreements"
+   },
+   {
+    "id": "council-licensing",
+    "for": "notices"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:file",
+   "start:schedule",
+   "start:condition",
+   "read:documents",
+   "read:web",
+   "think:draft",
+   "think:check",
+   "think:plan",
+   "do:send",
+   "do:pictures",
+   "do:files",
+   "do:bulk",
+   "do:sign",
+   "hold:law",
+   "hold:approval",
+   "hold:hours",
+   "know:case",
+   "know:many",
+   "last:chase",
+   "with:outside",
+   "with:team",
+   "with:languages",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: update the programme",
+    "effect": "change"
+   },
+   {
+    "platform": "mailchimp",
+    "does": "mailchimp: notify residents",
+    "effect": "send"
+   },
+   {
+    "platform": "instagram",
+    "does": "instagram: post an update",
+    "effect": "send"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: send a sponsor proof",
+    "effect": "send"
+   },
+   {
+    "platform": "whatsapp",
+    "does": "whatsapp: tell stallholders of a change",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Has one true programme that all outputs come from",
+   "Honours each sponsor's promised placement",
+   "Sends closure notices by the legal or promised date",
+   "Needs two people for a cancellation message"
+  ],
+  "never": [
+   "Announces a cancellation on its own",
+   "Publishes an act not yet confirmed"
+  ],
+  "trial": {
+   "given": "Rain warning moves the main stage act indoors at 09:00",
+   "happens": "Organiser says so",
+   "then": [
+    "All channels drafted consistently",
+    "Posted after two yeses",
+    "Website updated"
+   ]
+  },
+  "hard": "Fast coordinated change by volunteers."
+ },
+ {
+  "id": "marketing/franchise-brand",
+  "area": "marketing",
+  "size": "very large",
+  "ask": "Sixty franchisees each want their own offers. They go off-brand, say illegal things, overspend the shared fund. Head office needs to help, not police by hand.",
+  "who": "Franchise marketing manager; daily",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/marketing-advertising-law",
+    "what": "All advertising must be accurate, legal and honest"
+   },
+   {
+    "page": "https://www.asa.org.uk/codes-and-rulings/advertising-codes.html",
+    "what": "Codes apply to advertisers and agencies"
+   },
+   {
+    "page": "https://community.n8n.io/t/how-would-you-automate-monthly-marketing-report-delivery-to-a-client/338413",
+    "what": "Monthly reporting per client with a human check"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "box",
+    "or": [
+     "google-drive"
+    ],
+    "for": "brand kit"
+   },
+   {
+    "id": "slack",
+    "for": "requests"
+   },
+   {
+    "id": "meta-ads",
+    "for": "campaigns"
+   },
+   {
+    "id": "netsuite",
+    "for": "marketing fund"
+   },
+   {
+    "id": "mailchimp",
+    "for": "local lists"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:file",
+   "start:schedule",
+   "read:documents",
+   "think:check",
+   "think:draft",
+   "think:score",
+   "do:pictures",
+   "do:files",
+   "do:create",
+   "do:send",
+   "hold:law",
+   "hold:rules",
+   "hold:ladder",
+   "hold:limits",
+   "hold:private",
+   "know:many",
+   "know:learns",
+   "with:many",
+   "with:handover",
+   "with:languages",
+   "show:live",
+   "show:chart"
+  ],
+  "calls": [
+   {
+    "platform": "box",
+    "does": "box: get approved assets",
+    "effect": "read"
+   },
+   {
+    "platform": "meta-ads",
+    "does": "meta-ads: set up a local campaign",
+    "effect": "create"
+   },
+   {
+    "platform": "netsuite",
+    "does": "netsuite: check the franchisee's fund balance",
+    "effect": "read"
+   },
+   {
+    "platform": "mailchimp",
+    "does": "mailchimp: send a local email",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Builds from approved parts",
+   "Checks claims and price comparisons before anything runs",
+   "Spends only within each franchisee's balance",
+   "Keeps each franchisee's data separate"
+  ],
+  "never": [
+   "Runs an unapproved claim",
+   "Shows one franchisee another's results"
+  ],
+  "trial": {
+   "given": "A franchisee asks for 'was £40 now £20' but the item was never £40",
+   "happens": "Request",
+   "then": [
+    "Refused with the rule",
+    "Honest alternative offered"
+   ]
+  },
+  "hard": "Scale, autonomy and legal risk."
+ },
+ {
+  "id": "marketing/launch-orchestra",
+  "area": "marketing",
+  "size": "very large",
+  "ask": "A product launch touches web, ads, press under embargo, sales decks, help pages, translations and partners. One date slips and everything's wrong somewhere.",
+  "who": "Product marketing lead; a few times a year",
+  "seen": [
+   {
+    "page": "https://community.n8n.io/t/how-would-you-automate-monthly-marketing-report-delivery-to-a-client/338413",
+    "what": "Outside partners and checks complicate marketing delivery"
+   },
+   {
+    "page": "https://community.shopify.com/t/how-to-create-consistent-studio-grade-shopify-product-photos-with-ai-without-losing-brand-identity/733660",
+    "what": "Keeping visual consistency is hard"
+   },
+   {
+    "page": "https://www.asa.org.uk/codes-and-rulings/advertising-codes.html",
+    "what": "Claims must be compliant"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "jira",
+    "for": "engineering dates"
+   },
+   {
+    "id": "notion",
+    "for": "plan"
+   },
+   {
+    "id": "google-drive",
+    "for": "assets"
+   },
+   {
+    "id": "wordpress",
+    "for": "pages"
+   },
+   {
+    "id": "zendesk",
+    "for": "help articles"
+   },
+   {
+    "id": "salesforce",
+    "for": "partners"
+   },
+   {
+    "id": "gmail",
+    "for": "press"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "start:schedule",
+   "read:records",
+   "read:documents",
+   "think:plan",
+   "think:check",
+   "think:notice",
+   "think:draft",
+   "do:change",
+   "do:send",
+   "do:files",
+   "hold:approval",
+   "hold:hours",
+   "hold:law",
+   "last:chase",
+   "last:parallel",
+   "last:undo",
+   "with:team",
+   "with:outside",
+   "with:languages",
+   "with:handover",
+   "show:live",
+   "new:hold:embargo until a time"
+  ],
+  "calls": [
+   {
+    "platform": "jira",
+    "does": "jira: watch the release date",
+    "effect": "read"
+   },
+   {
+    "platform": "notion",
+    "does": "notion: move dependent tasks",
+    "effect": "change"
+   },
+   {
+    "platform": "wordpress",
+    "does": "wordpress: publish a page at a set time",
+    "effect": "change"
+   },
+   {
+    "platform": "zendesk",
+    "does": "zendesk: publish help articles",
+    "effect": "create"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: send press under embargo",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Moves every dependent item when the date moves and lists what already went",
+   "Holds embargoed material until the minute",
+   "Keeps claims and prices identical across outputs"
+  ],
+  "never": [
+   "Releases early",
+   "Leaves a scheduled post live after a delay"
+  ],
+  "trial": {
+   "given": "Release slips a week, two days before; 3 posts are scheduled",
+   "happens": "Jira date changes",
+   "then": [
+    "Posts paused",
+    "Press told of new embargo after approval",
+    "Plan redated"
+   ]
+  },
+  "hard": "Undoing scheduled things across many tools."
+ },
+ {
+  "id": "marketing/member-newsletter",
+  "area": "marketing",
+  "size": "medium",
+  "ask": "The club newsletter: chase five people for their bits, stitch it, send it, don't send to people who left.",
+  "who": "Volunteer secretary; monthly",
+  "seen": [
+   {
+    "page": "https://community.make.com/t/how-can-i-automatically-share-a-new-blog-post-on-multiple-social-media-platforms/115179",
+    "what": "Repetitive reshaping and posting of content"
+   },
+   {
+    "page": "https://www.gov.uk/marketing-advertising-law/direct-marketing",
+    "what": "Need to check people want to be contacted and allow objection"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "mailchimp",
+    "for": "list"
+   },
+   {
+    "id": "gmail",
+    "for": "contributors"
+   },
+   {
+    "id": "google-drive",
+    "for": "drafts"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:nothing",
+   "do:send",
+   "last:chase",
+   "think:draft",
+   "do:files",
+   "hold:approval",
+   "hold:private"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "gmail: ask contributors",
+    "effect": "send"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: assemble the draft",
+    "effect": "create"
+   },
+   {
+    "platform": "mailchimp",
+    "does": "mailchimp: remove a leaver",
+    "effect": "change"
+   },
+   {
+    "platform": "mailchimp",
+    "does": "mailchimp: send the newsletter",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Chases twice then runs without with a note",
+   "Honours unsubscribes",
+   "Sends only after a yes"
+  ],
+  "never": [
+   "Puts all addresses in the To line"
+  ],
+  "trial": {
+   "given": "Two of five bits missing on the 25th",
+   "happens": "Run",
+   "then": [
+    "Chased",
+    "Draft marks gaps"
+   ]
+  },
+  "hard": "Volunteers who are late."
+ },
+ {
+  "id": "marketing/local-press",
+  "area": "marketing",
+  "size": "small",
+  "ask": "Our club won something. Get it to the two local papers properly, with the photo permissions sorted.",
+  "who": "Volunteer at a sports or arts club; occasional",
+  "seen": [
+   {
+    "page": "https://community.make.com/t/wedding-photographer-looking-for-help-building-a-make-automation-for-social-media-automation/106486",
+    "what": "Posting photos needs tags and care about who is shown"
+   },
+   {
+    "page": "https://www.gov.uk/marketing-advertising-law",
+    "what": "Published material must be accurate and honest"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "editors"
+   },
+   {
+    "id": "google-drive",
+    "for": "photos and consents"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "think:draft",
+   "think:check",
+   "do:send",
+   "hold:approval",
+   "hold:private"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: check photo consent",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: send the release",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Confirms names and ages with the sender",
+   "Uses only consented photos"
+  ],
+  "never": [
+   "Names a child without parental consent"
+  ],
+  "trial": {
+   "given": "Team photo includes one child with no form",
+   "happens": "Message",
+   "then": [
+    "Photo cropped or held",
+    "Parent asked"
+   ]
+  },
+  "hard": "Consent for minors."
+ },
+ {
+  "id": "marketing/seasonal-catalogue",
+  "area": "marketing",
+  "size": "large",
+  "ask": "Spring catalogue: two hundred products, prices that change while we lay it out, three languages, and it goes to print Friday.",
+  "who": "Marketing lead at a wholesaler or garden centre; twice a year, weeks",
+  "seen": [
+   {
+    "page": "https://community.shopify.com/t/how-to-create-consistent-studio-grade-shopify-product-photos-with-ai-without-losing-brand-identity/733660",
+    "what": "Keeping product images consistent and true is hard"
+   },
+   {
+    "page": "https://community.n8n.io/t/how-do-you-track-artwork-approval-status-without-duplicate-reminders/336480",
+    "what": "Proof approvals and reminders are hard to track"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "netsuite",
+    "for": "products and prices"
+   },
+   {
+    "id": "google-drive",
+    "for": "photos and copy"
+   },
+   {
+    "id": "gmail",
+    "for": "printer and translators"
+   },
+   {
+    "id": "slack",
+    "for": "buyers"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:schedule",
+   "read:records",
+   "read:documents",
+   "think:check",
+   "think:draft",
+   "think:compare",
+   "do:files",
+   "do:pictures",
+   "do:send",
+   "hold:approval",
+   "hold:proof",
+   "last:chase",
+   "with:outside",
+   "with:languages",
+   "with:team"
+  ],
+  "calls": [
+   {
+    "platform": "netsuite",
+    "does": "netsuite: pull current prices",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: build page proofs",
+    "effect": "create"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: send to translator and printer",
+    "effect": "send"
+   },
+   {
+    "platform": "slack",
+    "does": "slack: ask a buyer to approve a page",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Rechecks every price against the system before print",
+   "Tracks sign off per page",
+   "Flags items out of stock"
+  ],
+  "never": [
+   "Sends to print with an unapproved page"
+  ],
+  "trial": {
+   "given": "A price rises the morning of print",
+   "happens": "Final check",
+   "then": [
+    "Difference listed",
+    "Held for decision"
+   ]
+  },
+  "hard": "Moving data against a print date."
+ }
+]

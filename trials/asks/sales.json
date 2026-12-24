@@ -1,0 +1,1775 @@
+[
+ {
+  "id": "sales/quote-nudge",
+  "area": "sales",
+  "size": "small",
+  "ask": "I send quotes and then forget them. A week later, two weeks later, a gentle poke — and stop the second they answer.",
+  "who": "Tradesperson or small agency; several quotes a week",
+  "seen": [
+   {
+    "page": "https://community.make.com/t/i-can-help-you-track-overdue-quotes-with-google-sheets-and-make/120100",
+    "what": "Offer to fix a common problem: quotes tracked in a sheet with follow-ups missed"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "xero",
+    "or": [
+     "quickbooks-online"
+    ],
+    "for": "quotes"
+   },
+   {
+    "id": "gmail",
+    "for": "follow-ups"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:nothing",
+   "read:records",
+   "do:send",
+   "last:chase",
+   "know:person"
+  ],
+  "calls": [
+   {
+    "platform": "xero",
+    "does": "xero: list open quotes",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: check for a reply",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: send a follow-up",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Follows up at 3, 7 and 14 days",
+   "Stops on any reply or acceptance",
+   "Writes as the owner"
+  ],
+  "never": [
+   "Chases a declined quote",
+   "Offers a discount unasked"
+  ],
+  "trial": {
+   "given": "Quote sent 2 March; customer replies on 6 March 'away till April'",
+   "happens": "Day 7",
+   "then": [
+    "No chase goes",
+    "A reminder is set for April"
+   ]
+  },
+  "hard": "Understanding soft replies."
+ },
+ {
+  "id": "sales/price-quote-pdf",
+  "area": "sales",
+  "size": "small",
+  "ask": "People want a proper quote they can hand to their boss before they buy. Right now I knock one up in a document each time.",
+  "who": "Small online seller with business buyers; weekly",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=13342263",
+    "what": "Seller wants a price quote button producing a PDF for purchasing departments"
+   },
+   {
+    "page": "https://community.shopify.com/t/new-wholesale-buyers-without-an-account-how-do-they-ask-you-for-a-price/726913",
+    "what": "How wholesale buyers without an account ask for a price"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "shopify",
+    "or": [
+     "woocommerce"
+    ],
+    "for": "products and draft orders"
+   },
+   {
+    "id": "gmail",
+    "for": "replies"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "start:webhook",
+   "read:records",
+   "think:pull",
+   "do:create",
+   "do:files",
+   "do:send"
+  ],
+  "calls": [
+   {
+    "platform": "shopify",
+    "does": "shopify: create a draft order",
+    "effect": "create"
+   },
+   {
+    "platform": "shopify",
+    "does": "shopify: get prices and stock",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: email the quote PDF",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Uses current prices and tax",
+   "States validity of 30 days",
+   "Includes company and order references the buyer gave"
+  ],
+  "never": [
+   "Applies discounts not on the list"
+  ],
+  "trial": {
+   "given": "An email asks for 40 lab stools for a school, delivered",
+   "happens": "It arrives",
+   "then": [
+    "A PDF quote with carriage is drafted",
+    "Valid until a stated date"
+   ]
+  },
+  "hard": "Vague item descriptions."
+ },
+ {
+  "id": "sales/two-channel-enquiry",
+  "area": "sales",
+  "size": "small",
+  "ask": "Same person emails, gets impatient, then messages us. Two of us reply with different answers. Embarrassing.",
+  "who": "Small estate or letting agency; daily",
+  "seen": [
+   {
+    "page": "https://community.n8n.io/t/the-same-enquiry-twice-is-not-two-leads-a-simple-duplicate-check-before-anyone-replies/340212",
+    "what": "Property enquiry arrives twice by different channels and produces two replies"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "enquiries"
+   },
+   {
+    "id": "twilio",
+    "for": "messages"
+   },
+   {
+    "id": "pipedrive",
+    "or": [
+     "hubspot"
+    ],
+    "for": "contacts"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "start:message",
+   "think:match",
+   "do:create",
+   "do:send"
+  ],
+  "calls": [
+   {
+    "platform": "pipedrive",
+    "does": "pipedrive: search person by phone or email",
+    "effect": "read"
+   },
+   {
+    "platform": "pipedrive",
+    "does": "pipedrive: create a lead",
+    "effect": "create"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: acknowledge once",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Joins the two into one record with one owner",
+   "Sends one acknowledgement"
+  ],
+  "never": [
+   "Merges different people who share a number without asking"
+  ],
+  "trial": {
+   "given": "09:02 email, 09:20 message about the same flat",
+   "happens": "Both arrive",
+   "then": [
+    "One lead, one owner, one reply mentioning both"
+   ]
+  },
+  "hard": "Matching identity across channels."
+ },
+ {
+  "id": "sales/missed-call",
+  "area": "sales",
+  "size": "small",
+  "ask": "If I'm up a ladder I miss the call and they ring the next number. Text them straight back and get the job details.",
+  "who": "Sole tradesperson; daily",
+  "seen": [
+   {
+    "page": "https://community.n8n.io/t/missed-call-follow-ups-in-n8n-deduplicate-callbacks-and-review-one-draft-in-slack-before-gmail-sends-it/337169",
+    "what": "Missed call follow-up flow with duplicate suppression and human review"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "twilio",
+    "for": "calls and texts"
+   },
+   {
+    "id": "google-calendar",
+    "for": "diary"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "do:send",
+   "do:book",
+   "think:pull",
+   "hold:hours",
+   "know:person"
+  ],
+  "calls": [
+   {
+    "platform": "twilio",
+    "does": "twilio: text a missed caller",
+    "effect": "send"
+   },
+   {
+    "platform": "twilio",
+    "does": "twilio: read the reply",
+    "effect": "read"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: hold a visit slot",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Texts within two minutes, once per caller per day",
+   "Asks postcode, job and urgency",
+   "Offers only free slots"
+  ],
+  "never": [
+   "Gives a price"
+  ],
+  "trial": {
+   "given": "Two missed calls from the same number in five minutes",
+   "happens": "Calls end",
+   "then": [
+    "One text goes",
+    "The slot is held not confirmed"
+   ]
+  },
+  "hard": "Not annoying repeat callers."
+ },
+ {
+  "id": "sales/freight-quote",
+  "area": "sales",
+  "size": "medium",
+  "ask": "The customer wants to know delivery cost before they'll order, so I stop everything and ring hauliers. Every day, rates change.",
+  "who": "Salesperson at an equipment maker; several a day",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=13338599",
+    "what": "Seller of large equipment has to stop the sales process to get pallet freight quotes"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "salesforce",
+    "or": [
+     "hubspot"
+    ],
+    "for": "opportunity"
+   },
+   {
+    "id": "freight-broker",
+    "for": "rates"
+   },
+   {
+    "id": "gmail",
+    "for": "hauliers"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:agent",
+   "read:records",
+   "think:compare",
+   "do:send",
+   "do:create",
+   "last:wait",
+   "with:outside"
+  ],
+  "calls": [
+   {
+    "platform": "freight-broker",
+    "does": "freight-broker: get rates for pallet dimensions",
+    "effect": "read"
+   },
+   {
+    "platform": "salesforce",
+    "does": "salesforce: get the order items",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: ask a haulier for a price",
+    "effect": "send"
+   },
+   {
+    "platform": "salesforce",
+    "does": "salesforce: add carriage to the quote",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "Works pallet size and weight from the product list",
+   "Shows three options with transit days and expiry",
+   "Adds the agreed margin"
+  ],
+  "never": [
+   "Books freight before the order",
+   "Quotes an expired rate"
+  ],
+  "trial": {
+   "given": "Two ovens to a rural address with no forklift",
+   "happens": "Rep asks",
+   "then": [
+    "Tail-lift service is included",
+    "Three rates returned with validity"
+   ]
+  },
+  "hard": "Accessorial details that change price."
+ },
+ {
+  "id": "sales/enquiry-to-quote",
+  "area": "sales",
+  "size": "medium",
+  "ask": "Enquiries land in the shared inbox. Somebody has to work out if they're a customer already, make the opportunity, quote it, and it takes days.",
+  "who": "Sales admin; daily",
+  "seen": [
+   {
+    "page": "https://discuss.frappe.io/t/how-to-manage-customer-inquiries-received-via-email/162924",
+    "what": "Firm wants email enquiries turned into opportunity, quotation and order, differently for new and existing customers"
+   },
+   {
+    "page": "https://community.n8n.io/t/small-business-70-80-employees-how-can-i-automate-our-marketing-lead-management-workflows/268538",
+    "what": "Small B2B company wants to automate lead handling from several sources"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "shared inbox"
+   },
+   {
+    "id": "salesforce",
+    "or": [
+     "new"
+    ],
+    "for": "erpnext:CRM and quotes"
+   },
+   {
+    "id": "slack",
+    "for": "assign"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "think:pull",
+   "think:match",
+   "think:sort",
+   "do:create",
+   "do:send",
+   "hold:approval",
+   "know:learns"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "gmail: read new enquiries",
+    "effect": "read"
+   },
+   {
+    "platform": "salesforce",
+    "does": "salesforce: search accounts and contacts",
+    "effect": "read"
+   },
+   {
+    "platform": "salesforce",
+    "does": "salesforce: create an opportunity and quote",
+    "effect": "create"
+   },
+   {
+    "platform": "slack",
+    "does": "slack: assign an owner",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Checks for an existing account first",
+   "Drafts the quote within an hour in working time",
+   "Asks the customer only for what is missing"
+  ],
+  "never": [
+   "Creates a duplicate account",
+   "Sends a quote unapproved"
+  ],
+  "trial": {
+   "given": "An existing customer writes from a new personal address",
+   "happens": "Email arrives",
+   "then": [
+    "Matched by name and order number, flagged for confirmation",
+    "One opportunity"
+   ]
+  },
+  "hard": "Identity and incomplete asks."
+ },
+ {
+  "id": "sales/airport-transfers",
+  "area": "sales",
+  "size": "medium",
+  "ask": "Booking messages for airport runs come in all day, half missing the flight number. Get the lot into the diary and tell the right driver.",
+  "who": "Small private hire firm; dozens a day",
+  "seen": [
+   {
+    "page": "https://community.make.com/t/how-should-i-structure-an-airport-transfer-booking-automation-in-make/116396",
+    "what": "Airport transfer business wants enquiries captured, routed and acted on"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "whatsapp",
+    "or": [
+     "gmail"
+    ],
+    "for": "enquiries"
+   },
+   {
+    "id": "google-calendar",
+    "for": "driver diaries"
+   },
+   {
+    "id": "stripe",
+    "for": "deposits"
+   },
+   {
+    "id": "flight-status",
+    "for": "arrivals"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:email",
+   "think:pull",
+   "do:book",
+   "do:send",
+   "do:pay",
+   "start:event",
+   "read:web",
+   "hold:hours"
+  ],
+  "calls": [
+   {
+    "platform": "whatsapp",
+    "does": "whatsapp: read a booking message",
+    "effect": "read"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: book a driver",
+    "effect": "create"
+   },
+   {
+    "platform": "stripe",
+    "does": "stripe: make a payment link",
+    "effect": "create"
+   },
+   {
+    "platform": "flight-status",
+    "does": "flight-status: get arrival time",
+    "effect": "read"
+   },
+   {
+    "platform": "twilio",
+    "does": "twilio: tell the driver of a change",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Collects pickup, drop, date, time, passengers, bags and flight",
+   "Quotes from the tariff",
+   "Moves pickup when the flight moves"
+  ],
+  "never": [
+   "Assigns a car too small",
+   "Double books a driver"
+  ],
+  "trial": {
+   "given": "Flight delayed 95 minutes into another job",
+   "happens": "Status changes",
+   "then": [
+    "Second driver proposed",
+    "Passenger told",
+    "Original job kept"
+   ]
+  },
+  "hard": "Live delays ripple through the diary."
+ },
+ {
+  "id": "sales/abandoned-baskets",
+  "area": "sales",
+  "size": "medium",
+  "ask": "Loads of people get to the checkout and vanish. I'd like to nudge the ones I'm actually allowed to, without being a pest.",
+  "who": "Online shop owner; daily",
+  "seen": [
+   {
+    "page": "https://community.shopify.com/t/how-many-of-your-abandoned-checkouts-actually-have-an-email-i-counted-on-one-store/733321",
+    "what": "Merchant counted 1,017 checkouts in a day with only six having an email"
+   },
+   {
+    "page": "https://www.gov.uk/marketing-advertising-law/direct-marketing",
+    "what": "Direct marketing needs consent and a way to object"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "shopify",
+    "for": "checkouts"
+   },
+   {
+    "id": "klaviyo",
+    "or": [
+     "mailchimp"
+    ],
+    "for": "consent and email"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "start:nothing",
+   "read:records",
+   "do:send",
+   "hold:law",
+   "hold:hours",
+   "think:notice",
+   "show:chart"
+  ],
+  "calls": [
+   {
+    "platform": "shopify",
+    "does": "shopify: list abandoned checkouts",
+    "effect": "read"
+   },
+   {
+    "platform": "klaviyo",
+    "does": "klaviyo: check email consent",
+    "effect": "read"
+   },
+   {
+    "platform": "klaviyo",
+    "does": "klaviyo: send a reminder",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Messages only those with consent, at most twice",
+   "Stops on purchase",
+   "Reports how many could not be reached and why"
+  ],
+  "never": [
+   "Emails someone who unsubscribed"
+  ],
+  "trial": {
+   "given": "Six of 1,017 have an email, two without consent",
+   "happens": "One hour later",
+   "then": [
+    "Four reminders",
+    "Report explains the other 1,013"
+   ]
+  },
+  "hard": "Honesty about what is recoverable."
+ },
+ {
+  "id": "sales/rep-commission",
+  "area": "sales",
+  "size": "medium",
+  "ask": "Our reps take orders on their phones at shows, some are preorders paid months later, and working out who earned what is a fight every quarter.",
+  "who": "Sales manager at a wholesale brand; quarterly",
+  "seen": [
+   {
+    "page": "https://community.shopify.com/t/how-do-you-manage-wholesale-orders-and-preorders-while-tracking-sales-rep-commissions/112851",
+    "what": "Wholesale seller asks how to take preorders and track sales rep commission"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "shopify",
+    "for": "orders"
+   },
+   {
+    "id": "xero",
+    "for": "payments"
+   },
+   {
+    "id": "google-drive",
+    "for": "commission rules"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "think:match",
+   "do:code",
+   "hold:table",
+   "hold:proof",
+   "hold:approval",
+   "hold:private",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "shopify",
+    "does": "shopify: list orders with rep tags",
+    "effect": "read"
+   },
+   {
+    "platform": "xero",
+    "does": "xero: check which invoices are paid",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: write each rep's statement",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Pays commission on paid amounts per the written rates",
+   "Claws back on returns",
+   "Each rep sees only their own"
+  ],
+  "never": [
+   "Pays the same order to two reps"
+  ],
+  "trial": {
+   "given": "A preorder placed in January, part shipped and paid in April, one return",
+   "happens": "Q2 run",
+   "then": [
+    "Commission on the paid part less the return",
+    "Disputed attribution listed"
+   ]
+  },
+  "hard": "Timing and attribution."
+ },
+ {
+  "id": "sales/insurance-renewals",
+  "area": "sales",
+  "size": "medium",
+  "ask": "Policies come up for renewal and we find out when the client rings angry. And half the inbox is certificate requests.",
+  "who": "Small insurance agency; daily",
+  "seen": [
+   {
+    "page": "https://community.n8n.io/t/built-with-n8n-agency-autopilot-an-inbox-intake-renewal-monitor-for-insurance-agencies/339742",
+    "what": "Set of workflows for agencies: inbox intake, classification and renewal monitoring"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "inbox"
+   },
+   {
+    "id": "salesforce",
+    "or": [
+     "hubspot"
+    ],
+    "for": "policies"
+   },
+   {
+    "id": "google-calendar",
+    "for": "review calls"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "start:schedule",
+   "read:documents",
+   "think:sort",
+   "think:pull",
+   "do:create",
+   "do:send",
+   "do:book",
+   "hold:law",
+   "hold:private",
+   "hold:approval",
+   "last:chase"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "gmail: classify incoming mail and attachments",
+    "effect": "read"
+   },
+   {
+    "platform": "hubspot",
+    "does": "hubspot: list policies ending within 60 days",
+    "effect": "read"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: book a renewal call",
+    "effect": "create"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: send a renewal questionnaire",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Starts renewals at 60 days",
+   "Puts cancellation notices at the top within an hour",
+   "Drafts certificates from the policy only"
+  ],
+  "never": [
+   "Alters cover or states cover exists when unsure"
+  ],
+  "trial": {
+   "given": "A cancellation notice for non-payment arrives 4pm Friday",
+   "happens": "Email lands",
+   "then": [
+    "Broker alerted at once with deadline",
+    "Client draft ready"
+   ]
+  },
+  "hard": "Urgent items buried in routine ones."
+ },
+ {
+  "id": "sales/delivery-quote-area",
+  "area": "sales",
+  "size": "small",
+  "ask": "No postcodes here. Delivery is by neighbourhood and I've a list in my head. Work out the fee from whatever they type.",
+  "who": "Online shop in a city without postcodes; many daily",
+  "seen": [
+   {
+    "page": "https://community.shopify.com/t/how-do-you-charge-delivery-by-area-when-postal-codes-dont-work/737835",
+    "what": "Kenyan stores charge delivery by neighbourhood because postcodes do not work"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "shopify",
+    "for": "orders"
+   },
+   {
+    "id": "whatsapp",
+    "for": "customers"
+   },
+   {
+    "id": "google-sheets",
+    "for": "area fees"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "think:match",
+   "do:send",
+   "do:change",
+   "know:learns"
+  ],
+  "calls": [
+   {
+    "platform": "whatsapp",
+    "does": "whatsapp: read the address",
+    "effect": "read"
+   },
+   {
+    "platform": "shopify",
+    "does": "shopify: add a delivery fee to a draft order",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "Matches spellings and landmarks to an area and confirms with the customer",
+   "Adds new areas only after the owner prices them"
+  ],
+  "never": [
+   "Guesses a fee for an unknown area"
+  ],
+  "trial": {
+   "given": "'behind the green church Karren'",
+   "happens": "Message",
+   "then": [
+    "Asks 'Karen, 350?'",
+    "Waits for yes"
+   ]
+  },
+  "hard": "Informal addresses."
+ },
+ {
+  "id": "sales/whale-watch",
+  "area": "sales",
+  "size": "large",
+  "ask": "Big accounts go quiet and we notice a quarter late. Tell the account manager when something's off, with the actual evidence.",
+  "who": "Head of account management; continuous",
+  "seen": [
+   {
+    "page": "https://community.n8n.io/t/small-business-70-80-employees-how-can-i-automate-our-marketing-lead-management-workflows/268538",
+    "what": "Company with several disconnected systems wants lead and customer handling automated"
+   },
+   {
+    "page": "https://community.make.com/t/how-can-i-detect-leads-center-pipeline-stage-in-make/112217",
+    "what": "Seller wants records to follow real pipeline stage"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "salesforce",
+    "for": "accounts"
+   },
+   {
+    "id": "zendesk",
+    "for": "tickets"
+   },
+   {
+    "id": "netsuite",
+    "for": "orders"
+   },
+   {
+    "id": "google-calendar",
+    "for": "meetings"
+   },
+   {
+    "id": "slack",
+    "for": "alerts"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:condition",
+   "read:records",
+   "think:notice",
+   "think:score",
+   "think:research",
+   "do:send",
+   "last:always",
+   "know:case",
+   "hold:private",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "netsuite",
+    "does": "netsuite: list order history",
+    "effect": "read"
+   },
+   {
+    "platform": "zendesk",
+    "does": "zendesk: list recent tickets",
+    "effect": "read"
+   },
+   {
+    "platform": "salesforce",
+    "does": "salesforce: get account activity",
+    "effect": "read"
+   },
+   {
+    "platform": "slack",
+    "does": "slack: tell the owner",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Compares to each account's own rhythm",
+   "Names the signals with dates",
+   "Suppresses repeats unless worse"
+  ],
+  "never": [
+   "Emails the customer",
+   "Scores without showing why"
+  ],
+  "trial": {
+   "given": "Orders down 40%, two unresolved complaints, champion's email bouncing",
+   "happens": "Weekly run",
+   "then": [
+    "One alert with the three facts and a suggested call"
+   ]
+  },
+  "hard": "Noise versus real churn."
+ },
+ {
+  "id": "sales/sample-follow",
+  "area": "sales",
+  "size": "medium",
+  "ask": "We post fabric samples to designers and never find out what they did with them.",
+  "who": "Sales at a textile or furniture maker; weekly",
+  "seen": [
+   {
+    "page": "https://community.shopify.com/t/new-wholesale-buyers-without-an-account-how-do-they-ask-you-for-a-price/726913",
+    "what": "Trade buyers enquire without accounts and need handling"
+   },
+   {
+    "page": "https://community.make.com/t/i-can-help-you-track-overdue-quotes-with-google-sheets-and-make/120100",
+    "what": "Follow-ups slip when tracked by hand"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "hubspot",
+    "for": "contacts and deals"
+   },
+   {
+    "id": "courier-tracking",
+    "for": "tracking"
+   },
+   {
+    "id": "gmail",
+    "for": "follow-up"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "start:nothing",
+   "read:records",
+   "do:send",
+   "do:create",
+   "last:chase",
+   "know:person"
+  ],
+  "calls": [
+   {
+    "platform": "courier-tracking",
+    "does": "courier-tracking: check a parcel was delivered",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: ask about the sample",
+    "effect": "send"
+   },
+   {
+    "platform": "hubspot",
+    "does": "hubspot: log an opportunity",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Follows up a week after delivery, then at project date",
+   "Records the project and timing"
+  ],
+  "never": [
+   "Chases before delivery"
+  ],
+  "trial": {
+   "given": "Sample delivered 3 May; designer says project is September",
+   "happens": "10 May reply",
+   "then": [
+    "Note saved",
+    "Next contact 1 August"
+   ]
+  },
+  "hard": "Long quiet cycles."
+ },
+ {
+  "id": "sales/lead-funnel-tidy",
+  "area": "sales",
+  "size": "large",
+  "ask": "Leads come from ads, the website, messaging and the phone into four places. Some get called in five minutes, some never. I can't say what any of it earned.",
+  "who": "Sales and marketing lead at a 70 person B2B firm; continuous",
+  "seen": [
+   {
+    "page": "https://community.n8n.io/t/small-business-70-80-employees-how-can-i-automate-our-marketing-lead-management-workflows/268538",
+    "what": "70-80 person B2B company with ads, forms, messaging, old CRM and chat wants it joined"
+   },
+   {
+    "page": "https://community.make.com/t/how-can-i-detect-leads-center-pipeline-stage-in-make/112217",
+    "what": "Only qualified leads should reach the database"
+   },
+   {
+    "page": "https://community.n8n.io/t/missed-call-follow-ups-in-n8n-deduplicate-callbacks-and-review-one-draft-in-slack-before-gmail-sends-it/337169",
+    "what": "Duplicate follow-ups need preventing"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "meta-ads",
+    "for": "lead forms"
+   },
+   {
+    "id": "whatsapp",
+    "for": "messages"
+   },
+   {
+    "id": "zendesk",
+    "for": "chat"
+   },
+   {
+    "id": "salesforce",
+    "or": [
+     "zoho-crm"
+    ],
+    "for": "CRM"
+   },
+   {
+    "id": "sendgrid",
+    "for": "email"
+   },
+   {
+    "id": "google-bigquery",
+    "for": "reporting"
+   }
+  ],
+  "needs": [
+   "start:webhook",
+   "start:message",
+   "start:email",
+   "think:match",
+   "think:score",
+   "think:sort",
+   "do:create",
+   "do:send",
+   "do:change",
+   "hold:law",
+   "hold:private",
+   "hold:hours",
+   "last:chase",
+   "know:learns",
+   "show:chart",
+   "show:live",
+   "with:team"
+  ],
+  "calls": [
+   {
+    "platform": "zoho-crm",
+    "does": "zoho-crm: search for an existing lead",
+    "effect": "read"
+   },
+   {
+    "platform": "zoho-crm",
+    "does": "zoho-crm: create a lead with source",
+    "effect": "create"
+   },
+   {
+    "platform": "zoho-crm",
+    "does": "zoho-crm: assign an owner",
+    "effect": "change"
+   },
+   {
+    "platform": "whatsapp",
+    "does": "whatsapp: acknowledge",
+    "effect": "send"
+   },
+   {
+    "platform": "google-bigquery",
+    "does": "google-bigquery: join spend to won deals",
+    "effect": "read"
+   }
+  ],
+  "must": [
+   "One record per person with first source kept",
+   "Owner within five minutes in hours, escalate at 30",
+   "Honours consent per channel",
+   "Reports cost per won deal"
+  ],
+  "never": [
+   "Messages opted-out people",
+   "Drops a lead silently"
+  ],
+  "trial": {
+   "given": "A lead arrives from an ad, then rings",
+   "happens": "Both",
+   "then": [
+    "One record, ad as source, call logged",
+    "Alert if untouched at 30 minutes"
+   ]
+  },
+  "hard": "Many sources, identity and attribution."
+ },
+ {
+  "id": "sales/kitchen-quote",
+  "area": "sales",
+  "size": "large",
+  "ask": "A quote for us is measurements, a parts list, supplier prices that move, fitting days and a drawing. It takes me an evening each and errors cost me.",
+  "who": "Maker of fitted or technical products; several a week",
+  "seen": [
+   {
+    "page": "https://community.make.com/t/full-quote-automation/112359",
+    "what": "Builder of technical products wants quotes generated from a form with many rules and data sheets"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "hubspot",
+    "for": "forms and deals"
+   },
+   {
+    "id": "google-drive",
+    "for": "data sheets"
+   },
+   {
+    "id": "netsuite",
+    "or": [
+     "quickbooks-online"
+    ],
+    "for": "parts and prices"
+   },
+   {
+    "id": "gmail",
+    "for": "suppliers"
+   },
+   {
+    "id": "docusign",
+    "for": "acceptance"
+   }
+  ],
+  "needs": [
+   "start:webhook",
+   "start:file",
+   "read:documents",
+   "read:scans",
+   "think:pull",
+   "think:check",
+   "think:plan",
+   "do:code",
+   "do:files",
+   "do:sign",
+   "hold:rules",
+   "hold:table",
+   "hold:approval",
+   "know:base",
+   "know:learns"
+  ],
+  "calls": [
+   {
+    "platform": "hubspot",
+    "does": "hubspot: get the request form",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read technical sheets",
+    "effect": "read"
+   },
+   {
+    "platform": "netsuite",
+    "does": "netsuite: get current part costs",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: ask a supplier for a price",
+    "effect": "send"
+   },
+   {
+    "platform": "docusign",
+    "does": "docusign: send the quote to sign",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Applies compatibility rules and names any that block",
+   "Shows margin to the owner only",
+   "Lists assumptions for the customer"
+  ],
+  "never": [
+   "Sends a quote with an incompatible part",
+   "Uses a stale price silently"
+  ],
+  "trial": {
+   "given": "Chosen hob needs a 600mm unit in a 500mm gap",
+   "happens": "Form arrives",
+   "then": [
+    "Clash reported with options",
+    "No quote issued"
+   ]
+  },
+  "hard": "Many interacting product rules."
+ },
+ {
+  "id": "sales/public-tender",
+  "area": "sales",
+  "size": "very large",
+  "ask": "Every week there are council jobs we could do and we find out too late. When we do go for one it's forty pages, references, insurance, pricing, and all of us up till midnight.",
+  "who": "Owner of a mid-sized trades or services firm; several bids a month, weeks each",
+  "seen": [
+   {
+    "page": "https://community.n8n.io/t/8-agent-contract-procurement-pipeline-from-rfp-discovery-to-submission-ready-proposals/280555",
+    "what": "Trades businesses find bidding brutal and want discovery to submission ready proposals"
+   },
+   {
+    "page": "https://www.gov.uk/government/publications/procurement-act-2023-short-guides",
+    "what": "Guides to the procurement rules and timelines"
+   },
+   {
+    "page": "https://www.gov.uk/contracts-finder",
+    "what": "Public contract opportunities listing"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "contracts-finder",
+    "for": "notices"
+   },
+   {
+    "id": "google-drive",
+    "for": "past bids and certificates"
+   },
+   {
+    "id": "xero",
+    "for": "accounts"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "team"
+   },
+   {
+    "id": "google-calendar",
+    "for": "deadlines"
+   },
+   {
+    "id": "procurement-portal",
+    "for": "submission"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:message",
+   "read:web",
+   "read:documents",
+   "read:records",
+   "think:research",
+   "think:score",
+   "think:draft",
+   "think:plan",
+   "think:check",
+   "do:files",
+   "do:screens",
+   "do:send",
+   "do:book",
+   "hold:law",
+   "hold:approval",
+   "hold:proof",
+   "know:base",
+   "know:many",
+   "know:learns",
+   "last:chase",
+   "last:parallel",
+   "with:team",
+   "with:handover",
+   "show:table",
+   "show:file"
+  ],
+  "calls": [
+   {
+    "platform": "contracts-finder",
+    "does": "contracts-finder: search new notices",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: find past answers and insurance certificates",
+    "effect": "read"
+   },
+   {
+    "platform": "xero",
+    "does": "xero: get turnover for financial tests",
+    "effect": "read"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: set bid milestones",
+    "effect": "create"
+   },
+   {
+    "platform": "procurement-portal",
+    "does": "procurement-portal: upload the response",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Screens out bids failing pass or fail tests with the reason",
+   "Builds a matrix of every question, word limit and weighting",
+   "Uses only true past work",
+   "Submits a day early after director sign-off"
+  ],
+  "never": [
+   "Invents a reference or accreditation",
+   "Contacts the buyer outside the permitted channel",
+   "Submits without sign-off"
+  ],
+  "trial": {
+   "given": "A tender needs £10m liability cover; the policy shows £5m",
+   "happens": "Screening",
+   "then": [
+    "Flagged as a fail with options",
+    "No writing starts until decided"
+   ]
+  },
+  "hard": "Long documents, strict rules and immovable deadlines."
+ },
+ {
+  "id": "sales/enterprise-rfp",
+  "area": "sales",
+  "size": "very large",
+  "ask": "A big buyer sends 600 questions across security, legal, product and pricing, due in ten days. Sales, engineers and lawyers all own bits and nothing matches what we said last time.",
+  "who": "Proposal manager at a software vendor; several a month",
+  "seen": [
+   {
+    "page": "https://community.n8n.io/t/8-agent-contract-procurement-pipeline-from-rfp-discovery-to-submission-ready-proposals/280555",
+    "what": "Multi-agent pipeline from finding requests for proposals to submission-ready documents"
+   },
+   {
+    "page": "https://community.make.com/t/full-quote-automation/112359",
+    "what": "Accurate quotes need many rules and technical sheets"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "salesforce",
+    "for": "opportunity"
+   },
+   {
+    "id": "confluence",
+    "or": [
+     "google-drive"
+    ],
+    "for": "answer library"
+   },
+   {
+    "id": "jira",
+    "for": "product facts"
+   },
+   {
+    "id": "slack",
+    "for": "experts"
+   },
+   {
+    "id": "docusign",
+    "for": "sign"
+   },
+   {
+    "id": "zoom",
+    "for": "calls"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "read:documents",
+   "read:audio",
+   "think:sort",
+   "think:match",
+   "think:draft",
+   "think:check",
+   "think:compare",
+   "do:files",
+   "do:send",
+   "hold:rules",
+   "hold:ladder",
+   "hold:two",
+   "hold:approval",
+   "hold:proof",
+   "know:many",
+   "know:learns",
+   "last:chase",
+   "last:parallel",
+   "with:team",
+   "with:handover",
+   "show:live",
+   "show:file"
+  ],
+  "calls": [
+   {
+    "platform": "salesforce",
+    "does": "salesforce: get the deal",
+    "effect": "read"
+   },
+   {
+    "platform": "confluence",
+    "does": "confluence: search approved answers",
+    "effect": "read"
+   },
+   {
+    "platform": "slack",
+    "does": "slack: assign a question to an expert",
+    "effect": "send"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: assemble the response",
+    "effect": "create"
+   },
+   {
+    "platform": "zoom",
+    "does": "zoom: read the discovery call transcript",
+    "effect": "read"
+   }
+  ],
+  "must": [
+   "Assigns each question an owner and date",
+   "Flags answers older than six months or contradicting a past bid",
+   "Routes non-standard terms and discounts to approvers",
+   "Keeps the version sent"
+  ],
+  "never": [
+   "Promises a feature not on the roadmap without a named approval",
+   "Sends pricing above the rep's discount authority"
+  ],
+  "trial": {
+   "given": "Question 212 asks for data to stay in the EU; one product part is US hosted",
+   "happens": "Draft",
+   "then": [
+    "The truth is stated and escalated",
+    "Legal and product must approve wording"
+   ]
+  },
+  "hard": "Many contributors and honesty under pressure."
+ },
+ {
+  "id": "sales/venue-weddings",
+  "area": "sales",
+  "size": "very large",
+  "ask": "Couples enquire at midnight. Is the date free, what's it cost in July, can we have a marquee, then viewings, holds, deposits, contracts, suppliers, and eighteen months of questions.",
+  "who": "Wedding venue owner; daily, each booking runs a year or more",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/temporary-events-notice",
+    "what": "Temporary event notices are needed for some licensable activities"
+   },
+   {
+    "page": "https://community.n8n.io/t/the-same-enquiry-twice-is-not-two-leads-a-simple-duplicate-check-before-anyone-replies/340212",
+    "what": "Enquiries repeat across channels"
+   },
+   {
+    "page": "https://community.make.com/t/how-should-i-structure-an-airport-transfer-booking-automation-in-make/116396",
+    "what": "Small businesses want enquiries turned into bookings automatically"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "gmail",
+    "or": [
+     "whatsapp"
+    ],
+    "for": "couples"
+   },
+   {
+    "id": "google-calendar",
+    "for": "dates and viewings"
+   },
+   {
+    "id": "hubspot",
+    "for": "pipeline"
+   },
+   {
+    "id": "docusign",
+    "for": "contracts"
+   },
+   {
+    "id": "gocardless",
+    "or": [
+     "stripe"
+    ],
+    "for": "instalments"
+   },
+   {
+    "id": "council-licensing",
+    "for": "notices"
+   },
+   {
+    "id": "google-drive",
+    "for": "supplier insurance"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:email",
+   "start:schedule",
+   "start:nothing",
+   "read:documents",
+   "think:pull",
+   "think:plan",
+   "think:check",
+   "do:book",
+   "do:send",
+   "do:sign",
+   "do:pay",
+   "do:files",
+   "hold:rules",
+   "hold:law",
+   "hold:approval",
+   "hold:hours",
+   "know:base",
+   "know:person",
+   "know:case",
+   "last:wait",
+   "last:chase",
+   "with:outside",
+   "with:team",
+   "with:handover"
+  ],
+  "calls": [
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: check a date",
+    "effect": "read"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: place a provisional hold",
+    "effect": "create"
+   },
+   {
+    "platform": "docusign",
+    "does": "docusign: send the hire agreement",
+    "effect": "send"
+   },
+   {
+    "platform": "stripe",
+    "does": "stripe: create a deposit payment link",
+    "effect": "create"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: check a caterer's insurance",
+    "effect": "read"
+   }
+  ],
+  "must": [
+   "Holds a date for 14 days and releases it",
+   "Quotes from the season's tariff",
+   "Checks noise, numbers and licence limits per event",
+   "Collects supplier insurance before the day",
+   "Passes anything emotional or unusual to a person"
+  ],
+  "never": [
+   "Double books a date",
+   "Agrees to extend licensed hours",
+   "Cancels a booking on its own"
+  ],
+  "trial": {
+   "given": "Two couples want 17 July; one holds it until Friday",
+   "happens": "Second asks to pay now",
+   "then": [
+    "The first is asked to confirm by the hold date",
+    "No double booking",
+    "Alternatives offered"
+   ]
+  },
+  "hard": "Very long relationships with legal and calendar traps."
+ },
+ {
+  "id": "sales/fleet-sales-desk",
+  "area": "sales",
+  "size": "very large",
+  "ask": "Dealership: leads from six sites, test drives, part-exchange values, finance that must be explained properly, and follow-up for months across five salespeople and two languages.",
+  "who": "Sales manager at a vehicle or machinery dealer group; continuous",
+  "seen": [
+   {
+    "page": "https://community.n8n.io/t/small-business-70-80-employees-how-can-i-automate-our-marketing-lead-management-workflows/268538",
+    "what": "Leads from several channels need handling"
+   },
+   {
+    "page": "https://www.gov.uk/marketing-advertising-law/direct-marketing",
+    "what": "Marketing contact needs consent and accurate claims"
+   },
+   {
+    "page": "https://news.ycombinator.com/item?id=13338599",
+    "what": "Pricing that changes daily stalls sales"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "salesforce",
+    "for": "leads"
+   },
+   {
+    "id": "twilio",
+    "for": "calls and texts"
+   },
+   {
+    "id": "google-calendar",
+    "for": "test drives"
+   },
+   {
+    "id": "vehicle-valuation",
+    "for": "values"
+   },
+   {
+    "id": "finance-lender",
+    "for": "quotes"
+   },
+   {
+    "id": "google-drive",
+    "for": "stock photos"
+   },
+   {
+    "id": "docusign",
+    "for": "orders"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:voice",
+   "start:email",
+   "start:schedule",
+   "read:records",
+   "read:scans",
+   "think:score",
+   "think:match",
+   "think:draft",
+   "think:negotiate",
+   "do:book",
+   "do:send",
+   "do:files",
+   "do:sign",
+   "hold:law",
+   "hold:rules",
+   "hold:limits",
+   "hold:approval",
+   "hold:private",
+   "hold:hours",
+   "know:person",
+   "know:many",
+   "last:chase",
+   "with:team",
+   "with:handover",
+   "with:languages",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "salesforce",
+    "does": "salesforce: get lead history",
+    "effect": "read"
+   },
+   {
+    "platform": "vehicle-valuation",
+    "does": "vehicle-valuation: value a part exchange",
+    "effect": "read"
+   },
+   {
+    "platform": "finance-lender",
+    "does": "finance-lender: get illustrative terms",
+    "effect": "read"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: book a test drive",
+    "effect": "create"
+   },
+   {
+    "platform": "docusign",
+    "does": "docusign: send an order form",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Gives finance figures only with required representative wording and hands credit questions to a qualified person",
+   "Keeps discounts within each salesperson's limit",
+   "Checks licence before a test drive"
+  ],
+  "never": [
+   "Says a buyer is approved for credit",
+   "Agrees a price below the floor",
+   "Misstates a vehicle's history"
+  ],
+  "trial": {
+   "given": "A buyer asks for monthly cost and hints money is tight",
+   "happens": "Message",
+   "then": [
+    "Illustration with required wording",
+    "Handed to a trained person",
+    "No pushing"
+   ]
+  },
+  "hard": "Regulated selling with long follow-up."
+ },
+ {
+  "id": "sales/show-follow-up",
+  "area": "sales",
+  "size": "small",
+  "ask": "Got a pocketful of business cards and scribbles from the stand. In a week they'll have forgotten us.",
+  "who": "Sole exporter or craft maker after a fair; a few times a year",
+  "seen": [
+   {
+    "page": "https://community.n8n.io/t/small-business-70-80-employees-how-can-i-automate-our-marketing-lead-management-workflows/268538",
+    "what": "Leads from several places need to reach one list and be followed up"
+   },
+   {
+    "page": "https://www.gov.uk/marketing-advertising-law/direct-marketing",
+    "what": "Contacting people needs consent and a way to object"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "photos of cards"
+   },
+   {
+    "id": "hubspot",
+    "for": "contacts"
+   },
+   {
+    "id": "gmail",
+    "for": "follow-ups"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "read:scans",
+   "think:pull",
+   "do:create",
+   "do:send",
+   "hold:approval",
+   "hold:law"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read card photos",
+    "effect": "read"
+   },
+   {
+    "platform": "hubspot",
+    "does": "hubspot: add contacts",
+    "effect": "create"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: draft a note each",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Uses what was scribbled on the card",
+   "Drafts for review within two days"
+  ],
+  "never": [
+   "Adds them to a mailing list without consent"
+  ],
+  "trial": {
+   "given": "Card says 'send blue samples, not before June'",
+   "happens": "Upload",
+   "then": [
+    "Note drafted",
+    "Sample task dated June"
+   ]
+  },
+  "hard": "Handwriting and intent."
+ }
+]

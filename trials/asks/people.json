@@ -1,0 +1,1740 @@
+[
+ {
+  "id": "people/holiday-sums",
+  "area": "people",
+  "size": "small",
+  "ask": "We've got part-timers on odd patterns and someone who started in August. Every time somebody asks how much holiday they've got left I have to sit and work it out.",
+  "who": "Manager of a small shop or nursery; weekly",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/holiday-entitlement-rights",
+    "what": "Entitlement is calculated differently for part-year and irregular patterns"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "bamboohr",
+    "or": [
+     "hibob",
+     "personio"
+    ],
+    "for": "working patterns and leave"
+   },
+   {
+    "id": "slack",
+    "for": "asking"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:records",
+   "do:code",
+   "hold:rules",
+   "hold:private"
+  ],
+  "calls": [
+   {
+    "platform": "bamboohr",
+    "does": "bamboohr: get an employee's working pattern and leave taken",
+    "effect": "read"
+   }
+  ],
+  "must": [
+   "Pro-rates from start date and days worked and shows the sum",
+   "Treats bank holidays as the contract says",
+   "Tells each person only their own balance"
+  ],
+  "never": [
+   "Gives a balance without stating its assumptions",
+   "Shows a colleague's leave reason"
+  ],
+  "trial": {
+   "given": "Three days a week, started 1 August, leave year January",
+   "happens": "She asks what is left",
+   "then": [
+    "The pro-rata figure with working is given",
+    "Booked days are deducted"
+   ]
+  },
+  "hard": "Patterns that change part way through the year."
+ },
+ {
+  "id": "people/holiday-worked",
+  "area": "people",
+  "size": "small",
+  "ask": "Anyone who worked the bank holiday gets extra. Payroll day I'm going through clock-ins by eye to find them.",
+  "who": "Payroll clerk; monthly",
+  "seen": [
+   {
+    "page": "https://discuss.frappe.io/t/any-possible-way-to-identify-employee-worked-on-holiday/165678",
+    "what": "HR user asks how to identify staff who worked on a public holiday to pay a bonus"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "erpnext",
+    "or": [
+     "bamboohr",
+     "rippling"
+    ],
+    "for": "attendance"
+   },
+   {
+    "id": "gusto",
+    "or": [
+     "deel"
+    ],
+    "for": "pay run"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "think:match",
+   "do:code",
+   "do:create",
+   "hold:approval",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "rippling",
+    "does": "rippling: list clock-ins on a date",
+    "effect": "read"
+   },
+   {
+    "platform": "gusto",
+    "does": "gusto: add a bonus amount to a pay run",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "Uses the holiday calendar of each person's location",
+   "Includes night shifts that cross midnight",
+   "Shows the list before anything is added to pay"
+  ],
+  "never": [
+   "Changes pay without a yes",
+   "Uses one country's holidays for everyone"
+  ],
+  "trial": {
+   "given": "26 December: 6 clocked in, one from 22:00 on the 25th",
+   "happens": "Payroll prep",
+   "then": [
+    "All 7 cases listed with hours",
+    "Amounts wait for approval"
+   ]
+  },
+  "hard": "Shifts spanning two days and regional holidays."
+ },
+ {
+  "id": "people/cant-make-it",
+  "area": "people",
+  "size": "small",
+  "ask": "Somebody texts me Sunday night they can't do Monday, and by morning the bookings page is still offering their slots.",
+  "who": "Owner-manager of a clinic or salon; a few times a month",
+  "seen": [
+   {
+    "page": "https://community.n8n.io/t/how-does-your-booking-workflow-know-when-someones-off/339450",
+    "what": "Booking builder asks where to record one-off absences so the booking flow knows"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "twilio",
+    "for": "texts"
+   },
+   {
+    "id": "google-calendar",
+    "for": "rota"
+   },
+   {
+    "id": "slack",
+    "for": "team"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "think:pull",
+   "do:change",
+   "do:send",
+   "with:handover",
+   "hold:approval"
+  ],
+  "calls": [
+   {
+    "platform": "twilio",
+    "does": "twilio: receive a text from a staff member",
+    "effect": "read"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: block the person's day",
+    "effect": "create"
+   },
+   {
+    "platform": "twilio",
+    "does": "twilio: message affected customers",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Blocks the day at once and confirms back to the sender",
+   "Lists who is booked and offers other times after the owner's ok"
+  ],
+  "never": [
+   "Records the health reason on a shared calendar",
+   "Cancels customers before the owner says"
+  ],
+  "trial": {
+   "given": "21:40 Sunday: 'been sick all night wont make tmrw'",
+   "happens": "The text arrives",
+   "then": [
+    "Monday is blocked",
+    "Owner gets 5 affected bookings with options",
+    "No reason appears on the calendar"
+   ]
+  },
+  "hard": "Vague messages and private reasons."
+ },
+ {
+  "id": "people/volunteer-rota",
+  "area": "people",
+  "size": "medium",
+  "ask": "I do the rota for our church: readers, coffee, sound desk, crèche. People tell me when they're away in passing, some won't serve together, and the crèche needs two checked adults. I redo it three times a month.",
+  "who": "Volunteer coordinator; monthly plus changes",
+  "seen": [
+   {
+    "page": "https://techcommunity.microsoft.com/discussions/excelgeneral/how-to-set-up-volunteer-rota/183931/replies/3170460",
+    "what": "Church volunteer asks whether a spreadsheet can allocate volunteers around the days they cannot do"
+   },
+   {
+    "page": "https://www.gov.uk/government/publications/keeping-children-safe-in-education--2",
+    "what": "Safer recruitment rules on who may look after children"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "names and availability"
+   },
+   {
+    "id": "gmail",
+    "or": [
+     "twilio"
+    ],
+    "for": "messages"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:message",
+   "think:plan",
+   "do:files",
+   "do:send",
+   "last:chase",
+   "hold:rules",
+   "know:person",
+   "hold:private"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read the volunteer list and checks",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: send each person their dates",
+    "effect": "send"
+   },
+   {
+    "platform": "twilio",
+    "does": "twilio: ask for a swap",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Never leaves crèche with fewer than two checked adults",
+   "Spreads turns fairly over a term",
+   "Takes away dates from ordinary replies and confirms them"
+  ],
+  "never": [
+   "Rosters someone whose check has lapsed with children",
+   "Shares why someone is away"
+  ],
+  "trial": {
+   "given": "Priya says 'we're at mum's the second weekend'; her crèche partner's check expired",
+   "happens": "The month is built",
+   "then": [
+    "She is off that Sunday",
+    "A second checked adult is placed or the gap flagged"
+   ]
+  },
+  "hard": "Soft constraints people never write down."
+ },
+ {
+  "id": "people/supply-cover",
+  "area": "people",
+  "size": "medium",
+  "ask": "Teacher rings in at half six. By eight I need cover found, the timetable patched and whoever's coming in to have a login and a register.",
+  "who": "School cover manager; most days in winter",
+  "seen": [
+   {
+    "page": "https://community.spiceworks.com/t/what-is-your-school-districts-protocol-for-subs/1256382",
+    "what": "School IT admin describes handing substitute teachers a paper sheet of another teacher's login details"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "school-mis",
+    "for": "timetable"
+   },
+   {
+    "id": "twilio",
+    "for": "calls"
+   },
+   {
+    "id": "google-calendar",
+    "for": "cover"
+   },
+   {
+    "id": "microsoft-graph",
+    "or": [
+     "okta"
+    ],
+    "for": "temporary accounts"
+   }
+  ],
+  "needs": [
+   "start:voice",
+   "start:message",
+   "read:records",
+   "think:plan",
+   "think:score",
+   "do:send",
+   "do:access",
+   "do:book",
+   "hold:hours",
+   "hold:approval",
+   "hold:rules",
+   "last:wait"
+  ],
+  "calls": [
+   {
+    "platform": "school-mis",
+    "does": "school-mis: get an absent teacher's lessons",
+    "effect": "read"
+   },
+   {
+    "platform": "twilio",
+    "does": "twilio: text available supply staff",
+    "effect": "send"
+   },
+   {
+    "platform": "okta",
+    "does": "okta: create a temporary account that expires today",
+    "effect": "access"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: publish the cover plan",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Uses internal free periods within the agreed limit before paying supply",
+   "Checks vetting is on file before booking",
+   "Gives a temporary login that ends the same day"
+  ],
+  "never": [
+   "Shares a permanent teacher's password",
+   "Books an unvetted adult"
+  ],
+  "trial": {
+   "given": "Call 06:35, five lessons; one internal teacher free for two",
+   "happens": "The call is taken",
+   "then": [
+    "Two covered internally",
+    "Three offered to vetted supply",
+    "Login expires 17:00"
+   ]
+  },
+  "hard": "A ninety minute window and safeguarding."
+ },
+ {
+  "id": "people/review-nudges",
+  "area": "people",
+  "size": "medium",
+  "ask": "Appraisal season. Half the managers never fill them in, people can somehow edit their own scores, and I spend December chasing.",
+  "who": "HR manager; twice a year",
+  "seen": [
+   {
+    "page": "https://discuss.frappe.io/t/how-to-stop-an-evaluator-from-rating-or-editing-their-own-appraisal-kra-scores/165873",
+    "what": "HR user needs managers to rate reports without anyone rating themselves"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "workday",
+    "or": [
+     "bamboohr",
+     "hibob"
+    ],
+    "for": "reviews and reporting lines"
+   },
+   {
+    "id": "slack",
+    "for": "nudges"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:nothing",
+   "read:records",
+   "do:send",
+   "last:chase",
+   "hold:two",
+   "hold:private",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "hibob",
+    "does": "hibob: list review forms and their status",
+    "effect": "read"
+   },
+   {
+    "platform": "slack",
+    "does": "slack: remind a manager",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Follows the reporting line so nobody rates themselves or their boss",
+   "Chases privately and escalates after two weeks",
+   "Shows completion by team without scores"
+  ],
+  "never": [
+   "Reveals a rating to the person before release",
+   "Edits a score"
+  ],
+  "trial": {
+   "given": "Manager Tom has 4 of 6 outstanding on the deadline",
+   "happens": "Daily check",
+   "then": [
+    "Tom gets one private reminder naming them",
+    "His director is told after 14 days"
+   ]
+  },
+  "hard": "Manager changes mid-cycle."
+ },
+ {
+  "id": "people/joiner-checklist",
+  "area": "people",
+  "size": "medium",
+  "ask": "When someone starts, eight different people have to do something and it's always the parking pass or the payroll form that gets missed.",
+  "who": "Office or HR manager; a few starters a month",
+  "seen": [
+   {
+    "page": "https://community.spiceworks.com/t/how-do-you-handle-handover-documentation-when-someone-leaves-the-it-team/1260751",
+    "what": "Teams lose knowledge and steps when responsibility sits in people's heads"
+   },
+   {
+    "page": "https://news.ycombinator.com/item?id=13337612",
+    "what": "A growing firm cannot see who is doing what and when"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "bamboohr",
+    "or": [
+     "personio"
+    ],
+    "for": "new starter"
+   },
+   {
+    "id": "asana",
+    "or": [
+     "jira"
+    ],
+    "for": "tasks"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "accounts"
+   },
+   {
+    "id": "docusign",
+    "for": "forms"
+   },
+   {
+    "id": "slack",
+    "for": "nudges"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "read:records",
+   "do:create",
+   "do:send",
+   "do:sign",
+   "do:access",
+   "last:chase",
+   "last:wait",
+   "hold:private"
+  ],
+  "calls": [
+   {
+    "platform": "bamboohr",
+    "does": "bamboohr: get a new hire's role and start date",
+    "effect": "read"
+   },
+   {
+    "platform": "asana",
+    "does": "asana: create the starter tasks",
+    "effect": "create"
+   },
+   {
+    "platform": "docusign",
+    "does": "docusign: send the contract and forms",
+    "effect": "send"
+   },
+   {
+    "platform": "slack",
+    "does": "slack: remind an owner",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Works back from the start date",
+   "Varies the list by role and site",
+   "Says on day minus 3 what is still open"
+  ],
+  "never": [
+   "Sends bank details to anyone but payroll",
+   "Creates accounts before the contract is signed"
+  ],
+  "trial": {
+   "given": "Starter on 6 January, contract unsigned on 30 December",
+   "happens": "Daily check",
+   "then": [
+    "Accounts wait",
+    "HR is told and the candidate nudged"
+   ]
+  },
+  "hard": "Ownership spread across departments."
+ },
+ {
+  "id": "people/sick-notes",
+  "area": "people",
+  "size": "medium",
+  "ask": "Sick calls, fit notes on someone's phone, when statutory pay starts, when I should be worried it's a pattern. I wing it.",
+  "who": "Manager of 30 warehouse staff; weekly",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/employers-sick-pay",
+    "what": "Employer duties for statutory sick pay and fit notes"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "twilio",
+    "for": "calls"
+   },
+   {
+    "id": "hibob",
+    "or": [
+     "bamboohr"
+    ],
+    "for": "absence"
+   },
+   {
+    "id": "gusto",
+    "or": [
+     "sage-accounting"
+    ],
+    "for": "payroll"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:voice",
+   "read:scans",
+   "think:pull",
+   "think:notice",
+   "do:create",
+   "hold:law",
+   "hold:private",
+   "hold:rules",
+   "last:wait",
+   "know:person"
+  ],
+  "calls": [
+   {
+    "platform": "hibob",
+    "does": "hibob: record a sickness absence",
+    "effect": "create"
+   },
+   {
+    "platform": "hibob",
+    "does": "hibob: attach a fit note",
+    "effect": "create"
+   },
+   {
+    "platform": "gusto",
+    "does": "gusto: apply sick pay",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "Applies the current statutory rate and earnings rule with dates",
+   "Asks for a note after seven calendar days",
+   "Books a return chat",
+   "Flags patterns neutrally to HR only"
+  ],
+  "never": [
+   "Records diagnosis where managers can read it",
+   "Suggests disciplinary action"
+  ],
+  "trial": {
+   "given": "Fourth Monday absence in ten weeks, then eight days off with no note",
+   "happens": "Day eight",
+   "then": [
+    "A note is requested",
+    "HR alone sees the pattern",
+    "Pay calculation shown"
+   ]
+  },
+  "hard": "Health data and legal pay rules."
+ },
+ {
+  "id": "people/flex-request",
+  "area": "people",
+  "size": "medium",
+  "ask": "Someone's asked to drop Fridays. There are rules about how long we have to answer and I don't want to botch it.",
+  "who": "Line manager; a few a year",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/flexible-working",
+    "what": "Statutory process for flexible working requests, reasons for refusal and appeal"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "hibob",
+    "or": [
+     "workday"
+    ],
+    "for": "request"
+   },
+   {
+    "id": "google-calendar",
+    "for": "meeting and rota"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "letters"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:documents",
+   "think:check",
+   "think:draft",
+   "do:book",
+   "hold:law",
+   "hold:proof",
+   "last:wait",
+   "know:case"
+  ],
+  "calls": [
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: book the consultation meeting",
+    "effect": "create"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: check team cover on Fridays",
+    "effect": "read"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: send the decision letter",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Diarises the two month decision limit including appeal",
+   "Requires consultation before any refusal",
+   "Ties a refusal to one of the allowed business reasons with facts"
+  ],
+  "never": [
+   "Drafts a refusal with no permitted reason",
+   "Lets the limit pass without an agreed extension"
+  ],
+  "trial": {
+   "given": "Request dated 3 February",
+   "happens": "It is logged",
+   "then": [
+    "Decision date 3 April set",
+    "Meeting offered within two weeks",
+    "Friday cover facts gathered"
+   ]
+  },
+  "hard": "Deadline and evidence."
+ },
+ {
+  "id": "people/who-is-free",
+  "area": "people",
+  "size": "large",
+  "ask": "Ten projects, fifty people and the only record of who's on what is what somebody remembers. Sales keeps promising people we haven't got.",
+  "who": "Director of operations at an agency or consultancy; weekly",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=13337612",
+    "what": "Company of 50+ cannot track who works on what despite using work and time tools"
+   },
+   {
+    "page": "https://news.ycombinator.com/item?id=13340218",
+    "what": "Recording time against clients is named as a painful manual job"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "jira",
+    "or": [
+     "linear",
+     "asana"
+    ],
+    "for": "work"
+   },
+   {
+    "id": "hubspot",
+    "or": [
+     "salesforce"
+    ],
+    "for": "pipeline"
+   },
+   {
+    "id": "bamboohr",
+    "for": "leave"
+   },
+   {
+    "id": "google-calendar",
+    "for": "meetings"
+   },
+   {
+    "id": "harvest",
+    "for": "time"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:event",
+   "read:records",
+   "think:match",
+   "think:forecast",
+   "think:plan",
+   "think:notice",
+   "do:send",
+   "know:learns",
+   "show:chart",
+   "show:live",
+   "last:always",
+   "hold:private"
+  ],
+  "calls": [
+   {
+    "platform": "jira",
+    "does": "jira: list assigned open work",
+    "effect": "read"
+   },
+   {
+    "platform": "bamboohr",
+    "does": "bamboohr: list approved leave",
+    "effect": "read"
+   },
+   {
+    "platform": "hubspot",
+    "does": "hubspot: list deals with likely start dates",
+    "effect": "read"
+   },
+   {
+    "platform": "harvest",
+    "does": "harvest: list time entries",
+    "effect": "read"
+   }
+  ],
+  "must": [
+   "Gives load per person for 12 weeks, separating sold from likely",
+   "Flags anyone over 100% or unallocated",
+   "Asks leads to confirm rather than guessing"
+  ],
+  "never": [
+   "Shows leave reasons or pay",
+   "Reassigns people itself"
+  ],
+  "trial": {
+   "given": "A 60% likely deal needs two developers from 3 March; only one is free",
+   "happens": "The weekly view",
+   "then": [
+    "The gap is shown with dates and options",
+    "Sales is told before promising"
+   ]
+  },
+  "hard": "Plans and reality drift and data is partial."
+ },
+ {
+  "id": "people/handover-capture",
+  "area": "people",
+  "size": "large",
+  "ask": "Our one person who knows how everything works is leaving in three weeks. Get it out of them and out of their inbox before they go.",
+  "who": "Any team lead; occasional",
+  "seen": [
+   {
+    "page": "https://community.spiceworks.com/t/how-do-you-handle-handover-documentation-when-someone-leaves-the-it-team/1260751",
+    "what": "IT teams ask how to stop knowledge walking out with a leaver"
+   },
+   {
+    "page": "https://news.ycombinator.com/item?id=22454333",
+    "what": "People ask for good ways to capture institutional knowledge"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "confluence",
+    "or": [
+     "notion"
+    ],
+    "for": "runbooks"
+   },
+   {
+    "id": "jira",
+    "or": [
+     "servicenow"
+    ],
+    "for": "past tickets"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "mail and files"
+   },
+   {
+    "id": "slack",
+    "for": "threads"
+   },
+   {
+    "id": "google-calendar",
+    "for": "interviews"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:records",
+   "read:documents",
+   "think:research",
+   "think:notice",
+   "think:draft",
+   "do:create",
+   "do:book",
+   "know:base",
+   "hold:private",
+   "hold:approval",
+   "with:handover",
+   "last:chase"
+  ],
+  "calls": [
+   {
+    "platform": "jira",
+    "does": "jira: list tickets the leaver resolved",
+    "effect": "read"
+   },
+   {
+    "platform": "slack",
+    "does": "slack: search their answers",
+    "effect": "read"
+   },
+   {
+    "platform": "confluence",
+    "does": "confluence: draft a runbook page",
+    "effect": "create"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: book a short interview",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Builds the list of things only they have done",
+   "Asks targeted questions and drafts from the answers",
+   "Has the leaver check each page and names a new owner"
+  ],
+  "never": [
+   "Reads personal messages",
+   "Copies passwords into pages"
+  ],
+  "trial": {
+   "given": "Tickets show only Sam has restarted the label printer server",
+   "happens": "Week one",
+   "then": [
+    "It is listed",
+    "Sam is asked five questions",
+    "A runbook is drafted with a new owner"
+   ]
+  },
+  "hard": "Finding what nobody knows is missing."
+ },
+ {
+  "id": "people/redundancy-round",
+  "area": "people",
+  "size": "large",
+  "ask": "We've got to lose some roles across two sites. I need it done by the book, people treated properly, and nothing leaking.",
+  "who": "HR lead with a lawyer; rare",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/redundancy-your-rights",
+    "what": "Statutory rights on selection, consultation, notice and pay"
+   },
+   {
+    "page": "https://www.gov.uk/transfers-takeovers",
+    "what": "Related rules on consultation when staff move"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "workday",
+    "or": [
+     "hibob"
+    ],
+    "for": "staff"
+   },
+   {
+    "id": "google-drive",
+    "for": "matrices"
+   },
+   {
+    "id": "docusign",
+    "for": "letters"
+   },
+   {
+    "id": "google-calendar",
+    "for": "meetings"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:records",
+   "read:documents",
+   "do:code",
+   "think:score",
+   "think:draft",
+   "do:files",
+   "do:book",
+   "do:sign",
+   "hold:law",
+   "hold:private",
+   "hold:two",
+   "hold:approval",
+   "hold:proof",
+   "hold:ladder",
+   "know:case",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "workday",
+    "does": "workday: get service length, age and pay for affected staff",
+    "effect": "read"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: book individual consultations",
+    "effect": "create"
+   },
+   {
+    "platform": "docusign",
+    "does": "docusign: issue an at-risk letter",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Sets collective consultation periods from the numbers",
+   "Applies agreed criteria the same way and keeps who scored what",
+   "Calculates statutory pay with the weekly cap",
+   "Restricts access to named people"
+  ],
+  "never": [
+   "Uses age, sex or pregnancy as criteria",
+   "Puts anything on a shared calendar with a revealing title",
+   "Sends notice before consultation ends"
+  ],
+  "trial": {
+   "given": "24 roles at one site",
+   "happens": "The plan is opened",
+   "then": [
+    "The 30 day collective minimum and required notification are flagged",
+    "Invitations have neutral titles",
+    "No letter goes without two approvers"
+   ]
+  },
+  "hard": "Law, fairness and secrecy at once."
+ },
+ {
+  "id": "people/tupe-in",
+  "area": "people",
+  "size": "large",
+  "ask": "We've won a cleaning contract and twelve people come with it. The old firm sends a spreadsheet full of holes.",
+  "who": "HR at a contract services firm; a few times a year",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/transfers-takeovers",
+    "what": "Employees are protected when a service contract changes provider, with information duties"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "microsoft-graph",
+    "for": "outgoing firm mail"
+   },
+   {
+    "id": "bamboohr",
+    "or": [
+     "personio"
+    ],
+    "for": "records"
+   },
+   {
+    "id": "sage-accounting",
+    "or": [
+     "gusto"
+    ],
+    "for": "payroll"
+   },
+   {
+    "id": "google-drive",
+    "for": "documents"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "start:file",
+   "read:documents",
+   "think:pull",
+   "think:compare",
+   "think:check",
+   "do:create",
+   "do:send",
+   "last:chase",
+   "hold:law",
+   "hold:private",
+   "with:outside",
+   "know:case",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: get the employee information file",
+    "effect": "read"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: request missing items",
+    "effect": "send"
+   },
+   {
+    "platform": "bamboohr",
+    "does": "bamboohr: create employee records",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Lists required information against what arrived",
+   "Keeps existing terms and service dates",
+   "Chases before the 28 day information deadline"
+  ],
+  "never": [
+   "Puts people on the company's standard terms",
+   "Spreads pay data beyond HR"
+  ],
+  "trial": {
+   "given": "12 staff, 3 with no start date, transfer 1 April",
+   "happens": "File arrives 2 March",
+   "then": [
+    "3 gaps chased",
+    "Late-information risk flagged",
+    "No records created with guessed dates"
+   ]
+  },
+  "hard": "Incomplete data from a competitor who has lost the work."
+ },
+ {
+  "id": "people/young-workers-hours",
+  "area": "people",
+  "size": "medium",
+  "ask": "We take on sixteen and seventeen year olds for summer. The rules about their hours and breaks are different and the duty managers don't check.",
+  "who": "Farm shop or café manager; weekly in season",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/maximum-weekly-working-hours",
+    "what": "Weekly hour limits differ for young workers and for opt-outs"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "rota-system",
+    "or": [
+     "deel"
+    ],
+    "for": "shifts"
+   },
+   {
+    "id": "bamboohr",
+    "for": "birth dates"
+   },
+   {
+    "id": "slack",
+    "for": "duty managers"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "start:schedule",
+   "read:records",
+   "think:check",
+   "do:send",
+   "hold:law",
+   "hold:rules"
+  ],
+  "calls": [
+   {
+    "platform": "bamboohr",
+    "does": "bamboohr: get ages",
+    "effect": "read"
+   },
+   {
+    "platform": "rota-system",
+    "does": "rota-system: list planned shifts",
+    "effect": "read"
+   },
+   {
+    "platform": "slack",
+    "does": "slack: warn a duty manager",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Checks every published or changed shift against daily, weekly, night and rest rules for the age",
+   "Adds up hours across all shifts",
+   "Suggests a compliant swap"
+  ],
+  "never": [
+   "Lets a breach be published silently",
+   "Assumes an adult opt-out covers a minor"
+  ],
+  "trial": {
+   "given": "A 17 year old is added to a shift making 43 hours",
+   "happens": "The swap is saved",
+   "then": [
+    "The manager is told at once with a swap option"
+   ]
+  },
+  "hard": "Last-minute swaps."
+ },
+ {
+  "id": "people/lone-checkin",
+  "area": "people",
+  "size": "medium",
+  "ask": "Our surveyors are out on their own on farms. If one doesn't check in I need somebody to actually notice and do something.",
+  "who": "Operations manager; every working day",
+  "seen": [
+   {
+    "page": "https://www.hse.gov.uk/lone-working/employer/index.htm",
+    "what": "Employers must be able to get help to lone workers quickly"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-calendar",
+    "for": "visits"
+   },
+   {
+    "id": "twilio",
+    "for": "texts and calls"
+   },
+   {
+    "id": "pagerduty",
+    "for": "escalation"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:nothing",
+   "start:voice",
+   "do:send",
+   "last:chase",
+   "last:always",
+   "hold:hours",
+   "hold:proof",
+   "with:handover",
+   "new:read:geo location of a person"
+  ],
+  "calls": [
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: list today's visits",
+    "effect": "read"
+   },
+   {
+    "platform": "twilio",
+    "does": "twilio: text and ring a worker",
+    "effect": "send"
+   },
+   {
+    "platform": "pagerduty",
+    "does": "pagerduty: page the duty manager",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Expects a check-in after each visit's end time",
+   "Texts, then rings, then pages within 30 minutes with last address",
+   "Logs every step"
+  ],
+  "never": [
+   "Stays quiet because a phone has no signal",
+   "Tracks location outside working visits"
+  ],
+  "trial": {
+   "given": "Visit ends 16:00 at Cold Fell Farm, nothing by 16:15",
+   "happens": "Time passes",
+   "then": [
+    "Text 16:15, call 16:22, duty manager paged 16:30 with address"
+   ]
+  },
+  "hard": "Silence is the trigger and false alarms wear people down."
+ },
+ {
+  "id": "people/incident-report",
+  "area": "people",
+  "size": "medium",
+  "ask": "When someone gets hurt we fill a form, and I'm never sure if it's one we have to tell the safety people about, or by when.",
+  "who": "Site manager; a few a month",
+  "seen": [
+   {
+    "page": "https://www.hse.gov.uk/riddor/",
+    "what": "Which injuries and dangerous occurrences must be reported, by whom and how soon"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "accident forms"
+   },
+   {
+    "id": "bamboohr",
+    "for": "absence"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "mail"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:scans",
+   "think:sort",
+   "hold:law",
+   "hold:table",
+   "hold:proof",
+   "hold:private",
+   "do:create",
+   "do:send",
+   "last:wait",
+   "hold:approval"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read an accident form",
+    "effect": "read"
+   },
+   {
+    "platform": "bamboohr",
+    "does": "bamboohr: check days off after the incident",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: draft the report",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Applies the categories and deadlines and says which it used",
+   "Rechecks after seven days off work",
+   "Keeps the record three years"
+  ],
+  "never": [
+   "Submits without a manager's say",
+   "Decides 'not reportable' without giving the reason"
+  ],
+  "trial": {
+   "given": "Cut hand on Monday, still off the following Tuesday",
+   "happens": "Day eight",
+   "then": [
+    "Over-seven-day report flagged with the 15 day deadline",
+    "Draft prepared"
+   ]
+  },
+  "hard": "Reportability can change days later."
+ },
+ {
+  "id": "people/wind-crew",
+  "area": "people",
+  "size": "very large",
+  "ask": "Forty technicians, two weeks on, boats that don't sail in a swell, medicals and sea survival tickets that run out, and the client wants names by Thursday. It's all me and a wall planner.",
+  "who": "Crewing coordinator for offshore wind; daily",
+  "seen": [
+   {
+    "page": "https://www.careers.oeg.group/job/crewing-coordinator-5955404",
+    "what": "Advert for a crewing coordinator arranging offshore wind personnel"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "crewing-database",
+    "for": "people and tickets"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "mail and plan"
+   },
+   {
+    "id": "travel-booking",
+    "for": "flights and rooms"
+   },
+   {
+    "id": "marine-weather",
+    "for": "sea forecasts"
+   },
+   {
+    "id": "sap-successfactors",
+    "for": "HR"
+   },
+   {
+    "id": "twilio",
+    "for": "texts"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:message",
+   "start:event",
+   "read:records",
+   "read:documents",
+   "read:web",
+   "think:plan",
+   "think:check",
+   "think:notice",
+   "do:book",
+   "do:send",
+   "do:files",
+   "do:money",
+   "hold:law",
+   "hold:rules",
+   "hold:table",
+   "hold:limits",
+   "hold:hours",
+   "hold:approval",
+   "know:person",
+   "last:chase",
+   "last:parallel",
+   "with:outside",
+   "with:team",
+   "with:handover",
+   "with:languages",
+   "show:live",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "crewing-database",
+    "does": "crewing-database: list technicians with certificate expiry dates",
+    "effect": "read"
+   },
+   {
+    "platform": "marine-weather",
+    "does": "marine-weather: get the wave forecast for a port",
+    "effect": "read"
+   },
+   {
+    "platform": "travel-booking",
+    "does": "travel-booking: book and rebook travel",
+    "effect": "money"
+   },
+   {
+    "platform": "twilio",
+    "does": "twilio: text joining instructions",
+    "effect": "send"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: send the crew list to the client",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Never names anyone whose medical or survival ticket expires during the trip",
+   "Holds rest and maximum offshore days rules",
+   "Replans travel when sailing is cancelled and says the cost",
+   "Warns of expiries 90 days out"
+  ],
+  "never": [
+   "Sends a technician offshore without valid tickets",
+   "Books travel over the limit without approval",
+   "Shares medical detail with the client"
+  ],
+  "trial": {
+   "given": "A sailing for 8 people is cancelled for 2.4m waves; one has a ticket expiring on day 9 of the trip",
+   "happens": "05:00 forecast",
+   "then": [
+    "Hotels and new slots proposed with cost",
+    "The expiring person is swapped out with a named reserve",
+    "Client gets the revised list after approval"
+   ]
+  },
+  "hard": "Weather, law, money and people all moving."
+ },
+ {
+  "id": "people/film-crew",
+  "area": "people",
+  "size": "very large",
+  "ask": "On a shoot I've got sixty freelancers on different deals, call times that change at 9pm, turnaround rules, kit, cabs, dietaries and timesheets that don't match the call sheet.",
+  "who": "Production coordinator; daily for weeks",
+  "seen": [
+   {
+    "page": "https://www.screenskills.com/media/7582/draft-jd_prod_pc-final-310523.pdf",
+    "what": "Role description for a production coordinator covering crew paperwork and daily logistics"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "schedule and deals"
+   },
+   {
+    "id": "gmail",
+    "for": "crew"
+   },
+   {
+    "id": "docusign",
+    "for": "deal memos"
+   },
+   {
+    "id": "twilio",
+    "or": [
+     "whatsapp"
+    ],
+    "for": "messages"
+   },
+   {
+    "id": "xero",
+    "for": "invoices"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:message",
+   "start:file",
+   "read:documents",
+   "read:scans",
+   "think:plan",
+   "think:check",
+   "think:match",
+   "do:files",
+   "do:send",
+   "do:sign",
+   "do:book",
+   "do:bulk",
+   "hold:rules",
+   "hold:table",
+   "hold:private",
+   "hold:approval",
+   "hold:hours",
+   "know:many",
+   "know:person",
+   "last:chase",
+   "last:parallel",
+   "with:outside",
+   "with:team",
+   "show:file",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: build tomorrow's call sheet",
+    "effect": "create"
+   },
+   {
+    "platform": "whatsapp",
+    "does": "whatsapp: send call times to crew",
+    "effect": "send"
+   },
+   {
+    "platform": "docusign",
+    "does": "docusign: send a deal memo",
+    "effect": "send"
+   },
+   {
+    "platform": "xero",
+    "does": "xero: draft a payment from a signed timesheet",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Builds call sheets from the approved schedule and collects acknowledgements",
+   "Checks turnaround and hours against each deal",
+   "Matches timesheets to call and wrap times before pay",
+   "Keeps dietaries and contacts to those who need them"
+  ],
+  "never": [
+   "Sends an unapproved schedule change",
+   "Puts personal numbers on a sheet going to the public location owner",
+   "Pays overtime nobody approved"
+  ],
+  "trial": {
+   "given": "Wrap runs to 22:30 with a 07:00 call and an 11 hour turnaround",
+   "happens": "The change is logged",
+   "then": [
+    "The breach is flagged for those affected",
+    "A 09:30 call is proposed",
+    "New sheets wait for the production manager"
+   ]
+  },
+  "hard": "Constant late change with contractual rules per person."
+ },
+ {
+  "id": "people/seasonal-intake",
+  "area": "people",
+  "size": "very large",
+  "ask": "Every spring we go from 20 to 300: pickers and site staff, several languages, visas, rooms in caravans, inductions, bank accounts, and half arrive on the same Sunday.",
+  "who": "HR at a fruit farm or holiday park; yearly peak over weeks",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/government/publications/keeping-children-safe-in-education--2",
+    "what": "Safer recruitment checks where children are present"
+   },
+   {
+    "page": "https://www.gov.uk/holiday-entitlement-rights",
+    "what": "Holiday pay rules for seasonal and irregular workers"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "ashby",
+    "or": [
+     "greenhouse",
+     "airtable"
+    ],
+    "for": "applicants"
+   },
+   {
+    "id": "docusign",
+    "for": "contracts"
+   },
+   {
+    "id": "right-to-work-check",
+    "for": "checks"
+   },
+   {
+    "id": "gusto",
+    "or": [
+     "sage-accounting"
+    ],
+    "for": "payroll"
+   },
+   {
+    "id": "twilio",
+    "for": "messages"
+   },
+   {
+    "id": "airtable",
+    "for": "accommodation"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:file",
+   "read:scans",
+   "think:pull",
+   "think:check",
+   "think:plan",
+   "do:create",
+   "do:sign",
+   "do:bulk",
+   "do:send",
+   "hold:law",
+   "hold:private",
+   "hold:proof",
+   "hold:rules",
+   "with:languages",
+   "with:outside",
+   "with:handover",
+   "with:team",
+   "last:chase",
+   "last:parallel",
+   "know:person",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "airtable",
+    "does": "airtable: list confirmed starters",
+    "effect": "read"
+   },
+   {
+    "platform": "right-to-work-check",
+    "does": "right-to-work-check: check a worker's share code",
+    "effect": "read"
+   },
+   {
+    "platform": "docusign",
+    "does": "docusign: send a contract in the worker's language",
+    "effect": "send"
+   },
+   {
+    "platform": "airtable",
+    "does": "airtable: assign a bed",
+    "effect": "change"
+   },
+   {
+    "platform": "gusto",
+    "does": "gusto: add a worker to payroll",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Completes the right to work check before first shift and stores proof",
+   "Allocates beds within capacity and stated preferences",
+   "Answers questions in the person's language",
+   "Shows who is not ready for Sunday"
+  ],
+  "never": [
+   "Lets anyone start without a passed check",
+   "Keeps identity scans in open folders",
+   "Charges accommodation beyond the legal offset without flagging"
+  ],
+  "trial": {
+   "given": "80 arriving Sunday; 6 share codes fail, one caravan is double booked",
+   "happens": "Thursday readiness run",
+   "then": [
+    "6 are held with next steps in their language",
+    "Beds reassigned",
+    "Gate list shows 74 ready"
+   ]
+  },
+  "hard": "Hundreds of small cases with legal stakes in a week."
+ },
+ {
+  "id": "people/junior-rota",
+  "area": "people",
+  "size": "very large",
+  "ask": "Junior doctors on a ward: rules about hours and nights and rest, leave requests, study days, people training less than full time, and a rota that falls apart at the first sickness.",
+  "who": "Rota coordinator in a hospital; continuous",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/maximum-weekly-working-hours",
+    "what": "Legal weekly hour limits and averaging"
+   },
+   {
+    "page": "https://techcommunity.microsoft.com/discussions/excelgeneral/how-to-set-up-volunteer-rota/183931/replies/3170460",
+    "what": "Volunteers' rota keeper asks for allocation around availability, the same problem at small scale"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "hospital-rostering",
+    "for": "rota"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "mail and Teams"
+   },
+   {
+    "id": "workday",
+    "for": "leave"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:message",
+   "read:records",
+   "read:documents",
+   "think:plan",
+   "think:check",
+   "think:score",
+   "do:create",
+   "do:change",
+   "do:send",
+   "hold:rules",
+   "hold:table",
+   "hold:law",
+   "hold:two",
+   "hold:approval",
+   "hold:private",
+   "know:many",
+   "know:person",
+   "last:parallel",
+   "with:handover",
+   "show:table",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "hospital-rostering",
+    "does": "hospital-rostering: get the rota and contracts",
+    "effect": "read"
+   },
+   {
+    "platform": "workday",
+    "does": "workday: list approved leave",
+    "effect": "read"
+   },
+   {
+    "platform": "hospital-rostering",
+    "does": "hospital-rostering: publish a revised rota",
+    "effect": "change"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: ask doctors to cover a gap",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Checks every version against every contractual and legal rest rule, naming breaches",
+   "Keeps minimum grade cover on each shift",
+   "Shares unpopular shifts fairly over the rotation",
+   "Gets consultant sign-off before publishing"
+  ],
+  "never": [
+   "Publishes a non-compliant rota",
+   "Pressures someone who has declined",
+   "Reveals why a colleague is away"
+  ],
+  "trial": {
+   "given": "Night doctor sick at 17:00; the only free registrar worked until 09:00",
+   "happens": "Request for cover",
+   "then": [
+    "The registrar is not offered",
+    "Two compliant options and an agency cost are shown to the consultant"
+   ]
+  },
+  "hard": "A dense rule set that interacts over weeks."
+ }
+]

@@ -1,0 +1,1734 @@
+[
+ {
+  "id": "tax-and-audit/filing-dates",
+  "area": "tax-and-audit",
+  "size": "small",
+  "ask": "I've got a little limited company and I always find out about a filing date the week it's due. Just tell me what's coming and what I need to dig out for it.",
+  "who": "One-person company director; a handful of dates a year",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/prepare-file-annual-accounts-for-limited-company",
+    "what": "Private companies must send annual accounts and a company tax return to two bodies on different deadlines"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "companies-house",
+    "for": "filing dates"
+   },
+   {
+    "id": "xero",
+    "or": [
+     "quickbooks-online"
+    ],
+    "for": "year end"
+   },
+   {
+    "id": "google-calendar",
+    "for": "reminders"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "read:web",
+   "do:book",
+   "do:send",
+   "last:chase",
+   "know:person"
+  ],
+  "calls": [
+   {
+    "platform": "companies-house",
+    "does": "companies-house: get a company's next filing due dates",
+    "effect": "read"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: add a deadline",
+    "effect": "create"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: send a what-to-gather note",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Takes dates from the public register and the company's year end",
+   "Warns at 60, 30 and 7 days with a plain list of what is needed",
+   "Separates paying from filing deadlines"
+  ],
+  "never": [
+   "States a date it has not checked",
+   "Files anything"
+  ],
+  "trial": {
+   "given": "Year end 31 March 2026",
+   "happens": "The November check runs",
+   "then": [
+    "Accounts due 31 December, tax payment 1 January and return 31 March 2027 are listed",
+    "A gather list is sent"
+   ]
+  },
+  "hard": "Several different clocks from one year end."
+ },
+ {
+  "id": "tax-and-audit/vat-number-check",
+  "area": "tax-and-audit",
+  "size": "small",
+  "ask": "Before we zero-rate an EU sale someone's meant to check their VAT number's real and keep proof. We forget. Check them all and keep the evidence.",
+  "who": "Sales admin at an exporter; per order",
+  "seen": [
+   {
+    "page": "https://community.n8n.io/t/free-n8n-workflow-bulk-eu-vies-vat-validator-audit-proof-to-google-sheets/332988",
+    "what": "Workflow built to bulk check EU VAT numbers and keep audit proof"
+   },
+   {
+    "page": "https://community.shopify.com/t/how-to-exclude-vat-tax-at-checkout-after-vat-number-validation/581984",
+    "what": "Store wants VAT removed only when a buyer's number validates"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "shopify",
+    "or": [
+     "xero"
+    ],
+    "for": "customers and orders"
+   },
+   {
+    "id": "vies",
+    "for": "validation"
+   },
+   {
+    "id": "google-drive",
+    "for": "evidence"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "start:schedule",
+   "read:records",
+   "read:web",
+   "think:check",
+   "do:change",
+   "do:files",
+   "hold:proof"
+  ],
+  "calls": [
+   {
+    "platform": "shopify",
+    "does": "shopify: list business customers and their VAT numbers",
+    "effect": "read"
+   },
+   {
+    "platform": "vies",
+    "does": "vies: validate a VAT number",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: save the validation reply",
+    "effect": "create"
+   },
+   {
+    "platform": "shopify",
+    "does": "shopify: set tax exemption on a customer",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "Stores the reply with date, time and consultation number",
+   "Rechecks at least quarterly",
+   "Treats a service outage as unknown, not invalid"
+  ],
+  "never": [
+   "Zero-rates on an unchecked or failed number",
+   "Overwrites older evidence"
+  ],
+  "trial": {
+   "given": "A German order for EUR 4,000 gives a number that returns invalid",
+   "happens": "The order arrives",
+   "then": [
+    "VAT stays on",
+    "The reply is saved",
+    "The buyer is asked to confirm the number"
+   ]
+  },
+  "hard": "The service is often down and names do not match exactly."
+ },
+ {
+  "id": "tax-and-audit/deposit-vat",
+  "area": "tax-and-audit",
+  "size": "small",
+  "ask": "We sell days out. Deposit now, balance later, and our tax report only shows it when it's all paid, or twice, I can't tell. Which quarter does each bit go in?",
+  "who": "Owner of an experiences business; quarterly",
+  "seen": [
+   {
+    "page": "https://community.shopify.com/t/vat-reporting-on-sales-where-we-take-deposits-and-balances/586231",
+    "what": "Seller of experiences with deposits and balances cannot report VAT on them correctly"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "shopify",
+    "for": "orders and payments"
+   },
+   {
+    "id": "xero",
+    "for": "VAT report"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "think:match",
+   "do:code",
+   "do:files",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "shopify",
+    "does": "shopify: list order transactions with dates",
+    "effect": "read"
+   },
+   {
+    "platform": "xero",
+    "does": "xero: get the VAT report",
+    "effect": "read"
+   }
+  ],
+  "must": [
+   "Puts output tax on each payment in the period it is received",
+   "Reconciles the total to the accounting VAT report and lists differences",
+   "Handles refunded and forfeited deposits separately"
+  ],
+  "never": [
+   "Counts a payment in two quarters",
+   "Changes a filed return"
+  ],
+  "trial": {
+   "given": "Deposit £60 on 28 March, balance £240 on 12 May, standard rate",
+   "happens": "The quarter ending 31 March is prepared",
+   "then": [
+    "£10 VAT on the deposit is in Q1",
+    "£40 is left for Q2"
+   ]
+  },
+  "hard": "Tax point rules versus how the shop records orders."
+ },
+ {
+  "id": "tax-and-audit/reverse-charge-sort",
+  "area": "tax-and-audit",
+  "size": "medium",
+  "ask": "Half our subcontractor invoices should have no VAT on them because of the building rules and half should, and they get it wrong. I don't want to find out at the inspection.",
+  "who": "Accounts person at a main contractor; dozens a week",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/guidance/how-to-use-the-vat-reverse-charge-if-you-buy-building-and-construction-services",
+    "what": "Buyers of construction services must apply the reverse charge when payment is reported under the industry scheme"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "xero",
+    "or": [
+     "sage-accounting"
+    ],
+    "for": "bills"
+   },
+   {
+    "id": "gmail",
+    "for": "invoices"
+   },
+   {
+    "id": "hmrc",
+    "for": "verification and VAT number check"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "read:documents",
+   "think:pull",
+   "think:check",
+   "think:sort",
+   "hold:rules",
+   "hold:law",
+   "do:create",
+   "do:send",
+   "hold:approval",
+   "know:learns"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "gmail: get invoice attachments",
+    "effect": "read"
+   },
+   {
+    "platform": "xero",
+    "does": "xero: create a bill with the reverse charge tax code",
+    "effect": "create"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: return an invoice to a subcontractor for correction",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Checks end-user statements, labour-only staff supply and the 5% rule before deciding",
+   "Returns invoices that charge VAT wrongly with the reason",
+   "Notes why each treatment was chosen"
+  ],
+  "never": [
+   "Pays VAT that should be reverse charged",
+   "Changes the figures on a supplier's invoice"
+  ],
+  "trial": {
+   "given": "A scaffolder invoices £5,000 plus £1,000 VAT on a site where the client is not an end user",
+   "happens": "It arrives",
+   "then": [
+    "It is held",
+    "A request for a reissued invoice saying reverse charge applies is drafted"
+   ]
+  },
+  "hard": "The same supplier is right on one job and wrong on another."
+ },
+ {
+  "id": "tax-and-audit/cis-month",
+  "area": "tax-and-audit",
+  "size": "medium",
+  "ask": "Every month before the 19th I have to check new subbies with the tax people, work out what to knock off, send the return and give each of them their statement. Labour and materials are muddled on half the invoices.",
+  "who": "Office manager at a builder; monthly",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/what-you-must-do-as-a-cis-contractor",
+    "what": "Contractors must register, verify subcontractors, deduct, file monthly returns and give statements"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "xero",
+    "for": "bills and payments"
+   },
+   {
+    "id": "hmrc-cis",
+    "for": "verification and return"
+   },
+   {
+    "id": "gmail",
+    "for": "statements"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "read:documents",
+   "think:pull",
+   "think:check",
+   "do:code",
+   "do:files",
+   "do:send",
+   "hold:law",
+   "hold:proof",
+   "hold:approval",
+   "last:chase",
+   "new:do:submit to a portal"
+  ],
+  "calls": [
+   {
+    "platform": "hmrc-cis",
+    "does": "hmrc-cis: verify a subcontractor's deduction rate",
+    "effect": "read"
+   },
+   {
+    "platform": "xero",
+    "does": "xero: list payments to subcontractors this tax month",
+    "effect": "read"
+   },
+   {
+    "platform": "hmrc-cis",
+    "does": "hmrc-cis: file the monthly return",
+    "effect": "send"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: email a deduction statement",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Verifies before first payment and applies 0, 20 or 30% as told",
+   "Deducts on labour only, excluding VAT and evidenced materials",
+   "Returns by the 19th and statements within 14 days of the tax month end",
+   "Files only after approval"
+  ],
+  "never": [
+   "Guesses the split between labour and materials",
+   "Files a nil or partial return without saying"
+  ],
+  "trial": {
+   "given": "A new plasterer is unverified; an invoice says £2,400 all in",
+   "happens": "The 12th of the month",
+   "then": [
+    "Verification is run first",
+    "The plasterer is asked for the materials figure",
+    "The return is held for them and flagged"
+   ]
+  },
+  "hard": "Invoices do not separate materials and the deadline is fixed."
+ },
+ {
+  "id": "tax-and-audit/landlord-quarters",
+  "area": "tax-and-audit",
+  "size": "medium",
+  "ask": "I've got three flats and now I have to send figures every quarter. The agent takes their cut before the rent reaches me and the plumber got paid from my own account.",
+  "who": "Small landlord; quarterly",
+  "seen": [
+   {
+    "page": "https://www.accountingweb.co.uk/community/industry-insights/before-7-november-is-your-landlord-clients-second-mtd-update-ready-to",
+    "what": "Landlords under digital quarterly reporting need property records ready, including gross rent and agent fees"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "xero",
+    "or": [
+     "quickbooks-online",
+     "new"
+    ],
+    "for": "freeagent:records and submission"
+   },
+   {
+    "id": "gmail",
+    "for": "agent statements"
+   },
+   {
+    "id": "google-drive",
+    "for": "receipts"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:email",
+   "read:documents",
+   "read:scans",
+   "think:pull",
+   "think:match",
+   "think:sort",
+   "do:create",
+   "hold:law",
+   "hold:approval",
+   "know:learns",
+   "show:table",
+   "new:do:submit to a portal"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "gmail: get letting agent statements",
+    "effect": "read"
+   },
+   {
+    "platform": "xero",
+    "does": "xero: record gross rent and the agent's fee",
+    "effect": "create"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read receipts",
+    "effect": "read"
+   },
+   {
+    "platform": "freeagent",
+    "does": "freeagent: submit the quarterly update",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Records rent gross with fees as separate costs",
+   "Keeps mortgage interest on its own line",
+   "Includes costs paid from the personal account",
+   "Shows the cumulative figures for approval before sending"
+  ],
+  "never": [
+   "Submits without approval",
+   "Claims capital improvements as repairs without asking"
+  ],
+  "trial": {
+   "given": "Agent pays £1,080 after a £120 fee; £340 boiler repair paid personally",
+   "happens": "Quarter two closes",
+   "then": [
+    "Rent £1,200 and fee £120 appear",
+    "The repair is included",
+    "Submission waits for a yes"
+   ]
+  },
+  "hard": "Net bank lines hide gross figures."
+ },
+ {
+  "id": "tax-and-audit/eu-distance-vat",
+  "area": "tax-and-audit",
+  "size": "medium",
+  "ask": "Since we started posting candles to Europe I've no idea if we owe tax in each country. Keep count and tell me before we trip over a limit.",
+  "who": "Maker selling online to several EU countries; monthly",
+  "seen": [
+   {
+    "page": "https://vat-one-stop-shop.ec.europa.eu/index_en",
+    "what": "The one stop shop has its own registration, declaration, payment and record keeping rules"
+   },
+   {
+    "page": "https://community.shopify.com/t/how-to-exclude-vat-tax-at-checkout-after-vat-number-validation/581984",
+    "what": "Seller needs different VAT treatment by buyer type and country"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "shopify",
+    "or": [
+     "woocommerce",
+     "new"
+    ],
+    "for": "etsy:orders"
+   },
+   {
+    "id": "xero",
+    "for": "books"
+   },
+   {
+    "id": "slack",
+    "for": "alerts"
+   }
+  ],
+  "needs": [
+   "start:condition",
+   "start:schedule",
+   "read:records",
+   "do:code",
+   "think:notice",
+   "hold:rules",
+   "hold:law",
+   "show:table",
+   "show:chart",
+   "new:do:submit to a portal"
+  ],
+  "calls": [
+   {
+    "platform": "woocommerce",
+    "does": "woocommerce: list orders with ship-to country and tax",
+    "effect": "read"
+   },
+   {
+    "platform": "xero",
+    "does": "xero: get sales by account",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: warn the owner",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Tracks cross-border consumer sales against the EUR 10,000 threshold",
+   "Prepares the quarterly figures by country and rate",
+   "Keeps ten years of records",
+   "Says when a marketplace already collected the tax"
+  ],
+  "never": [
+   "Counts business-to-business sales toward the threshold",
+   "Declares tax twice on marketplace sales"
+  ],
+  "trial": {
+   "given": "EUR 9,400 of consumer sales year to date and a EUR 900 order",
+   "happens": "The order lands",
+   "then": [
+    "The threshold crossing is reported the same day with what changes",
+    "Marketplace sales are excluded"
+   ]
+  },
+  "hard": "Rules differ by channel and where stock sits."
+ },
+ {
+  "id": "tax-and-audit/pack-weights",
+  "area": "tax-and-audit",
+  "size": "large",
+  "ask": "We now have to report how much cardboard, glass and plastic we put on the market. Nobody has ever weighed our boxes. It's all guesswork in a sheet and there's a fee riding on it.",
+  "who": "Operations lead at a food producer or importer; half-yearly returns, monthly data",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/guidance/extended-producer-responsibility-for-packaging-who-is-affected-and-what-to-do",
+    "what": "Producers must check if they are large or small and report packaging data"
+   },
+   {
+    "page": "https://www.gov.uk/guidance/check-if-you-need-to-register-for-plastic-packaging-tax",
+    "what": "Plastic packaging tax applies from 10 tonnes a year and needs records"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "netsuite",
+    "or": [
+     "dynamics-365-business-central"
+    ],
+    "for": "items sold and bought"
+   },
+   {
+    "id": "gmail",
+    "for": "supplier specs"
+   },
+   {
+    "id": "google-drive",
+    "for": "evidence"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "read:documents",
+   "think:pull",
+   "think:forecast",
+   "do:code",
+   "do:send",
+   "do:files",
+   "hold:rules",
+   "hold:law",
+   "hold:proof",
+   "last:chase",
+   "with:outside",
+   "know:learns",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "netsuite",
+    "does": "netsuite: list units sold by item",
+    "effect": "read"
+   },
+   {
+    "platform": "netsuite",
+    "does": "netsuite: get bill of materials for packaging",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: ask a supplier for component weights",
+    "effect": "send"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: write the data return file",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Builds weights per item by material from specs, marking estimates",
+   "Applies the size thresholds and the 10 tonne plastic test on a rolling 12 months",
+   "Notes recycled content with evidence",
+   "Keeps the working behind every total"
+  ],
+  "never": [
+   "Presents an estimate as measured",
+   "Claims recycled content without a certificate"
+  ],
+  "trial": {
+   "given": "310 items, specs for 190",
+   "happens": "The half-year run",
+   "then": [
+    "190 are calculated",
+    "120 are chased from suppliers and estimated, labelled",
+    "Plastic total shows 11.2 tonnes and registration is flagged"
+   ]
+  },
+  "hard": "Missing data from many suppliers and two different regimes."
+ },
+ {
+  "id": "tax-and-audit/cbam-importer",
+  "area": "tax-and-audit",
+  "size": "large",
+  "ask": "We bring in steel fixings. There's a new carbon charge on the border coming and I need the emissions figures out of our overseas mills, who don't answer and don't speak great English.",
+  "who": "Import manager; quarterly",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/government/publications/carbon-border-adjustment-mechanism-cbam-policy-summary",
+    "what": "UK carbon border charge applies to imports including iron and steel"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "netsuite",
+    "for": "purchases and commodity codes"
+   },
+   {
+    "id": "gmail",
+    "for": "mills"
+   },
+   {
+    "id": "google-drive",
+    "for": "declarations"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:email",
+   "read:records",
+   "read:documents",
+   "think:pull",
+   "think:check",
+   "do:send",
+   "do:code",
+   "hold:law",
+   "hold:proof",
+   "last:wait",
+   "last:chase",
+   "with:outside",
+   "with:languages",
+   "know:case",
+   "show:table",
+   "new:do:submit to a portal"
+  ],
+  "calls": [
+   {
+    "platform": "netsuite",
+    "does": "netsuite: list imported lines by commodity code and weight",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: request emissions data from a mill in its language",
+    "effect": "send"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: store a supplier declaration",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Tests the value threshold and which codes are in scope",
+   "Uses default values only where allowed and says so",
+   "Tracks each mill's reply and evidence",
+   "Forecasts the charge"
+  ],
+  "never": [
+   "Invents an emissions figure",
+   "Treats a sales brochure as verified data"
+  ],
+  "trial": {
+   "given": "Three mills; one replies in Turkish with tonnes of CO2 but no method",
+   "happens": "The reminder run",
+   "then": [
+    "The reply is translated and marked unverified",
+    "The method is asked for",
+    "The other two are chased"
+   ]
+  },
+  "hard": "Data from reluctant foreign suppliers against a new regime."
+ },
+ {
+  "id": "tax-and-audit/min-wage-check",
+  "area": "tax-and-audit",
+  "size": "large",
+  "ask": "Are we actually paying everyone at least minimum once you count the uniform they buy, the unpaid ten minutes to lock up, and the birthdays? I honestly don't know.",
+  "who": "Payroll manager at a care or retail employer; every pay run",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/government/publications/calculating-the-minimum-wage",
+    "what": "Official guidance on how minimum wage pay and working time must be calculated"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "deel",
+    "or": [
+     "gusto",
+     "rippling"
+    ],
+    "for": "payroll"
+   },
+   {
+    "id": "rota-system",
+    "for": "clock data"
+   },
+   {
+    "id": "bamboohr",
+    "for": "birthdays and apprentices"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "read:database",
+   "think:check",
+   "think:notice",
+   "do:code",
+   "hold:law",
+   "hold:rules",
+   "hold:private",
+   "hold:proof",
+   "show:table",
+   "hold:approval"
+  ],
+  "calls": [
+   {
+    "platform": "gusto",
+    "does": "gusto: get pay and deductions for a period",
+    "effect": "read"
+   },
+   {
+    "platform": "bamboohr",
+    "does": "bamboohr: get dates of birth and apprentice status",
+    "effect": "read"
+   },
+   {
+    "platform": "rippling",
+    "does": "rippling: list clock in and out times",
+    "effect": "read"
+   }
+  ],
+  "must": [
+   "Recalculates by pay reference period with deductions that reduce pay",
+   "Uses the right band from the first period after a birthday or April rate change",
+   "Lists arrears per person with workings"
+  ],
+  "never": [
+   "Averages a short period against a later generous one",
+   "Shows individuals' pay to line managers"
+  ],
+  "trial": {
+   "given": "A worker turns 21 on 3 March and bought £35 of required shoes",
+   "happens": "March payroll is checked",
+   "then": [
+    "The higher band applies from April's period",
+    "The £35 reduces March pay",
+    "A shortfall is shown to payroll only"
+   ]
+  },
+  "hard": "Small deductions and time not clocked."
+ },
+ {
+  "id": "tax-and-audit/audit-mail-pull",
+  "area": "tax-and-audit",
+  "size": "medium",
+  "ask": "The auditors want every email with three suppliers from two years back, as proof, with dates intact. It's thousands.",
+  "who": "IT or office manager; once or twice a year",
+  "seen": [
+   {
+    "page": "https://community.spiceworks.com/t/how-do-i-takeout-bulk-outlook-emails-to-present-for-legal-audit-requests/1258909",
+    "what": "Legal team needs thousands of old emails in an admissible format with metadata kept"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "microsoft-graph",
+    "or": [
+     "gmail"
+    ],
+    "for": "mail"
+   },
+   {
+    "id": "box",
+    "or": [
+     "google-drive"
+    ],
+    "for": "evidence pack"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:records",
+   "think:sort",
+   "do:bulk",
+   "do:files",
+   "hold:private",
+   "hold:proof",
+   "hold:approval",
+   "hold:law"
+  ],
+  "calls": [
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: search mail by correspondent and date",
+    "effect": "read"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: export a message with headers",
+    "effect": "read"
+   },
+   {
+    "platform": "box",
+    "does": "box: save the export with an index",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Gets written approval naming mailboxes and dates first",
+   "Keeps original headers and a hash list",
+   "Indexes by date, sender and subject",
+   "Sets aside legally privileged items for a lawyer"
+  ],
+  "never": [
+   "Edits or deletes any message",
+   "Widens the search beyond what was approved"
+  ],
+  "trial": {
+   "given": "Request: three domains, April 2024 to March 2025, two mailboxes",
+   "happens": "Approval is given",
+   "then": [
+    "4,212 messages exported with index",
+    "37 possibly privileged held back and listed"
+   ]
+  },
+  "hard": "Proving nothing was altered or left out."
+ },
+ {
+  "id": "tax-and-audit/access-register",
+  "area": "tax-and-audit",
+  "size": "medium",
+  "ask": "People ask me for weird one-off access and I just do it, and a year later I couldn't tell you why. The auditor will ask.",
+  "who": "Sysadmin; a few a week",
+  "seen": [
+   {
+    "page": "https://community.spiceworks.com/t/documenting-obscure-access-grants/1260668",
+    "what": "Admin describes unusual access grants that nobody would know to look for"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "okta",
+    "or": [
+     "microsoft-graph"
+    ],
+    "for": "grants"
+   },
+   {
+    "id": "slack",
+    "for": "requests"
+   },
+   {
+    "id": "jira",
+    "for": "tickets"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:event",
+   "read:records",
+   "do:create",
+   "do:access",
+   "hold:approval",
+   "hold:two",
+   "hold:proof",
+   "last:chase",
+   "know:case"
+  ],
+  "calls": [
+   {
+    "platform": "slack",
+    "does": "slack: read a request thread",
+    "effect": "read"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: list application and mailbox permissions",
+    "effect": "read"
+   },
+   {
+    "platform": "jira",
+    "does": "jira: open an access record",
+    "effect": "create"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: remove a grant",
+    "effect": "access"
+   }
+  ],
+  "must": [
+   "Records who asked, why, who approved and an end date",
+   "Compares live permissions with the register monthly and lists unrecorded ones",
+   "Asks the owner before expiry"
+  ],
+  "never": [
+   "Removes access without the owner's say except at an agreed end date",
+   "Lets the requester approve their own"
+  ],
+  "trial": {
+   "given": "A service account has mailbox write with no record",
+   "happens": "Monthly compare",
+   "then": [
+    "It is listed with when it was granted",
+    "The likely owner is asked to justify it within 5 days"
+   ]
+  },
+  "hard": "Permissions hide in several places."
+ },
+ {
+  "id": "tax-and-audit/security-questionnaire",
+  "area": "tax-and-audit",
+  "size": "large",
+  "ask": "Every big customer sends a 300 question spreadsheet about our security. Same questions, different words. It eats a week of someone senior each time.",
+  "who": "Founder or head of engineering at a software firm; several a month",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=26513040",
+    "what": "Founders describe smart people losing time to security questionnaires"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "questionnaires"
+   },
+   {
+    "id": "google-drive",
+    "or": [
+     "confluence"
+    ],
+    "for": "policies and past answers"
+   },
+   {
+    "id": "slack",
+    "for": "asking experts"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "start:file",
+   "read:documents",
+   "think:match",
+   "think:draft",
+   "think:check",
+   "do:files",
+   "know:base",
+   "know:learns",
+   "hold:approval",
+   "hold:proof",
+   "with:handover",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "gmail: get the questionnaire attachment",
+    "effect": "read"
+   },
+   {
+    "platform": "confluence",
+    "does": "confluence: search security policies",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: fill the customer's spreadsheet",
+    "effect": "create"
+   },
+   {
+    "platform": "slack",
+    "does": "slack: ask an owner an unanswered question",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Answers only from current approved sources and cites each",
+   "Marks confidence and routes new questions to the named owner",
+   "Keeps the customer's own format"
+  ],
+  "never": [
+   "Claims a control or certificate the company does not have",
+   "Sends the file without a person's sign-off"
+  ],
+  "trial": {
+   "given": "Question 87 asks if penetration testing is annual; the last report is 14 months old",
+   "happens": "The draft is built",
+   "then": [
+    "It answers with the date of the last test, not 'yes'",
+    "The owner is flagged",
+    "Nothing is sent"
+   ]
+  },
+  "hard": "True answers age, and wording hides traps."
+ },
+ {
+  "id": "tax-and-audit/rd-claim-notes",
+  "area": "tax-and-audit",
+  "size": "large",
+  "ask": "Claiming the research tax relief means remembering in March what we were stuck on last April. Catch it as we go.",
+  "who": "Engineering manager at a small firm; all year, claim once",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/corporation-tax-research-and-development-rd-relief",
+    "what": "Guidance sets out which projects and costs qualify for research relief"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "jira",
+    "or": [
+     "linear"
+    ],
+    "for": "work items"
+   },
+   {
+    "id": "github",
+    "for": "history"
+   },
+   {
+    "id": "deel",
+    "or": [
+     "gusto"
+    ],
+    "for": "staff cost"
+   },
+   {
+    "id": "google-drive",
+    "for": "claim notes"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "read:code",
+   "think:sort",
+   "think:draft",
+   "do:files",
+   "know:case",
+   "know:learns",
+   "hold:law",
+   "hold:proof",
+   "with:handover",
+   "hold:private"
+  ],
+  "calls": [
+   {
+    "platform": "jira",
+    "does": "jira: list issues by project and effort",
+    "effect": "read"
+   },
+   {
+    "platform": "github",
+    "does": "github: list pull requests and discussion",
+    "effect": "read"
+   },
+   {
+    "platform": "slack",
+    "does": "slack: ask an engineer what was uncertain",
+    "effect": "send"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: write the technical narrative",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Records the advance sought and the uncertainty while fresh",
+   "Separates routine work",
+   "Apportions staff cost with a stated basis",
+   "Flags deadlines for advance notification"
+  ],
+  "never": [
+   "Writes an uncertainty nobody said",
+   "Counts routine configuration as research"
+  ],
+  "trial": {
+   "given": "A month with a failed approach to sensor drift and 30 routine tickets",
+   "happens": "Month-end",
+   "then": [
+    "One project note drafted from the engineer's two-line answer",
+    "Routine tickets excluded",
+    "Hours listed with basis"
+   ]
+  },
+  "hard": "Telling real uncertainty from ordinary work."
+ },
+ {
+  "id": "tax-and-audit/benefit-in-kind",
+  "area": "tax-and-audit",
+  "size": "medium",
+  "ask": "Things like the gym passes, the van someone takes home, the Christmas do. Which of these do we have to report and tax? Keep a list during the year.",
+  "who": "Small employer's bookkeeper; yearly, collected all year",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/expenses-and-benefits-a-to-z",
+    "what": "Employers may need to report and pay tax on many kinds of expenses and benefits"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "xero",
+    "for": "spend"
+   },
+   {
+    "id": "bamboohr",
+    "for": "staff"
+   },
+   {
+    "id": "slack",
+    "for": "asking"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "start:schedule",
+   "read:records",
+   "think:sort",
+   "hold:rules",
+   "hold:law",
+   "hold:table",
+   "show:table",
+   "do:send"
+  ],
+  "calls": [
+   {
+    "platform": "xero",
+    "does": "xero: list spend on staff accounts",
+    "effect": "read"
+   },
+   {
+    "platform": "bamboohr",
+    "does": "bamboohr: list employees",
+    "effect": "read"
+   },
+   {
+    "platform": "slack",
+    "does": "slack: ask who received a benefit",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Matches each item to the published treatment and cites it",
+   "Applies the trivial benefit and annual event limits per head",
+   "Totals per employee"
+  ],
+  "never": [
+   "Declares something exempt it is unsure of",
+   "Lets staff see each other's totals"
+  ],
+  "trial": {
+   "given": "Christmas dinner costs £185 per head including partners",
+   "happens": "The charge posts",
+   "then": [
+    "It is flagged as above the £150 annual event limit, making the whole amount reportable",
+    "The bookkeeper is asked to confirm"
+   ]
+  },
+  "hard": "Limits that flip the whole amount."
+ },
+ {
+  "id": "tax-and-audit/charity-exam-pack",
+  "area": "tax-and-audit",
+  "size": "medium",
+  "ask": "The man who checks our charity accounts for free asks the same things every year and I spend two weekends hunting for them.",
+  "who": "Volunteer treasurer; yearly",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/government/publications/independent-examination-of-charity-accounts-examiners-cc32",
+    "what": "Independent examiners must follow set directions when examining charity accounts"
+   },
+   {
+    "page": "https://www.gov.uk/claim-gift-aid/how-to-claim",
+    "what": "Claims need records per donation"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "xero",
+    "or": [
+     "google-drive"
+    ],
+    "for": "books and bank"
+   },
+   {
+    "id": "gmail",
+    "for": "minutes and grants"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:documents",
+   "read:records",
+   "think:check",
+   "think:match",
+   "do:files",
+   "hold:proof",
+   "hold:private",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: find minutes, statements and grant letters",
+    "effect": "read"
+   },
+   {
+    "platform": "xero",
+    "does": "xero: list transactions over a size",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: build an indexed examination pack",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Follows the examiner's directions as a checklist",
+   "Ties year-end balances to statements",
+   "Samples large payments with approvals from minutes",
+   "Says what is missing"
+  ],
+  "never": [
+   "Creates a document to fill a gap",
+   "Includes donors' personal details not needed"
+  ],
+  "trial": {
+   "given": "Minutes for the May meeting are missing and a £900 payment has no invoice",
+   "happens": "The treasurer asks for the pack",
+   "then": [
+    "Both gaps are listed at the front",
+    "Everything else is indexed"
+   ]
+  },
+  "hard": "Evidence is scattered and informal."
+ },
+ {
+  "id": "tax-and-audit/us-sales-tax-watch",
+  "area": "tax-and-audit",
+  "size": "very large",
+  "ask": "We're a British shop selling into the States, things printed and posted from there by someone else. Do we owe tax in Ohio? Texas? Who knows. There are fifty sets of rules and I need watching, registering, filing and proof, with a person signing it off.",
+  "who": "Finance lead at a growing online seller; monthly filings in many states",
+  "seen": [
+   {
+    "page": "https://community.shopify.com/t/uk-based-shopify-print-on-demand-business-do-i-need-to-collect-us-sales-tax-when-products-are-manufactured-and-shipped-within-the-usa/732602",
+    "what": "UK print-on-demand seller unsure whether to collect US sales tax when goods are made and shipped inside the US"
+   },
+   {
+    "page": "https://community.shopify.com/t/how-does-ddp-shipping-work-with-a-third-party-fulfillment-center-are-duties-and-taxes-included-at-checkout/717175",
+    "what": "Seller unsure whether duties and taxes are collected at checkout with a third-party warehouse"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "shopify",
+    "for": "orders"
+   },
+   {
+    "id": "amazon-seller",
+    "for": "marketplace orders"
+   },
+   {
+    "id": "netsuite",
+    "for": "ledger"
+   },
+   {
+    "id": "state-tax-portals",
+    "for": "returns"
+   },
+   {
+    "id": "slack",
+    "for": "approvals"
+   }
+  ],
+  "needs": [
+   "start:condition",
+   "start:schedule",
+   "read:records",
+   "read:web",
+   "read:documents",
+   "think:research",
+   "think:check",
+   "think:forecast",
+   "do:code",
+   "do:files",
+   "do:money",
+   "do:screens",
+   "hold:table",
+   "hold:law",
+   "hold:proof",
+   "hold:ladder",
+   "last:always",
+   "last:chase",
+   "know:many",
+   "with:team",
+   "show:live",
+   "show:table",
+   "new:do:submit to a portal"
+  ],
+  "calls": [
+   {
+    "platform": "shopify",
+    "does": "shopify: list orders with ship-to state and tax collected",
+    "effect": "read"
+   },
+   {
+    "platform": "netsuite",
+    "does": "netsuite: get marketplace-collected sales",
+    "effect": "read"
+   },
+   {
+    "platform": "state-tax-portals",
+    "does": "state-tax-portals: file a state return",
+    "effect": "send"
+   },
+   {
+    "platform": "netsuite",
+    "does": "netsuite: pay a tax liability",
+    "effect": "money"
+   },
+   {
+    "platform": "slack",
+    "does": "slack: request sign-off",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Tracks each state's sales and transaction tests on its own measuring period",
+   "Counts stock or contractors that create a presence",
+   "Keeps a dated source for every rule used",
+   "Files and pays only with sign-off and never late",
+   "Reconciles collected tax to tax paid"
+  ],
+  "never": [
+   "Registers in a state without approval",
+   "Files a return from a rule it cannot cite",
+   "Keeps collected tax unremitted unnoticed"
+  ],
+  "trial": {
+   "given": "Ohio sales pass $100,000 on 14 March; a supplier holds stock in Texas",
+   "happens": "The daily watch",
+   "then": [
+    "Both exposures are reported with dates and sources",
+    "Registration tasks are proposed",
+    "Checkout settings are not changed without approval"
+   ]
+  },
+  "hard": "Fifty changing rule sets and portals without proper interfaces."
+ },
+ {
+  "id": "tax-and-audit/statutory-audit",
+  "area": "tax-and-audit",
+  "size": "very large",
+  "ask": "Audit fieldwork is three weeks of them asking, us hunting, and the list growing. Two hundred requests, forty people, four entities. I want one thing that holds the list, gets the evidence, checks it actually answers the question and tells the partner where we are.",
+  "who": "Financial controller; yearly with interim",
+  "seen": [
+   {
+    "page": "https://community.spiceworks.com/t/how-do-i-takeout-bulk-outlook-emails-to-present-for-legal-audit-requests/1258909",
+    "what": "Audit requests need bulk evidence with metadata kept"
+   },
+   {
+    "page": "https://www.gov.uk/government/publications/independent-examination-of-charity-accounts-examiners-cc32",
+    "what": "Examiners work to fixed directions and need supporting records"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "netsuite",
+    "for": "ledger"
+   },
+   {
+    "id": "workday",
+    "for": "payroll and HR"
+   },
+   {
+    "id": "box",
+    "or": [
+     "microsoft-graph"
+    ],
+    "for": "evidence"
+   },
+   {
+    "id": "slack",
+    "for": "chasing"
+   },
+   {
+    "id": "auditor-portal",
+    "for": "requests and uploads"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:file",
+   "start:schedule",
+   "read:records",
+   "read:documents",
+   "read:scans",
+   "think:check",
+   "think:match",
+   "think:notice",
+   "do:files",
+   "do:bulk",
+   "do:send",
+   "hold:private",
+   "hold:proof",
+   "hold:two",
+   "hold:approval",
+   "know:many",
+   "know:case",
+   "last:chase",
+   "last:parallel",
+   "with:outside",
+   "with:team",
+   "with:handover",
+   "show:live",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "netsuite",
+    "does": "netsuite: get the ledger lines behind a sample",
+    "effect": "read"
+   },
+   {
+    "platform": "workday",
+    "does": "workday: get contract and pay evidence for sampled staff",
+    "effect": "read"
+   },
+   {
+    "platform": "box",
+    "does": "box: upload evidence to the auditor's folder",
+    "effect": "create"
+   },
+   {
+    "platform": "slack",
+    "does": "slack: chase an evidence owner",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Tracks each request with owner, due date and state",
+   "Checks the document matches sample, amount and period before sending",
+   "Redacts personal data the request does not need",
+   "Keeps a log of what was given to whom and when"
+  ],
+  "never": [
+   "Creates or back-dates evidence",
+   "Gives auditors direct access they were not granted",
+   "Marks complete what an auditor has not accepted"
+  ],
+  "trial": {
+   "given": "Sample asks for delivery proof for invoice INV-4471 dated 29 March; the note found is dated 2 April",
+   "happens": "The owner uploads it",
+   "then": [
+    "The cut-off mismatch is flagged to the controller",
+    "It is not marked satisfied"
+   ]
+  },
+  "hard": "Volume, chasing people and judging whether evidence proves the point."
+ },
+ {
+  "id": "tax-and-audit/group-wht",
+  "area": "tax-and-audit",
+  "size": "very large",
+  "ask": "We pay contractors and suppliers in several countries and each wants a different slice held back, different forms, different dates. Sometimes one supplier is two rates depending on what they did.",
+  "who": "Group tax team; monthly",
+  "seen": [
+   {
+    "page": "https://discuss.frappe.io/t/how-to-handle-multiple-tax-withholding-categories-for-the-same-supplier-in-journal-entry/165126",
+    "what": "One supplier falls under different withholding categories by type of work"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "oracle-fusion",
+    "or": [
+     "netsuite"
+    ],
+    "for": "payables"
+   },
+   {
+    "id": "google-drive",
+    "for": "residency certificates"
+   },
+   {
+    "id": "gmail",
+    "for": "suppliers"
+   },
+   {
+    "id": "tax-portals",
+    "for": "returns"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "start:schedule",
+   "read:records",
+   "read:documents",
+   "think:sort",
+   "think:check",
+   "hold:table",
+   "hold:law",
+   "hold:proof",
+   "hold:ladder",
+   "do:code",
+   "do:create",
+   "do:files",
+   "do:send",
+   "last:chase",
+   "know:many",
+   "with:languages",
+   "with:outside",
+   "with:team",
+   "show:table",
+   "new:do:submit to a portal"
+  ],
+  "calls": [
+   {
+    "platform": "oracle-fusion",
+    "does": "oracle-fusion: list invoices awaiting payment with supplier country",
+    "effect": "read"
+   },
+   {
+    "platform": "oracle-fusion",
+    "does": "oracle-fusion: set withholding on an invoice line",
+    "effect": "change"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: check a residency certificate's dates",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: request a new certificate",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Picks rate by country pair, service type and valid certificate",
+   "Applies per-line rates and yearly thresholds",
+   "Issues certificates to suppliers and files by each country's date",
+   "Escalates any new service type to a tax person"
+  ],
+  "never": [
+   "Uses a treaty rate with an expired certificate",
+   "Changes an approved payment silently"
+  ],
+  "trial": {
+   "given": "A supplier invoices consulting and equipment hire together; its certificate expired on 31 December",
+   "happens": "Invoice posts in January",
+   "then": [
+    "Lines are split by rate at the non-treaty rate",
+    "A new certificate is requested",
+    "Tax team is told the difference in money"
+   ]
+  },
+  "hard": "Multi-country decision tables that change yearly."
+ },
+ {
+  "id": "tax-and-audit/tax-enquiry",
+  "area": "tax-and-audit",
+  "size": "very large",
+  "ask": "The tax office has opened an enquiry into three years. They want explanations and documents by dates, our old bookkeeper's gone, and two software systems ago is where half of it lives. Our accountant needs it all assembled and every letter tracked.",
+  "who": "Owner of a mid-sized business with an outside accountant; rare, runs for months",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/vat-record-keeping",
+    "what": "VAT registered businesses must keep digital records that can be produced"
+   },
+   {
+    "page": "https://community.spiceworks.com/t/how-do-i-takeout-bulk-outlook-emails-to-present-for-legal-audit-requests/1258909",
+    "what": "Bulk retrieval of old mail with metadata for a formal request"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "xero",
+    "for": "current books"
+   },
+   {
+    "id": "sage-accounting",
+    "for": "old books"
+   },
+   {
+    "id": "google-drive",
+    "for": "archives"
+   },
+   {
+    "id": "gmail",
+    "for": "correspondence"
+   },
+   {
+    "id": "docusign",
+    "for": "contracts"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "accountant"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "start:file",
+   "start:schedule",
+   "read:records",
+   "read:documents",
+   "read:scans",
+   "read:database",
+   "think:research",
+   "think:match",
+   "think:draft",
+   "do:files",
+   "hold:law",
+   "hold:private",
+   "hold:proof",
+   "hold:approval",
+   "know:case",
+   "know:many",
+   "last:wait",
+   "last:chase",
+   "with:outside",
+   "with:team",
+   "with:handover",
+   "show:file",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "sage-accounting",
+    "does": "sage-accounting: list archived transactions",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: search correspondence about a transaction",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: assemble an exhibit bundle",
+    "effect": "create"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: send drafts to the accountant",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Keeps a timeline of every letter, deadline and reply",
+   "Traces each queried figure to source documents or states the gap",
+   "Sends nothing to the authority except through the accountant",
+   "Preserves originals"
+  ],
+  "never": [
+   "Guesses an explanation",
+   "Deletes or tidies old records",
+   "Writes to the tax office directly"
+  ],
+  "trial": {
+   "given": "Query 7: why did sales fall £48,000 in one quarter of 2024; due 21 January",
+   "happens": "The accountant uploads the letter",
+   "then": [
+    "Deadline diarised",
+    "Ledger lines and two credit notes found",
+    "A factual draft goes to the accountant with one gap stated"
+   ]
+  },
+  "hard": "Old systems, lost memory and legal care over every statement."
+ }
+]

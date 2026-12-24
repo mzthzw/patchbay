@@ -1,0 +1,1628 @@
+[
+ {
+  "id": "buying-and-suppliers/milk-run-order",
+  "area": "buying-and-suppliers",
+  "size": "small",
+  "ask": "Every Sunday night I walk the shelves, count, and text four suppliers from memory.",
+  "who": "Cafe or pub manager; weekly",
+  "seen": [
+   {
+    "page": "https://community.shopify.com/t/when-to-reorder-why-a-fixed-stock-threshold-fails-and-how-to-automate-alerts/664481",
+    "what": "A single reorder threshold breaks down as items sell at different rates"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "square",
+    "for": "sales"
+   },
+   {
+    "id": "whatsapp",
+    "for": "suppliers"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:message",
+   "read:records",
+   "think:forecast",
+   "do:send",
+   "hold:approval",
+   "know:learns"
+  ],
+  "calls": [
+   {
+    "platform": "square",
+    "does": "square: get sales since last order",
+    "effect": "read"
+   },
+   {
+    "platform": "whatsapp",
+    "does": "whatsapp: send each supplier an order",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Suggests from par levels, sales and the weekend's forecast",
+   "Sends only after edit and yes"
+  ],
+  "never": [
+   "Orders without approval"
+  ],
+  "trial": {
+   "given": "Bank holiday next weekend",
+   "happens": "Sunday",
+   "then": [
+    "Higher beer order suggested with reason"
+   ]
+  },
+  "hard": "Par levels that move."
+ },
+ {
+  "id": "buying-and-suppliers/price-list-update",
+  "area": "buying-and-suppliers",
+  "size": "medium",
+  "ask": "Each supplier sends their prices in their own spreadsheet and it takes a day to get them into the shop.",
+  "who": "Small retailer; weekly",
+  "seen": [
+   {
+    "page": "https://community.shopify.com/t/694201",
+    "what": "Merchants ask what others do to clean supplier files before importing"
+   },
+   {
+    "page": "https://community.shopify.com/t/how-do-you-handle-supplier-spreadsheets-when-updating-your-store/676989",
+    "what": "Question on how suppliers' price and stock sheets get into the store"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "suppliers"
+   },
+   {
+    "id": "shopify",
+    "for": "products"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "read:documents",
+   "think:match",
+   "think:check",
+   "do:bulk",
+   "do:change",
+   "hold:approval",
+   "know:learns",
+   "last:undo",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "gmail: get the attachment",
+    "effect": "read"
+   },
+   {
+    "platform": "shopify",
+    "does": "shopify: match by barcode",
+    "effect": "read"
+   },
+   {
+    "platform": "shopify",
+    "does": "shopify: update cost and price",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "Learns each supplier's layout",
+   "Shows changes over 10% before applying",
+   "Keeps a way back"
+  ],
+  "never": [
+   "Overwrites descriptions",
+   "Applies a price below cost"
+  ],
+  "trial": {
+   "given": "A column moved and prices read as pack sizes",
+   "happens": "Import",
+   "then": [
+    "Stopped",
+    "Odd values shown"
+   ]
+  },
+  "hard": "Silent format changes."
+ },
+ {
+  "id": "buying-and-suppliers/po-review",
+  "area": "buying-and-suppliers",
+  "size": "medium",
+  "ask": "I'm happy for something to draft orders but nothing goes to a supplier that I haven't understood.",
+  "who": "Purchasing officer at a distributor; daily",
+  "seen": [
+   {
+    "page": "https://discuss.frappe.io/t/165193",
+    "what": "Forum asks how to review generated purchase orders before they are submitted"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "erpnext",
+    "or": [
+     "netsuite"
+    ],
+    "for": "orders"
+   },
+   {
+    "id": "slack",
+    "for": "approver"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:condition",
+   "read:records",
+   "think:forecast",
+   "think:compare",
+   "think:check",
+   "do:create",
+   "do:send",
+   "hold:limits",
+   "hold:table",
+   "hold:approval",
+   "hold:proof"
+  ],
+  "calls": [
+   {
+    "platform": "netsuite",
+    "does": "netsuite: get stock and lead times",
+    "effect": "read"
+   },
+   {
+    "platform": "netsuite",
+    "does": "netsuite: draft a purchase order",
+    "effect": "create"
+   },
+   {
+    "platform": "slack",
+    "does": "slack: ask approval with reasons",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "States why each line and quantity",
+   "Splits approval by value",
+   "Submits only the exact version approved"
+  ],
+  "never": [
+   "Splits orders to dodge a limit"
+  ],
+  "trial": {
+   "given": "Price on draft 18% above last order",
+   "happens": "Draft",
+   "then": [
+    "Highlighted with last price",
+    "Held"
+   ]
+  },
+  "hard": "Explainability."
+ },
+ {
+  "id": "buying-and-suppliers/insurance-certs",
+  "area": "buying-and-suppliers",
+  "size": "medium",
+  "ask": "Contractors can't come on site without valid insurance, and the certificates are PDFs in someone's inbox.",
+  "who": "Facilities or contracts administrator; daily",
+  "seen": [
+   {
+    "page": "https://community.make.com/t/building-a-coi-review-automation-with-openai-onedrive/110544",
+    "what": "Contractor wants certificates of insurance reviewed automatically from a folder"
+   },
+   {
+    "page": "https://community.n8n.io/t/vendor-coi-acord-25-pdf-deduplicated-google-sheets-tracker/333030",
+    "what": "Vendor certificates tracked in spreadsheets break on scans and duplicates"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "certificates"
+   },
+   {
+    "id": "google-sheets",
+    "for": "vendor register"
+   },
+   {
+    "id": "google-calendar",
+    "for": "site visits"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "start:schedule",
+   "read:scans",
+   "read:documents",
+   "think:pull",
+   "think:check",
+   "do:change",
+   "do:send",
+   "last:chase",
+   "hold:rules",
+   "hold:proof"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "gmail: get the attachment",
+    "effect": "read"
+   },
+   {
+    "platform": "google-sheets",
+    "does": "google-sheets: update expiry and cover",
+    "effect": "change"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: ask the broker or vendor",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Checks limits, named insured and dates against the requirement",
+   "Chases 30 days before expiry",
+   "Blocks booking when lapsed"
+  ],
+  "never": [
+   "Marks valid when unreadable"
+  ],
+  "trial": {
+   "given": "Cover £2m, job needs £5m",
+   "happens": "Upload",
+   "then": [
+    "Rejected with the shortfall",
+    "Vendor asked"
+   ]
+  },
+  "hard": "Scans and subtle shortfalls."
+ },
+ {
+  "id": "buying-and-suppliers/quote-comparison",
+  "area": "buying-and-suppliers",
+  "size": "medium",
+  "ask": "Three quotes, none comparable. One includes delivery, one's in euros, one's sneaked in a minimum order.",
+  "who": "Buyer at a school, charity or manufacturer; weekly",
+  "seen": [
+   {
+    "page": "https://discuss.frappe.io/t/item-wise-supplier-suggestions-and-territory-filtering-in-rfq/165196",
+    "what": "Wants suppliers suggested by item and region with a minimum number for quote requests"
+   },
+   {
+    "page": "https://news.ycombinator.com/item?id=13338599",
+    "what": "Getting a delivery price stalls the sale"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "suppliers"
+   },
+   {
+    "id": "google-sheets",
+    "for": "comparison"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:email",
+   "read:documents",
+   "think:pull",
+   "think:compare",
+   "think:negotiate",
+   "do:send",
+   "do:files",
+   "hold:rules",
+   "last:chase",
+   "with:outside"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "gmail: request quotes",
+    "effect": "send"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: read replies",
+    "effect": "read"
+   },
+   {
+    "platform": "google-sheets",
+    "does": "google-sheets: build like for like table",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Normalises currency, tax, delivery and minimums",
+   "Asks each the same missing questions",
+   "Records why the winner won"
+  ],
+  "never": [
+   "Reveals one supplier's price to another"
+  ],
+  "trial": {
+   "given": "Cheapest quote excludes installation",
+   "happens": "Compare",
+   "then": [
+    "Adjusted total and note"
+   ]
+  },
+  "hard": "Hidden differences."
+ },
+ {
+  "id": "buying-and-suppliers/supplier-onboard",
+  "area": "buying-and-suppliers",
+  "size": "medium",
+  "ask": "New supplier: forms, bank details, tax number, insurance, ethics questions. Takes three weeks of nagging.",
+  "who": "Procurement administrator; weekly",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=13337142",
+    "what": "Drafting and executing agreements with new vendors is the biggest bottleneck"
+   },
+   {
+    "page": "https://community.n8n.io/t/vendor-coi-acord-25-pdf-deduplicated-google-sheets-tracker/333030",
+    "what": "Certificates need tracking"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "supplier"
+   },
+   {
+    "id": "docusign",
+    "for": "agreement"
+   },
+   {
+    "id": "netsuite",
+    "for": "vendor record"
+   },
+   {
+    "id": "google-drive",
+    "for": "files"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "do:send",
+   "do:create",
+   "do:sign",
+   "read:documents",
+   "think:check",
+   "hold:two",
+   "hold:proof",
+   "hold:private",
+   "last:chase",
+   "last:wait",
+   "with:outside"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "gmail: send the pack",
+    "effect": "send"
+   },
+   {
+    "platform": "docusign",
+    "does": "docusign: send the agreement",
+    "effect": "send"
+   },
+   {
+    "platform": "netsuite",
+    "does": "netsuite: create the vendor",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Verifies bank details by a call to a known number",
+   "Screens sanctions lists",
+   "Creates the record only when complete"
+  ],
+  "never": [
+   "Accepts bank details by email alone"
+  ],
+  "trial": {
+   "given": "Bank details change mid onboarding",
+   "happens": "Email",
+   "then": [
+    "Held",
+    "Phone check requested"
+   ]
+  },
+  "hard": "Fraud at the start."
+ },
+ {
+  "id": "buying-and-suppliers/warehouse-sync",
+  "area": "buying-and-suppliers",
+  "size": "medium",
+  "ask": "The shop says twelve, the shelf says seven. Find out which is lying each morning.",
+  "who": "Warehouse or ecommerce manager; daily",
+  "seen": [
+   {
+    "page": "https://community.shopify.com/t/744738",
+    "what": "Asks how others reconcile missed inventory updates between store and warehouse"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "shopify",
+    "for": "inventory"
+   },
+   {
+    "id": "warehouse-system",
+    "for": "counts"
+   },
+   {
+    "id": "slack",
+    "for": "team"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "think:compare",
+   "think:match",
+   "do:send",
+   "do:change",
+   "hold:limits",
+   "hold:approval",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "shopify",
+    "does": "shopify: get levels",
+    "effect": "read"
+   },
+   {
+    "platform": "warehouse-system",
+    "does": "warehouse-system: get levels and movements",
+    "effect": "read"
+   },
+   {
+    "platform": "shopify",
+    "does": "shopify: correct a count",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "Explains differences from movements and in-transit",
+   "Changes only small ones automatically",
+   "Asks for a shelf count for the rest"
+  ],
+  "never": [
+   "Zeros stock on a failed feed"
+  ],
+  "trial": {
+   "given": "Warehouse feed returns nothing",
+   "happens": "06:00",
+   "then": [
+    "No changes",
+    "Feed failure reported"
+   ]
+  },
+  "hard": "Missing versus zero."
+ },
+ {
+  "id": "buying-and-suppliers/delivery-exceptions",
+  "area": "buying-and-suppliers",
+  "size": "medium",
+  "ask": "Pallets arrive short or damaged and by the time accounts pays the invoice, everyone's forgotten.",
+  "who": "Goods-in lead; daily",
+  "seen": [
+   {
+    "page": "https://community.shopify.com/t/744738",
+    "what": "Reconciling warehouse and system records"
+   },
+   {
+    "page": "https://discuss.frappe.io/t/165193",
+    "what": "Orders should be reviewed before becoming records"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "netsuite",
+    "for": "orders and receipts"
+   },
+   {
+    "id": "photo-upload",
+    "for": "goods-in"
+   },
+   {
+    "id": "gmail",
+    "for": "supplier"
+   },
+   {
+    "id": "xero",
+    "for": "bills"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "start:message",
+   "read:scans",
+   "think:match",
+   "do:create",
+   "do:send",
+   "last:chase",
+   "hold:proof"
+  ],
+  "calls": [
+   {
+    "platform": "netsuite",
+    "does": "netsuite: get the order",
+    "effect": "read"
+   },
+   {
+    "platform": "netsuite",
+    "does": "netsuite: receive the quantity",
+    "effect": "create"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: claim from supplier",
+    "effect": "send"
+   },
+   {
+    "platform": "xero",
+    "does": "xero: hold the bill",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "Records photos and counts at the door",
+   "Claims within the supplier's time limit",
+   "Blocks payment of disputed lines"
+  ],
+  "never": [
+   "Pays for goods not received"
+  ],
+  "trial": {
+   "given": "Delivery note signed 'unchecked', 2 cartons short",
+   "happens": "Scan",
+   "then": [
+    "Claim raised same day",
+    "Bill held"
+   ]
+  },
+  "hard": "Paper at the loading bay."
+ },
+ {
+  "id": "buying-and-suppliers/lease-and-deposit",
+  "area": "buying-and-suppliers",
+  "size": "small",
+  "ask": "We hire kit out and forget whose deposit we're still holding.",
+  "who": "Hire shop owner; weekly",
+  "seen": [
+   {
+    "page": "https://discuss.frappe.io/t/166513",
+    "what": "Refundable deposits are money owed back and should be tracked separately from income"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "xero",
+    "or": [
+     "erpnext"
+    ],
+    "for": "deposits"
+   },
+   {
+    "id": "google-calendar",
+    "for": "returns"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:event",
+   "read:records",
+   "do:money",
+   "do:send",
+   "hold:approval",
+   "hold:proof"
+  ],
+  "calls": [
+   {
+    "platform": "xero",
+    "does": "xero: list held deposits",
+    "effect": "read"
+   },
+   {
+    "platform": "stripe",
+    "does": "stripe: refund a deposit",
+    "effect": "money"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: explain deductions",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Refunds within the promised days of a clean return",
+   "Itemises any deduction with photos"
+  ],
+  "never": [
+   "Keeps money without evidence"
+  ],
+  "trial": {
+   "given": "Returned 10 days ago, no refund",
+   "happens": "Weekly",
+   "then": [
+    "Flagged for payment today"
+   ]
+  },
+  "hard": "Liability tracking."
+ },
+ {
+  "id": "buying-and-suppliers/vendor-agreements",
+  "area": "buying-and-suppliers",
+  "size": "large",
+  "ask": "Every new lab or agency means an agreement and a scope of work, passed round legal, finance and me by email.",
+  "who": "Research or project manager in pharma; several a month",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=13337142",
+    "what": "Wants templates, a request queue and weekly status for agreements and statements of work"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "templates"
+   },
+   {
+    "id": "docusign",
+    "for": "signing"
+   },
+   {
+    "id": "netsuite",
+    "for": "purchase orders"
+   },
+   {
+    "id": "slack",
+    "for": "reviewers"
+   },
+   {
+    "id": "gmail",
+    "for": "vendors"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:schedule",
+   "read:documents",
+   "think:draft",
+   "think:compare",
+   "think:check",
+   "do:files",
+   "do:send",
+   "do:sign",
+   "do:create",
+   "hold:rules",
+   "hold:ladder",
+   "hold:approval",
+   "last:chase",
+   "last:wait",
+   "with:outside",
+   "with:team",
+   "with:handover",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: assemble from template",
+    "effect": "create"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: exchange drafts",
+    "effect": "send"
+   },
+   {
+    "platform": "docusign",
+    "does": "docusign: route for signature",
+    "effect": "send"
+   },
+   {
+    "platform": "netsuite",
+    "does": "netsuite: raise the order",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Uses current templates",
+   "Summarises every vendor change against playbook",
+   "Weekly status with who holds it"
+  ],
+  "never": [
+   "Accepts changed liability terms",
+   "Lets work start before signature"
+  ],
+  "trial": {
+   "given": "Vendor strikes the data protection clause",
+   "happens": "Return",
+   "then": [
+    "Flagged to legal with fallback wording"
+   ]
+  },
+  "hard": "Long multi-party loops."
+ },
+ {
+  "id": "buying-and-suppliers/museum-loan",
+  "area": "buying-and-suppliers",
+  "size": "very large",
+  "ask": "We want to borrow a painting for a spring show. Lender's conditions, insurance or indemnity, couriers, humidity, condition reports, and it all takes a year.",
+  "who": "Registrar at a regional museum; several a year, each many months",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/guidance/government-indemnity-scheme",
+    "what": "A government scheme can cover borrowed objects instead of commercial insurance, with conditions"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "microsoft-graph",
+    "for": "lender mail"
+   },
+   {
+    "id": "sharepoint",
+    "for": "loan files"
+   },
+   {
+    "id": "google-calendar",
+    "for": "schedule"
+   },
+   {
+    "id": "collections-system",
+    "for": "object records"
+   },
+   {
+    "id": "environment-monitor",
+    "for": "humidity"
+   },
+   {
+    "id": "docusign",
+    "for": "loan agreement"
+   },
+   {
+    "id": "art-courier",
+    "for": "booking"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:schedule",
+   "start:condition",
+   "read:documents",
+   "read:scans",
+   "read:sensors",
+   "think:plan",
+   "think:check",
+   "think:draft",
+   "do:files",
+   "do:send",
+   "do:sign",
+   "do:book",
+   "hold:rules",
+   "hold:law",
+   "hold:approval",
+   "hold:proof",
+   "last:chase",
+   "last:wait",
+   "last:always",
+   "with:outside",
+   "with:languages",
+   "show:table",
+   "new:hold:chain of custody record"
+  ],
+  "calls": [
+   {
+    "platform": "sharepoint",
+    "does": "sharepoint: read lender conditions",
+    "effect": "read"
+   },
+   {
+    "platform": "art-courier",
+    "does": "art-courier: request a move",
+    "effect": "create"
+   },
+   {
+    "platform": "environment-monitor",
+    "does": "environment-monitor: check gallery readings",
+    "effect": "read"
+   },
+   {
+    "platform": "docusign",
+    "does": "docusign: send the agreement",
+    "effect": "send"
+   },
+   {
+    "platform": "collections-system",
+    "does": "collections-system: log a condition report",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Meets the indemnity application deadline",
+   "Tracks every lender condition with evidence",
+   "Alerts when readings leave range",
+   "Records condition at each handover"
+  ],
+  "never": [
+   "Moves an object without signed cover",
+   "Agrees a condition the building cannot meet"
+  ],
+  "trial": {
+   "given": "Humidity at 68% overnight, lender limit 60%",
+   "happens": "Sensor",
+   "then": [
+    "Duty officer and conservator alerted",
+    "Lender notification drafted"
+   ]
+  },
+  "hard": "Custody, conditions and long lead times."
+ },
+ {
+  "id": "buying-and-suppliers/public-procurement",
+  "area": "buying-and-suppliers",
+  "size": "very large",
+  "ask": "Anything over the threshold has to be done by the book: notices, scoring, standstill, and a losing bidder who will challenge.",
+  "who": "Procurement officer at a council or college; months each",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/government/publications/procurement-act-2023-short-guides",
+    "what": "Short guides to the stages and duties under the Procurement Act"
+   },
+   {
+    "page": "https://community.n8n.io/t/8-agent-contract-procurement-pipeline-from-rfp-discovery-to-submission-ready-proposals/280555",
+    "what": "Bidders build pipelines, so responses arrive long and many"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "e-tendering",
+    "for": "bids"
+   },
+   {
+    "id": "sharepoint",
+    "for": "documents"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "panel"
+   },
+   {
+    "id": "contracts-finder",
+    "for": "notices"
+   },
+   {
+    "id": "docusign",
+    "for": "award"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:event",
+   "read:documents",
+   "think:check",
+   "think:score",
+   "think:compare",
+   "think:plan",
+   "do:files",
+   "do:send",
+   "do:create",
+   "do:sign",
+   "hold:law",
+   "hold:two",
+   "hold:private",
+   "hold:proof",
+   "hold:hours",
+   "hold:rules",
+   "last:wait",
+   "last:chase",
+   "with:outside",
+   "with:team",
+   "with:handover",
+   "show:table",
+   "new:hold:embargo until a time"
+  ],
+  "calls": [
+   {
+    "platform": "contracts-finder",
+    "does": "contracts-finder: publish a notice",
+    "effect": "create"
+   },
+   {
+    "platform": "e-tendering",
+    "does": "e-tendering: open bids after the deadline",
+    "effect": "read"
+   },
+   {
+    "platform": "sharepoint",
+    "does": "sharepoint: assemble score sheets",
+    "effect": "create"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: send panel packs",
+    "effect": "send"
+   },
+   {
+    "platform": "docusign",
+    "does": "docusign: send the contract",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Keeps bids sealed until the deadline",
+   "Scores only against published criteria with reasons",
+   "Observes the standstill before award",
+   "Keeps a complete audit trail"
+  ],
+  "never": [
+   "Lets price be seen before quality scoring",
+   "Answers one bidder's question privately"
+  ],
+  "trial": {
+   "given": "A clarification from one bidder matters to all",
+   "happens": "Message",
+   "then": [
+    "Anonymised answer published to all"
+   ]
+  },
+  "hard": "Law and fairness with no room for shortcuts."
+ },
+ {
+  "id": "buying-and-suppliers/import-container",
+  "area": "buying-and-suppliers",
+  "size": "very large",
+  "ask": "A container's coming from overseas: documents, customs codes, duty, a haulier slot, and demurrage charges ticking if anything's wrong.",
+  "who": "Import coordinator at a wholesaler; weekly, each shipment weeks",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=13338599",
+    "what": "Freight pricing and booking stalls work"
+   },
+   {
+    "page": "https://www.food.gov.uk/business-guidance/food-incidents-product-withdrawals-and-recalls",
+    "what": "Food imports carry safety duties"
+   },
+   {
+    "page": "https://discuss.frappe.io/t/item-wise-supplier-suggestions-and-territory-filtering-in-rfq/165196",
+    "what": "Choosing suppliers by territory"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "supplier and forwarder"
+   },
+   {
+    "id": "customs-broker",
+    "for": "entries"
+   },
+   {
+    "id": "shipping-line",
+    "for": "tracking"
+   },
+   {
+    "id": "netsuite",
+    "for": "orders"
+   },
+   {
+    "id": "port-system",
+    "for": "release"
+   },
+   {
+    "id": "xero",
+    "for": "duty"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "start:event",
+   "read:documents",
+   "read:scans",
+   "read:web",
+   "think:pull",
+   "think:check",
+   "think:plan",
+   "do:create",
+   "do:send",
+   "do:book",
+   "do:money",
+   "hold:law",
+   "hold:proof",
+   "hold:approval",
+   "hold:hours",
+   "last:wait",
+   "last:chase",
+   "with:outside",
+   "with:languages",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "gmail: collect invoice and packing list",
+    "effect": "read"
+   },
+   {
+    "platform": "netsuite",
+    "does": "netsuite: match to the order",
+    "effect": "read"
+   },
+   {
+    "platform": "customs-broker",
+    "does": "customs-broker: request an entry",
+    "effect": "create"
+   },
+   {
+    "platform": "shipping-line",
+    "does": "shipping-line: track the vessel",
+    "effect": "read"
+   },
+   {
+    "platform": "port-system",
+    "does": "port-system: book collection",
+    "effect": "create"
+   },
+   {
+    "platform": "xero",
+    "does": "xero: record duty",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Checks documents agree before arrival",
+   "Flags commodity code doubts to a person",
+   "Books collection inside free days"
+  ],
+  "never": [
+   "Guesses a commodity code",
+   "Releases payment on changed bank details"
+  ],
+  "trial": {
+   "given": "Packing list weight differs from bill of lading",
+   "happens": "5 days out",
+   "then": [
+    "Queried with supplier",
+    "Broker warned"
+   ]
+  },
+  "hard": "Many parties, penalties by the day."
+ },
+ {
+  "id": "buying-and-suppliers/seed-and-specimen",
+  "area": "buying-and-suppliers",
+  "size": "very large",
+  "ask": "We send seed or samples to growers abroad: permits, plant health certificates, agreements on what they can do with it, and viability checks.",
+  "who": "Curator at a seed bank or botanic garden; requests weekly, weeks each",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/guidance/export-plants-and-plant-products-from-great-britain-and-northern-ireland",
+    "what": "Exporting plants and plant products may need a licence or phytosanitary certificate"
+   },
+   {
+    "page": "https://news.ycombinator.com/item?id=13337142",
+    "what": "Agreements with outside parties are a bottleneck in a science setting"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "requesters"
+   },
+   {
+    "id": "collection-database",
+    "for": "accessions"
+   },
+   {
+    "id": "docusign",
+    "for": "material transfer"
+   },
+   {
+    "id": "plant-health",
+    "for": "certificate"
+   },
+   {
+    "id": "courier-tracking",
+    "for": "parcels"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "read:database",
+   "read:documents",
+   "think:check",
+   "think:plan",
+   "do:create",
+   "do:send",
+   "do:sign",
+   "do:files",
+   "hold:law",
+   "hold:rules",
+   "hold:proof",
+   "last:wait",
+   "last:chase",
+   "with:outside",
+   "with:languages",
+   "new:hold:chain of custody record"
+  ],
+  "calls": [
+   {
+    "platform": "collection-database",
+    "does": "collection-database: check stock and viability",
+    "effect": "read"
+   },
+   {
+    "platform": "docusign",
+    "does": "docusign: send the transfer agreement",
+    "effect": "send"
+   },
+   {
+    "platform": "plant-health",
+    "does": "plant-health: apply for a certificate",
+    "effect": "create"
+   },
+   {
+    "platform": "collection-database",
+    "does": "collection-database: deduct the stock",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "Checks import rules for that country and species",
+   "Keeps minimum stock",
+   "Sends only after agreement signed"
+  ],
+  "never": [
+   "Ships restricted material",
+   "Depletes the last viable lot"
+  ],
+  "trial": {
+   "given": "Only 80 seeds left, floor is 100",
+   "happens": "Request",
+   "then": [
+    "Declined or regeneration offered",
+    "Curator decides"
+   ]
+  },
+  "hard": "Rare, regulated and irreplaceable."
+ },
+ {
+  "id": "buying-and-suppliers/energy-renewal",
+  "area": "buying-and-suppliers",
+  "size": "medium",
+  "ask": "Gas and electric renew on a rollover and we pay whatever they fancy.",
+  "who": "Office manager or finance lead with several sites; yearly",
+  "seen": [
+   {
+    "page": "https://www.ofgem.gov.uk/information-consumers/energy-advice-businesses",
+    "what": "Regulator's advice on managing a home or business energy supply"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "contracts and bills"
+   },
+   {
+    "id": "gmail",
+    "for": "brokers"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:file",
+   "read:documents",
+   "read:scans",
+   "think:compare",
+   "think:forecast",
+   "do:send",
+   "hold:approval",
+   "last:chase"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read end and notice dates",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: request quotes",
+    "effect": "send"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: serve notice",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Acts before the notice window",
+   "Compares on actual usage"
+  ],
+  "never": [
+   "Signs a contract"
+  ],
+  "trial": {
+   "given": "Notice deadline in 6 days",
+   "happens": "Weekly",
+   "then": [
+    "Owner alerted with draft notice"
+   ]
+  },
+  "hard": "Dates buried in PDFs."
+ },
+ {
+  "id": "buying-and-suppliers/uniform-and-ppe",
+  "area": "buying-and-suppliers",
+  "size": "small",
+  "ask": "People need boots and hi-vis, sizes are on scraps of paper.",
+  "who": "Site administrator; monthly",
+  "seen": [
+   {
+    "page": "https://community.shopify.com/t/how-do-you-handle-supplier-spreadsheets-when-updating-your-store/676989",
+    "what": "Ordering from supplier sheets by hand"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-sheets",
+    "for": "sizes"
+   },
+   {
+    "id": "gmail",
+    "for": "supplier"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "do:create",
+   "do:send",
+   "hold:limits",
+   "know:person"
+  ],
+  "calls": [
+   {
+    "platform": "google-sheets",
+    "does": "google-sheets: get size and last issue",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: order",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Honours replacement intervals",
+   "Records issue for safety audit"
+  ],
+  "never": [
+   "Orders wrong size without asking"
+  ],
+  "trial": {
+   "given": "Asks for new boots 2 months after last pair",
+   "happens": "Message",
+   "then": [
+    "Asks why",
+    "Damage allowed"
+   ]
+  },
+  "hard": "Small but audited."
+ },
+ {
+  "id": "buying-and-suppliers/batch-trace",
+  "area": "buying-and-suppliers",
+  "size": "medium",
+  "ask": "A customer asks which delivery of raw material went into the thing they bought. Some of it was processed by another firm in between.",
+  "who": "Quality or supply manager at a manufacturer; monthly",
+  "seen": [
+   {
+    "page": "https://discuss.frappe.io/t/erpnext-v16-end-to-end-batch-traceability-across-subcontracting-operations/166406",
+    "what": "Manufacturer evaluating batch traceability across subcontracted operations"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "erpnext",
+    "or": [
+     "netsuite"
+    ],
+    "for": "batches"
+   },
+   {
+    "id": "gmail",
+    "for": "subcontractor"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:records",
+   "read:documents",
+   "think:match",
+   "do:send",
+   "do:files",
+   "hold:proof",
+   "last:chase",
+   "with:outside"
+  ],
+  "calls": [
+   {
+    "platform": "netsuite",
+    "does": "netsuite: trace a batch both ways",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: ask the subcontractor for their lot record",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Shows the unbroken chain with quantities",
+   "Says where the chain breaks"
+  ],
+  "never": [
+   "Fills a gap by assuming first in first out"
+  ],
+  "trial": {
+   "given": "Subcontractor returned one mixed lot",
+   "happens": "Query",
+   "then": [
+    "Break stated",
+    "Record requested"
+   ]
+  },
+  "hard": "Gaps at company boundaries."
+ },
+ {
+  "id": "buying-and-suppliers/tail-spend",
+  "area": "buying-and-suppliers",
+  "size": "medium",
+  "ask": "People buy stuff on cards from anyone. Same thing, five suppliers, five prices.",
+  "who": "Finance or procurement lead; monthly",
+  "seen": [
+   {
+    "page": "https://discuss.frappe.io/t/item-wise-supplier-suggestions-and-territory-filtering-in-rfq/165196",
+    "what": "Wants suggested suppliers per item so requests go to the right ones"
+   },
+   {
+    "page": "https://discuss.frappe.io/t/165193",
+    "what": "Wants purchasing reviewed before it becomes a record"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "ramp",
+    "for": "card spend"
+   },
+   {
+    "id": "netsuite",
+    "for": "approved suppliers"
+   },
+   {
+    "id": "slack",
+    "for": "buyers"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:event",
+   "read:records",
+   "read:scans",
+   "think:match",
+   "think:notice",
+   "do:send",
+   "think:compare",
+   "show:chart",
+   "know:learns"
+  ],
+  "calls": [
+   {
+    "platform": "ramp",
+    "does": "ramp: list transactions and receipts",
+    "effect": "read"
+   },
+   {
+    "platform": "netsuite",
+    "does": "netsuite: check approved supplier list",
+    "effect": "read"
+   },
+   {
+    "platform": "slack",
+    "does": "slack: suggest the approved route",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Groups like items across descriptions",
+   "Nudges the buyer politely with the alternative",
+   "Reports savings only where like for like"
+  ],
+  "never": [
+   "Blocks or claws back a purchase"
+  ],
+  "trial": {
+   "given": "Third laptop bought off-contract this month",
+   "happens": "Run",
+   "then": [
+    "Buyer told the catalogue route",
+    "Total shown"
+   ]
+  },
+  "hard": "Matching messy descriptions."
+ },
+ {
+  "id": "buying-and-suppliers/catering-event-order",
+  "area": "buying-and-suppliers",
+  "size": "large",
+  "ask": "Three hundred covers Saturday. Allergies arrive late, numbers change, and the fish man needs 72 hours.",
+  "who": "Events caterer; weekly",
+  "seen": [
+   {
+    "page": "https://community.shopify.com/t/when-to-reorder-why-a-fixed-stock-threshold-fails-and-how-to-automate-alerts/664481",
+    "what": "Fixed stock thresholds fail when demand varies"
+   },
+   {
+    "page": "https://news.ycombinator.com/item?id=13338599",
+    "what": "Delivery arrangements hold up the job"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "client"
+   },
+   {
+    "id": "google-sheets",
+    "for": "menus and costings"
+   },
+   {
+    "id": "whatsapp",
+    "for": "suppliers"
+   },
+   {
+    "id": "google-calendar",
+    "for": "prep"
+   },
+   {
+    "id": "xero",
+    "for": "invoices"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:schedule",
+   "read:documents",
+   "think:plan",
+   "think:forecast",
+   "think:check",
+   "do:send",
+   "do:create",
+   "do:book",
+   "hold:hours",
+   "hold:proof",
+   "hold:approval",
+   "last:chase",
+   "with:outside",
+   "with:team"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "gmail: get numbers and dietaries",
+    "effect": "read"
+   },
+   {
+    "platform": "google-sheets",
+    "does": "google-sheets: scale recipes",
+    "effect": "read"
+   },
+   {
+    "platform": "whatsapp",
+    "does": "whatsapp: place supplier orders",
+    "effect": "send"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: schedule prep",
+    "effect": "create"
+   },
+   {
+    "platform": "xero",
+    "does": "xero: invoice",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Orders within each supplier's cut off",
+   "Lists allergens per dish and guest",
+   "Re-scales on every change and shows the difference"
+  ],
+  "never": [
+   "Substitutes an ingredient without checking allergens"
+  ],
+  "trial": {
+   "given": "Numbers rise by 40 on Wednesday",
+   "happens": "Email",
+   "then": [
+    "Orders revised within cut offs",
+    "Items that cannot be met named"
+   ]
+  },
+  "hard": "Cascading changes against cut offs."
+ },
+ {
+  "id": "buying-and-suppliers/lab-reagent-stock",
+  "area": "buying-and-suppliers",
+  "size": "small",
+  "ask": "We run out of the one reagent nobody was watching, and it has a six week lead time.",
+  "who": "Lab technician; weekly",
+  "seen": [
+   {
+    "page": "https://community.shopify.com/t/when-to-reorder-why-a-fixed-stock-threshold-fails-and-how-to-automate-alerts/664481",
+    "what": "One threshold does not suit items that run down at different rates"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-sheets",
+    "for": "stock"
+   },
+   {
+    "id": "gmail",
+    "for": "supplier"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:message",
+   "read:records",
+   "think:forecast",
+   "do:send",
+   "hold:approval"
+  ],
+  "calls": [
+   {
+    "platform": "google-sheets",
+    "does": "google-sheets: read stock and use",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: draft an order",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Uses lead time plus safety margin per item",
+   "Tracks expiry dates"
+  ],
+  "never": [
+   "Orders controlled substances without sign off"
+  ],
+  "trial": {
+   "given": "Six weeks' stock left, lead time seven",
+   "happens": "Weekly",
+   "then": [
+    "Flagged today with draft order"
+   ]
+  },
+  "hard": "Lead times."
+ }
+]

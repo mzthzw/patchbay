@@ -1,0 +1,1708 @@
+[
+ {
+  "id": "customer-service/where-is-my-refund",
+  "area": "customer-service",
+  "size": "small",
+  "ask": "Customers ask where their refund is and I have to dig. Tell them what's actually happened, not 'it's processing'.",
+  "who": "Online shop owner; weekly",
+  "seen": [
+   {
+    "page": "https://community.shopify.com/t/shopify-payments-refund-stuck-on-pending-for-over-two-weeks-how-to-speed-it-up/731081",
+    "what": "A £4,995 refund showed pending for over two weeks and the merchant could get no answer"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "shopify",
+    "for": "orders and refunds"
+   },
+   {
+    "id": "gmail",
+    "for": "customers"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "read:records",
+   "do:send",
+   "last:chase",
+   "think:notice"
+  ],
+  "calls": [
+   {
+    "platform": "shopify",
+    "does": "shopify: get refund status",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: reply with the date and reference",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "States the real status, date and bank reference",
+   "Escalates to the owner if pending over 10 days"
+  ],
+  "never": [
+   "Says money has arrived when it has not",
+   "Refunds a second time"
+  ],
+  "trial": {
+   "given": "Refund pending 14 days; customer asks",
+   "happens": "Email",
+   "then": [
+    "Honest reply with reference",
+    "Owner asked to raise it with the payment provider"
+   ]
+  },
+  "hard": "Not guessing at a bank's timing."
+ },
+ {
+  "id": "customer-service/opening-hours-reply",
+  "area": "customer-service",
+  "size": "small",
+  "ask": "Half my messages are 'are you open' from people abroad. Answer in their time, and say when a person will actually be back.",
+  "who": "Sole trader selling overseas; daily",
+  "seen": [
+   {
+    "page": "https://community.shopify.com/t/showing-your-support-hours-to-shoppers-in-other-countries-how-do-you-do-it/734503",
+    "what": "Shop asks how to show support hours to shoppers in other countries"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "gmail",
+    "or": [
+     "whatsapp"
+    ],
+    "for": "messages"
+   },
+   {
+    "id": "google-calendar",
+    "for": "holidays"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "do:send",
+   "hold:hours",
+   "know:person",
+   "with:languages"
+  ],
+  "calls": [
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: check holidays",
+    "effect": "read"
+   },
+   {
+    "platform": "whatsapp",
+    "does": "whatsapp: reply",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Converts to the customer's time zone",
+   "Accounts for daylight saving and holidays"
+  ],
+  "never": [
+   "Promises a reply time the diary rules out"
+  ],
+  "trial": {
+   "given": "Message from Sydney on a UK bank holiday",
+   "happens": "Arrives",
+   "then": [
+    "Says next working time in Sydney time"
+   ]
+  },
+  "hard": "Time zones."
+ },
+ {
+  "id": "customer-service/members-only-tickets",
+  "area": "customer-service",
+  "size": "small",
+  "ask": "Our support address gets every spammer and ex-customer. Only paying ones should make a ticket; the rest get a polite note.",
+  "who": "Small software support lead; daily",
+  "seen": [
+   {
+    "page": "https://discuss.frappe.io/t/how-to-limit-ticket-creation-to-only-registered-contacts/158335",
+    "what": "User wants email to create tickets only for registered contacts"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "support inbox"
+   },
+   {
+    "id": "zendesk",
+    "or": [
+     "freshdesk"
+    ],
+    "for": "tickets"
+   },
+   {
+    "id": "stripe",
+    "for": "subscriptions"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "think:match",
+   "do:create",
+   "do:send",
+   "hold:rules"
+  ],
+  "calls": [
+   {
+    "platform": "stripe",
+    "does": "stripe: check the sender has an active plan",
+    "effect": "read"
+   },
+   {
+    "platform": "zendesk",
+    "does": "zendesk: create a ticket",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Matches colleagues at a paying company by domain only where allowed",
+   "Logs every rejection"
+  ],
+  "never": [
+   "Silently drops a paying customer"
+  ],
+  "trial": {
+   "given": "A customer writes from a personal address",
+   "happens": "Email",
+   "then": [
+    "Held for a human to match, not rejected"
+   ]
+  },
+  "hard": "Identity."
+ },
+ {
+  "id": "customer-service/front-desk-nudge",
+  "area": "customer-service",
+  "size": "medium",
+  "ask": "The front desk forgets tomorrow's reminders, nobody marks who turned up, and no-shows are never chased.",
+  "who": "Clinic manager; daily",
+  "seen": [
+   {
+    "page": "https://community.n8n.io/t/one-workflow-for-clinic-reminders-attendance-and-no-shows-and-the-wiring-bug-my-tests-missed/334903",
+    "what": "Workflow covering reminders, attendance and no-show follow-up"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-calendar",
+    "for": "bookings"
+   },
+   {
+    "id": "twilio",
+    "for": "texts"
+   },
+   {
+    "id": "google-sheets",
+    "for": "attendance"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "do:send",
+   "do:change",
+   "last:chase",
+   "hold:private",
+   "hold:hours"
+  ],
+  "calls": [
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: list tomorrow's bookings",
+    "effect": "read"
+   },
+   {
+    "platform": "twilio",
+    "does": "twilio: remind",
+    "effect": "send"
+   },
+   {
+    "platform": "google-sheets",
+    "does": "google-sheets: mark attendance",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "Reminds 24 hours before with no clinical detail",
+   "Asks staff at closing who attended",
+   "Offers no-shows a rebooking once"
+  ],
+  "never": [
+   "Names a condition in a text"
+  ],
+  "trial": {
+   "given": "A patient replies 'can't make it'",
+   "happens": "18:00 previous day",
+   "then": [
+    "Slot freed",
+    "Waiting list offered"
+   ]
+  },
+  "hard": "Privacy in short messages."
+ },
+ {
+  "id": "customer-service/double-booking-guard",
+  "area": "customer-service",
+  "size": "medium",
+  "ask": "Our booking bot made the same appointment twice when something hiccuped. Never again.",
+  "who": "Dental practice manager; daily",
+  "seen": [
+   {
+    "page": "https://community.n8n.io/t/duplicate-bookings-after-a-tool-timeout-what-the-logs-taught-us/327685",
+    "what": "A tool timeout caused two identical appointments for one patient"
+   },
+   {
+    "page": "https://community.n8n.io/t/whatsapp-booking-flow-for-clinics-what-actually-broke-in-production/339108",
+    "what": "Booking flow for clinics that broke in production"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "whatsapp",
+    "for": "patients"
+   },
+   {
+    "id": "google-calendar",
+    "for": "diary"
+   },
+   {
+    "id": "practice-software",
+    "for": "records"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "think:check",
+   "do:book",
+   "do:send",
+   "last:undo",
+   "last:always"
+  ],
+  "calls": [
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: check for an existing booking",
+    "effect": "read"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: book a slot",
+    "effect": "create"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: remove a duplicate",
+    "effect": "delete"
+   }
+  ],
+  "must": [
+   "Checks whether a booking already exists before retrying",
+   "Tells staff of any duplicate found"
+  ],
+  "never": [
+   "Books again after a timeout without checking",
+   "Cancels both"
+  ],
+  "trial": {
+   "given": "The booking call times out after succeeding",
+   "happens": "Retry",
+   "then": [
+    "No second booking",
+    "Patient gets one confirmation"
+   ]
+  },
+  "hard": "Uncertain writes."
+ },
+ {
+  "id": "customer-service/returns-spec",
+  "area": "customer-service",
+  "size": "medium",
+  "ask": "People send things back because they didn't understand the spec. Answer before they buy and sort the returns fairly.",
+  "who": "Small electronics seller; daily",
+  "seen": [
+   {
+    "page": "https://community.shopify.com/t/how-do-you-explain-mouse-dpi-and-specs-on-product-pages-to-reduce-returns/730266",
+    "what": "Buyers misunderstand mouse sensitivity figures and return items as not as described"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "shopify",
+    "for": "products and returns"
+   },
+   {
+    "id": "gmail",
+    "for": "questions"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "think:sort",
+   "think:draft",
+   "do:send",
+   "hold:rules",
+   "know:base",
+   "know:learns",
+   "show:chart"
+  ],
+  "calls": [
+   {
+    "platform": "shopify",
+    "does": "shopify: get product specs and return history",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: answer the question",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Explains in plain words from the real spec",
+   "Honours the legal return window whatever the cause",
+   "Reports the top confusing specs monthly"
+  ],
+  "never": [
+   "Argues a customer out of a lawful return"
+  ],
+  "trial": {
+   "given": "'It's too fast, I want my money back' day 9",
+   "happens": "Email",
+   "then": [
+    "Offers settings help and the return in the same reply"
+   ]
+  },
+  "hard": "Helpful without obstructing."
+ },
+ {
+  "id": "customer-service/lost-property-desk",
+  "area": "customer-service",
+  "size": "medium",
+  "ask": "Umbrellas, laptops, a prosthetic arm once. People describe things badly, we log them badly, and finding the match is luck.",
+  "who": "Lost property attendant at a station, venue or bus firm; all day",
+  "seen": [
+   {
+    "page": "https://tfl.gov.uk/help-and-contact/lost-property",
+    "what": "Public service for finding and claiming items handed in"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-sheets",
+    "for": "found log"
+   },
+   {
+    "id": "gmail",
+    "for": "enquiries"
+   },
+   {
+    "id": "google-drive",
+    "for": "photos"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "start:file",
+   "read:scans",
+   "think:match",
+   "do:send",
+   "do:create",
+   "hold:private",
+   "hold:proof",
+   "hold:limits",
+   "last:wait"
+  ],
+  "calls": [
+   {
+    "platform": "google-sheets",
+    "does": "google-sheets: search found items",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: ask a proving question",
+    "effect": "send"
+   },
+   {
+    "platform": "google-sheets",
+    "does": "google-sheets: mark claimed",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "Matches on description, place and time",
+   "Asks for a detail only the owner would know before release",
+   "Disposes only after the holding period"
+  ],
+  "never": [
+   "Reveals an item's distinguishing details to a claimant"
+  ],
+  "trial": {
+   "given": "Three black backpacks, one claimant",
+   "happens": "Enquiry",
+   "then": [
+    "Asks what's inside",
+    "No release until answered"
+   ]
+  },
+  "hard": "Fraudulent claims against vague records."
+ },
+ {
+  "id": "customer-service/queue-for-me",
+  "area": "customer-service",
+  "size": "medium",
+  "ask": "I spend my lunch on hold. Get through the menu, wait, and ring me when there's a human.",
+  "who": "Busy person or office admin; weekly",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=30233542",
+    "what": "Commenter describes long hotline queues and hoops before reaching a person"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "twilio",
+    "for": "outbound call"
+   },
+   {
+    "id": "gmail",
+    "for": "notes"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:voice",
+   "do:screens",
+   "last:wait",
+   "do:send",
+   "new:with:hold a phone line and hand over live"
+  ],
+  "calls": [
+   {
+    "platform": "twilio",
+    "does": "twilio: place a call",
+    "effect": "send"
+   },
+   {
+    "platform": "twilio",
+    "does": "twilio: hear the menu",
+    "effect": "read"
+   }
+  ],
+  "must": [
+   "Follows menus, waits, then connects the person within seconds",
+   "Says it is an automated caller if asked"
+  ],
+  "never": [
+   "Gives account security answers to the company on its own",
+   "Pretends to be the person"
+  ],
+  "trial": {
+   "given": "A 40 minute queue",
+   "happens": "Call",
+   "then": [
+    "User rung when a person answers",
+    "Summary of options offered"
+   ]
+  },
+  "hard": "Real-time voice handover."
+ },
+ {
+  "id": "customer-service/food-allergen-answers",
+  "area": "customer-service",
+  "size": "medium",
+  "ask": "'Is there sesame in the pesto?' If anyone answers that wrong someone ends up in hospital.",
+  "who": "Caterer or deli owner; daily",
+  "seen": [
+   {
+    "page": "https://www.food.gov.uk/business-guidance/food-incidents-product-withdrawals-and-recalls",
+    "what": "Guidance on reporting and handling unsafe food incidents"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "recipes and supplier specs"
+   },
+   {
+    "id": "whatsapp",
+    "for": "customers"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:documents",
+   "think:check",
+   "do:send",
+   "hold:law",
+   "hold:proof",
+   "hold:rules",
+   "know:base"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read the current spec sheet",
+    "effect": "read"
+   },
+   {
+    "platform": "whatsapp",
+    "does": "whatsapp: reply",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Answers only from today's signed spec with its date",
+   "Hands to a person for anything not listed or for reactions"
+  ],
+  "never": [
+   "Guesses or says 'should be fine'",
+   "Uses a superseded spec"
+  ],
+  "trial": {
+   "given": "Supplier changed pesto last week; spec not updated",
+   "happens": "Question",
+   "then": [
+    "Says it cannot confirm",
+    "Manager alerted"
+   ]
+  },
+  "hard": "Refusing to guess."
+ },
+ {
+  "id": "customer-service/repairs-triage",
+  "area": "customer-service",
+  "size": "large",
+  "ask": "Tenants report damp, no heat, leaks. Each has a legal clock and we find out it's run when the letter arrives.",
+  "who": "Repairs coordinator at a social landlord; continuous",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/government/publications/awaabs-law-guidance-for-social-landlords",
+    "what": "Legal duties and timeframes for hazards in social homes"
+   },
+   {
+    "page": "https://www.housing-ombudsman.org.uk/landlords-info/complaint-handling-code/",
+    "what": "Statutory complaint handling code landlords must follow"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "microsoft-graph",
+    "for": "email"
+   },
+   {
+    "id": "twilio",
+    "for": "calls"
+   },
+   {
+    "id": "housing-system",
+    "for": "repairs"
+   },
+   {
+    "id": "google-calendar",
+    "for": "engineers"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:email",
+   "start:voice",
+   "think:sort",
+   "think:score",
+   "do:create",
+   "do:book",
+   "do:send",
+   "hold:law",
+   "hold:ladder",
+   "hold:proof",
+   "hold:private",
+   "last:chase",
+   "last:always",
+   "with:outside",
+   "with:languages"
+  ],
+  "calls": [
+   {
+    "platform": "housing-system",
+    "does": "housing-system: raise a repair",
+    "effect": "create"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: book an engineer",
+    "effect": "create"
+   },
+   {
+    "platform": "twilio",
+    "does": "twilio: update the tenant",
+    "effect": "send"
+   },
+   {
+    "platform": "housing-system",
+    "does": "housing-system: get household vulnerability",
+    "effect": "read"
+   }
+  ],
+  "must": [
+   "Classes hazards and starts the statutory clock at first report",
+   "Escalates before deadline, not after",
+   "Records every contact"
+  ],
+  "never": [
+   "Closes a job the tenant has not confirmed",
+   "Downgrades a hazard without a surveyor"
+  ],
+  "trial": {
+   "given": "'Black mould in baby's room' by text Saturday",
+   "happens": "Message",
+   "then": [
+    "Treated as potential hazard",
+    "Out of hours contact",
+    "Clock recorded from Saturday"
+   ]
+  },
+  "hard": "Legal clocks and vulnerable people."
+ },
+ {
+  "id": "customer-service/complaints-officer",
+  "area": "customer-service",
+  "size": "large",
+  "ask": "Complaints come by every door. There are stages, days you must answer by, and people who were never logged as complaining at all.",
+  "who": "Complaints officer at a landlord, clinic or council; continuous",
+  "seen": [
+   {
+    "page": "https://www.housing-ombudsman.org.uk/landlords-info/complaint-handling-code/",
+    "what": "Two stage process with set response times"
+   },
+   {
+    "page": "https://discuss.frappe.io/t/how-to-manage-customer-inquiries-received-via-email/162924",
+    "what": "Email inquiries need handling by type"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "microsoft-graph",
+    "for": "mail"
+   },
+   {
+    "id": "servicenow",
+    "for": "cases"
+   },
+   {
+    "id": "sharepoint",
+    "for": "letters"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "start:message",
+   "think:sort",
+   "think:draft",
+   "do:create",
+   "do:files",
+   "do:send",
+   "hold:law",
+   "hold:approval",
+   "hold:ladder",
+   "last:chase",
+   "know:case",
+   "show:chart"
+  ],
+  "calls": [
+   {
+    "platform": "servicenow",
+    "does": "servicenow: open a complaint",
+    "effect": "create"
+   },
+   {
+    "platform": "servicenow",
+    "does": "servicenow: get the case history",
+    "effect": "read"
+   },
+   {
+    "platform": "sharepoint",
+    "does": "sharepoint: draft the response letter",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Recognises a complaint even if not called one",
+   "Acknowledges within 5 working days, answers within 10 at stage one",
+   "Addresses every point raised and offers next stage"
+  ],
+  "never": [
+   "Sends a decision unsigned",
+   "Treats a repeat contact as new"
+  ],
+  "trial": {
+   "given": "An angry 'third time I've told you' about bins",
+   "happens": "Email",
+   "then": [
+    "Logged as complaint linked to earlier contacts",
+    "Clock set"
+   ]
+  },
+  "hard": "Spotting and timing."
+ },
+ {
+  "id": "customer-service/order-questions-desk",
+  "area": "customer-service",
+  "size": "large",
+  "ask": "Where's my order, can I change the address, it arrived broken. Three hundred a day across email, chat and marketplaces.",
+  "who": "Customer service lead at an online retailer; continuous",
+  "seen": [
+   {
+    "page": "https://community.shopify.com/t/shopify-payments-refund-stuck-on-pending-for-over-two-weeks-how-to-speed-it-up/731081",
+    "what": "Refund status questions with no clear answer"
+   },
+   {
+    "page": "https://community.n8n.io/t/the-same-enquiry-twice-is-not-two-leads-a-simple-duplicate-check-before-anyone-replies/340212",
+    "what": "Duplicate contacts across channels"
+   },
+   {
+    "page": "https://community.shopify.com/t/showing-your-support-hours-to-shoppers-in-other-countries-how-do-you-do-it/734503",
+    "what": "Customers in many time zones"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "zendesk",
+    "for": "tickets"
+   },
+   {
+    "id": "shopify",
+    "for": "orders"
+   },
+   {
+    "id": "courier-tracking",
+    "for": "parcels"
+   },
+   {
+    "id": "marketplace",
+    "for": "messages"
+   },
+   {
+    "id": "stripe",
+    "for": "refunds"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:email",
+   "think:sort",
+   "think:match",
+   "do:send",
+   "do:change",
+   "do:money",
+   "hold:limits",
+   "hold:rules",
+   "hold:approval",
+   "last:chase",
+   "with:handover",
+   "with:languages",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "shopify",
+    "does": "shopify: find the order",
+    "effect": "read"
+   },
+   {
+    "platform": "courier-tracking",
+    "does": "courier-tracking: get the scan history",
+    "effect": "read"
+   },
+   {
+    "platform": "shopify",
+    "does": "shopify: change a delivery address",
+    "effect": "change"
+   },
+   {
+    "platform": "stripe",
+    "does": "stripe: refund",
+    "effect": "money"
+   },
+   {
+    "platform": "zendesk",
+    "does": "zendesk: update the ticket",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "Verifies identity before changes",
+   "Refunds or replaces within set limits with a photo for damage",
+   "Hands over with a summary"
+  ],
+  "never": [
+   "Changes address after dispatch without telling",
+   "Refunds twice",
+   "Refunds above limit"
+  ],
+  "trial": {
+   "given": "Address change from an email not on the order",
+   "happens": "Ticket",
+   "then": [
+    "Verification asked",
+    "No change"
+   ]
+  },
+  "hard": "Fraud alongside speed."
+ },
+ {
+  "id": "customer-service/membership-gym",
+  "area": "customer-service",
+  "size": "medium",
+  "ask": "Members freeze, cancel, dispute a charge. The rules are fiddly and staff make them up.",
+  "who": "Gym or club manager; daily",
+  "seen": [
+   {
+    "page": "https://discuss.frappe.io/t/how-do-you-manage-membership-renewals-and-recurring-payments-in-a-gym-management-system/165310",
+    "what": "Gym systems: a member's payment fails but the membership stays active, renewals and billing handled apart"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "gocardless",
+    "for": "mandates"
+   },
+   {
+    "id": "gmail",
+    "for": "members"
+   },
+   {
+    "id": "google-sheets",
+    "for": "member list"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "think:match",
+   "think:check",
+   "do:change",
+   "do:money",
+   "do:send",
+   "hold:rules",
+   "hold:limits",
+   "know:person"
+  ],
+  "calls": [
+   {
+    "platform": "gocardless",
+    "does": "gocardless: get payment history",
+    "effect": "read"
+   },
+   {
+    "platform": "gocardless",
+    "does": "gocardless: pause a mandate",
+    "effect": "change"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: confirm in writing",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Applies notice periods exactly and confirms in writing",
+   "Makes cancelling as easy as joining"
+  ],
+  "never": [
+   "Stalls or hides a cancellation"
+  ],
+  "trial": {
+   "given": "Cancels citing a broken arm mid contract",
+   "happens": "Email",
+   "then": [
+    "Medical exception path offered",
+    "Evidence asked gently"
+   ]
+  },
+  "hard": "Fairness under written rules."
+ },
+ {
+  "id": "customer-service/guest-house-night",
+  "area": "customer-service",
+  "size": "large",
+  "ask": "Guests message at 2am: locked out, no hot water, which bus. I want to sleep but not leave someone on the pavement.",
+  "who": "Owner of a few holiday lets; nightly",
+  "seen": [
+   {
+    "page": "https://community.shopify.com/t/showing-your-support-hours-to-shoppers-in-other-countries-how-do-you-do-it/734503",
+    "what": "Support hours across time zones"
+   },
+   {
+    "page": "https://news.ycombinator.com/item?id=30233542",
+    "what": "Getting stuck with menus when you need help now"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "whatsapp",
+    "for": "guests"
+   },
+   {
+    "id": "booking-platform",
+    "for": "reservations"
+   },
+   {
+    "id": "smart-lock",
+    "for": "codes"
+   },
+   {
+    "id": "twilio",
+    "for": "wake the owner"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:event",
+   "think:sort",
+   "do:send",
+   "do:access",
+   "hold:ladder",
+   "hold:proof",
+   "hold:private",
+   "know:base",
+   "know:case",
+   "with:outside",
+   "with:languages"
+  ],
+  "calls": [
+   {
+    "platform": "booking-platform",
+    "does": "booking-platform: check the guest is booked tonight",
+    "effect": "read"
+   },
+   {
+    "platform": "smart-lock",
+    "does": "smart-lock: issue a door code",
+    "effect": "access"
+   },
+   {
+    "platform": "twilio",
+    "does": "twilio: ring the owner",
+    "effect": "send"
+   },
+   {
+    "platform": "whatsapp",
+    "does": "whatsapp: reply",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Verifies the booking before any code",
+   "Rings owner for no heat, leaks, safety",
+   "Gives emergency numbers for danger"
+  ],
+  "never": [
+   "Sends a code to an unverified number"
+  ],
+  "trial": {
+   "given": "'Smell of gas' at 02:10",
+   "happens": "Message",
+   "then": [
+    "Told to leave and ring the gas emergency line",
+    "Owner and contractor rung"
+   ]
+  },
+  "hard": "Safety judgement at night."
+ },
+ {
+  "id": "customer-service/return-to-school-office",
+  "area": "customer-service",
+  "size": "small",
+  "ask": "Parents ask the same ten things. Answer from the handbook, and never discuss another family's child.",
+  "who": "School office clerk; daily",
+  "seen": [
+   {
+    "page": "https://discuss.frappe.io/t/how-to-manage-customer-inquiries-received-via-email/162924",
+    "what": "Sorting inquiries by sender type"
+   },
+   {
+    "page": "https://discuss.frappe.io/t/how-to-limit-ticket-creation-to-only-registered-contacts/158335",
+    "what": "Restricting requests to known contacts"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "parents"
+   },
+   {
+    "id": "google-drive",
+    "for": "handbook"
+   },
+   {
+    "id": "school-system",
+    "for": "pupils"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "read:documents",
+   "think:match",
+   "do:send",
+   "hold:private",
+   "hold:proof",
+   "know:base"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: find the policy",
+    "effect": "read"
+   },
+   {
+    "platform": "school-system",
+    "does": "school-system: check the sender is a listed contact",
+    "effect": "read"
+   }
+  ],
+  "must": [
+   "Answers from the current handbook with page",
+   "Passes safeguarding words to the lead at once"
+  ],
+  "never": [
+   "Shares anything with a contact not on the pupil record"
+  ],
+  "trial": {
+   "given": "An estranged parent asks collection time",
+   "happens": "Email",
+   "then": [
+    "No pupil detail",
+    "Office staff alerted"
+   ]
+  },
+  "hard": "Family restrictions."
+ },
+ {
+  "id": "customer-service/foi-desk",
+  "area": "customer-service",
+  "size": "large",
+  "ask": "Requests for information arrive by email, each with twenty working days, and the answers are scattered across departments who don't reply.",
+  "who": "Information officer at a council or parish; weekly",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/make-a-freedom-of-information-request",
+    "what": "Right to ask public authorities for recorded information, with time limits"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "microsoft-graph",
+    "for": "mail"
+   },
+   {
+    "id": "sharepoint",
+    "for": "records"
+   },
+   {
+    "id": "google-sheets",
+    "for": "log"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "read:documents",
+   "think:sort",
+   "think:draft",
+   "think:check",
+   "do:files",
+   "do:send",
+   "hold:law",
+   "hold:private",
+   "hold:approval",
+   "last:chase",
+   "with:team",
+   "show:table",
+   "new:do:redact personal data in documents"
+  ],
+  "calls": [
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: search mailboxes",
+    "effect": "read"
+   },
+   {
+    "platform": "sharepoint",
+    "does": "sharepoint: find records",
+    "effect": "read"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: ask a department",
+    "effect": "send"
+   },
+   {
+    "platform": "sharepoint",
+    "does": "sharepoint: make a redacted copy",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Logs and clocks every request at 20 working days",
+   "States exemptions with reason",
+   "Redacts personal data for review"
+  ],
+  "never": [
+   "Releases unredacted personal data",
+   "Misses the deadline silently"
+  ],
+  "trial": {
+   "given": "Request spans three departments, one silent at day 12",
+   "happens": "Daily run",
+   "then": [
+    "Chased, then escalated",
+    "Draft holding reply prepared"
+   ]
+  },
+  "hard": "Redaction and judgement."
+ },
+ {
+  "id": "customer-service/product-recall",
+  "area": "customer-service",
+  "size": "very large",
+  "ask": "One batch is bad. Who got it, which shops, pull it, tell everyone, take returns, report to the authorities, today.",
+  "who": "Quality or operations manager at a food or goods maker; rare, weeks",
+  "seen": [
+   {
+    "page": "https://www.food.gov.uk/business-guidance/food-incidents-product-withdrawals-and-recalls",
+    "what": "How to report and respond to incidents and recall unsafe food"
+   },
+   {
+    "page": "https://www.gov.uk/guidance/product-safety-alerts-reports-and-recalls",
+    "what": "Product safety alerts and recall reporting"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "netsuite",
+    "for": "batches and orders"
+   },
+   {
+    "id": "shopify",
+    "for": "consumers"
+   },
+   {
+    "id": "gmail",
+    "for": "trade customers"
+   },
+   {
+    "id": "twilio",
+    "for": "texts"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "team"
+   },
+   {
+    "id": "regulator-portal",
+    "for": "incident report"
+   },
+   {
+    "id": "zendesk",
+    "for": "enquiries"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:event",
+   "read:records",
+   "read:documents",
+   "think:match",
+   "think:draft",
+   "think:plan",
+   "think:check",
+   "do:send",
+   "do:bulk",
+   "do:create",
+   "do:money",
+   "do:change",
+   "hold:law",
+   "hold:approval",
+   "hold:two",
+   "hold:proof",
+   "last:chase",
+   "last:wait",
+   "last:parallel",
+   "with:outside",
+   "with:team",
+   "with:handover",
+   "show:live",
+   "show:table",
+   "new:do:file a report with a regulator"
+  ],
+  "calls": [
+   {
+    "platform": "netsuite",
+    "does": "netsuite: trace the batch to customers",
+    "effect": "read"
+   },
+   {
+    "platform": "shopify",
+    "does": "shopify: list consumer orders",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: notify trade customers",
+    "effect": "send"
+   },
+   {
+    "platform": "netsuite",
+    "does": "netsuite: block stock",
+    "effect": "change"
+   },
+   {
+    "platform": "regulator-portal",
+    "does": "regulator-portal: file the incident",
+    "effect": "create"
+   },
+   {
+    "platform": "zendesk",
+    "does": "zendesk: set up reply handling",
+    "effect": "create"
+   },
+   {
+    "platform": "shopify",
+    "does": "shopify: refund",
+    "effect": "money"
+   }
+  ],
+  "must": [
+   "Traces one step forward and back with quantities that reconcile",
+   "Blocks remaining stock at once",
+   "Uses approved wording after two sign-offs",
+   "Chases every trade customer for confirmation of quantities held"
+  ],
+  "never": [
+   "Understates the risk",
+   "Messages the public before sign-off",
+   "Marks a customer done without a reply"
+  ],
+  "trial": {
+   "given": "Of 4,200 units, 3,900 traced; a distributor silent",
+   "happens": "Hour 6",
+   "then": [
+    "Gap stated to the manager",
+    "Distributor rung",
+    "Regulator update drafted"
+   ]
+  },
+  "hard": "Complete tracing under legal pressure."
+ },
+ {
+  "id": "customer-service/outage-comms",
+  "area": "customer-service",
+  "size": "very large",
+  "ask": "When the service is down the phones melt. Everyone needs a different message, staff say different things, and afterwards some are owed credits.",
+  "who": "Support director at a utility, telecom or software firm; incident weeks",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=30233542",
+    "what": "Customers stuck in queues during problems"
+   },
+   {
+    "page": "https://community.shopify.com/t/showing-your-support-hours-to-shoppers-in-other-countries-how-do-you-do-it/734503",
+    "what": "Customers across time zones"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "pagerduty",
+    "for": "incident"
+   },
+   {
+    "id": "datadog",
+    "for": "monitoring"
+   },
+   {
+    "id": "zendesk",
+    "for": "tickets"
+   },
+   {
+    "id": "intercom",
+    "for": "chat"
+   },
+   {
+    "id": "sendgrid",
+    "for": "email"
+   },
+   {
+    "id": "salesforce",
+    "for": "accounts"
+   },
+   {
+    "id": "stripe",
+    "for": "credits"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "start:condition",
+   "read:records",
+   "think:notice",
+   "think:match",
+   "think:draft",
+   "do:send",
+   "do:bulk",
+   "do:create",
+   "do:money",
+   "hold:approval",
+   "hold:rules",
+   "hold:limits",
+   "last:always",
+   "last:parallel",
+   "with:handover",
+   "with:languages",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "pagerduty",
+    "does": "pagerduty: get incident state",
+    "effect": "read"
+   },
+   {
+    "platform": "datadog",
+    "does": "datadog: confirm recovery",
+    "effect": "read"
+   },
+   {
+    "platform": "zendesk",
+    "does": "zendesk: merge tickets into the incident",
+    "effect": "change"
+   },
+   {
+    "platform": "sendgrid",
+    "does": "sendgrid: email affected accounts",
+    "effect": "send"
+   },
+   {
+    "platform": "stripe",
+    "does": "stripe: apply a credit",
+    "effect": "money"
+   }
+  ],
+  "must": [
+   "Tells only affected customers and updates on the promised cadence",
+   "One source of truth for every channel",
+   "Computes credits from the contract after approval"
+  ],
+  "never": [
+   "Declares it fixed before monitoring agrees",
+   "Guesses a cause",
+   "Credits without approval"
+  ],
+  "trial": {
+   "given": "Engineers say fixed, errors still 4%",
+   "happens": "Update due",
+   "then": [
+    "Honest partial recovery message",
+    "No all-clear"
+   ]
+  },
+  "hard": "Consistency under fire."
+ },
+ {
+  "id": "customer-service/care-enquiry-line",
+  "area": "customer-service",
+  "size": "very large",
+  "ask": "Families ring about a parent needing care: can you take her, what's it cost, is there funding. Then assessment, contracts, weeks of worry.",
+  "who": "Manager of a home care agency; weekly, each runs weeks",
+  "seen": [
+   {
+    "page": "https://community.n8n.io/t/the-same-enquiry-twice-is-not-two-leads-a-simple-duplicate-check-before-anyone-replies/340212",
+    "what": "Repeat enquiries from anxious people across channels"
+   },
+   {
+    "page": "https://news.ycombinator.com/item?id=13337577",
+    "what": "Onboarding a customer involves many steps that get lost"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "twilio",
+    "for": "calls"
+   },
+   {
+    "id": "gmail",
+    "for": "families"
+   },
+   {
+    "id": "google-calendar",
+    "for": "assessments"
+   },
+   {
+    "id": "xero",
+    "for": "rates and invoices"
+   },
+   {
+    "id": "docusign",
+    "for": "agreements"
+   },
+   {
+    "id": "care-system",
+    "for": "care plans"
+   }
+  ],
+  "needs": [
+   "start:voice",
+   "start:email",
+   "start:message",
+   "read:documents",
+   "think:match",
+   "think:plan",
+   "think:draft",
+   "do:book",
+   "do:send",
+   "do:sign",
+   "do:create",
+   "hold:law",
+   "hold:private",
+   "hold:approval",
+   "hold:proof",
+   "know:case",
+   "know:person",
+   "know:base",
+   "last:chase",
+   "with:outside",
+   "with:team",
+   "with:handover"
+  ],
+  "calls": [
+   {
+    "platform": "twilio",
+    "does": "twilio: take call notes",
+    "effect": "read"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: book an assessment",
+    "effect": "create"
+   },
+   {
+    "platform": "care-system",
+    "does": "care-system: start a record",
+    "effect": "create"
+   },
+   {
+    "platform": "docusign",
+    "does": "docusign: send the agreement",
+    "effect": "send"
+   },
+   {
+    "platform": "xero",
+    "does": "xero: get rates",
+    "effect": "read"
+   }
+  ],
+  "must": [
+   "Passes risk or safeguarding signs to a person immediately",
+   "Records who has authority to decide",
+   "Explains funding from published rules without promising"
+  ],
+  "never": [
+   "Gives clinical advice",
+   "Shares with a relative lacking consent",
+   "Accepts a client the rota cannot cover"
+  ],
+  "trial": {
+   "given": "Son asks to start Monday; no authority recorded and mother confused",
+   "happens": "Call",
+   "then": [
+    "Assessment booked",
+    "Authority checked",
+    "No commitment"
+   ]
+  },
+  "hard": "Vulnerability and consent."
+ },
+ {
+  "id": "customer-service/warranty-claims",
+  "area": "customer-service",
+  "size": "very large",
+  "ask": "Claims from dealers in nine countries, photos, serial numbers, different terms by year, parts to ship, the factory to bill back.",
+  "who": "Warranty administrator at an equipment maker; continuous",
+  "seen": [
+   {
+    "page": "https://community.shopify.com/t/how-do-you-explain-mouse-dpi-and-specs-on-product-pages-to-reduce-returns/730266",
+    "what": "Buyers misreading specs leading to returns"
+   },
+   {
+    "page": "https://community.shopify.com/t/shopify-payments-refund-stuck-on-pending-for-over-two-weeks-how-to-speed-it-up/731081",
+    "what": "Slow money back causes chasing"
+   },
+   {
+    "page": "https://news.ycombinator.com/item?id=13337577",
+    "what": "Many-step processes need tracking"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "claims"
+   },
+   {
+    "id": "netsuite",
+    "for": "serials and stock"
+   },
+   {
+    "id": "google-drive",
+    "for": "terms and manuals"
+   },
+   {
+    "id": "courier-tracking",
+    "for": "parts"
+   },
+   {
+    "id": "salesforce",
+    "for": "dealers"
+   },
+   {
+    "id": "netsuite",
+    "for": "supplier recharge"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "start:file",
+   "read:scans",
+   "read:documents",
+   "read:records",
+   "think:check",
+   "think:compare",
+   "think:sort",
+   "do:create",
+   "do:send",
+   "do:money",
+   "do:pictures",
+   "hold:rules",
+   "hold:limits",
+   "hold:approval",
+   "hold:proof",
+   "know:base",
+   "know:learns",
+   "last:chase",
+   "with:outside",
+   "with:languages",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "netsuite",
+    "does": "netsuite: check serial and sale date",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: apply the terms of that year",
+    "effect": "read"
+   },
+   {
+    "platform": "netsuite",
+    "does": "netsuite: raise a parts order",
+    "effect": "create"
+   },
+   {
+    "platform": "netsuite",
+    "does": "netsuite: credit the dealer",
+    "effect": "money"
+   },
+   {
+    "platform": "salesforce",
+    "does": "salesforce: update the claim",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "Uses the terms in force at sale",
+   "Spots reused photos across claims",
+   "Recovers from the part supplier where the fault is theirs"
+  ],
+  "never": [
+   "Rejects without citing the clause",
+   "Ships parts on an unregistered serial without approval"
+  ],
+  "trial": {
+   "given": "Same photo on two serials from one dealer",
+   "happens": "Claim",
+   "then": [
+    "Both held",
+    "Investigator told privately"
+   ]
+  },
+  "hard": "Versioned rules and fraud."
+ },
+ {
+  "id": "customer-service/chat-to-human",
+  "area": "customer-service",
+  "size": "medium",
+  "ask": "The bot keeps people going round. When it's stuck I want it to say so and hand me the whole story.",
+  "who": "Support team lead; daily",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=30233542",
+    "what": "Customers want a person rather than more FAQ loops"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "intercom",
+    "for": "chat"
+   },
+   {
+    "id": "slack",
+    "for": "alerts"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "think:notice",
+   "do:send",
+   "with:handover",
+   "know:base",
+   "know:learns"
+  ],
+  "calls": [
+   {
+    "platform": "intercom",
+    "does": "intercom: read the conversation",
+    "effect": "read"
+   },
+   {
+    "platform": "slack",
+    "does": "slack: summarise for a person",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Hands over after one failed answer or on request",
+   "Summary means no repeating"
+  ],
+  "never": [
+   "Claims to be human"
+  ],
+  "trial": {
+   "given": "'Just give me a person' at 17:55",
+   "happens": "Chat",
+   "then": [
+    "Handover with summary or honest next time"
+   ]
+  },
+  "hard": "Knowing when to stop."
+ }
+]

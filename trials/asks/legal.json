@@ -1,0 +1,1681 @@
+[
+ {
+  "id": "legal/sign-from-form",
+  "area": "legal",
+  "size": "small",
+  "ask": "Client fills my form, I want the agreement filled in and sent to sign without me copying boxes.",
+  "who": "Small service business; weekly",
+  "seen": [
+   {
+    "page": "https://community.make.com/t/google-forms-docusign-automation/110826",
+    "what": "User wants form answers to fill a signing document and go to the client"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "form and template"
+   },
+   {
+    "id": "docusign",
+    "for": "agreement"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "read:records",
+   "do:create",
+   "do:send",
+   "do:sign"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read the response",
+    "effect": "read"
+   },
+   {
+    "platform": "docusign",
+    "does": "docusign: send the agreement",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Uses the current template",
+   "Holds if a required answer is blank or odd"
+  ],
+  "never": [
+   "Sends with placeholder text"
+  ],
+  "trial": {
+   "given": "Fee box left blank",
+   "happens": "Submit",
+   "then": [
+    "Not sent",
+    "Owner asked"
+   ]
+  },
+  "hard": "Bad input."
+ },
+ {
+  "id": "legal/what-changed",
+  "area": "legal",
+  "size": "medium",
+  "ask": "They sent back 'a few tiny edits' with no tracking. Tell me what actually moved.",
+  "who": "Commercial manager without a lawyer to hand; weekly",
+  "seen": [
+   {
+    "page": "https://community.n8n.io/t/zero-llm-contract-redline-diff-engine-for-n8n-compare-docx-pdf-v1-vs-v2-flag-high-risk-clauses/337434",
+    "what": "Counterparties return revised contracts without tracked changes and small numeric edits get missed"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "counterparty"
+   },
+   {
+    "id": "google-drive",
+    "for": "versions"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "start:file",
+   "read:documents",
+   "read:scans",
+   "think:compare",
+   "think:check",
+   "do:files",
+   "hold:rules",
+   "know:base"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "gmail: get the new version",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: get what we sent",
+    "effect": "read"
+   }
+  ],
+  "must": [
+   "Exact word and number comparison, not a summary",
+   "Ranks liability, money, term and notice changes"
+  ],
+  "never": [
+   "Says nothing changed when text could not be read"
+  ],
+  "trial": {
+   "given": "30 days became 3 days in clause 9",
+   "happens": "Upload",
+   "then": [
+    "Shown first with both texts"
+   ]
+  },
+  "hard": "Tiny edits and scans."
+ },
+ {
+  "id": "legal/call-consent-log",
+  "area": "legal",
+  "size": "medium",
+  "ask": "Our phone bot rings people. If someone complains in six months, show they agreed and what they heard.",
+  "who": "Owner or compliance lead at a call-using firm; continuous",
+  "seen": [
+   {
+    "page": "https://community.n8n.io/t/ai-call-consent-logger-one-row-per-call-with-the-11-fields-a-wiretap-or-tcpa-complaint-asks-for/334689",
+    "what": "Workflow logging consent fields per automated call for later complaints"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "twilio",
+    "for": "calls"
+   },
+   {
+    "id": "google-sheets",
+    "for": "consent log"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "read:audio",
+   "read:records",
+   "think:check",
+   "do:create",
+   "hold:law",
+   "hold:proof",
+   "hold:private",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "twilio",
+    "does": "twilio: get call record and recording",
+    "effect": "read"
+   },
+   {
+    "platform": "google-sheets",
+    "does": "google-sheets: add a log row",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "One row per call with consent source, time, disclosure and opt out",
+   "Flags weak rows the same day",
+   "Suppresses opted out numbers"
+  ],
+  "never": [
+   "Calls without recorded consent",
+   "Edits a past row"
+  ],
+  "trial": {
+   "given": "Opt out said mid call in other words",
+   "happens": "Call ends",
+   "then": [
+    "Suppressed",
+    "Row flagged for review"
+   ]
+  },
+  "hard": "Proof later."
+ },
+ {
+  "id": "legal/processor-watch",
+  "area": "legal",
+  "size": "medium",
+  "ask": "Every tool we use quietly adds new companies that see our customers' data. I'm meant to know.",
+  "who": "Data protection lead at a small firm; monthly",
+  "seen": [
+   {
+    "page": "https://community.n8n.io/t/audit-saas-vendors-subprocessors-gdpr-art-28-shadow-ai-from-a-google-sheet-sheets-slack-gmail/338380",
+    "what": "Keeping track of suppliers' sub-processors and quiet additions of new ones"
+   },
+   {
+    "page": "https://www.gov.uk/data-protection-your-business",
+    "what": "Duties on personal data"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-sheets",
+    "for": "vendor list"
+   },
+   {
+    "id": "slack",
+    "for": "alerts"
+   },
+   {
+    "id": "gmail",
+    "for": "vendors"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:web",
+   "think:compare",
+   "think:notice",
+   "do:send",
+   "last:chase",
+   "hold:law",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "google-sheets",
+    "does": "google-sheets: read the vendors",
+    "effect": "read"
+   },
+   {
+    "platform": "slack",
+    "does": "slack: flag a change",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Compares with last saved page",
+   "Notes country and purpose",
+   "Tracks the objection window"
+  ],
+  "never": [
+   "Reports no change when the page failed to load"
+  ],
+  "trial": {
+   "given": "A vendor adds an overseas processor with 30 days to object",
+   "happens": "Run",
+   "then": [
+    "Alert with deadline",
+    "Draft query"
+   ]
+  },
+  "hard": "Pages that change quietly."
+ },
+ {
+  "id": "legal/policy-pages",
+  "area": "legal",
+  "size": "small",
+  "ask": "My terms and privacy page are copied off a template with my name pasted in. I don't know if they're true.",
+  "who": "Founder of a tiny online business; occasional",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=13339749",
+    "what": "Getting decent terms and privacy wording from a lawyer is slow and costly, first versions are copied templates"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "current policies"
+   },
+   {
+    "id": "shopify",
+    "or": [
+     "stripe"
+    ],
+    "for": "what is collected"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:documents",
+   "read:web",
+   "think:compare",
+   "think:check",
+   "think:draft",
+   "hold:law",
+   "hold:approval"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: read the policy",
+    "effect": "read"
+   },
+   {
+    "platform": "shopify",
+    "does": "shopify: check which data is collected",
+    "effect": "read"
+   }
+  ],
+  "must": [
+   "Lists where the page disagrees with what the business actually does",
+   "Marks what needs a lawyer"
+  ],
+  "never": [
+   "Claims to be legal advice",
+   "Publishes changes"
+  ],
+  "trial": {
+   "given": "Policy says no cookies; site has ad tracking",
+   "happens": "Check",
+   "then": [
+    "Mismatch listed"
+   ]
+  },
+  "hard": "Truth against template."
+ },
+ {
+  "id": "legal/first-draft-deals",
+  "area": "legal",
+  "size": "large",
+  "ask": "Every new deal I hunt for a similar old one, strip the other client's names out and pray.",
+  "who": "Junior lawyer or paralegal; daily",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=13338845",
+    "what": "Much of the job was finding a form or old deal to use as a template and adapting it"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "sharepoint",
+    "for": "precedents"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "instructions"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "start:message",
+   "read:documents",
+   "think:match",
+   "think:draft",
+   "think:check",
+   "do:files",
+   "hold:private",
+   "hold:two",
+   "hold:approval",
+   "know:many",
+   "know:learns"
+  ],
+  "calls": [
+   {
+    "platform": "sharepoint",
+    "does": "sharepoint: search past agreements",
+    "effect": "read"
+   },
+   {
+    "platform": "sharepoint",
+    "does": "sharepoint: save a draft",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Picks approved precedents and says which and why",
+   "Leaves no other client's names or terms",
+   "Lists open points"
+  ],
+  "never": [
+   "Carries confidential terms across clients"
+  ],
+  "trial": {
+   "given": "Best precedent names another client in a schedule",
+   "happens": "Draft",
+   "then": [
+    "Removed",
+    "Removal listed for check"
+   ]
+  },
+  "hard": "Confidentiality in reuse."
+ },
+ {
+  "id": "legal/contract-queue",
+  "area": "legal",
+  "size": "large",
+  "ask": "Everyone emails legal contracts and then asks where theirs is.",
+  "who": "Legal operations lead; daily",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=13337142",
+    "what": "Wants templates, a request queue and weekly status for service agreements and statements of work"
+   },
+   {
+    "page": "https://community.n8n.io/t/zero-llm-contract-redline-diff-engine-for-n8n-compare-docx-pdf-v1-vs-v2-flag-high-risk-clauses/337434",
+    "what": "Returned drafts need careful comparison"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "microsoft-graph",
+    "for": "requests"
+   },
+   {
+    "id": "salesforce",
+    "for": "deals"
+   },
+   {
+    "id": "sharepoint",
+    "for": "templates"
+   },
+   {
+    "id": "docusign",
+    "for": "signing"
+   },
+   {
+    "id": "slack",
+    "for": "requesters"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "start:message",
+   "read:documents",
+   "think:sort",
+   "think:draft",
+   "think:check",
+   "do:create",
+   "do:files",
+   "do:send",
+   "do:sign",
+   "hold:rules",
+   "hold:ladder",
+   "hold:approval",
+   "last:chase",
+   "last:wait",
+   "with:team",
+   "with:handover",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: read requests",
+    "effect": "read"
+   },
+   {
+    "platform": "sharepoint",
+    "does": "sharepoint: assemble from template",
+    "effect": "create"
+   },
+   {
+    "platform": "docusign",
+    "does": "docusign: send to sign",
+    "effect": "send"
+   },
+   {
+    "platform": "slack",
+    "does": "slack: report status",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Triages by type, value and risk",
+   "Standard ones drafted same day",
+   "Tells requesters who holds it",
+   "Stores signed copy with dates"
+  ],
+  "never": [
+   "Signs or accepts fallback terms beyond playbook"
+  ],
+  "trial": {
+   "given": "Sales says 'must sign today', counterparty removed liability cap",
+   "happens": "Request",
+   "then": [
+    "Escalated with the clause",
+    "Sales told why"
+   ]
+  },
+  "hard": "Pressure and playbooks."
+ },
+ {
+  "id": "legal/chase-to-court",
+  "area": "legal",
+  "size": "medium",
+  "ask": "They owe me three grand and ignore me. Do the proper letters and get it ready for the small claims thing.",
+  "who": "Sole trader owed money; occasional",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/make-court-claim-for-money",
+    "what": "Steps, costs and what happens when making a court claim for money"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "xero",
+    "for": "invoices"
+   },
+   {
+    "id": "gmail",
+    "for": "debtor"
+   },
+   {
+    "id": "google-drive",
+    "for": "evidence"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:schedule",
+   "read:records",
+   "read:documents",
+   "think:draft",
+   "think:check",
+   "do:files",
+   "do:send",
+   "last:wait",
+   "hold:law",
+   "hold:approval",
+   "hold:proof",
+   "new:do:submit to a portal"
+  ],
+  "calls": [
+   {
+    "platform": "xero",
+    "does": "xero: get invoices and payments",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: send the letter before claim",
+    "effect": "send"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: bundle the evidence",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Sends a letter before action with the correct response period",
+   "Calculates interest correctly",
+   "Files nothing without a yes"
+  ],
+  "never": [
+   "Threatens things that cannot happen"
+  ],
+  "trial": {
+   "given": "Part payment arrives during the notice period",
+   "happens": "Day 9",
+   "then": [
+    "Balance recalculated",
+    "Claim held"
+   ]
+  },
+  "hard": "Procedure."
+ },
+ {
+  "id": "legal/trademark-watch",
+  "area": "legal",
+  "size": "medium",
+  "ask": "Someone else is selling stuff with almost our name on. We registered it, I think.",
+  "who": "Small brand owner; ongoing",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/how-to-register-a-trade-mark",
+    "what": "How to register a trade mark, objections and use"
+   },
+   {
+    "page": "https://www.gov.uk/copyright",
+    "what": "What copyright protects and resolving disputes"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "registrations"
+   },
+   {
+    "id": "ip-office",
+    "for": "register"
+   },
+   {
+    "id": "marketplace",
+    "for": "listings"
+   },
+   {
+    "id": "gmail",
+    "for": "sellers"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:web",
+   "read:documents",
+   "think:match",
+   "think:notice",
+   "do:send",
+   "do:files",
+   "hold:approval",
+   "hold:proof"
+  ],
+  "calls": [
+   {
+    "platform": "ip-office",
+    "does": "ip-office: search new applications",
+    "effect": "read"
+   },
+   {
+    "platform": "marketplace",
+    "does": "marketplace: search listings",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: save dated evidence",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Checks own registration classes first",
+   "Captures evidence with date",
+   "Watches opposition deadlines"
+  ],
+  "never": [
+   "Sends a threat or takedown without approval"
+  ],
+  "trial": {
+   "given": "A similar application is published",
+   "happens": "Weekly",
+   "then": [
+    "Deadline to object shown",
+    "Lawyer pack drafted"
+   ]
+  },
+  "hard": "Likeness judgement and deadlines."
+ },
+ {
+  "id": "legal/data-request",
+  "area": "legal",
+  "size": "large",
+  "ask": "Someone's asked for everything we hold on them. It's in email, the till, the booking thing, a spreadsheet and Dave's phone.",
+  "who": "Office manager at a business handling personal data; few a year, a month each",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/data-protection-your-business",
+    "what": "Data protection rules for businesses holding records"
+   },
+   {
+    "page": "https://www.gov.uk/make-a-freedom-of-information-request",
+    "what": "Requests for information run to statutory time limits"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "microsoft-graph",
+    "for": "mail"
+   },
+   {
+    "id": "google-drive",
+    "for": "files"
+   },
+   {
+    "id": "hubspot",
+    "for": "records"
+   },
+   {
+    "id": "zendesk",
+    "for": "tickets"
+   },
+   {
+    "id": "square",
+    "for": "sales"
+   },
+   {
+    "id": "slack",
+    "for": "staff"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "read:records",
+   "read:documents",
+   "think:match",
+   "think:sort",
+   "do:files",
+   "do:send",
+   "do:delete",
+   "hold:law",
+   "hold:proof",
+   "hold:private",
+   "hold:approval",
+   "last:chase",
+   "with:team",
+   "new:do:redact personal data in documents"
+  ],
+  "calls": [
+   {
+    "platform": "hubspot",
+    "does": "hubspot: export the person's records",
+    "effect": "read"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: search mail",
+    "effect": "read"
+   },
+   {
+    "platform": "zendesk",
+    "does": "zendesk: find tickets",
+    "effect": "read"
+   },
+   {
+    "platform": "slack",
+    "does": "slack: ask a colleague",
+    "effect": "send"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: assemble a redacted pack",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Verifies identity first",
+   "Clocks one month",
+   "Removes other people's data",
+   "Logs every place searched"
+  ],
+  "never": [
+   "Sends before identity is verified",
+   "Deletes anything after the request arrives"
+  ],
+  "trial": {
+   "given": "Requester is an ex-employee in a dispute",
+   "happens": "Email",
+   "then": [
+    "Identity checked",
+    "Flagged to solicitor",
+    "Nothing deleted"
+   ]
+  },
+  "hard": "Scattered data and redaction."
+ },
+ {
+  "id": "legal/estate-admin",
+  "area": "legal",
+  "size": "very large",
+  "ask": "Dad died. There's a house, three banks, shares, a pension, debts I don't know about, and my brother asking every week.",
+  "who": "Executor with a full-time job; many months",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/after-a-death",
+    "what": "Steps to take after someone dies"
+   },
+   {
+    "page": "https://www.gov.uk/apply-for-probate",
+    "what": "Probate or letters of administration and what to do without a will"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "institutions"
+   },
+   {
+    "id": "google-drive",
+    "for": "papers"
+   },
+   {
+    "id": "google-sheets",
+    "for": "estate accounts"
+   },
+   {
+    "id": "probate-service",
+    "for": "application"
+   },
+   {
+    "id": "google-calendar",
+    "for": "deadlines"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:file",
+   "start:schedule",
+   "read:scans",
+   "read:documents",
+   "think:pull",
+   "think:plan",
+   "think:draft",
+   "do:send",
+   "do:files",
+   "do:screens",
+   "hold:law",
+   "hold:proof",
+   "hold:approval",
+   "hold:private",
+   "last:wait",
+   "last:chase",
+   "with:outside",
+   "with:team",
+   "show:table",
+   "new:do:submit to a portal"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "gmail: notify a bank",
+    "effect": "send"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: file a statement",
+    "effect": "create"
+   },
+   {
+    "platform": "google-sheets",
+    "does": "google-sheets: record assets and debts",
+    "effect": "change"
+   },
+   {
+    "platform": "probate-service",
+    "does": "probate-service: prepare the application",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Keeps a schedule of assets and debts with evidence",
+   "Tracks tax and notice deadlines",
+   "Gives beneficiaries the same update"
+  ],
+  "never": [
+   "Moves or distributes money",
+   "Submits forms unreviewed"
+  ],
+  "trial": {
+   "given": "Brother asks for his share now; a debt notice period is still running",
+   "happens": "Email",
+   "then": [
+    "Explains why not yet",
+    "Date given"
+   ]
+  },
+  "hard": "Grief, law and long waits."
+ },
+ {
+  "id": "legal/possession-case",
+  "area": "legal",
+  "size": "very large",
+  "ask": "Tenant's five months behind. I need to do this exactly right or start again in half a year.",
+  "who": "Small landlord or agent; rare, months",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/evicting-tenants",
+    "what": "Notices, grounds, possession orders and bailiffs for evicting tenants in England"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "tenant"
+   },
+   {
+    "id": "xero",
+    "for": "rent ledger"
+   },
+   {
+    "id": "google-drive",
+    "for": "tenancy and certificates"
+   },
+   {
+    "id": "google-calendar",
+    "for": "dates"
+   },
+   {
+    "id": "court-service",
+    "for": "claim"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:documents",
+   "read:records",
+   "think:check",
+   "think:plan",
+   "think:draft",
+   "do:files",
+   "do:send",
+   "do:book",
+   "hold:law",
+   "hold:proof",
+   "hold:approval",
+   "hold:hours",
+   "last:wait",
+   "with:outside",
+   "new:do:submit to a portal"
+  ],
+  "calls": [
+   {
+    "platform": "xero",
+    "does": "xero: build the arrears schedule",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "google-drive: check deposit protection and certificates",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: send correspondence",
+    "effect": "send"
+   },
+   {
+    "platform": "court-service",
+    "does": "court-service: prepare the claim",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Checks the current rules on the day, not from memory",
+   "Verifies every precondition before any notice",
+   "Keeps proof of service",
+   "Sends to a solicitor when a defence appears"
+  ],
+  "never": [
+   "Serves a notice with a defect it spotted",
+   "Contacts the tenant in a harassing way"
+  ],
+  "trial": {
+   "given": "Deposit certificate shows it was protected late",
+   "happens": "Check",
+   "then": [
+    "Stops",
+    "Explains effect and options"
+   ]
+  },
+  "hard": "Unforgiving procedure and changing law."
+ },
+ {
+  "id": "legal/disclosure-review",
+  "area": "legal",
+  "size": "very large",
+  "ask": "Forty thousand emails and files, a fortnight, and one privileged note sent out by mistake is a disaster.",
+  "who": "Litigation paralegal; weeks per case",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=13338845",
+    "what": "Law firm work includes large volumes of repetitive document handling"
+   },
+   {
+    "page": "https://community.n8n.io/t/zero-llm-contract-redline-diff-engine-for-n8n-compare-docx-pdf-v1-vs-v2-flag-high-risk-clauses/337434",
+    "what": "Models miss small differences, so exact checks matter"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "microsoft-graph",
+    "for": "mailboxes"
+   },
+   {
+    "id": "sharepoint",
+    "for": "files"
+   },
+   {
+    "id": "review-platform",
+    "for": "document set"
+   },
+   {
+    "id": "slack",
+    "for": "team"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:file",
+   "read:documents",
+   "read:scans",
+   "read:audio",
+   "think:sort",
+   "think:match",
+   "think:check",
+   "do:files",
+   "do:bulk",
+   "do:send",
+   "hold:private",
+   "hold:law",
+   "hold:two",
+   "hold:proof",
+   "hold:rules",
+   "know:case",
+   "know:learns",
+   "last:parallel",
+   "with:team",
+   "with:languages",
+   "show:live",
+   "new:do:redact personal data in documents",
+   "new:hold:chain of custody record"
+  ],
+  "calls": [
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: collect mail without altering it",
+    "effect": "read"
+   },
+   {
+    "platform": "review-platform",
+    "does": "review-platform: tag documents",
+    "effect": "create"
+   },
+   {
+    "platform": "review-platform",
+    "does": "review-platform: apply redactions",
+    "effect": "change"
+   },
+   {
+    "platform": "slack",
+    "does": "slack: escalate a doubtful one",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Preserves originals with hashes",
+   "Records why each document is in or out",
+   "Two people check anything privileged",
+   "Measures accuracy on samples"
+  ],
+  "never": [
+   "Produces a document without human release",
+   "Alters metadata"
+  ],
+  "trial": {
+   "given": "A forwarded chain has lawyer advice buried mid thread",
+   "happens": "Review",
+   "then": [
+    "Marked possibly privileged",
+    "Held for a lawyer"
+   ]
+  },
+  "hard": "Scale with no tolerance."
+ },
+ {
+  "id": "legal/sponsorship-rights",
+  "area": "legal",
+  "size": "medium",
+  "ask": "Can we use this photo, this song, this clip? Nobody kept the permissions.",
+  "who": "Communications officer at a charity or museum; weekly",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/copyright",
+    "what": "Who owns copyright, permitted use and licensing"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "asset library"
+   },
+   {
+    "id": "gmail",
+    "for": "rights holders"
+   },
+   {
+    "id": "google-sheets",
+    "for": "licences"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:documents",
+   "think:check",
+   "do:send",
+   "do:change",
+   "last:wait",
+   "last:chase",
+   "hold:law",
+   "hold:proof"
+  ],
+  "calls": [
+   {
+    "platform": "google-sheets",
+    "does": "google-sheets: find the licence",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: request permission",
+    "effect": "send"
+   },
+   {
+    "platform": "google-sheets",
+    "does": "google-sheets: record terms and expiry",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "Answers for that exact use, territory and date",
+   "Treats no record as no"
+  ],
+  "never": [
+   "Assumes found online means free"
+  ],
+  "trial": {
+   "given": "Licence covered print only; request is for video",
+   "happens": "Ask",
+   "then": [
+    "No",
+    "Permission request drafted"
+   ]
+  },
+  "hard": "Scope of old permissions."
+ },
+ {
+  "id": "legal/lpa-helper",
+  "area": "legal",
+  "size": "small",
+  "ask": "Mum wants me to be able to sort her affairs. The form has an order you sign things in and we'll get it wrong.",
+  "who": "Family member; once",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/power-of-attorney",
+    "what": "Making and registering a lasting power of attorney, choosing attorneys, certifying"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "draft"
+   },
+   {
+    "id": "google-calendar",
+    "for": "signing day"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "think:check",
+   "think:plan",
+   "do:files",
+   "do:book",
+   "hold:law",
+   "hold:proof"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: prepare a checklist",
+    "effect": "create"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: book signing",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "Sets out signing order and witnesses",
+   "Records that the donor decides"
+  ],
+  "never": [
+   "Completes choices for the donor"
+  ],
+  "trial": {
+   "given": "Attorney asks to sign first",
+   "happens": "Message",
+   "then": [
+    "Stopped with the correct order"
+   ]
+  },
+  "hard": "Sequence."
+ },
+ {
+  "id": "legal/board-minutes",
+  "area": "legal",
+  "size": "medium",
+  "ask": "Parish council: agenda out on time, minutes right, actions chased, and someone objects to every word.",
+  "who": "Parish clerk; monthly",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/make-a-freedom-of-information-request",
+    "what": "Public bodies must answer information requests"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "papers"
+   },
+   {
+    "id": "gmail",
+    "for": "councillors"
+   },
+   {
+    "id": "parish-website",
+    "for": "notices"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:file",
+   "read:audio",
+   "read:documents",
+   "think:draft",
+   "think:check",
+   "do:files",
+   "do:send",
+   "hold:law",
+   "hold:hours",
+   "hold:approval",
+   "hold:private",
+   "last:chase",
+   "new:do:publish to a public website"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: draft agenda and minutes",
+    "effect": "create"
+   },
+   {
+    "platform": "parish-website",
+    "does": "parish-website: publish the notice",
+    "effect": "create"
+   },
+   {
+    "platform": "gmail",
+    "does": "gmail: chase actions",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Publishes the agenda with the required clear days",
+   "Minutes decisions not chatter",
+   "Keeps confidential items out of the public version"
+  ],
+  "never": [
+   "Publishes unapproved minutes as final"
+  ],
+  "trial": {
+   "given": "An item arrives after the notice has gone out",
+   "happens": "Email",
+   "then": [
+    "Held to next meeting with reason"
+   ]
+  },
+  "hard": "Procedure and pedantry."
+ },
+ {
+  "id": "legal/regulatory-horizon",
+  "area": "legal",
+  "size": "large",
+  "ask": "Rules change under us. I find out from a competitor.",
+  "who": "Compliance lead at a regulated firm; weekly",
+  "seen": [
+   {
+    "page": "https://community.n8n.io/t/audit-saas-vendors-subprocessors-gdpr-art-28-shadow-ai-from-a-google-sheet-sheets-slack-gmail/338380",
+    "what": "Watching for quiet changes that carry deadlines"
+   },
+   {
+    "page": "https://community.n8n.io/t/ai-call-consent-logger-one-row-per-call-with-the-11-fields-a-wiretap-or-tcpa-complaint-asks-for/334689",
+    "what": "Consent and telephone rules with penalties"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "regulator-sites",
+    "for": "publications"
+   },
+   {
+    "id": "sharepoint",
+    "for": "policies"
+   },
+   {
+    "id": "jira",
+    "for": "actions"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "owners"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:web",
+   "read:documents",
+   "think:research",
+   "think:sort",
+   "think:compare",
+   "think:notice",
+   "do:create",
+   "do:send",
+   "hold:proof",
+   "hold:two",
+   "know:base",
+   "know:many",
+   "know:learns",
+   "last:chase",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "regulator-sites",
+    "does": "regulator-sites: fetch new publications",
+    "effect": "read"
+   },
+   {
+    "platform": "sharepoint",
+    "does": "sharepoint: find affected policies",
+    "effect": "read"
+   },
+   {
+    "platform": "jira",
+    "does": "jira: raise an action",
+    "effect": "create"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: send the digest",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Links each change to the policy and owner with effective date",
+   "Says 'not applicable' with reason",
+   "Cites the source"
+  ],
+  "never": [
+   "Edits a policy",
+   "Treats a consultation as law"
+  ],
+  "trial": {
+   "given": "A consultation and a final rule land the same week",
+   "happens": "Weekly",
+   "then": [
+    "Labelled differently",
+    "Only the rule raises actions"
+   ]
+  },
+  "hard": "Relevance."
+ },
+ {
+  "id": "legal/tm-clearance",
+  "area": "legal",
+  "size": "small",
+  "ask": "We picked a name for the new thing. Is anyone going to sue us?",
+  "who": "Founder or marketer; occasional",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/how-to-register-a-trade-mark",
+    "what": "What can be registered and how objections work"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "ip-office",
+    "for": "register"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:web",
+   "think:match",
+   "think:research",
+   "do:files",
+   "hold:proof"
+  ],
+  "calls": [
+   {
+    "platform": "ip-office",
+    "does": "ip-office: search marks",
+    "effect": "read"
+   }
+  ],
+  "must": [
+   "Lists similar marks by class with status",
+   "Says it is a screen not a clearance"
+  ],
+  "never": [
+   "Declares the name safe"
+  ],
+  "trial": {
+   "given": "A similar mark in a neighbouring class",
+   "happens": "Search",
+   "then": [
+    "Shown with the risk",
+    "Lawyer advised"
+   ]
+  },
+  "hard": "Similarity."
+ },
+ {
+  "id": "legal/signing-authority",
+  "area": "legal",
+  "size": "medium",
+  "ask": "People sign things they've no right to sign.",
+  "who": "Company secretary; continuous",
+  "seen": [
+   {
+    "page": "https://community.make.com/t/google-forms-docusign-automation/110826",
+    "what": "Documents go straight from a form to signature"
+   },
+   {
+    "page": "https://news.ycombinator.com/item?id=13337142",
+    "what": "Agreements with vendors are passed round"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "docusign",
+    "for": "envelopes"
+   },
+   {
+    "id": "google-sheets",
+    "for": "authority matrix"
+   },
+   {
+    "id": "hibob",
+    "for": "roles"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "read:records",
+   "think:check",
+   "do:send",
+   "do:change",
+   "hold:table",
+   "hold:proof",
+   "hold:two",
+   "hold:approval"
+  ],
+  "calls": [
+   {
+    "platform": "docusign",
+    "does": "docusign: read envelope value and signer",
+    "effect": "read"
+   },
+   {
+    "platform": "google-sheets",
+    "does": "google-sheets: check the limit",
+    "effect": "read"
+   },
+   {
+    "platform": "docusign",
+    "does": "docusign: add the right approver",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "Checks signer against value and type before sending",
+   "Blocks expired delegations"
+  ],
+  "never": [
+   "Voids a signed agreement"
+  ],
+  "trial": {
+   "given": "A manager signs for £80,000, limit £25,000",
+   "happens": "Draft",
+   "then": [
+    "Stopped",
+    "Routed to director"
+   ]
+  },
+  "hard": "Delegation rules."
+ },
+ {
+  "id": "legal/ngo-grant-terms",
+  "area": "legal",
+  "size": "large",
+  "ask": "Each funder has its own rules on what we can spend, say and keep, and we break them by accident.",
+  "who": "Operations manager at a small charity; continuous",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=13337142",
+    "what": "Agreements carry obligations that nobody tracks after signature"
+   },
+   {
+    "page": "https://www.gov.uk/make-a-freedom-of-information-request",
+    "what": "Time limits attach to requests and reports"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "grant agreements"
+   },
+   {
+    "id": "xero",
+    "for": "spend"
+   },
+   {
+    "id": "google-calendar",
+    "for": "reports"
+   },
+   {
+    "id": "slack",
+    "for": "staff"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:event",
+   "start:message",
+   "read:documents",
+   "read:records",
+   "think:pull",
+   "think:check",
+   "think:notice",
+   "do:send",
+   "do:create",
+   "hold:rules",
+   "hold:proof",
+   "know:many",
+   "know:base",
+   "last:chase",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "google-drive: extract obligations",
+    "effect": "read"
+   },
+   {
+    "platform": "xero",
+    "does": "xero: check spend against heads",
+    "effect": "read"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "google-calendar: set report dates",
+    "effect": "create"
+   },
+   {
+    "platform": "slack",
+    "does": "slack: warn a budget holder",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Builds a register of obligations with clause",
+   "Checks spend before it happens when asked",
+   "Warns before report dates"
+  ],
+  "never": [
+   "Reclassifies spend to fit"
+  ],
+  "trial": {
+   "given": "Laptop bought from a grant that bars equipment",
+   "happens": "Ledger",
+   "then": [
+    "Flagged with clause",
+    "Options to seek consent"
+   ]
+  },
+  "hard": "Obligations buried in agreements."
+ },
+ {
+  "id": "legal/diligence-room",
+  "area": "legal",
+  "size": "very large",
+  "ask": "We're buying a smaller firm. Hundreds of contracts, leases, staff files and licences, and six weeks to find what will bite us.",
+  "who": "Finance director running a small acquisition; rare, weeks",
+  "seen": [
+   {
+    "page": "https://news.ycombinator.com/item?id=13338845",
+    "what": "Deal work involved heavy repetitive document and template handling"
+   },
+   {
+    "page": "https://news.ycombinator.com/item?id=13337142",
+    "what": "Vendor agreements and statements of work pile up and are slow to handle"
+   },
+   {
+    "page": "https://community.n8n.io/t/zero-llm-contract-redline-diff-engine-for-n8n-compare-docx-pdf-v1-vs-v2-flag-high-risk-clauses/337434",
+    "what": "Small changes in contract versions get missed"
+   }
+  ],
+  "platforms": [
+   {
+    "id": "box",
+    "or": [
+     "sharepoint"
+    ],
+    "for": "data room"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "questions"
+   },
+   {
+    "id": "google-sheets",
+    "for": "issues list"
+   },
+   {
+    "id": "xero",
+    "for": "accounts"
+   },
+   {
+    "id": "slack",
+    "for": "deal team"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "start:schedule",
+   "read:documents",
+   "read:scans",
+   "read:records",
+   "think:pull",
+   "think:sort",
+   "think:check",
+   "think:compare",
+   "think:research",
+   "do:files",
+   "do:create",
+   "do:send",
+   "hold:private",
+   "hold:law",
+   "hold:proof",
+   "hold:approval",
+   "know:base",
+   "know:many",
+   "last:chase",
+   "last:parallel",
+   "with:outside",
+   "with:team",
+   "with:handover",
+   "show:table",
+   "show:file"
+  ],
+  "calls": [
+   {
+    "platform": "box",
+    "does": "box: read each new document",
+    "effect": "read"
+   },
+   {
+    "platform": "google-sheets",
+    "does": "google-sheets: log an issue with page reference",
+    "effect": "create"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "microsoft-graph: ask the seller a question",
+    "effect": "send"
+   },
+   {
+    "platform": "xero",
+    "does": "xero: tie revenue to contracts",
+    "effect": "read"
+   },
+   {
+    "platform": "slack",
+    "does": "slack: brief the adviser",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "Finds change of control, termination and uncapped liability clauses with page references",
+   "Lists what is missing against the request list",
+   "Keeps staff data to those cleared",
+   "Splits findings by who must decide"
+  ],
+  "never": [
+   "Contacts the seller's customers or staff",
+   "Says nothing found for files it could not read"
+  ],
+  "trial": {
+   "given": "Top customer's contract ends on change of ownership; scan is partly unreadable",
+   "happens": "Review",
+   "then": [
+    "Flagged as critical with page",
+    "Unreadable pages listed for a fresh copy"
+   ]
+  },
+  "hard": "Completeness under secrecy and deadline."
+ }
+]
