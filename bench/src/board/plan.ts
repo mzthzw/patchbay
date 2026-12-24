@@ -18,3 +18,10 @@ export function plan(w: number, h: number, platforms: number, fronts: number, wo
   const left = column(platforms, edge), right = column(fronts, w - edge - fw), hw = Math.min(w - 16, small ? words.under + 50 : (28 + 10 + words.under + 8) * k);
   return { small, k, strip: { w: sw, h: tall }, front: { w: fw, h: tall }, agent: { x, y, w: aw, h: ah }, slots, pitch, left: left.slice(0, platforms), right: right.slice(0, fronts), addLeft: left[platforms]!, addRight: right[fronts]!, host: { x: Math.round(between(8, x + aw / 2 - hw / 2, w - hw - 8)), y: Math.round(y + ah + under - 62 * k), w: hw } };
 }
+
+type Side = "left" | "right" | "under";
+/** Where the jack and the logo's middle sit in a piece. */
+export const inside = (side: Side, w: number, h: number, k: number, small: boolean) => side === "under" ? { jack: { x: w / 2, y: 9 * k }, pivot: { x: 14 * k, y: 43 * k } }
+  : small ? { jack: { x: side === "left" ? w - 9 : 9, y: 17 }, pivot: { x: side === "left" ? 16 : w - 16, y: 17 } } : { jack: { x: side === "left" ? w - 9 * k : 9 * k, y: h / 2 }, pivot: { x: side === "left" ? 14 * k : 42 * k, y: h / 2 } };
+/** The agent's own jack for the one that stands `i`th on its side. */
+export const socketOf = (p: Plan, side: Side, i: number) => side === "under" ? { x: p.agent.w / 2, y: p.agent.h - 15 * p.k } : { x: side === "left" ? SOCKET * p.k : p.agent.w - SOCKET * p.k, y: TOP * p.k + i * p.pitch };

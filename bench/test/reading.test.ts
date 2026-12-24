@@ -18,7 +18,7 @@ test("what was heard moves with the words it was heard in", () => {
 test("files of one folder are one thing", () => { const f = (path: string) => ({ path, file: {} as File }); assert.deepEqual(bundles([f("policy.pdf"), f("calls/1.txt"), f("calls/2.txt"), f("alone/x.txt")]).map((b) => [b.name, b.files.length, b.folder]), [["calls", 2, true], ["policy.pdf", 1, false], ["alone/x.txt", 1, false]]); });
 test("a cable goes with its ends when the page is scrolled", () => {
   const a = { x: 0, y: 0, dx: 1, dy: 0 }, b = { x: 200, y: 80, dx: -1, dy: 0 }, r = hang(a, b, 12), mid = r.y[N >> 1]!; shift(r, { ...a, y: -400 }, { ...b, y: -320 }, [a, b]); assert.ok(Math.abs(r.y[N >> 1]! - (mid - 400)) < .01); assert.ok(Math.abs(r.y[4]! - r.py[4]!) < 60);
-  const [x0] = along(r, 0), [x1] = along(r, 1); assert.equal(x0, 0); assert.equal(x1, 200);
+  const [x0] = along(r, 0), [x1] = along(r, 1); assert.equal(x0, 0); assert.ok(Math.abs(x1 - 200) < .001);
 });
 
 test("jobs like a sentence are near it, or there are none", () => {

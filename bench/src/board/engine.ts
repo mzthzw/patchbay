@@ -156,7 +156,7 @@ export class Engine {
       if (c.state === "falling" && c.o.x < .03) { this.cables.delete(c.id); busy = true; continue; }
       const hand: Pin = { x: this.hx, y: this.hy, dx: 0, dy: 0, loose: true }, body = this.bodies.get(c.id);
       const a = c.held === "a" ? hand : c.state === "falling" && !body ? null : this.a(c), b = c.held === "b" ? hand : c.state === "falling" ? null : this.b(c);
-      if (a && b) c.rope.goal = goal(a, b, this.slackOf(c), this.stub); const r = c.rope, moved = (a && (Math.abs(r.x[0]! - a.x) > .01 || Math.abs(r.y[0]! - a.y) > .01)) || (b && (Math.abs(r.x[N - 1]! - b.x) > .01 || Math.abs(r.y[N - 1]! - b.y) > .01));
+      if (a && b) { c.rope.slack = this.slackOf(c); c.rope.goal = goal(a, b, c.rope.slack, this.stub); } const r = c.rope, moved = (a && (Math.abs(r.x[0]! - a.x) > .01 || Math.abs(r.y[0]! - a.y) > .01)) || (b && (Math.abs(r.x[N - 1]! - b.x) > .01 || Math.abs(r.y[N - 1]! - b.y) > .01));
       if (this.calm && a && b) { if (moved) c.rope = hang(a, b, this.slackOf(c), 1, this.stub); }
       else if (moved || m || r.still < 16) { step(r, dt, a, b); if (r.still < 16 || moved) m = true; }
       for (const p of c.pulses) if (advance(p.at, dt, p.back ? 13 : 14, 1, .004)) m = true; else if (p.back && p.at.x <= .004) { p.at.to = 1; p.back = false; m = true; }

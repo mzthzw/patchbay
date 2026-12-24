@@ -13,16 +13,13 @@ import { face, fold, width } from "../lib/measure.ts";
 import { cx, many } from "../lib/words.ts";
 import { Link } from "../ui/Link.tsx";
 import { fetchFirst, Mark } from "../ui/Mark.tsx";
-import { SOCKET, TOP, plan, type Words } from "./plan.ts";
+import { plan, type Words, inside, socketOf } from "./plan.ts";
 import type { Piece, Side } from "./engine.ts";
 import { PathFoot, PathGround, PlatePath, useFace } from "../path/PlatePath.tsx";
 
 interface Item { key: string; id: string; side: Side; name: string; logo: Logo | undefined; note: string; to: string; loose?: boolean; /** Tried on practice, so its cable is dashed. */ dashed?: boolean }
 const PLAIN = "#6f6f6f";
 
-/** Where the jack and the logo's middle sit in a piece. */
-const inside = (side: Side, w: number, h: number, k: number, small: boolean) => side === "under" ? { jack: { x: w / 2, y: 9 * k }, pivot: { x: 14 * k, y: 43 * k } }
-  : small ? { jack: { x: side === "left" ? w - 9 : 9, y: 17 }, pivot: { x: side === "left" ? 16 : w - 16, y: 17 } } : { jack: { x: side === "left" ? w - 9 * k : 9 * k, y: h / 2 }, pivot: { x: side === "left" ? 14 * k : 42 * k, y: h / 2 } };
 /** Names stay whole: this wide on one line, then two. */
 const ROOM = 132, SMALL = 11;
 
@@ -62,7 +59,7 @@ export function Board() {
   const words = useMemo<Words>(() => { const most = (all: Item[], add: string) => Math.max(40, ...all.map((i) => narrow ? Math.max(...fold(i.name, 60, SMALL).map((l) => width(l) * SMALL)) : Math.max(...fold(i.name, ROOM, 14).map((l) => width(l) * 14), width(i.note, 400) * 12)), narrow ? 0 : width(add, 500) * 14 - 24); return { left: Math.ceil(most(left, "Add platform")), right: Math.ceil(most(right, "Add front end")), under: Math.ceil(Math.max(60, ...under.map((i) => Math.max(width(i.name) * 14, width(i.note, 400) * 12)))), tall: !narrow && [...left, ...right].some((i) => width(i.name) * 14 > ROOM) }; }, [items, narrow, faced]);
   const p = useMemo(() => plan(size.w || 800, room, left.length, right.length, words), [size.w, room, left.length, right.length, words]); const k = p.k;
   const stood = useFace(p, items, b, inside), plugOf = (i: Item) => stood?.face.plugs.get(i.key);
-  const socket = useCallback((side: Side, i: number) => side === "under" ? { x: p.agent.w / 2, y: p.agent.h - 15 * k } : { x: side === "left" ? SOCKET * k : p.agent.w - SOCKET * k, y: TOP * k + i * p.pitch }, [p]);
+  const socket = useCallback((side: Side, i: number) => socketOf(p, side, i), [p]);
   useLayoutEffect(() => {
     if (!size.w || !b) return; engine.size(k); const pieces: Piece[] = [];
     for (const [list, spots, w] of [[left, p.left, p.strip.w], [right, p.right, p.front.w], [under, [p.host], p.host.w]] as const) list.forEach((i, n) => pieces.push({ id: i.key, ...spots[n]!, ...inside(i.side, w, i.side === "under" ? 62 * k : p.strip.h, k, p.small), side: i.side, colour: i.logo?.colour ?? PLAIN, slot: plugOf(i) ?? socket(i.side, n), seat: n, loose: !!i.loose, dashed: !!i.dashed }));

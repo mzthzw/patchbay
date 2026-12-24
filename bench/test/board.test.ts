@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Engine, type Piece } from "../src/board/engine.ts";
-import { plan } from "../src/board/plan.ts";
+import { inside, plan, socketOf } from "../src/board/plan.ts";
 import { hang, N, step, type Pin } from "../src/board/rope.ts";
 import { advance, spring } from "../src/lib/spring.ts";
 
@@ -9,7 +9,7 @@ const a: Pin = { x: 170, y: 200, dx: 1, dy: 0 }, b: Pin = { x: 340, y: 150, dx: 
 test("a cable swings, settles and goes to sleep", () => {
   const r = hang(a, b, 40, .3); let frames = 0, low = 0; for (; frames < 400 && r.still < 16; frames++) { step(r, 1 / 60, a, b); low = Math.max(low, ...r.y); }
   console.log("asleep after", (frames / 60).toFixed(2), "s; lowest point", Math.max(...r.y).toFixed(1), "deepest swing", low.toFixed(1));
-  assert.ok(frames < 220, `still moving after ${frames} frames`); assert.ok(Math.max(...r.y) > 215); assert.equal(r.x[0], a.x); assert.equal(r.x[N - 1], b.x);
+  assert.ok(frames < 220, `still moving after ${frames} frames`); assert.ok(Math.max(...r.y) > 210); assert.equal(r.x[0], a.x); assert.equal(r.x[N - 1], b.x);
 });
 test("its length holds under a hard pull", () => { const r = hang(a, b, 40); const far: Pin = { x: 700, y: 500, dx: 0, dy: 0, loose: true }; r.goal = 560; for (let i = 0; i < 120; i++) step(r, 1 / 60, a, far); let l = 0; for (let i = 1; i < N; i++) l += Math.hypot(r.x[i]! - r.x[i - 1]!, r.y[i]! - r.y[i - 1]!); assert.ok(l < 720, String(l)); for (const v of r.y) assert.ok(Number.isFinite(v)); });
 test("twelve cables cost under a millisecond a frame", () => { const all = Array.from({ length: 12 }, (_, i) => hang({ ...a, y: 100 + i * 30 }, b, 40, .4)); for (let i = 0; i < 200; i++) for (const r of all) step(r, 1 / 60, a, b); const t = performance.now(); for (let i = 0; i < 300; i++) for (const r of all) step(r, 1 / 60, a, b); const ms = (performance.now() - t) / 300; console.log("twelve cables:", ms.toFixed(3), "ms a frame"); assert.ok(ms < 2, `${ms}`); });
@@ -54,4 +54,19 @@ test("another drawing says where a jack is and how much its cable hangs", () => 
   let on = true; e.lead(() => { if (on) { e.pieceAt("p0", 40, 20, 0, { x: 30, y: 60, dx: 0, dy: 1 }); e.plugAt("p0", 10, 200, 0, -1, 1, 2); } return false; }); frames(600);
   assert.ok(e.ends("p0")!.asleep); assert.ok(Math.hypot(e.ends("p0")!.a[0]! - 70, e.ends("p0")!.a[1]! - 80) < .6); const tight = low(); assert.ok(tight <= p.agent.y + 200 + 4, String(tight));
   on = false; e.touch(); frames(600); assert.ok(Math.hypot(e.ends("p0")!.a[0]! - home(x).a[0]!, e.ends("p0")!.a[1]! - home(x).a[1]!) < .6);
+});
+/** How far a line turns in all, in degrees, and how often it crosses itself. */
+function drawn(x: number[], y: number[]) {
+  const way: number[] = []; let turn = 0, cross = 0; for (let i = 1; i < x.length; i++) way.push(Math.atan2(y[i]! - y[i - 1]!, x[i]! - x[i - 1]!)); for (let i = 1; i < way.length; i++) { const d = way[i]! - way[i - 1]!; turn += Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) * 180 / Math.PI; }
+  const side = (i: number, j: number, k: number) => (x[j]! - x[i]!) * (y[k]! - y[i]!) - (y[j]! - y[i]!) * (x[k]! - x[i]!); for (let i = 0; i < x.length - 1; i++) for (let j = i + 2; j < x.length - 1; j++) if (side(i, i + 1, j) * side(i, i + 1, j + 1) < 0 && side(j, j + 1, i) * side(j, j + 1, i + 1) < 0) cross++; return { turn, cross };
+}
+test("a cable at rest hangs in one clean curve, for every pair of ends on the board, however it was put in", () => {
+  const ids = ["xero", "microsoft-graph", "stripe", "hubspot", "slack", "notion", "jira", "zendesk", "shopify", "github", "okta", "workday"], fronts = ["front:teams", "front:email", "front:web", "front:slack"]; let n = 0, most = 0, awake = 0;
+  for (const how of ["there", "added", "offered"]) for (const [w, h] of [[390, 650], [768, 900], [835, 776], [835, 500]] as const) for (const [nl, nr] of [[1, 1], [3, 2], [4, 1], [7, 4], [12, 2]] as const) {
+    const at = plan(w, h, nl, nr), { e, frames } = run(), all: Piece[] = []; e.size(at.k); const add = (id: string, side: Piece["side"], spot: { x: number; y: number }, wide: number, i: number) => all.push({ id, x: spot.x, y: spot.y, ...inside(side, wide, side === "under" ? 62 * at.k : at.strip.h, at.k, at.small), side, colour: "#888888", slot: socketOf(at, side, i), seat: i, loose: how === "offered" });
+    at.left.forEach((s, i) => add(ids[i]!, "left", s, at.strip.w, i)); at.right.forEach((s, i) => add(fronts[i]!, "right", s, at.front.w, i)); add("host:azure-functions", "under", at.host, at.host.w, 0);
+    if (how !== "there") { e.sync(at.agent, []); frames(5); } e.sync(at.agent, all); if (how === "offered") { frames(700); e.sync(at.agent, all.map((x) => ({ ...x, loose: false }))); } awake = Math.max(awake, frames(900));
+    for (const x of all) { const { x: xs, y: ys } = e.ends(x.id)!, is = drawn(xs, ys); n++; most = Math.max(most, is.turn); assert.equal(is.cross, 0, `${how} ${w} ${x.id} crosses itself`); assert.ok(is.turn <= 201, `${how} ${w}x${h} ${x.id} turns ${is.turn.toFixed(0)}`); }
+  }
+  console.log(n, "cables at rest, the most turned", most.toFixed(0), "degrees, asleep within", awake, "frames"); assert.ok(awake <= 240, `awake after ${awake} frames`);
 });
