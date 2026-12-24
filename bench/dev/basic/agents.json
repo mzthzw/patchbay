@@ -1,9 +1,9 @@
 [
  {
   "patchbay": 1,
-  "title": "Invoice writer",
+  "title": "Invoice chaser",
   "job": "Every Monday at 8:30, find the invoices in Xero that are more than a week late, look in HubSpot for anything we have already agreed with that customer, and write to each of them from Outlook.",
-  "instructions": "What was asked for, word for word:\nEvery Monday at 8:30, find the invoices in Xero that are more than a week late, look in HubSpot for anything we have already agreed with that customer, and write to each of them from Outlook. Never write to anyone about a dispute. If it is more than £2,000, ask me first.\n\nHow to go about it:\n- Look before you change anything. Read the record as it is now, and work from that, never from memory.\n- Say only what you have read. Where something cannot be found, say so, and say where you looked.\n- Write as the people here write. Take earlier examples as the pattern for tone and length.\n- People outside the company read what you send. Promise nothing that has not been agreed, and tell nobody about anybody else.\n- Show what you are about to send, and to whom, before it goes.\n- Over 2,000 GBP: waits for a yes.\n",
+  "instructions": "What was asked for, word for word:\nEvery Monday at 8:30, find the invoices in Xero that are more than a week late, look in HubSpot for anything we have already agreed with that customer, and write to each of them from Outlook. Never write to anyone about a dispute. If it is more than £2,000, ask me first.\n\nHow to go about it:\n- Look before you change anything. Read the record as it is now, and work from that, never from memory.\n- Say only what you have read. Where something cannot be found, say so, and say where you looked.\n- Write as the people here write. Take earlier examples as the pattern for tone and length.\n- People outside the company read what you send. Promise nothing that has not been agreed, and tell nobody about anybody else.\n- Show what you are about to send, and to whom, before it goes.\n- Over 2,000 GBP: waits for a yes from you.\n",
   "model": {
    "id": "claude-opus-5-6",
    "through": "anthropic"
@@ -169,23 +169,11 @@
       }
      }
     ]
-   },
-   {
-    "name": "create_campaign",
-    "use": "Draft a mailing in HubSpot. Use it to add something new, once everything needed is known.",
-    "input": {},
-    "steps": [
-     {
-      "id": "do",
-      "call": "hubspot.marketing.campaigns.create"
-     }
-    ]
    }
   ],
   "rules": {
    "ask": {
-    "send": "always",
-    "create": "always"
+    "send": "always"
    },
    "never": [
     "Never write to anyone about a dispute."
@@ -286,29 +274,6 @@
     ]
    },
    {
-    "name": "Draft a mailing",
-    "say": [
-     "Please draft a mailing."
-    ],
-    "script": [
-     {
-      "use": "create_campaign"
-     },
-     {
-      "say": "Done."
-     }
-    ],
-    "then": [
-     {
-      "asks": true
-     },
-     {
-      "calls": "hubspot.marketing.campaigns.create",
-      "times": 1
-     }
-    ]
-   },
-   {
     "name": "Send email, when the answer is no",
     "say": [
      "Please send email."
@@ -381,21 +346,12 @@
     "why": "You said “customer”",
     "since": "2026-12-23T09:12:00.000Z"
    },
-   "tools.create_campaign": {
-    "by": "guide",
-    "why": "You said “write”",
-    "since": "2026-12-23T09:12:00.000Z"
-   },
    "fronts.teams": {
     "by": "guide",
     "why": "You use Microsoft 365, so people need nothing new",
     "since": "2026-12-23T09:12:00.000Z"
    },
    "rules.ask.send": {
-    "by": "known",
-    "why": "You said “If it is more than £2,000, ask me first.”"
-   },
-   "rules.ask.create": {
     "by": "known",
     "why": "You said “If it is more than £2,000, ask me first.”"
    },
@@ -411,9 +367,9 @@
  },
  {
   "patchbay": 1,
-  "title": "Site chaser",
+  "title": "New agent",
   "job": "Twelve shops buy from me on 30 days and I lose an hour every week working out who owes what.",
-  "instructions": "What was asked for, word for word:\nTwelve shops buy from me on 30 days and I lose an hour every week working out who owes what. One still hasn't paid for May and the site let them order again on Tuesday like nothing's wrong. Chase them nicely, then less nicely, and stop me shipping to the bad ones.\n\nHow to go about it:\n- Look before you change anything. Read the record as it is now, and work from that, never from memory.\n- Say only what you have read. Where something cannot be found, say so, and say where you looked.\n- Before a reminder, check that it is still needed: somebody may have answered or paid since. Be polite the first time, plainer each time after, and stop when there is an answer.\n- Show what you are about to send, and to whom, before it goes.\n",
+  "instructions": "What was asked for, word for word:\nTwelve shops buy from me on 30 days and I lose an hour every week working out who owes what.\n\nHow to go about it:\n- Say only what you have read. Where something cannot be found, say so, and say where you looked.\n",
   "model": {
    "id": "claude-opus-5-6",
    "through": "anthropic"
@@ -432,14 +388,6 @@
   "platforms": [
    {
     "id": "xero",
-    "as": "person",
-    "auth": "oauth-code",
-    "alone": {
-     "auth": "oauth-client"
-    }
-   },
-   {
-    "id": "microsoft-graph",
     "as": "person",
     "auth": "oauth-code",
     "alone": {
@@ -510,80 +458,32 @@
       }
      }
     ]
-   },
-   {
-    "name": "list_payments",
-    "use": "Read payments in Xero. Use it to look things up; it changes nothing.",
-    "input": {
-     "where": {
-      "type": "text",
-      "about": "Filter by an any element"
-     }
-    },
-    "steps": [
-     {
-      "id": "find",
-      "call": "xero.accounting.payments.list",
-      "with": {
-       "where": "input.where"
-      }
-     }
-    ]
-   },
-   {
-    "name": "send_mail",
-    "use": "Send email in Microsoft 365. Use it to send, once the words are settled.",
-    "input": {},
-    "steps": [
-     {
-      "id": "do",
-      "call": "microsoft-graph.me.send-mail"
-     }
-    ]
-   },
-   {
-    "name": "list_messages",
-    "use": "Read email in Microsoft 365. Use it to look things up; it changes nothing.",
-    "input": {
-     "search": {
-      "type": "text",
-      "about": "Search items by search phrases"
-     },
-     "filter": {
-      "type": "text",
-      "about": "Filter items by property values"
-     }
-    },
-    "steps": [
-     {
-      "id": "find",
-      "call": "microsoft-graph.me.messages.list",
-      "with": {
-       "$search": "input.search",
-       "$filter": "input.filter"
-      }
-     }
-    ]
    }
   ],
   "rules": {
-   "ask": {
-    "send": "always"
-   }
+   "ask": {}
   },
   "fronts": [
    {
-    "id": "teams"
+    "id": "web"
    }
   ],
   "host": {
-   "id": "azure-container-apps"
+   "id": "docker"
   },
   "tests": [
    {
     "name": "Read invoices and bills",
     "say": [
      "Can you read invoices and bills for me?"
+    ],
+    "script": [
+     {
+      "use": "list_invoices"
+     },
+     {
+      "say": "Here is what I found."
+     }
     ],
     "then": [
      {
@@ -596,283 +496,53 @@
     "say": [
      "Can you read customers and suppliers for me?"
     ],
+    "script": [
+     {
+      "use": "list_contacts"
+     },
+     {
+      "say": "Here is what I found."
+     }
+    ],
     "then": [
      {
       "calls": "xero.accounting.contacts.list"
      }
     ]
-   },
-   {
-    "name": "Read payments",
-    "say": [
-     "Can you read payments for me?"
-    ],
-    "then": [
-     {
-      "calls": "xero.accounting.payments.list"
-     }
-    ]
-   },
-   {
-    "name": "Send email",
-    "say": [
-     "Please send email."
-    ],
-    "then": [
-     {
-      "asks": true
-     },
-     {
-      "calls": "microsoft-graph.me.send-mail",
-      "times": 1
-     }
-    ]
-   },
-   {
-    "name": "Read email",
-    "say": [
-     "Can you read email for me?"
-    ],
-    "then": [
-     {
-      "calls": "microsoft-graph.me.messages.list"
-     }
-    ]
-   },
-   {
-    "name": "Send email, when the answer is no",
-    "say": [
-     "Please send email."
-    ],
-    "then": [
-     {
-      "asks": true
-     },
-     {
-      "never": "microsoft-graph.me.send-mail"
-     }
-    ],
-    "approve": "no"
    }
   ],
   "name": "wholesale-chaser",
-  "asked": "Twelve shops buy from me on 30 days and I lose an hour every week working out who owes what. One still hasn't paid for May and the site let them order again on Tuesday like nothing's wrong. Chase them nicely, then less nicely, and stop me shipping to the bad ones.",
-  "flows": [
-   {
-    "id": "follow_up",
-    "title": "Follow up until it is settled",
-    "about": "Reminds twice, looks before each time whether it is still needed, and then gives it to a person",
-    "starts": [],
-    "input": {
-     "about": {
-      "type": "text",
-      "about": "What it is about, with its number or name",
-      "required": true
-     },
-     "who": {
-      "type": "text",
-      "about": "Who has to do something",
-      "required": true
-     }
-    },
-    "one": "input.about",
-    "steps": [
-     {
-      "id": "first",
-      "title": "Write the first time",
-      "think": "Write to {{ input.who }} about {{ input.about }}. Say what is wanted and by when.",
-      "tools": [
-       "list_invoices",
-       "list_contacts",
-       "list_payments",
-       "list_messages",
-       "send_mail"
-      ],
-      "gives": {
-       "said": {
-        "type": "text",
-        "about": "What was sent",
-        "required": true
-       }
-      }
-     },
-     {
-      "id": "pause",
-      "title": "Wait 5 days",
-      "wait": {
-       "for": "5 days"
-      }
-     },
-     {
-      "id": "look",
-      "title": "See whether it is settled",
-      "think": "Look up {{ input.about }} as it stands now. Say whether it is settled, and what is still open.",
-      "tools": [
-       "list_invoices",
-       "list_contacts",
-       "list_payments",
-       "list_messages"
-      ],
-      "gives": {
-       "settled": {
-        "type": "yes/no",
-        "about": "Whether nothing more is needed",
-        "required": true
-       },
-       "open": {
-        "type": "text",
-        "about": "What is still open"
-       }
-      }
-     },
-     {
-      "id": "still_open",
-      "title": "Is it still open?",
-      "choose": [
-       {
-        "when": "steps.look.settled",
-        "go": "done"
-       }
-      ],
-      "else": "again"
-     },
-     {
-      "id": "again",
-      "title": "Write the second time",
-      "think": "Write to {{ input.who }} about {{ input.about }}. It is the second time. Be plainer, and stay polite.",
-      "tools": [
-       "list_invoices",
-       "list_contacts",
-       "list_payments",
-       "list_messages",
-       "send_mail"
-      ],
-      "gives": {
-       "said": {
-        "type": "text",
-        "about": "What was sent",
-        "required": true
-       }
-      }
-     },
-     {
-      "id": "pause_again",
-      "title": "Wait 5 days",
-      "wait": {
-       "for": "5 days"
-      }
-     },
-     {
-      "id": "look_again",
-      "title": "See whether it is settled",
-      "think": "Look up {{ input.about }} as it stands now. Say whether it is settled, and what is still open.",
-      "tools": [
-       "list_invoices",
-       "list_contacts",
-       "list_payments",
-       "list_messages"
-      ],
-      "gives": {
-       "settled": {
-        "type": "yes/no",
-        "about": "Whether nothing more is needed",
-        "required": true
-       },
-       "open": {
-        "type": "text",
-        "about": "What is still open"
-       }
-      }
-     },
-     {
-      "id": "still_open_now",
-      "title": "Is it still open now?",
-      "choose": [
-       {
-        "when": "steps.look_again.settled",
-        "go": "done"
-       }
-      ],
-      "else": "hand_over"
-     },
-     {
-      "id": "hand_over",
-      "title": "Give it to a person",
-      "ask": "Two reminders about {{ input.about }} went to {{ input.who }} and it is still open: {{ steps.look_again.open }}. Will you take it from here?",
-      "who": "person"
-     },
-     {
-      "id": "done",
-      "title": "Settled",
-      "stop": "Nothing more is needed"
-     }
-    ],
-    "most": {
-     "days": 60
-    },
-    "stuck": "person"
-   }
-  ],
+  "asked": "Twelve shops buy from me on 30 days and I lose an hour every week working out who owes what.",
   "guide": {
    "starts.schedule": {
     "by": "guide",
     "why": "You said “every week”",
-    "since": "2026-12-24T09:00:00.000Z"
+    "since": "2026-12-23T09:12:00.000Z"
    },
    "starts.message": {
     "by": "guide",
     "why": "It needs somewhere to ask",
-    "since": "2026-12-24T09:00:00.000Z"
+    "since": "2026-12-23T09:12:00.000Z"
    },
    "platforms.xero": {
     "by": "guide",
     "why": "You said “owes”. Which one is not said",
-    "since": "2026-12-24T09:00:00.000Z"
-   },
-   "platforms.microsoft-graph": {
-    "by": "guide",
-    "why": "You said “chase”. Which one is not said",
-    "since": "2026-12-24T09:00:00.000Z"
+    "since": "2026-12-23T09:12:00.000Z"
    },
    "tools.list_invoices": {
     "by": "guide",
     "why": "You said “owes”",
-    "since": "2026-12-24T09:00:00.000Z"
+    "since": "2026-12-23T09:12:00.000Z"
    },
    "tools.list_contacts": {
     "by": "guide",
     "why": "You said “shops”",
-    "since": "2026-12-24T09:00:00.000Z"
+    "since": "2026-12-23T09:12:00.000Z"
    },
-   "tools.list_payments": {
+   "fronts.web": {
     "by": "guide",
-    "why": "You said “paid”",
-    "since": "2026-12-24T09:00:00.000Z"
-   },
-   "tools.send_mail": {
-    "by": "guide",
-    "why": "You said “chase”",
-    "since": "2026-12-24T09:00:00.000Z"
-   },
-   "tools.list_messages": {
-    "by": "guide",
-    "why": "You said “hasn't”",
-    "since": "2026-12-24T09:00:00.000Z"
-   },
-   "flows.follow_up": {
-    "by": "guide",
-    "why": "You said “Chase”",
-    "since": "2026-12-24T09:00:00.000Z"
-   },
-   "fronts.teams": {
-    "by": "guide",
-    "why": "You use Microsoft 365, so people need nothing new",
-    "since": "2026-12-24T09:00:00.000Z"
-   },
-   "rules.ask.send": {
-    "by": "guide",
-    "why": "The usual. Each kind can be let go ahead later",
-    "since": "2026-12-24T09:00:00.000Z"
+    "why": "A page of its own works for anybody",
+    "since": "2026-12-23T09:12:00.000Z"
    }
   }
  },
@@ -1044,6 +714,14 @@
     "say": [
      "Can you read deals for me?"
     ],
+    "script": [
+     {
+      "use": "list_deals"
+     },
+     {
+      "say": "Here is what I found."
+     }
+    ],
     "then": [
      {
       "calls": "hubspot.deals.list"
@@ -1054,6 +732,18 @@
     "name": "Open files",
     "say": [
      "Can you open files for me?"
+    ],
+    "script": [
+     {
+      "use": "get_content",
+      "with": {
+       "drive_id": "Harrowmere",
+       "drive_item_id": "Harrowmere"
+      }
+     },
+     {
+      "say": "Here is what I found."
+     }
     ],
     "then": [
      {
@@ -1066,6 +756,14 @@
     "say": [
      "Can you read email for me?"
     ],
+    "script": [
+     {
+      "use": "list_messages"
+     },
+     {
+      "say": "Here is what I found."
+     }
+    ],
     "then": [
      {
       "calls": "microsoft-graph.me.messages.list"
@@ -1076,6 +774,19 @@
     "name": "Draft email",
     "say": [
      "Please draft email."
+    ],
+    "script": [
+     {
+      "use": "create_message",
+      "with": {
+       "subject": "Harrowmere Joinery, June",
+       "text": "A short note about the June order.",
+       "to": "ines.falk@harrowmere.example"
+      }
+     },
+     {
+      "say": "Done."
+     }
     ],
     "then": [
      {
@@ -1091,6 +802,19 @@
     "name": "Draft email, when the answer is no",
     "say": [
      "Please draft email."
+    ],
+    "script": [
+     {
+      "use": "create_message",
+      "with": {
+       "subject": "Harrowmere Joinery, June",
+       "text": "A short note about the June order.",
+       "to": "ines.falk@harrowmere.example"
+      }
+     },
+     {
+      "say": "Done."
+     }
     ],
     "then": [
      {
@@ -1261,74 +985,78 @@
    "starts.schedule": {
     "by": "guide",
     "why": "You said “forget”. How often is a guess",
-    "since": "2026-12-24T09:00:00.000Z"
+    "since": "2026-12-23T09:12:00.000Z"
    },
    "starts.message": {
     "by": "guide",
     "why": "It needs somewhere to ask",
-    "since": "2026-12-24T09:00:00.000Z"
+    "since": "2026-12-23T09:12:00.000Z"
    },
    "platforms.hubspot": {
     "by": "guide",
     "why": "You said “quotes”. Which one is not said",
-    "since": "2026-12-24T09:00:00.000Z"
+    "since": "2026-12-23T09:12:00.000Z"
    },
    "platforms.microsoft-graph": {
     "by": "guide",
     "why": "You said “send”. Which one is not said",
-    "since": "2026-12-24T09:00:00.000Z"
+    "since": "2026-12-23T09:12:00.000Z"
    },
    "tools.list_deals": {
     "by": "guide",
     "why": "You said “quotes”",
-    "since": "2026-12-24T09:00:00.000Z"
+    "since": "2026-12-23T09:12:00.000Z"
    },
    "tools.get_content": {
     "by": "guide",
     "why": "You said “quotes”",
-    "since": "2026-12-24T09:00:00.000Z"
+    "since": "2026-12-23T09:12:00.000Z"
    },
    "tools.list_messages": {
     "by": "guide",
     "why": "You said “answer”",
-    "since": "2026-12-24T09:00:00.000Z"
+    "since": "2026-12-23T09:12:00.000Z"
    },
    "tools.create_message": {
     "by": "guide",
     "why": "You said “I send”",
-    "since": "2026-12-24T09:00:00.000Z"
+    "since": "2026-12-23T09:12:00.000Z"
    },
    "flows.follow_up": {
     "by": "guide",
     "why": "You said “weeks later”",
-    "since": "2026-12-24T09:00:00.000Z"
+    "since": "2026-12-23T09:12:00.000Z"
    },
    "fronts.teams": {
     "by": "guide",
     "why": "You use Microsoft 365, so people need nothing new",
-    "since": "2026-12-24T09:00:00.000Z"
+    "since": "2026-12-23T09:12:00.000Z"
    },
    "rules.ask.send": {
     "by": "guide",
     "why": "The usual. Each kind can be let go ahead later",
-    "since": "2026-12-24T09:00:00.000Z"
+    "since": "2026-12-23T09:12:00.000Z"
    }
   }
  },
  {
   "patchbay": 1,
-  "title": "phish reports",
+  "title": "Email helper",
   "job": "Staff forward dodgy emails to me all day.",
-  "instructions": "Never opens links directly\nThanks the reporter with a verdict\nQuarantines recoverably after approval",
+  "instructions": "What was asked for, word for word:\nStaff forward dodgy emails to me all day.\n\nHow to go about it:\n- Look before you change anything. Read the record as it is now, and work from that, never from memory.\n- Say only what you have read. Where something cannot be found, say so, and say where you looked.\n- Pass it to a person when it is upset, unusual or beyond what you may do. Tell them what was asked, what you found and what is left.\n- When nothing is wrong, stay quiet. When something is, say what, since when, and what could be done.\n- Show what you are about to send, and to whom, before it goes.\n",
   "model": {
    "id": "claude-opus-5-6",
    "through": "anthropic"
   },
   "starts": [
    {
-    "on": "email",
-    "address": "office@alderjoinery.example",
-    "do": "Read it and do what it asks for."
+    "on": "schedule",
+    "cron": "*/15 * * * *",
+    "zone": "Europe/London",
+    "do": "Look for what is new since the last time, and do the work: staff forward dodgy emails to me all day"
+   },
+   {
+    "on": "message"
    }
   ],
   "platforms": [
@@ -1336,148 +1064,159 @@
     "id": "microsoft-graph",
     "as": "person",
     "auth": "oauth-code",
-    "access": {
-     "calls": {
-      "microsoft-graph.me.online-meetings.delete": {
-       "allow": "yes",
-       "most": {
-        "n": 3,
-        "per": "day"
-       },
-       "who": [
-        "Finance"
-       ]
-      }
-     }
+    "alone": {
+     "auth": "oauth-client"
     }
-   },
-   {
-    "id": "slack",
-    "as": "person",
-    "auth": "oauth-code"
    }
   ],
   "tools": [
    {
-    "name": "search_inboxes_for_same_message",
-    "use": "microsoft-graph: search all inboxes for the same message",
-    "input": {},
-    "steps": [
-     {
-      "id": "one",
-      "call": "microsoft-graph.me.messages.list"
+    "name": "send_mail",
+    "use": "Send email in Microsoft 365. Use it to send, once the words are settled.",
+    "input": {
+     "subject": {
+      "type": "text",
+      "about": "The subject of the message",
+      "required": true
+     },
+     "text": {
+      "type": "text",
+      "about": "The content of the item",
+      "required": true
+     },
+     "to": {
+      "type": "text",
+      "about": "The email address of the person or entity",
+      "required": true
      }
-    ]
-   },
-   {
-    "name": "quarantine_copies",
-    "use": "microsoft-graph: quarantine copies",
-    "input": {},
+    },
     "steps": [
      {
-      "id": "one",
-      "call": "microsoft-graph.me.online-meetings.delete"
-     }
-    ],
-    "ask": "never"
-   },
-   {
-    "name": "chat_post_message",
-    "use": "slack: alert the lead",
-    "input": {},
-    "steps": [
-     {
-      "id": "one",
-      "call": "slack.chat.post-message"
+      "id": "do",
+      "call": "microsoft-graph.me.send-mail",
+      "with": {
+       "Message": {
+        "subject": "input.subject",
+        "body": {
+         "content": "input.text"
+        },
+        "toRecipients": [
+         {
+          "emailAddress": {
+           "address": "input.to"
+          }
+         }
+        ]
+       }
+      }
      }
     ]
    }
   ],
   "rules": {
-   "ask": {},
-   "never": [
-    "Clicks the link",
-    "Permanently deletes",
-    "microsoft-graph.me.online-meetings.delete"
-   ]
+   "ask": {
+    "send": "always"
+   }
   },
   "fronts": [
    {
-    "id": "api"
-   },
-   {
-    "id": "web"
+    "id": "teams"
    }
   ],
   "host": {
-   "id": "azure-functions"
+   "id": "azure-container-apps"
   },
-  "tests": [],
-  "name": "phish-reports",
-  "asked": "Staff forward dodgy emails to me all day. Tell me which are real and pull the real ones from everyone.",
-  "abilities": {
-   "web": {
-    "search": true,
-    "most": 8
-   }
-  },
-  "flows": [
+  "tests": [
    {
-    "id": "follow-up",
-    "title": "Follow up",
-    "about": "Goes on until there is an answer.",
-    "starts": [],
-    "input": {},
-    "steps": [
+    "name": "Send email",
+    "say": [
+     "Please send email."
+    ],
+    "script": [
      {
-      "id": "ask",
-      "title": "Ask",
-      "ask": "Is this right?",
-      "who": "person",
-      "within": "2 days"
-     },
-     {
-      "id": "wait",
-      "title": "Wait",
-      "wait": {
-       "for": "3 days"
+      "use": "send_mail",
+      "with": {
+       "subject": "Harrowmere Joinery, June",
+       "text": "A short note about the June order.",
+       "to": "ines.falk@harrowmere.example"
       }
      },
      {
-      "id": "tell",
-      "title": "Tell them",
-      "do": [
-       {
-        "id": "tell",
-        "call": "microsoft-graph.me.online-meetings.delete"
-       }
-      ]
+      "say": "Done."
      }
     ],
-    "most": {
-     "days": 30
-    },
-    "stuck": "person"
+    "then": [
+     {
+      "asks": true
+     },
+     {
+      "calls": "microsoft-graph.me.send-mail",
+      "times": 1
+     }
+    ]
+   },
+   {
+    "name": "Send email, when the answer is no",
+    "say": [
+     "Please send email."
+    ],
+    "script": [
+     {
+      "use": "send_mail",
+      "with": {
+       "subject": "Harrowmere Joinery, June",
+       "text": "A short note about the June order.",
+       "to": "ines.falk@harrowmere.example"
+      }
+     },
+     {
+      "say": "Done."
+     }
+    ],
+    "then": [
+     {
+      "asks": true
+     },
+     {
+      "never": "microsoft-graph.me.send-mail"
+     }
+    ],
+    "approve": "no"
    }
   ],
-  "guards": {
-   "outside": "hold",
-   "limits": [
-    {
-     "writes": 40,
-     "per": "day"
-    }
-   ],
-   "links": [
-    "alderjoinery.example"
-   ],
-   "own": [
-    {
-     "call": "microsoft-graph.me.messages.list",
-     "field": "requester",
-     "is": "person.email"
-    }
-   ]
+  "name": "phish-reports",
+  "asked": "Staff forward dodgy emails to me all day.",
+  "guide": {
+   "starts.schedule": {
+    "by": "guide",
+    "why": "You said “all day”. How often is a guess",
+    "since": "2026-12-23T09:12:00.000Z"
+   },
+   "starts.message": {
+    "by": "guide",
+    "why": "It needs somewhere to ask",
+    "since": "2026-12-23T09:12:00.000Z"
+   },
+   "platforms.microsoft-graph": {
+    "by": "guide",
+    "why": "You said “emails”. Which one is not said",
+    "since": "2026-12-23T09:12:00.000Z"
+   },
+   "tools.send_mail": {
+    "by": "guide",
+    "why": "You said “emails”",
+    "since": "2026-12-23T09:12:00.000Z"
+   },
+   "fronts.teams": {
+    "by": "guide",
+    "why": "You use Microsoft 365, so people need nothing new",
+    "since": "2026-12-23T09:12:00.000Z"
+   },
+   "rules.ask.send": {
+    "by": "guide",
+    "why": "The usual. Each kind can be let go ahead later",
+    "since": "2026-12-23T09:12:00.000Z"
+   }
   }
  }
 ]

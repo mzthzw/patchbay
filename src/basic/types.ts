@@ -22,6 +22,8 @@ export interface Part {
   id: string;
   says: string;
   own?: true;
+  /** What it comes to in the system itself, said when it is opened: "creates notes". */
+  means?: string;
   /** How it is changed where it stands. Absent: pressing it says more, and leads to its place in Advanced. */
   edit?: Edit;
   /** Shown as it is, with a mark: a platform. */

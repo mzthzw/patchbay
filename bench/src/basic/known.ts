@@ -1,5 +1,5 @@
 // The agent as the basic pages read it: its sentences, what is left for Advanced, and what was settled without asking.
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import type { Blueprint } from "../../../src/blueprint/types.ts";
 import { PAGES, pageOf, type PageId } from "../../../src/basic/pages.ts";
 import { rest } from "../../../src/basic/rest.ts";
@@ -8,6 +8,8 @@ import type { Known, Sentence } from "../../../src/basic/types.ts";
 import type { Ask } from "../../../src/guide/types.ts";
 import { homeOf, telling, useCalls } from "../data/calls.ts";
 import { data, platform } from "../data/state.ts";
+import type { RuleBook } from "../../../src/rules/types.ts";
+import { learn, paths } from "../path/data.ts";
 
 export interface Said { b: Blueprint; k: Known; all: Sentence[]; more: ReturnType<typeof rest>; /** Some of its calls are still being fetched. */ busy: boolean }
 /** Null until the agent is read. */
@@ -19,6 +21,9 @@ export function useSaid(): Said | null {
     return { b, k, all: tell(b, k), more: rest(b, k), busy: ids.some((i) => call(i) === undefined) || !marks };
   }, [b, got, marks, agents]);
 }
+const NONE: RuleBook[] = [];
+/** The company's rule books it is held to; they come with its path. */
+export function useBooks(name: string): RuleBook[] { const revision = data.use((s) => s.agent?.revision ?? ""), any = data.use((s) => !!s.agent?.blueprint.rules.books?.length); useEffect(() => { if (any && revision) void learn(name, revision); }, [name, any, revision]); return paths.use((s) => s.of[name]?.known.books) ?? NONE; }
 export const onPage = (said: Said, page: PageId) => said.all.filter((s) => pageOf(s) === page);
 export const pageName = (id: PageId) => PAGES.find((p) => p.id === id)!.name;
 /** A question in the words of somebody who does not know the systems. */

@@ -12,6 +12,6 @@ const from = (name: string, say: string): Blueprint => { const base = whole({ na
 const sixty = JSON.parse(readFileSync(new URL("../../../test/basic/sixty.json", import.meta.url), "utf8")) as { made: { id: string; b: Blueprint }[] };
 const all = [
   from("late-payers", "Every Monday at 8:30, find the invoices in Xero that are more than a week late, look in HubSpot for anything we have already agreed with that customer, and write to each of them from Outlook. Never write to anyone about a dispute. If it is more than £2,000, ask me first."),
-  ...["finance/wholesale-chaser", "sales/quote-nudge", "it-and-security/phish-reports"].map((id) => ({ ...sixty.made.find((m) => m.id === id)!.b, name: id.split("/")[1]! })),
+  ...["finance/wholesale-chaser", "sales/quote-nudge", "it-and-security/phish-reports"].map((id) => from(id.split("/")[1]!, sixty.made.find((m) => m.id === id)!.b.job)),
 ];
 writeFileSync(new URL("./agents.json", import.meta.url), JSON.stringify(all, null, 1) + "\n"); for (const b of all) console.log(b.name, "|", b.title, "|", b.platforms.map((p) => p.id).join(), "|", b.tools.map((t) => t.name).join());

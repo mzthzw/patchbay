@@ -26,18 +26,23 @@ export function TheJob({ said }: { said: Said }) {
   // What is still to be settled moves on when the agent changes.
   const still = data.use((d) => d.saving === 0); useEffect(() => { if (still) void look(name); }, [name, said.b, still]);
   const groups = useMemo(() => settled(said.b, said.k, g?.where ?? undefined), [said, g?.where]);
+  const open = useMissing(said), ask = open ? <Missing said={said} open={open} /> : null, chosen = groups.length > 0;
   return <><h1>{said.b.title || "The job"}</h1>
     <div className="basic-top">{job.length ? job.map((s) => <Sentence key={s.id} s={s} className="said-job" />) : <p className="basic-lead">Nothing is written down about the job yet.</p>}</div>
-    <div className="basic-two-up"><div ref={box} className="basic-main">{HEADS.map((h) => { const all = here.filter((s) => h.of.includes(s.about)); return all.length ? <Group key={h.id} id={h.id} says={h.says} all={all} /> : null; })}<Missing said={said} /></div>
-      <Settled said={said} groups={groups} /></div>
+    {/* Beside the sentences stands what was settled, or else what is still open. With neither they have the whole width. */}
+    <div className={chosen || ask ? "basic-two-up" : undefined}><div ref={box} className="basic-main">{HEADS.map((h) => { const all = here.filter((s) => h.of.includes(s.about)); return all.length ? <Group key={h.id} id={h.id} says={h.says} all={all} /> : null; })}{chosen && ask}</div>
+      {chosen ? <Settled said={said} groups={groups} /> : ask && <div className="basic-beside">{ask}</div>}</div>
     <Advanced said={said} />
   </>;
 }
 
 /** What only the person knows: one question at a time, and the blanks somebody left for them. */
-function Missing({ said }: { said: Said }) {
-  const { b } = said, w = guide.use((s) => s.name === b.name ? s.where : null), busy = guide.use((s) => s.busy), asks = [w?.next, ...(w?.also ?? [])].filter((a) => !!a && a.level === "basic" && a.kind !== "secret" && a.kind !== "wait").slice(0, 1).map((a) => plainly(a!)), blanks = Object.entries(b.settings ?? {}).filter(([, s]) => s.value === undefined && !s.call);
-  if (!asks.length && !blanks.length) return null;
+function useMissing({ b }: Said) {
+  const w = guide.use((s) => s.name === b.name ? s.where : null), asks = [w?.next, ...(w?.also ?? [])].filter((a) => !!a && a.level === "basic" && a.kind !== "secret" && a.kind !== "wait").slice(0, 1).map((a) => plainly(a!)), blanks = Object.entries(b.settings ?? {}).filter(([, s]) => s.value === undefined && !s.call);
+  return asks.length || blanks.length ? { asks, blanks } : null;
+}
+function Missing({ said: { b }, open: { asks, blanks } }: { said: Said; open: NonNullable<ReturnType<typeof useMissing>> }) {
+  const busy = guide.use((s) => s.busy);
   return <Group id="missing" says="Still to be said">{asks.map((a) => <div key={a.id} className="basic-asks"><h3 id={`ask-${a.id}`}>{a.ask}</h3><p className="note">{a.why}</p><Answer name={b.name} ask={a} busy={busy} small /></div>)}
     {blanks.map(([n, s]) => <div key={n} className="basic-asks"><Label id={`settings.${n}`} says={s.about ?? n.replaceAll("_", " ")}>{(p) => <input {...p} className="field" data-part={`settings.${n}`} defaultValue="" onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} onBlur={(e) => { const v = e.target.value.trim(); if (v) change({ settings: { [n]: { value: v } } }, "Written down"); }} />}</Label></div>)}</Group>;
 }
@@ -60,5 +65,5 @@ function One({ r, known, name, keep }: { r: Row; known: boolean; name: string; k
 
 export function Advanced({ said }: { said: Said }) {
   const all = said.more; if (!all.length) return null;
-  return <section className="basic-rest" aria-labelledby="rest-h"><h2 id="rest-h">Set in Advanced</h2><p className="note">{many(all.length, "thing")} these pages have no place for. Nothing you change here touches them.</p><ul>{all.map((r) => <li key={r.id} id={r.id} tabIndex={-1}><Link to={advanced(said.b.name, r.open, built)}><span>{r.says}{r.own ? ": " : ""}{r.own && <span className="own">{r.own}</span>}</span></Link></li>)}</ul></section>;
+  return <section className="basic-rest" aria-labelledby="rest-h"><h2 id="rest-h">Set in Advanced</h2><p className="note">{many(all.length, "thing")} these pages have no place for. Nothing you change here touches them.</p><ul>{all.map((r) => <li key={r.id} id={r.id} tabIndex={-1}><Link to={advanced(said.b.name, r.open, built)}><span>{r.says}{r.own ? ": " : ""}{r.own && <span className="theirs">{r.own}</span>}</span></Link></li>)}</ul></section>;
 }
