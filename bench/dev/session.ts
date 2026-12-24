@@ -10,7 +10,7 @@ export const chaser: Blueprint = {
   instructions: "You look after late invoices for Tarnbrook Joinery. Every weekday morning list what is overdue by more than seven days. Before you write to anyone, read the notes on their company in HubSpot: if a later date has been agreed, leave them alone until it passes. Write in a warm, plain style and never mention legal action. Put a payment link in every reminder.",
   model: { id: "claude-opus-5-6", effort: "medium", through: "anthropic" },
   starts: [{ on: "schedule", cron: "30 8 * * 1-5", zone: "Europe/London", do: "List what is overdue and suggest who to remind" }, { on: "message" }],
-  platforms: [{ id: "xero", as: "service", auth: "oauth-code" }, { id: "hubspot", as: "service", auth: "oauth-code" }, { id: "stripe", as: "service", auth: "key" }, { id: "microsoft-graph", as: "person", auth: "oauth-code" }],
+  platforms: [{ id: "xero", as: "person", auth: "oauth-code", alone: { auth: "oauth-client" }, on: "sandbox" }, { id: "hubspot", as: "service", auth: "oauth-code" }, { id: "stripe", as: "service", auth: "key" }, { id: "microsoft-graph", as: "person", auth: "oauth-code" }],
   tools: [
     { name: "find_overdue", use: "List unpaid invoices past their due date, oldest first.", input: { days: { type: "whole", about: "Only those late by at least this many days" } }, steps: [{ id: "late", call: "xero.accounting.invoices.list", with: { where: "status == \"AUTHORISED\" and due < today - input.days", order: "due" }, pages: 5 }] },
     { name: "read_customer", use: "Get a customer's contact details and what has been agreed with them.", input: { contact: { type: "text", about: "Customer's id in Xero", required: true } }, steps: [{ id: "contact", call: "xero.accounting.contacts.get", with: { id: "input.contact" } }, { id: "notes", call: "hubspot.crm.notes.list", with: { where: "on == steps.contact.email" } }] },
@@ -20,6 +20,7 @@ export const chaser: Blueprint = {
     { name: "move_due_date", use: "Give a customer a later date to pay by.", input: { invoice: { type: "text", about: "Invoice", required: true }, due: { type: "date", about: "New date", required: true } }, steps: [{ id: "moved", call: "xero.accounting.invoices.change", with: { id: "input.invoice", due: "input.due" } }] },
   ],
   rules: { ask: { read: "never", create: "always", change: "always", send: "always", money: "always", delete: "always", access: "always" }, approver: "person", never: ["xero.accounting.invoices.void"], hide: ["phone"] },
+  settings: { bank_account: { about: "The bank account in Xero that customers pay into", type: "text" } },
   knowledge: [{ base: "credit-policy", when: "Before promising a date, a payment plan or a discount" }],
   fronts: [{ id: "teams" }, { id: "email", options: { address: "accounts@tarnbrook.example" } }],
   host: { id: "azure-container-apps", region: "uksouth" },

@@ -22,6 +22,7 @@ import { PEOPLE } from "./app/world.ts";
 import { reading } from "./reading/routes.ts";
 import { talking } from "./talk/routes.ts";
 import { ahead, chaser, files, history, look, next, others, parts, secrets, suggest } from "./session.ts";
+import { proofOf } from "./proof.ts";
 import { guards } from "./guards/routes.ts";
 import { outputs } from "./outputs/routes.ts";
 
@@ -145,6 +146,7 @@ async function answer(req: IncomingMessage, res: ServerResponse) {
   // A file comes as its own bytes, and is kept only for as long as this runs.
   const up = method === "PUT" && path.match(/^\/api\/agents\/([^/]+)\/files\/(.+)$/); if (up) { const all: Buffer[] = []; for await (const part of req) all.push(part as Buffer); const file = Buffer.concat(all); return send({ path: `files/${decodeURIComponent(up[2]!)}`, bytes: file.length }); }
   let raw = ""; if (method !== "GET") for await (const part of req) raw += part; const body = raw ? JSON.parse(raw) as any : {};
+  const proof = method === "GET" && path.match(/^\/api\/agents\/([^/]+)\/proof$/); if (proof) { const h = agents.get(proof[1]!); if (!h) return send({ error: `No agent named ${proof[1]}` }, 404); let all: unknown = []; await company({ path: "/api/connections", q: new URLSearchParams({ agent: proof[1]! }), method, body: {}, send: (x: unknown) => { all = x; } }); return send(proofOf(h.blueprint, all as never, (id) => callOf(one, id), h.tests, h.changed)); }
   if (await easy({ path, method, body, send })) return;
   if (await company({ path, q, method, body, send })) return;
   if (await guards_(req, res, path, async () => body)) return;

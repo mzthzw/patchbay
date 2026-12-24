@@ -1,7 +1,9 @@
 import { type CSSProperties, useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type KeyboardEvent, type PointerEvent as RPointer, type ReactNode } from "react";
 import type { Logo } from "../../../src/server/api.ts";
 import { addPlatform, removeFront, removePlatform, usesOf } from "../data/edit.ts";
+import { loadSigned, signed } from "../basic/joined.ts";
 import { telling, useCalls } from "../data/calls.ts";
+import { tried } from "../data/connect.ts";
 import { guide, putPiece } from "../data/guide.ts";
 import { data, live, platform, useTalk } from "../data/state.ts";
 import { drawerHeight, engine, ui, useSmall } from "../data/ui.ts";
@@ -15,7 +17,7 @@ import { SOCKET, TOP, plan, type Words } from "./plan.ts";
 import type { Piece, Side } from "./engine.ts";
 import { PathFoot, PathGround, PlatePath, useFace } from "../path/PlatePath.tsx";
 
-interface Item { key: string; id: string; side: Side; name: string; logo: Logo | undefined; note: string; to: string; loose?: boolean }
+interface Item { key: string; id: string; side: Side; name: string; logo: Logo | undefined; note: string; to: string; loose?: boolean; /** Tried on practice, so its cable is dashed. */ dashed?: boolean }
 const PLAIN = "#6f6f6f";
 
 /** Where the jack and the logo's middle sit in a piece. */
@@ -29,17 +31,18 @@ export function Board() {
   const talk = useTalk(), small = useSmall(), drawer = ui.use((s) => s.drawer), tall = ui.use((s) => s.tall), tab = ui.use((s) => s.tab), [size, setSize] = useState({ w: 0, h: 0 }); const box = useRef<HTMLElement>(null), plate = useRef<HTMLDivElement>(null), layer = useRef<HTMLDivElement>(null);
   const b = sketch?.blueprint ?? agent?.blueprint; const ready = (id: string) => !!name && STEPS.some((s) => s.id === id);
 
-  const real = sketch ? undefined : agent?.blueprint, told = useMemo(() => telling(real), [real?.tools, real?.platforms]), callOf = useCalls(real, told);
+  const real = sketch ? undefined : agent?.blueprint, told = useMemo(() => telling(real), [real?.tools, real?.platforms]), callOf = useCalls(real, told), joined = signed.use((s) => s.name === name ? s.all : null), works = real?.platforms.map((x) => x.id).join() ?? "";
+  useEffect(() => { if (name && works) void loadSigned(name); }, [name, works]);
   const items = useMemo<Item[]>(() => {
     if (!b) return []; const asks = new Set(talk.calls.filter((c) => c.state === "asking").map((c) => c.platform));
     const host = parts?.hosts.find((h) => h.id === b.host?.id);
     const all: Item[] = [
-      ...b.platforms.map((p): Item => { const known = platform(p.id), n = usesOf(b, p.id), is = stance(b, p, (c) => callOf(c)?.effect); return { key: p.id, id: p.id, side: "left", name: known?.name ?? p.id, logo: known?.logo, note: asks.has(p.id) ? "Waiting for a yes" : !n && !b.reach?.some((r) => r.platform === (p.alias ?? p.id)) ? "No actions" : is ? STANCE_SHORT[is] : many(n, "action"), to: ready("actions") ? at(name, "actions" as never, { platform: p.id }) : name ? at(name, "platforms") : "" }; }),
+      ...b.platforms.map((p): Item => { const known = platform(p.id), n = usesOf(b, p.id), is = stance(b, p, (c) => callOf(c)?.effect); return { key: p.id, id: p.id, side: "left", dashed: !sketch && (joined ? tried(p, joined).on : p.on ?? "practice") === "practice", name: known?.name ?? p.id, logo: known?.logo, note: asks.has(p.id) ? "Waiting for a yes" : !n && !b.reach?.some((r) => r.platform === (p.alias ?? p.id)) ? "No actions" : is ? STANCE_SHORT[is] : many(n, "action"), to: ready("actions") ? at(name, "actions" as never, { platform: p.id }) : name ? at(name, "platforms") : "" }; }),
       ...b.fronts.map((f): Item => { const c = parts?.fronts.find((x) => x.id === f.id); return { key: `front:${f.id}`, id: f.id, side: "right", name: c?.name ?? f.id, logo: c?.logo, note: "", to: ready("front") ? at(name, "front" as never, { show: f.id }) : "" }; }),
       ...(b.host?.id ? [{ key: `host:${b.host.id}`, id: b.host.id, side: "under" as const, name: host?.name ?? b.host.id, logo: host?.logo, note: b.host.region ?? "", to: ready("host") ? at(name, "host" as never) : "" }] : []),
     ];
     return sketch ? all.map((i) => ({ ...i, note: sketch.notes ? sketch.notes[i.key] ?? "" : "", loose: sketch.loose.includes(i.key) })) : all;
-  }, [b, sketch, parts, platforms, name, talk.calls, callOf]);
+  }, [b, sketch, parts, platforms, name, talk.calls, callOf, joined]);
 
   const dark = ui.use((s) => s.ground) === "dark"; useEffect(() => fetchFirst(items.map((i) => dark && i.logo?.dark || i.logo?.file)), [items, dark]);
 
@@ -62,7 +65,7 @@ export function Board() {
   const socket = useCallback((side: Side, i: number) => side === "under" ? { x: p.agent.w / 2, y: p.agent.h - 15 * k } : { x: side === "left" ? SOCKET * k : p.agent.w - SOCKET * k, y: TOP * k + i * p.pitch }, [p]);
   useLayoutEffect(() => {
     if (!size.w || !b) return; engine.size(k); const pieces: Piece[] = [];
-    for (const [list, spots, w] of [[left, p.left, p.strip.w], [right, p.right, p.front.w], [under, [p.host], p.host.w]] as const) list.forEach((i, n) => pieces.push({ id: i.key, ...spots[n]!, ...inside(i.side, w, i.side === "under" ? 62 * k : p.strip.h, k, p.small), side: i.side, colour: i.logo?.colour ?? PLAIN, slot: plugOf(i) ?? socket(i.side, n), seat: n, loose: !!i.loose }));
+    for (const [list, spots, w] of [[left, p.left, p.strip.w], [right, p.right, p.front.w], [under, [p.host], p.host.w]] as const) list.forEach((i, n) => pieces.push({ id: i.key, ...spots[n]!, ...inside(i.side, w, i.side === "under" ? 62 * k : p.strip.h, k, p.small), side: i.side, colour: i.logo?.colour ?? PLAIN, slot: plugOf(i) ?? socket(i.side, n), seat: n, loose: !!i.loose, dashed: !!i.dashed }));
     engine.sync(p.agent, pieces);
   }, [items, p, size.w, b, socket, stood]);
   useEffect(() => { if (!hidden) engine.fit(); }, [hidden]);
@@ -124,7 +127,7 @@ export function Board() {
 function eatClick() { const eat = (c: Event) => { c.preventDefault(); c.stopPropagation(); }; addEventListener("click", eat, { capture: true, once: true }); setTimeout(() => removeEventListener("click", eat, { capture: true }), 0); }
 
 /** Sends a platform's logo back to its place in the wall, if that is on show. */
-export function home(id: string) { const el = document.querySelector<HTMLElement>(`[data-tile="${CSS.escape(id)}"] .mark`); if (!el) return; const r = el.getBoundingClientRect(); if (r.top > 60 && r.bottom < innerHeight - 40) engine.bornAt(id, r); }
+export function home(id: string) { for (const el of document.querySelectorAll<HTMLElement>(`[data-tile="${CSS.escape(id)}"] .mark`)) { const r = el.getBoundingClientRect(); if (r.top > 60 && r.bottom < innerHeight - 40) return engine.bornAt(id, r); } }
 
 /** Drags a cable out of a logo in the wall. Gives back whether a press turned into a drag. */
 export function drawCable(e: RPointer, id: string, colour: string) {

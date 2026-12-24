@@ -34,7 +34,7 @@ export const SCREENS: Screen[] = [
   { id: "job", path: "/a/:agent/job", name: "Job", step: "job", place: "agents", room: "board", load: () => import("../steps/Job.tsx") },
   { id: "platforms", path: "/a/:agent/platforms", name: "Platforms", step: "platforms", place: "agents", room: "board", load: () => import("../steps/Platforms.tsx") },
   { id: "actions", path: "/a/:agent/actions", name: "Actions", step: "actions", place: "agents", room: "board", load: () => import("../steps/Actions.tsx") },
-  // Connect goes here.
+  { id: "connect", path: "/a/:agent/connect", name: "Connect", step: "connect", place: "agents", room: "board", load: () => import("../steps/Connect.tsx") },
   { id: "knowledge", path: "/a/:agent/knowledge", name: "Knowledge", step: "knowledge", place: "agents", room: "board", load: () => import("../steps/Knowledge.tsx") },
   // Rules, Guardrails, Flow, Front end, Host, Try, Outputs go here, in that order.
   { id: "guards", path: "/a/:agent/guards", name: "Guardrails", step: "guards", place: "agents", room: "own", load: () => import("../guardrails/Guards.tsx") },
