@@ -45,6 +45,22 @@ differs from the description is kept, and the practice platform behaves that way
 Live rules: reads run; a write runs in a sandbox, or on a live account after a yes to that one write. What tests
 create is listed and can be taken out again. The coding agent sees whether a platform is connected, never a secret.
 
+## Agents that do a great deal
+
+A small agent is one file. A large one is the same file with more attached to it, and every part can be built, tested
+and used again on its own:
+
+- **Rule books** (`rules/`, `src/rules/`). The company's rules, each with the clause it came from. Those with a
+  condition are held to by code on every call and every answer. Decision tables are checked for gaps and overlaps.
+  Two rules that disagree are an error until one is said to win. Every decision keeps the rules it was made under.
+- **Knowledge bases** (`knowledge/`, `src/knowledge/`). As many as wanted, from folders, sites, agreed answers, lists,
+  or any platform in the catalogue. Each knows who may read what, shows where an answer came from, keeps itself up to
+  date, and has its own tests. The build reports what it could not read and where two sources disagree.
+- **Flows** (`src/flows/`). Steps in order or side by side, waits of days, approvals with reminders, undoing what was
+  done when a later step fails. A run is saved after every step and goes on after a restart.
+- **Teams.** Several agents under one, each with its own tools, knowledge and rules. A member's rules add to the
+  lead's and never loosen them.
+
 ## Commands
 
     patchbay find "approve a supplier invoice" --in workday
@@ -56,6 +72,10 @@ create is listed and can be taken out again. The coding agent sees whether a pla
     patchbay test invoice-chaser --on sandbox
     patchbay proof invoice-chaser
     patchbay write invoice-chaser --front slack --host aws-lambda
+    patchbay rules check payments
+    patchbay kb build hr-policies
+    patchbay kb ask hr-policies "How long is notice in a trial period?"
+    patchbay flow run late-invoice
     patchbay bench
 
 ## Rules it holds to
