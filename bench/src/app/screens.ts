@@ -38,6 +38,8 @@ export const SCREENS: Screen[] = [
   // Rules, Guardrails, Flow, Front end, Host, Try, Outputs go here, in that order.
   { id: "library", path: "/library", name: "Library", place: "library", main: true, room: "whole", load: () => import("./Library.tsx") },
   { id: "platform", path: "/library/:platform", name: "Platform", place: "library", room: "whole", load: () => import("./Platform.tsx") },
+  { id: "base", path: "/library/knowledge/:base", name: "Knowledge base", place: "library", room: "whole", load: () => import("./Base.tsx") },
+  { id: "book", path: "/library/rules/:book", name: "Rule book", place: "library", room: "whole", load: () => import("./Book.tsx") },
   { id: "connections", path: "/connections", name: "Connections", place: "connections", main: true, room: "whole", load: () => import("./Connections.tsx") },
   { id: "connection", path: "/connections/:platform", name: "Connection", place: "connections", room: "whole", load: () => import("./Connection.tsx") },
   { id: "settings", path: "/settings", name: "Settings", place: "settings", main: true, room: "whole", load: () => import("./Settings.tsx") },

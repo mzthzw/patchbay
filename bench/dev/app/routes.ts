@@ -1,22 +1,24 @@
 // The stand-in for the screens outside one agent: agents made, the library's counts, connections and settings.
 //   PATCHBAY_COMPANY=14 node dev/server.ts   the company has made 14 more agents, up to 21
 //   PATCHBAY_COMPANY=none                    nobody has made or signed in to anything yet
+import { fileURLToPath } from "node:url";
 import { readdirSync, readFileSync } from "node:fs";
 import type { Blueprint } from "../../../src/blueprint/types.ts";
-import type { Operation } from "../../../src/catalogue/types.ts";
+import type { Effect, Operation } from "../../../src/catalogue/types.ts";
 import type { Library, Parts, Settings } from "../../../src/server/api.ts";
 import type { House } from "../../../src/options/types.ts";
 import { LIST } from "../platforms.ts";
 import type { ConnectEvent } from "../../../src/server/connect.ts";
+import { bookNames, openBook } from "../../../src/rules/file.ts";
 import { connect } from "./connect.ts";
 import { versions } from "./versions.ts";
 import { HOUR, ME, PEOPLE, company } from "./world.ts";
 
 interface Held { blueprint: Blueprint; revision: number; changed: number; written?: string; tests?: { passed: number; of: number } }
-interface World { save: (name: string, b: Blueprint) => unknown; problems: (b: Blueprint) => number; tell: (e: ConnectEvent) => void; agents: Map<string, Held>; chaser: Blueprint; calls: (id: string) => Operation[]; shelf: () => { platforms: number; calls: number }; workers: () => Parts["workers"] }
+interface World { bases: () => Library["bases"]; save: (name: string, b: Blueprint) => unknown; problems: (b: Blueprint) => number; tell: (e: ConnectEvent) => void; agents: Map<string, Held>; chaser: Blueprint; calls: (id: string) => Operation[]; shelf: () => { platforms: number; calls: number }; workers: () => Parts["workers"] }
 interface Ask { path: string; q: URLSearchParams; method: string; body: any; send: (body: unknown, status?: number) => void }
 
-const ASKS = new URL("../../../trials/asks/", import.meta.url); let jobs = 0;
+const ASKS = new URL("../../../trials/asks/", import.meta.url), ROOT = fileURLToPath(new URL("../../../", import.meta.url)); let jobs = 0;
 const NAMES = new Map<string, string>([...LIST, ...((d: { platforms?: { id: string; name: string }[] } | { id: string; name: string }[]) => Array.isArray(d) ? d : d.platforms ?? [])(JSON.parse(readFileSync(new URL("../../../catalogue/platforms.json", import.meta.url), "utf8")))].map((p) => [p.id, p.name]));
 const jobsOf = () => jobs ||= readdirSync(ASKS).filter((f) => f.endsWith(".json")).reduce((n, f) => { const d = JSON.parse(readFileSync(new URL(f, ASKS), "utf8")) as unknown[] | { asks?: unknown[] }; return n + (Array.isArray(d) ? d : d.asks ?? []).length; }, 0);
 
@@ -33,12 +35,19 @@ export function app(w: World) {
   const users = (id: string) => [...w.agents.values()].filter((h) => h.blueprint.platforms.some((p) => p.id === id)).map((h) => h.blueprint.name);
   const signed = connect({ none, users, uses: (name) => w.agents.get(name)?.blueprint.platforms.map((p) => p.id), nameOf: (id) => NAMES.get(id), tell: w.tell });
   const back = versions(w);
-  const library = (): Library => ({ ...w.shelf(), jobs: jobsOf(), bases: [], books: [], flows: [] });
+  const library = (): Library => ({ ...w.shelf(), jobs: jobsOf(), bases: w.bases().map((b) => ({ ...b, agents: [...w.agents.values()].filter((h) => h.blueprint.knowledge?.some((k) => k.base === b.name)).map((h) => h.blueprint.name) })), books: bookNames(ROOT).flatMap((name) => { const b = openBook(ROOT, name)?.book; return b ? [{ name, title: b.title, about: b.about, rules: b.rules.length, agents: [...w.agents.values()].filter((h) => h.blueprint.rules.books?.includes(name)).map((h) => h.blueprint.name) }] : []; }), flows: [...w.agents.values()].flatMap((h) => (h.blueprint.flows ?? []).map((f) => ({ id: f.id, title: f.title, about: f.about, agent: h.blueprint.name, steps: f.steps.length }))) });
+  /** What a platform can do, with no agent in mind. */
+  const calls = (id: string, q: URLSearchParams) => {
+    const ops = w.calls(id), of = new Map<string, Partial<Record<Effect, number>>>(), words = (q.get("q") ?? "").toLowerCase().split(/\s+/).filter(Boolean), record = q.get("record"); if (!words.length && record === null) { for (const o of ops) { const c = of.get(o.record) ?? of.set(o.record, {}).get(o.record)!; c[o.effect] = (c[o.effect] ?? 0) + 1; } return [...of].map(([r, c]) => ({ record: r, calls: c })).sort((a, b) => a.record.localeCompare(b.record, "en-GB")); }
+    return ops.filter((o) => words.length ? words.every((x) => `${o.title} ${o.record} ${o.call.path}`.toLowerCase().includes(x)) : o.record === record).slice(0, 400).map((o) => ({ id: o.id, title: o.title, effect: o.effect, method: o.call.method, path: o.call.path, record: o.record, ...(o.deprecated ? { deprecated: true } : {}) }));
+  };
 
   return async ({ path, q, method, body, send }: Ask): Promise<boolean> => {
     if (path === "/api/settings") { send(settings()); return true; }
     if (path === "/api/me") { send({ id: ME.id, name: ME.name, owner: true, may: { "*": "change" } }); return true; }
     if (path === "/api/library") { send(library()); return true; }
+    const p = path.match(/^\/api\/platforms\/([^/]+)\/calls$/); if (p) { if (NAMES.has(p[1]!)) send(calls(p[1]!, q)); else send({ error: `No platform called ${p[1]}` }, 404); return true; }
+    const r = path.match(/^\/api\/rules(?:\/([^/]+))?$/); if (r && method === "GET") { if (!r[1]) { send(library().books); return true; } const b = openBook(ROOT, r[1]); if (b?.book) send(b.book); else send({ error: `No rule book called ${r[1]}` }, 404); return true; }
     if (back(path, method, send)) return true;
     return path.startsWith("/api/connections") && signed.answer(path, q, method, body, send);
   };

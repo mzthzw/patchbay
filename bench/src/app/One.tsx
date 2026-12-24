@@ -17,6 +17,7 @@ import { OUT, STEP, tests } from "./Agents.tsx";
 import { from, type Version, type VersionFull } from "./api.ts";
 import { Slow } from "./Pages.tsx";
 import { minute } from "./state.ts";
+import { told } from "./told.ts";
 
 /** The page of a step, or the guide's question for it while the step has no page. */
 const stepAt = (agent: string, id: StepId) => { const page = STEPS.find((s) => s.id === (id === "write" ? "outputs" : id)); return page ? at(agent, page.id) : guideAt(agent, id); };
@@ -54,13 +55,14 @@ function Limits({ b }: { b: NonNullable<ReturnType<typeof data.get>["agent"]>["b
   return <div><dt>Limits</dt><dd>{all.map((l) => <span key={l.per}>{[l.calls && many(l.calls, "call"), l.writes && many(l.writes, "change")].filter(Boolean).join(" and ")} in one {l.per}</span>)}{spend && <span>{spend.perDay.toLocaleString("en-GB", { style: "currency", currency: spend.currency })} a day</span>}{!all.length && !spend && "The usual ones"}{always > 0 && <small>Asks before {many(always, "kind")} of change</small>}</dd></div>;
 }
 
+const called = (id: string) => { const p = data.get().parts; return platform(id)?.name ?? [...(p?.fronts ?? []), ...(p?.hosts ?? []), ...(p?.models ?? [])].find((x) => x.id === id)?.name; };
 const BY: Record<Version["by"], string> = { page: "On the page", terminal: "In the terminal", file: "In the file", guide: "In the guide", "coding agent": "By the coding agent", chat: "In the chat" }, FEW = 5;
 /** What it was before, newest first. Any of them can be looked at and gone back to. */
 function Versions({ name, revision }: { name: string; revision: string }) {
-  const [got, set] = useState<Version[] | null>(null), [bad, setBad] = useState(""), [n, again] = useState(0), [all, setAll] = useState(false), [open, setOpen] = useState<Version | null>(null);
+  data.use((s) => s.parts); const [got, set] = useState<Version[] | null>(null), [bad, setBad] = useState(""), [n, again] = useState(0), [all, setAll] = useState(false), [open, setOpen] = useState<Version | null>(null);
   useEffect(() => { let on = true; from.versions(name).then((v) => { if (on) { set(v); setBad(""); } }, (e: Error) => on && setBad(e.message)); return () => { on = false; }; }, [name, revision, n]);
   return <section aria-labelledby="one-was"><h2 id="one-was">Versions</h2>
-    {!got ? bad ? <Failed says={bad} again={() => again(n + 1)} /> : <Slow /> : <ol className="one-was">{(all ? got : got.slice(0, FEW)).map((v, i) => <li key={v.revision}><div><p>{v.says.slice(0, 3).join(". ")}{v.says.length > 3 && ` and ${many(v.says.length - 3, "other thing")}`}</p><small>{BY[v.by]}, {ago(v.at)}{v.why && `. ${v.why}`}{v.problems > 0 && `. ${v.problems} to finish`}{v.written?.length ? `. Written out to ${v.written.join(", ")}` : ""}</small></div>{i === 0 ? <span className="one-now">As it is now</span> : <button type="button" className="text" onClick={() => setOpen(v)} aria-label={`Go back to the version of ${ago(v.at)}`}>Go back</button>}</li>)}</ol>}
+    {!got ? bad ? <Failed says={bad} again={() => again(n + 1)} /> : <Slow /> : <ol className="one-was">{(all ? got : got.slice(0, FEW)).map((v, i) => { const says = told(v.says, called); return <li key={v.revision}><div><p>{says.slice(0, 3).join(". ")}{says.length > 3 && ` and ${many(says.length - 3, "other thing")}`}</p><small>{BY[v.by]}, {ago(v.at)}{v.why && `. ${v.why}`}{v.problems > 0 && `. ${v.problems} to finish`}{v.written?.length ? `. Written out to ${v.written.join(", ")}` : ""}</small></div>{i === 0 ? <span className="one-now">As it is now</span> : <button type="button" className="text" onClick={() => setOpen(v)} aria-label={`Go back to the version of ${ago(v.at)}`}>Go back</button>}</li>; })}</ol>}
     {got && got.length > FEW && <button type="button" className="text one-all" aria-expanded={all} onClick={() => setAll(!all)}>{all ? "Fewer" : `All ${got.length} versions`}</button>}
     <Back name={name} v={open} close={() => setOpen(null)} /></section>;
 }
@@ -70,5 +72,5 @@ function Back({ name, v, close }: { name: string; v: Version | null; close: () =
   useEffect(() => { if (!id) return; let on = true; set(null); setBad(""); from.version(name, id).then((x) => on && set(x), (e: Error) => on && setBad(e.message)); return () => { on = false; }; }, [name, id]);
   const back = () => { if (!id || busy) return; setBusy(true); from.back(name, id).then(async () => { close(); await refresh(); void loadAgents(); notice("Gone back. The version before is still in the list"); }, (e: Error) => setBad(e.message)).finally(() => setBusy(false)); };
   return <Dialog open={!!v} close={close} title={`Go back to ${last.current ? new Date(last.current.at).toLocaleString("en-GB", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : ""}`} note="Everything after it stays in the list, so this can be turned round too." foot={<><button type="button" className="button" aria-busy={busy || undefined} disabled={!got} onClick={back}>Go back</button><button type="button" className="button button-2" onClick={close}>Cancel</button></>}>
-    {bad ? <Failed says={bad} /> : !got ? <Slow says="Comparing" /> : got.back.says.length ? <><h3>What would change</h3><ul className="one-diff">{got.back.says.map((s, i) => <li key={i}>{s}</li>)}</ul></> : <p>It is the same as now.</p>}</Dialog>;
+    {bad ? <Failed says={bad} /> : !got ? <Slow says="Comparing" /> : got.back.says.length ? <><h3>What would change</h3><ul className="one-diff">{told(got.back.says, called).map((s, i) => <li key={i}>{s}</li>)}</ul></> : <p>It is the same as now.</p>}</Dialog>;
 }
