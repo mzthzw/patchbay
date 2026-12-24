@@ -18,7 +18,9 @@ named("post in Teams when an Outlook email comes in");  // Microsoft Teams and O
 ```
 
 `text` keeps a call short: what must be sent first, the rest named, and anything folded away opened by its path. A platform's
-calls are loaded when first asked for; the search loads one small table.
+calls are loaded when first asked for; the search loads one small table. That table is made by `npm run compile` and never while
+somebody waits: when the one on your machine was made beside older shared data, the shared one answers, and yours is asked only
+about platforms that are nowhere else, until you compile again.
 
 `catalogue/names.json` holds the names people use for a platform or a part of one, and which calls belong to that part. Every
 platform's own name and id work without being listed there. `named` gives the products a sentence names, each by its own name.
@@ -57,7 +59,7 @@ vendor's paths alone, so it stays the same when the catalogue is made again. The
 npm run pull -- --only xero,slack     # fetch those descriptions; --all for every one, after saying how large they are
 npm run compile                       # every platform whose files are here
 npm run compile -- --only xero
-npm run notices                       # catalogue/NOTICE.md and missing.md
+npm run notices                       # catalogue/NOTICE.md, left-out.md and missing.md
 ```
 
 `catalogue/sources.json` lists every description, where it is, its licence and the hash of the copy that was read. The pull
@@ -78,7 +80,8 @@ nearest name.
 Where a description is under an open licence, short notes from it are kept, and its notice is in `catalogue/NOTICE.md`. Everywhere
 else only facts are shipped, with titles written by rule. When you compile on your own machine, `catalogue/local/` holds the
 vendors' words as well, for your use; the index prefers it. Git leaves it out. `redistribute` in `index.json` says for each
-description which of the two it is.
+description which of the two it is, and `catalogue/left-out.md` lists the platforms whose text is left out, with the command that
+fetches it.
 
 A few descriptions are not the vendor's but old copies others keep, because the vendor has none in the open. They have `copied`
 with the day they were last changed, and `text` says so above the call.
