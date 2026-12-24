@@ -39,3 +39,10 @@ test("a place that unfolds is shown only once it is clear of the others on their
     for (let i = 0; i < 200 && s.t.x < 1; i++) { s.frame(1 / 60); const e = s.t.x; if (e >= .8) break; const on = [...in_.marks].filter(([id]) => rows.has(id) || in_.shown(id, e) > .04).map(([id, m]) => ({ id, p: in_.at(m.to, in_.home(id)), r: in_.radius(m, s.zoom) })); for (const a of on) for (const b of on) if (a.id < b.id && !(rows.has(a.id) && rows.has(b.id))) assert.ok(Math.hypot(a.p[0] - b.p[0], a.p[1] - b.p[1]) > a.r + b.r, `${c.b.name}: ${a.id} over ${b.id} at ${e.toFixed(2)}`); }
   }
 });
+
+test("shut, the arrangement waits until the page is idle, and opening does not wait for it", () => {
+  const c = CASES[0]!, all = path(c.b, {}), face = faceOf(all, { w: 230, h: 420, k: 1, platforms: [], fronts: [] }), made = () => { const later: (() => void)[] = [], s = new Scene(); s.idle = (f) => void later.push(f); s.attach(canvas()); s.setPath(all); s.setFace(face); s.rooms({ x: 0, y: 0, w: 230, h: 420 }, { x: 0, y: 0, w: 1404, h: 540 }); return { s, later }; };
+  const now = new Scene(); now.attach(canvas()); now.setPath(all); now.setFace(face); now.rooms({ x: 0, y: 0, w: 230, h: 420 }, { x: 0, y: 0, w: 1404, h: 540 });
+  const a = made(); assert.equal(a.later.length, 1); a.later[0]!(); assert.deepEqual([a.s.plan!.w, a.s.plan!.h], [now.plan!.w, now.plan!.h]);
+  const b = made(); b.s.sure(); const was = b.s.plan; assert.deepEqual([was!.w, was!.h], [now.plan!.w, now.plan!.h]); b.later[0]!(); assert.equal(b.s.plan, was);
+});

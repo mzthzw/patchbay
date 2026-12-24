@@ -87,11 +87,15 @@ export class Scene {
   /** Unfolds a thing where it stands, or folds it: what is inside comes out of it, and it stays under the hand. */
   fold(id: string, on = !this.open.has(id)) { if (on === this.open.has(id)) return; if (on) this.open.add(id); else for (const x of [...this.open]) if (x === id || this.inside(x, id)) this.open.delete(x); this.hold(id); this.lay(false); }
   all(on: boolean) { this.open = on ? new Set(this.path?.stations.filter((s) => this.has(s.id)).map((s) => s.id)) : unfolded(this.path!); this.lay(false, true); this.fit(); }
+  /** Shut, nobody sees how it is arranged: that is worked out when the page has nothing else to do, or at the latest when it opens. */
+  idle: ((then: () => void) => void) | null = null; private rough = false;
+  sure() { if (!this.rough || !this.path) return; const had = this.idle; this.idle = null; this.lay(true, true); this.idle = had; this.fit(true); }
   private inside(id: string, box: string) { for (let s = this.path?.stations.find((x) => x.id === id), n = 0; s && n < 20; n++) { if (s.in === box) return true; s = this.path!.stations.find((x) => x.id === s!.in); } return false; }
   private hold(id: string) { const q = this.where(id); this.pin = q ? { id, sx: q[0], sy: q[1] } : null; }
 
   private lay(instant: boolean, anew = false) {
-    if (anew) { this.room_ = settle(this.path!, this.open, this.wide.w, (this.most ?? this.wide.h) - this.band); if (this.most !== null) this.room_.air = 0; } const p = this.path!, l = layout(p, this.open, this.room_), k = this.m.x, still = instant || this.calm, old = new Map([...this.marks].map(([id, m]) => [id, this.world(m, k)])), was = this.ways, usual = new Set<string>(), by = new Map(p.stations.map((s) => [s.id, s])); this.plan = l; this.version++;
+    if (anew && this.idle && this.t.x === 0 && this.t.to === 0) { this.room_ = arrange(this.path!, this.open, 0, 0, measure); if (!this.rough) { this.rough = true; this.idle(() => this.sure()); } }
+    else if (anew) { this.rough = false; this.room_ = settle(this.path!, this.open, this.wide.w, (this.most ?? this.wide.h) - this.band); if (this.most !== null) this.room_.air = 0; } const p = this.path!, l = layout(p, this.open, this.room_), k = this.m.x, still = instant || this.calm, old = new Map([...this.marks].map(([id, m]) => [id, this.world(m, k)])), was = this.ways, usual = new Set<string>(), by = new Map(p.stations.map((s) => [s.id, s])); this.plan = l; this.version++;
     this.kids.clear(); for (const s of p.stations) if (s.in) this.kids.set(s.in, (this.kids.get(s.in) ?? 0) + 1);
     for (const u of p.usual) for (let i = 1; i < u.stations.length; i++) usual.add(`${u.stations[i - 1]}>${u.stations[i]}`);
     /** Where something new comes out of: what it is inside, or what leads to it. */

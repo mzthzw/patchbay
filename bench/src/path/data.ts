@@ -4,6 +4,7 @@ import { useEffect, useMemo } from "react";
 import { path, type Known, type Path, type Taken } from "../../../src/path/index.ts";
 import type { PathFull } from "../../../src/server/api.ts";
 import type { Blueprint, Logo } from "../data/api.ts";
+import { api } from "../data/api.ts";
 import { data, platform } from "../data/state.ts";
 import { ui } from "../data/ui.ts";
 import { store } from "../lib/store.ts";
@@ -22,8 +23,18 @@ const NAMED: Known = {};
 const kept: { text: string; known: Known; path: Path }[] = [], same = new WeakMap<Blueprint, { known: Known; path: Path }>();
 export function make(b: Blueprint, known: Known = NAMED): Path | null {
   const had = same.get(b); if (had?.known === known) return had.path; const text = JSON.stringify(b), i = kept.findIndex((x) => x.known === known && x.text === text); let p = kept[i]?.path;
-  if (i >= 0) kept.unshift(...kept.splice(i, 1)); else { try { p = path(b, known); } catch { return null; } kept.unshift({ text, known, path: p }); kept.length = Math.min(kept.length, 8); } same.set(b, { known, path: p! }); return p!;
+  if (i >= 0) kept.unshift(...kept.splice(i, 1)); else { try { p = path(b, known); } catch { return null; } kept.unshift({ text, known, path: p }); kept.length = Math.min(kept.length, 12); } same.set(b, { known, path: p! }); return p!;
 }
+/** When the page has nothing else to do. */
+export const idle = (then: () => void) => { const ask = globalThis.requestIdleCallback as typeof requestIdleCallback | undefined; if (ask) ask(() => then(), { timeout: 2000 }); else setTimeout(then, 120); };
+const still = () => new Promise<void>((go) => idle(go)), met = new Set<string>(); let going = false;
+/** The agents at the top of the list are made ready one after another while nothing else is going on, so that the first visit waits for nothing either. */
+async function ahead() {
+  if (going) return; going = true; try {
+    for (const { name } of (data.get().agents ?? []).slice(0, 6)) { if (met.has(name) || name === data.get().name) continue; met.add(name); await still(); const full = await api.agent(name); await learn(name, full.revision); const known = paths.get().of[name]?.known; await still(); if (known) make(full.blueprint, known); }
+  } catch { /* It is made when it is opened. */ } finally { going = false; }
+}
+if (typeof window !== "undefined") { let had: unknown = null; const look = () => { const { agents } = data.get(); if (agents && agents !== had) { had = agents; void ahead(); } }; data.on(look); look(); }
 /** The path of the agent that is open, or of what is being planned for it. */
 export function usePath(): { path: Path | null; blueprint: Blueprint | null } {
   const agent = data.use((s) => s.agent), sketch = data.use((s) => s.sketch), name = data.use((s) => s.name), revision = agent?.revision ?? "", b = sketch?.blueprint ?? agent?.blueprint ?? null, told = paths.use((s) => s.of[name]?.known), rows = data.use((s) => s.platforms);

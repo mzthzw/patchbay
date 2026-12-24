@@ -8,7 +8,7 @@
 
 .board-layer .add { transition: transform 240ms cubic-bezier(.2, .8, .25, 1), color var(--quick), opacity 160ms ease, visibility 0s; } .board-layer[data-path] .add { opacity: 0; visibility: hidden; transition: opacity 120ms ease, visibility 0s 120ms; } .board-layer[data-path] .piece-words small { opacity: 0; } .piece-words small { transition: opacity 160ms ease; }
 /* Without its second line a name stands on the middle of its logo. */
-.board-layer[data-path]:not(.board-small) .piece:not(.piece-under) .piece-words:has(small) b { transform: translateY(calc(8.1px * var(--k))); }
+.board-layer[data-path]:not(.board-small) .piece-words:has(small) b, .board-layer[data-path] .piece-under .piece-words:has(small) b { transform: translateY(calc(8.1px * var(--k))); }
 .path-ground { position: absolute; top: 0; bottom: 0; right: 0; left: calc(-1 * var(--guide)); background: var(--ground); opacity: 0; visibility: hidden; transition: opacity 260ms ease, visibility 0s 260ms; } .path-ground[data-on] { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity 220ms ease 40ms, visibility 0s; }
 .path-foot { position: absolute; left: calc(18px - var(--guide)); display: flex; align-items: center; gap: 18px; opacity: 0; visibility: hidden; transition: opacity 160ms ease, visibility 0s 160ms; } .path-foot[data-on] { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity 240ms ease 160ms, visibility 0s; }
 .path-zoom { display: flex; align-items: center; gap: 2px; } .path-all { height: 34px; padding: 0 9px; border-radius: 5px; font-weight: 550; } .path-all:hover { background: var(--well); }
