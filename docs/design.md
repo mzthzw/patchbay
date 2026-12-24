@@ -84,6 +84,35 @@ or the customer's own service. It becomes a platform like the others, with the s
 A running agent takes a changed blueprint, rule book or knowledge base without being written out again, and a run under
 way finishes on what it began with.
 
+## The guide
+
+One guide (`src/guide/`) with three faces: the browser, `patchbay guide` in a terminal, and the coding agent. It keeps no
+state of its own. It reads the blueprint and what has been tried, and gives the one question worth answering next, why it
+matters, the answer it would pick, and what it already knows without asking. A person can stop in one and go on in
+another.
+
+It begins with a sentence about the job and lays out a whole plan at once: platforms, actions, knowledge, rules, steps,
+where people will meet it. What cannot be done is said then, not at the end. Every question can be answered with
+"you decide", and so can all that are left.
+
+## Settings
+
+Everything that can be set is described once in `src/options/`: what it changes for people, the usual value and why, what
+it costs, and where it does not work. The guide asks about a few, each step shows its own, and "All settings" has the
+rest, with search. A company can keep its own usual values, and fix those its agents may not change.
+
+## The range
+
+`trials/` holds hundreds of agents people really want, in the words they would use, with the page where the need was seen.
+They are a test and not templates. Each is scored three ways:
+
+1. **Said**: everything it needs has a place in the blueprint.
+2. **Found**: the calls it needs come up in the catalogue from the words of the ask.
+3. **Built**: a coding agent given only the ask builds it, and it passes a trial it has not seen on the practice platforms.
+   Done for a sample drawn across areas and sizes, with the sample stated.
+
+What fails is listed with the reason, and is the list of what to add next.
+
 ## Commands
 
     patchbay find "approve a supplier invoice" --in workday
@@ -96,6 +125,10 @@ way finishes on what it began with.
     patchbay test invoice-chaser --on sandbox
     patchbay proof invoice-chaser
     patchbay write invoice-chaser --front slack --host aws-lambda
+    patchbay guide
+    patchbay options answers
+    patchbay set late-invoices answers.length short
+    patchbay range
     patchbay rules check payments
     patchbay kb build hr-policies
     patchbay kb ask hr-policies "How long is notice in a trial period?"
