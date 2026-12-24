@@ -76,6 +76,12 @@ export function folderStore(folder: string, now: () => number = Date.now): Store
   };
 }
 
+/** The part of a store whose keys start so. */
+export const under = (store: Store, start: string): Store => ({
+  get: (k) => store.get(start + k), set: (k, v, o) => store.set(start + k, v, o), delete: (k) => store.delete(start + k),
+  list: async (p) => (await store.list(start + p)).map((k) => k.slice(start.length)),
+});
+
 /** Changes a kept value from what it is now, however many do so at once. `change` gives undefined to leave it. */
 export async function update<T>(store: Store, key: string, change: (was: T | undefined) => T | undefined, keep?: number): Promise<T | undefined> {
   for (let i = 0; i < 200; i++) {

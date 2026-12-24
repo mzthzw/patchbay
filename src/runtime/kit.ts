@@ -1,7 +1,8 @@
 // The tools a model is given: those written in the blueprint, and the ones the runtime adds for finding calls, memory,
 // knowledge and the team. What is off for this person is not in the list, so the model never hears of it.
 import { OWN } from "./names.ts";
-import type { Blueprint, Step, Tool } from "../blueprint/types.ts";
+import type { Blueprint, Field, Step, Tool } from "../blueprint/types.ts";
+import type { Team } from "../flows/types.ts";
 import type { Shape } from "../catalogue/types.ts";
 import { may, shown } from "./access.ts";
 import { fixed, isObject, isSetting } from "./calls.ts";
@@ -21,7 +22,8 @@ export function open(w: World, person?: Person): Tool[] {
 }
 
 const MANY = 30, NEAR = 5;
-export function kit(w: World, person: Person | undefined, only?: string[]): ToolShape[] {
+/** `only`: these tools and no others; "look_up/policies" for one knowledge base. `team`: the one it is working in, where another agent leads it. */
+export function kit(w: World, person: Person | undefined, only?: string[], team?: { team: Team; lead: string }): ToolShape[] {
   const b = w.blueprint, out: ToolShape[] = [];
   for (const t of open(w, person)) {
     const effects = callsIn(t.steps).map((id) => op(w, id)!), asks = effects.some((x) => x.o.effect !== "read" && may(b, x.o, { platform: nameOf(x.use), tool: t, ...(w.house ? { fixed: w.house } : {}) }).go === "ask");
@@ -31,10 +33,26 @@ export function kit(w: World, person: Person | undefined, only?: string[]): Tool
   if (b.reach?.length) out.push(...reachTools(b));
   if (b.memory?.length) out.push(...memoryTools(b));
   if (w.knowledge) out.push({ name: w.knowledge.tool.name, description: w.knowledge.tool.use, input_schema: schemaOf(w.knowledge.tool.input) });
-  for (const m of b.team?.members ?? []) if (w.team) out.push({ name: OWN.team(m.agent), description: `Hands a part of the work to the agent "${m.agent}": ${m.when} It sees only what you write here, so put in everything it needs.`, input_schema: schemaOf({ say: { type: "text", about: "What it is to do, whole", required: true } }) });
-  return only ? out.filter((t) => only.includes(t.name)) : out;
+  for (const f of b.flows ?? []) out.push({ name: f.id, description: `Starts "${f.title}": ${f.about}${/[.!?]$/.test(f.about) ? "" : "."} It answers at once with how far it got. From there it goes on by itself, for days if it has to, and asks whoever it needs.`, input_schema: schemaOf(f.input) });
+  if (w.team) out.push(...teamTools(b, team));
+  if (!only) return out;
+  const bases = basesIn(only), look = w.knowledge?.tool;
+  return out.filter((t) => only.includes(t.name) || (t.name === look?.name && bases.length)).map((t) => (t.name === look?.name && bases.length && look.input.base ? { ...t, input_schema: schemaOf({ ...look.input, base: { ...look.input.base, choices: bases } }) } : t));
 }
+export const basesIn = (only: string[]) => only.flatMap((x) => (x.startsWith("look_up/") ? [x.slice(8)] : []));
 
+/** What the team shares may be given along, under its own name. */
+export const sharedIn = (team: Team): Record<string, Field> => Object.fromEntries((team.shares ?? []).filter((n) => !["say", "to", "why"].includes(n)).map((n) => [n, { type: "text", about: `${n}, if you have found it. All of the team see it` }]));
+function teamTools(b: Blueprint, in1?: { team: Team; lead: string }): ToolShape[] {
+  const out: ToolShape[] = [], pass = in1?.team.how === "pass" ? in1 : b.team?.how === "pass" ? { team: b.team, lead: b.name } : undefined, own = b.team;
+  if (pass) {
+    const others = [{ agent: pass.lead, when: "it does not fit any of the others" }, ...pass.team.members].filter((m) => m.agent !== b.name);
+    out.push({ name: OWN.pass, description: `Passes this conversation on, and the other agent answers the person from then on. ${others.map((m) => `${m.agent}: ${m.when}`).join(" ")} It does not see what was said here, so say why and what matters.`, input_schema: schemaOf({ to: { type: "choice", about: "Who takes it", choices: others.map((m) => m.agent), required: true }, why: { type: "text", about: "What it is about and what they are to do", required: true }, ...sharedIn(pass.team) }) });
+  }
+  if (own?.how === "lead") for (const m of own.members) out.push({ name: OWN.team(m.agent), description: `Hands a part of the work to the agent "${m.agent}": ${m.when} It sees only what you write here, so put in everything it needs.`, input_schema: schemaOf({ say: { type: "text", about: "What it is to do, whole", required: true }, ...sharedIn(own) }) });
+  if (own?.how === "side") out.push({ name: OWN.side, description: `Gives the same work to all of these at once, and brings back what each found: ${own.members.map((m) => `${m.agent} (${m.when})`).join(", ")}. They see only what you write here.`, input_schema: schemaOf({ say: { type: "text", about: "What they are to do, whole", required: true }, ...sharedIn(own) }) });
+  return out;
+}
 function reachTools(b: Blueprint): ToolShape[] {
   const names = [...new Set(b.reach!.map((r) => r.platform))], platform = { type: "choice" as const, about: "Only in this one", choices: names };
   return [

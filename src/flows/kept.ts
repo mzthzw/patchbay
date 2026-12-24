@@ -33,7 +33,7 @@ export interface Asked {
   /** Tries that failed to reach them. */
   missed?: number; retry?: string;
 }
-export interface Question { who: Who; say: string; within?: string | undefined; not?: string[] | undefined; rule?: string | undefined }
+export interface Question { who: Who; say: string; within?: string | undefined; late?: { ask: Who } | undefined; not?: string[] | undefined; rule?: string | undefined }
 export interface Mark {
   /** `sending`: it may have been done, and nobody knows yet. `unsure`: a person is asked whether it was. `left`: given up for something else. */
   s: "begun" | "sending" | "unsure" | "waiting" | "again" | "done" | "skipped" | "failed" | "undone" | "left";
@@ -44,6 +44,8 @@ export interface Mark {
   got?: unknown; kept?: string;
   says?: string; go?: string;
   tries?: number; until?: string; maybe?: true;
+  /** When it was first sent, and how often since then with nothing said in between. */
+  sent?: string; twice?: number;
   asks?: Asked; questions?: Question[];
   yes?: { rule?: string; by: Person; at: string }[];
   event?: string; run?: string;
@@ -131,8 +133,10 @@ export class Hold {
 const SHOWN: Record<Mark["s"], RunMark["state"]> = { begun: "running", sending: "running", unsure: "waiting", waiting: "waiting", again: "waiting", done: "done", skipped: "skipped", failed: "failed", undone: "undone", left: "skipped" };
 export const idOf = (path: string) => path.split(/[/.]/).at(-1)!.replace(/[#[].*$/, "").replace(/^~+(\d+~)?/, "");
 export function view(d: Doc, clocks: Run["clocks"]): Run {
+  /** What was left because something in it failed has failed. */
+  const broke = (path: string, m: Mark) => m.s === "left" && !m.go && d.state === "stuck" && Object.entries(d.marks).some(([p, x]) => x.s === "failed" && p.startsWith(path) && /^[./#[]/.test(p.slice(path.length)));
   const steps = Object.entries(d.marks).map(([path, m]): RunMark => ({
-    id: idOf(path), path, state: SHOWN[m.s], at: m.t ?? m.b, ...(m.t ? { ms: Date.parse(m.t) - Date.parse(m.b) } : {}), ...(m.got === undefined ? {} : { got: m.got }), ...(m.says ? { says: m.says } : {}),
+    id: idOf(path), path, state: broke(path, m) ? "failed" : SHOWN[m.s], at: m.t ?? m.b, ...(m.t ? { ms: Date.parse(m.t) - Date.parse(m.b) } : {}), ...(m.got === undefined ? {} : { got: m.got }), ...(m.says ? { says: m.says } : {}),
   }));
   const w = d.waits.find((x) => x.on === "person") ?? d.waits[0], over = d.state === "done" || d.state === "stuck" || d.state === "stopped";
   return {

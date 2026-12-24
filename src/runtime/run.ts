@@ -53,7 +53,7 @@ export interface RunStep {
   asked?: { who: string; answer: "yes" | "no" | "waiting" | "too late"; by?: string; at?: string };
 }
 /** A start that should have come and did not: a timetable that was passed, or a webhook or event gone quiet against its usual rhythm. */
-export interface Missed { agent: string; start: number; says: string; due: string; last?: string; /** Quiet starts: how often it usually comes, worked out from the last weeks. */ usual?: string; /** Likely reason, where one can be seen: "Nothing was running at 08:00". */ why?: string }
+export interface Missed { agent: string; /** The flow whose start it is, where it is not one of the agent's own. */ flow?: string; start: number; says: string; due: string; last?: string; /** Quiet starts: how often it usually comes, worked out from the last weeks. */ usual?: string; /** Likely reason, where one can be seen: "Nothing was running at 08:00". */ why?: string }
 
 /** One thing done outside, kept for good and apart from the run. */
 export interface Changed {
@@ -84,5 +84,7 @@ export interface Waiting {
   because: { says: string; rule?: string; from?: string }[];
   /** More than yes or no is wanted. */
   form?: Record<string, Field>;
+  /** A step of a flow asks. `step`: where in that run. */
+  flow?: { id: string; run: string; step: string };
   on: On;
 }

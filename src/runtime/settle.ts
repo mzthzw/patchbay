@@ -4,10 +4,11 @@ import type { Model } from "../blueprint/types.ts";
 import type { RuleBook } from "../rules/types.ts";
 import { reader } from "./doing.ts";
 import type { ModelPort } from "./model.ts";
-import type { Think } from "./ports.ts";
+import type { KnowledgeKeeper, Think } from "./ports.ts";
 import type { World } from "./world.ts";
 
-export function settle(w: World, how: { books?: RuleBook[]; model?: ModelPort; lead?: string[] } = {}): World {
+export function settle(w: World, how: { books?: RuleBook[]; model?: ModelPort; lead?: string[]; knows?(w: World): KnowledgeKeeper } = {}): World {
+  if (how.knows) w.knowledge = how.knows(w);
   if (!how.books?.length) return w;
   const real = how.model && how.model.name !== "script" ? how.model : undefined;
   const think = real && thinkWith(real, w.blueprint.model);

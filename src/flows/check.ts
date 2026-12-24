@@ -4,6 +4,7 @@
 import type { Field, Step } from "../blueprint/types.ts";
 import { working } from "../rules/days.ts";
 import { dotted, parse, type Node } from "../rules/language.ts";
+import type { Who } from "../rules/types.ts";
 import { expressions, paths } from "../runtime/values.ts";
 import { span } from "./time.ts";
 import type { Flow, FlowStep, StepKind } from "./types.ts";
@@ -212,6 +213,8 @@ export function checkFlow(flow: Flow, known: FlowKnown = {}): FlowFinding[] {
     if ("together" in s) { const every = really && (s.need === "all" || s.need === s.together.length); for (const lane of s.together) lane.forEach((x, i) => grown(x, sure, may, every && x.when === undefined && lane.slice(0, i + 1).every((y) => ways(y, "").length === 1 && !y.then))); }
   }
 
+  /** Tables stand in a rule book, and a flow has none. */
+  function someone(w: Who | undefined, at: string[]): void { for (const x of [w].flat(5) as (Who | undefined)[]) if (typeof x === "object" && "table" in x) add("name", "stop", at, `a flow cannot look in the table "${x.table}" of a rule book: name a group, find them by a read, or make the call that the book holds for a yes`); }
   function step(s: FlowStep, a: Around, after: boolean): void {
     const at = ["steps", s.id], mine: Around = { ...a, always: new Map(a.always).set(s.id, s), some: new Map(a.some).set(s.id, s) };
     if (s.when !== undefined) condition(s.when, [...at, "when"], a);
@@ -233,6 +236,8 @@ export function checkFlow(flow: Flow, known: FlowKnown = {}): FlowFinding[] {
       if (s.agent && known.members && !known.members.includes(s.agent)) add("name", "stop", [...at, "agent"], `"${s.agent}" is not in its team`, near(s.agent, known.members));
     }
     if ("ask" in s || "hand" in s) {
+      if ("ask" in s) someone(s.who, [...at, "who"]); else someone(s.to, [...at, "to"]);
+      if (s.late && "ask" in s.late) someone(s.late.ask, [...at, "late", "ask"]);
       if ("ask" in s) words(s.ask, [...at, "ask"], a); else { condition(s.hand, [...at, "hand"], a); words(s.say, [...at, "say"], a); if (s.from) condition(s.from, [...at, "from"], a); }
       const w = s.within === undefined ? undefined : time(s.within, [...at, "within"]);
       for (const r of s.remind ?? []) { const t = time(r, [...at, "remind"]); if (t !== undefined && w !== undefined && t >= w) add("never", "note", [...at, "remind"], `a reminder after ${r} never comes: it is late after ${s.within}`); }
@@ -265,6 +270,7 @@ export function checkFlow(flow: Flow, known: FlowKnown = {}): FlowFinding[] {
   function deep(own: string, id: string, seen = new Set<string>()): Set<string> { if (seen.has(id)) return seen; seen.add(id); const f = id === own ? flow : known.flows?.find((x) => x.id === id); for (const s of every(f?.steps ?? [])) if ("run" in s && s.ends) deep(own, s.run, seen); return seen; }
 
   const none: Around = { always: new Map(), some: new Map(), item: false, was: false }, whole: Around = { ...none, some: new Map([...all].map(([k, v]) => [k, v.s])), always: new Map([...all].map(([k, v]) => [k, v.s])) };
+  someone(flow.stuck, ["stuck"]);
   if (flow.one !== undefined) condition(flow.one, ["one"], none);
   for (const [k, d] of Object.entries(dates)) condition(d.is, ["dates", k, "is"], whole);
   for (const [k, c] of Object.entries(clocks)) {
@@ -272,6 +278,7 @@ export function checkFlow(flow: Flow, known: FlowKnown = {}): FlowFinding[] {
     if (c.from) condition(c.from, ["clocks", k, "from"], whole);
     for (const w of c.warn?.before ?? []) { time(w, ["clocks", k, "warn"]); if (/working hour/.test(w)) add("time", "stop", ["clocks", k, "warn"], "warn in hours, days or working days before, not working hours"); }
     if (!every(flow.steps).some((s) => "clock" in s && s.clock === k && s.set === "start")) add("never", "stop", ["clocks", k], "no step starts it");
+    if (c.warn) someone(c.warn.who, ["clocks", k, "warn", "who"]); if (c.out && "tell" in c.out) someone(c.out.tell, ["clocks", k, "out", "tell"]);
     if (!c.out) add("shape", "stop", ["clocks", k], "it does not say what happens when it runs out");
     else if ("go" in c.out) { const go = c.out.go; if (!flow.steps.some((s) => s.id === go)) add("name", "stop", ["clocks", k, "out"], `there is no step "${go}" in the flow's own list to go to`, near(go, flow.steps.map((s) => s.id))); }
   }

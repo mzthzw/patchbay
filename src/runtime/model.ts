@@ -62,8 +62,11 @@ export function scripted(turns: Turn[], weather: (w: Turn & { platform: string }
     async turn(ask, say) {
       while (left[0] && "platform" in left[0]) weather(left.shift() as Turn & { platform: string });
       const next = left.shift();
-      if (!next) { script.short++; return { content: [{ type: "text", text: "" }], stop: "end_turn", used, model: "script" }; }
+      if (!next) { script.short++; if (ask.gives) throw new ModelError(`The script ends before the fields it needs here: ${Object.keys(ask.gives).join(", ")}`); return { content: [{ type: "text", text: "" }], stop: "end_turn", used, model: "script" }; }
       const scope: Scope = { results: ask.results ?? {} };
+      // Fields and turns are not taken for each other, or a script that is one short would fail somewhere else.
+      if (!!ask.gives !== "give" in next) { left.unshift(next); throw new ModelError(ask.gives ? `Fields are wanted here (${Object.keys(ask.gives).join(", ")}), and the script goes on with ${JSON.stringify(next).slice(0, 120)}: put a \`give\` before it` : `The script goes on with a \`give\`, and no fields are wanted here: ${JSON.stringify(next).slice(0, 120)}`); }
+      if ("give" in next) return { content: [{ type: "text", text: JSON.stringify(fill(next.give, scope)) }], stop: "end_turn", used, model: "script" };
       if ("say" in next) { const text = String(fill(next.say, scope)); say(text); return { content: [{ type: "text", text }], stop: "end_turn", used, model: "script" }; }
       const { use, with: given } = next as { use: string; with?: Record<string, unknown> };
       return { content: [{ type: "tool_use", id: `use_${++n}`, name: use, input: fill(given ?? {}, scope) }], stop: "tool_use", used, model: "script" };

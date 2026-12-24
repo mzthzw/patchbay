@@ -11,7 +11,7 @@ import { pass } from "./held.ts";
 import { short, type Answer, type Asked, type Doc, type Hold, type Mark, type Question } from "./kept.ts";
 import { after, begin, FlowError, goOn, iso, moment, outAt, pause, reading, working, type Working } from "./time.ts";
 import type { Flow, FlowStep } from "./types.ts";
-import type { FlowUses, Needed } from "./uses.ts";
+import type { FlowUses, Needed, Waits } from "./uses.ts";
 import type { Run } from "./types.ts";
 
 /** `child`: starts a run for a step of this one, or finds the one it started. */
@@ -37,6 +37,15 @@ export const BRACES = /\{([^{}]+)\}/g;
 const write = (v: unknown): string => (typeof v === "object" ? say(v) : String(v));
 
 export const people = (w: Who): Who[] => (Array.isArray(w) ? w.flatMap(people) : [w]);
+/** Somebody who is found by a read, with the run's own values in what is asked for: the manager of whoever it is about. */
+export function whoIn(w: Who, scope: Values): Who {
+  if (Array.isArray(w)) return w.map((x) => whoIn(x, scope));
+  if (typeof w !== "object" || !("call" in w) || !w.with) return w;
+  let got: Values;
+  try { got = fill(w.with, scope as Parameters<typeof fill>[1]) as Values; } catch (e) { throw new FlowError(`who to ask cannot be found: ${(e as Error).message}`); }
+  const lacks = Object.keys(w.with).filter((k) => got[k] === undefined || got[k] === null || got[k] === ""); if (lacks.length) throw new FlowError(`who to ask cannot be found: there is no ${lacks.join(" and no ")}`);
+  return { ...w, with: got };
+}
 export const ends = (m: Mark | undefined): boolean => !!m && ["done", "skipped", "failed", "undone", "left"].includes(m.s);
 /** Given up, but what may have been sent is remembered as that: going on later must not send it again. */
 export function giveUp(m: Mark, at: string): void { if (m.s === "sending" || m.s === "unsure") m.maybe = true; m.s = "left"; m.t = at; }
@@ -270,17 +279,18 @@ export class Walk {
       const scope: Values = { ...this.scope(sc), ...(m.yes?.length ? { yes: m.yes } : {}) };
       if (m.s === "again" && this.asof < Date.parse(m.until!)) return this.#wait(path, "time", Date.parse(m.until!));
       if (m.s === "sending") {
-        const found = await this.#look(bare, scope, key);
+        const found = await this.#look(bare, scope, key, m.sent ?? m.b);
         if (found && "done" in found) return this.#done(path, found.done);
-        if (!found) { m.s = "unsure"; m.asks = { i: 0, answers: [], again: 0 }; m.questions = [{ who: this.#flow.stuck, say: `"${title}" was sent at ${m.b} and no answer came. Was it done? Look in ${"call" in step ? step.call.split(".")[0] : "the platform"} first: a yes goes on, a no sends it again.` }]; await this.#save(); }
-        else { const w = await this.#retry(m, path, again, "it was sent and did not arrive", free); free = false; if (w) return w; }
+        const same = !!found && "same" in found && (m.twice = (m.twice ?? 0) + 1) < 4;
+        if (!found || ("same" in found && !same)) { m.s = "unsure"; m.asks = { i: 0, answers: [], again: 0 }; m.questions = [{ who: whoIn(this.#flow.stuck, scope), say: `"${title}" was sent at ${m.sent ?? m.b} and no answer came. Was it done? Look in ${"call" in step ? step.call.split(".")[0] : "the platform"} first: a yes goes on, a no sends it again.` }]; await this.#save(); }
+        else if (!same) { delete m.sent; delete m.twice; const w = await this.#retry(m, path, again, "it was sent and did not arrive", free); free = false; if (w) return w; }
       }
       if (m.s === "unsure" || m.s === "waiting") {
         const was = m.s, r = await this.#asking(m, path, m.questions!, {});
         if (r.k === "wait") return r;
         if (r.k === "late") return this.#fail(path, "nobody said yes to it in time");
         const no = r.answers.find((a) => !a.yes);
-        if (was === "unsure") { if (!no) return this.#done(path, {}); delete m.asks; delete m.questions; }
+        if (was === "unsure") { if (!no) return this.#done(path, {}); delete m.asks; delete m.questions; delete m.sent; delete m.twice; }
         else { if (no) return this.#fail(path, `${no.person.name} said no to it`); m.yes = [...(m.yes ?? []), ...r.answers.map((a, i) => ({ ...(m.questions![i]?.rule ? { rule: m.questions![i]!.rule! } : {}), by: a.person, at: a.at }))]; delete m.asks; delete m.questions; scope.yes = m.yes; }
       }
       const most = this.#flow.most?.calls;
@@ -288,25 +298,26 @@ export class Walk {
       this.doc.calls++;
       m.s = writes ? "sending" : "begun"; m.tries = (m.tries ?? 0) + 1; delete m.until;
       // Saved first: from here on it counts as perhaps done.
-      if (writes) await this.#save();
+      if (writes) { m.sent ??= iso(this.#now()); await this.#save(); }
       try { const got = await this.#uses.do([bare as Step], scope, key); return await this.#done(path, got[step.id]); }
       catch (e) {
         if (named(e, "Lost")) throw e;
         const says = e instanceof Error ? e.message : String(e);
         if (named(e, "Unsure") && writes) continue;
+        delete m.sent; delete m.twice;
         if (named(e, "Refused")) return this.#fail(path, says);
         if (named(e, "NeedsYes")) {
           const asked = (e as unknown as Needed).ask, fresh = asked.filter((a) => !a.rule || !m.yes?.some((y) => y.rule === a.rule));
           if (!fresh.length || (m.yes?.length ?? 0) > 50) return this.#fail(path, "it was given its yes and still asks for one");
           m.s = "waiting"; m.tries--; this.doc.calls--; m.asks = { i: 0, answers: [], again: 0 }; 
-          m.questions = asked.flatMap((a) => people(a.who).map((who) => ({ who, say: a.says, within: a.within, not: a.not, rule: a.rule }))); await this.#save(); continue;
+          m.questions = asked.flatMap((a) => people(a.who).map((who) => ({ who, say: a.says, within: a.within, late: a.late, not: a.not, rule: a.rule }))); await this.#save(); continue;
         }
         const w = await this.#retry(m, path, again, says, false);
         if (w) return w;
       }
     }
   }
-  async #look(step: Step, scope: Values, key: string): Promise<{ done: unknown } | { not: true } | undefined> { try { return await this.#uses.look?.(step, scope, key); } catch (e) { if (named(e, "Lost")) throw e; return undefined; } }
+  async #look(step: Step, scope: Values, key: string, sent: string): Promise<{ done: unknown } | { not: true } | { same: true } | undefined> { try { return await this.#uses.look?.(step, scope, key, sent); } catch (e) { if (named(e, "Lost")) throw e; return undefined; } }
   /** Waits for the next try, or fails when there is none. Nothing back: try now. */
   async #retry(m: Mark, path: string, again: FlowStep["again"], says: string, free: boolean): Promise<Got | undefined> {
     if ((m.tries ?? 0) <= (again?.times ?? 0)) { const until = after(this.#now(), again!.wait, this.#w); m.s = "again"; m.says = says; m.until = iso(until); await this.#save(); return this.#wait(path, "time", until); }
@@ -324,7 +335,7 @@ export class Walk {
       const lacks = Object.entries(gives).filter(([k, f]) => f.required && got[k] === undefined).map(([k]) => k);
       if (lacks.length) throw new Error(`it gave no ${lacks.join(" and no ")}`);
       return await this.#done(path, got);
-    } catch (e) { if (named(e, "Lost") || named(e, "FlowError")) throw e; const says = e instanceof Error ? e.message : String(e); return named(e, "Refused") ? this.#fail(path, says) : (await this.#retry(m, path, s.again, says, false))!; }
+    } catch (e) { if (named(e, "Lost") || named(e, "FlowError")) throw e; if (named(e, "Waits")) { m.tries--; m.s = "waiting"; return this.#wait(path, "person", undefined, (e as Waits).who); } const says = e instanceof Error ? e.message : String(e); return named(e, "Refused") ? this.#fail(path, says) : (await this.#retry(m, path, s.again, says, false))!; }
   }
 
   // ---- people
@@ -335,7 +346,7 @@ export class Walk {
       if (held()) return;
       const q = questions[a.i]!;
       try {
-        const r = await this.#uses.ask({ run: this.doc.id, step: path, say: q.say, who, ...(s.form ? { form: s.form } : {}), again, ...(q.rule ? { rule: q.rule } : {}), ...(q.not?.length ? { not: q.not } : {}), key: `${this.doc.id}/${path}/${a.i}/${again}` });
+        const r = await this.#uses.ask({ run: this.doc.id, step: path, say: q.say, who, ...(s.form ? { form: s.form } : {}), again, ...(q.rule ? { rule: q.rule } : {}), ...(q.not?.length ? { not: q.not } : {}), ...(a.until ? { until: a.until } : {}), key: `${this.doc.id}/${path}/${a.i}/${again}` });
         if (a.more) a.told = true; a.sent = true; a.again = again; a.label = a.more && a.label ? `${a.label} or ${r.who}` : r.who; if (r.ids) a.ids = [...(a.more ? a.ids ?? [] : []), ...r.ids];
         delete a.retry; delete a.missed;
       } catch (e) {
@@ -357,7 +368,7 @@ export class Walk {
       if (!a.sent) await send(q.who, 0);
       const due = a.sent ? (s.remind ?? []).map((r) => after(Date.parse(a.since!), r, this.#w)).sort((x, y) => x - y) : [], end = a.until ? Date.parse(a.until) : Infinity;
       if (this.asof >= end) {
-        const late = s.late as { ask?: Who } | undefined;
+        const late = (s.late ?? q.late) as { ask?: Who } | undefined;
         if (!late?.ask || a.more) return { k: "late" };
         a.more = late.ask; a.until = iso(after(end, q.within!, this.#w)); await this.#save(); continue;
       }
@@ -368,6 +379,7 @@ export class Walk {
       return this.#wait(path, "person", next === Infinity ? undefined : next, a.label) as { k: "wait" };
     }
   }
+  #lateWho(late: unknown, scope: Values): unknown { const l = late as { ask?: Who } | undefined; return l?.ask ? { ask: whoIn(l.ask, scope) } : l; }
   async #late(path: string, late: unknown): Promise<Got> {
     const l = late as { go?: string; stop?: string } | undefined;
     if (l?.go) { const m = this.mark(path); this.#resume(m); m.s = "left"; m.t = iso(this.#now()); m.go = l.go; m.says = "no answer in time"; await this.#save(); return { k: "next", skip: true, go: l.go }; }
@@ -377,9 +389,9 @@ export class Walk {
   async #stops(path: string, text: string, why: string): Promise<Got> { const says = this.#say(text, this.scope(this.places.get(path)!.sc)), m = this.mark(path); this.#resume(m); m.s = "left"; m.says = why; m.t = iso(this.#now()); await this.#save(); return { k: "stop", says }; }
   async #ask(s: FlowStep & { ask: string }, path: string, scope: Values): Promise<Got> {
     const one = s as Extract<FlowStep, { ask: string }>, m = this.mark(path);
-    if (!m.questions) { const say = this.#say(one.ask, scope); m.questions = people(one.who).map((who) => ({ who, say, within: one.within })); this.#pauses(m, one.pauses); }
+    if (!m.questions) { const say = this.#say(one.ask, scope); m.questions = people(whoIn(one.who, scope)).map((who) => ({ who, say, within: one.within })); this.#pauses(m, one.pauses); }
     m.s = "waiting";
-    const r = await this.#asking(m, path, m.questions, one);
+    const r = await this.#asking(m, path, m.questions, { ...one, late: this.#lateWho(one.late, scope) });
     if (r.k === "wait") return WAIT;
     if (r.k === "late") return this.#late(path, one.late);
     const last = r.answers.at(-1)!, no = !last.yes;
@@ -394,9 +406,9 @@ export class Walk {
   }
   async #hand(s: FlowStep & { hand: string }, path: string, scope: Values): Promise<Got> {
     const one = s as Extract<FlowStep, { hand: string }>, m = this.mark(path), thing = String(this.value(one.hand, scope)), from = one.from === undefined ? undefined : String(this.value(one.from, scope));
-    if (!m.questions) m.questions = people(one.to).map((who) => ({ who, say: this.#say(one.say, scope), within: one.within }));
+    if (!m.questions) m.questions = people(whoIn(one.to, scope)).map((who) => ({ who, say: this.#say(one.say, scope), within: one.within }));
     m.s = "waiting";
-    const r = await this.#asking(m, path, m.questions, one);
+    const r = await this.#asking(m, path, m.questions, { ...one, late: this.#lateWho(one.late, scope) });
     if (r.k === "wait") return WAIT;
     if (r.k === "late") return this.#late(path, one.late);
     const a = r.answers.at(-1)!, to = a.person.email ?? a.person.id, got = { ...(a.form ?? {}), yes: a.yes, who: a.person.name, email: to, at: a.at };

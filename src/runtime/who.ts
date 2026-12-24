@@ -13,10 +13,10 @@ const low = (s: unknown) => text(s).trim().toLowerCase();
 export const calledAs = (p: Pick<Person, "id" | "email">) => [low(p.id), low(p.email)].filter(Boolean);
 
 /** Everybody who must say yes to these, in order, each once. */
-export async function needsFor(scene: Scene, asks: Asking[]): Promise<Need[]> {
+export async function needsFor(scene: Scene, asks: Asking[], /** What is asked for has its values already. */ filled = false): Promise<Need[]> {
   const out: Need[] = [];
   for (const a of asks) for (const who of Array.isArray(a.who) ? a.who.flat(3) as Who[] : [a.who]) {
-    const n = { ...(await one(scene, who)), rules: [{ rule: a.rule, says: a.says }], ...(a.not?.length ? { not: a.not.map(low) } : {}), ...(a.within ? { within: a.within } : {}), ...(a.late ? { late: a.late } : {}) };
+    const n = { ...(await one(scene, who, filled)), rules: [{ rule: a.rule, says: a.says }], ...(a.not?.length ? { not: a.not.map(low) } : {}), ...(a.within ? { within: a.within } : {}), ...(a.late ? { late: a.late } : {}) };
     const had = out.find((x) => x.label === n.label && x.group === n.group && JSON.stringify(x.ids) === JSON.stringify(n.ids));
     if (!had) { out.push(n); continue; }
     if (!had.rules.some((r) => r.rule === a.rule)) had.rules.push(...n.rules);
@@ -26,7 +26,7 @@ export async function needsFor(scene: Scene, asks: Asking[]): Promise<Need[]> {
   return out;
 }
 
-async function one(scene: Scene, who: Who): Promise<Omit<Need, "rules">> {
+async function one(scene: Scene, who: Who, filled: boolean): Promise<Omit<Need, "rules">> {
   if (who === "person") return scene.person ? { who, label: scene.person.name, ids: calledAs(scene.person) } : { who, label: "whoever looks after it" };
   if (isObject(who) && "group" in who) {
     const g = who.group as string;
@@ -37,7 +37,7 @@ async function one(scene: Scene, who: Who): Promise<Omit<Need, "rules">> {
   if (isObject(who) && "call" in who) {
     const w = who as Extract<Who, { call: string }>, scope = { person: scene.person ?? {}, setting: scene.settings, today: scene.today };
     let got: unknown;
-    try { got = await reader(scene.w)(w.call, fill(w.with ?? {}, scope) as Record<string, unknown>, scene.person); } catch (e) { if (e instanceof Unread) throw new Stopped("failed", `It was not done: who has to say yes to it could not be looked up (${e.message}).`); throw e; }
+    try { got = await reader(scene.w)(w.call, (filled ? w.with ?? {} : fill(w.with ?? {}, scope)) as Record<string, unknown>, scene.person); } catch (e) { if (e instanceof Unread) throw new Stopped("failed", `It was not done: who has to say yes to it could not be looked up (${e.message}).`); throw e; }
     const found = [w.field.replace(/^result\./, "").split(".").reduce<unknown>((v, k) => (Array.isArray(v) ? (/^\d+$/.test(k) ? v[Number(k)] : v.map((x) => (isObject(x) ? x[k] : undefined))) : isObject(v) ? v[k] : undefined), got)].flat(3).filter((x) => x !== undefined && x !== null && x !== "");
     if (!found.length) throw new Stopped("failed", "It was not done: somebody has to say yes to it, and the platform does not say who.");
     return { who, label: found.map(text).join(" or "), ids: found.map(low) };

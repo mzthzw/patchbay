@@ -7,13 +7,13 @@ import { chain } from "./held.ts";
 import { dueKey, Hold, runKey, sha, short, view, type Doc, type Note } from "./kept.ts";
 import { iso, left, leftText, moment, outAt, warnAt, working } from "./time.ts";
 import type { Flow, Run } from "./types.ts";
-import type { Brought, FlowsKeeper, FlowUses, Late } from "./uses.ts";
-import { ends, giveUp, people, Walk, type Inner, type Out } from "./walk.ts";
+import { NotAsked, Over, Unfit, type Brought, type FlowsKeeper, type FlowUses, type Late } from "./uses.ts";
+import { ends, giveUp, people, Walk, whoIn, type Inner, type Out } from "./walk.ts";
 
 const over = (d: Doc): boolean => d.state === "done" || d.state === "stuck" || d.state === "stopped";
 /** Events are kept so long, in case a run is not waiting for them yet. */
 const EVENTS = 7 * 86400;
-const DEEP = 10;
+const DEEP = 10, NOBODY = "nobody is asked that now";
 export const versionOf = (f: Flow): string => sha(sorted(f)).slice(0, 12);
 const sorted = (v: unknown): unknown => (Array.isArray(v) ? v.map(sorted) : typeof v === "object" && v !== null ? Object.fromEntries(Object.entries(v).filter(([, x]) => x !== undefined).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, x]) => [k, sorted(x)])) : v);
 const low = (s: string | undefined) => s?.toLowerCase();
@@ -100,7 +100,7 @@ export function openFlows(flows: Flow[], given: FlowUses): FlowsKeeper {
         const f = await defOf(d);
         notes = await work(held, f);
         await held.release(over(d) ? undefined : next(f, d));
-        if (JSON.stringify([d.state, d.waits, d.n, d.clocks, d.dates]) !== before) given.tell(await shown(d));
+        if (JSON.stringify([d.state, d.waits, d.n, d.clocks, d.dates]) !== before) await given.tell(await shown(d));
       } catch (e) {
         held.drop();
         if (e instanceof Error && e.name === "Lost") return shown(await load(id));
@@ -174,7 +174,7 @@ export function openFlows(flows: Flow[], given: FlowUses): FlowsKeeper {
     for (const m of Object.values(d.marks)) if (!ends(m)) giveUp(m, d.ended);
     for (const [k, t] of Object.entries(d.clocks)) if (t.state === "running") d.clocks[k] = { ...t, state: "stopped" };
   }
-  async function hear(d: Doc, f: Flow, who: Who, say: string, key: string): Promise<void> { try { await given.hear?.({ run: await shown(d), who, say, key: `${d.id}/${key}` }); } catch { /* `tell` still shows it. */ } }
+  async function hear(d: Doc, f: Flow, who: Who, say: string, key: string): Promise<void> { try { await given.hear?.({ run: await shown(d), who: whoIn(who, { input: d.input, person: d.person ?? {}, setting: given.setting ?? {}, dates: d.dates, steps: Object.fromEntries(Object.entries(d.marks).filter(([k, m]) => m.s === "done" && /^[\w-]+$/.test(k)).map(([k, m]) => [k, m.got])) }), say, key: `${d.id}/${key}` }); } catch { /* `tell` still shows it. */ } }
 
   /** Everything up to a moment, in the order it falls due. */
   async function settle(hold: Hold, f: Flow, until: number): Promise<void> {
@@ -283,7 +283,7 @@ export function openFlows(flows: Flow[], given: FlowUses): FlowsKeeper {
 
   async function counts(d: Doc, path: string, p: Person): Promise<string | undefined> {
     const m = d.marks[path], a = m?.asks, q = m?.questions?.[a?.i ?? 0];
-    if (!a || !q || ends(m)) return "nobody is asked that now";
+    if (!a || !q || ends(m)) return NOBODY;
     const me = [p.id, p.email].flatMap((x) => (x ? [x.toLowerCase()] : []));
     if (q.not?.some((x) => me.includes(x.toLowerCase()))) return `a yes of ${p.name} does not count here`;
     if (a.answers.slice(0, a.i).some((x) => same(x.person, p))) return `${p.name} has answered already, and it needs somebody else as well`;
@@ -291,7 +291,7 @@ export function openFlows(flows: Flow[], given: FlowUses): FlowsKeeper {
     for (const w of [...people(q.who), ...(a.more ? people(a.more) : [])]) {
       if (w === "person") { if (!d.person || same(d.person, p)) return undefined; }
       else if (typeof w === "object" && "group" in w && (me.includes(w.group.toLowerCase()) || p.groups?.includes(w.group))) return undefined;
-      if (await given.may?.(p, w)) return undefined;
+      if (await given.may?.(p, w, d.id)) return undefined;
     }
     return `${p.name} is not one of those it asked`;
   }
@@ -352,8 +352,17 @@ export function openFlows(flows: Flow[], given: FlowUses): FlowsKeeper {
     return { run: a.run, note };
   }
 
+  async function takes(run: string, step: string, said: { person: Person; yes?: boolean; form?: Record<string, unknown> }): Promise<string> {
+    const d = await load(run);
+    if (over(d)) throw new Over(`that run is over: ${d.state}`);
+    const path = pathOf(d, step), no = await counts(d, path, said.person);
+    if (no) throw no === NOBODY ? new Over(no) : new NotAsked(no);
+    if (said.yes !== false) try { await form(d, path, said.form); } catch (e) { throw new Unfit((e as Error).message); }
+    return path;
+  }
+
   return {
-    start,
+    start, async takes(run, step, said) { await takes(run, step, said); },
     async tick(at) {
       const until = iso(Math.max(at.getTime(), now())), done = new Set<string>(), bad: unknown[] = [];
       for (const k of await store.list("flow/due/")) {
@@ -376,12 +385,7 @@ export function openFlows(flows: Flow[], given: FlowUses): FlowsKeeper {
       for (const k of await store.list(`flow/wait/${name}/`)) await wake(k.slice(`flow/wait/${name}/`.length));
     },
     async answer(run, step, said) {
-      let d = await load(run);
-      if (over(d)) throw new Error(`that run is over: ${d.state}`);
-      const path = pathOf(d, step), no = await counts(d, path, said.person);
-      if (no) throw new Error(no);
-      if (said.yes !== false) await form(d, path, said.form);
-      const id = randomUUID();
+      const path = await takes(run, step, said), id = randomUUID();
       await lay(run, { id, at: iso(now()), answer: path, person: said.person, yes: said.yes !== false, ...(said.form ? { form: said.form } : {}) });
       return advance(run);
     },
@@ -390,6 +394,7 @@ export function openFlows(flows: Flow[], given: FlowUses): FlowsKeeper {
       for (const k of await store.list(runKey(options.flow ? `${options.flow}-` : ""))) { const d = (await store.get(k))?.value as Doc | undefined; if (d && (!options.flow || d.flow === options.flow) && (!options.state || d.state === options.state)) out.push(await shown(d)); }
       return out.sort((a, b) => (a.started < b.started ? 1 : -1));
     },
+    wake: advance,
     async get(run) { const d = (await store.get(runKey(run)))?.value as Doc | undefined; return d && shown(d); },
     async stop(run, why) { await load(run); await lay(run, { id: randomUUID(), at: iso(now()), stop: why }); return advance(run); },
     async date(run, name, to, by) {

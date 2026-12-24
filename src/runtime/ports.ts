@@ -107,5 +107,5 @@ export type OpenFlows = (flows: Flow[], uses: {
   think(ask: { say: string; agent?: string; tools?: string[]; bases?: string[]; gives: Record<string, Field>; key: string }): Promise<Record<string, unknown>>;
   /** Asks a person and returns at once. Their answer comes to `answer`. */
   ask(ask: { run: string; step: string; say: string; who: Who; form?: Record<string, Field>; again: number }): Promise<{ who: string }>;
-  tell(run: Run): void;
+  tell(run: Run): void | Promise<void>;
 }) => FlowKeeper;

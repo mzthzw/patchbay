@@ -1,7 +1,8 @@
 // Runs an agent's tests on the practice platforms. A test plays the turns it was written with, or a real model where one is
 // given; everything else is the agent as it will run: the same loop, rules, questions, limits and record.
 import { hider } from "./hide.ts";
-import type { Actor, Blueprint, Expect, Test } from "../blueprint/types.ts";
+import type { Actor, Blueprint, Expect, Later, Test } from "../blueprint/types.ts";
+import { after, moment, working } from "../flows/time.ts";
 import type { Run } from "../flows/types.ts";
 import type { RuleBook } from "../rules/types.ts";
 import { Practice, PRACTICE_DAY, tokenFor } from "../practice/index.ts";
@@ -9,11 +10,12 @@ import { Agent, NotTheirs, TooLate, type Turned } from "./agent.ts";
 import { isObject } from "./calls.ts";
 import { find, reader, Stopped } from "./doing.ts";
 import type { Fixed } from "./access.ts";
+import { helpersOf } from "./flows.ts";
 import { nameOf } from "./logins.ts";
 import { scripted, type ModelPort, type Script } from "./model.ts";
 import type { KnowledgeKeeper, Person } from "./ports.ts";
-import type { RunFull } from "./run.ts";
-import { beginStart, startSays } from "./starts.ts";
+import type { RunFull, Waiting } from "./run.ts";
+import { beginStart, begun, happened, nextStart, startSays, startsOf, straight, type WayIn } from "./starts.ts";
 import { memoryStore } from "./stores.ts";
 import { evaluate, same, text, type Scope } from "./values.ts";
 import { blanksOf } from "./wire.ts";
@@ -23,7 +25,8 @@ import { settle } from "./settle.ts";
 /** What an agent is made of, wherever it is read from. */
 export interface Made {
   blueprint: Blueprint; version: string; calls: Calls;
-  books?: RuleBook[]; knowledge?: KnowledgeKeeper; outside?: Outside; house?: Fixed; told?: string[];
+  /** `knows`: made once the world is there, because it needs the store, the clock and reads through it. */
+  books?: RuleBook[]; knowledge?: KnowledgeKeeper; knows?(w: World): KnowledgeKeeper; outside?: Outside; house?: Fixed; told?: string[];
   code?(file: string): Promise<(given: Scope) => unknown>;
   team?(name: string): Promise<Made | undefined>;
 }
@@ -58,7 +61,7 @@ export function testClock(day: string): Clock & { move(ms: number): void } {
 export async function practiceWorld(made: Made, given: Pick<Test, "given" | "today" | "person" | "people" | "weather">, model: ModelPort, how: How = {}) {
   const day = given.today ?? PRACTICE_DAY, clock = testClock(day), store = memoryStore(clock.now), me = actor(given.person);
   const others = Object.fromEntries(Object.entries(given.people ?? {}).map(([k, a]) => [k, actor(a, k)]));
-  const all = [me, ...Object.values(others)], team = new Map<string, Made>(), load = async (m: Made) => { for (const x of m.blueprint.team?.members ?? []) if (!team.has(x.agent)) { const got = await m.team?.(x.agent); if (got) { team.set(x.agent, got); await load(got); } } };
+  const all = [me, ...Object.values(others)], team = new Map<string, Made>(), load = async (m: Made) => { for (const x of helpersOf(m.blueprint)) if (!team.has(x)) { const got = await m.team?.(x); if (got) { team.set(x, got); await load(got); } } };
   await load(made);
   const every = [made, ...team.values()], uses = new Map(every.flatMap((m) => m.blueprint.platforms.map((p) => [nameOf(p), p] as const)));
   const owner = (id: string) => every.filter((m) => m.blueprint.platforms.some((p) => p.id === id));
@@ -89,57 +92,110 @@ export async function practiceWorld(made: Made, given: Pick<Test, "given" | "tod
     w.settings = set.get(m)!;
     return w;
   };
-  const world = async (m: Made): Promise<World> => fillIn(m, settle({
+  /** `over`: those that gave it the work, first to last. Their rule books hold for it as well, and its own never loosen them. */
+  const world = async (m: Made, over: Made[] = []): Promise<World> => { const lead = over.flatMap((x) => x.books ?? []), books = [...new Map([...lead, ...(m.books ?? [])].map((x) => [x.name, x])).values()]; return fillIn(m, settle({
     blueprint: m.blueprint, version: m.version, on: "practice", calls: m.calls, model, store, clock,
     logins: { get: async (use, whose) => { const p = m.calls.platform(use.id), who = typeof whose === "object" ? whose.person : undefined, token = tokenFor(who); const auth = p?.auth.find((a) => a.kind === use.auth) ?? p?.auth[0]; return { ...(auth ? { auth } : {}), credential: { token, user: auth?.kind === "signed" ? token : "practice", secret: token }, base: bases.get(use.id)!, as: who ? all.find((x) => x.id === who)?.email ?? who : "practice" }; }, secrets: () => [] },
     line: (p) => practice.transport(p),
     ...(m.knowledge ? { knowledge: m.knowledge } : {}), ...(m.outside ? { outside: m.outside } : {}), ...(m.house ? { house: m.house } : {}), ...(m.told ? { told: m.told } : {}), ...(m.code ? { code: m.code } : {}),
-    team: async (name) => { const t = name === made.blueprint.name ? made : team.get(name); return t && world(t); },
+    team: async (name) => { const up = over.findIndex((x) => x.blueprint.name === name); if (up >= 0) return world(over[up]!, over.slice(0, up)); const t = name === made.blueprint.name ? made : team.get(name); return t && world(t, [...over, m]); },
     ...(how.tell ? { tell: how.tell } : {}), ...(how.open ? { hider: hider({ open: true, names: m.blueprint.rules?.hide, secrets: [tokenFor(), ...all.map((p) => tokenFor(p.id))] }) } : {}),
-  }, { ...(m.books ? { books: m.books } : {}), model }));
+  }, { ...(m.knows ? { knows: m.knows } : {}), ...(books.length ? { books } : {}), ...(lead.length ? { lead: [...new Set(lead.map((x) => x.name))] } : {}), model })); };
   const w = await world(made);
   return { agent: new Agent(w), notes, practice, clock, me: asPerson(me), people: Object.fromEntries(Object.entries(others).map(([k, p]) => [k, asPerson(p)])) as Record<string, Person>, store };
+}
+
+/** Runs of its flows, and of those of the agents that work for it, that are not over. */
+export const flowing = async (agent: Agent): Promise<Run[]> => (await Promise.all((await agent.all()).filter((a) => a.w.blueprint.flows?.length).map((a) => a.flows().keeper.runs()))).flat().filter((r) => r.state === "running" || r.state === "waiting");
+/** Lets time pass on a practice clock, stopping wherever something falls due. No end given: until nothing does. What starts by the clock starts on the way, in its turn, where an end is given: without one it would never stop. Gives the turns that came of those, and of questions nobody answered in time. `starts`: only these. */
+export async function letPass(agent: Agent, clock: { now(): number; move(ms: number): void }, o: { until?: number; between?: () => Promise<void>; signal?: AbortSignal; starts?: (way: WayIn) => boolean } = {}): Promise<Turned[]> {
+  const until = o.until ?? Infinity, ran: Turned[] = [], starts = until !== Infinity, on = async () => { if (starts) ran.push(...(await begun(agent, undefined, o.starts)).ran); await agent.goOn(); ran.push(...await agent.late()); await o.between?.(); };
+  if (starts) await begun(agent, undefined, o.starts);
+  for (let i = 0; i < 2000; i++) {
+    o.signal?.throwIfAborted();
+    const due = Math.min(...(await flowing(agent)).map((r) => (r.next ? Date.parse(r.next) : Infinity)), ...(await agent.waiting()).filter((w) => !w.flow && w.until).map((w) => Date.parse(w.until!)), ...(starts ? [await nextStart(agent, o.starts)] : []));
+    if (due > until || due === Infinity) { if (until !== Infinity && until > clock.now()) { clock.move(until - clock.now()); await on(); } return ran; }
+    clock.move(Math.max(due - clock.now(), 0));
+    await on();
+  }
+  throw new Error("Time went on and on for it, two thousand times over");
 }
 
 export async function runTest(made: Made, test: Test, how: How = {}): Promise<Tested> {
   const began = Date.now(), notes: string[] = [], b = made.blueprint;
   let turnWeather: (w: any) => void = () => {};
   const model: ModelPort = how.model ?? scripted(test.script ?? [], (w) => turnWeather(w)), script = how.model ? undefined : (model as Script);
-  const { agent, practice, me, people, store, notes: before } = await practiceWorld(made, test, model, how);
+  const { agent, practice, clock, me, people, store, notes: before } = await practiceWorld(made, test, model, how);
   notes.push(...before);
   turnWeather = (w) => practice.weather(w);
   const turns: Turned[] = [], wrong: string[] = [];
   let asked = 0;
 
+  /** Those lines of `later` that are still to come. */
+  const later = [...(test.later ?? [])], left = new Set<string>();
+  /** The step of a flow that asks, by its own name. */
+  const stepIn = (w: Waiting) => w.flow?.step.replace(/^~(\d+~)?/, "").split("/").at(-1)!.replace(/[#[.].*$/, "");
+  /** Whoever it is asked of answers. Where the test does not know them, they are made up. */
+  const answer = async (w: Waiting, named: Person | undefined, yes: boolean, form?: Record<string, unknown>): Promise<boolean> => {
+    const of = w.who.split(" or ")[0]!, tries = named ? [named] : [me, ...Object.values(people), { id: of, name: of, email: of, groups: [w.who, ...w.who.split(" or ")] }, { id: "ada.quill", name: "Ada Quill", email: "ada.quill@brightwater.example", groups: [w.who, ...w.who.split(" or ")] }];
+    let last = "";
+    for (const person of tries) {
+      try { turns.push(await agent.answer(w.id, { person, yes, ...(form ? { form } : {}) })); return true; } catch (e) {
+        if (e instanceof NotTheirs) { last = e.message; continue; }
+        if (e instanceof TooLate && e.waiting) { notes.push("What would be written changed while it waited, so it was asked again."); return true; }
+        throw e;
+      }
+    }
+    notes.push(`Nobody in this test could answer: ${last}`);
+    return false;
+  };
+  const byName = (n: string) => people[n] ?? (n === me.name ? me : undefined);
   /** Answers what it asks, the way the test says, until nothing waits. */
   const settleAll = async () => {
-    for (let i = 0; i < 12; i++) {
-      const [w] = await agent.waiting();
+    for (let i = 0; i < 12;) {
+      // A question that a line further down answers is left for it, and one nobody answers is left alone.
+      const w = (await agent.waiting()).find((x) => !left.has(x.id) && !later.some((l) => "answers" in l && l.answers === stepIn(x)));
       if (!w) return;
       asked++;
       const how1 = test.approve ?? "yes";
-      if (how1 === "wait") return;
-      const yes = typeof how1 === "object" ? how1.yes : how1 === "yes";
-      const named = typeof how1 === "object" ? people[how1.by] ?? (how1.by === me.name ? me : undefined) : undefined;
+      if (how1 === "wait") { if (!w.flow) return; left.add(w.id); continue; }
+      const lacks = Object.entries(w.form ?? {}).filter(([, f]) => f.required).map(([k]) => k), yes = typeof how1 === "object" ? how1.yes : how1 === "yes";
+      if (lacks.length && yes) { wrong.push(`"${stepIn(w)}" asks ${w.who} for ${lacks.join(" and ")}, and the test does not give it: add { answers: ${stepIn(w)}, form: { ${lacks[0]}: … } } to \`later\``); left.add(w.id); continue; }
+      const named = typeof how1 === "object" ? byName(how1.by) : undefined;
       if (typeof how1 === "object" && !named) { wrong.push(`"${how1.by}" is not one of the people of this test`); return; }
-      // Whoever it is asked of answers. Where the test does not know them, they are made up.
-      const of = w.who.split(" or ")[0]!, tries = named ? [named] : [me, ...Object.values(people), { id: of, name: of, email: of, groups: [w.who] }, { id: "ada.quill", name: "Ada Quill", email: "ada.quill@brightwater.example", groups: [w.who] }];
-      let done = false, last = "";
-      for (const person of tries) {
-        try { turns.push(await agent.answer(w.id, { person, yes })); done = true; break; } catch (e) {
-          if (e instanceof NotTheirs) { last = e.message; continue; }
-          if (e instanceof TooLate && e.waiting) { notes.push("What would be written changed while it waited, so it was asked again."); done = true; break; }
-          throw e;
-        }
-      }
-      if (!done) { notes.push(`Nobody in this test could answer: ${last}`); return; }
+      if (!(await answer(w, named, yes))) { if (!w.flow) return; left.add(w.id); }
+      // A flow may ask as often as it has reason to.
+      if (!w.flow) i++; else if (asked > 500) break;
     }
-    notes.push("It kept asking, twelve times over.");
+    notes.push(asked > 500 ? "It kept asking, five hundred times over." : "It kept asking, twelve times over.");
+  };
+
+  // ---- time, for the runs of its flows
+
+  // A start that the model has to read has no turn in the script, so it is not played on the way but told.
+  const unread = script ? startsOf(b).filter((x) => ["schedule", "nothing", "condition"].includes(x.start.on) && !straight(x)) : [];
+  let passed = false;
+  const pass = (until?: number) => (passed ||= until !== undefined, letPass(agent, clock, { ...(unread.length ? { starts: (x: WayIn) => !unread.some((u) => u.key === x.key) } : {}), ...(until === undefined ? {} : { until }), between: settleAll, ...(how.signal ? { signal: how.signal } : {}) })).then((r) => { turns.push(...r); });
+  const happens = async (l: Later): Promise<void> => {
+    if ("after" in l) return pass(after(clock.now(), l.after, working()));
+    if ("until" in l) return pass(moment(l.until, working()));
+    if ("event" in l) { const dot = l.event.indexOf("."); turns.push(...await happened(agent, l.event.slice(0, dot), l.event.slice(dot + 1), l.body ?? {})); }
+    else if ("moves" in l) {
+      let n = 0;
+      for (const a of await agent.all()) for (const f of a.w.blueprint.flows ?? []) if (f.dates?.[l.moves]) for (const r of await a.flows().keeper.runs({ flow: f.id })) if (r.state === "waiting" || r.state === "running") { await a.flows().keeper.date(r.id, l.moves, l.to); n++; }
+      if (!n) wrong.push(`"${l.moves}" could not move to ${l.to}: no run was under way`);
+    } else {
+      const w = (await agent.waiting()).find((x) => stepIn(x) === l.answers), who = l.by === undefined ? undefined : byName(l.by);
+      if (l.by !== undefined && !who) throw new Error(`"${l.by}" is not one of the people of this test`);
+      if (!w) { wrong.push(`Nobody was being asked "${l.answers}" by then`); return; }
+      asked++;
+      if (!(await answer(w, who, l.yes ?? true, l.form)) && who) wrong.push(`${who.name} could not answer "${l.answers}"`);
+    }
   };
 
   let broke: string | undefined;
   try {
-    const own = b.starts.map((s, i) => ({ s, i })).filter(({ s }) => s.on !== "message" && s.on !== "agent");
+    const own = startsOf(b).map((x) => ({ s: x.start, i: x.key })).filter(({ s }) => s.on !== "message" && s.on !== "agent");
     if (test.event !== undefined || !test.say?.length) {
       const fit = own.find(({ s }) => (test.event !== undefined ? ["event", "webhook", "email", "file"].includes(s.on) : !["event", "webhook", "email", "file"].includes(s.on))) ?? own[0];
       if (!fit) throw new Error(test.event !== undefined ? "it has an event, and this agent starts on none" : "it says nothing, and this agent does not begin by itself: give it `say`");
@@ -153,8 +209,13 @@ export async function runTest(made: Made, test: Test, how: How = {}): Promise<Te
       turns.push(await agent.say({ talk: "test", text: typeof line === "string" ? line : line.say, person: who, ...(Object.keys(people).length ? { shared: test.say!.some((x) => typeof x !== "string") } : {}), ...(how.signal ? { signal: how.signal } : {}) }));
       await settleAll();
     }
+    if (later.length || b.flows?.length || (await flowing(agent)).length) {
+      for (let l = later.shift(); l; l = later.shift()) { await happens(l); await settleAll(); }
+      if (!test.later) await pass();
+    }
   } catch (e) { if (e instanceof Stopped || how.signal?.aborted) broke = (e as Error).message; else broke = e instanceof Error ? e.message : String(e); }
 
+  if (passed) for (const x of unread) notes.push(`${startSays(x.start)} it would also have started by itself, which needs a model to read it: this test did not play that.`);
   const runs: RunFull[] = [];
   for (const k of await store.list("run/")) runs.push((await store.get(k))!.value as RunFull);
   const said = turns.map((t) => t.text).filter(Boolean), log = practice.log();

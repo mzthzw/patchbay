@@ -2,11 +2,16 @@
 // question to somebody, or in a plain word about why it could not go on. Everything it needs to go on later is in the store,
 // so a yes may come days after the question and to another copy of the agent.
 import { randomUUID } from "node:crypto";
-import type { Effect } from "../catalogue/types.ts";
-import { isObject, strongest } from "./calls.ts";
+import { openTeam, type Team, type TeamKeeper } from "../flows/index.ts";
+import { Over, NotAsked } from "../flows/uses.ts";
+import { after, working } from "../flows/time.ts";
+import { approval, covers } from "./asking.ts";
+import { isObject } from "./calls.ts";
 import { find, nobody, settingsOf, Stopped, todayOf, zoneOf, clockOf, type Scene } from "./doing.ts";
+import { strangeLink } from "../guards/outside.ts";
+import { fieldsFrom, flowsOf, helpersOf, standing, type FlowAsk, type FlowsAtWork, type From, type Thought } from "./flows.ts";
 import { hider, type Hider } from "./hide.ts";
-import { cutTo, findCalls, kit, readCall } from "./kit.ts";
+import { basesIn, cutTo, findCalls, kit, readCall, sharedIn } from "./kit.ts";
 import { nameOf } from "./logins.ts";
 import { memoryOf } from "./memory.ts";
 import { fitted, ModelError, type Block, type Message, type ToolShape } from "./model.ts";
@@ -17,6 +22,7 @@ import { around, plainOutside, systemOf } from "./prompt.ts";
 import { Recorder, runId } from "./record.ts";
 import type { RunFull, Waiting } from "./run.ts";
 import { freshen, nothingYet, runSteps, type Kept, type Planned, type Yeses } from "./steps.ts";
+import { update } from "./stores.ts";
 import { fill, text, ValueError, type Scope } from "./values.ts";
 import type { FileValue } from "./wire.ts";
 import { counts, needsFor, type Need } from "./who.ts";
@@ -29,6 +35,8 @@ interface Pending {
   kept: Kept;
   /** sign in: the person has to sign in to this platform. member: another agent of the team waits for a yes. */
   kind: "yes" | "sign in" | "member"; platform?: string; member?: { agent: string; talk: string };
+  /** All were given the same work, and `left` are not done. */
+  side?: { say: string; left: string[]; gave: Record<string, unknown>; missing: { agent: string; says: string }[] };
   writes: Planned[]; needs: Need[]; by: Yeses["by"];
   asker?: Person;
 }
@@ -48,6 +56,14 @@ interface Talk {
   away: Pending[];
   /** Another agent waits for this one's answer. */
   parent?: { agent: string; talk: string; pending: string };
+  /** The conversation was passed on to this one: whose team it is, and where it began. */
+  lead?: { agent: string; talk: string };
+  /** It is to be passed on, once all tools of the turn have their answer. */
+  passed?: { to: string; say: string };
+  /** The only knowledge bases it may look in, where not all. */
+  bases?: string[];
+  /** A step of a flow waits for what this comes to. */
+  thought?: { agent: string; key: string };
   last: number;
 }
 export interface Turned { run: RunFull; text: string; waiting: Waiting[]; parts: Part[] }
@@ -55,9 +71,9 @@ export class Busy extends Error { override name = "Busy"; constructor() { super(
 /** The question is gone, was answered, or what would be written has changed since it was shown. */
 export class TooLate extends Error { override name = "TooLate"; waiting: Waiting | undefined; constructor(says: string, waiting?: Waiting) { super(says); this.waiting = waiting; } }
 export class NotTheirs extends Error { override name = "NotTheirs"; }
+type Before = Pick<Known, "said" | "read">;
 
 const TURNS = 60, STALE = 10 * 6e4, MONTH = 30 * 86400, BUSY = 900;
-const span = (s?: string): number | undefined => { const m = /^(\d+(?:\.\d+)?)\s*(minute|hour|day|week)s?$/.exec(s?.trim() ?? ""); return m ? Number(m[1]) * { minute: 6e4, hour: 36e5, day: 864e5, week: 6048e5 }[m[2] as "day"] : undefined; };
 
 export class Agent {
   readonly w: World;
@@ -65,7 +81,9 @@ export class Agent {
   constructor(w: World) { this.w = w; this.hider = w.hider ?? hider({ names: w.blueprint.rules?.hide, secrets: { [Symbol.iterator]: () => w.logins.secrets()[Symbol.iterator]() } }); }
 
   /** Somebody says something. */
-  say(m: { talk: string; text: string; person?: Person; files?: FileValue[]; front?: string; /** Several people write in it. */ shared?: boolean; signal?: AbortSignal }, tell: Tell = this.w.tell ?? (() => {})): Promise<Turned> {
+  async say(m: { talk: string; text: string; person?: Person; files?: FileValue[]; front?: string; /** Several people write in it. */ shared?: boolean; signal?: AbortSignal }, tell: Tell = this.w.tell ?? (() => {})): Promise<Turned> {
+    const holder = await this.#holder(m.talk);
+    if (holder) return holder.agent.say({ ...m, talk: holder.talk }, tell);
     return this.#alone(m.talk, async (t) => {
       const talk = t ?? this.#fresh(m.talk, m.person, m.front), rec = this.#record({ on: "message", says: m.text.slice(0, 120), ...(m.front ? { front: m.front as never } : {}) }, m.person, tell);
       rec.step({ kind: "person", says: m.text, ...(m.person ? { as: m.person.name } : {}) });
@@ -81,10 +99,13 @@ export class Agent {
   }
 
   /** Work that begins by itself, on a timetable or an event. Nobody is there. */
-  begin(s: { start: RunFull["start"]; do: string; event?: unknown; result?: unknown; talk?: string; signal?: AbortSignal; /** Another agent asked, on behalf of this person. */ person?: Person; parent?: Talk["parent"] }, tell: Tell = this.w.tell ?? (() => {})): Promise<Turned> {
+  begin(s: { start: RunFull["start"]; do: string; event?: unknown; result?: unknown; talk?: string; signal?: AbortSignal; /** Another agent asked, on behalf of this person. */ person?: Person; parent?: Talk["parent"]; lead?: Talk["lead"]; thought?: Talk["thought"]; /** Only these tools. */ only?: string[]; /** What people said and what was read before it came here. */ known?: Before }, tell: Tell = this.w.tell ?? (() => {})): Promise<Turned> {
     return this.#alone(s.talk ?? randomUUID(), async (t, id) => {
-      const talk = t ?? this.#fresh(id, s.person), rec = this.#record(s.start, s.person, tell), content: Block[] = [];
-      if (s.parent) talk.parent = s.parent;
+      const team = s.lead && (await this.#lead(s.lead.agent))?.team, talk = t ?? this.#fresh(id, s.person, undefined, s.only, team && { team, lead: s.lead!.agent }), rec = this.#record(s.start, s.person, tell), content: Block[] = [];
+      if (t) content.push(...this.#cutShort(talk, s.person, tell));
+      if (s.parent) talk.parent = s.parent; if (s.lead) talk.lead = s.lead; if (s.thought) talk.thought = s.thought;
+      // Words of another agent are no person's words. What stands behind them is.
+      if (s.known) { talk.said.push(...s.known.said.slice(-100)); talk.read.push(...s.known.read.slice(-100)); }
       if (s.event !== undefined) { talk.event = s.event; talk.read.push({ from: "event", at: this.#iso(), value: s.event }); }
       const scope = { event: s.event, result: s.result, setting: settingsOf(this.w), today: talk.day, now: this.#iso() };
       await this.#now(talk, content, s.person);
@@ -92,7 +113,7 @@ export class Agent {
       rec.step({ kind: "person", says: say });
       if (s.event !== undefined) content.push({ type: "text", text: out.shown(s.event, { from: "event", ...(s.start.platform ? { call: s.start.platform } : {}) }) });
       if (s.result !== undefined) content.push({ type: "text", text: out.shown(s.result, { from: "answer" }) });
-      if (s.start.on === "agent") talk.said.push(say);
+      if (s.start.on === "agent" && !s.known) talk.said.push(say);
       content.push({ type: "text", text: s.start.on === "agent" ? say : `This began by itself (${s.start.says}), and nobody is there to answer you. Do this now: ${say}` });
       talk.messages.push({ role: "user", content });
       const v = await this.w.rules?.judge(this.#moment(this.#scene(talk, rec, s.person), { start: true }, { event: s.event }));
@@ -103,12 +124,13 @@ export class Agent {
   }
 
   /** Somebody answers a question. */
-  async answer(id: string, a: { person: Person; yes: boolean; says?: string }, tell: Tell = this.w.tell ?? (() => {})): Promise<Turned> {
-    const at = (await this.w.store.get(`waiting/${this.w.blueprint.name}/${id}`))?.value as { talk: string } | undefined;
+  async answer(id: string, a: { person: Person; yes: boolean; says?: string; /** Where more than yes or no was asked for. */ form?: Record<string, unknown> }, tell: Tell = this.w.tell ?? (() => {})): Promise<Turned> {
+    const at = (await this.w.store.get(`waiting/${this.w.blueprint.name}/${id}`))?.value as { talk: string } | FlowAsk | undefined;
     if (!at) {
       for (const m of await this.#members()) if ((await m.waiting([this.w.blueprint.name])).some((x) => x.id === id)) return m.answer(id, a, tell);
       throw new TooLate("That is no longer waiting: it was answered, or something else was said since.");
     }
+    if ("flow" in at) return this.#flowAnswer(at, a, tell);
     return this.#alone(at.talk, async (talk) => {
       const away = talk?.away.find((x) => x.id === id), p = away ?? talk?.open?.pending.find((x) => x.id === id);
       if (!talk || !p) throw new TooLate("That is no longer waiting: it was answered, or something else was said since.");
@@ -170,14 +192,15 @@ export class Agent {
   /** Those of its team, whose questions are its own as far as people are concerned. */
   async #members(seen: string[] = []): Promise<Agent[]> {
     const out: Agent[] = [];
-    for (const m of this.w.blueprint.team?.members ?? []) if (m.agent !== this.w.blueprint.name && !seen.includes(m.agent)) { const w = await this.w.team?.(m.agent); if (w) out.push(new Agent(w)); }
+    for (const m of helpersOf(this.w.blueprint)) if (!seen.includes(m)) { const w = await this.w.team?.(m); if (w) out.push(new Agent(w)); }
     return out;
   }
   /** Questions nobody answered in time: they end, or go to whoever is next. */
   async late(tell?: Tell): Promise<Turned[]> {
     const out: Turned[] = [];
     for (const m of await this.#members()) out.push(...await m.late(tell));
-    for (const w of await this.waiting()) if (w.agent === this.w.blueprint.name && w.until && Date.parse(w.until) <= this.#now_()) out.push(await this.#alone(w.conversation!, async (talk) => {
+    // Those of a flow are the flow's to deal with: goOn.
+    for (const w of await this.waiting()) if (w.agent === this.w.blueprint.name && w.conversation && w.until && Date.parse(w.until) <= this.#now_()) out.push(await this.#alone(w.conversation, async (talk) => {
       const t = tell ?? this.w.tell ?? (() => {}), away = talk?.away.find((x) => x.id === w.id), p = away ?? talk?.open?.pending.find((x) => x.id === w.id);
       if (!talk || !p) throw new TooLate("That is no longer waiting.");
       const rec = await this.#again(p.run, t), need = p.needs[0]!, late = need.late as { do?: string; who?: Need["who"] } | undefined;
@@ -199,14 +222,17 @@ export class Agent {
   async #go(talk: Talk, rec: Recorder, tell: Tell, person?: Person, signal?: AbortSignal): Promise<Turned> {
     const { w } = this, scene = this.#scene(talk, rec, person, signal), parts: Part[] = [], out: Tell = (o) => { if (o.type === "part") parts.push(o.part); tell(o); };
     // What a rule may still stop is not shown piece by piece.
-    const held = !!w.rules || !!w.blueprint.guards?.links;
+    const held = !!w.rules;
     let most = 64_000, paused = 0, sent = 0, lost = 0;
     for (let turn = 0; turn < TURNS; turn++) {
       signal?.throwIfAborted();
+      if (talk.passed) return this.#pass(talk, rec, out, parts, person, signal);
       const id = rec.step({ kind: "think", state: "running" });
-      let a;
+      let a, come = "", gone = 0;
+      // Nor is an address, or what follows it, before it is known whose it is.
+      const flowing = (s: string) => { come += s; const at = come.search(/h(t(tps?(:|$)|t?$)|$)|w(ww(\.|$)|w?$)/i), to = at < 0 ? come.length : at; if (to > gone) { out({ type: "text", text: come.slice(gone, to) }); gone = to; } };
       try {
-        a = await w.model.turn({ system: talk.system, tools: talk.tools, messages: talk.messages, model: w.blueprint.model, abilities: w.blueprint.abilities, key: talk.id, most, results: talk.results, kept: talk.kit }, (s) => { if (!held) out({ type: "text", text: s }); }, signal);
+        a = await w.model.turn({ system: talk.system, tools: talk.tools, messages: talk.messages, model: w.blueprint.model, abilities: w.blueprint.abilities, key: talk.id, most, results: talk.results, kept: talk.kit }, (s) => { if (!held) flowing(s); }, signal);
       } catch (e) {
         if (!(e instanceof ModelError)) { rec.more(id, { state: "failed", says: signal?.aborted ? "It was stopped." : (e as Error).message }); if (signal?.aborted) return this.#end(talk, rec, out, "stopped", "It was stopped.", parts); throw e; }
         rec.more(id, { state: "failed", says: e.message });
@@ -236,7 +262,7 @@ export class Agent {
       if (a.stop === "pause_turn" && paused++ < 5) continue;
 
       if (a.stop === "tool_use" && uses.length) {
-        if (said) { rec.step({ kind: "agent", says: said }); if (held) out({ type: "text", text: said }); }
+        if (said) { rec.step({ kind: "agent", says: said }); if (this.#strange(scene, said) === undefined) { if (held) out({ type: "text", text: said }); else if (come.length > gone) out({ type: "text", text: come.slice(gone) }); } }
         out({ type: "break" });
         const pending = await this.#tools(talk, scene, rec, out, uses);
         if (pending.length) {
@@ -256,6 +282,7 @@ export class Agent {
       }
       const judged = await this.#judged(scene, rec, said);
       if ("again" in judged) {
+        if (gone) out({ type: "break" });
         if (sent++ < 2) { talk.messages.push({ role: "user", content: [{ type: "text", text: `[This answer was not sent. ${judged.again} Write it again so that it can be.]` }] }); continue; }
         const says = "I cannot give an answer to that which our rules allow.";
         out({ type: "text", text: says });
@@ -263,7 +290,8 @@ export class Agent {
         return this.#end(talk, rec, out, "stopped", judged.again, parts, says);
       }
       if (!judged.text && !lost++ && w.model.name !== "script") { talk.messages.push({ role: "user", content: [{ type: "text", text: "[Nothing was said. Tell the person how it stands.]" }] }); continue; }
-      if (held) { if (judged.text) out({ type: "text", text: judged.text }); } else if (judged.text.length > said.length) out({ type: "text", text: judged.text.slice(said.length) });
+      const rest = held ? judged.text : come.slice(gone) + judged.text.slice(said.length);
+      if (rest) out({ type: "text", text: rest });
       if (judged.text) rec.step({ kind: "agent", says: judged.text });
       if (a.stop === "max_tokens") out({ type: "part", part: { kind: "problem", says: "This answer was cut off because it became too long." } });
       return this.#end(talk, rec, out, "done", judged.text, parts, judged.text);
@@ -272,16 +300,17 @@ export class Agent {
     return this.#end(talk, rec, out, "failed", `It stopped after ${TURNS} turns without an answer.`, parts);
   }
 
+  /** An address in it that nobody known gave, which could carry something out to whoever put it there. */
+  #strange(scene: Scene, said: string): string | undefined {
+    const g = this.w.blueprint.guards;
+    return g?.outside === "mark" && !g.links ? undefined : strangeLink(said, g?.links, { ...scene.known, own: scene.settings, set: this.w.blueprint.instructions });
+  }
   /** Whether an answer may be sent as it is. */
   async #judged(scene: Scene, rec: Recorder, said: string): Promise<{ text: string } | { again: string }> {
     const { w } = this;
     if (!said) return { text: said };
-    const links = w.blueprint.guards?.links;
-    if (links) {
-      const known = JSON.stringify([scene.known.read.map((r) => (r.from === "answer" ? r.value : "")), scene.known.said]);
-      const odd = [...said.matchAll(/\bhttps?:\/\/([^\s/)\]>"']+)[^\s)\]>"']*/g)].filter((m) => !links.some((l) => m[1]!.toLowerCase() === l.toLowerCase() || m[1]!.toLowerCase().endsWith(`.${l.toLowerCase()}`)) && !(links.length === 0 && known.includes(m[0])));
-      if (odd.length) return { again: `It holds an address that may not be given: ${odd[0]![0]}.` };
-    }
+    const odd = this.#strange(scene, said);
+    if (odd !== undefined) return { again: `It holds an address that may not be given: ${odd}.` };
     if (!w.rules) return { text: said };
     const v = await w.rules.judge(this.#moment(scene, { answer: said }, { text: said }));
     if (v.rulings.length) rec.step({ kind: "rule", rulings: v.rulings, ...(v.tell ? { says: v.tell } : {}) });
@@ -329,6 +358,8 @@ export class Agent {
     if (!talk.tools.some((t) => t.name === u.name)) return no(`There is no tool "${u.name}".`);
     const kept = was?.kept ?? (talk.kept[u.id] = nothingYet());
     try {
+      const mine = talk.parent ?? talk.lead;
+      if (mine && !was) { const l = await this.#lead(mine.agent), ok = l?.team.members.some((m) => m.agent === b.name) ? await l.keeper.may(mine.talk, b.name) : undefined; if (ok && !ok.ok) return no(`Not done: ${ok.says}.`); }
       const own = b.tools.find((t) => t.name === u.name), shape = own ? fitted(own.input, u.input) : undefined;
       if (shape?.wrong.length) return no(`Not run: ${shape.wrong.join("; ")}.`, "failed");
       let input = (shape?.input ?? (isObject(u.input) ? u.input : {})) as Record<string, unknown>;
@@ -359,7 +390,9 @@ export class Agent {
       if (u.name === "find_call") { const got = findCalls(w, scene.person, String(input.words ?? ""), input.platform ? String(input.platform) : undefined); rec.more(step, { state: "done", got }); return { content: got }; }
       if (u.name === "read_call") { const got = readCall(w, scene.person, String(input.call ?? "")); rec.more(step, { state: "done", got }); return { content: got }; }
       if (u.name === "look_up" && w.knowledge) {
-        const got = await w.knowledge.look(input, scene.person ?? nobody);
+        const of = talk.bases, base = typeof input.base === "string" && input.base ? input.base : undefined;
+        if (of && base && !of.includes(base)) return no(`You can look only in ${of.join(", ")} for this.`);
+        const all = await Promise.all((of && !base ? of : [base]).map((b) => w.knowledge!.look({ ...input, ...(b ? { base: b } : {}) }, scene.person ?? nobody))), got = { text: all.map((x) => x.text).join("\n\n"), pieces: all.flatMap((x) => x.pieces) };
         talk.results[u.name] = got.pieces;
         scene.known.read.push({ from: "knowledge", at: this.#iso(), value: got.pieces.map((p) => p.text) });
         rec.more(step, { state: "done", got: got.pieces.map((p) => ({ from: p.id, title: p.title })) });
@@ -371,8 +404,16 @@ export class Agent {
         rec.more(step, { state: "done", got });
         return { content: got };
       }
-      const member = b.team?.members.find((m) => OWN.team(m.agent) === u.name);
-      if (member) return await this.#hand(talk, scene, rec, tell, u, step, member.agent, String(input.say ?? ""), done, no);
+      const flow = b.flows?.find((f) => f.id === u.name);
+      if (flow) {
+        const fit = fitted(flow.input, u.input);
+        if (fit.wrong.length) return no(`Not started: ${fit.wrong.join("; ")}.`, "failed");
+        const at = this.flows(tell, { start: rec.run.start, said: talk.said, read: talk.read, event: talk.event });
+        return done(standing(await at.keeper.start(flow.id, fit.input, { ...(scene.person ? { person: scene.person } : {}), start: rec.run.start.says, once: `${talk.id}/${u.id}` }), flow), { from: "answer", call: flow.id });
+      }
+      const member = b.team?.how === "lead" ? b.team.members.find((m) => OWN.team(m.agent) === u.name) : undefined;
+      if (member || (b.team?.how === "side" && u.name === OWN.side)) return await this.#hand(talk, scene, rec, tell, u, step, member?.agent, input, done, no);
+      if (u.name === OWN.pass) return await this.#passOn(talk, rec, step, input, no);
       return no(`"${u.name}" cannot be used here.`);
     } catch (e) {
       if (e instanceof ValueError) return no(`Not run: ${e.message}.`, "failed");
@@ -393,26 +434,179 @@ export class Agent {
     }
   }
 
-  /** Gives a part of the work to another agent of the team, as the same person and with its own tools and rules. */
-  async #hand(talk: Talk, scene: Scene, rec: Recorder, tell: Tell, u: { id: string; name: string; input: unknown }, step: string, agent: string, say: string, done: (v: unknown, f: { from: Origin; call?: string }) => { content: string }, no: (s: string) => { content: string; error?: boolean }): Promise<{ content: string; error?: boolean } | { pending: Pending }> {
-    const world = await this.w.team?.(agent);
-    if (!world) return no(`"${agent}" is not there to help.`);
-    const id = `${talk.id}/${u.id}`, p: Pending = { id: randomUUID(), use: u.id, tool: u.name, input: { say }, run: rec.run.id, step, since: this.#now_(), kept: nothingYet(), kind: "member", member: { agent, talk: id }, writes: [], needs: [], by: [], ...(scene.person ? { asker: scene.person } : {}) };
-    const got = await new Agent(world).begin({ start: { on: "agent", says: `${this.w.blueprint.name} asked` }, do: say, talk: id, ...(scene.person ? { person: scene.person } : {}), parent: { agent: this.w.blueprint.name, talk: talk.id, pending: p.id } }, (o) => { if (o.type !== "text" && o.type !== "break") tell(o); });
-    if (got.run.state === "waiting") { rec.more(step, { state: "asking", says: `${agent}: ${got.run.says}` }); return { pending: p }; }
-    if (got.run.state !== "done") return no(`${agent} could not do it: ${got.run.says}`);
-    return done(got.text, { from: "agent", call: agent });
+  // ---- the team
+
+  /** A team and what it keeps of its work, by the one that leads it. */
+  #teams = new Map<string, Promise<{ world: World; team: Team; keeper: TeamKeeper } | undefined>>();
+  #lead(name: string) {
+    const had = this.#teams.get(name);
+    if (had) return had;
+    const got = (async () => { const world = name === this.w.blueprint.name ? this.w : await this.w.team?.(name), team = world?.blueprint.team; return world && team && { world, team, keeper: openTeam(team, name, { store: this.w.store, now: () => new Date(this.#now_()) }) }; })();
+    this.#teams.set(name, got);
+    return got;
+  }
+  /** Gives a part of the work to another agent, or all of them the same, as the same person and with their own tools and rules. */
+  async #hand(talk: Talk, scene: Scene, rec: Recorder, tell: Tell, u: { id: string; name: string; input: unknown }, step: string, one: string | undefined, input: Record<string, unknown>, done: (v: unknown, f: { from: Origin; call?: string }) => { content: string }, no: (s: string) => { content: string; error?: boolean }): Promise<{ content: string; error?: boolean } | { pending: Pending }> {
+    const { team, keeper } = (await this.#lead(this.w.blueprint.name))!, me = this.w.blueprint.name, say = String(input.say ?? "").trim();
+    if (!say) return no("Not done: say what is to be done.");
+    const found = Object.fromEntries(Object.keys(sharedIn(team)).flatMap((k) => (input[k] === undefined || input[k] === "" ? [] : [[k, input[k]]])));
+    if (Object.keys(found).length) await keeper.share(talk.id, me, found);
+    const p: Pending = { id: randomUUID(), use: u.id, tool: u.name, input, run: rec.run.id, step, since: this.#now_(), kept: nothingYet(), kind: "member", writes: [], needs: [], by: [], ...(scene.person ? { asker: scene.person } : {}) };
+    const quiet: Tell = (o) => { if (o.type !== "text" && o.type !== "break") tell(o); };
+    const give = async (agent: string, id: string, brief: { say: string; shared: Record<string, unknown>; gives?: Record<string, unknown> }, signal?: AbortSignal): Promise<Turned> => {
+      const world = await this.w.team?.(agent);
+      if (!world) throw new Error(`"${agent}" is not there to help`);
+      return new Agent(world).begin({ start: { on: "agent", says: `${me} asked` }, do: briefed(brief), talk: id, known: { said: talk.said, read: talk.read }, ...(scene.person ? { person: scene.person } : {}), ...(signal ? { signal } : {}), parent: { agent: me, talk: talk.id, pending: p.id } }, quiet);
+    };
+    if (one) {
+      const id = `${talk.id}/${u.id}`;
+      let got: Turned;
+      try { got = await give(one, id, await keeper.brief(talk.id, one, say)); } catch (e) { if (e instanceof Busy) throw e; return no(`${one} could not do it: ${(e as Error).message}`); }
+      if (got.run.state === "waiting") { p.member = { agent: one, talk: id }; rec.more(step, { state: "asking", says: `${one}: ${got.run.says}` }); return { pending: p }; }
+      const back = await this.#back(talk.id, one, say, got, rec);
+      return "says" in back ? no(`${one} could not do it: ${back.says}`) : done(back.gave, { from: "agent", call: one });
+    }
+    // Side by side. Those that wait for a person hold it up; one that failed does not.
+    const left: string[] = []; let turn: Promise<unknown> = Promise.resolve();
+    const { gave, missing } = await keeper.side(talk.id, say, (agent, brief, signal) => {
+      const go = async () => {
+        const got = await give(agent, `${talk.id}/${u.id}/${agent}`, brief, signal);
+        if (got.run.state === "waiting") { left.push(agent); throw new Error("waits"); }
+        const back = await this.#back(undefined, agent, say, got, rec);
+        if ("says" in back) throw new Error(back.says);
+        return isObject(back.gave) ? back.gave : { said: back.gave };
+      };
+      // A script has one order.
+      if (this.w.model.name !== "script") return go();
+      const mine = turn.then(go, go); turn = mine; return mine;
+    });
+    p.side = { say, left, gave, missing: missing.filter((m) => !left.includes(m.agent)) };
+    if (left.length) { rec.more(step, { state: "asking", says: `Waits for ${left.join(" and ")}` }); return { pending: p }; }
+    return Object.keys(gave).length ? done(sided(p.side), { from: "agent", call: this.w.blueprint.name }) : no(`None of them could do it: ${missing.map((m) => `${m.agent}: ${m.says}`).join("; ")}`);
+  }
+  /** What a member came back with, held to what it was to give. `work`: what the others may see of it is put there. */
+  async #back(work: string | undefined, agent: string, say: string, got: Turned, rec: Recorder): Promise<{ gave: unknown } | { says: string }> {
+    if (got.run.state !== "done") return { says: got.run.says };
+    const { team, keeper } = (await this.#lead(this.w.blueprint.name))!, gives = team.members.find((m) => m.agent === agent)?.gives;
+    if (!gives) return { gave: got.text };
+    try {
+      const fields = await fieldsFrom(this.w, rec, gives, say, got.text, `You take in what ${agent} found.`), fit = keeper.gave(agent, fields);
+      if (!fit.ok) return { says: fit.says };
+      if (work) await keeper.share(work, agent, fit.gives);
+      return { gave: fit.gives };
+    } catch (e) { return { says: (e as Error).message }; }
   }
   /** Another agent that waited has finished, and this one goes on with what it said. */
-  async #memberDone(at: NonNullable<Talk["parent"]>, r: Turned, tell: Tell): Promise<Turned | undefined> {
-    return this.#alone(at.talk, async (talk): Promise<Turned | undefined> => {
+  async #memberDone(at: NonNullable<Talk["parent"]>, agent: string, r: Turned, tell: Tell): Promise<Turned | undefined> {
+    const work = async (talk: Talk | undefined): Promise<Turned | undefined> => {
       const p = talk?.open?.pending.find((x) => x.id === at.pending) ?? talk?.away.find((x) => x.id === at.pending);
       if (!talk || !p) return undefined;
-      const rec = await this.#again(p.run, tell), ok = r.run.state === "done", out = this.w.outside ?? plainOutside;
-      rec.more(p.step, { state: ok ? "done" : "failed", got: r.text });
-      return this.#settled(talk, rec, tell, p, talk.away.includes(p), ok ? { content: out.shown(r.text, { from: "agent", call: p.member!.agent }) } : { content: `${p.member!.agent} could not do it: ${r.run.says}`, error: true });
+      const rec = await this.#again(p.run, tell), out = this.w.outside ?? plainOutside, away = talk.away.includes(p), back = await this.#back(talk.id, agent, String(p.input.say ?? ""), r, rec);
+      if (p.side) {
+        p.side.left = p.side.left.filter((x) => x !== agent);
+        if ("says" in back) p.side.missing.push({ agent, says: back.says }); else p.side.gave[agent] = isObject(back.gave) ? back.gave : { said: back.gave };
+        if (p.side.left.length) { await this.#keep(talk, rec); return undefined; }
+        const some = Object.keys(p.side.gave).length > 0, all = sided(p.side);
+        rec.more(p.step, { state: some ? "done" : "failed", got: all });
+        return this.#settled(talk, rec, tell, p, away, { content: out.shown(all, { from: "agent" }), ...(some ? {} : { error: true }) });
+      }
+      const ok = !("says" in back);
+      rec.more(p.step, { state: ok ? "done" : "failed", got: ok ? back.gave : back.says });
+      return this.#settled(talk, rec, tell, p, away, ok ? { content: out.shown(back.gave, { from: "agent", call: agent }) } : { content: `${agent} could not do it: ${back.says}`, error: true });
+    };
+    // Two of them may be done at the same moment, and neither answer may be lost.
+    for (let i = 0; ; i++) try { return await this.#alone(at.talk, work); } catch (e) { if (!(e instanceof Busy) || i > 100) throw e; await clockOf(this.w).wait(300); }
+  }
+
+  /** The model wants somebody else to have the conversation. It goes when all tools of the turn are answered. */
+  async #passOn(talk: Talk, rec: Recorder, step: string, input: Record<string, unknown>, no: (s: string) => { content: string; error?: boolean }): Promise<{ content: string; error?: boolean }> {
+    const me = this.w.blueprint.name, at = talk.lead ?? { agent: me, talk: talk.id }, l = await this.#lead(at.agent), to = String(input.to ?? ""), why = String(input.why ?? "").trim();
+    if (!l) return no("There is nobody to pass it to.");
+    if (!why) return no("Not passed on: say why, and what they are to do.");
+    const found = Object.fromEntries(Object.keys(sharedIn(l.team)).flatMap((k) => (input[k] === undefined || input[k] === "" ? [] : [[k, input[k]]])));
+    if (Object.keys(found).length) await l.keeper.share(at.talk, me, found);
+    const ok = await l.keeper.pass(at.talk, { from: me, to, why });
+    if (!ok.ok) return no(`Not passed on: ${ok.says}.`);
+    talk.passed = { to, say: briefed({ say: `${this.w.blueprint.title} passed this conversation on to you, and you answer the person from here on. ${why}`, shared: ok.shared }) };
+    rec.more(step, { state: "done", got: `It is with ${to}` });
+    return { content: `It is with ${to} now.` };
+  }
+  /** Ends this one's part. The other goes on once this conversation is let go of. */
+  async #pass(talk: Talk, rec: Recorder, tell: Tell, parts: Part[], person?: Person, signal?: AbortSignal): Promise<Turned> {
+    const { to, say } = talk.passed!, me = this.w.blueprint.name, lead = talk.lead ?? { agent: me, talk: talk.id };
+    delete talk.passed;
+    // It may come back, and then the model needs to have said something last.
+    talk.messages.push({ role: "assistant", content: [{ type: "text", text: `[Passed on to ${to}.]` }] });
+    const known = { said: talk.said, read: talk.read }, out = await this.#end(talk, rec, tell, "done", `Passed on to ${to}`, parts);
+    this.#after.push(async () => {
+      const l = (await this.#lead(lead.agent))!, world = to === lead.agent ? l.world : await l.world.team?.(to);
+      if (!world) { const says = `This was to go to "${to}", who is not there.`; tell({ type: "part", part: { kind: "problem", says } }); return { ...out, text: says }; }
+      const got = await new Agent(world).begin({ start: { on: "agent", says: `${me} passed it on` }, do: say, talk: to === lead.agent ? lead.talk : `${lead.talk}/~${to}`, known, ...(person ? { person } : {}), ...(to === lead.agent ? {} : { lead }), ...(signal ? { signal } : {}) }, tell);
+      return { ...got, parts: [...parts, ...got.parts] };
+    });
+    return out;
+  }
+  /** Who has a conversation now, where it was passed on. */
+  async #holder(talk: string): Promise<{ agent: Agent; talk: string } | undefined> {
+    const b = this.w.blueprint;
+    if (b.team?.how !== "pass") return undefined;
+    const { holder } = await (await this.#lead(b.name))!.keeper.work(talk), world = holder === b.name ? undefined : await this.w.team?.(holder);
+    return world && { agent: new Agent(world), talk: `${talk}/~${holder}` };
+  }
+
+  // ---- flows
+
+  /** Its flows, with what set this going, for the runs that begin here. */
+  flows(tell: Tell = this.w.tell ?? (() => {}), from?: From): FlowsAtWork {
+    return flowsOf(this.w, {
+      hider: this.hider, tell, ...(from ? { from } : {}),
+      work: async (one) => {
+        const world = one.agent ? await this.w.team?.(one.agent) : this.w;
+        if (!world) return { state: "failed", text: "", says: `"${one.agent}" is not there to help` };
+        const r = await new Agent(world).begin({ start: { on: "agent", says: `A flow of ${this.w.blueprint.title}` }, do: one.say, talk: one.talk, known: one.known, thought: { agent: this.w.blueprint.name, key: one.key }, ...(one.only ? { only: one.only } : {}), ...(one.person ? { person: one.person } : {}) }, (o) => { if (o.type !== "text" && o.type !== "break") tell(o); });
+        return { state: r.run.state, text: r.text, says: r.run.says };
+      },
     });
   }
+  /** Starts a flow by itself, on a timetable or an event, or because a person did so outside a conversation. */
+  async startFlow(id: string, input: Record<string, unknown>, by: { start: RunFull["start"]; event?: unknown; person?: Person; once?: string }, tell: Tell = this.w.tell ?? (() => {})): Promise<Turned> {
+    const flow = this.w.blueprint.flows?.find((f) => f.id === id), parts: Part[] = [], out: Tell = (o) => { if (o.type === "part") parts.push(o.part); tell(o); };
+    if (!flow) throw new Error(`${this.w.blueprint.name} has no flow "${id}"`);
+    const not = async (state: "failed" | "stopped", says: string, rulings?: RunFull["steps"][number]["rulings"]): Promise<Turned> => {
+      const rec = this.#record(by.start, by.person, out);
+      if (rulings?.length) rec.step({ kind: "rule", rulings }); else rec.step({ kind: "error", says });
+      rec.end(state, says); await rec.save();
+      return { run: rec.run, text: "", waiting: [], parts };
+    };
+    const read: Known["read"] = by.event === undefined ? [] : [{ from: "event", at: this.#iso(), value: by.event }];
+    const v = await this.w.rules?.judge({ on: { start: true }, fields: { event: by.event }, agent: this.w.blueprint.name, conversation: id, person: by.person ?? nobody, today: todayOf(this.w), before: [], ...{ setting: settingsOf(this.w), now: this.#now_() } });
+    if (v && v.go !== "yes") return not("stopped", v.tell ?? "A rule keeps this from starting.", v.rulings);
+    const at = this.flows(out, { start: by.start, read, ...(by.event === undefined ? {} : { event: by.event }) });
+    let run;
+    try { run = await at.keeper.start(id, input, { start: by.start.says, ...(by.person ? { person: by.person } : {}), ...(by.once ? { once: by.once } : {}) }); } catch (e) { return not("failed", (e as Error).message); }
+    return { ...(await at.of(run.id)), text: "", parts };
+  }
+  async #flowAnswer(ask: FlowAsk, a: { person: Person; yes: boolean; says?: string; form?: Record<string, unknown> }, tell: Tell): Promise<Turned> {
+    const parts: Part[] = [], at = this.flows((o) => { if (o.type === "part") parts.push(o.part); tell(o); }), { run, step } = ask.flow, given = { person: a.person, yes: a.yes, ...(a.form && a.yes ? { form: a.form } : {}) };
+    try { await at.keeper.takes(run, step, given); } catch (e) { if (e instanceof NotAsked) throw new NotTheirs(e.message); if (e instanceof Over) throw new TooLate(`That is no longer waiting: ${e.message}.`); throw e; }
+    await at.said(ask, a);
+    await at.keeper.answer(run, step, given);
+    return { ...(await at.of(run)), text: "", parts };
+  }
+  /** Goes on with every run of a flow whose time has come, its own and those of the agents that work for it. */
+  async goOn(tell?: Tell, seen: string[] = []): Promise<void> {
+    const bad: unknown[] = [];
+    for (const m of await this.#members(seen)) try { await m.goOn(tell, [...seen, this.w.blueprint.name]); } catch (e) { bad.push(e); }
+    if (this.w.blueprint.flows?.length) try { await this.flows(tell).keeper.tick(new Date(this.#now_())); } catch (e) { bad.push(e); }
+    if (bad.length) throw bad[0];
+  }
+  /** Something happened in a platform. Runs that wait for it go on. */
+  async heard(platform: string, event: string, body: unknown, tell?: Tell, seen: string[] = []): Promise<void> {
+    for (const m of await this.#members(seen)) await m.heard(platform, event, body, tell, [...seen, this.w.blueprint.name]);
+    if (this.w.blueprint.flows?.length) await this.flows(tell).keeper.event(platform, event, body);
+  }
+  /** The agents that work for it, and itself. */
+  async all(): Promise<Agent[]> { return [this, ...await this.#members()]; }
 
   /** A question has its answer. The turn it belongs to goes on when no other of its tools waits. */
   async #settled(talk: Talk, rec: Recorder, tell: Tell, p: Pending, away: boolean, result: { content: string; error?: boolean }): Promise<Turned> {
@@ -460,29 +654,20 @@ export class Agent {
   // ---- asking
 
   async #ask(talk: Talk, p: Pending, rec: Recorder, tell: Tell): Promise<Waiting> {
-    const need = p.needs[0]!, within = span(need.within);
-    if (within) p.until = this.#now_() + within; else delete p.until;
+    const need = p.needs[0]!;
+    if (need.within) p.until = after(this.#now_(), need.within, working()); else delete p.until;
     const waiting = this.#waiting(talk, p);
     await this.w.store.set(`waiting/${this.w.blueprint.name}/${p.id}`, { talk: talk.id, waiting }, { keep: MONTH });
     rec.end("waiting", `Waits for ${need.label}`);
-    const mine = !!p.asker && counts(this.w, need, p.asker) === true, one = p.writes.length === 1 ? p.writes[0]! : undefined;
-    const facts = (x: Planned) => Object.entries(x.given).filter(([, v]) => v !== null && v !== "").map(([k, v]) => ({ name: label(k), value: shownValue(v), ...(x.was && k in x.was && shownValue(x.was[k]) !== shownValue(v) ? { was: shownValue(x.was[k]) } : {}) }));
-    tell({ type: "part", part: {
-      kind: "approval", id: p.id, about: waiting.says, platform: p.writes[0]!.platform, effect: strongest(p.writes.map((x) => x.effect)),
-      facts: one ? facts(one) : [], ...(mine ? {} : { who: need.label }),
-      ...(one ? {} : { writes: p.writes.map((x) => ({ platform: x.platform, effect: x.effect, about: x.open ? `May follow: ${x.title}` : `${x.title}: ${x.about}`, facts: facts(x) })) }),
-    } as Part });
+    tell({ type: "part", part: approval(p.id, waiting.says, p.writes, p.asker && counts(this.w, need, p.asker) === true ? undefined : need.label) });
     tell({ type: "waiting", waiting });
     return waiting;
   }
   #waiting(talk: Talk, p: Pending): Waiting {
-    const need = p.needs[0], b = this.w.blueprint, sure = p.writes.filter((x) => !x.open);
+    const need = p.needs[0], b = this.w.blueprint;
     return {
       kind: "yes", id: p.id, agent: b.name, title: b.title, run: p.run, conversation: talk.id, since: new Date(p.since).toISOString(), ...(p.until ? { until: new Date(p.until).toISOString() } : {}),
-      asker: p.asker?.name ?? "It began by itself", who: need?.label ?? "", on: this.w.on,
-      says: sure.length === 1 ? `${sure[0]!.title}: ${sure[0]!.about}` : `${sure.length} writes: ${[...new Set(sure.map((x) => x.title.toLowerCase()))].slice(0, 3).join(", ")}`,
-      writes: p.writes.map((x) => ({ call: x.call, title: x.open ? `${x.title} (depends on what comes back)` : x.title, platform: x.platform, effect: x.effect as Effect, send: x.given, ...(x.asks.some((a) => a.from) ? { from: Object.assign({}, ...x.asks.map((a) => a.from ?? {})) } : {}) })),
-      because: [...new Map(p.writes.flatMap((x) => x.asks).map((a) => [a.rule, { says: a.says, ...(a.rule.startsWith("setting:") ? { from: a.rule.slice(8) } : { rule: a.rule }) }])).values()],
+      asker: p.asker?.name ?? "It began by itself", who: need?.label ?? "", on: this.w.on, ...covers(p.writes),
     };
   }
 
@@ -490,9 +675,9 @@ export class Agent {
 
   #now_() { return clockOf(this.w).now(); }
   #iso() { return new Date(this.#now_()).toISOString(); }
-  #fresh(id: string, person?: Person, front?: string): Talk {
-    const w = this.w, tools = kit(w, person);
-    return { id, agent: w.blueprint.name, version: w.version, ...(person ? { person } : {}), ...(front ? { front } : {}), system: systemOf(w, tools), tools, messages: [], before: [], read: [], said: [], results: {}, shut: [], day: todayOf(w), kept: {}, away: [], last: this.#now_() };
+  #fresh(id: string, person?: Person, front?: string, only?: string[], team?: { team: Team; lead: string }): Talk {
+    const w = this.w, tools = kit(w, person, only, team), bases = only && basesIn(only);
+    return { ...(bases?.length ? { bases } : {}), id, agent: w.blueprint.name, version: w.version, ...(person ? { person } : {}), ...(front ? { front } : {}), system: systemOf(w, tools), tools, messages: [], before: [], read: [], said: [], results: {}, shut: [], day: todayOf(w), kept: {}, away: [], last: this.#now_() };
   }
   /** The day, the person and what is remembered, where any of it is new to this conversation. */
   async #now(talk: Talk, content: Block[], person?: Person) {
@@ -540,7 +725,12 @@ export class Agent {
     rec.end(state === "done" && alone && !rec.run.writes ? "empty" : state, state === "done" && alone && !rec.run.writes ? why ?? says : says);
     await this.#keep(talk, rec);
     const out: Turned = { run: rec.run, text: said, waiting: [], parts };
-    if (talk.parent && rec.run.asked) { const p = talk.parent, w = await this.w.team?.(p.agent); if (w) this.#after.push(() => new Agent(w).#memberDone(p, out, tell)); }
+    if (talk.thought && rec.run.asked) {
+      const { agent, key } = talk.thought, k = `thought/${agent}/${key}`;
+      const mine = await update<Thought>(this.w.store, k, (was) => (was && was.state !== "done" ? { n: was.n, state: state === "done" ? "done" : "failed", text: said, says } : undefined));
+      if (mine) this.#after.push(async () => { const w = agent === this.w.blueprint.name ? this.w : await this.w.team?.(agent); if (w) await new Agent(w).flows(tell).keeper.wake(key.slice(0, key.indexOf("/"))); return undefined; });
+    }
+    if (talk.parent && rec.run.asked) { const p = talk.parent, w = await this.w.team?.(p.agent); if (w) this.#after.push(() => new Agent(w).#memberDone(p, this.w.blueprint.name, out, tell)); }
     return out;
   }
   /** What the end of this turn sets going in the agent that asked. Its answer is then the one that counts. */
@@ -575,6 +765,10 @@ export class Agent {
     return [about(". You cannot read this kind of file; a tool that takes a file can be given it by name")];
   }
 }
-const label = (k: string) => { const s = k.replace(/([a-z\d])([A-Z])/g, "$1 $2").replace(/[_-]+/g, " ").toLowerCase(); return s[0]!.toUpperCase() + s.slice(1); };
-const shownValue = (v: unknown): string => (typeof v === "string" ? v : Array.isArray(v) && v.every((x) => typeof x !== "object") ? v.join(", ") : isObject(v) || Array.isArray(v) ? cutTo(v, 1500) : text(v)).replace(/⟦([^⟧]*)⟧/g, "(known once it is made)");
+/** What a member is told: its part, and what the team has found. */
+const briefed = (b: { say: string; shared: Record<string, unknown>; gives?: Record<string, unknown> }): string => [
+  b.say, Object.keys(b.shared).length ? `Found so far:\n${Object.entries(b.shared).map(([k, v]) => `- ${k}: ${text(v)}`).join("\n")}` : "",
+  b.gives ? `End with these, as far as you have them:\n${Object.entries(b.gives).map(([k, f]) => `- ${k}: ${(f as { about: string }).about}`).join("\n")}` : "",
+].filter(Boolean).join("\n\n");
+const sided = (s: NonNullable<Pending["side"]>) => ({ ...s.gave, ...(s.missing.length ? { missing: s.missing } : {}) });
 export type { Out };
