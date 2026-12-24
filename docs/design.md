@@ -120,7 +120,7 @@ The browser side is a whole application, not one page. Every screen does one job
 | `/new` | **New agent.** Say the job, bring files, bring an automation, start from the library, or copy an agent. |
 | `/new/:reading` | **Reading.** What was found in the files, beside the lines it came from, kept or left out one by one. |
 | `/agents` | **Agents.** All of them: state, last run, tests, cost. |
-| `/a/:agent` | **One agent.** What it does, how it is doing, what it could not do, versions. Under it, a page for each step. |
+| `/a/:agent` | **One agent.** The whole way through it, what it does, how it is doing, what it could not do, versions. Under it, a page for each step. |
 | `/a/:agent/:step` | Job, Platforms, Actions, Connect, Knowledge, Rules, Guardrails, Flow, Front end, Host, Try, Outputs. |
 | `/library` | **Library.** Platforms and their calls, knowledge bases, rule books, flows, and hundreds of jobs to start from. |
 | `/connections` | **Connections.** Every platform signed in to, as whom, with which rights, until when. |
@@ -129,6 +129,27 @@ The browser side is a whole application, not one page. Every screen does one job
 | `/settings` | **Settings.** The company's usual values, those agents may not change, models, spend, people and groups. |
 
 Every control is the application's own. Nothing opens a list, a calendar or a clock drawn by the browser.
+
+## The whole way through
+
+`src/path/`. Every agent can be seen from end to end: what sets it going, what it looks up and reads, where it decides,
+which rules hold there, who is asked, what it writes, whom it tells, and how it ends. Also every other way it can go: the
+answer is no, nobody answers, nothing is found, a platform is down, it hands over. It is worked out from the blueprint by
+code, for any agent, so it is never drawn by hand and never out of date.
+
+What code does in a fixed order and what the model decides for itself are drawn differently, because that is what a
+person needs to know. Each platform's cable runs to the very place that uses it.
+
+- **Near and far.** From far, the few steps a person would name. Nearer, each call, rule and way out. At one step, what
+  went in, what came out, and the settings to change it there.
+- **Played.** A test, a real run or a case typed in goes through it, with the real values at each step. It stops where a
+  person is asked, and goes on with the answer given.
+- **What if.** Nobody answers, the amount is higher, the platform is down: the same case again, on the practice platforms.
+- **Used.** Runs are laid over it: the usual way, where time goes, where it fails, and the ways nothing has ever gone.
+- **Changed in place.** A step, a rule or a person is put on a line where it belongs. Two versions can be laid over each
+  other.
+
+It goes with the agent when it is written out, as a picture and in words, and the terminal prints it too.
 
 ## From documents and calls
 
@@ -227,6 +248,7 @@ What fails is listed with the reason, and is the list of what to add next.
     patchbay connect xero
     patchbay add https://api.example.com/openapi.json
     patchbay try invoice-chaser
+    patchbay path invoice-chaser --play "a bill for 12,000 without an order"
     patchbay test invoice-chaser --on sandbox
     patchbay proof invoice-chaser
     patchbay write invoice-chaser --front slack --host aws-lambda
