@@ -174,6 +174,22 @@ The browser side is a whole application, not one page. Every screen does one job
 
 Every control is the application's own. Nothing opens a list, a calendar or a clock drawn by the browser.
 
+## Colour
+
+Ink and paper, and three cable colours. Each belongs to one part of the application and means nothing else:
+
+| Part | Light | Dark |
+| --- | --- | --- |
+| Agents | `#E5482D` vermilion | `#FF6A4D` |
+| Library | `#C98A00` marigold | `#F2B632` |
+| Connections | `#2B59E0` ultramarine | `#7A9BFF` |
+
+They appear only as something small and round or thin: the socket before a name on the home page, the dot under the page
+that is open in the bar, the two plugs of the mark, the cable in the start, the end of the line showing how far an agent
+is, and the point where a cable meets a step on the board. At most three on a screen at rest, apart from the companies'
+own logos. Never a filled panel, a button, a heading, a tint or a gradient. Every one stands beside words that say the same,
+and each is at least 3:1 against what it lies on.
+
 ## Starting
 
 `patchbay` starts everything and opens the application in a window of its own. It can be installed like any other, with
@@ -181,7 +197,7 @@ its own icon.
 
 The start is one movement, and it ends as the home page; there is no cut between them. In the dark, a socket. A plug comes
 down on its cable and goes in. The cable pulls tight and is the mark; the name stands beside it. Then the view draws back:
-three cables leave the mark, one for each part of the application, and each plugs in at its name on the home page. The mark
+three cables leave the mark, one for each part of the application in its colour, and each plugs in at its name on the home page. The mark
 goes to its corner as the bar arrives, the cables let go and are gone, and the page is still.
 
 It shows what is really happening. Each part waits for the thing it stands for: the server answers, the catalogue is
