@@ -97,6 +97,8 @@ function dodgy(h: Hands): Test[] {
   return out;
 }
 
+/** The same example at another hour is the same example. */
+export const bareName = (name: string) => name.replace(/^(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day( \d\d:\d\d)?: /, "").toLowerCase();
 /** Whole pieces of its work. None, where nothing invented here would be true to what it does. */
 export function examples(b: Blueprint, k: Known): Test[] { const h = hands(b, k); for (const f of [owed, offers, dodgy]) { const got = f(h); if (got.length) return got; } return []; }
 

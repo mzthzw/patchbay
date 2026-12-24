@@ -2,7 +2,7 @@
 // press; wrong becomes a change, and the same example is played again.
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import type { Test } from "../../../src/blueprint/types.ts";
-import { examples, inside, single } from "../../../src/basic/examples.ts";
+import { bareName, examples, inside, single } from "../../../src/basic/examples.ts";
 import { begins, came, missed, print, seen, wrongs, type Letter, type Seen, type Wrong } from "../../../src/basic/tries.ts";
 import { whenWords } from "../../../src/basic/when.ts";
 import type { TryFull, TryRow } from "../../../src/server/api.ts";
@@ -30,9 +30,9 @@ function useItems(said: Said): Item[] {
   return useMemo(() => {
     const of = (row: TryRow | undefined, test?: Test): Pick<Item, "row" | "full" | "all" | "print" | "fresh"> => { const full = row && s.full[row.id], all = full ? seen(b, k, full.runs, test).filter((x) => full.by !== PLAIN || x.kind !== "said") : []; return { ...(row ? { row } : {}), ...(full ? { full } : {}), all, fresh: !!full && String(row!.revision) === String(revision), print: all.length ? print(all) : "" }; };
     const rows = s.name === b.name ? s.rows ?? [] : [];
-    const made = examples(b, k), has = new Set(b.tests.map((t) => t.name)), fresh_ = b.tests.some((t) => !single(t) && !made.some((m) => m.name === t.name)) ? [] : made.filter((t) => !has.has(t.name));
+    const made = examples(b, k), has = new Set(b.tests.map((t) => bareName(t.name))), new_ = made.filter((t) => !has.has(bareName(t.name)));
     const item = (test: Test): Item => ({ id: `tests.${test.name}`, name: test.name, test, ...(single(test) ? { one: true as const } : {}), ...of(rows.find((r) => r.kind === "test" && r.says === test.name), test) }), kept = b.tests.map(item);
-    return [...kept.filter((i) => !i.one), ...fresh_.map((t): Item => ({ ...item(t), made: true })), ...kept.filter((i) => i.one), ...rows.filter((r) => r.kind !== "test").map((r): Item => ({ id: r.id, name: r.kind === "start" ? `Begun by itself, ${low(r.says)}` : `“${r.says}”`, ...of(r) }))];
+    return [...new_.map((t): Item => ({ ...item(t), made: true })), ...kept.filter((i) => !i.one), ...kept.filter((i) => i.one), ...rows.filter((r) => r.kind !== "test").map((r): Item => ({ id: r.id, name: r.kind === "start" ? `Begun by itself, ${low(r.says)}` : `“${r.says}”`, ...of(r) }))];
   }, [b, k, s.rows, s.full, s.name, revision]);
 }
 type Right = Record<string, { print: string }>;

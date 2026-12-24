@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { OutId } from "../../../src/exports/types.ts";
 import { mail } from "../../../src/basic/signin.ts";
-import { along, differs, homes, paper, placeName, proved, usual, type HomeId, type Paper } from "../../../src/basic/take.ts";
+import { along, cannot, differs, homes, paper, placeName, proved, usual, type HomeId, type Paper } from "../../../src/basic/take.ts";
 import { data } from "../data/state.ts";
 import { ago, many } from "../lib/words.ts";
 import { hear, open, outs, want, write } from "../outputs/state.ts";
@@ -35,7 +35,7 @@ export function TakeAway({ said }: { said: Said }) {
         <Choices<HomeId> label="Where it should live" value={home.id} onChange={(h) => { const first = places.find((x) => x.id === h)?.outs[0]; if (first) choose(first); }} options={places.map((h) => ({ id: h.id, says: h.says, note: h.about }))} />
         {home.outs.length > 1 && <div className="take-which"><h3>Which one?</h3><Choices<OutId> label="Which one" value={out.id} onChange={choose} options={home.outs.map((o) => { const r = rows!.find((x) => x.id === o)!; return { id: o, says: r.name, logo: <Mark logo={r.logo} name={r.name} size={22} beside /> }; })} /></div>}
       </div> : <p className="note" role="status">{rows ? "Nothing can be written out for this one yet." : "Looking up where it can go"}</p>}</Group>
-      {bad && !plan ? <Failed says={bad} again={() => id && void want(id, true)} /> : <>
+      {out?.cannot && !plan ? <Group id="cannot" says={`It cannot be written out for ${placeName(b, out)} yet`}><p className="take-says">{cannot(out.cannot) ?? "Something in it has no place there as it stands."}</p><p className="note">Choose another place above, or <Link className="text" to={`/a/${encodeURIComponent(name)}/outputs?to=${out.id}`}>read why in Advanced</Link>.</p></Group> : bad && !plan ? <Failed says={bad} again={() => id && void want(id, true)} /> : <>
         <Group id="differs" says="What is different there">{other && plan ? <><ul className="take-list">{other.differs.map((d) => <li key={d.id}>{d.says}{d.so && <p className="note">{d.so}</p>}</li>)}{!other.differs.length && <li>Nothing. All of it works there as it does here.</li>}</ul><p className="note">{proved(plan.out)}</p></> : <p className="note">{rows ? "Looking up what it can do there" : ""}</p>}</Group>
         <Group id="along" says="What goes along">{other ? <ul className="take-list">{other.along.map((x) => <li key={x}>{x}</li>)}</ul> : <p className="note">{rows ? "Looking up what goes along" : ""}</p>}</Group>
         <Group id="out" says="The files"><div className="take-out">

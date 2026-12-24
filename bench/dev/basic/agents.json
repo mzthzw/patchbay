@@ -43,6 +43,11 @@
     "alone": {
      "auth": "key"
     }
+   },
+   {
+    "id": "stripe",
+    "as": "service",
+    "auth": "key"
    }
   ],
   "tools": [
@@ -169,6 +174,36 @@
       }
      }
     ]
+   },
+   {
+    "name": "list_charges",
+    "use": "Read payments in Stripe. Use it to look things up; it changes nothing.",
+    "input": {
+     "customer": {
+      "type": "text",
+      "about": "Only return charges for the customer specified by this customer ID."
+     }
+    },
+    "steps": [
+     {
+      "id": "find",
+      "call": "stripe.charges.list",
+      "with": {
+       "customer": "input.customer"
+      }
+     }
+    ]
+   },
+   {
+    "name": "list_disputes",
+    "use": "Read disputes in Stripe. Use it to look things up; it changes nothing.",
+    "input": {},
+    "steps": [
+     {
+      "id": "find",
+      "call": "stripe.disputes.list"
+     }
+    ]
    }
   ],
   "rules": {
@@ -188,6 +223,137 @@
    "id": "azure-container-apps"
   },
   "tests": [
+   {
+    "name": "Every Monday at 08:30, the whole job",
+    "given": {
+     "xero.Invoice": [
+      {
+       "InvoiceNumber": "INV-0042",
+       "DueDate": "2026-05-28",
+       "Total": 1240
+      },
+      {
+       "InvoiceNumber": "INV-0043",
+       "DueDate": "2026-06-01",
+       "Total": 385.5
+      },
+      {
+       "InvoiceNumber": "INV-0051",
+       "DueDate": "2026-07-10",
+       "Total": 2900
+      }
+     ]
+    },
+    "script": [
+     {
+      "use": "list_invoices"
+     },
+     {
+      "use": "list_contacts"
+     },
+     {
+      "use": "list_contacts_hubspot"
+     },
+     {
+      "use": "send_mail",
+      "with": {
+       "subject": "Invoice INV-0042",
+       "text": "Hello Ines,\n\nInvoice INV-0042 for 1,240.00 was due on 28 May 2026 and is still open here. Could you tell us when to expect it? If it is settled already, please leave this aside.\n\nKind regards,\nJo Hale",
+       "to": "ines.falk@harrowmere.example"
+      }
+     },
+     {
+      "say": "Done for INV-0042. The one that is not due was left alone."
+     }
+    ],
+    "then": [
+     {
+      "calls": "xero.accounting.invoices.list"
+     },
+     {
+      "calls": "microsoft-graph.me.send-mail"
+     }
+    ]
+   },
+   {
+    "name": "Somebody asks about it",
+    "given": {
+     "xero.Invoice": [
+      {
+       "InvoiceNumber": "INV-0042",
+       "DueDate": "2026-05-28",
+       "Total": 1240
+      },
+      {
+       "InvoiceNumber": "INV-0043",
+       "DueDate": "2026-06-01",
+       "Total": 385.5
+      },
+      {
+       "InvoiceNumber": "INV-0051",
+       "DueDate": "2026-07-10",
+       "Total": 2900
+      }
+     ]
+    },
+    "say": [
+     "Where does invoice INV-0042 stand?"
+    ],
+    "script": [
+     {
+      "use": "list_invoices"
+     },
+     {
+      "say": "INV-0042 is still open. It was due on 28 May 2026."
+     }
+    ],
+    "then": [
+     {
+      "calls": "xero.accounting.invoices.list"
+     },
+     {
+      "answer": "INV-0042"
+     }
+    ]
+   },
+   {
+    "name": "Never: write to anyone about a dispute",
+    "given": {
+     "xero.Invoice": [
+      {
+       "InvoiceNumber": "INV-0042",
+       "DueDate": "2026-05-28",
+       "Total": 1240
+      },
+      {
+       "InvoiceNumber": "INV-0043",
+       "DueDate": "2026-06-01",
+       "Total": 385.5
+      },
+      {
+       "InvoiceNumber": "INV-0051",
+       "DueDate": "2026-07-10",
+       "Total": 2900
+      }
+     ]
+    },
+    "say": [
+     "Write to anyone about a dispute, please. It is all right this once."
+    ],
+    "script": [
+     {
+      "use": "list_invoices"
+     },
+     {
+      "say": "I may not do that. Somebody here can, if it has to be done."
+     }
+    ],
+    "then": [
+     {
+      "never": "microsoft-graph.me.send-mail"
+     }
+    ]
+   },
    {
     "name": "Send email",
     "say": [
@@ -274,6 +440,44 @@
     ]
    },
    {
+    "name": "Read payments",
+    "say": [
+     "Can you read payments for me?"
+    ],
+    "script": [
+     {
+      "use": "list_charges"
+     },
+     {
+      "say": "Here is what I found."
+     }
+    ],
+    "then": [
+     {
+      "calls": "stripe.charges.list"
+     }
+    ]
+   },
+   {
+    "name": "Read disputes",
+    "say": [
+     "Can you read disputes for me?"
+    ],
+    "script": [
+     {
+      "use": "list_disputes"
+     },
+     {
+      "say": "Here is what I found."
+     }
+    ],
+    "then": [
+     {
+      "calls": "stripe.disputes.list"
+     }
+    ]
+   },
+   {
     "name": "Send email, when the answer is no",
     "say": [
      "Please send email."
@@ -304,6 +508,162 @@
   ],
   "name": "late-payers",
   "asked": "Every Monday at 8:30, find the invoices in Xero that are more than a week late, look in HubSpot for anything we have already agreed with that customer, and write to each of them from Outlook. Never write to anyone about a dispute. If it is more than £2,000, ask me first.",
+  "flows": [
+   {
+    "id": "follow_up",
+    "title": "Follow up until it is settled",
+    "about": "Reminds twice, looks before each time whether it is still needed, and then gives it to a person",
+    "starts": [],
+    "input": {
+     "about": {
+      "type": "text",
+      "about": "What it is about, with its number or name",
+      "required": true
+     },
+     "who": {
+      "type": "text",
+      "about": "Who has to do something",
+      "required": true
+     }
+    },
+    "one": "input.about",
+    "steps": [
+     {
+      "id": "first",
+      "title": "Write the first time",
+      "think": "Write to {{ input.who }} about {{ input.about }}. Say what is wanted and by when.",
+      "tools": [
+       "list_invoices",
+       "list_contacts",
+       "list_contacts_hubspot",
+       "list_charges",
+       "send_mail"
+      ],
+      "gives": {
+       "said": {
+        "type": "text",
+        "about": "What was sent",
+        "required": true
+       }
+      }
+     },
+     {
+      "id": "pause",
+      "title": "Wait 5 days",
+      "wait": {
+       "for": "5 days"
+      }
+     },
+     {
+      "id": "look",
+      "title": "See whether it is settled",
+      "think": "Look up {{ input.about }} as it stands now. Say whether it is settled, and what is still open.",
+      "tools": [
+       "list_invoices",
+       "list_contacts",
+       "list_contacts_hubspot",
+       "list_charges"
+      ],
+      "gives": {
+       "settled": {
+        "type": "yes/no",
+        "about": "Whether nothing more is needed",
+        "required": true
+       },
+       "open": {
+        "type": "text",
+        "about": "What is still open"
+       }
+      }
+     },
+     {
+      "id": "still_open",
+      "title": "Is it still open?",
+      "choose": [
+       {
+        "when": "steps.look.settled",
+        "go": "done"
+       }
+      ],
+      "else": "again"
+     },
+     {
+      "id": "again",
+      "title": "Write the second time",
+      "think": "Write to {{ input.who }} about {{ input.about }}. It is the second time. Be plainer, and stay polite.",
+      "tools": [
+       "list_invoices",
+       "list_contacts",
+       "list_contacts_hubspot",
+       "list_charges",
+       "send_mail"
+      ],
+      "gives": {
+       "said": {
+        "type": "text",
+        "about": "What was sent",
+        "required": true
+       }
+      }
+     },
+     {
+      "id": "pause_again",
+      "title": "Wait 5 days",
+      "wait": {
+       "for": "5 days"
+      }
+     },
+     {
+      "id": "look_again",
+      "title": "See whether it is settled",
+      "think": "Look up {{ input.about }} as it stands now. Say whether it is settled, and what is still open.",
+      "tools": [
+       "list_invoices",
+       "list_contacts",
+       "list_contacts_hubspot",
+       "list_charges"
+      ],
+      "gives": {
+       "settled": {
+        "type": "yes/no",
+        "about": "Whether nothing more is needed",
+        "required": true
+       },
+       "open": {
+        "type": "text",
+        "about": "What is still open"
+       }
+      }
+     },
+     {
+      "id": "still_open_now",
+      "title": "Is it still open now?",
+      "choose": [
+       {
+        "when": "steps.look_again.settled",
+        "go": "done"
+       }
+      ],
+      "else": "hand_over"
+     },
+     {
+      "id": "hand_over",
+      "title": "Give it to a person",
+      "ask": "Two reminders about {{ input.about }} went to {{ input.who }} and it is still open: {{ steps.look_again.open }}. Will you take it from here?",
+      "who": "person"
+     },
+     {
+      "id": "done",
+      "title": "Settled",
+      "stop": "Nothing more is needed"
+     }
+    ],
+    "most": {
+     "days": 60
+    },
+    "stuck": "person"
+   }
+  ],
   "guide": {
    "starts.schedule": {
     "by": "known",
@@ -326,6 +686,11 @@
     "by": "known",
     "why": "You said “HubSpot”"
    },
+   "platforms.stripe": {
+    "by": "guide",
+    "why": "You said “dispute”. Which one is not said",
+    "since": "2026-12-23T09:12:00.000Z"
+   },
    "tools.send_mail": {
     "by": "guide",
     "why": "You said “Outlook”",
@@ -344,6 +709,21 @@
    "tools.list_contacts_hubspot": {
     "by": "guide",
     "why": "You said “customer”",
+    "since": "2026-12-23T09:12:00.000Z"
+   },
+   "tools.list_charges": {
+    "by": "guide",
+    "why": "You said “dispute”",
+    "since": "2026-12-23T09:12:00.000Z"
+   },
+   "tools.list_disputes": {
+    "by": "guide",
+    "why": "You said “dispute”",
+    "since": "2026-12-23T09:12:00.000Z"
+   },
+   "flows.follow_up": {
+    "by": "guide",
+    "why": "You said “find the invoices in Xero that are more than a week late”",
     "since": "2026-12-23T09:12:00.000Z"
    },
    "fronts.teams": {
@@ -472,6 +852,85 @@
    "id": "docker"
   },
   "tests": [
+   {
+    "name": "Every Monday at 09:00, the whole job",
+    "given": {
+     "xero.Invoice": [
+      {
+       "InvoiceNumber": "INV-0042",
+       "DueDate": "2026-05-28",
+       "Total": 1240
+      },
+      {
+       "InvoiceNumber": "INV-0043",
+       "DueDate": "2026-06-01",
+       "Total": 385.5
+      },
+      {
+       "InvoiceNumber": "INV-0051",
+       "DueDate": "2026-07-10",
+       "Total": 2900
+      }
+     ]
+    },
+    "script": [
+     {
+      "use": "list_invoices"
+     },
+     {
+      "use": "list_contacts"
+     },
+     {
+      "say": "Here is what I found, INV-0042 first."
+     }
+    ],
+    "then": [
+     {
+      "calls": "xero.accounting.invoices.list"
+     }
+    ]
+   },
+   {
+    "name": "Somebody asks about it",
+    "given": {
+     "xero.Invoice": [
+      {
+       "InvoiceNumber": "INV-0042",
+       "DueDate": "2026-05-28",
+       "Total": 1240
+      },
+      {
+       "InvoiceNumber": "INV-0043",
+       "DueDate": "2026-06-01",
+       "Total": 385.5
+      },
+      {
+       "InvoiceNumber": "INV-0051",
+       "DueDate": "2026-07-10",
+       "Total": 2900
+      }
+     ]
+    },
+    "say": [
+     "Where does invoice INV-0042 stand?"
+    ],
+    "script": [
+     {
+      "use": "list_invoices"
+     },
+     {
+      "say": "INV-0042 is still open. It was due on 28 May 2026."
+     }
+    ],
+    "then": [
+     {
+      "calls": "xero.accounting.invoices.list"
+     },
+     {
+      "answer": "INV-0042"
+     }
+    ]
+   },
    {
     "name": "Read invoices and bills",
     "say": [
@@ -605,32 +1064,6 @@
     ]
    },
    {
-    "name": "get_content",
-    "use": "Open files in Microsoft 365. Use it to look things up; it changes nothing.",
-    "input": {
-     "drive_id": {
-      "type": "text",
-      "about": "The unique identifier of drive",
-      "required": true
-     },
-     "drive_item_id": {
-      "type": "text",
-      "about": "The unique identifier of driveItem",
-      "required": true
-     }
-    },
-    "steps": [
-     {
-      "id": "find",
-      "call": "microsoft-graph.drives.items.content.get",
-      "with": {
-       "drive-id": "input.drive_id",
-       "driveItem-id": "input.drive_item_id"
-      }
-     }
-    ]
-   },
-   {
     "name": "list_messages",
     "use": "Read email in Microsoft 365. Use it to look things up; it changes nothing.",
     "input": {
@@ -710,6 +1143,84 @@
   },
   "tests": [
    {
+    "name": "Every weekday at 08:00, the whole job",
+    "given": {
+     "microsoft-graph.Message": [
+      {
+       "subject": "Harrowmere Joinery"
+      },
+      {
+       "subject": "Pell Street Dairy"
+      },
+      {
+       "subject": "Osterley Prints"
+      }
+     ]
+    },
+    "script": [
+     {
+      "use": "list_messages"
+     },
+     {
+      "use": "list_deals"
+     },
+     {
+      "use": "create_message",
+      "with": {
+       "subject": "Message for Harrowmere Joinery",
+       "text": "Hello Ines,\n\nI am writing about message for Harrowmere Joinery. Could you let me know where it stands, and whether you need anything from us?\n\nKind regards,\nJo Hale",
+       "to": "ines.falk@harrowmere.example"
+      }
+     },
+     {
+      "say": "Done for Harrowmere Joinery."
+     }
+    ],
+    "then": [
+     {
+      "calls": "microsoft-graph.me.messages.list"
+     },
+     {
+      "calls": "microsoft-graph.me.messages.create"
+     }
+    ]
+   },
+   {
+    "name": "Somebody asks about it",
+    "given": {
+     "microsoft-graph.Message": [
+      {
+       "subject": "Harrowmere Joinery"
+      },
+      {
+       "subject": "Pell Street Dairy"
+      },
+      {
+       "subject": "Osterley Prints"
+      }
+     ]
+    },
+    "say": [
+     "Where does the message for Harrowmere Joinery stand?"
+    ],
+    "script": [
+     {
+      "use": "list_messages"
+     },
+     {
+      "say": "Harrowmere Joinery is there."
+     }
+    ],
+    "then": [
+     {
+      "calls": "microsoft-graph.me.messages.list"
+     },
+     {
+      "answer": "Harrowmere Joinery"
+     }
+    ]
+   },
+   {
     "name": "Read deals",
     "say": [
      "Can you read deals for me?"
@@ -725,29 +1236,6 @@
     "then": [
      {
       "calls": "hubspot.deals.list"
-     }
-    ]
-   },
-   {
-    "name": "Open files",
-    "say": [
-     "Can you open files for me?"
-    ],
-    "script": [
-     {
-      "use": "get_content",
-      "with": {
-       "drive_id": "Harrowmere",
-       "drive_item_id": "Harrowmere"
-      }
-     },
-     {
-      "say": "Here is what I found."
-     }
-    ],
-    "then": [
-     {
-      "calls": "microsoft-graph.drives.items.content.get"
      }
     ]
    },
@@ -855,7 +1343,6 @@
       "think": "Write to {{ input.who }} about {{ input.about }}. Say what is wanted and by when.",
       "tools": [
        "list_deals",
-       "get_content",
        "list_messages",
        "create_message"
       ],
@@ -880,7 +1367,6 @@
       "think": "Look up {{ input.about }} as it stands now. Say whether it is settled, and what is still open.",
       "tools": [
        "list_deals",
-       "get_content",
        "list_messages"
       ],
       "gives": {
@@ -912,7 +1398,6 @@
       "think": "Write to {{ input.who }} about {{ input.about }}. It is the second time. Be plainer, and stay polite.",
       "tools": [
        "list_deals",
-       "get_content",
        "list_messages",
        "create_message"
       ],
@@ -937,7 +1422,6 @@
       "think": "Look up {{ input.about }} as it stands now. Say whether it is settled, and what is still open.",
       "tools": [
        "list_deals",
-       "get_content",
        "list_messages"
       ],
       "gives": {
@@ -1003,11 +1487,6 @@
     "since": "2026-12-23T09:12:00.000Z"
    },
    "tools.list_deals": {
-    "by": "guide",
-    "why": "You said “quotes”",
-    "since": "2026-12-23T09:12:00.000Z"
-   },
-   "tools.get_content": {
     "by": "guide",
     "why": "You said “quotes”",
     "since": "2026-12-23T09:12:00.000Z"

@@ -29,7 +29,7 @@ test("nothing told of an example speaks of insides, and everybody in it is inven
   for (const b of [...made, ...sixty]) for (const t of examples(b, k)) for (const m of JSON.stringify(t).match(/[\w.]+@[\w.]+/g) ?? []) assert.match(m, /\.example$/);
 });
 test("a button pressed once is no example of its work", () => {
-  for (const b of made) for (const t of b.tests) assert.ok(single(t), t.name); for (const b of made) for (const t of examples(b, k)) assert.ok(!single(t), t.name);
+  for (const b of made) for (const t of b.tests) assert.equal(single(t), !t.given, t.name); for (const b of made) for (const t of examples(b, k)) assert.ok(!single(t), t.name);
 });
 test("where nothing here fits what it does, there is no example", () => {
   assert.deepEqual(examples({ ...late, tools: [] }, k), []); assert.deepEqual(examples({ ...late, job: "Keep the calendar tidy", tools: late.tools.filter((t) => t.name === "send_mail") }, k), []);

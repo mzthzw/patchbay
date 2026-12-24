@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { along, differs, homes, paper, proved, usual } from "../../src/basic/take.ts";
+import { tell } from "../../src/basic/sentences.ts";
 import type { Act, Known } from "../../src/basic/types.ts";
 import { technical } from "../../src/basic/words.ts";
 import type { Blueprint } from "../../src/blueprint/types.ts";
@@ -39,5 +40,15 @@ test("the page for whoever sets it up is whole, and says what has not been settl
   assert.match(paper(f.made[0]!.b, k, N8N, { carries: [], logins: [] }).text, /Who hears of it when it fails/);
 });
 test("how far a place has been tried is said as it is", () => {
-  const at = (level: string) => proved({ proved: { level, on: "2026-12-01" } } as unknown as Out); assert.match(at("run"), /was run there on made-up records, last on 1 December 2026/); assert.match(at("opened"), /but not run/); assert.match(at("described"), /has not been tried there/);
+  const at = (level: string, on = "2026-12-01", kind = "automation") => proved({ kind, proved: { level, on } } as unknown as Out); assert.equal(at("run", "n8n from npm on this machine"), "What Patchbay writes for this was run there on made-up records."); assert.match(at("run", undefined, "project"), /was run on made-up records, last on 1 December 2026\. Whoever sets it up should play its examples where it is to live/); assert.match(at("run"), /was run there on made-up records, last on 1 December 2026/); assert.match(at("opened"), /but not run/); assert.match(at("described"), /has not been tried there/);
+});
+/** As the real n8n output says it: src/exports/n8n. */
+test("what a place really says of itself is told once, and in words of ours", () => {
+  const flow = { id: "chase", title: "Chase", about: "Reminds twice", most: { days: 60 }, steps: [] }, made = f.made.find((m) => tell(m.b, k).some((s) => s.id === "approver") && m.b.tests.length)!.b, b = { ...made, flows: [flow] } as unknown as Blueprint, so = "This part is not written for n8n yet. Write the agent as a project to have it.";
+  const c = [carry("rules.ask", "own", { says: "Asked with n8n's own question", so: "n8n takes a yes from whoever opens the link in the question, and does not say who it was" }), ...["flows.chase", "flows.chase.steps.first", "flows.chase.steps.wait"].map((at) => carry(at, "not", { says: `Flow ${at}`, so })), ...b.tests.map((t) => carry(`tests.${t.name}`, "not", { says: "Written to tests.json", so: "n8n has nowhere to run a test against made-up records" }))];
+  const d = differs(b, k, N8N, c); assert.deepEqual(d.filter((x) => x.id !== "each").map((x) => x.id), ["rules.ask", "flows.chase", "tests"]);
+  assert.equal(d.find((x) => x.id === "rules.ask")!.so, "n8n takes a yes from whoever opens the link in the question, and does not say who it was."); assert.match(d.find((x) => x.id === "flows.chase")!.so!, /^It is left out in n8n\. The finished program/); assert.match(d.find((x) => x.id === "tests")!.so!, /cannot be played there/);
+  const p = paper(b, k, N8N, { carries: c, logins: [{ platform: "model", name: "Anthropic", where: "Credentials in n8n.", kind: "anthropicApi", whose: "one for all", scopes: [] }] }), of = (id: string) => p.parts.find((x) => x.id === id)!.lines;
+  assert.equal(of("not").length, 3); assert.equal(of("signs")[0], "The model that does its thinking: a sign-in named “Anthropic”. Where: Credentials in n8n. Kind: anthropicApi. One account for everybody."); assert.ok(!of("true").some((l) => /60 days/.test(l))); assert.match(of("try")[0]!, /^Go through its .* by hand in n8n/);
+  const has = paper(b, k, PROJECT, { carries: c.map((x) => ({ ...x, how: "own" as const })), logins: [] }).parts.find((x) => x.id === "try")!.lines[0]!; assert.match(has, /^Play its .* there/);
 });
