@@ -37,7 +37,7 @@ export function TheJob({ said }: { said: Said }) {
 }
 
 /** What only the person knows: one question at a time, and the blanks somebody left for them. */
-function useMissing({ b }: Said) {
+export function useMissing({ b }: Said) {
   const w = guide.use((s) => s.name === b.name ? s.where : null), asks = [w?.next, ...(w?.also ?? [])].filter((a) => !!a && a.level === "basic" && a.kind !== "secret" && a.kind !== "wait").slice(0, 1).map((a) => plainly(a!)), blanks = Object.entries(b.settings ?? {}).filter(([, s]) => s.value === undefined && !s.call);
   return asks.length || blanks.length ? { asks, blanks } : null;
 }

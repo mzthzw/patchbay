@@ -1,0 +1,40 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { begun, examples, inside, single } from "../../src/basic/examples.ts";
+import type { Known } from "../../src/basic/types.ts";
+import { technical } from "../../src/basic/words.ts";
+import { shelfAt } from "../../src/blueprint/shelf.ts";
+import type { Blueprint } from "../../src/blueprint/types.ts";
+import { runTest } from "../../src/runtime/trial.ts";
+
+const read = (p: string) => JSON.parse(readFileSync(new URL(p, import.meta.url), "utf8")), shelf = shelfAt(fileURLToPath(new URL("../../", import.meta.url)));
+const made = read("../../bench/dev/basic/agents.json") as Blueprint[], sixty = (read("./sixty.json") as { made: { b: Blueprint }[] }).made.map((m) => m.b);
+const k: Known = { call: (id) => { const o = shelf.get(id); return o && { id: o.id, title: o.title, record: o.record, effect: o.effect }; }, platform: (id) => shelf.platform(id)?.name };
+const late = made.find((b) => b.name === "late-payers")!;
+
+test("examples of whole work, played as they are written, do what they say", { timeout: 300_000 }, async () => {
+  for (const b of made) { const all = examples(b, k); assert.ok(all.length >= 2, b.name); for (const t of all) { const r = await runTest({ blueprint: b, version: "1", calls: shelf } as unknown as Parameters<typeof runTest>[0], t); assert.ok(r.ok, `${b.name}, ${t.name}: ${JSON.stringify(r.met.filter((m) => !m.ok))}`); assert.deepEqual(r.notes, [], t.name); } }
+});
+test("the late payers have the one that asked for more time, and nobody writes to them", () => {
+  const [t] = examples(late, k), w = inside(late, k, t!); assert.equal(t!.name, "Monday 08:30: three customers are late, one has asked for more time"); assert.equal(w.day, "Monday 15 June");
+  const letters = w.should.filter((s) => s.letter).map((s) => JSON.stringify(s.letter)); assert.equal(letters.length, 2); assert.ok(!letters.some((l) => /pellmarsh/i.test(l)), "the one who asked is left alone");
+  const rows = w.has.flatMap((g) => g.rows.map((r) => `${r.name}: ${r.facts.join(", ")}`)); assert.ok(rows.includes("Alderbrook Joinery: INV-0412, due 29 May, 17 days late, £640"), rows.join("\n")); assert.ok(rows.some((r) => /Pellmarsh Catering: May pay by 30 June/.test(r)));
+});
+test("nothing told of an example speaks of insides, and everybody in it is invented", () => {
+  for (const b of [...made, ...sixty]) for (const t of [...examples(b, k), ...b.tests]) {
+    const w = inside(b, k, t), says = [w.day, w.answer ?? "", ...w.has.map((g) => g.what), ...w.should.map((s) => s.says.replace(/“[^”]*”/g, ""))]; const names = b.platforms.map((x) => k.platform(x.id) ?? x.id), bare = (s: string) => names.reduce((x, n) => x.replaceAll(n, ""), s); for (const s of says) { assert.deepEqual(technical(bare(s)), [], `${b.name}, ${t.name}: ${s}`); assert.doesNotMatch(s, /undefined|\bNaN\b/); }
+  }
+  for (const b of [...made, ...sixty]) for (const t of examples(b, k)) for (const m of JSON.stringify(t).match(/[\w.]+@[\w.]+/g) ?? []) assert.match(m, /\.example$/);
+});
+test("a button pressed once is no example of its work", () => {
+  for (const b of made) for (const t of b.tests) assert.ok(single(t), t.name); for (const b of made) for (const t of examples(b, k)) assert.ok(!single(t), t.name);
+});
+test("where nothing here fits what it does, there is no example", () => {
+  assert.deepEqual(examples({ ...late, tools: [] }, k), []); assert.deepEqual(examples({ ...late, job: "Keep the calendar tidy", tools: late.tools.filter((t) => t.name === "send_mail") }, k), []);
+});
+test("it is the day on which the agent begins", () => {
+  const on = (cron: string) => { const { today, label } = begun({ starts: [{ on: "schedule", cron, zone: "Europe/London", do: "" }] }); return `${today} ${label}`; };
+  assert.equal(on("30 8 * * 1"), "2026-06-15 Monday 08:30"); assert.equal(on("0 17 * * 5"), "2026-06-19 Friday 17:00"); assert.equal(on("0 9 1 * *"), "2026-07-01 Wednesday 09:00"); assert.equal(on("*/15 * * * *"), "2026-06-15 Monday 09:15"); assert.equal(begun({ starts: [{ on: "message" }] }).own, false);
+});

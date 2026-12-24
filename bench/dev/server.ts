@@ -68,7 +68,7 @@ let n = 0; const kept: Event[] = []; const open = new Set<ServerResponse>();
 const wire = (e: Event) => `id: ${e.n}\ndata: ${JSON.stringify(e)}\n\n`;
 function tell(e: Body<Event>, at = Date.now()) { const event = { n: ++n, at, ...e } as Event; kept.push(event); if (kept.length > 2000) kept.shift(); for (const r of open) r.write(wire(event)); }
 function change(name: string, patch: unknown, by: "page" | "terminal" | "file") { const h = agents.get(name)!; h.blueprint = merge(h.blueprint, patch); h.revision++; h.changed = Date.now(); delete h.tests; tell({ type: "changed", agent: name, revision: String(h.revision), by, paths: Object.keys(patch as object) }); return h; }
-const easy = basic({ agents, change, full });
+const easy = basic({ agents, change, full, tell: (e) => tell(e) });
 
 // The coding agent at work.
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -147,7 +147,7 @@ async function answer(req: IncomingMessage, res: ServerResponse) {
   const up = method === "PUT" && path.match(/^\/api\/agents\/([^/]+)\/files\/(.+)$/); if (up) { const all: Buffer[] = []; for await (const part of req) all.push(part as Buffer); const file = Buffer.concat(all); return send({ path: `files/${decodeURIComponent(up[2]!)}`, bytes: file.length }); }
   let raw = ""; if (method !== "GET") for await (const part of req) raw += part; const body = raw ? JSON.parse(raw) as any : {};
   const proof = method === "GET" && path.match(/^\/api\/agents\/([^/]+)\/proof$/); if (proof) { const h = agents.get(proof[1]!); if (!h) return send({ error: `No agent named ${proof[1]}` }, 404); let all: unknown = []; await company({ path: "/api/connections", q: new URLSearchParams({ agent: proof[1]! }), method, body: {}, send: (x: unknown) => { all = x; } }); return send(proofOf(h.blueprint, all as never, (id) => callOf(one, id), h.tests, h.changed)); }
-  if (await easy({ path, method, body, send })) return;
+  if (await easy({ path, q, method, body, send })) return;
   if (await company({ path, q, method, body, send })) return;
   if (await guards_(req, res, path, async () => body)) return;
   if (await outs_(req, res, path, async () => body)) return;

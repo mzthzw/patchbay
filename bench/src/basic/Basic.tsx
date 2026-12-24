@@ -7,12 +7,13 @@ import { Link } from "../ui/Link.tsx";
 import { useSaid, type Said } from "./known.ts";
 import { MayDo } from "./MayDo.tsx";
 import { SigningIn } from "./SigningIn.tsx";
+import { TakeAway } from "./TakeAway.tsx";
 import { TheJob } from "./TheJob.tsx";
 import { onView } from "./text.ts";
 import { TryIt } from "./TryIt.tsx";
 import "./basic.css";
 
-const PAGE: Partial<Record<PageId, (p: { said: Said }) => ReactNode>> = { job: TheJob, "sign-in": SigningIn, "may-do": MayDo, try: TryIt };
+const PAGE: Record<PageId, (p: { said: Said }) => ReactNode> = { job: TheJob, "sign-in": SigningIn, "may-do": MayDo, try: TryIt, take: TakeAway };
 
 export default function Basic() {
   const page = where.use((w) => w.route.part.page) ?? "job", name = where.use((w) => w.route.agent), said = useSaid(), box = useRef<HTMLDivElement>(null);
@@ -20,5 +21,5 @@ export default function Basic() {
   if (!isPage(page)) return <div className="basic"><h1>Nothing at this address</h1><p className="basic-lead"><Link className="text" to={`/a/${encodeURIComponent(name)}/basic/job`}>Go to the job</Link></p></div>;
   if (!said) return <div className="basic"><Slow /></div>;
   const Page = PAGE[page];
-  return <div ref={box} className="basic" data-basic={page}>{Page ? <Page said={said} /> : <Slow />}</div>;
+  return <div ref={box} className="basic" data-basic={page}><Page said={said} /></div>;
 }

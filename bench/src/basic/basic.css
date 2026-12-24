@@ -53,6 +53,15 @@
 @container basic (min-width: 860px) { .try { grid-template-columns: minmax(260px, 1fr) minmax(0, 2fr); gap: 0 clamp(32px, 4vw, 72px); align-items: start; } .try-stage { padding-top: 0; border-top: 0; } }
 @media (prefers-reduced-motion: reduce) { .beat { transition: none; transform: none; } }
 
+.try-way { margin-top: 16px; min-width: 0; }
+
+/* Take it away: where it goes and what is different there, and beside them the page for whoever sets it up. */
+.take-where { display: grid; gap: 10px; } .take-where .choice-row { font-size: clamp(16px, .95rem + .22vw, 19px); } .take-which { padding-top: 14px; } .take-which h3 { margin-bottom: 8px; font-size: 15px; line-height: 21px; font-weight: 600; }
+.take-says { font-size: 17px; line-height: 26px; overflow-wrap: anywhere; } .take-list { display: grid; gap: 8px; list-style: none; } .take-list li { font-size: 17px; line-height: 26px; overflow-wrap: anywhere; } .take-list .note { margin-top: 2px; max-width: 74ch; font-size: 15px; line-height: 22px; }
+.take-out { display: grid; justify-items: start; gap: 12px; } .take-out .note { max-width: 74ch; } .take-paper { min-width: 0; padding: 20px 0 22px; border-top: 1px solid var(--line); } .take-paper > .note { margin: 6px 0 14px; max-width: 74ch; }
+.take-sheet { padding: clamp(18px, 3cqw, 34px); border: 1px solid var(--edge); border-radius: 4px; overflow-wrap: anywhere; user-select: text; } .take-sheet h3 { font-size: 20px; line-height: 27px; font-weight: 600; letter-spacing: -.012em; } .take-sheet h4 { margin-top: 20px; font-size: 14px; line-height: 20px; font-weight: 600; } .take-sheet :is(p, li) { margin-top: 5px; font-size: 14px; line-height: 21px; } .take-sheet ul { padding-left: 17px; list-style: disc; } .take-sheet ol { padding-left: 20px; list-style: decimal; } .take-sheet li { white-space: pre-line; }
+@container basic (min-width: 1060px) { .take-two { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 0 clamp(36px, 4vw, 84px); align-items: start; } }
+
 /* Signing in: a wide row for each system. */
 .doors-now { margin-top: 14px; font-size: 16px; line-height: 25px; } .doors { margin-top: 28px; } .door { display: grid; gap: 12px 32px; padding: 24px 0; border-top: 1px solid var(--line); scroll-margin: 20px; } .door:last-child { border-bottom: 1px solid var(--line); }
 .door-who { display: flex; align-items: center; gap: 12px; align-self: start; } .door-who h2 { font-size: 18px; line-height: 28px; letter-spacing: -.012em; } .door .said { font-size: clamp(16px, .95rem + .22vw, 19px); } .door-does .note { margin-top: 10px; max-width: 70ch; }
@@ -65,3 +74,7 @@
 
 .strip { flex: 1; min-width: 0; align-self: stretch; } .strip ul { position: relative; display: flex; height: 100%; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; } .strip li { flex: none; } .strip a { display: flex; align-items: center; height: 100%; padding: 0 clamp(10px, 1.3vw, 20px); color: var(--ink-2); font-size: 15px; font-weight: 550; text-decoration: none; white-space: nowrap; transition: color var(--quick); } .strip a:hover, .strip a[aria-current] { color: var(--ink); } .strip a:focus-visible { outline-offset: -5px; }
 @media (max-width: 859px) { .strip a { padding: 0 12px; } } @media (pointer: coarse) { .part { padding-block: 3px; } .basic-day { height: 42px; } .basic-one-do .text, .basic-head .text, .door .text { padding: 9px 0; } }
+.try .button[aria-disabled] { opacity: 1; cursor: progress; } .try-own.basic-head h2 { margin-top: 0; }
+.try-what { display: grid; gap: 28px; margin-top: 24px; } .try-what > section { min-width: 0; } .try-day { margin-top: 6px; font-size: clamp(17px, .98rem + .3vw, 21px); line-height: 1.5; } .try-has { margin-top: 16px; } .try-has ul { margin-top: 6px; list-style: none; } .try-has li { display: grid; gap: 1px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 16px; line-height: 23px; overflow-wrap: anywhere; } .try-has li .note { line-height: 20px; }
+.try-what ol { display: grid; gap: 18px; margin-top: 10px; list-style: none; font-size: 16px; line-height: 24px; } .try-what .try-paper { border-style: dashed; } .try-within { margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--line); }
+@container basic (min-width: 1080px) { .try-what { grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); gap: 0 clamp(28px, 3vw, 56px); } }

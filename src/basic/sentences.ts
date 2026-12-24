@@ -194,7 +194,7 @@ export function tell(b: Blueprint, k: Known): Sentence[] {
   }
   for (const r of b.rules.books ?? []) add({ id: `rules.books.${r}`, about: "limits", at: [`rules.books.${r}`], open: { step: "rules", part: `rules.books.${r}` }, bits: ["It keeps to the rules written down in ", { id: `rules.books.${r}`, says: k.book?.(r) ?? cap(human(r)), own: true }, "."] });
   if (b.rules.spend) { const s = b.rules.spend; add({ id: "spend", about: "limits", at: ["rules.spend"], open: { step: "rules", part: "rules.spend" }, bits: ["It never moves more than ", { id: "rules.spend", says: money(s.perDay, s.currency), edit: { kind: "money", ask: "The most it may move in a day", value: s.perDay, currency: s.currency, none: "No limit", put: (v) => ({ rules: { spend: v === null ? null : { perDay: v, currency: s.currency } } }) } }, " in one day."] }); }
-  if (b.rules.hide?.length) add({ id: "hide", about: "limits", at: ["rules.hide"], open: { step: "rules", part: "rules.hide" }, bits: ["In its record of what it did, it leaves out ", { id: "rules.hide", says: listed(b.rules.hide.map((x) => several(field(x)))) }, "."] });
+  if (b.rules.hide?.length) add({ id: "hide", about: "limits", at: ["rules.hide"], open: { step: "rules", part: "rules.hide" }, bits: ["In its record of what it did, it leaves out ", { id: "rules.hide", says: listed(b.rules.hide.map((x) => ({ phone: "phone numbers", mobile: "mobile numbers", email: "email addresses" }[field(x)] ?? several(field(x))))) }, "."] });
   for (const u of b.platforms) if (u.access) limits(u, u.access);
   const g = b.guards; if (g) {
     const at = ["guards"], to = { step: "guards", part: "guards" } as const, about = "limits" as const;
