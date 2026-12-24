@@ -10,8 +10,8 @@ export interface Wire {
   /** Which way it grows when it is first plugged in: from its first end, or from its last. */ from?: "a" | "b";
   /** Drawn over the others. */ over?: boolean;
 }
-/** Where a cable begins and ends now, in the canvas's own pixels. Null: not on show. `a.loose` is a cut end. */
-export type Place = (id: string) => [Pin, Pin] | null;
+/** Where a cable begins and ends now, in the canvas's own pixels. Null: not on show, at once. `true` in third place: it fades away, and comes back when that is gone. `a.loose` is a cut end. */
+export type Place = (id: string) => [Pin, Pin, true?] | null;
 interface Bead { at: Spring; dull: boolean; end: () => void }
 interface Cable { w: Wire; rope: Rope; a: Pin; b: Pin; grow: Spring; o: Spring; dim: Spring; paint: Paint; gone: boolean; beads: Bead[]; at: [Spring, Spring] }
 
@@ -40,8 +40,8 @@ export class Wires {
     for (const [id, c] of this.all) if (!want.has(id)) { this.all.delete(id); for (const b of c.beads) b.end(); c.gone = true; c.o.to = 0; if (!still) this.dropped.push(c); }
     for (const w of wires) {
       const c = this.all.get(w.id); if (c) { if (c.w.colour !== w.colour) c.paint = paint(w.colour, this.ground); c.w = w; c.dim.to = w.dim ? .2 : 1; continue; }
-      const at = this.place(w.id), a = at?.[0] ?? { x: 0, y: 0, dx: 1, dy: 0 }, b = at?.[1] ?? a, grow = spring(still || !at ? 1 : 0); grow.to = 1; const [p, q] = this.ends(a, b, grow.x, w.from ?? "a");
-      this.all.set(w.id, { w, a: p, b: q, rope: hang(p, q, w.slack ?? 12), grow, o: spring(1), dim: spring(w.dim ? .2 : 1), paint: paint(w.colour, this.ground), gone: false, beads: [], at: [spring(b.x), spring(b.y)] });
+      const at = this.place(w.id), a = at?.[0] ?? { x: 0, y: 0, dx: 1, dy: 0 }, b = at?.[1] ?? a, grow = spring(still || !at || at[2] ? 1 : 0); grow.to = 1; const [p, q] = this.ends(a, b, grow.x, w.from ?? "a");
+      this.all.set(w.id, { w, a: p, b: q, rope: hang(p, q, w.slack ?? 12), grow, o: spring(at?.[2] ? 0 : 1), dim: spring(w.dim ? .2 : 1), paint: paint(w.colour, this.ground), gone: false, beads: [], at: [spring(b.x), spring(b.y)] });
     }
     this.wake();
   }
@@ -50,6 +50,8 @@ export class Wires {
     const c = this.all.get(id); if (!c || calm()) return Promise.resolve();
     return new Promise((end) => { const at = spring(from); at.to = to; c.beads.push({ at, dull, end }); this.wake(); });
   }
+  /** The last ends were scrolled by so much: they are there at once, and do not travel. */
+  nudge(dy: number) { for (const c of this.all.values()) { const y = c.at[1]; y.x += dy; y.to += dy; } this.wake(); }
   wake() { this.quiet = 0; if (!this.frame && this.pen) { this.last = 0; this.frame = requestAnimationFrame(this.tick); } }
   stop() { this.attach(null); this.all.clear(); this.dropped = []; }
 
@@ -60,7 +62,7 @@ export class Wires {
   private tick = (t: number) => {
     this.frame = 0; if (!this.pen) return; const dt = this.last ? Math.min(.034, (t - this.last) / 1000) : 1 / 60; this.last = t; let busy = false; const still = calm();
     for (const c of this.all.values()) {
-      const at = this.place(c.w.id); if (!at) { c.o.x = 0; continue; } if (c.o.x === 0 && c.o.to === 1) c.o.to = 1; c.o.to = 1; const grown = advance(c.grow, dt, 13, .8, .002), faded = advance(c.o, dt, 24, 1, .01), dimmed = advance(c.dim, dt, 20, 1, .01);
+      const at = this.place(c.w.id); if (!at) { c.o.x = 0; c.rope.still = -1; continue; } c.o.to = at[2] ? 0 : 1; if (at[2] && c.o.x < .02) { c.o.x = 0; c.grow.x = 1; c.rope.still = -1; continue; } if (c.rope.still < 0) { [c.at[0].x, c.at[1].x] = [at[1].x, at[1].y]; c.at[0].v = c.at[1].v = 0; c.rope = hang(at[0], at[1], c.w.slack ?? 12); c.a = at[0]; c.b = at[1]; } const grown = advance(c.grow, dt, 13, .8, .002), faded = advance(c.o, dt, 24, 1, .01), dimmed = advance(c.dim, dt, 20, 1, .01);
       let to = at[1]; if (this.soft && !still) { const [x, y] = c.at; x.to = to.x; y.to = to.y; const m = advance(x, dt, 22, .84), n = advance(y, dt, 22, .84); if (m || n) busy = true; to = { ...to, x: x.x, y: y.x }; }
       const [a, b] = this.ends(at[0], to, c.grow.x, c.w.from ?? "a"), moved = a.x !== c.a.x || a.y !== c.a.y || b.x !== c.b.x || b.y !== c.b.y; if (moved && !grown) shift(c.rope, a, b, [c.a, c.b]); c.a = a; c.b = b; c.rope.goal = goal(a, b, c.w.slack ?? 12);
       if (still) { if (moved || c.rope.still < 1) { c.rope = hang(a, b, c.w.slack ?? 12); c.rope.still = 9; busy ||= moved; } } else if (moved || grown || c.rope.still < 6) { step(c.rope, dt, a, b); busy = true; }

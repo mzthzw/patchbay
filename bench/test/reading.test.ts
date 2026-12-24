@@ -1,5 +1,8 @@
 import { library, like } from "../dev/reading/library.ts";
 import { fitted, spread, traces } from "../src/reading/spread.ts";
+import { bar, groupOf, linksOf, lots, orderOf, pieces, tally } from "../src/reading/links.ts";
+import { saysAct, saysWhen } from "../src/reading/plain.ts";
+import type { Found, Line } from "../src/reading/shapes.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { hang, N } from "../src/board/rope.ts";
@@ -37,4 +40,21 @@ test("lines go down between words, each by a gap of its own, and none crosses an
     const some = [0, 1, 2].map((i) => { const gaps: number[] = []; for (let g = 30 + rnd() * 60; g < 640; g += 30 + rnd() * 90) gaps.push(Math.round(g)); return { top: i * 41, bottom: i * 41 + 32, end: 660 - Math.round(rnd() * 300) * +(i === 2), gaps }; }); for (const r of some) r.gaps = r.gaps.filter((g) => g < r.end);
     const words = some.flatMap((r, line) => r.gaps.filter(() => rnd() < .35).map((g, k) => ({ id: `${line}.${k}`, x: g + 14, y: r.bottom, line }))).slice(0, 6), all = [...traces(words, some, 130).values()].map((o) => legs(o.path)); for (let i = 0; i < all.length; i++) for (let j = 0; j < i; j++) assert.ok(!all[i]!.some((a) => all[j]!.some((b) => meet(a, b))), `${t}: ${i} ${j}`);
   }
+});
+
+const found = (id: string, more: Partial<Found> = {}): Found => ({ id, kind: "rule", says: id, written: [], done: [], otherwise: [], stands: "agreed", gives: {}, ...more });
+test("a line and what was found in it are joined both ways, and its words are cut where quotes begin and end", () => {
+  const f = found("a", { written: [{ source: "p", at: "3.4", words: "within 14 days" }], otherwise: [{ source: "c", at: "01:21", words: "no" }] }), g = found("b", { written: [{ source: "p", at: "3.4", words: "14 days of delivery" }] }), at = linksOf([f, g]).get("p")!.get("3.4")!;
+  assert.deepEqual(at.map((l) => l.finding), ["a", "b"]); const cut = pieces("Ask within 14 days of delivery.", at); assert.equal(cut.map((p) => p.text).join(""), "Ask within 14 days of delivery."); assert.deepEqual(cut.map((p) => p.from.length), [0, 1, 2, 1, 0]); assert.deepEqual(pieces("Something else", at), [{ text: "Something else", from: [] }]);
+});
+test("findings stand in groups, and one that comes later goes under those that are there", () => {
+  const all = [found("a"), found("n", { stands: "unwritten" }), found("d", { stands: "not followed" })]; assert.deepEqual(orderOf(all).map((x) => x.id), ["d", "n", "a"]); assert.deepEqual(orderOf([...all, found("b")]).map((x) => x.id), ["d", "n", "a", "b"]);
+  const f = found("x", { stands: "not followed" }); assert.equal(groupOf({ ...f, decided: { by: "person", is: "kept" } }), groupOf(f), "deciding moves nothing"); assert.equal(tally(found("t", { count: { kept: 9, of: 11 }, tested: { kept: 4, of: 4 } }), "call"), "9 of 11 calls; 4 of 4 kept back");
+});
+test("a long file comes in lots and pages, a call as its turns", () => {
+  const lines = Array.from({ length: 150 }, (_, i): Line => ({ at: String(i), kind: "text", words: "w", page: i < 70 ? 1 : 2 })), some = lots(lines); assert.deepEqual(some.map((x) => [x.page, x.lines.length, x.ends]), [[1, 60, false], [1, 10, true], [2, 60, false], [2, 20, true]]);
+  assert.deepEqual(bar([["staff", "0", 5], ["customer", "1", 15]], 40).map((t) => [t.a, t.b]), [[0, .125], [.125, .5]]);
+});
+test("a rule is told in plain words", () => {
+  assert.equal(saysWhen("days(delivered_on, today) > 30"), "it is more than 30 days since it was delivered"); assert.equal(saysWhen("reason == \"lost\" and not cover and amount > 50 GBP"), "the reason is lost, and there is no cover, and the amount is over £50"); assert.equal(saysWhen("not caller.sender"), "the caller is not sender"); assert.equal(saysWhen(""), "always"); assert.equal(saysWhen("a >"), "a >"); assert.equal(saysAct({ do: "stop", tell: "x" }), "it is stopped");
 });

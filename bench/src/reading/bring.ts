@@ -47,7 +47,7 @@ export function bundles(files: Sheaf[]): Bundle[] {
 
 /** Files on their way to a reading, by its name. They go on being sent when the page moves on to it. */
 export const sending = store<Record<string, { done: number; of: number; failed: { path: string; says: string }[] }>>({});
-async function send(name: string, files: Sheaf[]) {
+export async function send(name: string, files: Sheaf[]) {
   const left = [...files]; let done = 0; const failed: { path: string; says: string }[] = [], tell = () => sending.set({ [name]: { done, of: files.length, failed: [...failed] } }); tell();
   await Promise.all([0, 1, 2].map(async () => { for (let f = left.shift(); f; f = left.shift()) { try { await server.bring(name, f.path, f.file); } catch (x) { failed.push({ path: f.path, says: words(x) }); } done++; tell(); } }));
 }
