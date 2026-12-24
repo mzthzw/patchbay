@@ -1,0 +1,2 @@
+.tk-about { height: 24px; padding: 0 6px; border-radius: 4px; color: var(--ink-2); font-size: 13px; line-height: 24px; white-space: nowrap; text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 3px; } .tk-about:hover { color: var(--ink); background: var(--well); }
+@media (pointer: coarse) { .tk-about { height: 36px; line-height: 36px; } }

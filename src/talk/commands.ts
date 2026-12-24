@@ -7,7 +7,7 @@ import { Mistake, type Command, type Here } from "../cli/types.ts";
 import { recorder } from "./changes.ts";
 import { marked, seen } from "./content.ts";
 import { answers, isStopped, logOf, setAnswering } from "./held.ts";
-import { folderFor, type Log } from "./log.ts";
+import { folderFor } from "./log.ts";
 import { secretsIn, without } from "./secrets.ts";
 import { BEAT, sessionsAt } from "./sessions.ts";
 import { inTerminal, turnsOf } from "./view.ts";

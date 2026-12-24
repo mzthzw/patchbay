@@ -52,7 +52,7 @@ export function rowsOf(was: Blueprint, now: Blueprint): Row[] {
     if (!part && ["starts", "platforms", "tools", "fronts", "flows", "memory", "reach"].includes(path[0]!) && [...rows.values()].some((r) => r.part.startsWith(`${path[0]}.`))) continue;
     if (!part && path[0] === "rules" && [...rows.values()].some((r) => r.part.startsWith(path.slice(0, 2).join(".")))) continue;
     const p = part ? after.get(part) : undefined, a = said(read(was, path), place), b = said(read(now, path), place), rest = part ? path.slice(part.split(".").length) : path;
-    const label = part ? `${called(p!)}${rest.length && !(rest.length === 1 && ["ask", "do", "says"].includes(rest[0]!)) ? `, ${rest.map(spaced).join(", ")}` : ""}` : path.map(spaced).join(", ");
+    const label = part ? `${called(p!)}${rest.length && !(rest.length === 1 && ["ask", "do", "says"].includes(rest[0]!)) ? `, ${rest.length === 1 && rest[0] === "use" ? "what it does" : rest.map(spaced).join(", ")}` : ""}` : path.map(spaced).join(", ");
     put({ part: part ?? path[0]!, at: place, says: label.charAt(0).toUpperCase() + label.slice(1), ...(a !== undefined ? { was: a } : {}), now: b ?? (read(now, path) === undefined ? "taken out" : "changed") }, p);
   }
   return [...rows.values()];
