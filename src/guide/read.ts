@@ -62,18 +62,24 @@ function namesIn(text: string, platforms: Pick<Platform, "id" | "name">[]): Name
 
 /** Work that cannot be done without a system of this kind. */
 const NEEDED: [SystemId, string[]][] = [["mail", ["do:send", "start:email", "last:chase"]], ["calendar", ["do:book"]], ["files", ["read:documents", "read:scans", "do:files", "start:file"]], ["code", ["read:code", "do:write-code"]], ["data", ["read:database"]], ["sign", ["do:sign"]]];
+/** Words that name the thing itself. One is enough: "everyone emails contracts" is about email. */
+const PLAIN: Partial<Record<SystemId, RegExp>> = {
+  mail: /\b(e-?mail\w*|inbox|mailbox)\b/i, calendar: /\b(calendars?|diar(y|ies)|appointments?|bookings?|re-?book\w*|viewings?|interviews?|meetings?|rotas?|book(ing)? (it|them|a|the|in|slots?))\b/i, files: /\b(folders?|shared? drives?|spreadsheets?|sheets?|excel|pdfs?|documents?|paperwork|scans?|photos?|handbook|minutes)\b/i,
+  chat: /\b(channels?|team chat|post(s|ed)? (it|a|the|to|in) .{0,20}(channel|chat|team))\b/i, texts: /\b(texts?|texted|texting|sms|whats ?app\w*)\b/i, phone: /\b(rings?|ringing|phones?|phoned|voicemails?)\b/i, sign: /\b(signed|signatures?|e-?sign\w*|countersign\w*|sign (it|the|a|their))\b/i, forms: /\bforms?\b/i,
+};
 /** Those that hold the records the work is about. The rest carry messages and files. */
 const CARRIERS = new Set<SystemId>(["mail", "calendar", "files", "chat", "texts", "phone", "forms", "website"]);
 
 function meant(text: string, needs: Map<string, string>): Reading["systems"] {
   const found = SYSTEMS.flatMap((s) => { const words = all(s.when, text); return words.length ? [{ id: s.id, from: words[0]!, score: words.length, sure: false }] : []; });
   for (const [id, by] of NEEDED) for (const need of by) if (needs.has(need)) { const s = found.find((x) => x.id === id); if (s) { s.score += 1; s.sure = true; } else if (id !== "sign") found.push({ id, from: needs.get(need)!, score: 1, sure: true }); }
+  for (const s of found) if (PLAIN[s.id]?.test(text)) s.sure = true;
   const records = found.filter((s) => !CARRIERS.has(s.id)).sort((a, b) => b.score - a.score), best = records[0]?.score ?? 0;
   // One word in passing does not mean a system: "deadline" beside five words about invoices is not a task board.
-  const kept = records.filter((s, i) => i === 0 || (i < 3 && s.score >= Math.max(2, best * 0.6)));
-  const carriers = found.filter((s) => CARRIERS.has(s.id) && (s.sure || s.score > 1 || ["texts", "phone"].includes(s.id))).filter((s) => !(s.id === "chat" && found.some((x) => x.id === "mail" && x.score > s.score)) && !(s.id === "forms" && s.score < 2 && kept.length));
+  const kept = records.filter((s, i) => i === 0 || (i < 3 && (s.sure || s.score >= Math.max(2, best * 0.6))));
+  const carriers = found.filter((s) => CARRIERS.has(s.id) && (s.sure || s.score > 1 || ["texts", "phone"].includes(s.id))).filter((s) => !(s.id === "chat" && found.some((x) => x.id === "mail" && x.score > s.score)) && !(s.id === "forms" && s.score < 2 && kept.length) && !(s.id === "phone" && !/\b(phones?|phoned|ringing|rings? (us|me|in|them|people|round|back)|voicemails?|answer\w* the)\b/i.test(text)));
   for (const s of kept) s.sure ||= s.score > 1;
-  return [...kept, ...carriers.sort((a, b) => Number(b.sure) - Number(a.sure) || b.score - a.score).slice(0, 4)];
+  return [...kept, ...carriers.sort((a, b) => Number(b.sure) - Number(a.sure) || b.score - a.score).slice(0, 5)];
 }
 
 // ---- times

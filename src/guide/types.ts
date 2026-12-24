@@ -7,6 +7,9 @@
 // and the guide asks for it.
 import type { Blueprint, Front, Host, Setting, Start } from "../blueprint/types.ts";
 import type { Effect } from "../catalogue/types.ts";
+import type { Carry, Out } from "../exports/types.ts";
+import type { Risk } from "../guards/types.ts";
+import type { House } from "../options/types.ts";
 import type { Problem, StepId } from "../server/api.ts";
 import type { Connection } from "../server/connect.ts";
 
@@ -40,8 +43,21 @@ export interface Ask {
 }
 export interface Choice { id: string; label: string; about?: string; logo?: string; leads?: string }
 
-/** Kept in the blueprint as `guide`, by the id of the question, in the order settled. What the answer was is in the blueprint itself. */
-export interface Settled { by: "person" | "guide" | "known"; why?: string; /** Only where the answer has no place of its own: "no, it needs no documents". */ value?: unknown }
+/**
+ * Kept in the blueprint as `guide`, under two sorts of name. The id of a question, once it is settled: what the answer was is
+ * in the blueprint itself. And the name of every part, once it is put in: "platforms.xero", "tools.list_invoices",
+ * "rules.ask.send", "starts.schedule" (see parts.ts), so that nobody has to guess later who wanted it and why. Whatever a
+ * coding agent or the guide put in by itself is shown to a person, to keep or to leave out.
+ */
+export interface Settled {
+  /** known: it follows from the person's own words, a file they brought or a platform they connected. agent: a coding agent. */
+  by: "person" | "guide" | "known" | "agent";
+  why?: string;
+  /** Only where the answer has no place of its own: "no, it needs no documents". */
+  value?: unknown;
+  /** Parts: when it was put in, and when a person looked at it and kept it. */
+  since?: string; kept?: string;
+}
 
 /** What the guide looks at. Only the blueprint is needed; the rest makes it say more. */
 export interface Seen {
@@ -52,6 +68,18 @@ export interface Seen {
   tests?: { name: string; passed: boolean; says?: string }[];
   /** Where it was written out to. */
   written?: string;
+  /** What the company has said for all its agents: the values and those that are fixed. Merged from options/*.yaml. */
+  house?: House;
+  /** Platforms the company uses or is signed in to. They answer "which one?" without asking. */
+  uses?: string[];
+  /** Bases, rule books and other agents in this repo. */
+  there?: { bases?: { name: string; title?: string }[]; books?: string[]; agents?: string[] };
+  /** Risks as src/guards works them out, worst first. */
+  risks?: Risk[];
+  /** Places it can be written out for, and what each would leave behind. */
+  outs?: { out: Out; carries?: Carry[] }[];
+  /** This machine's time zone. */
+  zone?: string;
 }
 
 export interface Where {
@@ -70,7 +98,11 @@ export interface Where {
 }
 
 /** One thing in a plan. `id` is what it is taken off by: "platforms.xero", "rules.over-500". */
-interface Item { id: string; says: string; why: string; sure: "said" | "likely" | "guess" }
+export interface Item {
+  id: string; says: string; why: string; sure: "said" | "likely" | "guess";
+  /** The lines it was taken from, where it came from a file: "Refund policy, 4.2". `why` says so in words too. */
+  from?: { file: string; at: string; words: string }[];
+}
 
 /** The guide's answer to a first sentence: everything it can lay out before asking anything. */
 export interface Plan {
@@ -83,7 +115,7 @@ export interface Plan {
   platforms: (Item & { platform: string; name: string; /** Not in the catalogue, and what would bring it in. */ missing?: string })[];
   actions: (Item & { call: string; platform: string; effect: Effect; /** Others that may be meant. */ or?: string[] })[];
   knowledge: (Item & { base: string })[];
-  rules: (Item & { /** What it sets. Absent: told to the model as a sentence. */ set?: unknown })[];
+  rules: (Item & { /** Merge patch on the blueprint. Absent: told to the model as a sentence, `says`. */ set?: Record<string, unknown>; /** An amount from which somebody says yes. Put on every tool that has an amount. */ over?: { amount: number; currency: string; who?: string } })[];
   /** Steps of work that lasts longer than one answer. */
   flow?: Item[];
   /** Agents it would be split into, and why. */
@@ -92,8 +124,10 @@ export interface Plan {
   host?: Item & { host: Host };
   /** What only the customer knows. Each is asked for when it matters. */
   settings: Record<string, Setting>;
+  /** Kept from files the person brought, and carried into the agent as it stands: tests, rules, words. */
+  kept?: (Item & { patch: Record<string, unknown> })[];
   /** Things in the sentence that cannot be done, or not in the way it says, and what can. */
-  cannot: { what: string; why: string; instead?: string; page?: string }[];
+  cannot: { what: string; why: string; instead?: string; page?: string; /** The words that led to it. */ from?: string }[];
   /** What it cannot know from the sentence, most telling first. */
   asks: Ask[];
 }

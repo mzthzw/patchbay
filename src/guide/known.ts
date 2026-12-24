@@ -265,3 +265,25 @@ export const WORK: Work[] = [
   w("chat", "send", "send a message to a channel", "Post a message", /./),
   w("chat", "read", "list messages in a channel conversation history", "Read messages", /\b(summar\w*|read\w*|catch (me )?up|questions? (in|from)|thread|what (was|did)|said|ask\w* in)\b/i),
 ];
+
+/**
+ * Where a search by those phrases finds the wrong call, or none. By platform, then by phrase; null: the platform has none.
+ * Checked against the catalogue by test/guide/known.test.ts, so a call that is renamed is noticed.
+ */
+export const EXACT: Record<string, Record<string, string | null>> = {
+  "microsoft-graph": {
+    "add a member to a group": "groups.members.ref.create", "remove a member from a group": "groups.members.ref.delete-by-directory-object-id", "list form responses": null,
+    "list calendar events": "me.calendar-view.list", "create a calendar event": "me.calendar.events.create", "update a calendar event": "me.events.update", "get free busy schedule availability": "me.calendar.get-schedule",
+    "search files in drive": "drives.items.search", "download file content": "drives.items.content.get", "upload a file to a drive folder": "drives.items.content.update", "read worksheet range rows": "drives.items.workbook.tables.rows.list", "update worksheet range append rows": "drives.items.workbook.tables.rows.add",
+    "list messages in mailbox": "me.messages.list", "create a draft message": "me.messages.create", "send an email": "me.send-mail", "send a message to a channel": "teams.channels.messages.create", "list messages in a channel conversation history": "teams.channels.messages.list",
+  },
+  slack: { "list messages in a channel conversation history": "conversations.history" },
+  stripe: { "list payments charges": "charges.list" },
+  jira: { "list tasks issues": "search.jql.list", "create a task issue": "issue.create", "update a task issue": "issue.update" },
+  workday: { "list time off absence requests": "absence-management.workers.time-off-details.list", "approve a time off request": null, "update an employee": null, "create an employee": null },
+  netsuite: { "list payments": "customer-payment.list", "get profit and loss report": "suiteql.query", "create a manual journal": "journal-entry.create", "list bank transactions": "suiteql.query" },
+  "oracle-fusion": { "list contacts customers": null, "list bank transactions": "financials.cash-external-transactions.list", "get profit and loss report": null, "create a manual journal": null, "create a purchase order": null },
+  salesforce: { "list contacts": "query", "list deals opportunities": "query", "create a note": "task.create" },
+  servicenow: { "list tickets incidents": "incident.list", "reply to a ticket conversation": "incident.update" },
+  hubspot: { "list members of a list audience": "lists.memberships.list", "reply to a ticket conversation": "conversations.threads.messages.create" },
+};
