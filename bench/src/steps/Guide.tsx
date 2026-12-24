@@ -3,6 +3,7 @@ import * as m from "motion/react-m";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { engine } from "../data/ui.ts";
 import { accept, answer, decide, decideRest, everything, forYou, guide, hold, lay, look, pieces, planFirst, put, sketchOf, type Ask, type Plan, type Where } from "../data/guide.ts";
+import { api } from "../data/api.ts";
 import { data, notice, platform } from "../data/state.ts";
 import { at, STEPS, useParam } from "../lib/route.ts";
 import { cx, does, many } from "../lib/words.ts";
@@ -106,7 +107,7 @@ export function Answer({ name, ask, now, busy, small }: { name: string; ask: Ask
   if (ask.kind === "many") return <Many ask={ask} start={start} give={give} busy={busy} />;
   if (ask.kind === "words") return <Words ask={ask} start={start} give={give} busy={busy} />;
   if (ask.kind === "table") return <Rows ask={ask} start={start} give={give} busy={busy} />;
-  if (ask.kind === "file") return <Files give={give} busy={busy} />;
+  if (ask.kind === "file") return <Files name={name} give={give} busy={busy} />;
   if (ask.kind === "secret") return <Secret ask={ask} give={give} busy={busy} />;
   return <p className="answer"><button type="button" className="button" disabled={busy} onClick={() => void look(name)}>Check again</button>{ask.open && <a className="button button-2" href={ask.open} target="_blank" rel="noreferrer">Open the page<Icon name="out" /></a>}</p>;
 }
@@ -128,10 +129,9 @@ function Rows({ ask, start, give, busy }: { ask: Ask; start: unknown; give: (v: 
   return <form onSubmit={(e) => { e.preventDefault(); give(rows.filter((r) => Object.values(r).some((v) => v !== ""))); }}><div className="grid-wrap"><table className="grid"><thead><tr>{cols.map((c) => <th key={c.name} scope="col" className={c.type === "number" ? "num" : ""}>{c.label}</th>)}<th><span className="sr">Remove</span></th></tr></thead><tbody>{rows.map((r, i) => <tr key={i}>{cols.map((c) => <td key={c.name}>{c.type === "choice" ? <Pick label={`${c.label}, line ${i + 1}`} placeholder="" value={r[c.name] === undefined ? null : String(r[c.name])} options={[...new Set([...c.choices ?? [], ...r[c.name] ? [String(r[c.name])] : []])].map((x) => ({ id: x, says: x }))} onChange={(v) => edit(i, c.name, v)} /> : <input className={cx("field", c.type === "number" && "num")} inputMode={c.type === "number" ? "decimal" : undefined} aria-label={`${c.label}, line ${i + 1}`} value={r[c.name] ?? ""} onChange={(e) => edit(i, c.name, c.type === "number" && e.target.value !== "" && !Number.isNaN(Number(e.target.value)) ? Number(e.target.value) : e.target.value)} />}</td>)}<td><button type="button" className="quiet" aria-label={`Remove line ${i + 1}`} onClick={() => set(rows.filter((_, n) => n !== i))}><Icon name="close" size={14} /></button></td></tr>)}</tbody></table></div>
     <p className="answer"><button type="submit" className="button" disabled={busy} data-pick>Go on</button><button type="button" className="button button-2" onClick={() => set([...rows, {}])}>Add a line</button></p>{ask.pick?.why && <p className="note">Suggested. {ask.pick.why}</p>}</form>;
 }
-function Files({ give, busy }: { give: (v: unknown) => void; busy: boolean }) {
-  return <FileDrop off={busy} take={(all) => void Promise.all(all.map(async ({ file: f, path }) => ({ name: path, type: f.type, bytes: f.size, data: await base64(f) }))).then(give, (e: Error) => notice(e.message, { bad: true }))} />;
+function Files({ name, give, busy }: { name: string; give: (v: unknown) => void; busy: boolean }) {
+  return <FileDrop off={busy} take={(all) => void Promise.all(all.map(async ({ file: f, path }) => ({ name: path, type: f.type, bytes: f.size, path: (await api.put(name, path, f)).path }))).then(give, (e: Error) => notice(e.message, { bad: true }))} />;
 }
-export const base64 = (f: Blob) => new Promise<string>((yes, no) => { const r = new FileReader(); r.onload = () => yes(String(r.result).split(",")[1] ?? ""); r.onerror = () => no(new Error("The file could not be read.")); r.readAsDataURL(f); });
 function Secret({ ask, give, busy }: { ask: Ask; give: (v: unknown) => void; busy: boolean }) {
   const [v, set] = useState<Record<string, string>>({}), [bad, setBad] = useState(false), fields = ask.fields ?? [];
   return <form className="form" onSubmit={(e) => { e.preventDefault(); if (fields.some((f) => !v[f.name]?.trim())) return setBad(true); const all = v; set({}); give(all); }}>{ask.open && <p><a className="button button-2" href={ask.open} target="_blank" rel="noreferrer">Open the page<Icon name="out" /></a></p>}{fields.map((f) => <Label key={f.name} says={f.label} note={f.find} bad={bad && !v[f.name]?.trim() && `${f.label} is empty. ${f.find}`}>{(p) => <input {...p} className="field mono" type={f.secret ? "password" : "text"} autoComplete="off" spellCheck={false} placeholder={f.example} value={v[f.name] ?? ""} onChange={(e) => set({ ...v, [f.name]: e.target.value })} />}</Label>)}<p className="note">Kept in this machine's keychain.</p><p className="answer"><button type="submit" className="button" disabled={busy}>Save</button></p></form>;

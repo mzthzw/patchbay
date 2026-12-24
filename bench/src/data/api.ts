@@ -39,5 +39,7 @@ export const api = {
   write: (name: string, to?: string) => ask<unknown>("POST", `/agents/${e(name)}/write`, to ? { to } : {}),
   // Not in the contract yet.
   file: (name: string, path: string, signal?: AbortSignal) => ask<{ text: string }>("GET", `/agents/${e(name)}/files/${path.split("/").map(e).join("/")}`, undefined, signal),
+  /** A file as its own bytes. The answer says where it is kept. */
+  put: async (name: string, path: string, file: Blob) => { let res: Response; try { res = await fetch(`/api/agents/${e(name)}/files/${path.split("/").map(e).join("/")}`, { method: "PUT", body: file, headers: { "content-type": "application/octet-stream" } }); } catch { throw new Refused(0, "The server on this machine is not answering."); } const got = await res.json().catch(() => ({})) as { path?: string; error?: string }; if (!res.ok) throw new Refused(res.status, got.error ?? `${path} could not be saved.`); return { path: got.path ?? path }; },
   own: (name: string, text: string) => ask<{ platform: string; calls: number }>("POST", "/own", { name, text }),
 };

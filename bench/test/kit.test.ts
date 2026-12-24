@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { add, addMonths, day, readDay, readTime, sayDay, weekday, weeks } from "../src/lib/dates.ts";
 import { fits, hit, sift } from "../src/lib/find.ts";
-import { onStep, places, readNumber, sayNumber } from "../src/lib/numbers.ts";
+import { onStep, places, readNumber, sayAmount, sayNumber } from "../src/lib/numbers.ts";
 import { range, rowAt, tops } from "../src/lib/window.ts";
 import { put } from "../src/lib/place.ts";
 
@@ -10,6 +10,7 @@ test("numbers as people type them", () => {
   for (const [t, n] of [["1,250.50", 1250.5], ["£1 250", 1250], ["1.5k", 1500], ["2m", 2e6], ["12%", 12], ["1.250,50", 1250.5], ["0,5", .5], ["1,250", 1250], ["1,2", 1.2], ["\u22124", -4], ["1.250.000", 1250000], ["EUR40", 40]] as const) assert.equal(readNumber(t), n, t);
   for (const t of ["", "-", ".", "ten", "4 apples", "1-2"]) assert.equal(readNumber(t), null, t); assert.equal(places(.25), 2); assert.equal(onStep(.1 + .2, .1), .3); assert.equal(onStep(7, 5, 2), 7); assert.equal(sayNumber(-1250.5, 2), "\u22121,250.50");
 });
+test("money has two places, or none when it is whole", () => { assert.deepEqual([sayAmount(2.5, "£"), sayAmount(3, "£"), sayAmount(-1250.5, "£"), sayAmount(2.5, undefined, "days"), sayAmount(1, undefined, "days"), sayAmount(35, undefined, "%")], ["£2.50", "£3", "\u2212£1,250.50", "2.5 days", "1 day", "35%"]); });
 test("days as people type them", () => {
   const now = "2026-12-24"; // a Thursday
   for (const [t, d] of [["24/12", "2026-12-24"], ["3/1", "2027-01-03"], ["3 jan", "2027-01-03"], ["Jan 3rd 2028", "2028-01-03"], ["2026-02-28", "2026-02-28"], ["1.2.27", "2027-02-01"], ["tomorrow", "2026-12-25"], ["friday", "2026-12-25"], ["thu", "2026-12-31"], ["next friday", "2027-01-01"], ["monday", "2026-12-28"], ["in 2 weeks", "2027-01-07"], ["in 2 months", "2027-02-24"], ["Thu 24 Dec 2026", "2026-12-24"], ["1st of march", "2027-03-01"], ["1 nov", "2026-11-01"]] as const) assert.equal(readDay(t, now), d, t);

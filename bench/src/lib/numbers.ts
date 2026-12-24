@@ -8,4 +8,6 @@ export function readNumber(text: string): number | null {
 /** Decimals a step needs, so 0.1 + 0.2 is written 0.3. */
 export const places = (step: number) => { const s = String(step), i = s.indexOf("."); return s.includes("e-") ? Number(s.split("e-")[1]) : i < 0 ? 0 : s.length - i - 1; };
 export const onStep = (n: number, step: number, from = 0) => Number((Math.round((n - from) / step) * step + from).toFixed(Math.max(places(step), places(from))));
+/** Money has two places, or none when it is whole. Other numbers have what they need. */
+export const sayAmount = (n: number, before?: string, unit?: string) => `${before && n < 0 ? "\u2212" : ""}${before ?? ""}${sayNumber(before ? Math.abs(n) : n, before && !Number.isInteger(n) ? 2 : 0, before ? 2 : 6)}${unit ? (unit === "%" ? "%" : ` ${n === 1 && /^[a-z]{3,}s$/.test(unit) ? unit.slice(0, -1) : unit}`) : ""}`;
 export const sayNumber = (n: number, least = 0, most = 6) => n.toLocaleString("en-GB", { minimumFractionDigits: least, maximumFractionDigits: Math.max(least, most) }).replace("-", "\u2212");

@@ -45,7 +45,7 @@ export function patchOf(p: Plan, without: string[]): Partial<Blueprint> {
 
 interface Kept { by: "person" | "guide" | "known"; value: unknown; why?: string }
 export type Settled = Map<string, Kept>;
-interface Q extends Ask { does?: (b: Blueprint, v: any) => Partial<Blueprint>; did: (v: any) => string }
+interface Q extends Omit<Ask, "level"> { level?: Ask["level"]; does?: (b: Blueprint, v: any) => Partial<Blueprint>; did: (v: any) => string }
 function questions(b: Blueprint): Q[] {
   const has = (id: string) => b.platforms.some((p) => p.id === id), sends = b.tools.some((t) => t.name === "send_reminder"), all: (Q | false)[] = [
     late(b.job) && { id: "starts.late", step: "job", ask: "How late should an invoice be before it is chased?", why: "It picks up nothing younger than this.", kind: "one", choices: [{ id: "7", label: "Seven days", about: "Payments often land a few days after the date" }, { id: "1", label: "The day after" }, { id: "14", label: "Fourteen days" }], other: "Another number of days", pick: { value: "7", why: "Most late payments arrive within the week." }, before: "try", did: (v) => `Chases invoices ${v === "1" ? "from the day after they are due" : `more than ${({ 7: "seven", 14: "fourteen" } as Record<string, string>)[v] ?? v} days late`}` },
@@ -59,13 +59,13 @@ function questions(b: Blueprint): Q[] {
   ];
   return all.filter((q) => !!q);
 }
-const bare = ({ does: _, did: __, ...a }: Q): Ask => a;
+const bare = ({ does: _, did: __, ...a }: Q): Ask => ({ level: "basic", ...a });
 function asks(b: Blueprint): Ask[] { return questions(b as Blueprint).map(bare); }
 const ORDER: StepId[] = ["job", "platforms", "actions", "connect", "knowledge", "rules", "flow", "front", "host", "try", "write"];
 
 export function where(b: Blueprint, s: Settled, step?: string): Where {
   const all = questions(b), open = b.platforms.length ? all.filter((q) => !s.has(q.id)) : [], next = open.find((q) => q.step === step) ?? open[0];
-  const settled: Where["settled"] = [...(b.job && b.platforms.length ? [{ ask: { id: "job", step: "job" as const, ask: "What is the job?", why: "Everything else follows from it.", kind: "words" as const, long: true, before: "try" as const }, value: b.job, by: "known" as const, did: "What it is for", why: "From your first sentence." }] : []), ...[...s].map(([id, k]) => { const q = all.find((x) => x.id === id); return q ? { ask: bare(q), value: k.value, by: k.by, did: q.did(k.value), ...(k.why ? { why: k.why } : {}) } : null; }).filter((x) => x !== null)];
+  const settled: Where["settled"] = [...(b.job && b.platforms.length ? [{ ask: { id: "job", step: "job" as const, ask: "What is the job?", why: "Everything else follows from it.", kind: "words" as const, long: true, before: "try" as const, level: "basic" as const }, value: b.job, by: "known" as const, did: "What it is for", why: "From your first sentence." }] : []), ...[...s].map(([id, k]) => { const q = all.find((x) => x.id === id); return q ? { ask: bare(q), value: k.value, by: k.by, did: q.did(k.value), ...(k.why ? { why: k.why } : {}) } : null; }).filter((x) => x !== null)];
   return { agent: b.name, steps: ORDER.map((id) => { const left = open.filter((q) => q.step === id).length; return { step: id, left, state: next?.step === id ? "now" : left ? "later" : all.some((q) => q.step === id) || id === "platforms" ? "done" : "not needed" }; }), ...(next ? { next: bare(next) } : {}), also: [], settled, works: s.size ? ["Answers in the practice window", ...(b.tools.some((t) => t.name === "find_overdue") ? ["Lists late invoices"] : [])] : [], left: open.length, problems: [] };
 }
 /** What an answer changes, and what was decided. */

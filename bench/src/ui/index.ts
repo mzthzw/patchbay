@@ -16,5 +16,6 @@ export { Failed, Search } from "./Parts.tsx";
 export { Icon, type IconName } from "./Icon.tsx";
 export { Mark } from "./Mark.tsx";
 export { Here } from "./Here.tsx";
+export { fill, fields, point, useFilled, type FilledBy } from "../lib/filled.ts";
 export { useSmall } from "../lib/shown.ts";
 export { useWindow } from "../lib/window.ts";

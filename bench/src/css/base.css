@@ -5,14 +5,14 @@
 
 :root {
   --ground: #fff; --well: #f6f6f6; --well-2: #ececec; --ink: #0d0d0d; --ink-2: #525252; --ink-3: #6e6e6e; --line: #e2e2e2; --edge: #858585;
-  --plate: #141414; --plate-ink: #fafafa; --plate-2: #a8a8a8; --ring: #5e5e5e; --hole: #000; --jack: #8b8b8b;
+  --plate: #141414; --plate-ink: #fafafa; --plate-2: #a8a8a8; --plate-edge: transparent; --ring: #5e5e5e; --hole: #000; --jack: #8b8b8b;
   --text: "Schibsted Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif; --mono: "Commit Mono", ui-monospace, Menlo, monospace;
   --top: 52px; --bar: 36px; --guide: clamp(480px, 42vw, 780px); --pad: 28px; --quick: 140ms cubic-bezier(.2, .7, .3, 1);
   color-scheme: light;
 }
 :root[data-ground="dark"] {
   --ground: #0f0f0f; --well: #191919; --well-2: #262626; --ink: #f3f3f3; --ink-2: #b4b4b4; --ink-3: #949494; --line: #2a2a2a; --edge: #727272;
-  --plate: #ebebeb; --plate-ink: #0d0d0d; --plate-2: #555; --ring: #8c8c8c; --hole: #1a1a1a; --jack: #7c7c7c;
+  --plate: #222; --plate-ink: #f3f3f3; --plate-2: #a8a8a8; --plate-edge: #505050; --ring: #8c8c8c; --hole: #1a1a1a; --jack: #7c7c7c;
   color-scheme: dark;
 }
 *, *::before, *::after { box-sizing: border-box; }

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { store } from "./store.ts";
 import { advance, spring } from "./spring.ts";
 
@@ -7,6 +7,14 @@ export const calm = () => typeof matchMedia !== "undefined" && matchMedia("(pref
 const small = store({ on: false });
 if (typeof matchMedia !== "undefined") { const m = matchMedia("(max-width: 640px)"), look = () => small.set(() => ({ on: m.matches })); look(); m.addEventListener("change", look); }
 export const useSmall = () => small.use((s) => s.on);
+
+/** What opens is made ready while the pointer rests on what opens it, or when the keys reach it, so that opening is only a movement. One at a time is kept ready. */
+let cool: ((on: boolean) => void) | null = null;
+export function useWarm() {
+  const [it, set] = useState(false), due = useRef<ReturnType<typeof setTimeout> | undefined>(undefined); useEffect(() => () => { clearTimeout(due.current); if (cool === set) cool = null; }, []);
+  const on = useMemo(() => { const ready = () => { if (cool === set) return; cool?.(false); cool = set; startTransition(() => set(true)); }; return { onPointerEnter: () => { clearTimeout(due.current); due.current = setTimeout(ready, 60); }, onPointerLeave: () => clearTimeout(due.current), onFocus: ready }; }, []);
+  return { it, on };
+}
 
 /** Open and shut on one spring. Shutting while it opens turns it round where it is. `draw` gets 0 for shut and 1 for open. */
 export function useShown<E extends HTMLElement>(open: boolean, draw: (el: E, p: number) => void, w = 32, z = .9) {

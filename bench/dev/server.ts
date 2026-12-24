@@ -8,10 +8,11 @@ import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import type { Blueprint } from "../../src/blueprint/types.ts";
-import type { AgentFull, AgentRow, Event, Hit, Logo, Part, Parts, PlatformRow, StepId } from "../../src/server/api.ts";
+import type { AgentFull, AgentRow, Event, Logo, Part, Parts, PlatformRow, StepId } from "../../src/server/api.ts";
 import type { Category, Operation } from "../../src/catalogue/types.ts";
 import { app } from "./app/routes.ts";
 import { callsOf, count } from "./calls.ts";
+import { access, call as callOf, counts, docsOf, found, tried } from "./shelf.ts";
 import { answer as settle, patchOf, plan, where, type Settled } from "./guide.ts";
 import { LIST } from "./platforms.ts";
 import { reading } from "./reading/routes.ts";
@@ -39,7 +40,7 @@ function platforms(): Known[] {
 let cache: { at: number; list: Known[] } = { at: 0, list: [] };
 const list = () => { if (Date.now() - cache.at > 5000) cache = { at: Date.now(), list: platforms() }; return cache.list; };
 const one = (id: string) => list().find((p) => p.id === id);
-const row = (p: Known, all: Record<string, Mark>): PlatformRow => ({ id: p.id, name: p.name, vendor: p.vendor, category: p.category, does: p.does, logo: mark(p.id.replace(/--\d+$/, ""), p.colour ?? "#6b6b6b", all), calls: count(callsOf(p)), auth: p.auth?.map((a) => a.kind) ?? ["oauth-code"], ...(p.id === "sap-s4hana" ? { need: "pull" as const } : {}) });
+const row = (p: Known, all: Record<string, Mark>): PlatformRow => ({ id: p.id, name: p.name, vendor: p.vendor, category: p.category, does: p.does, logo: mark(p.id.replace(/--\d+$/, ""), p.colour ?? "#6b6b6b", all), calls: counts(p.id) ?? count(callsOf(p)), auth: p.auth?.map((a) => a.kind) ?? ["oauth-code"], ...(p.id === "sap-s4hana" ? { need: "pull" as const } : {}) });
 
 // Agents, kept in memory.
 const settled = new Map<string, Settled>(); const kept_ = (name: string) => { let s = settled.get(name); if (!s) settled.set(name, s = new Map(name === "invoice-chaser" ? [["rules.send", { by: "person", value: true }], ["fronts", { by: "person", value: ["teams", "email"] }], ["host", { by: "guide", value: "azure-container-apps", why: "Next to Teams, and asleep when idle." }]] : [])); return s; };
@@ -49,7 +50,8 @@ const agents = new Map<string, Held>(); const T0 = Date.now();
 const full = (h: Held): AgentFull => { const { list: problems, ...state } = look(h.blueprint, h.written, h.tests); return { blueprint: h.blueprint, revision: String(h.revision), problems, state, files: Object.entries(files(h.blueprint)).map(([path, text]) => ({ path, bytes: Buffer.byteLength(text) })) }; };
 const asRow = (h: Held): AgentRow => { const { list: _, ...state } = look(h.blueprint, h.written, h.tests); const b = h.blueprint; return { name: b.name, title: b.title, job: b.job, platforms: b.platforms.map((p) => p.id), fronts: b.fronts.map((f) => f.id), host: b.host.id, changed: new Date(h.changed).toISOString(), state }; };
 const company = app({ workers: () => parts.workers, agents, asRow, chaser, tell: (e) => { tell(e); }, next: (name) => where(agents.get(name)!.blueprint, kept_(name)), calls: (id) => { const p = one(id); return p ? callsOf(p) : []; }, platform: (id) => { const p = one(id); return p && row(p, marks()); }, fronts: () => { const all = marks(); return parts.fronts.map((f) => ({ ...f, logo: mark(f.logo.mark, f.logo.colour, all) })); } });
-const merge = (into: any, patch: any): any => { if (patch === null || typeof patch !== "object" || Array.isArray(patch)) return patch; const out = into && typeof into === "object" && !Array.isArray(into) ? { ...into } : {}; for (const [k, v] of Object.entries(patch)) if (v === null) delete out[k]; else out[k] = merge(out[k], v); return out; };
+const named = (x: any): string | undefined => x && typeof x === "object" ? x.alias ?? x.name ?? x.id ?? x.agent ?? x.base : undefined;
+const merge = (into: any, patch: any): any => { if (Array.isArray(into) && patch && typeof patch === "object" && !Array.isArray(patch)) { const out = [...into]; for (const [k, v] of Object.entries(patch)) { const i = out.findIndex((x) => named(x) === k); if (v === null) { if (i >= 0) out.splice(i, 1); } else if (i >= 0) out[i] = merge(out[i], v); else out.push(merge({}, v)); } return out; } if (patch === null || typeof patch !== "object" || Array.isArray(patch)) return patch; const out = into && typeof into === "object" && !Array.isArray(into) ? { ...into } : {}; for (const [k, v] of Object.entries(patch)) if (v === null) delete out[k]; else out[k] = merge(out[k], v); return out; };
 
 // Events.
 type Body<T> = T extends unknown ? Omit<T, "n" | "at"> : never;
@@ -114,17 +116,6 @@ async function talk(agent: string, conversation: string, text: string) {
 }
 async function test(agent: string) { const h = agents.get(agent)!; let passed = 0; for (const t of h.blueprint.tests) tell({ type: "test", agent, name: t.name, state: "running" }); for (const t of h.blueprint.tests) { await wait(500 + Math.random() * 900); const ok = !/Leaves alone/.test(t.name) || h.revision > 1; if (ok) passed++; tell({ type: "test", agent, name: t.name, state: ok ? "passed" : "failed", ...(ok ? {} : { says: "It wrote to Harrowmere Hotels, who have until 9 January." }) }); } h.tests = { passed, of: h.blueprint.tests.length }; tell({ type: "changed", agent, revision: String(h.revision), by: "file", paths: [] }); }
 
-// Words to calls: every word must start a word of the title, record, platform or id.
-function find(q: string, only: string[], effects: string[], limit: number): Hit[] {
-  const words = q.toLowerCase().split(/\s+/).filter(Boolean); const hits: Hit[] = [];
-  for (const p of only.length ? only.map(one).filter((x) => x !== undefined) : list()) for (const o of callsOf(p)) {
-    if (effects.length && !effects.includes(o.effect)) continue; const hay = ` ${o.title} ${o.record} ${p.name} ${o.id.replaceAll(/[.-]/g, " ")}`.toLowerCase(); let score = 1; let all = true;
-    for (const w of words) { const at = hay.indexOf(" " + w); if (at < 0) { all = false; break; } score += at < o.title.length ? 2 : 1; }
-    if (all) hits.push({ id: o.id, platform: p.id, title: o.title, record: o.record, effect: o.effect, score: score / (1 + words.length * 2) });
-  }
-  if (words.length) hits.sort((x, y) => y.score - x.score); return hits.slice(0, limit);
-}
-
 let gone = 0, slow = 0;
 const TYPES: Record<string, string> = { ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json" };
 async function answer(req: IncomingMessage, res: ServerResponse) {
@@ -140,12 +131,14 @@ async function answer(req: IncomingMessage, res: ServerResponse) {
   }
   if (slow) await wait(slow);
   if (await reading({ req, path, q, method, send, tell, shelf: list })) return;
+  // A file comes as its own bytes, and is kept only for as long as this runs.
+  const up = method === "PUT" && path.match(/^\/api\/agents\/([^/]+)\/files\/(.+)$/); if (up) { const all: Buffer[] = []; for await (const part of req) all.push(part as Buffer); const file = Buffer.concat(all); return send({ path: `files/${decodeURIComponent(up[2]!)}`, bytes: file.length }); }
   let raw = ""; if (method !== "GET") for await (const part of req) raw += part; const body = raw ? JSON.parse(raw) as any : {};
   if (await company({ path, q, method, body, send })) return;
   if (path === "/api/platforms") { const all = marks(); return send(list().map((p) => row(p, all))); }
   if (path === "/api/parts") { const all = marks(); const withMark = <T extends { logo: { mark: string; colour: string } }>(x: T) => ({ ...x, logo: mark(x.logo.mark, x.logo.colour, all) }); return send({ fronts: parts.fronts.map(withMark), hosts: parts.hosts.map(withMark), models: parts.models.map(withMark), workers: parts.workers } satisfies Parts); }
-  if (path === "/api/find") return send(find(q.get("q") ?? "", (q.get("platforms") ?? "").split(",").filter(Boolean), (q.get("effects") ?? "").split(",").filter(Boolean), Number(q.get("limit") ?? 20)));
-  if (path.startsWith("/api/calls/")) { const id = path.slice(11), p = one(id.split(".")[0]!); const op: Operation | undefined = p && callsOf(p).find((o) => o.id === id); return op ? send(op) : send({ error: `No call named ${id}` }, 404); }
+  if (path === "/api/find") return send(found(one, agents.get(q.get("agent") ?? "")?.blueprint, q.get("q") ?? "", (q.get("platforms") ?? "").split(",").filter(Boolean), (q.get("effects") ?? "").split(",").filter(Boolean), Number(q.get("limit") ?? 20)));
+  if (path.startsWith("/api/calls/")) { const id = path.slice(11), op: Operation | undefined = callOf(one, id); return op ? send({ ...op, ...(docsOf(op) ? { docs: docsOf(op) } : {}) }) : send({ error: `No call named ${id}` }, 404); }
   if (path === "/api/own" && method === "POST") { tell({ type: "catalogue", platforms: [String(body.name ?? "own")], state: "pulling", done: 0, of: 1 }); await wait(1400); tell({ type: "catalogue", platforms: [String(body.name ?? "own")], state: "ready", done: 1, of: 1 }); return send({ platform: String(body.name ?? "own"), calls: 24 }); }
   if (path === "/api/agents") {
     if (method === "GET") return send([...agents.values()].sort((x, y) => y.changed - x.changed).map(asRow));
@@ -153,12 +146,14 @@ async function answer(req: IncomingMessage, res: ServerResponse) {
     const title = job.replace(/[^\w\s]/g, "").split(/\s+/).slice(0, 3).join(" "); let name = title.toLowerCase().replaceAll(" ", "-") || "agent"; while (agents.has(name)) name += "-2";
     agents.set(name, { blueprint: { ...structuredClone(chaser), name, title: title[0]!.toUpperCase() + title.slice(1), job, instructions: "", platforms: [], tools: [], fronts: [], host: { id: "local" }, tests: [], starts: [{ on: "message" }], rules: { ask: {} } }, revision: 1, changed: Date.now() }); tell({ type: "changed", agent: name, revision: "1", by: "page", paths: ["job"] }); return send(full(agents.get(name)!), 201);
   }
-  const m = path.match(/^\/api\/agents\/([^/]+)(?:\/(suggest|work|stop|say|test|write|files|plan|guide)(?:\/(.+))?)?$/); if (!m) return send({ error: "No such address" }, 404);
+  const m = path.match(/^\/api\/agents\/([^/]+)(?:\/(suggest|work|stop|say|test|write|files|plan|guide|access|try)(?:\/(.+))?)?$/); if (!m) return send({ error: "No such address" }, 404);
   const [, name = "", verb, rest] = m, held = agents.get(name); if (!held) return send({ error: `No agent named ${name}` }, 404);
   if (!verb) { if (method === "GET") return send(full(held)); if (method === "PATCH") return send(full(change(name, body, "page"))); if (method === "DELETE") { agents.delete(name); tell({ type: "changed", agent: name, revision: "0", by: "page", paths: [] }); return send({ removed: name }); } }
   if (verb === "files") { const text = files(held.blueprint)[rest ?? ""]; return text === undefined ? send({ error: "No such file" }, 404) : send({ path: rest, text }); }
   if (verb === "plan") { if (method === "GET") { await wait(500); return send(plan(held.blueprint)); } change(name, patchOf(plan(held.blueprint), body.without ?? []), "page"); return send({ agent: full(held), where: where(held.blueprint, kept_(name)), did: [] }); }
   if (verb === "guide") { if (method === "GET") return send(where(held.blueprint, kept_(name), q.get("step") ?? undefined)); const done = settle(held.blueprint, kept_(name), body); if (typeof done === "string") return send({ error: done }, 404); if (Object.keys(done.patch).length) change(name, done.patch, "page"); return send({ agent: full(held), where: where(held.blueprint, kept_(name)), did: done.did }); }
+  if (verb === "access") { try { return send(access(one, held.blueprint, rest ?? "", { ...(q.has("record") ? { record: q.get("record")! } : {}), ...(q.has("q") ? { q: q.get("q")! } : {}) })); } catch (e) { return send({ error: (e as Error).message }, 404); } }
+  if (verb === "try") { try { const got = await tried(one, String(body.call ?? ""), body.with ?? {}); return got ? send(got) : send({ error: `No call named ${body.call}` }, 404); } catch (e) { return send({ error: (e as Error).message }, 400); } }
   if (verb === "suggest") { await wait(260); return send(suggest(held.blueprint, body.step as StepId)); }
   if (verb === "work") return send({ run: await work(name, body.say, running.has(name) ? [] : ahead) });
   if (verb === "stop") { const r = running.get(name); if (r) { r.stop = true; running.delete(name); tell({ type: "work", agent: name, run: r.run, state: "stopped" }); } return send({}); }
