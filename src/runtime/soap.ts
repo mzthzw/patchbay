@@ -82,6 +82,8 @@ export const soapRequest = (op: Operation, v: unknown, user?: { name: string; se
 export const toXml = (op: Operation, v: unknown): string => envelope(op, element(op).name.replace(/_?Request$/, (r) => (r[0] === "_" ? "_Response" : "Response")), v, op.result);
 
 const bodyOf = (xml: string): Tag => { const top = readXml(xml), body = top.kids.find((k) => k.name === "Body"); if (top.name !== "Envelope" || !body?.kids[0]) throw new Error("there is no SOAP body in this"); return body.kids[0]; };
+/** Whether a request is this call's: the one thing in its body has the call's name. */
+export const soapAsks = (op: Operation, xml: string): boolean => { try { return bodyOf(xml).name === element(op).name.replace(/^.*:/, ""); } catch { return false; } };
 export const soapBody = (op: Operation, xml: string): unknown => value(bodyOf(xml), op.body ?? { type: "object" });
 /** The answer, or why there is none. */
 export function soapAnswer(op: Operation, xml: string): { value: unknown } | { fault: string; code: string } {

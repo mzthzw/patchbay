@@ -11,17 +11,24 @@ import type { Reply, Wire } from "../runtime/wire.ts";
 import { BeyondPractice, FilterError, order as inOrder, orders, readFilter, readSearch, type Filter, type Now } from "./filter.ts";
 import { COMPANIES, Kinds, loose, NAMES_KIND, one, PEOPLE, singular, type Kind, type Spot } from "./kinds.ts";
 import { notesFor } from "./notes.ts";
-import type { Weather } from "../blueprint/types.ts";
+import type { Access, Weather } from "../blueprint/types.ts";
+import { may } from "../runtime/access.ts";
 import { amount, company, idFor, OWN, person, random, titleFor, valueFor, type About, type Person } from "./seeds.ts";
 
 export interface Rec { id: string; kind: Kind; index: number; data: Record<string, unknown>; /** What it hangs from where its fields do not say: { channel: "C01" }. */ within: Record<string, string>; about: About; made: boolean }
-export interface Entry { call: string; status: number; /** Records it made, changed or took away. */ touched: string[]; /** Parameters practice took no notice of. */ ignored: string[]; says?: string }
+export interface Entry { call: string; status: number; /** Who was signed in. */ as?: string; /** Records it made, changed or took away. */ touched: string[]; /** Parameters practice took no notice of. */ ignored: string[]; says?: string }
 export interface Trouble { /** An id or pattern. Absent: any call. */ call?: string; times: number; status?: number; /** The answer is lost on the way back, though the work was done. */ lost?: boolean; wait?: number }
-export interface Settings { platform: Platform; operations: Operation[]; facts?: Facts; today?: string; now?: () => number; seed?: string; me?: { id?: string; name?: string; email?: string }; /** Scopes the sign-in was given. Absent: all. */ scopes?: string[] }
+export interface Settings { platform: Platform; operations: Operation[]; facts?: Facts; today?: string; now?: () => number; seed?: string; me?: { id?: string; name?: string; email?: string }; /** Others who may sign in, each with what the platform lets them do. */ people?: Someone[]; /** Scopes the sign-in was given. Absent: all. */ scopes?: string[] }
+
+/** Somebody with a sign-in of their own. `rights`: what this platform lets them do. Absent: everything. */
+export interface Someone { id: string; name?: string; email?: string; rights?: Access & { not?: string[] } }
+type Me = Person & { id?: string; rights?: Someone["rights"] };
 
 export const PRACTICE_DAY = "2026-06-15";
 /** What the practice platforms take as a sign-in. */
 export const TOKEN = "practice";
+/** The sign-in of one person, or the account that is nobody's. */
+export const tokenFor = (id?: string) => (id === undefined ? TOKEN : `${TOKEN}.${encodeURIComponent(id)}`);
 
 class Refusal extends Error {
   status: number; code: string; where: string | undefined; wait: number | undefined;
@@ -46,7 +53,10 @@ export class PracticePlatform {
   readonly kinds: Kinds;
   readonly log: Entry[] = [];
   readonly today: string;
-  readonly me: Person & { id?: string };
+  readonly me: Me;
+  #people: Me[];
+  /** Whoever signed the call being answered. Absent: the account that is nobody's, which may do everything. */
+  #who: Me | undefined;
   #facts: Facts | undefined;
   #ops: Map<string, Operation>;
   #seed: string;
@@ -70,6 +80,7 @@ export class PracticePlatform {
     this.#ops = new Map(s.operations.map((o) => [o.id, o]));
     this.today = s.today ?? PRACTICE_DAY; this.#seed = s.seed ?? s.platform.id; this.#facts = s.facts; this.#scopes = s.scopes;
     this.#now = s.now ?? (() => Date.parse(`${this.today}T09:00:00Z`));
+    this.#people = (s.people ?? []).map((x, i) => { const p = person(100 + i), name = x.name ?? p.name, email = x.email ?? (x.name ? `${x.name.toLowerCase().normalize("NFD").replace(/[^a-z ]/g, "").trim().replace(/ +/g, ".")}@${OWN.domain}` : p.email); return { ...p, name, first: name.split(" ")[0]!, last: name.split(" ").slice(1).join(" ") || p.last, email, handle: email.split("@")[0]!, id: x.id, ...(x.rights ? { rights: x.rights } : {}) }; });
     const p = person(0), name = s.me?.name ?? p.name;
     this.me = { ...p, name, first: name.split(" ")[0]!, last: name.split(" ").slice(1).join(" ") || p.last, email: s.me?.email ?? p.email, handle: (s.me?.email ?? p.email).split("@")[0]!, ...(s.me?.id ? { id: s.me.id } : {}) };
   }
@@ -85,6 +96,7 @@ export class PracticePlatform {
       this.#making.add(kind);
       const many = /organi[sz]ation$|^tenant$|^team$|^me$|^setting|^preference/.test(kind.key) && !kind.company ? 1 : kind.people ? 10 : kind.company ? 8 : 12;
       for (let i = 0; i < many; i++) list.push(this.#make(kind, i));
+      if (kind.people) for (let i = 0; i < this.#people.length; i++) if (!list.some((r) => this.#is(r, this.#people[i]!))) list.push(this.#make(kind, many + i));
       this.#making.delete(kind);
     }
     return list;
@@ -117,9 +129,17 @@ export class PracticePlatform {
   show(rec: Rec): Record<string, unknown> { return this.#project(rec, { type: "object", fields: rec.kind.fields, other: { type: "any" } }) as Record<string, unknown>; }
 
   #one(kind: Kind, key: string): Rec | undefined {
-    const list = this.records(kind), k = key.replace(/^[#@]/, "");
+    const list = this.#open(kind), k = key.replace(/^[#@]/, "");
     return list.find((r) => r.id === key) ?? list.find((r) => this.#names(r).some((n) => n === key || n.toLowerCase() === k.toLowerCase()));
   }
+  /** The records whoever is signed in can see. */
+  #open(kind: Kind): Rec[] {
+    const all = this.records(kind), not = this.#who?.rights?.not;
+    if (!not?.length) return all;
+    const keys = not.map((n) => /^(\S+)\s+(.+)$/.exec(n.trim())).filter((m) => m && this.kinds.get(m[1]!) === kind).map((m) => m![2]!);
+    return keys.length ? all.filter((r) => !keys.some((k) => k === r.id || k === "*" || this.#names(r).some((n) => n.toLowerCase() === k.toLowerCase()))) : all;
+  }
+  #is(r: Rec, who: Me): boolean { const names = this.#names(r).map((n) => n.toLowerCase()); return r.id === who.id || [who.email, who.name].some((x) => names.includes(x.toLowerCase())); }
   #anywhere(id: string): Rec | undefined { for (const list of this.#records.values()) { const hit = list.find((r) => r.id === id); if (hit) return hit; } return undefined; }
   /** Forgets every change and starts again from the invented records. */
   reset() { this.#records.clear(); this.#given.clear(); this.#repeats.clear(); this.#trouble = []; this.#weather = []; this.log.length = 0; }
@@ -144,7 +164,7 @@ export class PracticePlatform {
     const both = has(/issupplier|iscustomer|defaultcurrency|companyname/) || (kind.company && !kind.people);
     const names: About["names"] = both || kind.company ? "company" : kind.people || (first && !/account|deal|ticket|case|invoice/.test(kind.key)) ? "person" : "thing";
     const c = names === "company" ? i : Math.floor(random(this.#seed, kind.key, i, "company")() * 8);
-    const about: About = { kind: kind.name, index: i, r, today: this.today, company: company(c), person: names === "person" && kind.key !== "contact" && kind.key !== "lead" && kind.key !== "candidate" ? (i === 0 ? this.me : person(i)) : person(40 + i * 3, names === "person" ? company(c).domain : names === "company" ? company(c).domain : OWN.domain), names, day: fresh ? this.today : addDays(this.today, -(3 + Math.floor(r() * 72))) };
+    const about: About = { kind: kind.name, index: i, r, today: this.today, company: company(c), person: names === "person" && kind.key !== "contact" && kind.key !== "lead" && kind.key !== "candidate" ? (i === 0 ? this.me : kind.people && i >= 10 && this.#people[i - 10] && !fresh ? this.#people[i - 10]! : person(i)) : person(40 + i * 3, names === "person" ? company(c).domain : names === "company" ? company(c).domain : OWN.domain), names, day: fresh ? this.today : addDays(this.today, -(3 + Math.floor(r() * 72))) };
     return about;
   }
 
@@ -330,6 +350,9 @@ export class PracticePlatform {
   /** Makes the next calls go wrong, to see what the agent does about it. */
   trouble(t: Trouble) { this.#trouble.push({ ...t }); }
 
+  /** The calls it answers. */
+  calls(): Operation[] { return [...this.#ops.values()]; }
+
   /** From here on it is slow, down or odd, until "is well". */
   weather(w: Omit<Weather, "platform" | "does"> & { does: Weather["does"] | "is well" }) {
     if (w.does === "is well") this.#weather = w.call === undefined ? [] : this.#weather.filter((x) => x.call !== w.call);
@@ -350,6 +373,7 @@ export class PracticePlatform {
     const wire: Asked = { ...sent, body: sent.body === undefined || typeof sent.body === "string" ? sent.body : new TextDecoder().decode(sent.body) };
     const entry: Entry = { call: op.id, status: 0, touched: [], ignored: [] };
     this.log.push(entry);
+    this.#who = undefined;
     const soap = op.call.protocol === "soap", graphql = op.call.protocol === "graphql";
     try {
       const bad = this.#trouble.find((t) => t.times > 0 && (!t.call || matches(t.call, op.id)));
@@ -359,11 +383,14 @@ export class PracticePlatform {
       if (sky.has("limits")) throw new Refusal(429, "too_many_requests", "Too many requests", undefined, 30);
       this.#pace();
       this.#signedIn(wire, op);
+      const who = this.#signer();
+      if (who) entry.as = who;
+      this.#allowed(op);
       if (sky.has("says no")) throw new Refusal(403, "no_right", "You do not have the right to do this");
       const placed = this.#unpack(wire, op);
       const key = Object.entries(wire.headers).find(([k]) => /^(idempotency-key|x-idempotency-key|x-request-id|paypal-request-id)$/i.test(k) || k.toLowerCase() === this.#facts?.repeat?.header?.toLowerCase())?.[1];
       if (key && op.effect !== "read") {
-        const had = this.#repeats.get(`${op.id} ${key}`);
+        const had = this.#repeats.get(`${this.#signer()} ${op.id} ${key}`);
         if (had) { if (had.sent !== `${wire.url}\n${wire.body ?? ""}`) throw new Refusal(409, "key_reused", "This idempotency key was used for a different request"); entry.status = had.reply.status; entry.says = "the same answer as before, nothing made twice"; return had.reply; }
       }
       this.#check(op, placed, entry);
@@ -375,7 +402,7 @@ export class PracticePlatform {
         : { status, headers: { "content-type": value === undefined ? "" : "application/json", ...headers }, body: value === undefined ? "" : JSON.stringify(graphql ? { data: { [op.call.action ?? "result"]: value } } : value) };
       if (sky.has("is slow")) reply.took = 45_000;
       entry.status = status;
-      if (key && op.effect !== "read") this.#repeats.set(`${op.id} ${key}`, { sent: `${wire.url}\n${wire.body ?? ""}`, reply });
+      if (key && op.effect !== "read") this.#repeats.set(`${this.#signer()} ${op.id} ${key}`, { sent: `${wire.url}\n${wire.body ?? ""}`, reply });
       if (sky.has("answers twice") && op.effect !== "read") { entry.says = "done, but the answer was lost"; throw new TypeError("fetch failed"); }
       if (bad?.lost) { bad.times--; entry.says = "done, but the answer was lost"; throw new TypeError("fetch failed"); }
       return reply;
@@ -423,9 +450,20 @@ export class PracticePlatform {
     }
     if (!this.platform.auth.length) token = TOKEN;
     if (!token) throw new Refusal(401, "not_signed_in", "No sign-in was sent");
-    if (!token.includes(TOKEN)) throw new Refusal(401, "bad_sign_in", "The sign-in is not valid or has run out");
+    const given = new RegExp(`${TOKEN}(?:\\.([\\w%~!*'()-]+(?:\\.[\\w%~!*'()-]+)*))?`).exec(token);
+    if (!given) throw new Refusal(401, "bad_sign_in", "The sign-in is not valid or has run out");
+    if (given[1] !== undefined) { const id = decodeURIComponent(given[1]); this.#who = this.#people.find((p) => p.id === id) ?? (id === this.me.id ? this.me : undefined); if (!this.#who) throw new Refusal(401, "bad_sign_in", "The sign-in is not valid or has run out"); }
     for (const need of this.#facts?.always ?? []) if ((need.in === "header" && head[need.name.toLowerCase()] === undefined) || (need.in === "query" && !url.searchParams.has(need.name))) throw new Refusal(400, "missing_header", `Every call needs ${need.in === "header" ? "the header " : ""}${need.name}: ${need.value}`, need.name);
     if (this.#scopes && op.scopes?.length && !op.scopes.some((s) => this.#scopes!.includes(s))) throw new Refusal(403, "missing_scope", `This needs the scope ${op.scopes.join(" or ")}`);
+  }
+
+  #signer(): string { return this.#who?.id ?? ""; }
+  /** Whether the platform itself lets this person make the call. */
+  #allowed(op: Operation) {
+    const rights = this.#who?.rights;
+    if (!rights) return;
+    const { not: _, ...access } = rights;
+    if (may({ platforms: [{ id: this.id, as: "person", auth: "oauth-code", access }], rules: { ask: {} } }, op).go === "no") throw new Refusal(403, "no_right", "You do not have the right to do this");
   }
 
   /** The request taken apart again, from its address, headers and body as sent. */
@@ -479,7 +517,7 @@ export class PracticePlatform {
 
     // A whole query in one text says itself which records are meant.
     const queries = Object.entries({ ...all, ...(isObject(placed.body) ? placed.body : {}) }).filter(([k, v]) => typeof v === "string" && (WHERE.test(k) || /^\s*select\s/i.test(v)));
-    const now: Now = { today: this.today, me: [this.me.name, this.me.email, this.me.id ?? "", this.#mine(kind)].filter(Boolean) };
+    const me = this.#who ?? this.me, now: Now = { today: this.today, me: [me.name, me.email, me.id ?? "", this.#mine(kind)].filter(Boolean) };
     const sql = queries.find(([, v]) => /^\s*select\s/i.test(v as string));
     if (sql) return this.#sql(op, use.gives, readFilter<Rec>(sql[1] as string, now), entry);
 
@@ -592,9 +630,10 @@ export class PracticePlatform {
     return { ...(target ? { target } : {}), parents, used };
   }
 
-  #mine(kind: Kind): string { const people = kind.people ? kind : ["user", "worker", "employee", "member", "sysuser", "person"].map((k) => this.kinds.all.get(k)).find(Boolean); return people ? this.records(people)[0]?.id ?? "" : ""; }
+  #mine(kind: Kind): string { const people = kind.people ? kind : ["user", "worker", "employee", "member", "sysuser", "person"].map((k) => this.kinds.all.get(k)).find(Boolean); if (!people) return ""; const list = this.records(people); return ((this.#who && list.find((r) => this.#is(r, this.#who!))) ?? list[0])?.id ?? ""; }
   #single(kind: Kind, parents: { thing: string; value: string }[]): Rec {
-    const list = this.records(kind);
+    const list = this.#open(kind);
+    if (this.#who && kind.people && !parents.length) { const own = list.find((r) => this.#is(r, this.#who!)); if (own) return own; }
     return list.find((r) => parents.length && parents.every((p) => this.#hung(r, p.thing) === p.value)) ?? list[0] ?? this.#make(kind, 0);
   }
 
@@ -620,7 +659,7 @@ export class PracticePlatform {
 
   /** Records that hang from what is named: the comments of one ticket. */
   under(kind: Kind, parents: { thing: string; value: string }[]): Rec[] {
-    let list = [...this.records(kind)];
+    let list = [...this.#open(kind)];
     for (const p of parents) {
       const holder = this.kinds.get(p.thing), among = holder ? this.records(holder) : [];
       if (!holder || /^(me|~|-|_|self|default|primary)$/i.test(p.value)) continue;
@@ -656,7 +695,7 @@ export class PracticePlatform {
           if (f.order.length) sort = f.order;
         } else {
           const s = readSearch(value);
-          for (const p of s.pairs) { if (/^(type|object)$/i.test(p.field)) { if (this.kinds.get(p.value) && this.kinds.get(p.value) !== kind) kind = this.kinds.get(p.value)!, list = [...this.records(kind)]; continue; } const not = p.field.startsWith("-"), f = not ? p.field.slice(1) : p.field; list = list.filter((r) => { const v = this.#look(r, f), o = inOrder(v, p.value); return (p.op === "=" ? this.#meets(v, p.value) || (/^me$/i.test(p.value) && now.me.includes(text(v))) : o !== undefined && (p.op === ">" ? o > 0 : p.op === "<" ? o < 0 : p.op === ">=" ? o >= 0 : o <= 0)) !== not; }); }
+          for (const p of s.pairs) { if (/^(type|object)$/i.test(p.field)) { if (this.kinds.get(p.value) && this.kinds.get(p.value) !== kind) kind = this.kinds.get(p.value)!, list = [...this.#open(kind)]; continue; } const not = p.field.startsWith("-"), f = not ? p.field.slice(1) : p.field; list = list.filter((r) => { const v = this.#look(r, f), o = inOrder(v, p.value); return (p.op === "=" ? this.#meets(v, p.value) || (/^me$/i.test(p.value) && now.me.includes(text(v))) : o !== undefined && (p.op === ">" ? o > 0 : p.op === "<" ? o < 0 : p.op === ">=" ? o >= 0 : o <= 0)) !== not; }); }
           if (s.words.length) list = list.filter((r) => { const all = JSON.stringify(this.show(r)).toLowerCase(); return s.words.every((w) => all.includes(w)); });
         }
         continue;
@@ -700,7 +739,7 @@ export class PracticePlatform {
     if (!kind) throw new Refusal(400, "no_such_record", `${this.platform.name} has no "${f.from}" to select from`);
     const bad = [...f.fields, ...(f.select ?? []).filter((x) => /^[\w.]+$/.test(x)), ...f.order.map((o) => o.field)].find((x) => !this.#knows(kind, x));
     if (bad) throw new Refusal(400, "no_such_field", `${kind.name} has no "${bad}"`, bad);
-    let list = this.records(kind).filter((r) => f.test(r, (x, p) => this.#look(x, p)));
+    let list = this.#open(kind).filter((r) => f.test(r, (x, p) => this.#look(x, p)));
     for (const s of [...f.order].reverse()) list.sort((a, b) => compare(this.#look(a, s.field), this.#look(b, s.field)) * (s.down ? -1 : 1));
     list = list.slice(f.skip ?? 0, f.most === undefined ? undefined : (f.skip ?? 0) + f.most);
     const rows = list.map((r) => (f.select ? Object.fromEntries(f.select.map((x) => [x, this.#look(r, x) ?? null])) : this.show(r)));
@@ -807,7 +846,7 @@ export class PracticePlatform {
   }
   /** Whether a kind is one its calls keep, so that an id unknown there is a mistake. */
   #real(kind: Kind): boolean { return kind.source !== "" || this.#given.has(kind); }
-  #own(id: string): boolean { return /^(me|@me|self|default|~)$/i.test(id) || id === this.me.id || id === this.me.email; }
+  #own(id: string): boolean { return /^(me|@me|self|default|~)$/i.test(id) || id === (this.#who ?? this.me).id || id === (this.#who ?? this.me).email; }
 
   /** "approve", "close", "void": the state the word leads to. */
   #act(rec: Rec, action: string, sent: Record<string, unknown>) {

@@ -1,11 +1,11 @@
 // The practice platforms of one agent: one stand-in for each platform it uses, agreeing on the day and the person, with the
 // records a test gives put in place of the invented ones.
-import type { PlatformUse, Weather } from "../blueprint/types.ts";
+import type { Actor, PlatformUse, Weather } from "../blueprint/types.ts";
 import type { Facts } from "../catalogue/facts.ts";
 import type { Operation, Platform } from "../catalogue/types.ts";
 import type { Transport } from "../runtime/wire.ts";
 import { PRACTICE_DAY, PracticePlatform, type Entry, type Rec, type Trouble } from "./platform.ts";
-export { PRACTICE_DAY, PracticePlatform, TOKEN, type Entry, type Trouble } from "./platform.ts";
+export { PRACTICE_DAY, PracticePlatform, TOKEN, tokenFor, type Entry, type Someone, type Trouble } from "./platform.ts";
 
 export interface World {
   uses: Pick<PlatformUse, "id" | "alias" | "scopes">[];
@@ -17,6 +17,8 @@ export interface World {
   /** Moves on by itself where it is a clock; absent, it stands at nine in the morning. */
   now?: () => number;
   person?: { id?: string; name?: string; email?: string };
+  /** Others who sign in with `tokenFor(id)`, each held to their own rights in each platform. */
+  people?: (Actor & { id: string })[];
   /** { "xero.Invoice": [{ InvoiceNumber: "INV-0042" }] } */
   given?: Record<string, unknown[]>;
   /** Different seeds, different records. */
@@ -33,11 +35,12 @@ export class Practice {
       const platform = w.platforms.find((p) => p.id === use.id);
       if (!platform) throw new Error(`there is no platform "${use.id}"`);
       const facts = w.facts?.[use.id], name = use.alias ?? use.id;
-      this.#on.set(name, new PracticePlatform({ platform, operations: w.operations.filter((o) => o.id.startsWith(`${use.id}.`)), today: this.today, seed: `${w.seed ?? ""}${name}`, ...(facts ? { facts } : {}), ...(w.now ? { now: w.now } : {}), ...(w.person ? { me: w.person } : {}), ...(use.scopes ? { scopes: use.scopes } : {}) }));
+      this.#on.set(name, new PracticePlatform({ platform, operations: w.operations.filter((o) => o.id.startsWith(`${use.id}.`)), today: this.today, seed: `${w.seed ?? ""}${name}`, ...(facts ? { facts } : {}), ...(w.now ? { now: w.now } : {}), ...(w.person ? { me: w.person } : {}), ...(w.people ? { people: w.people.map(({ rights, groups: _, ...p }) => { const own = rights?.[name] ?? rights?.[use.id]; return { ...p, ...(own ? { rights: own } : {}) }; }) } : {}), ...(use.scopes ? { scopes: use.scopes } : {}) }));
     }
     for (const [key, list] of Object.entries(w.given ?? {})) { const [p, kind] = this.#split(key); p.give(kind, list); }
   }
 
+  get platforms(): string[] { return [...this.#on.keys()]; }
   /** By alias or id. */
   on(name: string): PracticePlatform {
     const p = this.#on.get(name) ?? [...this.#on.values()].find((x) => x.id === name);

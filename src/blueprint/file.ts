@@ -226,10 +226,16 @@ function printed(doc: Document, was: string): string {
   return equal(parseDocument(out).toJS(), doc.toJS()) ? out : next;
 }
 
+/** Whether this file writes `{ a: 1 }` rather than `{a: 1}`. What stands in quotes is text, not a map. */
+const padded = (was: string): boolean => {
+  const bare = was.replace(/"(?:[^"\\\n]|\\.)*"|'[^'\n]*'/g, '""'), of = (r: RegExp) => bare.match(r)?.length ?? 0;
+  return of(/(?:^|[:\-,[])[ \t]*\{[^\s}]/gm) <= of(/(?:^|[:\-,[])[ \t]*\{[ \t]+\S/gm);
+};
+
 function print(doc: Document, was: string): string {
   // Lists hard against the margin stay that way.
   const flush = /^[ ]*[\w-]+:[ ]*(#.*)?\n(?:[ ]*#.*\n)*- /m.test(was) && !/^[\w-]+:[ ]*(#.*)?\n(?:[ ]*#.*\n)*[ ]+- /m.test(was);
-  return doc.toString({ lineWidth: 0, indentSeq: !flush, flowCollectionPadding: !/(?<!\$)\{[^\s}]/.test(was) });
+  return doc.toString({ lineWidth: 0, indentSeq: !flush, flowCollectionPadding: padded(was) });
 }
 
 /** Makes a node equal to a value while keeping the notes and layout around whatever stays. */

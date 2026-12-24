@@ -104,8 +104,8 @@ tools:
       invoice: { type: text, about: Its id, required: true }
     steps:
       - { id: get, call: ledger.invoices.get, with: { invoiceId: input.invoice } }
-      - { id: paid, when: steps.get.amountDue = 0, stop: "\${steps.get.number} is paid" }
-      - { id: tell, call: chat.messages.send, with: { channel: setting.channel, text: "\${steps.get.number} is late" } }
+      - { id: paid, when: steps.get.amountDue = 0, stop: "{steps.get.number} is paid" }
+      - { id: tell, call: chat.messages.send, with: { channel: setting.channel, text: "{steps.get.number} is late" } }
 rules:
   ask: { read: never, send: always }
   hide: [email]
