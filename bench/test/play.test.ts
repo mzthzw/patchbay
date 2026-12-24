@@ -6,7 +6,7 @@ import type { Beat } from "../../src/path/index.ts";
 import { paths, ran } from "../dev/path/routes.ts";
 import { answered, cut, Player } from "../src/path/player.ts";
 import { fitted, first, named } from "../src/path/playing.ts";
-import { changeable, read, told, typed, worded } from "../src/path/values.ts";
+import { came, changeable, read, told, typed, worded } from "../src/path/values.ts";
 import type { Scene } from "../src/path/scene.ts";
 
 const withAsk = CASES.flatMap((c) => { const p = path(c.b, { books: c.books, agents: c.agents } as never); return c.b.tests.map((t) => ({ b: c.b, p, t, q: planned(p, t) })); }), asked = withAsk.find((x) => x.q.beats.slice(0, -1).some((b) => x.p.stations.find((s) => s.id === b.station)?.kind === "ask"))!;
@@ -48,4 +48,9 @@ test("with no tests there is still the usual way to play, and a new test never t
 test("the stand-in plays a test, tries it, and gives the try back", async () => {
   const w = { agents: new Map(), call: () => undefined, name: (x: string) => x }, go = paths(w as never), call = (method: string, at: string, body?: unknown) => new Promise<{ body: any; status: number }>((done) => { const u = new URL(`http://x${at}`); assert.ok(go({ path: u.pathname, q: u.searchParams, method, body, send: (b, status = 200) => done({ body: b, status }) })); });
   const made = asked.b.tests[0]!, name = "with-a-test"; w.agents.set(name, { blueprint: asked.b, revision: 1, changed: 0 }); const t = made.name, a = `/api/agents/${name}/path`; const p = await call("GET", `${a}/play?test=${encodeURIComponent(t)}`); assert.equal(p.body.planned, true); const r = await call("POST", `${a}/try`, { test: t }), q = await call("GET", `${a}/play?try=${r.body.run}`); assert.ok(!q.body.planned && q.body.beats.length === p.body.beats.length); assert.equal((await call("GET", `${a}/play?test=none`)).status, 404); assert.ok(ran(asked.q, "x", "y").beats.every((b, i, all) => !i || b.at >= all[i - 1]!.at));
+});
+test("at its end a case says what it answered and what it did elsewhere", () => {
+  for (const { p, t, q } of withAsk) { const c = came(p, q, t); assert.ok(!/undefined|\[object/.test(c.says + c.what), c.says); }
+  const { b, p, t } = withAsk.find((x) => x.b.name === "quote-chaser")!, yes = came(p, planned(p, t), t), no = came(p, planned(p, b.tests[1]!), b.tests[1]!); assert.match(yes.what, /Create quotes/); assert.equal(no.what, "");
+  const said = { ...t, script: [{ say: "It is   on its way" }] }; assert.deepEqual(came(p, planned(p, said), said), { answer: true, says: "“It is on its way”", what: yes.what });
 });

@@ -34,7 +34,10 @@ const wanted = new Map<string, { b: Blueprint; known: Known; then: Set<(p: Path 
 export function want(b: Blueprint, known: Known, then: (p: Path | null) => void): () => void {
   const now = wanted.get(b.name); if (now?.b === b && now.known === known) { now.then.add(then); return () => void now.then.delete(then); }
   const over = () => { if (now) { failed.delete(now.self); for (const f of [...now.then]) f(null); } }, d = desk(), end = (p: Path | null) => { failed.delete(self); if (!p) cannot.add(b); if (wanted.get(b.name) === w) wanted.delete(b.name); for (const f of [...w.then]) f(p); }, self = () => { if (wanted.get(b.name) === w) end(make(b, known)); }, w = { b, known, then: new Set([then]), self }, off = () => void w.then.delete(then);
-  wanted.set(b.name, w); over(); if (!d) { queueMicrotask(self); return off; }
+  wanted.set(b.name, w); over(); if (!d?.up) {
+    // The worker is still starting: it is made here, and told to the worker for later.
+    queueMicrotask(() => { if (wanted.get(b.name) !== w) return; self(); const p = found(b, known); if (d && p) { const as = nextNumber(); d.ask(`later ${b.name}`, { do: "make", as, blueprint: b, known, rooms: [] }, (a) => { if (a.path) numbered(p, as); }); } }); return off;
+  }
   failed.add(self); const as = nextNumber(), rooms = [...showing].map((s) => s.need(s.path?.agent === b.name ? s.open : [])); if (!rooms.length) rooms.push({ open: [], w: 0, h: 0, flat: false });
   d.ask(`make ${b.name}`, { do: "make", as, blueprint: b, known, rooms }, (a) => { if (a.path) { numbered(a.path, as); for (const l of a.laid ?? []) keep(a.path, l, a.n); put(b, known, a.path); } end(a.path ?? null); }); return off;
 }
@@ -47,7 +50,7 @@ export function useMade(b: Blueprint | null, known: Known): Path | null {
 const still = () => new Promise<void>((go) => { const ask = globalThis.requestIdleCallback as typeof requestIdleCallback | undefined; if (ask) ask(() => go(), { timeout: 2000 }); else setTimeout(go, 120); }), met = new Set<string>(); let going = false;
 /** The agents at the top of the list are made ready one after another while nothing else is going on, so that a first visit waits for nothing. */
 async function ahead() {
-  if (going || !desk()) return; going = true; try {
+  const d = desk(); if (going || !d) return; going = true; try { await d.begun;
     for (const { name } of (data.get().agents ?? []).slice(0, 6)) { if (met.has(name) || name === data.get().name) continue; met.add(name); await still(); const full = await api.agent(name); await learn(name, full.revision); const known = paths.get().of[name]?.known; await still(); if (known && !found(full.blueprint, known)) await new Promise<void>((go) => want(full.blueprint, known, () => go())); }
   } catch { /* It is made when it is opened. */ } finally { going = false; }
 }

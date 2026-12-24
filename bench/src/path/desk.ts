@@ -24,6 +24,6 @@ export const nearly = (p: Path, r: Room): Laid | undefined => { const open = `${
 export function here(p: Path, r: Room): Laid { const was = had(p, r); if (was) return was; const l = lays(p, r, measure); keep(p, l); return l; }
 /** Arranged beside the page. False: it cannot be, so do it here. */
 export function away(lane: string, p: Path, r: Room, then: (l: Laid) => void): boolean {
-  const d = desk(), as = numberOf(p); if (!d || as === undefined) return false; const self = () => { failed.delete(self); then(here(p, r)); }; failed.add(self);
+  const d = desk(), as = numberOf(p); if (!d?.up || as === undefined) return false; const self = () => { failed.delete(self); then(here(p, r)); }; failed.add(self);
   d.ask(lane, { do: "lay", as, room: r }, (a) => { failed.delete(self); const l = a.laid?.[0]; if (l) keep(p, l, a.n); then(l ?? here(p, r)); }); return true;
 }

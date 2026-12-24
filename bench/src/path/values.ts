@@ -1,7 +1,7 @@
 // What a case carries, read for a person: a few names and values out of whatever a call takes or gives, each with the place
 // it came from.
 import type { Test } from "../../../src/blueprint/types.ts";
-import type { Beat, Path } from "../../../src/path/index.ts";
+import type { Beat, Path, Play } from "../../../src/path/index.ts";
 import { plain } from "../../../src/path/words.ts";
 
 export interface Value { name: string; says: string; /** As the case has it: "lines.0.amount". */ path: string; raw: unknown; from?: string }
@@ -33,5 +33,10 @@ const STATE: Record<Beat["state"], string> = { done: "", asking: "Waiting for an
 export function told(p: Path, all: Beat[], i: number): string {
   const b = all[i], s = b && p.stations.find((x) => x.id === b.station); if (!b || !s) return ""; const { takes, gives } = carried(b), say = (v: Value[]) => v.slice(0, 3).map((x) => `${x.name} ${x.says}`).join(", ");
   return [`${i + 1} of ${all.length}`, s.title, s.kind === "ask" && b.state === "refused" ? "The answer is no" : STATE[b.state], b.made ? `Changed here: ${b.made}` : "", takes.length ? `In: ${say(takes)}` : "", gives.length ? `Out: ${say(gives)}` : "", b.says && b.says !== s.title ? short(b.says, 120) : ""].filter(Boolean).join(". ");
+}
+/** What came of a case: what it answered, or should, and what it did elsewhere. */
+export function came(p: Path, play: Play, t: Test | null): { /** Set where it is an answer. */ answer: boolean; says: string; what: string } {
+  const by = new Map(p.stations.map((s) => [s.id, s])), did = [...new Set(play.beats.flatMap((b) => { const s = by.get(b.station); return s?.call && s.effect && s.effect !== "read" && b.state === "done" ? [s.title] : []; }))], end = play.beats.at(-1), at = end && by.get(end.station), wrote = play.beats.findLast((b) => by.get(b.station)?.kind === "answer" && b.says && b.says !== by.get(b.station)!.title)?.says ?? (play.planned ? t?.script?.flatMap((x) => "say" in x && typeof x.say === "string" ? [x.say] : []).at(-1) : undefined), wants = t?.then.flatMap((x) => "answer" in x && typeof x.answer === "string" ? [x.answer] : [])[0], own = end?.says && end.says !== at?.title ? end.says : "";
+  const says = own || (at?.bad ? at.title : wrote ? `“${short(wrote.replace(/\s+/g, " "), 220)}”` : wants && play.planned ? `Its test wants an answer that ${wants}` : ""); return { answer: !own && !at?.bad && !!says, says, what: did.length ? `${did.slice(0, 3).join(", ")}${did.length > 3 ? ` and ${did.length - 3} more` : ""}` : "" };
 }
 export const stateOf = (b: Beat, ask: boolean) => ask && b.state === "refused" ? "The answer is no" : ask && b.state === "failed" ? "Nobody answered" : STATE[b.state];

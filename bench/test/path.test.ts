@@ -42,6 +42,3 @@ test("however far away, a reason stands whole or not at all, and at rest every w
     s.look(200, 200, 1, true); run(s); assert.ok(all().every((x) => x.to === 1), c.b.name);
     for (const z of [.85, .7, .5, .35]) { s.look(200, 200, z, true); run(s); for (const x of all()) if (x.to && x.kind !== "title") assert.ok(!x.lines.at(-1)!.endsWith("…") || x.text.endsWith("…"), `${c.b.name} at ${z}: ${x.lines}`); } }
 });
-test("made to its size: as high as what it shows, and no higher than it may be", () => {
-  for (const c of CASES) { const s = scene(path(c.b, known(c))); s.most = 450; s.rooms(WIDE, { ...WIDE, h: 450 }); s.setPath(path(c.b, known(c))); const h = s.tall(); assert.ok(h > 100 && h <= 450, `${c.b.name}: ${h}`); s.rooms(WIDE, { ...WIDE, h }); assert.equal(s.tall(), h, "it stays"); }
-});

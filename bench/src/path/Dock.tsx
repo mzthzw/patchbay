@@ -10,10 +10,10 @@ import { paths } from "./data.ts";
 import { answered, type Player, type Says } from "./player.ts";
 import { first, usePlaying, useTaken, type Playing } from "./playing.ts";
 import { seconds, type Scene } from "./scene.ts";
-import { carried, changeable, read, stateOf, told, typed, type Value } from "./values.ts";
+import { came, carried, changeable, read, stateOf, told, typed, type Value } from "./values.ts";
 
 /** Heights it takes of the panel: with nothing on, with a case on, and the same on a phone. */
-export const DOCK = { rest: 56, on: 118, small: 196, ways: 116 };
+export const DOCK = { rest: 56, on: 118, small: 162, asks: 182, ways: 116 };
 const SIGN = { play: "M5 3.200v9.600L13 8Z", pause: "M4.500 3.500h2.300v9H4.500zM9.200 3.500h2.300v9H9.200z", next: "M4 3.500 9.500 8 4 12.500ZM11 3.500h1.500v9H11z", back: "M12 3.500 6.500 8l5.500 4.500ZM3.500 3.500H5v9H3.500z" } as const;
 const Sign = ({ is }: { is: keyof typeof SIGN }) => <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden><path d={SIGN[is]} /></svg>;
 const Press = ({ says, act, children, off, main }: { says: string; act: () => void; children: ReactNode; off?: boolean; main?: boolean }) => <Tip says={says}><button type="button" className={cx("dock-press", main && "dock-main")} aria-label={says} disabled={off} onClick={act}>{children}</button></Tip>;
@@ -67,7 +67,8 @@ export interface DockProps { scene: Scene; path: Path; blueprint: Blueprint | nu
 export function Dock({ scene, path, blueprint, on, small, reached, line, jack = 0 }: DockProps) {
   const b = blueprint, playing = usePlaying(scene, path, b, on), { player } = playing, s = player.shown.use((x) => x), known = paths.use((x) => x.of[path.agent]?.known), taken = useTaken(path.agent), [tried, setTried] = useState(false), [typing, setTyping] = useState(false), [value, setValue] = useState<Value | null>(null), by = useMemo(() => new Map(path.stations.map((x) => [x.id, x])), [path]), name = (id: string) => by.get(id)?.title ?? id;
   const beat = s.play?.beats[s.i], at = beat && by.get(beat.station), ask = at?.kind === "ask", { takes, gives } = useMemo(() => carried(beat), [beat]), can = useMemo(() => new Set(changeable(s.test).map((v) => v.name)), [s.test]), unmade = !!s.test && !playing.kept(s.test);
-  const high = s.play ? small ? DOCK.small : DOCK.on : small && tried ? DOCK.ways : DOCK.rest; useLayoutEffect(() => { scene.under_(on ? high : 0); return () => scene.under_(0); }, [scene, on, high]);
+  const asks = !!s.play?.beats.some((x) => by.get(x.station)?.kind === "ask"), over = useMemo(() => s.play && s.i === s.play.beats.length - 1 ? came(path, s.play, s.test) : null, [path, s.play, s.i, s.test]);
+  const high = s.play ? small ? asks ? DOCK.asks : DOCK.small : DOCK.on : small && tried ? DOCK.ways : DOCK.rest; useLayoutEffect(() => { scene.under_(on ? high : 0); return () => scene.under_(0); }, [scene, on, high]);
   useEffect(() => { player.reached = (x, how) => reached?.(x, how, by.get(x.station)); }, [player, reached, by]);
   useEffect(() => { scene.setTried(on && tried && !s.play ? taken : null); return () => scene.setTried(null); }, [scene, on, tried, taken, !s.play]);
 
@@ -86,9 +87,10 @@ export function Dock({ scene, path, blueprint, on, small, reached, line, jack = 
     const values = changeable(s.test).slice(0, 8); if (values.length) out.push({ head: "Values" }, ...values.map((v): Item => ({ says: v.name.replace(/^./, (c) => c.toUpperCase()), note: v.says, act: () => setValue(v) }))); return out;
   }, [s.play, s.test, s.what, by, path]);
   const note = !s.play ? "" : s.play.version ? "This ran on an earlier version" : s.play.lost ? `${s.play.lost === 1 ? "One step of it is" : `${s.play.lost} steps of it are`} not in the agent any more` : s.play.planned ? unmade ? "Not one of its tests" : s.what ? "Not run with this change" : "As the test has it, not run yet" : `As it went, in ${seconds(Math.max(0, ...s.play.beats.map((x) => x.at + x.ms)))}`;
-  const [spoken, setSpoken] = useState(""); useEffect(() => { if (!s.play) return setSpoken(""); if (s.speed <= 1 || !s.on) setSpoken(told(path, s.play.beats, s.i) + (s.end ? ". That was the end" : "")); }, [s.play, s.i, s.end, s.on]);
+  const [spoken, setSpoken] = useState(""); useEffect(() => { if (!s.play) return setSpoken(""); if (s.speed <= 1 || !s.on) setSpoken(told(path, s.play.beats, s.i) + (over ? `. ${over.says || "That was the end"}${over.what ? `. It did: ${over.what}` : ""}` : "")); }, [s.play, s.i, s.end, s.on]);
   const box = useRef<HTMLDivElement>(null), played = useRef(false); useEffect(() => { if (s.play && !played.current) box.current?.querySelector<HTMLElement>(".dock-main")?.focus({ preventScroll: true }); if (!s.play && played.current && on) box.current?.querySelector<HTMLElement>(".dock-cases")?.focus({ preventScroll: true }); played.current = !!s.play; }, [!!s.play]);
 
+  const play_ = !!s.play?.planned;
   return <div ref={box} className="path-dock" data-on={on || undefined} data-play={!!s.play || undefined} inert={!on} role="group" aria-label="Play a case" style={{ height: high, ...(small ? {} : { paddingRight: jack }) }}>
     {s.play ? <>
       <div className="dock-row">
@@ -100,8 +102,9 @@ export function Dock({ scene, path, blueprint, on, small, reached, line, jack = 
         <Press says="Done with this case" act={() => player.stop()}><Icon name="close" /></Press>
       </div>
       <div className="dock-row dock-now">
-        <div className="dock-at">{at?.platform && <Mark logo={platform(at.platform)?.logo} name={nameOf(at.platform)} size={22} beside />}<div><b>{at?.title ?? "Nothing was done"}</b><small>{beat ? [beat.made ? `Changed: ${beat.made}` : stateOf(beat, ask), at?.who && ask ? `Asked: ${at.who}` : "", beat.says && beat.says !== at?.title ? beat.says : at?.says !== at?.title ? at?.says ?? "" : ""].filter(Boolean).join(". ") : "The case has no steps in this agent"}</small></div></div>
+        <div className="dock-at">{at?.platform && <Mark logo={platform(at.platform)?.logo} name={nameOf(at.platform)} size={22} beside />}<div><b>{over?.answer ? play_ ? "What it answers" : "What it answered" : at?.title ?? "Nothing was done"}</b><small>{over && !beat?.made ? over.says || (over.what ? "" : "Nothing was changed anywhere") : beat ? [beat.made ? `Changed: ${beat.made}` : stateOf(beat, ask), at?.who && ask ? `Asked: ${at.who}` : "", beat.says && beat.says !== at?.title ? beat.says : at?.says !== at?.title ? at?.says ?? "" : ""].filter(Boolean).join(". ") : "The case has no steps in this agent"}</small></div></div>
         {ask && s.waiting ? <div className="dock-asked" role="group" aria-label={`Answer for ${at.who ?? "the person asked"}`}>{ANSWERS.map((a) => <button key={a.is} type="button" className="dock-answer" onClick={() => reply(a.is)}>{a.says}</button>)}</div>
+          : over ? <div className="dock-both">{over.what && <div className="dock-values"><span className="dock-soft">Did</span><b>{over.what}</b></div>}</div> : small && !takes.length && !gives.length ? <div className="dock-both dock-soft">{note}</div>
           : <div className="dock-both"><Values says="In" all={takes} scene={scene} name={name} press={setValue} can={can} /><Values says="Out" all={gives} scene={scene} name={name} /></div>}
         <div className="dock-note"><small>{note}</small>{s.play.planned && !unmade && <button type="button" className="dock-answer" aria-disabled={playing.busy || undefined} onClick={() => { if (!playing.busy) playing.run(); }}>{playing.busy ? "Running it" : "Run it"}</button>}{unmade && b && <button type="button" className="dock-answer" onClick={() => playing.keep(s.test!)}>Keep it as a test</button>}</div>
       </div>

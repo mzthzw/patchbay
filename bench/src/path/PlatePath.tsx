@@ -43,7 +43,7 @@ export function PlatePath({ stood, plan: p, agent }: { stood: Stood; plan: Plan;
   useLayoutEffect(() => { plate.attach(canvas.current); plate.logo = logoFor(plate); baseAt(box.current?.closest(".plate")?.querySelector<HTMLElement>(".plate-ground") ?? null); const off = lead(); return () => { off(); plate.attach(null); plate.solid = false; baseAt(null); }; }, []);
   // Where it opens to: from edge to edge under the bars, with the pieces in a row above it and the controls below.
   const layer = () => box.current?.closest<HTMLElement>(".board-layer"), [to, setTo] = useState({ x: 0, y: 0, w: 800, h: 500, left: 0, all: 800 });
-  useLayoutEffect(() => { const el = layer(), bay = el?.closest<HTMLElement>(".bay"); if (!el || !bay) return; const look = () => { const a = el.getBoundingClientRect(), b = bay.getBoundingClientRect(); if (!b.width) return; const edge = b.width < 700 ? 8 : 18, y = ROW + HEAD(p.k), foot = BAR + (drawer ? drawerHeight(tall) : 0) + Math.max(62 * p.k, 56) + LOW + 8; setTo((was) => { const now = { x: b.left - a.left + edge, y, w: b.width - 2 * edge, h: Math.max(220, b.height - y - foot), left: b.left - a.left, all: b.width }; return Object.entries(now).every(([k, v]) => was[k as keyof typeof was] === v) ? was : now; }); }; look(); const seen = new ResizeObserver(look); seen.observe(bay); return () => seen.disconnect(); }, [p, drawer, tall, wide]);
+  useLayoutEffect(() => { const el = layer(), bay = el?.closest<HTMLElement>(".bay"); if (!el || !bay) return; const look = () => { const a = el.getBoundingClientRect(), b = bay.getBoundingClientRect(); if (!b.width) return; const edge = b.width < 700 ? 8 : 18, y = ROW + HEAD(p.k), foot = BAR + (drawer ? drawerHeight(tall) : 0) + Math.max(62 * p.k, 56) + LOW + 8 + (b.width < 700 ? 44 : 0) /* there the controls have a row under the pieces */; setTo((was) => { const now = { x: b.left - a.left + edge, y, w: b.width - 2 * edge, h: Math.max(220, b.height - y - foot), left: b.left - a.left, all: b.width }; return Object.entries(now).every(([k, v]) => was[k as keyof typeof was] === v) ? was : now; }); }; look(); const seen = new ResizeObserver(look); seen.observe(bay); return () => seen.disconnect(); }, [p, drawer, tall, wide]);
   useLayoutEffect(() => { plate.dock = DOCK.rest; plate.setPath(path); plate.setFace(face); plate.rooms({ x: p.agent.x, y: p.agent.y, w: p.agent.w, h: p.agent.h }, to); place(items, p.k); }, [path, face, items, p, to]);
   const was = useRef(open), ever = useRef(false), shown = useRef(false); ever.current ||= open;
   useLayoutEffect(() => {
@@ -70,10 +70,10 @@ export function PlatePath({ stood, plan: p, agent }: { stood: Stood; plan: Plan;
 /** Under the open panel: the ground it lies on, and what one does with it. Both are there while the panel is on its way. */
 export function PathGround({ agent }: { agent: string }) { const [open] = useOpen(); return <div className="path-ground" data-on={open && !!agent || undefined} aria-hidden />; }
 export function PathFoot({ low }: { low: number }) {
-  const [open, setOpen] = useOpen(), [all, setAll] = useState(false); useEffect(() => { if (!open) setAll(false); }, [open]);
-  return <div className="path-foot" data-on={open || undefined} inert={!open} style={{ bottom: low + 12 }}>
-    <button type="button" className="button" onClick={() => setOpen(false)}><Icon name="left" />Back to the panel</button>
+  const [open, setOpen] = useOpen(), [all, setAll] = useState(false), small = useSmall(); useEffect(() => { if (!open) setAll(false); }, [open]);
+  return <div className="path-foot" data-on={open || undefined} inert={!open} style={{ bottom: low + (small ? 6 : 12) }}>
+    <button type="button" className="button" onClick={() => setOpen(false)}><Icon name="left" />{small ? "Back" : "Back to the panel"}</button>
     <span className="path-zoom"><Tip says="Further"><button type="button" className="quiet" aria-label="Further" onClick={() => plate.near(1 / 1.5)}><Icon name="minus" /></button></Tip><button type="button" className="path-all" onClick={() => plate.see()}>All of it</button><Tip says="Nearer"><button type="button" className="quiet" aria-label="Nearer" onClick={() => plate.near(1.5)}><Icon name="plus" /></button></Tip></span>
-    <button type="button" className="path-all" aria-pressed={all} onClick={() => { plate.all(!all); setAll(!all); }}>{all ? "Fold it again" : "Unfold everything"}</button>
+    <button type="button" className="path-all" aria-pressed={all} onClick={() => { plate.all(!all); setAll(!all); }}>{all ? small ? "Fold" : "Fold it again" : small ? "Unfold" : "Unfold everything"}</button>
   </div>;
 }

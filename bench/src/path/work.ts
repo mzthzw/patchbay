@@ -8,7 +8,7 @@ export interface Letters { n: number; plain: number[]; bold: number[]; other: nu
 /** What is unfolded, in what room. `flat`: no air for its height. `room`: arranged as it was, only laid out again. */
 export interface Room { open: string[]; w: number; h: number; flat: boolean; room?: Fit }
 export interface Laid { room: Room; fit: Fit; plan: Layout }
-export type Job = { do: "letters"; letters: Letters } | { do: "make"; id: number; as: number; blueprint: Blueprint; known: Known; /** `agent`: only for what was unfolded in it; else as it is at first. */ rooms: Room[] } | { do: "lay"; id: number; as: number; room: Room };
+export type Job = { do: "hello" } | { do: "letters"; letters: Letters } | { do: "make"; id: number; as: number; blueprint: Blueprint; known: Known; /** `agent`: only for what was unfolded in it; else as it is at first. */ rooms: Room[] } | { do: "lay"; id: number; as: number; room: Room };
 export type Answer = { id: number; path?: Path; laid?: Laid[]; /** The letters it was arranged by. */ n?: number; bad?: string };
 export type Measure = NonNullable<Fit["measure"]>;
 
@@ -22,7 +22,7 @@ export const adds = (l: Letters, px: number): Measure => (s, bold) => { const al
 export function works(px: number): (j: Job) => Answer | undefined {
   const paths = new Map<number, Path>(); let measure: Measure | undefined, n = -1;
   return (j) => {
-    if (j.do === "letters") { measure = adds(j.letters, px); n = j.letters.n; return undefined; }
+    if (j.do === "hello") return { id: 0 }; if (j.do === "letters") { measure = adds(j.letters, px); n = j.letters.n; return undefined; }
     try {
       if (j.do === "lay") { const p = paths.get(j.as); return p ? { id: j.id, n, laid: [lays(p, j.room, measure)] } : { id: j.id, bad: "gone" }; }
       const p = path(j.blueprint, j.known), first = [...unfolded(p)]; paths.set(j.as, p); if (paths.size > 14) paths.delete(paths.keys().next().value!);
@@ -34,8 +34,8 @@ export function works(px: number): (j: Job) => Answer | undefined {
 export interface Port { post(j: Job): void; /** Set by the desk. */ got: (a: Answer) => void }
 /** One question at a time for each matter, and of those that wait only the newest is asked. An answer that a newer question has overtaken is dropped. */
 export class Desk {
-  private n = 0; private lanes = new Map<string, { last: number; out: number; next: (() => void) | null }>(); private done = new Map<number, { lane: string; then: (a: Answer) => void }>(); private port: Port;
-  constructor(port: Port) { this.port = port; port.got = (a) => this.got(a); }
+  /** It has answered once. Starting one takes far longer than any path does, so until then the page does not wait for it. */ up = false; readonly begun: Promise<void>; private n = 0; private lanes = new Map<string, { last: number; out: number; next: (() => void) | null }>(); private done = new Map<number, { lane: string; then: (a: Answer) => void }>(); private port: Port;
+  constructor(port: Port) { this.port = port; let begun = () => {}; this.begun = new Promise((go) => { begun = go; }); port.got = (a) => { this.up = true; begun(); this.got(a); }; port.post({ do: "hello" }); }
   letters(letters: Letters) { this.port.post({ do: "letters", letters }); }
   ask(lane: string, job: { do: "make"; as: number; blueprint: Blueprint; known: Known; rooms: Room[] } | { do: "lay"; as: number; room: Room }, then: (a: Answer) => void) {
     const id = ++this.n, l = this.lanes.get(lane) ?? { last: 0, out: 0, next: null }; this.lanes.set(lane, l); l.last = id;

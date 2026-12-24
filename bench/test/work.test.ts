@@ -14,6 +14,10 @@ Object.assign(globalThis, { Worker: Beside, devicePixelRatio: 1, Path2D: class {
 const { Scene } = await import("../src/path/scene.ts"), { want, showing } = await import("../src/path/data.ts"), canvas = () => ({ getContext: nothing, width: 0, height: 0, style: {} }) as unknown as HTMLCanvasElement;
 const asks = (b: Blueprint, known = {}) => { const got: (ReturnType<typeof path> | null)[] = []; want(b, known, (p) => void got.push(p)); return got; }, WIDE = { x: 0, y: 0, w: 1404, h: 540 }, SHUT = { x: 0, y: 0, w: 230, h: 420 };
 
+test("while the worker is still starting nothing waits for it, and what was made goes to it after", async () => {
+  const b = { ...CASES[2]!.b, title: "The first" }, got = asks(b); await null; await null; assert.equal(got[0]?.title, "The first"); assert.deepEqual(jobs.slice(0, 2), ["hello", "letters"]); const s = new Scene(); s.attach(canvas()); s.t.x = s.t.to = 1; s.rooms(WIDE, WIDE); s.setPath(got[0]!); assert.ok(s.plan!.w, "drawn at once");
+  flush(); jobs = []; s.rooms(WIDE, { ...WIDE, w: 900 }); assert.deepEqual(jobs, ["lay"], "from now on beside the page"); flush(); assert.ok(s.plan!.w);
+});
 test("a path made beside the page is the one made in it, and comes arranged for the scene that shows it", () => {
   const s = new Scene(); s.attach(canvas()); s.rooms(SHUT, WIDE); showing.add(s);
   for (const c of CASES.slice(0, 10)) { const got = asks(c.b); assert.equal(got.length, 0); flush(); assert.deepEqual(got[0], JSON.parse(JSON.stringify(path(c.b, {})))); jobs = []; s.setPath(got[0]!); assert.ok(s.plan && !queue.length, `${c.b.name}: it was arranged already`); assert.ok(s.plan!.placed.length); }
@@ -29,8 +33,8 @@ test("folding and sizing wait for the answer with the picture as it was, and onl
   const same = new Scene(); same.attach(canvas()); same.t.x = same.t.to = 1; same.rooms(WIDE, { ...WIDE, w: 900 }); same.setPath(got[0]!); flush(); same.fold(box.id); flush(); assert.deepEqual(s.plan!.placed.map((q) => q.id), same.plan!.placed.map((q) => q.id));
 });
 test("one question at a time for each matter", () => {
-  const sent: Job[] = [], port: Port = { post: (j) => void sent.push(j), got: () => {} }, d = new Desk(port), seen: string[] = [], room = { open: [], w: 1, h: 1, flat: false }; for (const n of ["a", "b", "c"]) d.ask("x", { do: "lay", as: 1, room }, () => void seen.push(n)); d.ask("y", { do: "lay", as: 1, room }, () => void seen.push("y"));
-  assert.equal(sent.length, 2); port.got({ id: 1 }); assert.deepEqual(seen, []); assert.equal(sent.length, 3); port.got({ id: 4 }); port.got({ id: 3 }); assert.deepEqual(seen, ["y", "c"]);
+  const sent: Job[] = [], port: Port = { post: (j) => void sent.push(j), got: () => {} }, d = new Desk(port), seen: string[] = [], hello = sent.length, room = { open: [], w: 1, h: 1, flat: false }; for (const n of ["a", "b", "c"]) d.ask("x", { do: "lay", as: 1, room }, () => void seen.push(n)); d.ask("y", { do: "lay", as: 1, room }, () => void seen.push("y"));
+  assert.equal(sent.length - hello, 2); port.got({ id: 1 }); assert.deepEqual(seen, []); assert.equal(sent.length - hello, 3); port.got({ id: 4 }); port.got({ id: 3 }); assert.deepEqual(seen, ["y", "c"]);
 });
 test("a worker that fails leaves nothing undone", () => {
   const got = asks({ ...large(30), title: "Without help" }); broken = true; flush(); assert.equal(got[0]?.title, "Without help"); const s = new Scene(); s.attach(canvas()); s.rooms(SHUT, WIDE); s.setPath(got[0]!); assert.ok(s.plan!.w);
