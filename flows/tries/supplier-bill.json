@@ -1,0 +1,12 @@
+{
+  "from": "2026-03-26T10:00:00Z",
+  "input": { "bill": "b1f4c0de-0000-4000-8000-000000000042" },
+  "answers": { "goods": true, "two": true, "left": true },
+  "records": {
+    "xero.accounting.invoices.get": { "Invoices": [{ "InvoiceID": "b1f4c0de-0000-4000-8000-000000000042", "InvoiceNumber": "HG-2207", "Reference": "PO-0118", "Contact": { "Name": "Harrow Glassworks" }, "Total": 7420, "Status": "SUBMITTED", "DueDate": "2026-04-24" }] },
+    "xero.accounting.purchase-orders.get-by-purchase-order-number": { "PurchaseOrders": [{ "PurchaseOrderNumber": "PO-0118", "Total": 7420 }] },
+    "xero.accounting.invoices.update": { "Invoices": [{ "Status": "AUTHORISED" }] },
+    "xero.accounting.payments.create-put": { "Payments": [{ "PaymentID": "7d0e5a11-0000-4000-8000-000000000007" }] },
+    "xero.accounting.payments.delete": { "Payments": [{ "Status": "DELETED" }] }
+  }
+}

@@ -1,0 +1,138 @@
+# Three weeks before somebody's first day to a week after it, over Workday, Microsoft 365, Jira and Slack. Northwick Foods
+# is made up. If the first day moves, everything still to come moves with it, and what was already arranged is arranged anew.
+id: new-starter
+title: Get ready for a new starter
+about: Has the account, laptop and access ready by somebody's first day, says hello, and asks after a week how it went.
+starts:
+  - { on: message }
+  - { on: event, platform: workday, event: hire.completed }
+input:
+  worker: { type: text, about: Their Workday ID, required: true }
+  first_day: { type: date, about: Their first day, required: true }
+  manager: { type: text, about: "Their manager's e-mail address", required: true }
+one: input.worker
+calendar: { zone: Europe/London, week: mon-fri, hours: "09:00-17:30", off: ["2026-04-03", "2026-04-06"] }
+dates:
+  start: { about: First day, is: input.first_day }
+clocks:
+  ready:
+    about: Everything in place by the day before
+    lasts: 10 working days
+    from: dates.start - 11 working days
+    warn: { before: [3 working days], who: { group: it } }
+    out: { tell: { group: people } }
+most: { days: 60, calls: 80 }
+stuck: { group: people }
+
+steps:
+  - id: who
+    title: Read who is coming
+    do:
+      - { id: person, call: workday.common.workers.get, with: { ID: "= input.worker" } }
+    again: { times: 3, wait: 10 minutes }
+
+  - id: laptop
+    title: Order the laptop
+    do:
+      - id: ticket
+        call: jira.issue.create
+        with:
+          fields:
+            project: { key: IT }
+            issuetype: { name: Task }
+            summary: "Laptop for {steps.who.person.descriptor}, starting {dates.start}"
+            duedate: "= dates.start"
+    moved:
+      - { id: later, call: jira.issue.update, with: { issueIdOrKey: "= steps.laptop.ticket.key", fields: { duedate: "= dates.start" } } }
+    undo:
+      - { id: cancel, call: jira.issue.delete, with: { issueIdOrKey: "= steps.laptop.ticket.key" } }
+
+  - id: access
+    title: Ask the manager what they need
+    ask: "{steps.who.person.descriptor} starts on {dates.start}. What should they have access to on the first day?"
+    who: { group: managers }
+    form:
+      channel: { type: text, about: "The team's Slack channel", required: true }
+      licence: { type: choice, about: Which Microsoft 365 licence, choices: [E3, E5], required: true }
+    remind: [2 working days, 4 working days]
+    within: 5 working days
+    late: { ask: { group: people } }
+
+  - id: countdown
+    title: Start the ten days to get ready
+    clock: ready
+    set: start
+
+  - id: ready
+    title: Get everything ready
+    need: all
+    together:
+      - - id: closer
+          title: Wait until a week before
+          wait: { until: dates.start - 5 working days }
+        - id: account
+          title: Make the account, switched off
+          do:
+            - id: user
+              call: microsoft-graph.users.create
+              with:
+                accountEnabled: false
+                displayName: "= steps.who.person.descriptor"
+                userPrincipalName: "= steps.who.person.primaryWorkEmail"
+                employeeHireDate: "{dates.start}T00:00:00Z"
+          moved:
+            - { id: hire_date, call: microsoft-graph.users.update, with: { user-id: "= steps.account.user.id", employeeHireDate: "{dates.start}T00:00:00Z" } }
+          undo:
+            - { id: remove, call: microsoft-graph.users.delete, with: { user-id: "= steps.account.user.id" } }
+        - id: licence
+          title: Give it a licence
+          do:
+            - { id: given, call: microsoft-graph.users.assign-license, with: { user-id: "= steps.account.user.id", addLicenses: [{ skuId: "= steps.access.licence" }], removeLicenses: [] } }
+      - - id: handed
+          title: The laptop is with the front desk
+          hand: "\"laptop for \" + input.worker"
+          to: { group: front desk }
+          say: "The laptop for {steps.who.person.descriptor} ({steps.laptop.ticket.key}) should be with you by {dates.start}. Do you have it?"
+          form: { serial: { type: text, about: The number on its underside, required: true } }
+          remind: [5 working days, 8 working days]
+
+  - id: all_set
+    title: Stop counting
+    clock: ready
+    set: stop
+
+  - id: first_day
+    title: Wait for the first morning
+    wait: { until: "dates.start at 08:00" }
+
+  - id: open
+    title: Switch the account on
+    do:
+      - { id: "on", call: microsoft-graph.users.update, with: { user-id: "= steps.account.user.id", accountEnabled: true } }
+    again: { times: 5, wait: 10 minutes }
+    undo:
+      - { id: "off", call: microsoft-graph.users.update, with: { user-id: "= steps.account.user.id", accountEnabled: false } }
+
+  - id: hello
+    title: Say hello
+    do:
+      - { id: post, call: slack.chat.post-message, with: { channel: "= steps.access.channel", text: "{steps.who.person.descriptor} starts today. Say hello." } }
+
+  - id: week
+    title: Give it a week
+    wait: { until: "dates.start + 5 working days" }
+
+  - id: how
+    title: Ask how it went
+    ask: "{steps.who.person.descriptor} has been here a week. Is anything still missing?"
+    who: { group: managers }
+    form: { missing: { type: text, about: "What is missing, if anything" } }
+    remind: [2 working days]
+    within: 5 working days
+    late: { go: finished }
+    "no": { go: finished }
+
+  - id: finished
+    title: Close the laptop's ticket
+    do:
+      - { id: note, call: jira.issue.update, with: { issueIdOrKey: "= steps.laptop.ticket.key", fields: { labels: [handed-over] } } }

@@ -153,6 +153,7 @@ export class Walk {
     this.seen.add(path);
     if (m && ends(m)) {
       if (this.dry && m.s !== "skipped") await this.#inside(s, path, sc);
+      else if ("together" in s && m.s === "done") await this.#gather(s, path, sc);
       if (m.s === "failed") return { k: "fail", says: m.says ?? "it failed", at: path };
       return m.s === "skipped" ? { k: "next", skip: true } : { k: "next", got: await this.#got(path, m), go: m.go, at: m.t };
     }
@@ -180,6 +181,16 @@ export class Walk {
     if ("each" in s) { const items = await this.#items(path); for (const [i, item] of items.entries()) if (Object.keys(this.doc.marks).some((k) => k.startsWith(`${path}[${i}]/`))) await this.list(s.steps, `${path}[${i}]/`, { ...sc, steps: { ...sc.steps }, item, loop: true }); }
   }
 
+  /** What the lines of a finished together gave, for the steps after it: the last round of each step that was done. */
+  async #gather(s: Extract<FlowStep, { together: unknown }>, path: string, sc: Inside): Promise<void> {
+    for (const [i, lane] of s.together.entries()) for (const x of lane) {
+      let at = `${path}/${i}/${x.id}`, m = this.doc.marks[at];
+      for (let n = 2; this.doc.marks[`${path}/${i}/${x.id}#${n}`]; n++) { at = `${path}/${i}/${x.id}#${n}`; m = this.doc.marks[at]; }
+      if (m?.s !== "done") continue;
+      const got = await this.#got(at, m); if (got !== undefined) sc.steps[x.id] = got;
+      if ("together" in x) await this.#gather(x, at, sc);
+    }
+  }
   async #together(s: Extract<FlowStep, { together: unknown }>, path: string, sc: Inside): Promise<Got> {
     const outs = await Promise.all(s.together.map((lane, i) => this.list(lane, `${path}/${i}/`, sc)));
     const need = s.need === "all" ? outs.length : s.need === "any" ? 1 : s.need, over = outs.filter((o) => o.k === "end").length, stop = outs.find((o) => o.k === "stop"), bad = outs.find((o) => o.k === "fail");
@@ -310,7 +321,7 @@ export class Walk {
     try {
       const gives = (s as { gives: Parameters<FlowUses["think"]>[0]["gives"] }).gives;
       const got = await this.#uses.think({ say: this.#say(s.think, scope), ...(s.agent ? { agent: s.agent } : {}), ...(s.tools ? { tools: s.tools } : {}), ...(s.bases ? { bases: s.bases } : {}), gives, key: `${this.doc.id}/${path}` });
-      const lacks = Object.entries(gives).filter(([k, f]) => f.required !== false && got[k] === undefined).map(([k]) => k);
+      const lacks = Object.entries(gives).filter(([k, f]) => f.required && got[k] === undefined).map(([k]) => k);
       if (lacks.length) throw new Error(`it gave no ${lacks.join(" and no ")}`);
       return await this.#done(path, got);
     } catch (e) { if (named(e, "Lost") || named(e, "FlowError")) throw e; const says = e instanceof Error ? e.message : String(e); return named(e, "Refused") ? this.#fail(path, says) : (await this.#retry(m, path, s.again, says, false))!; }

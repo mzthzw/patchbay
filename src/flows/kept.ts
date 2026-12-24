@@ -129,7 +129,7 @@ export class Hold {
 }
 
 const SHOWN: Record<Mark["s"], RunMark["state"]> = { begun: "running", sending: "running", unsure: "waiting", waiting: "waiting", again: "waiting", done: "done", skipped: "skipped", failed: "failed", undone: "undone", left: "skipped" };
-const idOf = (path: string) => path.split(/[/.]/).at(-1)!.replace(/[#[].*$/, "").replace(/^~+(\d+~)?/, "");
+export const idOf = (path: string) => path.split(/[/.]/).at(-1)!.replace(/[#[].*$/, "").replace(/^~+(\d+~)?/, "");
 export function view(d: Doc, clocks: Run["clocks"]): Run {
   const steps = Object.entries(d.marks).map(([path, m]): RunMark => ({
     id: idOf(path), path, state: SHOWN[m.s], at: m.t ?? m.b, ...(m.t ? { ms: Date.parse(m.t) - Date.parse(m.b) } : {}), ...(m.got === undefined ? {} : { got: m.got }), ...(m.says ? { says: m.says } : {}),

@@ -1,0 +1,14 @@
+{
+  "from": "2026-03-09T10:00:00Z",
+  "input": { "worker": "a1b2c3d4e5f600112233445566778899", "first_day": "2026-03-30", "manager": "ines.okafor@northwick.example" },
+  "answers": { "access": { "form": { "channel": "C0RIDING", "licence": "E3" } }, "handed": { "form": { "serial": "NW-55120" } }, "how": { "form": { "missing": "A second screen" } } },
+  "records": {
+    "workday.common.workers.get": { "id": "a1b2c3d4e5f600112233445566778899", "descriptor": "Joel Tamsin", "primaryWorkEmail": "joel.tamsin@northwick.example" },
+    "jira.issue.create": { "id": "10042", "key": "IT-42" },
+    "jira.issue.update": {},
+    "microsoft-graph.users.create": { "id": "5f0c1e22-0000-4000-8000-000000000001" },
+    "microsoft-graph.users.update": {},
+    "microsoft-graph.users.assign-license": { "id": "5f0c1e22-0000-4000-8000-000000000001" },
+    "slack.chat.post-message": { "ok": true }
+  }
+}

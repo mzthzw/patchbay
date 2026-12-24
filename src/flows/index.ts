@@ -5,4 +5,7 @@ export { NeedsYes, Refused, Unsure, type Brought, type FlowsKeeper, type FlowUse
 export { fileStore, memoryStore, SHAPES, sqlStore, type Sql } from "./store.ts";
 export { FlowError } from "./time.ts";
 export type { Chain } from "./held.ts";
+export { checkFlow, type FlowFinding, type FlowKnown, type KnownTo } from "./check.ts";
+export { layout, type Layout, type Sizes, type Spot, type Wire } from "./layout.ts";
+export { booksOf, checkTeam, openTeam, type TeamFinding, type TeamKeeper, type TeamWork } from "./team.ts";
 export type * from "./types.ts";

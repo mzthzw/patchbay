@@ -92,7 +92,7 @@ test("only those who were asked may answer, and two means two", async () => {
 });
 
 test("a form is held to its fields", async () => {
-  const b = new Bed(asking({ form: { code: { type: "choice", about: "Cost code", choices: ["A", "B"] } } })), r = await b.keeper.start("f", {}, by);
+  const b = new Bed(asking({ form: { code: { type: "choice", about: "Cost code", choices: ["A", "B"], required: true } } })), r = await b.keeper.start("f", {}, by);
   await assert.rejects(b.keeper.answer(r.id, "yes", { person: ada }), /needs code/);
   await assert.rejects(b.keeper.answer(r.id, "yes", { person: ada, form: { code: "C" } }), /one of A, B/);
   assert.equal((await b.keeper.answer(r.id, "yes", { person: ada, form: { code: "B" } })).state, "done");
@@ -212,4 +212,19 @@ test("a stuck run goes on once it is put right, and repeats nothing", async () =
 test("a long answer is kept beside the run", async () => {
   const b = new Bed(flow({ steps: [{ id: "a", title: "A", do: [call("x", "p.a.get")] }, { id: "w", title: "W", wait: { for: "1 day" } }, { id: "b", title: "B", do: [call("y", "p.b.make", { n: "= count(steps.a.x)" })] }] })); b.replies["p.a.get"] = () => Array.from({ length: 5000 }, (_, n) => ({ n }));
   const r = await b.keeper.start("f", {}, by); assert.ok(JSON.stringify((await b.store.get(`flow/run/${r.id}`))!.value).length < 4000); await b.to("2026-03-04T09:00:00Z"); assert.deepEqual(b.sent[0]!.with, { n: 5000 });
+});
+
+test("what side-by-side lines gave is still there after the run has slept", async () => {
+  const bed = new Bed(flow({ steps: [
+    { id: "both", title: "Both", need: "all", together: [
+      [{ id: "a", title: "A", do: [call("x", "p.a.make")] }, { id: "deep", title: "Deep", need: "any", together: [[{ id: "b", title: "B", do: [call("x", "p.b.make")] }]] }],
+      [{ id: "c", title: "C", do: [call("x", "p.c.make")] }],
+    ] },
+    { id: "night", title: "Sleep", wait: { for: "1 day" } },
+    { id: "use", title: "Use", do: [call("y", "p.use", { a: "= steps.a.x.id", b: "= steps.b.x.id", c: "= steps.c.x.id" })] },
+  ] }));
+  for (const k of ["a", "b", "c"]) bed.replies[`p.${k}.make`] = () => ({ id: k });
+  await bed.keeper.start("f", {}, { start: "message" });
+  await bed.to("2026-03-04T09:00:00Z");
+  assert.deepEqual(bed.sent.at(-1)!.with, { a: "a", b: "b", c: "c" });
 });

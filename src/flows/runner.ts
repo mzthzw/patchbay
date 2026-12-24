@@ -51,7 +51,7 @@ export function openFlows(flows: Flow[], given: FlowUses): FlowsKeeper {
     await store.set(runKey(id), doc, { if: null });
   }
   async function start(flow: string, input: Record<string, unknown>, by: { person?: Person; start: string; once?: string }): Promise<Run> {
-    const f = flowOf(flow), lacks = Object.entries(f.input).filter(([k, x]) => x.required !== false && (input[k] === undefined || input[k] === null || input[k] === "")).map(([k]) => k);
+    const f = flowOf(flow), lacks = Object.entries(f.input).filter(([k, x]) => x.required && (input[k] === undefined || input[k] === null || input[k] === "")).map(([k]) => k);
     if (lacks.length) throw new Error(`"${flow}" needs ${lacks.join(", ")} to start`);
     let id = by.once === undefined ? `${flow}-${now().toString(36)}${randomUUID().slice(0, 8)}` : `${flow}-${short(["once", flow, by.once])}`, key: string | undefined;
     if (by.once !== undefined && (await store.get(runKey(id)))) return advance(id);
@@ -303,7 +303,7 @@ export function openFlows(flows: Flow[], given: FlowUses): FlowsKeeper {
     const s = w.places.get(path)?.step, fields = s && "form" in s ? s.form : undefined;
     for (const [k, x] of Object.entries(fields ?? {})) {
       const v = said?.[k];
-      if (v === undefined || v === null || v === "") { if (x.required !== false) throw new Error(`it needs ${k}: ${x.about}`); continue; }
+      if (v === undefined || v === null || v === "") { if (x.required) throw new Error(`it needs ${k}: ${x.about}`); continue; }
       if ((x.type === "number" || x.type === "whole") && (typeof v !== "number" || !Number.isFinite(v) || (x.type === "whole" && !Number.isInteger(v)))) throw new Error(`${k} must be a ${x.type === "whole" ? "whole " : ""}number`);
       if (x.type === "yes/no" && typeof v !== "boolean") throw new Error(`${k} must be yes or no`);
       if (x.type === "date") moment(v, w.w);

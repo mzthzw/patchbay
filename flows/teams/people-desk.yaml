@@ -1,0 +1,26 @@
+# One agent that people write to, and three behind it. Northwick Foods is made up.
+patchbay: 1
+lead: people-desk
+team:
+  how: lead
+  members:
+    - agent: pay
+      when: Pay, payslips, tax codes, expenses that were not paid
+      gives:
+        answer: { type: text, about: "What to tell the person, in two sentences", required: true }
+        paid_on: { type: date, about: When it was or will be paid }
+      most: { calls: 12, minutes: 5 }
+    - agent: leave
+      when: Holiday, sickness, parental leave and what is left of each
+      gives:
+        answer: { type: text, about: "What to tell the person, in two sentences", required: true }
+        days_left: { type: number, about: Days of leave left }
+      most: { calls: 8, minutes: 5 }
+    - agent: equipment
+      when: Laptops, phones, access to a building or a system
+      gives:
+        answer: { type: text, about: "What to tell the person, in two sentences", required: true }
+        ticket: { type: text, about: The ticket that was opened }
+      most: { calls: 10, minutes: 5 }
+  # What a member finds and is not named here stays with it: what somebody earns, why they were off sick.
+  shares: [answer, days_left, ticket]

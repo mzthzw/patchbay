@@ -1,0 +1,125 @@
+# A supplier's bill, from the day it comes in to the day the money has left. Northwick Foods is made up.
+id: supplier-bill
+title: Pay a supplier's bill
+about: Holds a bill against its order, gets the approvals its amount needs, chases what is missing, pays it when it is due and puts it right if the payment bounces.
+starts:
+  - { on: event, platform: xero, event: invoice.created }
+  - { on: message }
+input:
+  bill: { type: text, about: "The bill's InvoiceID in Xero", required: true }
+# Two people starting on the same bill are on the same run, so it is never paid twice.
+one: input.bill
+calendar: { zone: Europe/London, week: mon-fri, hours: "09:00-17:30", off: ["2026-04-03", "2026-04-06", "2026-05-04", "2026-05-25"] }
+most: { days: 90, calls: 60 }
+stuck: { group: finance }
+
+steps:
+  - id: read
+    title: Read the bill
+    do:
+      - { id: bill, call: xero.accounting.invoices.get, with: { InvoiceID: "= input.bill" } }
+    again: { times: 3, wait: 10 minutes }
+
+  - id: order
+    title: Read the order it names
+    when: steps.read.bill.Invoices[0].Reference is not empty
+    do:
+      - { id: found, call: xero.accounting.purchase-orders.get-by-purchase-order-number, with: { PurchaseOrderNumber: "= steps.read.bill.Invoices[0].Reference" } }
+    again: { times: 3, wait: 10 minutes }
+
+  - id: matches
+    title: Is it for what was ordered?
+    choose:
+      - { when: "or(steps.order.found.PurchaseOrders[0].Total, 0) == steps.read.bill.Invoices[0].Total", go: goods }
+    else: explain
+
+  - id: explain
+    title: Ask the buyer why it differs
+    ask: "The bill {steps.read.bill.Invoices[0].InvoiceNumber} from {steps.read.bill.Invoices[0].Contact.Name} is for {steps.read.bill.Invoices[0].Total}, and the order says {or(steps.order.found.PurchaseOrders[0].Total, \"nothing\")}. Should it be paid as billed?"
+    who: { group: buyers }
+    form: { why: { type: text, about: Why it differs, required: true } }
+    remind: [1 working day, 2 working days]
+    within: 3 working days
+    late: { ask: { group: finance } }
+    "no": { stop: "The buyer did not agree the difference on {steps.read.bill.Invoices[0].InvoiceNumber}, so it was not paid." }
+
+  # Chased for two weeks, then somebody has to decide.
+  - id: goods
+    title: Have the goods come?
+    ask: "Has everything on {steps.read.bill.Invoices[0].InvoiceNumber} from {steps.read.bill.Invoices[0].Contact.Name} arrived?"
+    who: { group: warehouse }
+    remind: [2 working days, 4 working days, 7 working days]
+    within: 10 working days
+    late: { go: missing }
+    "no": { go: missing }
+    then: amount
+
+  - id: missing
+    title: Nobody can say the goods came
+    ask: "The warehouse has not said that the goods on {steps.read.bill.Invoices[0].InvoiceNumber} came. Pay it all the same?"
+    who: { group: finance }
+    remind: [1 working day]
+    within: 5 working days
+    late: { stop: "Nobody could say that the goods on {steps.read.bill.Invoices[0].InvoiceNumber} came, so it was not paid." }
+    "no": { stop: "The goods on {steps.read.bill.Invoices[0].InvoiceNumber} did not come, so it was not paid." }
+
+  - id: amount
+    title: Who has to approve it?
+    choose:
+      - { when: "steps.read.bill.Invoices[0].Total > 5000", go: two }
+    else: one
+
+  - id: one
+    title: One approval
+    ask: "Pay {steps.read.bill.Invoices[0].Contact.Name} {steps.read.bill.Invoices[0].Total} for {steps.read.bill.Invoices[0].InvoiceNumber}?"
+    who: { group: finance }
+    remind: [2 working days]
+    within: 5 working days
+    late: { ask: { group: directors } }
+    "no": { stop: "{steps.read.bill.Invoices[0].InvoiceNumber} was not approved." }
+    then: approve
+
+  - id: two
+    title: Two approvals
+    ask: "Pay {steps.read.bill.Invoices[0].Contact.Name} {steps.read.bill.Invoices[0].Total} for {steps.read.bill.Invoices[0].InvoiceNumber}? This is over 5,000, so it takes one yes from finance and one from a director."
+    who: [{ group: finance }, { group: directors }]
+    remind: [2 working days, 4 working days]
+    within: 5 working days
+    late: { stop: "{steps.read.bill.Invoices[0].InvoiceNumber} did not get both its approvals in time." }
+    "no": { stop: "{steps.read.bill.Invoices[0].InvoiceNumber} was not approved." }
+
+  - id: approve
+    title: Mark it approved in Xero
+    do:
+      - id: set
+        call: xero.accounting.invoices.update
+        with: { InvoiceID: "= input.bill", Invoices: [{ InvoiceID: "= input.bill", Status: AUTHORISED }] }
+    again: { times: 3, wait: 10 minutes }
+
+  - id: due
+    title: Wait until it is due
+    wait: { until: "steps.read.bill.Invoices[0].DueDate - 1 working day" }
+
+  - id: pay
+    title: Pay it
+    do:
+      - id: sent
+        call: xero.accounting.payments.create-put
+        with:
+          Payments:
+            - Invoice: { InvoiceID: "= input.bill" }
+              Account: { Code: "090" }
+              Date: "= today"
+              Amount: "= steps.read.bill.Invoices[0].Total"
+              Reference: "= steps.read.bill.Invoices[0].InvoiceNumber"
+    again: { times: 2, wait: 1 hour }
+    undo:
+      - { id: take_back, call: xero.accounting.payments.delete, with: { PaymentID: "= steps.pay.sent.Payments[0].PaymentID", Status: DELETED } }
+
+  # A payment that bounced is taken back out of the books, and finance hears.
+  - id: left
+    title: Has the money left?
+    ask: "Has the payment of {steps.read.bill.Invoices[0].Total} to {steps.read.bill.Invoices[0].Contact.Name} left the bank account?"
+    who: { group: finance }
+    remind: [1 working day]
+    within: 3 working days
