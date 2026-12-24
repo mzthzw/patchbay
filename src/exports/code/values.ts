@@ -1,0 +1,87 @@
+// Values and conditions of steps, written out as JavaScript over `input`, `steps`, `person`, `item` and the rest, with the
+// few helpers of values.js they use.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { reading, ROOTS, tree, type Node } from "../../runtime/values.ts";
+
+const text = (v: unknown) => JSON.stringify(v);
+const plain = /^[A-Za-z_$][\w$]*$/;
+const key = (k: string) => (plain.test(k) ? k : text(k));
+const COMPARE: Record<string, string> = { ">": "above", "<": "below", ">=": "atLeast", "<=": "atMost", contains: "contains" };
+const SUMS: Record<string, string> = { "+": "plus", "-": "minus", "*": "times", "/": "dividedBy" };
+/** Names a record may well have a field of, too. The field wins inside a filter, as it does in the engine. */
+const SHARED = ["person", "event", "memory", "setting", "result", "results", "input", "steps"];
+
+/** `inside`: what each open filter calls the one it looks at, outermost first. */
+function write(n: Node, inside: string[]): string {
+  const w = (x: Node) => write(x, inside), yes = (x: Node) => (isYes(x) ? w(x) : `truthy(${w(x)})`), then = (body: (inner: string[]) => string) => { const name = inside.length ? `item${inside.length + 1}` : "item"; return `(${name}) => ${body([...inside, name])}`; };
+  switch (n.k) {
+    case "lit": return text(n.v);
+    case "span": throw new Error("a length of time stands only after + or -");
+    case "name": {
+      if (n.name === "item") return inside.at(-1) ?? "item";
+      const root = (ROOTS as readonly string[]).includes(n.name);
+      if (root) return inside.length && SHARED.includes(n.name) ? `own(${text(n.name)}, [${inside.toReversed().join(", ")}], ${n.name})` : n.name;
+      return inside.length > 1 ? `own(${text(n.name)}, [${inside.toReversed().join(", ")}])` : inside.length ? `get(${inside[0]}, ${text(n.name)})` : "undefined";
+    }
+    case "get": {
+      const names: string[] = [];
+      let of: Node = n;
+      while (of.k === "get") { names.unshift(of.name); of = of.of; }
+      // A field of what the filter looks at reads as one path.
+      if (of.k === "name" && of.name !== "item" && !(ROOTS as readonly string[]).includes(of.name) && inside.length === 1) return `get(${inside[0]}, ${[of.name, ...names].map(text).join(", ")})`;
+      return `get(${w(of)}, ${names.map(text).join(", ")})`;
+    }
+    case "at": return `nth(${w(n.of)}, ${w(n.index)})`;
+    case "all": return `each(${w(n.of)})`;
+    case "filter": return `list(${w(n.of)}).filter(${then((i) => (isYes(n.test) ? write(n.test, i) : `truthy(${write(n.test, i)})`))})`;
+    case "pick": return `pick(${w(n.of)}, ${then((i) => `({ ${n.fields.map((f) => `${key(f.as)}: ${write(f.node, i)}`).join(", ")} })`)})`;
+    case "list": return `[${n.items.map(w).join(", ")}]`;
+    case "call": return `${n.fn}(${n.args.map(w).join(", ")})`;
+    case "not": return `!${bracket(n.of, yes(n.of))}`;
+    case "neg": return n.of.k === "lit" && typeof n.of.v === "number" ? `-${n.of.v}` : `-number(${w(n.of)})`;
+    case "empty": return `${n.not ? "!" : ""}empty(${w(n.of)})`;
+    case "op": {
+      if (n.op === "and" || n.op === "or") return `${group(n.a, n.op, yes(n.a))} ${n.op === "and" ? "&&" : "||"} ${group(n.b, n.op, yes(n.b))}`;
+      if (n.op === "==") return `same(${w(n.a)}, ${w(n.b)})`;
+      if (n.op === "!=") return `!same(${w(n.a)}, ${w(n.b)})`;
+      if (n.op === "in") return `contains(${w(n.b)}, ${w(n.a)})`;
+      if (COMPARE[n.op]) return `${COMPARE[n.op]}(${w(n.a)}, ${w(n.b)})`;
+      if (n.b.k === "span") return `later(${w(n.a)}, ${n.op === "-" ? -n.b.n : n.b.n}, ${text(n.b.unit)})`;
+      return `${SUMS[n.op]}(${w(n.a)}, ${w(n.b)})`;
+    }
+  }
+}
+const isYes = (n: Node): boolean => n.k === "not" || n.k === "empty" || (n.k === "op" && !SUMS[n.op]) || (n.k === "lit" && typeof n.v === "boolean");
+const bracket = (n: Node, s: string) => (n.k === "op" && (n.op === "and" || n.op === "or") ? `(${s})` : s);
+const group = (n: Node, op: string, s: string) => (n.k === "op" && (n.op === "and" || n.op === "or") && n.op !== op ? `(${s})` : s);
+
+/** One expression. */
+export const expression = (source: string): string => write(tree(source.trim()), []);
+/** One condition, as true or false. */
+export const condition = (source: string): string => { const n = tree(source.trim()); return isYes(n) ? write(n, []) : `truthy(${write(n, [])})`; };
+
+/** A value of any shape, filled in as the engine fills it: what comes to nothing is left out when it is sent. */
+export function value(v: unknown, deep = 0): string {
+  if (typeof v === "string") {
+    const r = reading(v);
+    if (r.kind === "text") return text(r.text);
+    if (r.kind === "value") return expression(r.source);
+    return `\`${r.parts.map((p) => (typeof p === "string" ? p.replace(/[\\`]|\$\{/g, "\\$&") : `\${text(${expression(p.source)})}`)).join("")}\``;
+  }
+  const open = (items: string[], a: string, z: string) => { const one = `${a}${a === "{" ? " " : ""}${items.join(", ")}${a === "{" ? " " : ""}${z}`; return one.length + deep * 2 < 110 ? one : `${a}\n${items.map((x) => "  ".repeat(deep + 1) + x).join(",\n")},\n${"  ".repeat(deep)}${z}`; };
+  if (Array.isArray(v)) { const items = v.map((x) => value(x, deep + 1)); return v.length ? `${open(items, "[", "]")}${v.some((x) => typeof x === "string" && reading(x).kind === "value") ? ".filter((x) => x !== undefined)" : ""}` : "[]"; }
+  if (v && typeof v === "object") { const all = Object.entries(v); return all.length ? open(all.map(([k, x]) => `${key(k)}: ${value(x, deep + 1)}`), "{", "}") : "{}"; }
+  return text(v) ?? "undefined";
+}
+
+const SOURCE = readFileSync(join(import.meta.dirname, "values.js"), "utf8");
+const PARTS = new Map(SOURCE.slice(SOURCE.indexOf("\n\n")).split(/\n(?=(?:\/\*\*.*\n|\/\/.*\n)?function )/).flatMap((part) => { const name = /^function (\w+)/m.exec(part)?.[1]; return name ? [[name, part.trim()] as const] : []; }));
+/** The helpers some code uses, and those they use, as written in values.js. Written over several lines where they are. */
+export function helpersOf(code: string, more: string[] = []): string {
+  const need = new Set<string>();
+  const add = (of: string, not?: string) => { for (const name of PARTS.keys()) if (name !== not && !need.has(name) && new RegExp(`(?<![.\\w$"])${name}\\(`).test(of)) { need.add(name); add(PARTS.get(name)!, name); } };
+  for (const name of more) if (PARTS.has(name)) { need.add(name); add(PARTS.get(name)!, name); }
+  add(code);
+  return [...PARTS].filter(([name]) => need.has(name)).map(([, part]) => part).join("\n\n");
+}

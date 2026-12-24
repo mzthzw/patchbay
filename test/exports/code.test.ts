@@ -135,6 +135,36 @@ test("that comparison sees a judge that is a little wrong", async () => {
   assert.deepEqual(missed, []);
 });
 
+/** Answers as each side shows them to this person. */
+async function shownBy(spoil: (helpers: string) => string = (h) => h) {
+  const base = { ...book }, on: Moment["on"] = { call: "xero.accounting.invoices.list", platform: "xero", record: "Invoice", effect: "read" }, differ: string[] = [];
+  const only = (list: string, where: string, more: object = {}) => ({ id: "S-02", says: "Only our own.", on: "read", then: { do: "only" as const, list, where }, ...more });
+  const sets = [
+    [{ id: "S-01", says: "No bank details.", on: "read", then: { do: "hide" as const, fields: ["BankAccount", "Contact.Country"] } }], [only("Invoices", "Contact.Country == \"GB\"")], [only("answer", "Total > 1000")], [only("deep.rows", "Total > 1000 GBP and Status != \"DRAFT\"")],
+    [only("Invoices", "Country in [\"GB\"]"), { id: "S-03", says: "Finance sees all.", on: "read", when: "person.groups contains \"finance\"", then: { do: "allow" as const }, beats: ["S-02"] }], [only("Invoices", "Contact.Name == person.name", { when: "not (person.groups contains \"finance\")" })],
+  ] as (typeof acts)[];
+  const rows = cases.map((c, i) => ({ ...c, BankAccount: `60-11-${i}`, Contact: c.Contact ?? null, Status: i % 2 ? "DRAFT" : "PAID" }));
+  const answers: unknown[] = [{ Invoices: rows }, rows, { deep: { rows } }, { Invoices: "none" }, { Contact: { Country: "GB", bankaccount: "1" } }, { Other: rows.slice(0, 1) }, { Invoices: [] }, "text", null, []];
+  let left = 0, hid = 0, n = 0;
+  for (const some of sets) {
+    const one = { ...base, rules: some }, source = `const books = [];\n${bookJs(one)}\nbooks.push(book);`, made = new Function(`${source}\n${spoil(helpersFor(source, ["shownTo"]))}\nreturn (m, a) => shownTo(books, m, a);`)() as (m: unknown, a: unknown) => { got: unknown; left: number; hid: string[] };
+    const keeper = openKeeper([one], { store: store({}), read: async () => ({}) });
+    for (const got of answers) for (const groups of [["finance"], []]) {
+      const x = moment({}), m: RuleMoment = { on, fields: {}, person: { ...x.person, groups }, setting: x.setting, before: [], today: x.today, now: x.now, agent: "a", conversation: "k" };
+      const { rulings: _r, ...ours } = await keeper.show(m, got), theirs = made(JSON.parse(JSON.stringify(m)), got);
+      left += ours.left; hid += ours.hid.length; n++;
+      try { assert.deepEqual(theirs, ours); } catch (e) { differ.push(`${JSON.stringify(some[0]!.then)} ${JSON.stringify(got)?.slice(0, 80)}\n${(e as Error).message.slice(0, 700)}`); }
+    }
+  }
+  return { differ, left, hid, n };
+}
+test("an answer is cut to what this person may see alike", async () => {
+  const { differ, left, hid, n } = await shownBy();
+  assert.equal(differ.length, 0, `${differ.length} of ${n} differ:\n${differ.slice(0, 3).join("\n")}`);
+  assert.ok(left > 20 && hid > 5, `${left} left out, ${hid} hidden`);
+  for (const [was, now] of [["one.length === 1", "true"], ["hasList(out.got)) out.got = {}", "false) out.got = {}"], ["names.includes(k.toLowerCase())", "names.includes(k)"]] as const) assert.ok((await shownBy((h) => { assert.ok(h.includes(was), was); return h.replace(was, () => now); })).differ.length, `not seen: ${was}`);
+});
+
 test("only the helpers in use are written out", () => {
   const small = helpersFor(`const x = (c) => no(true);`);
   assert.match(small, /function no\(/);

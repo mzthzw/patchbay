@@ -38,7 +38,7 @@ function judge(books, moment) {
         if (JSON.stringify(was) !== JSON.stringify(v)) rule(a, "changed", `${name} was ${say(was)} and is now ${say(v)}`);
       }
       if (to.size) {
-        const next = structuredClone(s.fields);
+        const next = copyOf(s.fields);
         for (const [path, { v }] of to) putAt(next, path.split("."), v);
         changed = Object.fromEntries(Object.entries(next).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(s.fields[k])));
         s.fields = next; s.known.clear();
@@ -62,6 +62,7 @@ function judge(books, moment) {
       stop: (a, t) => { stops.push(`${t.tell} (${a.r.id})`); rule(a, "stopped"); },
       allow: (a) => { if (!a.book.layer) free = true; rule(a, "allowed"); },
       hide: (a, t) => { for (const f of t.fields) hide.add(f); rule(a, "hidden"); },
+      only: (a, t) => rule(a, "allowed", `of ${t.list}, only those with ${t.asks}`),
       say: (a, t) => { tells.push(t.text); rule(a, "told"); },
       need: (a, t) => {
         const v = doneFirst(a, t, s);
@@ -142,6 +143,46 @@ function judge(books, moment) {
 }
 
 function placeName(p) { return p.answer ? "answer" : p.start ? "start" : p.tool ?? p.call; }
+
+/** Plain data again, not the same object. */
+function copyOf(v) { return Array.isArray(v) ? v.map(copyOf) : typeof v === "object" && v !== null ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, copyOf(x)])) : v; }
+
+/**
+ * What came back, as this person may see it: { got, left: how many of a list were left out, hid: names of fields taken out }.
+ * A rule that cannot be worked out hides.
+ */
+function shownTo(books, moment, answer) {
+  const m = { before: [], got: {}, ...moment }, s = { m, place: m.on, books, fields: m.fields, known: new Map(), read: new Map() };
+  const out = { got: copyOf(answer), left: 0, hid: [] };
+  const rules = books.flatMap((book) => book.rules.filter((r) => (r.then?.do === "hide" || r.then?.do === "only") && r.on.some((o) => watches(o, s.place))).map((r) => ({ r, book })));
+  if (!rules.length) return out;
+  for (const a of standing(settle(rules, s)).stand) {
+    const t = a.r.then;
+    if (t.do === "hide") { if (takeOut(out.got, t.fields)) out.hid.push(...t.fields); continue; }
+    const parts = t.list === "answer" || t.list === "" ? [] : t.list.split("."), last = parts.at(-1), up = parts.length > 1 ? valueAt(out.got, parts.slice(0, -1).join(".")) : out.got, list = last === undefined ? out.got : up?.[last];
+    // No list where the rule looks. Fine if there is none at all; otherwise the answer is not the shape it was written for.
+    if (!Array.isArray(list)) { if (list !== undefined || hasList(out.got)) out.got = {}; continue; }
+    const kept = list.filter((item) => { const one = where(a.c, [item], undefined, () => t.where(a.c)); return Array.isArray(one) && one.length === 1; });
+    out.left += list.length - kept.length;
+    if (last === undefined) out.got = kept; else up[last] = kept;
+  }
+  return out;
+}
+
+function hasList(v, deep = 0) { return Array.isArray(v) ? v.length > 0 : typeof v === "object" && v !== null && deep < 6 && Object.values(v).some((x) => hasList(x, deep + 1)); }
+
+/** Takes fields out at any depth, by name or by path from the top. Gives how many it took. */
+function takeOut(v, fields) {
+  const low = fields.map((f) => f.toLowerCase()), names = low.filter((f) => !f.includes(".")), paths = low.filter((f) => f.includes("."));
+  let n = 0;
+  const walk = (x, at, deep) => {
+    if (deep > 40 || typeof x !== "object" || x === null) return;
+    if (Array.isArray(x)) return x.forEach((y) => walk(y, at, deep + 1));
+    for (const k of Object.keys(x)) { const p = at ? `${at}.${k.toLowerCase()}` : k.toLowerCase(); if (names.includes(k.toLowerCase()) || paths.includes(p)) { delete x[k]; n++; } else walk(x[k], p, deep + 1); }
+  };
+  walk(v, "", 0);
+  return n;
+}
 
 /** The case one book sees. Its own calendar says what day it is. */
 function caseFor(book, s) {
@@ -274,7 +315,7 @@ function valueAt(o, path) { if (has(o, path)) return o[path]; let v = o; for (co
 function putAt(o, [head, ...rest], v) {
   if (Array.isArray(o)) return o.forEach((x) => putAt(x, [head, ...rest], v));
   if (typeof o !== "object" || o === null || head === "__proto__") return;
-  if (!rest.length) o[head] = structuredClone(v); else { if (typeof o[head] !== "object" || o[head] === null) o[head] = {}; putAt(o[head], rest, v); }
+  if (!rest.length) o[head] = copyOf(v); else { if (typeof o[head] !== "object" || o[head] === null) o[head] = {}; putAt(o[head], rest, v); }
 }
 
 /** Every value the named fields had in earlier answers, longest first. */

@@ -96,6 +96,7 @@ function ruleJs(r: Rule, words: string[], book: RuleBook): string {
     case "limit": lines.push(`then: { do: "limit", most: ${t.most}, per: ${text([t.per].flat())}, of: ${t.of === "calls" ? `"calls"` : `(c) => ${conditionJs(t.of, words, `its "of" cannot be read`)}`}${t.currency ? `, currency: ${text(t.currency)}` : ""}${t.of === "calls" ? "" : `, asks: ${text(t.of)}`} }`); break;
     case "set": lines.push(`then: { do: "set", field: ${text(t.field)}, to: (c) => ${formula(t.to) === undefined ? `(${text(t.to)})` : valueJs(t.to, words)} }`); break;
     case "ask": { const { not, ...rest } = t; lines.push(`then: { ${inner(rest)}${not ? `, not: ${cond(not, `its "not" cannot be read`)}` : ""} }`); break; }
+    case "only": lines.push(`then: { do: "only", list: ${text(t.list)}, where: ${cond(t.where, `its "where" cannot be read`)}, asks: ${text(t.where)} }`); break;
     default: lines.push(`then: { ${inner(t)} }`);
   }
   const more = { ...(r.starts ? { starts: r.starts } : {}), ...(r.ends ? { ends: r.ends } : {}), ...(r.beats?.length ? { beats: r.beats } : {}), ...(heldBy(r) === "read" ? { held: "read" } : {}) };
