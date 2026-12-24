@@ -1,6 +1,6 @@
 // What the screens outside one agent ask of the server. Shapes: src/server/api.ts.
 import type { AgentFull, Library, Settings } from "../../../src/server/api.ts";
-import type { Connection } from "../../../src/server/connect.ts";
+import type { Connection, Started } from "../../../src/server/connect.ts";
 import type { Jobs } from "../reading/shapes.ts";
 import type { Where } from "../../../src/guide/types.ts";
 import { Refused } from "../data/api.ts";
@@ -15,6 +15,12 @@ export async function ask<T>(method: string, path: string, body?: unknown): Prom
 const e = encodeURIComponent;
 export const from = {
   connections: () => ask<Connection[]>("GET", "/connections"),
+  /** One platform, signed in to or not: a row for each account it has, with the ways in. */
+  connection: (platform: string, agent?: string) => ask<Connection[]>("GET", `/connections?${new URLSearchParams({ platform, ...(agent ? { agent } : {}) })}`),
+  signIn: (platform: string, body: { way: string; to: "sandbox" | "live"; whose: "person" | "service"; fields: Record<string, string> }) => ask<Started>("POST", `/connections/${e(platform)}/start`, body),
+  check: (platform: string) => ask<unknown>("POST", `/connections/${e(platform)}/check`),
+  confirm: (platform: string, need: string, done: boolean) => ask<unknown>("POST", `/connections/${e(platform)}/confirm`, { need, done }),
+  signOut: (platform: string, whose: "person" | "service") => ask<unknown>("DELETE", `/connections/${e(platform)}?whose=${whose}`),
   settings: () => ask<Settings>("GET", "/settings"),
   library: () => ask<Library>("GET", "/library"),
   jobs: (q: string, area: string, limit: number) => ask<Jobs>("GET", `/library/jobs?${new URLSearchParams({ q, area, limit: String(limit) })}`),

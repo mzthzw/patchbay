@@ -16,9 +16,12 @@ export const loadShelf = () => from.library().then((at) => shelf.set((s) => ({ a
 /** What is signed in to. */
 export const joined = store<{ all: Connection[] | null; bad: string }>({ all: null, bad: "" });
 export const loadJoined = () => from.connections().then((all) => joined.set((s) => ({ all: keepSame(s.all, all), bad: "" })), (e) => joined.set({ bad: words(e) }));
+/** One platform in full, with the ways in. By its id. */
+export const signing = store<{ of: Record<string, { rows: Connection[] | null; bad: string }> }>({ of: {} });
+export const loadOne = (id: string, agent?: string): Promise<Connection[] | null> => from.connection(id, agent).then((rows) => { signing.set((s) => ({ of: { ...s.of, [id]: { rows: keepSame(s.of[id]?.rows ?? null, rows), bad: "" } } })); return rows; }, (e) => { signing.set((s) => ({ of: { ...s.of, [id]: { rows: s.of[id]?.rows ?? null, bad: words(e) } } })); return null; });
 let wanted = false; export const loadHome = () => (wanted = true, Promise.all([loadJoined(), shelf.get().at ? undefined : loadShelf()]).then(() => {}));
 fetching.set("home", () => void loadHome()); fetching.set("connections", () => void loadJoined());
 
-live((e) => { if (e.type === "connection" && joined.get().all) void loadJoined(); if (e.type === "catalogue" && e.state === "ready" && shelf.get().at) void loadShelf(); });
+live((e) => { if (e.type === "connection") { if (joined.get().all) void loadJoined(); if (signing.get().of[e.platform]) void loadOne(e.platform); } if (e.type === "catalogue" && e.state === "ready" && shelf.get().at) void loadShelf(); });
 // What could not be read while the server was away is asked for again when it is back.
 let link = data.get().link; data.on(() => { const now = data.get().link; if (now === link) return; const back = link === "down" && now === "up"; link = now; if (back && wanted) void loadHome(); });

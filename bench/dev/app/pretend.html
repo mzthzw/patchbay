@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>A made-up sign-in page</title>
+    <style>body { max-width: 420px; margin: 18vh auto 0; padding: 0 20px; font: 16px/24px system-ui, sans-serif; } button { height: 40px; padding: 0 18px; margin: 16px 8px 0 0; font: inherit; }</style></head>
+  <body><h1 id="h"></h1><p>This page stands in for the vendor's own while the application is being built. Nobody is asked anything.</p><button id="yes">Allow</button><button id="no">Refuse</button><p id="end" role="status"></p>
+    <script>
+      const q = new URLSearchParams(location.search); document.getElementById("h").textContent = "Let Patchbay into " + q.get("name") + "?";
+      const go = async (yes) => { await fetch("/api/connections/" + q.get("platform") + "/pretend", { method: "POST", body: JSON.stringify({ yes }) }); document.getElementById("end").textContent = "Done. This window can be closed."; close(); };
+      document.getElementById("yes").onclick = () => go(true); document.getElementById("no").onclick = () => go(false);
+    </script></body>
+</html>
