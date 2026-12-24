@@ -13,6 +13,7 @@ import type { Category, Operation } from "../../src/catalogue/types.ts";
 import { callsOf, count } from "./calls.ts";
 import { answer as settle, patchOf, plan, where, type Settled } from "./guide.ts";
 import { LIST } from "./platforms.ts";
+import { reading } from "./reading/routes.ts";
 import { ahead, chaser, files, history, look, next, others, parts, secrets, suggest } from "./session.ts";
 
 const { values: args } = parseArgs({ options: { port: { type: "string", default: "8802" }, more: { type: "string" }, fill: { type: "string" } } });
@@ -136,6 +137,7 @@ async function answer(req: IncomingMessage, res: ServerResponse) {
     for (const e of kept) if (e.n > after) res.write(wire(e)); open.add(res); return void req.on("close", () => open.delete(res));
   }
   if (slow) await wait(slow);
+  if (await reading({ req, path, q, method, send, tell, shelf: list })) return;
   let raw = ""; if (method !== "GET") for await (const part of req) raw += part; const body = raw ? JSON.parse(raw) as any : {};
   if (path === "/api/platforms") { const all = marks(); return send(list().map((p) => row(p, all))); }
   if (path === "/api/parts") { const all = marks(); const withMark = <T extends { logo: { mark: string; colour: string } }>(x: T) => ({ ...x, logo: mark(x.logo.mark, x.logo.colour, all) }); return send({ fronts: parts.fronts.map(withMark), hosts: parts.hosts.map(withMark), models: parts.models.map(withMark), workers: parts.workers } satisfies Parts); }
