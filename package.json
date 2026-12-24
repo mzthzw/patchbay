@@ -12,6 +12,7 @@
     "pull": "node tools/pull.ts",
     "compile": "node tools/compile.ts",
     "merge": "node tools/merge.ts",
+    "golden": "node tools/golden.ts",
     "effects": "node tools/effects.ts",
     "notices": "node tools/notices.ts"
   },

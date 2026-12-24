@@ -1,8 +1,9 @@
 // OpenAPI 3.x and Swagger 2.
 import { parse } from "yaml";
 import type { Param, Source } from "../../src/catalogue/types.ts";
-import { FIELD_NOTE, isObject, listStyle, NOTE, pagesFrom, plain, sample, type Draft, type Fault, type Files, type Json, type Reading, type Stored } from "./kit.ts";
+import { FIELD_NOTE, isObject, listStyle, NOTE, pagesFrom, plain, sample, TRYING, type Draft, type Fault, type Files, type Json, type Reading, type Stored } from "./kit.ts";
 import { Shapes, topFields } from "./shape.ts";
+import { upgrade } from "./swagger12.ts";
 import { fromExtensions, fromSecurity, fromWords } from "../scopes.ts";
 
 const VERBS = ["get", "post", "put", "patch", "delete"];
@@ -17,8 +18,9 @@ export function load(text: string): any {
 }
 
 export function readOpenapi(files: Files, source?: Source): Reading {
-  const main = load(files.text(files.main) ?? "");
+  let main = load(files.text(files.main) ?? "");
   if (!isObject(main)) throw new Error("not an OpenAPI file");
+  if (main.swaggerVersion !== undefined) main = upgrade(main);
   const docs = new Map<string, any>([[files.main, main]]);
   const old = typeof main.swagger === "string" || typeof main.swagger === "number";
   if (!old && main.openapi === undefined) throw new Error("not an OpenAPI file");
@@ -64,9 +66,11 @@ export function readOpenapi(files: Files, source?: Source): Reading {
   const shapes = new Shapes((ref) => { const p = point(ref); return p && { schema: p.value, ...(p.name === undefined ? {} : { name: p.name }) }; });
 
   const server = (list: any): string | undefined => {
-    const one = Array.isArray(list) ? list.find((s) => typeof s?.url === "string") : undefined;
+    const all = Array.isArray(list) ? list.filter((s) => typeof s?.url === "string") : [];
+    // The first is the usual one, unless it is for trying things out and another is not.
+    const one = all.find((s) => s.url && !TRYING.test(`${s.url} ${String(s.description ?? "").slice(0, 60)}`)) ?? all[0];
     if (!one) return;
-    return one.url.replace(/\{(\w[\w-]*)\}/g, (all: string, name: string) => {
+    return one.url.replace(/\{\{([^{}]+)\}\}/g, "{$1}").replace(/\{(\w[\w-]*)\}/g, (all: string, name: string) => {
       const v = one.variables?.[name];
       return v && Array.isArray(v.enum) && v.enum.length === 1 ? String(v.enum[0]) : all;
     });
@@ -106,7 +110,8 @@ export function readOpenapi(files: Files, source?: Source): Reading {
 
   const operations: Draft[] = [];
   const skipped: Fault[] = [];
-  const paths = isObject(main.paths) ? main.paths : {};
+  // Azure's own addition: addresses told apart by what follows the question mark.
+  const paths: Json = { ...(isObject(main.paths) ? main.paths : {}), ...(isObject(main["x-ms-paths"]) ? main["x-ms-paths"] : {}) };
   const under = /^(?:[a-z][a-z\d+.-]*:\/\/[^/]*)?(\/.*?)?\/*$/i.exec(source?.base ?? rootServer ?? "")?.[1] ?? "";
   const written = new Set<string>();
   for (const [given, rawItem] of Object.entries(paths)) {
@@ -145,6 +150,8 @@ export function readOpenapi(files: Files, source?: Source): Reading {
     // A blank in the path is a parameter whether the vendor listed it or not.
     for (const [, name] of path.matchAll(/\{([^{}]+)\}/g)) if (!params.has(`path ${name}`)) params.set(`path ${name}`, { name: name!, in: "path", required: true, type: "string" });
     for (const [k, p] of params) if (p.in === "path" && !path.includes(`{${p.name}}`)) params.delete(k);
+    // What the address itself already says after the question mark is not asked for again.
+    for (const k of new URLSearchParams(path.split("?")[1]?.replace(/\{[^{}]*\}/g, "") ?? "").keys()) if (!path.includes(`{${k}}`)) params.delete(`query ${k}`);
 
     if (old) {
       const consumes: string[] = op.consumes ?? main.consumes ?? [];

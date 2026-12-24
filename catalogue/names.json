@@ -1,0 +1,40 @@
+{
+ "microsoft-graph": [
+  { "name": "Microsoft 365", "says": ["microsoft 365", "office 365", "m365", "o365", "ms graph"] },
+  { "name": "Outlook", "says": ["outlook", "outlook mail", "outlook email", "outlook calendar", "exchange", "exchange online", "microsoft exchange", "office 365 mail", "office 365 email", "hotmail"], "in": ["me.messages", "users.messages", "me.mail-folders", "users.mail-folders", "me.send-mail", "users.send-mail", "me.mailbox-settings", "users.mailbox-settings", "me.inference-classification", "users.inference-classification", "me.events", "users.events", "me.calendar", "users.calendar", "me.calendars", "users.calendars", "me.calendar-view", "users.calendar-view", "me.calendar-groups", "users.calendar-groups", "me.find-meeting-times", "users.find-meeting-times", "me.contacts", "users.contacts", "me.contact-folders", "users.contact-folders", "me.outlook", "users.outlook", "me.get-mail-tips", "users.get-mail-tips", "places"] },
+  { "name": "Microsoft Teams", "says": ["teams", "microsoft teams", "ms teams", "teams channel", "teams chat", "teams meeting"], "in": ["teams", "chats", "teamwork", "me.joined-teams", "users.joined-teams", "me.chats", "users.chats", "me.teamwork", "users.teamwork", "me.online-meetings", "users.online-meetings", "me.presence", "users.presence", "groups.team", "app-catalogs", "teams-templates", "communications"] },
+  { "name": "SharePoint", "says": ["sharepoint", "share point", "sharepoint online"], "in": ["sites", "shares", "me.followed-sites", "users.followed-sites", "groups.sites", "drives"] },
+  { "name": "OneDrive", "says": ["onedrive", "one drive", "onedrive for business"], "in": ["drives", "me.drive", "users.drive", "me.drives", "users.drives", "shares"] },
+  { "name": "Excel", "says": ["excel", "excel online", "microsoft excel", "excel workbook", "excel sheet"], "in": ["drives.items.workbook"] },
+  { "name": "Microsoft Planner", "says": ["planner", "microsoft planner", "ms planner"], "in": ["planner", "me.planner", "users.planner", "groups.planner"] },
+  { "name": "Microsoft To Do", "says": ["microsoft to do", "ms to do", "microsoft todo"], "in": ["me.todo", "users.todo"] },
+  { "name": "OneNote", "says": ["onenote", "one note", "microsoft onenote"], "in": ["me.onenote", "users.onenote", "groups.onenote", "sites.onenote"] },
+  { "name": "Microsoft Entra ID", "says": ["entra", "entra id", "microsoft entra", "microsoft entra id", "azure ad", "azure active directory", "active directory", "aad"], "in": ["users", "groups", "directory", "directory-objects", "directory-roles", "directory-role-templates", "applications", "service-principals", "role-management", "identity", "identity-governance", "policies", "invitations", "audit-logs", "organization", "domains", "devices", "oauth2-permission-grants"] },
+  { "name": "Microsoft Intune", "says": ["intune", "microsoft intune", "endpoint manager"], "in": ["device-management", "device-app-management", "me.managed-devices", "users.managed-devices"] },
+  { "name": "Microsoft Bookings", "says": ["microsoft bookings", "ms bookings"], "in": ["solutions.booking-businesses", "solutions.booking-currencies"] },
+  { "name": "Microsoft Defender", "says": ["microsoft defender", "defender"], "in": ["security"] },
+  { "name": "Microsoft Search", "says": ["microsoft search"], "in": ["search"] },
+  { "name": "Viva Engage", "says": ["viva engage", "yammer"], "in": ["employee-experience"] }
+ ],
+ "gmail": [{ "name": "Gmail", "says": ["gmail", "google mail", "g mail"] }],
+ "google-calendar": [{ "name": "Google Calendar", "says": ["google calendar", "gcal"] }],
+ "google-drive": [{ "name": "Google Drive", "says": ["google drive", "gdrive", "g drive"] }],
+ "google-sheets": [{ "name": "Google Sheets", "says": ["google sheets", "google sheet", "gsheets", "gsheet", "google spreadsheet"] }],
+ "google-docs": [{ "name": "Google Docs", "says": ["google docs", "google doc", "gdocs"] }],
+ "jira": [{ "name": "Jira", "says": ["jira", "jira software", "jira cloud", "atlassian jira"] }],
+ "jira-service-management": [{ "name": "Jira Service Management", "says": ["jira service management", "jira service desk", "jsm"] }],
+ "confluence": [{ "name": "Confluence", "says": ["confluence", "atlassian confluence", "confluence cloud"] }],
+ "oracle-fusion": [
+  { "name": "Oracle Fusion Cloud", "says": ["oracle fusion", "fusion cloud", "oracle cloud erp", "oracle erp cloud", "oracle erp"] },
+  { "name": "Oracle Fusion Cloud HCM", "says": ["oracle hcm", "oracle hcm cloud", "oracle cloud hcm", "oracle fusion hcm"], "in": ["hcm"] },
+  { "name": "Oracle Fusion Cloud Procurement", "says": ["oracle procurement", "oracle procurement cloud", "oracle fusion procurement"], "in": ["procurement"] },
+  { "name": "Oracle Fusion Cloud Financials", "says": ["oracle financials", "oracle financials cloud", "oracle fusion financials"], "in": ["financials"] },
+  { "name": "Oracle Fusion Cloud SCM", "says": ["oracle scm", "oracle scm cloud", "oracle supply chain"], "in": ["scm"] },
+  { "name": "Oracle Fusion Cloud Sales", "says": ["oracle sales cloud", "oracle cx sales", "oracle fusion sales"], "in": ["sales"] }
+ ],
+ "netsuite": [{ "name": "NetSuite", "says": ["netsuite", "net suite", "oracle netsuite", "suitetalk"] }],
+ "servicenow": [{ "name": "ServiceNow", "says": ["servicenow", "service now"] }],
+ "salesforce": [{ "name": "Salesforce", "says": ["salesforce", "sales force", "sfdc", "sales cloud", "service cloud"] }],
+ "github": [{ "name": "GitHub", "says": ["github", "git hub"] }],
+ "hubspot": [{ "name": "HubSpot", "says": ["hubspot", "hub spot"] }]
+}

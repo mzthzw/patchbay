@@ -61,6 +61,8 @@ export interface Files {
   mains?: string[];
   /** Text of the main file or of one it refers to, by absolute address. */
   text(url: string): string | undefined;
+  /** Addresses of all of them, the main one first. */
+  all?(): string[];
 }
 
 export type Reader = (files: Files, source: Source) => Reading;
@@ -120,6 +122,26 @@ export function repoint(s: Stored, to: (ref: string) => string): Stored {
     ...(s.fields ? { fields: Object.fromEntries(Object.entries(s.fields).map(([k, v]) => [k, repoint(v, to)])) } : {}),
     ...(s.items ? { items: repoint(s.items, to) } : {}), ...(s.other ? { other: repoint(s.other, to) } : {}),
   };
+}
+
+/** A word in an address or in what is said of it that means it is for trying things out. */
+export const TRYING = /(^|[^a-z])(sandbox|staging|stage|stg|test|testing|betatest|demo|uat|qa|preprod|mock|localhost)([^a-z]|$)|127\.0\.0\.1/i;
+
+/** Several files that describe one API beside each other. Each is read on its own, and a shape is told apart by the file it is in. */
+export function sideBySide(mains: string[], reader: (main: string) => Reading): Reading {
+  const all: Reading = { operations: [], shapes: {}, skipped: [] };
+  let good = 0;
+  mains.forEach((main, i) => {
+    let one: Reading;
+    try { one = reader(main); } catch (e) { all.skipped.push({ where: main, why: `the file could not be read: ${(e as Error).message.slice(0, 160)}` }); return; }
+    good++;
+    const to = (ref: string) => `${i} ${ref}`;
+    for (const [k, s] of Object.entries(one.shapes)) all.shapes[to(k)] = repoint(s, to);
+    for (const d of one.operations) all.operations.push({ ...d, ...(d.body ? { body: repoint(d.body, to) } : {}), ...(d.result ? { result: repoint(d.result, to) } : {}) });
+    all.skipped.push(...one.skipped);
+  });
+  if (!good) throw new Error(all.skipped[0]?.why ?? "none of its files could be read");
+  return all;
 }
 
 export const NOTE = 300;

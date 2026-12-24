@@ -5,11 +5,11 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { lay, open, unpack, type Kept, type KeptOperation, type PlatformFile } from "./store.ts";
 import type { Facts } from "./facts.ts";
-import { Search, searchTable, type Filter, type Hit, type Table } from "./search.ts";
+import { Names, Search, searchTable, type Filter, type Hit, type Product, type Table } from "./search.ts";
 import type { Effect, Operation, Platform, Shape, Source } from "./types.ts";
 import { hitsText, operationText, partText } from "./text.ts";
 import { singular, stem, words } from "./words.ts";
-export type { Filter, Hit } from "./search.ts";
+export type { Filter, Hit, Product } from "./search.ts";
 export type * from "./types.ts";
 export type { Facts } from "./facts.ts";
 
@@ -21,7 +21,7 @@ export interface Related {
   id: string;
   title: string;
 }
-export interface Summary { id: string; name: string; operations: number; effects: Record<Effect, number>; sha256: string; sources: { id: string; name: string; operations: number; skipped: number; redistribute: boolean }[] }
+export interface Summary { id: string; name: string; operations: number; effects: Record<Effect, number>; sha256: string; sources: { id: string; name: string; operations: number; skipped: number; redistribute: boolean; /** A copy others keep, last changed then. */ copied?: string }[] }
 
 interface Loaded { file: PlatformFile; byId: Map<string, KeptOperation>; byAlias: Map<string, KeptOperation | null>; loose: Map<string, KeptOperation | null> }
 
@@ -49,6 +49,9 @@ export class Catalogue {
   sources(): Source[] { return (this.#sources ??= this.#json<Source[]>("sources.json")); }
   /** Counts for every platform that has been compiled. */
   index() { return (this.#index ??= this.#json<{ operations: number; effects: Record<Effect, number>; platforms: Summary[] }>("index.json")); }
+
+  /** One platform's line in it. Undefined before `npm run compile`. */
+  summary(id: string): Summary | undefined { return existsSync(join(this.#dir, "index.json")) ? this.index().platforms.find((p) => p.id === id) : undefined; }
 
   /** Yours if it was made beside the shared file that is here now, otherwise the shared one. */
   #file(id: string): { file: PlatformFile; local: boolean } | undefined {
@@ -122,7 +125,23 @@ export class Catalogue {
     if (mine.length) table = searchTable([...new Set([...(table?.platforms ?? []), ...mine])].sort().flatMap((id) => { const f = this.#load(id)?.file; return f ? [f] : []; }));
     return (this.#search = new Search(table ?? searchTable([]), this.#names()));
   }
-  #names() { return Object.fromEntries(this.platforms().map((p) => [p.id, p.name])); }
+  #known: Names | undefined; #products: Product[] | undefined;
+  #names(): Names { return (this.#known ??= new Names(this.products())); }
+  /** Every name a platform or a part of one goes by: its own, its id, and those in catalogue/names.json. */
+  products(): Product[] {
+    if (this.#products) return this.#products;
+    const more = existsSync(join(this.#dir, "names.json")) ? this.#json<Record<string, Omit<Product, "platform">[]>>("names.json") : {};
+    return (this.#products = this.platforms().flatMap((p) => [
+      { platform: p.id, name: p.name, says: [...new Set([p.name, p.id, p.name.replace(/[^\p{L}\p{N}]+/gu, "")])] },
+      ...(more[p.id] ?? []).map((n) => ({ platform: p.id, ...n })),
+    ]));
+  }
+  /** The products a sentence names, in the order they stand, each by its own name: "an Outlook email" is Outlook, part of microsoft-graph. */
+  named(sentence: string): { platform: string; name: string; in?: string[] }[] {
+    const out = new Map<string, { platform: string; name: string; in?: string[] }>();
+    for (const { product: p } of this.#names().find(words(sentence), sentence)) if (!out.has(`${p.platform} ${p.name}`)) out.set(`${p.platform} ${p.name}`, { platform: p.platform, name: p.name, ...(p.in ? { in: p.in } : {}) });
+    return [...out.values()];
+  }
 
   /** One call in full; or, with a path such as "body.lines", what is in that part of it. */
   get(id: string): Operation | undefined;
@@ -142,7 +161,8 @@ export class Catalogue {
     if (!o) { const near = this.near(id); return `There is no call "${id}".${near.length ? ` Nearest: ${near.join(", ")}` : ""}`; }
     if (part !== undefined) { const s = this.get(o.id, part); return s ? partText(o.id, part, s) : `${o.id} has no part "${part}".`; }
     const platform = o.id.split(".")[0]!;
-    return operationText(o, this.platform(platform), this.related(o.id), this.facts(platform));
+    const from = this.summary(platform)?.sources ?? [], old = from.length && from.every((s) => s.copied) ? from.map((s) => s.copied!).sort()[0] : undefined;
+    return operationText(o, this.platform(platform), this.related(o.id), this.facts(platform), old);
   }
 
   #part(o: KeptOperation, part: string, shapes: Kept[]): { shape: Kept; sending: boolean } | undefined {
@@ -226,6 +246,8 @@ export const index = () => shared.index();
 export const operations = (platform: string) => shared.operations(platform);
 export const find = (ask: string, filter?: Filter) => shared.find(ask, filter);
 export const facts = (platform: string) => shared.facts(platform);
+export const named = (sentence: string) => shared.named(sentence);
+export const products = () => shared.products();
 export const near = (id: string, limit?: number) => shared.near(id, limit);
 export const related = (id: string) => shared.related(id);
 export function get(id: string): Operation | undefined;

@@ -22,6 +22,7 @@ export function faultsIn(file: PlatformFile, platform: Platform): string[] {
     if (s.ref !== undefined && !file.shapes[s.ref]) say("a shape that is not there", where);
     for (const [k, f] of Object.entries(s.fields ?? {})) { name(k, "field", where); walk(f, where); }
     const whole = s.required && open(s, file.shapes).fields;
+    if (s.required?.some((r) => r.startsWith("@"))) say("a note about the record given as a required field", where);
     for (const r of s.required ?? []) if (!whole || !Object.hasOwn(whole, r)) say("a required field that is not there", `${where}: ${r}`);
     if (s.items) walk(s.items, where);
     if (s.other) walk(s.other, where);
@@ -37,6 +38,7 @@ export function faultsIn(file: PlatformFile, platform: Platform): string[] {
     if (base && MADE_UP.test(base)) say("a made-up address", `${o.id}: ${base}`);
     if (base && !/^[a-z]+:\/\/[^/]+$/.test(base)) say("a base that is not an address", `${o.id}: ${base}`);
     if (MADE_UP.test(o.call.path)) say("a made-up part in a path", `${o.id}: ${o.call.path}`);
+    if (/\s|\/\/|:\/\/|^\/\{\+?_*(end-?point|host|domain|server|base-?(url|path|uri)|url|uri|instance(-?url)?)\}\/./i.test(o.call.path)) say("a path with a space, a server or an empty step in it", `${o.id}: ${o.call.path}`);
     if (!o.call.path.startsWith("/")) say("a path that does not begin with a slash", o.id);
     // Every blank is filled from a parameter or from what the person says once about their account.
     const given = new Set(o.params.filter((p) => p.in === "path").map((p) => p.name));
@@ -68,7 +70,7 @@ export function mustFaults(must: Record<string, Must>, get: (id: string) => Oper
   });
 }
 
-/** Records and calls named in the facts files that match nothing in the platform they are about, with the nearest there is. */
+/** Records, fields and calls named in the facts files that match nothing in the platform they are about, with the nearest there is. */
 export function factFaults(catalogue: Catalogue, dir: string, only?: Set<string>): string[] {
   const out: string[] = [];
   for (const file of existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith(".json")).sort() : []) {
@@ -78,9 +80,29 @@ export function factFaults(catalogue: Catalogue, dir: string, only?: Set<string>
     if (!operations.length) continue;
     const facts = JSON.parse(readFileSync(join(dir, file), "utf8")) as Facts;
     const records = [...new Set(operations.map((o) => o.record))];
+    const inside = new Map<string, Set<string>>();
+    /** Every name that can be sent in a call, on its own and with what it is in: "lines.quantity". */
+    const names = (call: string) => {
+      let out = inside.get(call);
+      if (out) return out;
+      inside.set(call, (out = new Set()));
+      const o = catalogue.get(call)!, add = out;
+      const walk = (s: Shape | undefined, at: string) => { let x = s; while (x?.items) x = x.items; for (const [k, f] of Object.entries(x?.fields ?? {})) { add.add(k.toLowerCase()); add.add(`${at}${k}`.toLowerCase()); walk(f, `${at}${k}.`); } };
+      walk(o.body, ""); walk(o.result, "");
+      for (const p of o.params) add.add(p.name.toLowerCase());
+      return add;
+    };
+    const open = (call: string) => { const b = catalogue.get(call)?.body; return !!b && (b.type === "any" || (!b.fields && !b.items)); };
     // Matched the way the engine matches them, so that a rule listed here is one it would never apply.
     for (const [on, hold] of new Map(facts.holds.flatMap((h) => h.on.split(/\s*,\s*/).map((on) => [on, { ...h, on }] as const)))) {
-      if (operations.some((o) => about(hold, o as Operation))) continue;
+      const mine = operations.filter((o) => about(hold, o as Operation));
+      if (mine.length) {
+        // A field called by its label on the screen is one no call has.
+        const wants = [...("needs" in hold ? hold.needs : []), ..."field" in hold && typeof hold.field === "string" ? [hold.field] : []];
+        const some = mine.slice(0, 40), all = wants.length ? new Set(some.flatMap((o) => [...names(o.id)])) : new Set<string>();
+        if (wants.length && !some.every((o) => o.effect === "read" || open(o.id))) for (const w of new Set(wants)) if (!all.has(w.toLowerCase().replace(/\[\]/g, ""))) out.push(`${id}: ${on} has no field "${w}"; nearest ${near(w, [...all].filter((n) => !n.includes("."))).map((r) => `"${r}"`).join(", ") || "none"}`);
+        continue;
+      }
       out.push(`${id}: no record "${on}"; nearest ${near(on, records).map((r) => `"${r}"`).join(", ") || "none"}`);
     }
     const hello = facts.hello;

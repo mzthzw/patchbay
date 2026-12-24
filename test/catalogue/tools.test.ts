@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { deflateRawSync } from "node:zlib";
 import { licenceOf, noticeOf, repoOf, saidLicence } from "../../tools/licence.ts";
-import { apiOf, licenceFault, pick, platformFault, sourceFault, type Group } from "../../tools/merge.ts";
+import { apiOf, licenceFault, pick, platformFault, sourceFault, tidy, type Group } from "../../tools/merge.ts";
 import { pagesUnder, partsOf } from "../../tools/pull.ts";
 import { allowed, pauseFor, rulesFor } from "../../tools/robots.ts";
 import { unzip } from "../../tools/zip.ts";
@@ -61,6 +61,7 @@ test("licences: what a text is, what a file says of itself, whose repository", (
 test("parts of a description: found by its own references, on its own site", () => {
   const url = "https://files.acorn-crm.com/v1/api.yaml";
   assert.deepEqual(partsOf(`a: { $ref: "./parts/one.yaml#/x" }\nb: { $ref: "#/here" }\nc: { $ref: "https://elsewhere.example/two.yaml" }`, url, "openapi").filter((p) => !p.includes("elsewhere")), ["https://files.acorn-crm.com/v1/parts/one.yaml"]);
+  assert.deepEqual(partsOf("a:\n  $ref: >-\n    ./parts/a-very-long-name.yaml#/x\nexample:\n  text: 'see $ref: no.yaml'\n", url, "openapi"), ["https://files.acorn-crm.com/v1/parts/a-very-long-name.yaml"], "folded over two lines, and not what an example says");
   assert.deepEqual(pagesUnder("[a](https://docs.acorn-crm.com/methods/a.md) [b](/methods/b.md) [c](/other/c.md)", "https://docs.acorn-crm.com/methods.md"), ["https://docs.acorn-crm.com/methods/a.md", "https://docs.acorn-crm.com/methods/b.md"]);
 });
 
@@ -73,6 +74,11 @@ test("merging: bad entries and doubles are refused with a reason", () => {
   assert.equal(sourceFault(s("acorn-a", "acorn")), undefined, sourceFault(s("acorn-a", "acorn")));
   assert.ok(sourceFault({ ...s("acorn-a", "acorn"), url: "http://files.acorn.com/a" }) ?? sourceFault({ ...s("acorn-a", "acorn"), url: "file:///etc/passwd" }));
   assert.ok(sourceFault({ ...s("acorn-a", "acorn"), kind: "pdf" }));
+  const signs = (auth: any[]) => platformFault(tidy({ ...p("acorn"), auth }));
+  assert.equal(signs([]), undefined, "open to everyone");
+  assert.equal(signs([{ kind: "basic", user: "API key", secret: "" }]), undefined, signs([{ kind: "basic", user: "API key", secret: "" }]));
+  assert.ok(sourceFault({ ...s("acorn-a", "acorn"), url: "https://api.apis.guru/v2/specs/acorn/1/openapi.json" }), "a copy others keep needs its date");
+  assert.equal(sourceFault({ ...s("acorn-a", "acorn"), url: "https://api.apis.guru/v2/specs/acorn/1/openapi.json", copied: { by: "APIs.guru", on: "2023-03-06" } }), undefined);
   const groups: Group[] = [
     { name: "one", platforms: [p("birch"), p("cedar")], sources: [s("birch-a", "birch", 3), s("cedar-a", "cedar", 5), s("lost", "nobody", 1)], missing: [{ name: "Elm", offers: "Nothing", docs: "https://elm.example" }] },
     { name: "two", platforms: [p("birch")], sources: [s("birch-b", "birch", 9)], missing: [] },

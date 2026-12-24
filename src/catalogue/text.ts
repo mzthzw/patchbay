@@ -69,9 +69,10 @@ function rulesText(o: Operation, facts: Facts | undefined, room: number): string
   return out.length ? ["Rules the description leaves out", ...out, ...(over ? [`  and ${over} more in the facts for ${facts!.platform}`] : [])] : [];
 }
 
-export function operationText(o: Operation, platform?: Platform, related: Related[] = [], facts?: Facts): string {
+export function operationText(o: Operation, platform?: Platform, related: Related[] = [], facts?: Facts, copied?: string): string {
   const out = [o.id, `${o.title}. Effect: ${o.effect}.${o.deprecated ? " Being retired by the vendor." : ""}`];
   if (o.note) out.push(o.note);
+  if (copied) out.push(`From an old copy, last changed ${copied}: the vendor publishes no description, so check this call against its own pages.`);
   out.push(`${o.call.protocol === "rest" ? o.call.method : `${o.call.protocol} ${o.call.method}`} ${o.call.base ?? platform?.host ?? ""}${o.call.path}${o.call.action ? `  action: ${o.call.action}` : ""}${o.media ? `  as ${o.media}` : ""}`);
   if (o.scopes?.length) out.push(`Scopes (${o.scopes.length > 1 ? "any one, least first" : "needed"}): ${o.scopes.slice(0, 6).join(", ")}${o.scopes.length > 6 ? ` and ${o.scopes.length - 6} more` : ""}`);
   const rules = rulesText(o, facts, 1100);

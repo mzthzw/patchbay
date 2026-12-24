@@ -9,7 +9,7 @@ export const CATALOGUE = join(ROOT, "catalogue");
 export const RAW = join(CATALOGUE, "raw");
 export const OWN = join(ROOT, "own");
 
-export interface Held { main: string; mains?: string[]; files: Record<string, string> }
+export interface Held { main: string; mains?: string[]; files: Record<string, string>; /** Parts it points at that could not be had. */ gone?: string[] }
 export const held = (id: string): Held | undefined => {
   const at = join(RAW, id, "files.json");
   return existsSync(at) ? JSON.parse(readFileSync(at, "utf8")) : undefined;
@@ -17,7 +17,7 @@ export const held = (id: string): Held | undefined => {
 export function rawFiles(id: string): Files {
   const list = held(id);
   if (!list) throw new Error(`${id} has not been pulled`);
-  return { main: list.main, ...(list.mains ? { mains: list.mains } : {}), text: (url) => (Object.hasOwn(list.files, url) ? readFileSync(join(RAW, id, list.files[url]!), "utf8") : undefined) };
+  return { main: list.main, ...(list.mains ? { mains: list.mains } : {}), text: (url) => (Object.hasOwn(list.files, url) ? readFileSync(join(RAW, id, list.files[url]!), "utf8") : undefined), all: () => Object.keys(list.files) };
 }
 export const readJson = <T>(name: string): T => JSON.parse(readFileSync(join(CATALOGUE, name), "utf8")) as T;
 export const platforms = () => readJson<Platform[]>("platforms.json");

@@ -80,12 +80,49 @@ export function searchTable(files: Iterable<PlatformFile>): Table {
 export interface Filter { platforms?: string[]; effects?: Effect[]; limit?: number }
 export interface Hit { id: string; platform: string; effect: Effect; title: string; score: number; deprecated?: true }
 
+/** A platform, or a part of one, by a name people use for it: Outlook is part of Microsoft Graph. */
+export interface Product {
+  platform: string;
+  /** Its own name, to show to people. */
+  name: string;
+  says: string[];
+  /** Start of the ids of its calls, after the platform's: "me.messages". Absent: all of the platform. */
+  in?: string[];
+}
+interface Form { words: string[]; plain: boolean; product: Product }
+const BEFORE = /^(in|on|from|to|via|with|using|into|through|over)$/;
+
+const capital = (list: string[], spelt: string) => new RegExp(`[a-z,] ${list.map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join("\\W+")}\\b`).test(spelt);
+
+/** Finds products in a sentence, longest names first, so that "Jira Service Management" is not Jira. */
+export class Names {
+  #by = new Map<string, Form[]>();
+  constructor(products: Product[]) {
+    for (const product of products) for (const say of new Set(product.says.map((s) => words(s).join(" ")))) {
+      const list = say.split(" "), first = list[0]!;
+      if (first) this.#by.set(first, [...(this.#by.get(first) ?? []), { words: list, plain: PLAIN.has(say), product }]);
+    }
+    for (const list of this.#by.values()) list.sort((a, b) => b.words.length - a.words.length);
+  }
+  /** Every product named, in the order they stand, and where. `spelt`: the sentence as written, in which a capital tells Teams from teams. */
+  find(said: string[], spelt = ""): { product: Product; at: number; length: number }[] {
+    const out: { product: Product; at: number; length: number }[] = [];
+    for (let i = 0; i < said.length; i++) {
+      const forms = this.#by.get(said[i]!)?.filter((f) => f.words.every((w, k) => said[i + k] === w) && !(f.plain && !capital(f.words, spelt) && !BEFORE.test(said[i - 1] ?? "") && said.length > f.words.length + 1 && i + f.words.length !== said.length)) ?? [];
+      const longest = forms.filter((f) => f.words.length === forms[0]!.words.length);
+      for (const f of longest) out.push({ product: f.product, at: i, length: f.words.length });
+      if (longest.length) i += longest[0]!.words.length - 1;
+    }
+    return out;
+  }
+}
+
 export class Search {
   #t: Table; #posts: Buffer; #start: Uint32Array; #term: Map<string, number>; #old: Set<number>;
-  #names: { words: string[]; platform: number; plain: boolean }[];
+  #names: Names;
   #same = new Map<string, string[][]>();
 
-  constructor(table: Table, names: Record<string, string> = {}) {
+  constructor(table: Table, names?: Names) {
     this.#t = table;
     this.#posts = Buffer.from(table.posts, "base64");
     this.#start = new Uint32Array(table.at.length + 1);
@@ -94,10 +131,7 @@ export class Search {
     this.#start[table.at.length] = this.#posts.length;
     this.#term = new Map(table.terms.map((t, i) => [t, i]));
     this.#old = new Set(table.old);
-    this.#names = table.platforms.flatMap((id, platform) => {
-      const forms = new Set([words(names[id] ?? id).join(" "), words(id).join(" "), (names[id] ?? id).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "")]);
-      return [...forms].map((f) => ({ words: f.split(" "), platform, plain: PLAIN.has(f) }));
-    }).sort((a, b) => b.words.length - a.words.length);
+    this.#names = names ?? new Names(table.platforms.map((id) => ({ platform: id, name: id, says: [id] })));
     for (const group of SAME) { const all = group.map((g) => words(g).map(stem)); for (const g of all) { const k = g.join(" "); this.#same.set(k, [...(this.#same.get(k) ?? []), ...all.filter((x) => x.join(" ") !== k)]); } }
   }
 
@@ -128,14 +162,14 @@ export class Search {
     let only = filter.platforms ? new Set(filter.platforms.map((p) => t.platforms.indexOf(p)).filter((p) => p >= 0)) : undefined;
     if (filter.platforms && !only!.size) return [];
     // "… in Workday": a platform named in the sentence narrows the search, and its name is not searched for.
+    let inside: string[] | undefined;
     if (!only) {
-      for (const name of this.#names) {
-        const at = said.findIndex((_, i) => name.words.every((w, k) => said[i + k] === w));
-        if (at < 0 || (name.plain && !/^(in|on|from|to|via|with|using|into)$/.test(said[at - 1] ?? "") && said.length > name.words.length + 1 && at + name.words.length !== said.length)) continue;
-        only = new Set([name.platform]);
-        said = [...said.slice(0, at), ...said.slice(at + name.words.length)];
+      const all = this.#names.find(said), first = all[0], here = all.filter((n) => n.at === first?.at && t.platforms.includes(n.product.platform));
+      if (first && here.length) {
+        only = new Set(here.map((n) => t.platforms.indexOf(n.product.platform)));
+        if (here.every((n) => n.product.in)) inside = here.flatMap((n) => n.product.in!.map((i) => `${n.product.platform}.${i}.`));
+        said = [...said.slice(0, first.at), ...said.slice(first.at + first.length)];
         while (/^(in|on|from|to|via|with|using|into)$/.test(said.at(-1) ?? "")) said.pop();
-        break;
       }
     }
     // Parts of the sentence: what is done, what it is done to, and by what it is looked up, which counts for less.
@@ -178,6 +212,7 @@ export class Search {
       const share = hits.get(doc)! / whole;
       let score = s * share * (1 - 0.04 * Number(t.depth[doc]));
       if (this.#old.has(doc)) score *= 0.6;
+      if (inside && !inside.some((i) => t.id[doc]!.startsWith(i))) score *= 0.5;
       ranked.push([doc, score]);
     }
     ranked.sort((a, b) => b[1] - a[1] || t.id[a[0]]!.length - t.id[b[0]]!.length || (t.id[a[0]]! < t.id[b[0]]! ? -1 : 1));

@@ -21,16 +21,33 @@ export function fromSecurity(security: unknown, oauth: Set<string>): string[] {
   return [...out];
 }
 
-/** Keys of the vendors' own under which rights stand beside a call. */
-const KEYS = /^x-[\w.-]*(scopes?|permissions?|privileges?|entitlements?)$/i, NOT = /connect-scope|scope-?(type|level|description)|data-security/i;
+/** Keys of the vendors' own under which rights stand beside a call, the plainest kind first. */
+const KEYS = [/^x-[\w.-]*(scopes?|auth-scopes)$/i, /^x-[\w.-]*(permissions?(-?required)?|acl|required-right|entitlements?)$/i, /^x-[\w.-]*(privileges?|roles?|roles-?requirements?)$/i];
+const NOT = /connect-scope|scope-?(type|level|description|group)|dependent-scopes|data-security|enum-perm|securitypermission|encryption-scope|user-permission|scope-requirement|role-requirement|supports|-ms-/i;
+const READ = /^(read|readonly|readbasic|view|viewer|list|get|r|ro|search)$/, WRITE = /^(write|readwrite|rw|edit|editor|modify|create|update|delete|manage|send|post|insert|w|execute|run|publish|upload|change|control)$/, BROAD = /^(admin|administrator|full|root|owner|all|everything|platform|superuser|\*)$/;
+/** "people:read" and "people:manage" are two strengths of one right, so either will do. */
+const oneThing = (list: string[]) => new Set(list.map((s) => words(s).filter((w) => !READ.test(w) && !WRITE.test(w) && w !== "only").join(" "))).size === 1;
+const ANY = /^(any|or|one)(_|\b)/i;
+
 export function fromExtensions(op: Record<string, unknown>): string[] {
-  for (const [key, value] of Object.entries(op)) {
-    if (!KEYS.test(key) || NOT.test(key) || !value) continue;
-    const names = (v: unknown): string[] => (typeof v === "string" ? v.split(/[\s,]+/) : Array.isArray(v) ? v.flatMap((x) => (typeof x === "string" ? [x] : isObject(x) ? names(x.scopes ?? x.permissions ?? x.scope ?? x.permission ?? x.name ?? x.id) : [])) : isObject(v) ? names(v.scopes ?? v.permissions ?? v.required ?? v.name) : []).filter((s) => LIKE.test(s));
-    // [{ scopes: [a, b] }, { scopes: [c] }]
-    if (Array.isArray(value) && value.length && value.every((v) => isObject(v) && Array.isArray(v.scopes ?? v.permissions))) { const out = value.map((v) => together(names(v))).filter(Boolean); if (out.length) return [...new Set(out)]; continue; }
-    const list = names(value);
-    if (list.length) return isObject(value) && /^or$/i.test(String(value.operator ?? value.mode ?? value.type)) ? [...new Set(list)] : [together(list)];
+  for (const wanted of KEYS) for (const [key, value] of Object.entries(op)) {
+    if (!wanted.test(key) || NOT.test(key) || !value) continue;
+    const role = wanted === KEYS[2];
+    const names = (v: unknown): string[] => {
+      if (typeof v === "string") return role ? v.split(/\s*,\s*/) : v.split(/[\s,]+/);
+      if (Array.isArray(v)) return v.flatMap((x) => (typeof x === "string" ? [x] : names(x)));
+      if (!isObject(v)) return [];
+      const inside = v.scopes ?? v.permissions ?? v.scope ?? v.permission ?? v.actions ?? v.enum ?? v.required ?? v.relation ?? v.name ?? v.id;
+      // { "Resources": "View" }
+      return inside !== undefined ? names(inside) : Object.entries(v).flatMap(([k, x]) => (typeof x === "string" && x.length < 30 && k.length < 90 ? [`${k}: ${x}`] : []));
+    };
+    const clean = (list: string[]) => [...new Set(list.map((s) => s.trim()).filter((s) => (role || s.includes(": ") ? /^[A-Za-z]/.test(s) && s.length < 120 : LIKE.test(s.replace(/^#/, "").replace(/[#@]/g, ":")))))];
+    // [{ scopes: [a, b] }, { scopes: [c] }] and [[a, b], [c]]: any one of the outer, all of the inner.
+    if (Array.isArray(value) && value.length && value.every((v) => Array.isArray(v) || (isObject(v) && Array.isArray(v.scopes ?? v.permissions)))) { const out = value.map((v) => together(clean(names(v)))).filter(Boolean); if (out.length) return [...new Set(out)]; continue; }
+    const list = clean(names(value));
+    if (!list.length) continue;
+    const how = isObject(value) ? String(value.operator ?? value.mode ?? value.type ?? value.enforcement ?? "") : "", other = Object.entries(op).find(([k]) => /(scope|role)-requirement$/i.test(k))?.[1];
+    return ANY.test(how) || ANY.test(String(other ?? "")) || (role && !/privilege/i.test(key)) || (!how && oneThing(list)) ? list : [together(list)];
   }
   return [];
 }
@@ -57,7 +74,6 @@ export function fromWords(text: unknown): string[] {
   return [];
 }
 
-const READ = /^(read|readonly|readbasic|view|viewer|list|get|r|ro|search)$/, WRITE = /^(write|readwrite|rw|edit|editor|modify|create|update|delete|manage|send|post|insert|w|execute|run|publish|upload|change|control)$/, BROAD = /^(admin|administrator|full|root|owner|all|everything|platform|superuser|\*)$/;
 /** Least first: for a read, rights that only read; for a write, rights that write this record before wider ones. */
 export function leastFirst(scopes: string[], effect: Effect, about: string): string[] {
   if (scopes.length < 2) return scopes;

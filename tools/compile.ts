@@ -16,7 +16,7 @@ import { records, type Known } from "./record.ts";
 import { leastFirst } from "./scopes.ts";
 import { CATALOGUE, held, OWN, platforms, RAW, rawFiles, sources } from "./raw.ts";
 import { read, sniff } from "./read/index.ts";
-import type { Draft, Fault, Files, Reading, Stored } from "./read/kit.ts";
+import { TRYING, type Draft, type Fault, type Files, type Reading, type Stored } from "./read/kit.ts";
 import { pack, unpack, type Kept, type KeptOperation, type PlatformFile } from "../src/catalogue/store.ts";
 import { searchTable } from "../src/catalogue/search.ts";
 import type { Effect, Platform, Source } from "../src/catalogue/types.ts";
@@ -83,12 +83,21 @@ export function realOrigin(origin: string, platform: Platform): string | undefin
   return out;
 }
 
+/** "https://api.staging.acorn.com" where the platform is at "https://api.acorn.com": the description names the place to try things, the platform's own address is the one in use. */
+function forTrying(origin: string, home: string): boolean {
+  const labels = (s: string) => s.replace(/^[a-z]+:\/\//i, "").replace(/[:/].*$/, "").toLowerCase().split(".");
+  const at = labels(origin), live = labels(home), own = live.slice(live.at(-1)!.length === 2 && live.at(-2)!.length <= 3 ? -3 : -2), front = at.slice(0, -own.length).join(".");
+  if (at.slice(-own.length).join(".") !== own.join(".") || !TRYING.test(front) || TRYING.test(live.slice(0, -own.length).join("."))) return false;
+  const left = front.replace(new RegExp(TRYING.source, "gi"), "$1").replace(/[.-]+$|^[.-]+/g, "");
+  return !left || left === live.slice(0, -own.length).join(".");
+}
+
 const shapeOfHost = (s: string) => s.toLowerCase().replace(/\{[^}]*\}/g, "{}").replace(/\/+$/, "");
 /** Server and path as one path on the platform's host, or on another base where it differs. */
 export function place(d: Draft, source: Source, platform: Platform): { path: string; base?: string } {
   const server = (source.base ?? d.server ?? "").replace(/\/+$/, "");
   const m = /^([a-z][a-z\d+.-]*:\/\/[^/]*|\$?\{[^/]+?\}(?=\/|$))?(.*)$/i.exec(server)!;
-  const prefix = m[2] ?? "", origin = m[1] && !/^\$?\{[^/]+\}$/.test(m[1]) ? realOrigin(m[1], platform) : undefined;
+  const prefix = m[2] ?? "", named = m[1] && !/^\$?\{[^/]+\}$/.test(m[1]) ? realOrigin(m[1], platform) : undefined, origin = named && forTrying(named, platform.host) ? undefined : named;
   let path = prefix && !/^https?:/.test(prefix) ? (prefix.startsWith("/") ? prefix : "/" + prefix) + (d.path === "/" ? "" : d.path) : d.path;
   if (path && !path.startsWith("/")) path = "/" + path;
   path ||= "/";
@@ -247,7 +256,7 @@ export function ownReadings(platform: Platform, dir = join(OWN, platform.id)): {
   return out;
 }
 
-export interface IndexEntry { id: string; name: string; operations: number; effects: Record<Effect, number>; stated: Stated; bytes: number; sha256: string; sources: { id: string; name: string; operations: number; skipped: number; redistribute: boolean }[] }
+export interface IndexEntry { id: string; name: string; operations: number; effects: Record<Effect, number>; stated: Stated; bytes: number; sha256: string; sources: { id: string; name: string; operations: number; skipped: number; redistribute: boolean; copied?: string }[] }
 
 function main() {
   const at = process.argv.indexOf("--only");
@@ -278,7 +287,7 @@ function main() {
       writeFileSync(file(platform.id), bytes);
       wrong.push(...faultsIn(data, platform).map((f) => `${platform.id}: ${f}`));
       const effects = Object.fromEntries(EFFECTS.map((e) => [e, made.operations.filter((o) => o.effect === e).length])) as Record<Effect, number>;
-      index.set(platform.id, { id: platform.id, name: platform.name, operations: made.operations.length, effects, stated: made.stated, bytes: bytes.length, sha256: sha(bytes), sources: mine.map((s) => ({ id: s.id, name: s.name, operations: made.per.get(s.id) ?? 0, skipped: made.skipped.get(s.id)?.length ?? 0, redistribute: s.redistribute })) });
+      index.set(platform.id, { id: platform.id, name: platform.name, operations: made.operations.length, effects, stated: made.stated, bytes: bytes.length, sha256: sha(bytes), sources: mine.map((s) => ({ id: s.id, name: s.name, operations: made.per.get(s.id) ?? 0, skipped: made.skipped.get(s.id)?.length ?? 0, redistribute: s.redistribute, ...(s.copied ? { copied: s.copied.on } : {}) })) });
       for (const s of mine) {
         delete faults[s.id];
         const list = made.skipped.get(s.id) ?? [];

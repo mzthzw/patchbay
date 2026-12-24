@@ -77,7 +77,7 @@ export class Shapes {
       if (Object.keys(fields).length) out.fields = fields;
     }
     if (Array.isArray(schema.required)) {
-      const need = schema.required.filter((r: unknown): r is string => typeof r === "string" && !!out.fields && Object.hasOwn(out.fields, r));
+      const need = schema.required.filter((r: unknown): r is string => typeof r === "string" && !!out.fields && Object.hasOwn(out.fields, r) && !r.startsWith("@"));
       if (need.length) out.required = [...new Set([...(out.required ?? []), ...need])];
     }
     if (isObject(schema.additionalProperties) && Object.keys(schema.additionalProperties).length) out.other = this.from(schema.additionalProperties, depth + 1);

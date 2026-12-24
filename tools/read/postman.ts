@@ -37,7 +37,7 @@ export function readPostman(files: Files): Reading {
       if (!isObject(r)) { skipped.push({ where, why: "no request in it" }); continue; }
       const written: string = typeof r.url === "string" ? r.url : r.url?.raw ?? [...(r.url?.host ?? []).slice(0, 1), ...(r.url?.path ?? [])].join("/");
       if (!written) { skipped.push({ where, why: "the request has no address" }); continue; }
-      let address = written.replace(/#.*$/, "").replace(/\{\{([^{}]+)\}\}/g, (all, n: string) => fixed.get(n.trim()) ?? all);
+      let address = written.replace(/\s+/g, "").replace(/#.*$/, "").replace(/\{\{([^{}]+)\}\}/g, (all, n: string) => fixed.get(n.trim()) ?? all);
       const query = address.indexOf("?") < 0 ? "" : address.slice(address.indexOf("?") + 1);
       address = blanks(query || address.endsWith("?") ? address.slice(0, address.indexOf("?")) : address);
       const m = /^(?:(https?:\/\/[^/]*)|(\{[^{}]+\}(?=\/|$)))?(\/.*)?$/.exec(address);

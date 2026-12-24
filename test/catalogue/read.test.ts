@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { sniff } from "../../tools/read/index.ts";
-import { compiled, DISCOVERY, GRAPHQL, ODATA, OPENAPI, POSTMAN, reading, SMITHY, SWAGGER, WSDL } from "./kit.ts";
+import { make } from "../../tools/compile.ts";
+import { read, sniff } from "../../tools/read/index.ts";
+import { definitions, linked } from "../../tools/read/pages.ts";
+import { compiled, DISCOVERY, GRAPHQL, ODATA, OPENAPI, platform, POSTMAN, reading, SMITHY, source, SWAGGER, WSDL } from "./kit.ts";
 
 const param = (o: { params: { name: string }[] }, name: string) => o.params.find((p) => p.name === name) as any;
 
@@ -108,6 +110,52 @@ test("Postman: blanks for variables, a body from its example", () => {
   assert.equal(param(one, "dealId").in, "path");
   const body = make.body!.fields ?? c.shapes[make.body!.ref!]!.fields!;
   assert.deepEqual(Object.entries(body).map(([k, v]) => [k, v.type]), [["name", "string"], ["value", "number"], ["open", "boolean"]].map(([k, t]) => [k, body.value!.type === "integer" && k === "value" ? "integer" : t]));
+});
+
+test("Swagger 1.2: models without a path, one file for each kind of thing", () => {
+  const url = "https://files.acorn-crm.com/api", more = `${url}/crates`;
+  const list = { swaggerVersion: "1.2", apiVersion: "6", apis: [{ path: "/crates" }] };
+  const crates = {
+    swaggerVersion: "1.2", basePath: "https://api.acorn-crm.com/rest/v6", apis: [{ path: "/crates/{crateId}", operations: [
+      { method: "PUT", nickname: "updateCrate", summary: "Update a crate", type: "Crate", authorizations: { oauth2: [{ scope: "crate_write" }] }, parameters: [{ name: "crateId", paramType: "path", type: "string", required: true }, { name: "Crate", paramType: "body", type: "Crate", required: true }, { name: "with", paramType: "query", type: "string", allowMultiple: true }] },
+    ] }],
+    models: { Crate: { id: "Crate", properties: { label: { type: "string", required: true }, sides: { type: "array", items: { $ref: "Side" } } } }, Side: { id: "Side", properties: { width: { type: "int" } } } },
+  };
+  const r = read({ main: url, text: (u) => JSON.stringify(u === url ? list : crates), mains: [url, more] }, source("openapi"));
+  const made = make(platform(), [{ source: source("openapi"), reading: r }], "shippable"), o = made.operations[0]!;
+  assert.equal(made.operations.length, 1);
+  assert.equal(o.call.path, "/rest/v6/crates/{crateId}");
+  assert.deepEqual(o.scopes, ["crate_write"]);
+  assert.equal(param(o, "with").list, ",");
+  const crate = made.shapes[o.body!.ref!]!;
+  assert.deepEqual(crate.required, ["label"]);
+  assert.equal(crate.fields!.sides!.type, "array");
+});
+
+test("reference pages: the definition in each is read, the words around it are not", () => {
+  const url = "https://docs.acorn-crm.com/llms.txt", at = (n: string) => `https://docs.acorn-crm.com/reference/${n}.md`;
+  const one = (path: string, id: string) => `# A page\nSome words that say what to do.\n\n\`\`\`json\n${JSON.stringify({ openapi: "3.1.0", info: { title: "x", version: "1" }, servers: [{ url: "https://{{company}}.acorn-crm.com/v1" }], components: { schemas: { Nut: { type: "object", properties: { [id]: { type: "string" } } } } }, paths: { [path]: { get: { operationId: id, responses: { 200: { description: "", content: { "application/json": { schema: { $ref: "#/components/schemas/Nut" } } } } } } } } })}\n\`\`\`\n`;
+  const pages: Record<string, string> = { [url]: `[a](${at("a")}) [b](${at("b")}) [guide](https://docs.acorn-crm.com/docs/g.md)`, [at("a")]: one("/nuts", "listNuts"), [at("b")]: one("/shells", "listShells") };
+  assert.deepEqual(linked(pages[url]!, url), [at("a"), at("b")]);
+  const r = read({ main: url, text: (u) => pages[u], all: () => Object.keys(pages) }, source("pages", { url }));
+  const made = make(platform({ host: "https://{company}.acorn-crm.com", blanks: [{ name: "company", ask: "Your Acorn address" }] as any }), [{ source: source("pages", { url }), reading: r }], "shippable");
+  assert.deepEqual(made.operations.map((o) => o.call.path).sort(), ["/v1/nuts", "/v1/shells"]);
+  const fields = made.operations.map((o) => Object.keys(made.shapes[o.result!.ref!]!.fields!)[0]);
+  assert.deepEqual([...fields].sort(), ["listNuts", "listShells"], "shapes of one name on two pages are not mixed up");
+  const html = `<html><script>var a = {"b":"}"}; window.state = {"spec":{"openapi":"3.0.0","info":{"title":"{x}"},"paths":{"/nuts":{"get":{}}}}};</script></html>`;
+  assert.deepEqual(linked('<html><script src="lib.js"></script><script src="redocly-state-0a1b.js"></script>', "https://docs.acorn-crm.com/"), ["https://docs.acorn-crm.com/redocly-state-0a1b.js"]);
+  assert.equal(definitions('const __redoc_state = {"spec":{"data":{"swagger":"2.0","paths":{"/a":{}}}}};').length, 1);
+  assert.equal(definitions(`const __redoc_state = JSON.parse(${JSON.stringify('{"spec":{"data":{"openapi":"3.0.3","info":{"title":"a \\"b\\" {"},"paths":{"/a":{}}}}}')});`).length, 1);
+  assert.deepEqual(definitions(html).map((d) => Object.keys(JSON.parse(d).paths)), [["/nuts"]]);
+});
+
+test("paths that differ only in what is asked, and a query fixed in the path", () => {
+  const ok = { responses: { 200: { description: "" } } };
+  const c = compiled("openapi", { swagger: "2.0", info: { title: "x", version: "1" }, host: "api.acorn-crm.com", paths: { "/box": { put: { operationId: "Box_Create", ...ok } } }, "x-ms-paths": { "/box?comp=lease": { put: { operationId: "Box_Lease", parameters: [{ name: "comp", in: "query", required: true, type: "string", enum: ["lease"] }, { name: "days", in: "query", type: "integer" }], ...ok } } } });
+  assert.equal(c.operations.length, 2);
+  const lease = c.operations.find((o) => o.alias === "Box_Lease")!;
+  assert.equal(lease.call.path, "/box?comp=lease");
+  assert.deepEqual(lease.params.map((p) => p.name), ["days"], "what the path already fixes is not asked for");
 });
 
 test("a file that is none of these says so", () => {

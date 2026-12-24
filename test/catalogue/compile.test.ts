@@ -31,6 +31,8 @@ test("a server's own path is part of the call; another host is its base", () => 
   assert.deepEqual(place(d("https://api.acorn-crm.com/v4/", "/a"), source("openapi"), p), { path: "/v4/a" });
   assert.deepEqual(place(d("/v4", "/a"), source("openapi"), p), { path: "/v4/a" });
   assert.deepEqual(place(d("https://files.acorn-crm.com", "/a"), source("openapi"), p), { path: "/a", base: "https://files.acorn-crm.com" });
+  assert.deepEqual(place(d("https://api.staging.acorn-crm.com/v4", "/a"), source("openapi"), p), { path: "/v4/a" }, "the place to try things is the platform's own");
+  assert.deepEqual(place(d("https://sandbox.pay.acorn-crm.com", "/a"), source("openapi"), p), { path: "/a", base: "https://sandbox.pay.acorn-crm.com" }, "no address is made up");
   assert.deepEqual(place(d("https://acorn.com/api", "/a"), source("openapi"), platform({ host: "https://acorn.com/api" })), { path: "/a" });
 });
 
@@ -77,6 +79,12 @@ test("records: the vendor's shapes name them, and one kind has one name", () => 
 test("rights: alternatives, several at once, extensions, prose", () => {
   assert.deepEqual(fromSecurity([{ oauth: ["b", "a"] }, { oauth: ["c"] }, { key: [] }], new Set(["oauth"])), ["a + b", "c"]);
   assert.deepEqual(fromExtensions({ "x-required-scopes": ["orders.read"] }), ["orders.read"]);
+  assert.deepEqual(fromExtensions({ "x-permissions": ["orders:read", "orders:manage"] }), ["orders:read", "orders:manage"], "two strengths of one right: either will do");
+  assert.deepEqual(fromExtensions({ "x-permissions": ["orders:read", "people:read"] }), ["orders:read + people:read"]);
+  assert.deepEqual(fromExtensions({ "x-permissions": [["a:read", "b:read"], ["c:admin"]] }), ["a:read + b:read", "c:admin"]);
+  assert.deepEqual(fromExtensions({ "x-permission": { operator: "OR", permissions: ["a:read", "b:read"] } }), ["a:read", "b:read"]);
+  assert.deepEqual(fromExtensions({ "x-required-permissions": { Orders: "View" } }), ["Orders: View"]);
+  assert.deepEqual(fromExtensions({ "x-ms-permission": "x:y" }), []);
   assert.deepEqual(fromWords("Nothing about rights here."), []);
   assert.equal(leastFirst(["orders.write", "orders.read"], "read", "order")[0], "orders.read");
   assert.equal(leastFirst(["orders.read", "orders.write"], "create", "order")[0], "orders.write");
@@ -91,6 +99,12 @@ test("the four faults are found if they come back", () => {
   broken.operations[0]!.params.push({ name: "sys\\_id", in: "query", required: false, type: "string" });
   broken.operations[1]!.call.base = "https://your-domain.acorn-crm.com";
   assert.ok(faultsIn(broken, platform()).length >= 2, faultsIn(broken, platform()).join("\n"));
+  const spaced = structuredClone(good);
+  spaced.operations[0]!.call.path += "\n";
+  spaced.shapes.find((s) => s.required)!.required!.push("@odata.type");
+  const said = faultsIn(spaced, platform()).join("\n");
+  assert.match(said, /a path with a space/);
+  assert.match(said, /a note about the record/);
   assert.deepEqual(mustFaults({ "acorn.x.list": { params: ["q"] } }, () => undefined).length, 1);
   assert.equal(mustFaults({ "a.b.list": { params: ["q"], lists: { ids: "," } } }, () => ({ id: "a.b.list", params: [{ name: "ids", in: "query", required: false, type: "string[]" }] }) as any).length, 2);
 });

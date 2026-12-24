@@ -111,7 +111,7 @@ export function name(d: Draft, source: Source, methods: Set<string>): Named {
     else action = d.method === "PUT" && methods.has("PATCH") ? "replace" : "update";
   }
   // "?type=archive" says which of several calls on one address this is.
-  const asked = /\?(?!.*\{)([\w-]+)(?:=([\w.-]+))?/.exec(d.path), which = asked && kebab(asked[2] && !/^(true|\d+)$/.test(asked[2]) ? asked[2] : asked[1]!);
+  const asked = /[?&]([\w-]+)(?:=([\w.-]+))?$/.exec(d.path.replace(/^([^?]*\?)([^?]*\{.*)$/, "$1")), which = asked && kebab(asked[2] && !/^(true|\d+)$/.test(asked[2]) ? asked[2] : asked[1]!);
   if (which && which !== action) action = VERBS.has(which.split("-")[0]!) ? which : `${action}-${which}`;
   const nouns = fixed.map((s) => s.word).filter((w, i, a) => w !== a[i - 1]);
   const lastNoun = [...all].reverse().find((s) => s.word && s.word !== action);

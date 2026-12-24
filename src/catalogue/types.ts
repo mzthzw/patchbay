@@ -9,7 +9,7 @@ export interface Source {
   platform: string;
   /** The API's name as the vendor writes it. */
   name: string;
-  kind: "openapi" | "swagger" | "discovery" | "wsdl" | "graphql" | "smithy" | "odata" | "postman" | "raml" | "typescript" | "list";
+  kind: "openapi" | "swagger" | "discovery" | "wsdl" | "graphql" | "smithy" | "odata" | "postman" | "raml" | "typescript" | "list" | "pages" | "api-blueprint";
   /** Public address of the file. No sign-in, no scraping behind one. */
   url: string;
   /** Where one API is described in several files side by side: all of them, `url` first. */
@@ -33,6 +33,8 @@ export interface Source {
   scopes?: string[];
   /** Further files of the vendor's that say more about the same calls, such as which rights they need. */
   also?: string[];
+  /** Not from the vendor but a copy others keep, last changed on this day. Shown to people beside every call. */
+  copied?: { by: string; on: string };
   /** Largest download allowed, in MB, for the few files over the usual 80. */
   most?: number;
   /** Set by tools/pull.ts. */
@@ -50,6 +52,7 @@ export interface Platform {
   /** Address of the customer's own copy, with the blanks to fill, e.g. "https://{instance}.service-now.com". */
   host: string;
   blanks: { name: string; label: string; example: string }[];
+  /** Ways to sign in. Empty: open to everyone. */
   auth: Auth[];
   /** How more operations can be found in the customer's own copy (custom objects and fields), if they can. */
   discover?: { how: "salesforce-describe" | "odata-metadata" | "graphql-introspection" | "servicenow-tables" | "workday-wql" | "netsuite-metadata" | "openapi"; path: string };
@@ -65,6 +68,7 @@ export type Auth =
   | { kind: "oauth-code"; authorize: string; token: string; pkce: boolean; refresh: boolean; scopes?: Record<string, string> }
   | { kind: "oauth-client"; token: string; scopes?: Record<string, string> }
   | { kind: "key"; in: "header" | "query"; name: string; prefix?: string }
+  /** What the user name and the password are called. "" for one that is left empty. */
   | { kind: "basic"; user: string; secret: string }
   | { kind: "jwt"; token: string; note: string }
   | { kind: "signed"; scheme: string };
