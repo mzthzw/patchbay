@@ -87,6 +87,21 @@ export function actionsIn(r: Reading, meant: Meant[], shelf: Shelf, alone: boole
     const kept = mine.filter((a) => a.firm || !firm.some((f) => (f.effect === "read") === (a.effect === "read")));
     out.push(...kept.slice(0, r.needs.size > 14 ? 7 : 5));
   }
+  return fed(uniq(out, (a) => a.call), shelf);
+}
+/** A call that wants an id is no use alone: the reads that find it come with it, unless something already there does. */
+function fed(acts: Act[], shelf: Shelf): Act[] {
+  const out: Act[] = [];
+  const bring = (a: Act, deep: number) => {
+    const needs = new Map<string, string[]>(); for (const r of shelf.related(a.call)) if (r.required && r.needs.startsWith("path.")) needs.set(r.needs, [...(needs.get(r.needs) ?? []), r.id]);
+    for (const ids of needs.values()) {
+      if (deep > 3 || ids.some((id) => id === a.call || acts.some((x) => x.call === id) || out.some((x) => x.call === id))) continue;
+      // What reads the same kind of record finds it too: a search for tickets gives a ticket's id.
+      const kind = shelf.get(ids[0]!)?.record, op = shelf.get(ids[0]!); if (!op || acts.some((x) => x.call !== a.call && x.effect === "read" && kind && shelf.get(x.call)?.record === kind)) continue;
+      const next: Act = { call: op.id, platform: a.platform, effect: op.effect, says: `Find ${lead(op.title.replace(/^(list|get|search|find|retrieve|returns?)( all| a list of)? /i, "").replace(/\.$/, ""))}`, from: a.from, or: [], title: op.title, firm: a.firm }; bring(next, deep + 1); if (!out.some((x) => x.call === next.call)) out.push(next);
+    }
+  };
+  for (const a of acts) { bring(a, 1); out.push(a); }
   return uniq(out, (a) => a.call);
 }
 

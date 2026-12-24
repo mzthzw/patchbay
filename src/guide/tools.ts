@@ -209,19 +209,27 @@ export function sample(name: string, f: Field): unknown {
   }
 }
 
+/** Whether an input is the one a call needs filled: "path.drive-id" and "drive_id". */
+const same = (needs: string, name: string) => { const a = needs.split(".").at(-1)!.toLowerCase().replace(/[^a-z\d]/g, ""), b = name.replace(/[^a-z\d]/g, ""); return a === b || a.endsWith(b) || b.endsWith(a); };
 /** One conversation in which this tool is used, with what it leads to. Reads that find what it needs come first. */
 export function testFor(tool: Tool, op: Operation, tools: Made[], shelf: Shelf, says?: string): Test {
-  const script: Turn[] = [], values: Record<string, unknown> = {};
-  const finds = shelf.related(op.id);
-  for (const [name, f] of Object.entries(tool.input)) {
-    if (!f.required) continue;
-    // An id is read from the platform, as a real conversation would.
-    const from = /(^|_)(id|key|number|sys_id)$/.test(name) ? finds.map((x) => tools.find((t) => t.op.id === x.id)).find((t) => t && t.op.id !== op.id && !Object.values(t.tool.input).some((i) => i.required)) : undefined;
-    const list = from && listAt(from.op.result, from.op.record);
-    const id = list && Object.keys(shapeAt(from!.op.result, [...list, "*"]).shape?.fields ?? {}).find((k) => new RegExp(`^(id|${name.replace(/_/g, "_?")}|key|sys_id)$`, "i").test(k));
-    if (from && list && id) { if (!script.some((s) => "use" in s && s.use === from.tool.name)) script.push({ use: from.tool.name }); values[name] = ["results", from.tool.name, ...list, "0", id].join("."); }
-    else values[name] = sample(name, f);
-  }
+  const script: Turn[] = [], used = new Set<string>([tool.name]);
+  // An id is read from the platform, as a real conversation would, and so is what that reading needs.
+  const fill = (x: Made, deep: number): Record<string, unknown> => {
+    const values: Record<string, unknown> = {}, finds = shelf.related(x.op.id);
+    for (const [name, f] of Object.entries(x.tool.input)) {
+      if (!f.required) continue;
+      const from = /(^|_)(id|key|number|sys_id)$|_id_or_key$/.test(name) ? tools.filter((t) => t.op.id !== x.op.id && t.op.effect === "read" && finds.some((r) => r.id === t.op.id && same(r.needs, name))).concat(tools.filter((t) => t.op.id !== x.op.id && t.op.effect === "read" && finds.some((r) => same(r.needs, name) && shelf.get(r.id)?.record === t.op.record))).find((t) => used.has(`read ${t.tool.name}`) || !used.has(t.tool.name) && (deep < 4 && (!Object.values(t.tool.input).some((i) => i.required) || finds.some((r) => r.id === t.op.id)))) : undefined;
+      const list = from && listAt(from.op.result, from.op.record);
+      const id = list && Object.keys(shapeAt(from!.op.result, [...list, "*"]).shape?.fields ?? {}).find((k) => new RegExp(`^(id|${name.replace(/_/g, "_?")}|key|sys_id)$`, "i").test(k));
+      if (from && list && id) {
+        if (!used.has(`read ${from.tool.name}`)) { used.add(from.tool.name); const with_ = fill(from, deep + 1); script.push({ use: from.tool.name, ...(Object.keys(with_).length ? { with: with_ } : {}) }); used.add(`read ${from.tool.name}`); }
+        values[name] = ["results", from.tool.name, ...list, "0", id].join(".");
+      } else values[name] = sample(name, f);
+    }
+    return values;
+  };
+  const values = fill({ tool, op }, 1);
   script.push({ use: tool.name, ...(Object.keys(values).length ? { with: values } : {}) }, { say: op.effect === "read" ? "Here is what I found." : "Done." });
   const call = "call" in tool.steps[0]! ? tool.steps[0].call : op.id;
   return {

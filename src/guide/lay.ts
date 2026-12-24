@@ -8,6 +8,7 @@ import { between } from "../blueprint/versions.ts";
 import type { Platform } from "../catalogue/types.ts";
 import { frontFace, platformName } from "./known.ts";
 import { leaveOut, partsOf } from "./parts.ts";
+import { jobTests } from "./jobs.ts";
 import { refused, settleTool, testFor, toolFor, type Made } from "./tools.ts";
 import type { Item, Plan, Settled } from "./types.ts";
 import { uniq } from "./words.ts";
@@ -166,6 +167,9 @@ export function lay(plan: Plan, shelf: Shelf, options: LayOptions = {}): Record<
   // ---- what was kept from files
   for (const k of on(plan.kept)) { const was = new Set(partsOf(b).map((p) => p.id)); b = patched(b, lists(b, k.patch)) as Blueprint; for (const p of partsOf(b)) if (!was.has(p.id)) note(p.id, k); }
   if (said.length && !said.every((s) => b.instructions.includes(s))) b.instructions = `${b.instructions.trimEnd()}\n${said.map((s) => `- ${s}.`).join("\n")}\n`;
+
+  // ---- the whole job, tried from its start to its end
+  if (!base.tests.length && b.tools.length) { const whole_ = jobTests(b, shelf), names = new Set(whole_.map((t) => t.name)); b.tests = [...uniq(whole_, (t) => t.name), ...b.tests.filter((t) => !names.has(t.name))]; }
 
   // ---- who put it in
   const was = new Set(partsOf(options.base ?? {}).map((p) => p.id)), guide: Record<string, Settled> = { ...(base.guide as Record<string, Settled> | undefined) };

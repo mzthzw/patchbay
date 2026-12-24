@@ -261,7 +261,7 @@ export const WORK: Work[] = [
   w("calendar", "create", "create a calendar event", "Book a time", /\b(book\w*|schedul\w*|(set\w* up|arrang\w*|sort out) (\w+ ){0,3}(meetings?|calls?|visits?|viewings?|interviews?|appointments?|times?|dates?|slots?|chats?)|put (it|them) in .{0,12}(calendars?|diar(y|ies))|appointments?|slots?|visits?|viewings?|interviews?|meetings?|invit\w* .{0,20}(to|for))\b/i),
   w("calendar", "change", "update a calendar event", "Move a booking", /\b(reschedul\w*|mov\w*|chang\w*|re-?book\w*|swap\w*|cancel\w*|re-?cover\w*)\b/i),
   w("files", "read", "search files in drive", "Find files", /./),
-  w("files", "read", "download file content", "Open files", /\b(read\w*|check\w*|pull\w*|compar\w*|files?|pdfs?|documents?|contracts?|forms?|reports?|photos?|scans?|minutes|sheets?|spreadsheets?|certificates?|excel|polic\w*|quotes?)\b/i),
+  w("files", "read", "download file content", "Open files", /\b(read\w*|check\w*|pull\w*|compar\w*|files?|pdfs?|documents?|contracts?|forms?|reports?|photos?|scans?|minutes|sheets?|spreadsheets?|certificates?|excel|polic\w*)\b/i),
   w("files", "create", "upload a file to a drive folder", "Save files", /\b(sav\w*|fil(e|es|ed|ing) (it|them|away)|put (it|them) in|mak\w*|writ\w*|draft\w*|produc\w*|prepar\w*|packs?|reports?|keep\w*|ready|log|agenda|minutes|form)\b/i),
   w("files", "read", "read worksheet range rows", "Read sheets", /\b(spreadsheets?|sheets?|excel|rows?|columns?|csv|registers?|trackers?|list)\b/i),
   w("files", "change", "update worksheet range append rows", "Write to sheets", /\b((updat|add|log|tick|record|fill|enter|mark)\w* .{0,40}(spreadsheets?|sheets?|excel|rows?|registers?|trackers?|lists?|off)|(log|record|tracker|register) of)\b/i),
