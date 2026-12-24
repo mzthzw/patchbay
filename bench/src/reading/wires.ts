@@ -27,6 +27,7 @@ export function shift(r: Rope, a: Pin, b: Pin, was: [Pin, Pin], swing = .12) {
 export class Wires {
   private place: Place; private pen: CanvasRenderingContext2D | null = null; private all = new Map<string, Cable>(); private frame = 0; private last = 0; private quiet = 0; private seen: ResizeObserver | null = null; private w = 0; private h = 0; private ground: Ground = "light"; private dropped: Cable[] = [];
   /** The last end travels to a new place as `carry` does, in step with the thing it is plugged into. For screens where only that moves. */ private soft: boolean;
+  /** After each frame that was drawn: for what sits on the cables. True while that still moves. */ after: (() => boolean) | null = null;
   /** Frames drawn since it was made, for measuring. */ frames = 0;
   constructor(place: Place, soft = false) { this.place = place; this.soft = soft; }
   attach(canvas: HTMLCanvasElement | null) {
@@ -70,7 +71,7 @@ export class Wires {
       busy ||= faded || dimmed || c.beads.length > 0;
     }
     for (const c of this.dropped) { c.o.to = 0; advance(c.o, dt, 11, 1, .02); step(c.rope, dt, (c.w.from ?? "a") === "a" ? c.a : null, (c.w.from ?? "a") === "a" ? null : c.b); busy = true; } this.dropped = this.dropped.filter((c) => c.o.x > .02);
-    this.draw(); this.quiet = busy ? 0 : this.quiet + 1; if (this.quiet < 3) this.frame = requestAnimationFrame(this.tick);
+    this.draw(); if (this.after?.()) busy = true; this.quiet = busy ? 0 : this.quiet + 1; if (this.quiet < 3) this.frame = requestAnimationFrame(this.tick);
   };
   private draw() {
     const pen = this.pen!, d = devicePixelRatio || 1; this.frames++; pen.setTransform(d, 0, 0, d, 0, 0); pen.clearRect(0, 0, this.w, this.h); pen.lineJoin = pen.lineCap = "round";
