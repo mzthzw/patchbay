@@ -53,7 +53,7 @@ export interface SignIn {
   says: string;
   /** What to do at the vendor first, in order. `copy`: the exact text to paste there. */
   steps: { says: string; at?: string; copy?: { label: string; value: string }[] }[];
-  fields: Way["fields"];
+  fields: (Way["fields"][number] & { /** It can be left empty. */ optional?: true; /** Kept from before, so it need not be typed again. */ kept?: true })[];
   lasts?: string; from: string;
   /** Not possible here, and why: "Xero only sends people back to an https address". */
   cannot?: string;

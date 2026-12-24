@@ -12,12 +12,10 @@ export function originOf(op: Operation, platform: Platform, base: Base = {}): st
   })).origin;
 }
 
-/** `where`: what the sign-in in use was made with. A blueprint may name another customer's address, and it is not sent there. */
-export function liveLine(platform: Platform, where: () => Base | undefined, get: typeof fetch = fetch): Transport {
+export function liveLine(platform: Pick<Platform, "name">, get: typeof fetch = fetch): Transport {
   return {
-    async send(wire: Wire, op: Operation, signal?: AbortSignal): Promise<Reply> {
-      let url = new URL(wire.url); const home = originOf(op, platform, where());
-      if (url.origin !== home) throw new WireError(`${op.id} would go to ${url.origin}, and the sign-in is for ${home}`);
+    async send(wire: Wire, _: Operation, signal?: AbortSignal): Promise<Reply> {
+      let url = new URL(wire.url);
       if (url.protocol !== "https:" && !nearby(url.hostname)) throw new WireError(`${url.origin} is not a safe address: it has to begin with https`);
       let headers: Record<string, string> = { "User-Agent": "Patchbay", ...wire.headers }, body = wire.body, method = wire.method;
       for (let hop = 0; ; hop++) {

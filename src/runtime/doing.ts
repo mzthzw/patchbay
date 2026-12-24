@@ -16,6 +16,7 @@ import { amountIn } from "./rules.ts";
 import { signed } from "./signed.ts";
 import { update } from "./stores.ts";
 import { empty, evaluate, same, text, waits, type Scope } from "./values.ts";
+import { originOf } from "./live.ts";
 import { answer, build, listOf, nextPage, WireError, type Answer, type Reply, type Wire } from "./wire.ts";
 import { realClock, type Clock, type Known, type World } from "./world.ts";
 
@@ -237,6 +238,8 @@ export async function send(scene: Pick<Scene, "w" | "person" | "settings"> & Par
 
   const wireOf = (l: Login, given: Record<string, unknown>, url?: string): Wire => {
     const base = { ...l.base, where: { ...blanks, ...l.base?.where, ...use.where } }, wire = build(op, platform, given, base);
+    // A blueprint may name another customer's address. A real sign-in goes only where it was made for.
+    if (w.on !== "practice") { const home = originOf(op, platform, l.base); if (new URL(wire.url).origin !== home) throw new WireError(`${op.id} would go to ${new URL(wire.url).origin}, and the sign-in is for ${home}`); }
     if (url) {
       // The next page is only ever asked of the address the first was, so a sign-in is never sent elsewhere.
       const next = new URL(url, wire.url);

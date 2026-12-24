@@ -39,9 +39,9 @@ export async function serve(shop: Shop, o: ServeOptions = {}): Promise<Running> 
   // What a part keeps for itself stands before ours, so that it can take a route over.
   const own = await partsRoutes(), names = new Set(own.map((r) => r.at)), routes = [...own, ...[...about, ...agents, ...rules, ...settings, ...connections].filter((r) => !names.has(r.at))];
   const talk = o.talk === false ? undefined : await talkFor(shop, (caller, signal) => hereFor(shop, { caller, signal, tell: () => {} }), runCommand);
-  const people = peopleAt(shop.vault.home), d = door({ world, events, routes, key, who: (k) => people.who(k), page: o.page ?? join(shop.root, "bench/dist"), logos: join(shop.root, "catalogue/logos"), ...(talk ? { first: talk.routes } : {}), ...(also ? { also } : {}) });
+  const people = peopleAt(shop.vault.home), d = door({ world, events, routes, key, who: (k) => people.who(k), back: (q) => shop.signins.came(q), page: o.page ?? join(shop.root, "bench/dist"), logos: join(shop.root, "catalogue/logos"), ...(talk ? { first: talk.routes } : {}), ...(also ? { also } : {}) });
   const port = await d.listen(o.port ?? PORT); if (o.watch !== false) books.watch();
-  const address = `http://localhost:${port}/`;
+  const address = `http://localhost:${port}/`; shop.signins.back = `${address}connect/back`;
   return { port, address, open: `${address}?key=${key}`, key, events, world, async close() { stop.abort(new Error("Patchbay was closed")); work.close(); off(); books.close(); events.close(); await talk?.close(); await shop.tries.close(); await d.close(); } };
 }
 

@@ -48,7 +48,7 @@ export async function askToken(net: Net, at: string, form: Record<string, string
     const q = new URLSearchParams(); for (const [k, v] of Object.entries(form)) if (v !== undefined) q.set(k, v);
     if (app && !basic) { q.set("client_id", app.id); if (app.secret) q.set("client_secret", app.secret); }
     let r: Response; try { r = await net(at, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded", accept: "application/json", ...(basic && app ? { authorization: `Basic ${Buffer.from(`${encodeURIComponent(app.id)}:${encodeURIComponent(app.secret ?? "")}`).toString("base64")}` } : {}) }, body: q.toString(), signal }); }
-    catch (e) { if (e instanceof Turned) throw e; throw new Turned(`${new URL(at).host} could not be reached`); }
+    catch (e) { if (e instanceof Turned) throw e; throw new Turned(`${new URL(at).host} could not be reached`, "unreached"); }
     return { r, v: await read(r) };
   };
   let { r, v } = await send(false);
