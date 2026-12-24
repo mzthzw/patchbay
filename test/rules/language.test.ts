@@ -54,3 +54,11 @@ test("a name from the language's own workings is only a name", () => { stuck("co
 test("what is printed reads back the same", () => {
   for (const s of ["amount > 5000 GBP and (supplier.new or not country in [\"GB\"])", "sum(lines, net * qty) - 3 GBP >= 5% * amount", "today + 5 working days < due", "a - (b - c) == 1", "any(lines, code like \"61*\")", "lines[code == \"6100\"].net is not empty", "look(\"approvers\", amount: amount * 2).who == \"x\""]) { const p = print(parse(s)); assert.equal(print(parse(p)), p, s); }
 });
+test("what stands for a field that an item of a list lacks", () => {
+  const e = env({ facts: { ...facts, jobs: { type: "list", about: "", of: { state: { type: "choice", about: "", choices: ["open", "shut"], else: "" }, "by.team": { type: "text", about: "", else: "nobody" }, hours: { type: "number", about: "", else: 0 }, name: { type: "text", about: "" } } } } });
+  const c = one({ fields: { jobs: [{ name: "a", state: "open", by: { team: "red" }, hours: 2 }, { name: "b", by: {} }, { state: null }] } });
+  const is = (s: string, want: unknown) => assert.deepEqual(run(s, c, e), want, s);
+  is("jobs.state", ["open", "", ""]); is("jobs.by.team", ["red", "nobody", "nobody"]); is("sum(jobs, hours)", 2); is("sum(jobs.hours)", 2);
+  is("count(jobs, state == \"open\")", 1); is("count(jobs, state is empty)", 2); is("jobs[state == \"open\"].name", ["a"]); is("jobs[hours == 0].state", ["", ""]); is("count(jobs, by.team == \"nobody\")", 2); is("any(jobs, item.state == \"shut\")", false); is("count(jobs, item.hours < 1)", 2);
+  assert.ok(unclear(run("jobs.name", c, e))); assert.ok(unclear(run("every(jobs, name == \"a\" or name == \"b\")", c, e)));
+});

@@ -212,6 +212,13 @@ export function field(of: unknown, name: string, path: string): unknown {
   return missing(path);
 }
 
+/** The same out of the items of a fact's list, with what the fact says stands for a field that an item lacks. */
+function orElse(of: unknown, path: readonly string[], other: unknown): unknown {
+  if (Array.isArray(of)) return of.flatMap((x) => orElse(x, path, other));
+  if (!path.length) return nothing(of) ? other : of;
+  return own(of, path[0]!) ? orElse((of as Record<string, unknown>)[path[0]!], path.slice(1), other) : other;
+}
+
 export const ROOTS = ["person", "today", "now", "setting", "call", "sent", "steps", "input", "event", "item", "answer"] as const;
 
 const later0 = (u: Unclear) => new Unclear("broken", u.why, u.name);
@@ -257,7 +264,7 @@ const each = (list: readonly unknown[], of: Record<string, unknown> | undefined,
 /** Whether a name inside a list's test means a field of its items. One that any item has, or that the fact says they have, does. */
 function inItem(name: string, f: Frame): boolean {
   let yes = f.has.get(name);
-  if (yes === undefined) f.has.set(name, (yes = (f.of !== undefined && Object.hasOwn(f.of, name)) || f.list.some((x) => own(x, name))));
+  if (yes === undefined) f.has.set(name, (yes = (f.of !== undefined && Object.keys(f.of).some((k) => k === name || k.startsWith(`${name}.`))) || f.list.some((x) => own(x, name))));
   return yes;
 }
 
@@ -267,7 +274,7 @@ export const truth = (v: unknown): boolean | Unclear => (typeof v === "boolean" 
 
 const list = (v: unknown): readonly unknown[] | Unclear => (Array.isArray(v) ? v : unclear(v) ? v : [v]);
 /** A field out of each of a fact's list, held to the kind the fact says it is. */
-const eachKind = (v: unknown, kind: Omit<Fact, "of"> | undefined, at: string, zone: string): unknown => { if (!kind || !Array.isArray(v)) return v; const out = v.map((x) => asKind(at, kind, x, zone)); return out.find(unclear) ?? out; };
+const eachKind = (v: unknown, kind: Omit<Fact, "of"> | undefined, at: string, zone: string): unknown => { if (!kind || !Array.isArray(v)) return v; const out = v.map((x) => (kind.else !== undefined && x === kind.else ? x : asKind(at, kind, x, zone))); return out.find(unclear) ?? out; };
 /** Fields the items of a list are said to have, when it is a fact. */
 const itemsOf = (n: Node, env: Env): Record<string, unknown> | undefined => { const path = dotted(n.k === "filter" ? n.of : n); return path && env.facts[path.join(".")]?.of; };
 /** A plain number written in the rule itself, not one that was sent. */
@@ -289,7 +296,7 @@ export function compile(n: Node, env: Env, inWord: readonly string[] = []): Fn {
       const path = dotted(n);
       if (path) return compilePath(path, env);
       const of = go((n as Node & { k: "get" }).of), name = (n as Node & { k: "get" }).name, at = print(n), kind = itemsOf((n as Node & { k: "get" }).of, env)?.[name] as Fact | undefined;
-      return (cx) => { const l = of(cx); return eachKind(field(l, name, at), Array.isArray(l) ? kind : undefined, at, cx.env.days.zone); };
+      return (cx) => { const l = of(cx); return eachKind(Array.isArray(l) && kind?.else !== undefined ? orElse(l, [name], kind.else) : field(l, name, at), Array.isArray(l) ? kind : undefined, at, cx.env.days.zone); };
     }
     case "index": {
       const of = go(n.of), i = go(n.i), at = print(n);
@@ -327,16 +334,17 @@ function compilePath(path: string[], env: Env): Fn {
   for (let i = path.length; i > 0 && !fact; i--) { const one = path.slice(0, i).join("."); if (Object.hasOwn(env.facts, one)) { fact = one; rest = path.slice(i); } }
   const root = (ROOTS as readonly string[]).includes(name), kind = fact && rest.length && env.facts[fact]!.type === "list" ? env.facts[fact]!.of?.[rest.join(".")] : undefined;
   const outside: Fn = fact
-    ? (rest.length ? (cx) => { let v = known(fact, cx), p = fact; for (const r of rest) { p += `.${r}`; v = field(v, r, p); if (unclear(v)) break; } return eachKind(v, kind, at, cx.env.days.zone); } : (cx) => known(fact, cx))
+    ? (rest.length ? (cx) => { let v = known(fact, cx), p = fact; if (kind?.else !== undefined && Array.isArray(v)) v = orElse(v, rest, kind.else); else for (const r of rest) { p += `.${r}`; v = field(v, r, p); if (unclear(v)) break; } return eachKind(v, kind, at, cx.env.days.zone); } : (cx) => known(fact, cx))
     : (cx) => { const v = root ? rooted(path, cx) : plainField(path, cx); if (cx.saw) cx.saw[at] = unclear(v) ? null : v; return v; };
   return (cx) => {
     if (cx.frame !== undefined) {
-      if (name === "item") { let v = cx.frame.item, p = "item"; for (const r of path.slice(1)) { p += `.${r}`; v = field(v, r, p); if (unclear(v)) break; } return nothing(v) ? missing(at) : v; }
+      if (name === "item") { const stands = (cx.frame.of?.[path.slice(1).join(".")] as Fact | undefined)?.else; if (path.length > 1 && stands !== undefined && !unclear(cx.frame.item)) return orElse(cx.frame.item, path.slice(1), stands); let v = cx.frame.item, p = "item"; for (const r of path.slice(1)) { p += `.${r}`; v = field(v, r, p); if (unclear(v)) break; } return nothing(v) ? missing(at) : v; }
       for (let f: Frame | undefined = cx.frame; f; f = f.up) if (inItem(name, f)) {
-        let v = f.item, p = "";
-        if (path.length === 1 && !Array.isArray(v)) { v = own(v, name) ? (v as Record<string, unknown>)[name] : undefined; if (nothing(v)) return missing(at); if (unclear(v)) return v; }
-        else for (const r of path) { p = p ? `${p}.${r}` : r; v = field(v, r, p); if (unclear(v)) return v; }
         const kind = f.of?.[at] as Fact | undefined;
+        let v = f.item, p = "";
+        if (kind?.else !== undefined && !unclear(v)) { v = orElse(v, path, kind.else); if (v === kind.else) return v; }
+        else if (path.length === 1 && !Array.isArray(v)) { v = own(v, name) ? (v as Record<string, unknown>)[name] : undefined; if (nothing(v)) return missing(at); if (unclear(v)) return v; }
+        else for (const r of path) { p = p ? `${p}.${r}` : r; v = field(v, r, p); if (unclear(v)) return v; }
         return kind ? asKind(at, kind, v, cx.env.days.zone) : v;
       }
     }
