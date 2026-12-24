@@ -414,5 +414,75 @@
   "url": "https://avatars.githubusercontent.com/u/52441042?v=4&s=256",
   "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (zohodesk), whose profile gives https://zoho.com/desk",
   "why": "the square symbol"
+ },
+ "360learning": {
+  "url": "https://avatars.githubusercontent.com/u/1306431?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (360Learning), whose profile gives 360learning.com",
+  "why": "its own GitHub organisation"
+ },
+ "breezy-hr": {
+  "url": "https://avatars.githubusercontent.com/u/19789140?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (breezy-hr), whose profile gives breezy.hr",
+  "why": "its own GitHub organisation"
+ },
+ "culture-amp": {
+  "url": "https://avatars.githubusercontent.com/u/141531?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (cultureamp), whose profile gives cultureamp.com",
+  "why": "its own GitHub organisation"
+ },
+ "easyship": {
+  "url": "https://avatars.githubusercontent.com/u/12815721?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (easyship), whose profile gives easyship.com",
+  "why": "its own GitHub organisation"
+ },
+ "fieldwire": {
+  "url": "https://avatars.githubusercontent.com/u/5470710?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (Fieldwire), whose profile gives fieldwire.com",
+  "why": "its own GitHub organisation"
+ },
+ "gorgias": {
+  "url": "https://avatars.githubusercontent.com/u/9865930?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (gorgias), whose profile gives gorgias.com",
+  "why": "its own GitHub organisation"
+ },
+ "oyster": {
+  "url": "https://avatars.githubusercontent.com/u/61457394?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (oysterhr), whose profile gives oysterhr.com",
+  "why": "its own GitHub organisation"
+ },
+ "pagarme": {
+  "url": "https://avatars.githubusercontent.com/u/3846050?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (pagarme), whose profile gives pagar.me",
+  "why": "its own GitHub organisation"
+ },
+ "pagseguro": {
+  "url": "https://avatars.githubusercontent.com/u/123060?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (pagseguro), whose profile gives pagbank.com.br",
+  "why": "its own GitHub organisation"
+ },
+ "recruitee": {
+  "url": "https://avatars.githubusercontent.com/u/20725594?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (Recruitee), whose profile gives recruitee.com",
+  "why": "its own GitHub organisation"
+ },
+ "stripe": {
+  "site": "https://stripe.com/",
+  "why": "the mark its own site carries today"
+ },
+ "intercom": {
+  "set": "gilbarbara",
+  "name": "Intercom",
+  "colour": "#000000",
+  "why": "black, as on intercom.com today; the other sets give an older turquoise"
+ },
+ "flowise": {
+  "url": "https://avatars.githubusercontent.com/u/128289781?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (FlowiseAI), whose profile gives https://flowiseai.com/",
+  "why": "its own GitHub organisation"
+ },
+ "workato": {
+  "url": "https://avatars.githubusercontent.com/u/5629924?v=4&s=256",
+  "licence": "Trade mark of its owner: the picture of the company's own GitHub organisation (workato), whose profile gives www.workato.com",
+  "why": "its own GitHub organisation"
  }
 }
