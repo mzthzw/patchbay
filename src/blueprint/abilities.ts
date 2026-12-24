@@ -1,6 +1,6 @@
 // What an agent can do besides calling platforms, how it is done, and where it cannot be. The checker, the settings, the
 // guide and the runtime read this list; an ability without code behind it says so.
-import type { Model } from "./types.ts";
+import type { Blueprint, Model } from "./types.ts";
 
 export interface Ability {
   id: string;
@@ -32,3 +32,16 @@ export const ABILITIES: Ability[] = [
   { id: "screens", label: "Work a screen where there is no API", ready: false, how: "Needs a browser that runs beside the agent." },
   { id: "voice", label: "Ring people and be rung", ready: false, how: "Needs a telephone service and one that speaks and listens." },
 ];
+
+/** Who answers the model calls once "host" is worked out. A host with no model service of its own goes straight to Anthropic. */
+export function through(b: Pick<Blueprint, "model" | "host">): Exclude<Model["through"], "host"> {
+  if (b.model?.through !== "host") return b.model?.through ?? "anthropic";
+  const cloud = /^(azure|aws|gcp)/.exec(b.host?.id ?? "")?.[1];
+  return cloud === "azure" ? "foundry" : cloud === "aws" ? "bedrock" : cloud === "gcp" ? "vertex" : "anthropic";
+}
+
+/** Ids of the abilities a blueprint asks for. */
+export function asked(b: Pick<Blueprint, "abilities">): string[] {
+  const a = b.abilities ?? {};
+  return [...(a.read ?? []).map((x) => `read.${x}`), ...(a.web?.search ? ["web.search"] : []), ...(a.web?.pages ? ["web.pages"] : []), ...(a.code ? ["code"] : []), ...(a.make ?? []).map((x) => `make.${x}`), ...(a.screens?.length ? ["screens"] : []), ...(a.voice?.in || a.voice?.out ? ["voice"] : [])];
+}

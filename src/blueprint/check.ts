@@ -1,0 +1,773 @@
+// What is wrong with a blueprint: where, in plain words, and the nearest right answer as a patch. Held against the
+// catalogue, the vendors' known rules and the customer's own files. Quick enough to run on every keystroke.
+import type { Effect, Operation, Platform, Shape } from "../catalogue/types.ts";
+import type { Flow, FlowStep } from "../flows/types.ts";
+import { parse as parseRule, type Node } from "../rules/language.ts";
+import type { Who } from "../rules/types.ts";
+import { kindsOf, type Kinds } from "../practice/kinds.ts";
+import { isObject, listAt, misfits, paramShape, place, shapeAt, strongest } from "../runtime/calls.ts";
+import { isZone, nextTime, readCron } from "../runtime/clock.ts";
+import { may, namesOf, rights, scopesFor, sending, shown, type Asked } from "../runtime/access.ts";
+import { about as concerns, breaks } from "../runtime/facts.ts";
+import { inReach, isPattern, matches } from "../runtime/rules.ts";
+import { expressions, paths, reading, ROOTS } from "../runtime/values.ts";
+import type { Problem, StepId } from "../server/api.ts";
+import { ABILITIES, asked, through } from "./abilities.ts";
+import { keyOf } from "./file.ts";
+import { openAt, type Open } from "./open.ts";
+import { BLUEPRINT } from "./schema.ts";
+import { patchAt, putAt, renameAt, shapeFaults, type Fix, type Path } from "./shape.ts";
+import { platformOf, widen, type Light, type Shelf } from "./shelf.ts";
+import type { Blueprint, Field, PlatformUse, Start, Step, Test, Tool } from "./types.ts";
+import { either, nearest, plural } from "./words.ts";
+
+export interface CheckOptions {
+  /** File and line of a place. */
+  where?: (path: Path) => { file?: string; line: number };
+  /** Whether a file beside agent.yaml exists. */
+  has?: (file: string) => boolean;
+  /** Name of the folder it is in. */
+  folder?: string;
+  /** Names of the other agents, rule books and knowledge bases here. */
+  agents?: string[]; books?: string[]; bases?: { name: string; sources: string[] }[];
+}
+
+export interface Reached { platform: string; calls: Partial<Record<Effect, number>>; scopes: string[] }
+export interface Inspection {
+  problems: Problem[];
+  /** Every call its tools, flows, starts, settings and rules make. */
+  calls: Map<string, Operation>;
+  /** The same by who makes them: a tool's name, "flow <id>", "rules", "starts", "settings". */
+  by: Map<string, Set<string>>;
+  effects: Map<string, Effect[]>;
+  reach: Reached[];
+  open: Open[];
+}
+
+/** Tools the runtime adds by itself. A blueprint's own may not take their names. */
+export const OWN_TOOLS = { reach: ["find_call", "read_call", "make_call"], memory: ["remember", "forget"], knowledge: ["look_up"], plan: ["plan_work"] } as const;
+const TAKEN = new Set<string>(Object.values(OWN_TOOLS).flat());
+export const teamTool = (agent: string) => `ask_${agent.replaceAll("-", "_")}`;
+
+const STEP: Record<string, StepId> = { platforms: "platforms", tools: "actions", reach: "actions", abilities: "actions", settings: "connect", knowledge: "knowledge", memory: "knowledge", team: "flow", flows: "flow", rules: "rules", guards: "guards", fronts: "front", host: "host", tests: "try" };
+const EFFECT: Effect[] = ["read", "create", "change", "send", "money", "access", "delete"];
+const VERB: Record<Effect, string> = { read: "reads", create: "creates", change: "changes", delete: "deletes", send: "sends", money: "moves money", access: "changes access" };
+const PERSON = ["id", "name", "email", "zone", "team"];
+
+/** What an expression may read where it stands. */
+interface Around {
+  /** Who makes the calls: a tool's name, "flow close". */
+  by: string;
+  title: string;
+  input: Record<string, Field>;
+  /** Where its inputs are kept, so one can be added. */
+  inputAt?: Path;
+  steps: Map<string, Shape | undefined>;
+  item?: Shape | undefined;
+  /** The answer a start reads. */
+  result?: Shape | undefined;
+  did: Effect[];
+}
+
+export { scopesFor };
+
+export const check = (blueprint: Blueprint, shelf: Shelf, options: CheckOptions = {}): Problem[] => inspect(blueprint, shelf, options).problems;
+
+export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOptions = {}): Inspection {
+  const b = blueprint;
+  const out: Problem[] = [], bad: string[] = [], open: Open[] = [];
+  const said = new Set<string>();
+  const show = (path: Path) => {
+    let node: any = b;
+    return path.map((p) => { const name = Array.isArray(node) && typeof p === "number" ? keyOf(node[p]) ?? String(p) : String(p); node = Array.isArray(node) && typeof p === "string" ? node.find((x) => keyOf(x) === p) : node?.[p]; return name; }).join(".");
+  };
+  const say = (path: Path, level: Problem["level"], says: string, fixes: Fix[] = [], more: { step?: StepId; from?: string; open?: Problem["open"] } = {}) => {
+    const at = show(path);
+    if (said.has(`${at}\0${says}`)) return;
+    said.add(`${at}\0${says}`);
+    const { step, ...rest } = more;
+    out.push({ at, ...options.where?.(path), step: step ?? STEP[String(path[0])] ?? "job", level, says, ...rest, ...(fixes.length ? { fixes } : {}) });
+  };
+  const put = (path: Path, value: unknown, label?: string): Fix => putAt(b, path, value, label);
+  const rename = (path: Path, name: string): Fix => renameAt(b, path, name);
+
+  // ---- the outside
+  shapeFaults(b, BLUEPRINT, (path, says, fixes) => { bad.push(path.join("\0")); say(path, "stop", says, fixes); });
+  const sound = (path: Path) => { const p = path.join("\0"); return !bad.some((x) => x === p || x.startsWith(p + "\0")); };
+  const list = <T>(v: unknown): T[] => (Array.isArray(v) ? (v.filter(isObject) as T[]) : []);
+  const platforms = list<PlatformUse>(b.platforms), tools = list<Tool>(b.tools), flows = list<Flow>(b.flows), tests = list<Test>(b.tests), starts = list<Start>(b.starts);
+  const settings = isObject(b.settings) ? b.settings : {};
+  const rules = isObject(b.rules) ? b.rules : undefined;
+
+  /** The same, whole or not, as something `may` can read. */
+  const settled = { platforms, rules: { ...rules, ask: isObject(rules?.ask) ? rules!.ask : {}, never: (Array.isArray(rules?.never) ? rules!.never! : []).filter((n) => typeof n === "string") }, reach: list<NonNullable<Blueprint["reach"]>[number]>(b.reach).filter((r) => Array.isArray(r.effects)) } as Pick<Blueprint, "platforms" | "rules" | "reach">;
+
+  const calls = new Map<string, Operation>(), by = new Map<string, Set<string>>(), effects = new Map<string, Effect[]>();
+  const home = new Map<string, Platform>();
+  const settingShapes = new Map<string, Shape | undefined>();
+  /** Where a shape sits in a call's answer, so it can be laid out further when something reads deeper. */
+  const origin = new WeakMap<Shape, { op: Operation; path: string[] }>();
+
+  // ---- job
+  if (options.folder && typeof b.name === "string" && b.name !== options.folder) say(["name"], "stop", `it is in agents/${options.folder}, so that is its name`, [put(["name"], options.folder)]);
+  for (const key of ["title", "job"] as const) if (typeof b[key] === "string" && !b[key].trim()) say([key], "stop", `"${key}" is empty`);
+  if (typeof b.instructions !== "string" || !b.instructions.trim()) { if (sound(["instructions"])) say(["instructions"], "stop", "say how it should work, in a few plain sentences"); }
+  if (isObject(b.model) && typeof b.model.id === "string") {
+    if (!/^claude-/.test(b.model.id)) say(["model", "id"], "stop", `"${b.model.id}" is not a model it can run on; use one whose name starts with "claude-"`, [put(["model", "id"], "claude-opus-5-6")]);
+    if (b.model.through === "host" && isObject(b.host) && through(b) === "anthropic") say(["model", "through"], "note", `${b.host.id} has no model service of its own, so calls go straight to Anthropic`, [put(["model", "through"], "anthropic")]);
+  }
+  if (Array.isArray(b.starts) && !starts.length && !flows.some((f) => f.starts?.length)) say(["starts"], "stop", "nothing sets it going", [put(["starts"], [{ on: "message" }], "Start when someone writes to it")]);
+
+  // ---- platforms
+  if (!platforms.length && sound(["platforms"])) say(["platforms"], "stop", "pick at least one platform for it to work in");
+  const seen = new Set<string>();
+  for (const [i, p] of platforms.entries()) {
+    if (typeof p.id !== "string") continue;
+    const path: Path = ["platforms", i], name = p.alias ?? p.id;
+    if (seen.has(name)) say(path, "stop", p.alias ? `"${name}" is here twice` : `"${p.id}" is here twice; give one of them an alias`);
+    seen.add(name);
+    const found = shelf.platform(p.id);
+    if (!found) {
+      const all = shelf.platforms();
+      const near = nearest(p.id, all.flatMap((r) => [r.id, r.name]), 6, 0.4).map((n) => all.find((r) => r.id === n || r.name === n)!.id).filter((x, n, a) => a.indexOf(x) === n).slice(0, 3);
+      say([...path, "id"], "stop", `there is no platform "${p.id}"${near.length ? `; nearest: ${near.join(", ")}` : "; add its API with `patchbay add <address or file>`"}`, near.map((n) => put([...path, "id"], n)));
+      continue;
+    }
+    home.set(name, found);
+    if (!shelf.calls(p.id).length) say([...path, "id"], "stop", `${found.name}'s calls are not on this machine yet; run \`patchbay pull ${p.id}\``);
+    const kinds = [...new Set(found.auth.map((a) => a.kind))];
+    if (typeof p.auth === "string" && kinds.length && !kinds.includes(p.auth as never)) say([...path, "auth"], "stop", `${found.name} does not sign in with "${p.auth}"; use ${either(kinds)}`, (nearest(p.auth, kinds, 1).length ? nearest(p.auth, kinds, 1) : [p.as === "person" && kinds.includes("oauth-code") ? "oauth-code" : kinds[0]!]).map((k) => put([...path, "auth"], k)));
+    else if (p.as === "person" && p.auth !== "oauth-code") say([...path, "auth"], "stop", `each person signs in themselves, which needs "oauth-code"${kinds.includes("oauth-code") ? "" : `, and ${found.name} has no such sign-in; use one account for all`}`, [kinds.includes("oauth-code") ? put([...path, "auth"], "oauth-code") : put([...path, "as"], "service", "Use one account for all")]);
+    for (const blank of Object.keys(isObject(p.where) ? p.where : {})) if (!found.blanks.some((x) => x.name === blank)) say([...path, "where", blank], "stop", `${found.name}'s address has no "${blank}"; it has ${either(found.blanks.map((x) => x.name)) || "no blanks"}`, nearest(blank, found.blanks.map((x) => x.name), 1, 0.2).map((n) => rename([...path, "where", blank], n)));
+  }
+
+  /** An id as written, with an alias turned back into its platform. */
+  function resolve(call: string) {
+    const head = platformOf(call);
+    const use = platforms.find((p) => (p.alias ?? p.id) === head) ?? platforms.find((p) => p.id === head);
+    const op = shelf.get(use ? use.id + call.slice(head.length) : call);
+    return { use, head, op };
+  }
+  const near = (call: string, wanted?: Effect[]): string[] => {
+    const head = platformOf(call), use = platforms.find((p) => (p.alias ?? p.id) === head);
+    return shelf.near(use ? use.id + call.slice(head.length) : call, wanted ? { effects: wanted } : {}).map((n) => (use?.alias ? use.alias + n.slice(use.id.length) : n));
+  };
+  function mark(r: { use?: PlatformUse | undefined; op?: Operation | undefined }, who: string) {
+    if (!r.op) return;
+    calls.set(r.op.id, r.op);
+    by.set(who, (by.get(who) ?? new Set()).add(r.op.id));
+    if (r.use) used.add(r.use.alias ?? r.use.id);
+  }
+  const used = new Set<string>();
+  const kinds = new Map<string, { known: Kinds; all: () => string[] }>();
+
+  /** A platform that is worked in but not listed. */
+  function missingPlatform(head: string, what: string) {
+    const found = shelf.platform(head);
+    if (!found || out.some((p) => p.at === "platforms" && p.says.includes(`"${head}"`))) return;
+    const kinds = found.auth.map((a) => a.kind);
+    say(["platforms"], "stop", `${what} works in "${head}", which is not in its platforms`, [put(["platforms", head], { id: head, as: "service", auth: kinds.find((k) => k === "oauth-client") ?? kinds[0] ?? "key" }, `Add ${found.name}`)]);
+  }
+
+  /** One call with what it is given. Everything that makes calls comes through here. */
+  function call(id: string, given: Record<string, unknown>, path: Path, around: Around, what: { key?: string; reads?: boolean; why?: string; pages?: number } = {}): Shape | undefined {
+    const at: Path = [...path, what.key ?? "call"], withAt: Path = [...path, "with"];
+    const r = resolve(id);
+    if (!r.op) { const n = near(id, what.reads ? ["read"] : undefined); say(at, "stop", `there is no call "${id}"${n.length ? `; nearest: ${n.join(", ")}` : ""}`, n.map((x) => put(at, x))); return { type: "any" }; }
+    const op = r.op;
+    mark(r, around.by);
+    around.did.push(op.effect);
+    if (what.reads && op.effect !== "read") say(at, "stop", `${id} ${VERB[op.effect]}; ${what.why ?? "this must only read"}`);
+    if (!r.use) missingPlatform(r.head, `"${around.title}"`);
+    if (op.deprecated) say(at, "note", `${id} is being withdrawn by its vendor`);
+    const settledFor = r.use && may(settled, op, { platform: r.use.alias ?? r.use.id });
+    if (settledFor?.go === "no") {
+      // The very line that turned it off, where that is about this one call.
+      const line = settledFor.level === "call" ? settledFor.from.slice(settledFor.from.indexOf(".calls.") + 7) : "";
+      const turn: Path = ["platforms", platforms.indexOf(r.use!), "access", "calls", line && !line.includes("*") ? line : id];
+      say(at, "stop", settledFor.level === "never" ? `the rules say it may never make "${settledFor.says.replace(/^.*: /, "")}"` : `${id}: ${settledFor.says}, and "${around.title}" needs it`, settledFor.level === "never" ? [] : [put(turn, op.effect === "read" ? "yes" : "ask", op.effect === "read" ? "Turn this call on" : "Turn this call on, asking first")]);
+    } else if (settledFor?.send) for (const w of sending(given, settledFor.send).wrong) say([...withAt, ...w.split(".").slice(0, 1)], "stop", `${id}: "${w}" is one of the fields it may not send`);
+    if (what.pages !== undefined && !op.pages) say([...path, "pages"], "note", `${id} answers in one page`, [put([...path, "pages"], null, "Leave it out")]);
+
+    for (const [p] of leaves(given)) widen(shelf, op, "body", p[0] === "body" && !op.body?.fields?.body ? p.slice(1) : p);
+    const known = (v: unknown) => typeof v === "string" && reading(v).kind !== "text";
+    const facts = shelf.facts(op.id.split(".")[0]!), platform = r.use ? home.get(r.use.alias ?? r.use.id) : undefined;
+    const missing = new Set<string>();
+    for (const m of misfits(op, given, known)) {
+      const spot: Path = [...withAt, ...m.at.map(index)];
+      const close = m.among && m.got !== undefined ? nearest(m.got, m.among, 3, m.why === "choice" ? 0.3 : 0.4) : [];
+      if (m.why === "missing") {
+        const name = m.at.at(-1)!;
+        missing.add(name);
+        // An input of the same name is the likeliest answer.
+        const mine = nearest(name, Object.keys(around.input), 1, 0.5)[0];
+        const finds = around.inputAt && POINTS.test(name) ? shelf.related(op.id).filter((x) => x.needs.endsWith(`.${name}`)).slice(0, 2) : [];
+        const wanted = m.at.length === 1 ? shapeOf(op, name) : undefined;
+        say(spot, "stop", `${id}: ${m.says}${finds.length ? `; found with ${finds.map((f) => f.id).join(" or ")}` : ""}`, mine ? [put(spot, `input.${mine}`, `Use the input "${mine}"`)] : m.at.length === 1 && around.inputAt ? [{ label: `Ask for "${name}"`, patch: merge(patchAt(b, [...around.inputAt, inputName(name)], { type: typeName(wanted), about: wanted?.note ?? words(name), required: true }), patchAt(b, spot, `input.${inputName(name)}`)) }] : []);
+      } else say(spot, "stop", `${id}: ${m.says}${close.length ? `; nearest: ${close.join(", ")}` : m.among?.length ? `; it takes ${some(m.among)}` : ""}`, m.why === "unknown" ? close.map((n) => rename(spot, n)) : close.map((n) => put(spot, n)));
+    }
+    // What the vendor's service holds to, though its description does not say so.
+    const sent = place(op, given);
+    for (const f of breaks(facts, op, { ...sent.path, ...sent.query, ...(isObject(sent.body) ? sent.body : { body: sent.body }) }, { unknown: known })) {
+      const spot: Path = [...withAt, ...locate(given, f.at, op.body)];
+      if (f.why === "missing" ? missing.has(f.at) : out.some((p) => p.at === show(spot) && p.level === "stop")) continue;
+      say(spot, "stop", `${id}: ${f.why === "missing" ? `"${f.at}" is needed. ` : ""}${f.says}`, f.choices && f.why !== "missing" ? nearest(String(valueAt(b, spot)), f.choices, 3, 0.2).map((c) => put(spot, c)) : [], { from: f.from });
+    }
+    for (const e of expressions(given)) {
+      const spot: Path = [...withAt, ...e.at.map(index)];
+      const got = expression(e.source, spot, around);
+      const want = wantAt(op, e.at), value = valueAt(given, e.at.map(index));
+      if (typeof value === "string" && reading(value).kind === "value" && got && want && !suits(got, want)) say(spot, "stop", `${id}: "${e.at.at(-1)}" is ${kindName(want)}, and ${e.source} is ${kindName(got)}`);
+    }
+    // Only the customer's own account knows these.
+    for (const o of openAt(op, given, facts, known)) {
+      open.push({ ...o, call: id });
+      const spot: Path = [...withAt, ...o.at.map(index)], name = inputName(o.name);
+      const find = o.kind === "code" ? shelf.related(op.id).find((x) => x.needs.split(".").at(-1) === o.name) : undefined;
+      const read = find && shelf.get(find.id), where = read && listAt(read.result, read.record);
+      const idField = where && Object.keys(shapeAt(read!.result, [...where, "*"]).shape?.fields ?? {}).find((k) => /^(id|key|code|sys_id|uuid|gid)$/i.test(k) || k.toLowerCase() === o.name.toLowerCase());
+      say(spot, "note", `${id}: ${o.says}`, o.kind === "field" ? [] : [
+        { label: `Make it a setting`, patch: merge({ settings: { [name]: { about: `${words(o.name)} in ${platform?.name ?? r.head}`, value: o.value } } }, patchAt(b, spot, `setting.${name}`)) },
+        ...(idField ? [{ label: `Look it up with ${find!.id}`, patch: merge({ settings: { [name]: { about: `${words(o.name)} in ${platform?.name ?? r.head}`, call: find!.id, give: ["result", ...where!, "0", idField].join(".") } } }, patchAt(b, spot, `setting.${name}`)) }] : []),
+      ], { open: o.kind });
+    }
+
+    // Asked for at sign-in, or not.
+    const scopes = r.use?.scopes;
+    if (r.use && Array.isArray(scopes) && op.scopes?.length && !op.scopes.some((s) => scopes.includes(s))) {
+      const pi = platforms.indexOf(r.use);
+      say(["platforms", pi, "scopes"], "stop", `${id} needs ${op.scopes.length === 1 ? `the scope "${op.scopes[0]}"` : `one of the scopes ${either(op.scopes.slice(0, 3))}`}, which is not asked for`, op.scopes.slice(0, 2).map((s) => put(["platforms", pi, "scopes"], [...scopes, s], `Ask for ${s}`)));
+    }
+    if (op.result) origin.set(op.result, { op, path: [] });
+    return op.result ?? { type: "any" };
+  }
+
+  function steps(all: Step[], path: Path, around: Around): Shape | undefined {
+    let last: Shape | undefined;
+    const here = new Set<string>();
+    for (const [si, step] of all.entries()) {
+      const sp: Path = [...path, si];
+      if (!isObject(step)) continue;
+      if (typeof step.id === "string") { if (here.has(step.id)) say([...sp, "id"], "stop", `two steps are called "${step.id}"`); here.add(step.id); }
+      if (typeof step.when === "string") expression(step.when, [...sp, "when"], around);
+      if ("call" in step && typeof step.call === "string") last = call(step.call, isObject(step.with) ? step.with : {}, sp, around, { ...(step.pages !== undefined ? { pages: step.pages } : {}) });
+      else if ("each" in step && typeof step.each === "string") {
+        const one = each(step.each, [...sp, "each"], around);
+        if (Array.isArray(step.do)) {
+          const inner = { ...around, steps: new Map(around.steps), item: one };
+          steps(step.do, [...sp, "do"], inner);
+          last = { type: "array", items: { type: "object", fields: { item: one, ...Object.fromEntries(step.do.filter(isObject).map((s) => [String(s.id), inner.steps.get(String(s.id)) ?? ({ type: "any" } as Shape)])) } } };
+        }
+      } else if ("code" in step && typeof step.code === "string") {
+        last = { type: "any" };
+        if (/^[/~]|\.\.|\\/.test(step.code) || !/\.(ts|js|mjs)$/.test(step.code)) say([...sp, "code"], "stop", `"${step.code}" should be a .ts file in the agent's own folder, e.g. code/match.ts`);
+        else if (options.has && !options.has(step.code)) say([...sp, "code"], "stop", `there is no file ${step.code} beside agent.yaml`);
+      } else if ("stop" in step && typeof step.stop === "string") { for (const e of expressions(step.stop)) expression(e.source, [...sp, "stop"], around); continue; }
+      if (typeof step.id === "string") around.steps.set(step.id, last);
+    }
+    return last;
+  }
+
+  /** The shape of one of a list. */
+  function each(source: string, path: Path, around: Around): Shape {
+    const shape = expression(source, path, around);
+    if (shape && shape.type !== "array" && shape.type !== "any") { const inner = listAt(shape); say(path, "stop", `"${source}" is one record, not a list`, inner?.length ? [put(path, `${source}.${inner.join(".")}`)] : []); }
+    const one: Shape = shape?.type === "array" ? shape.items ?? { type: "any" } : { type: "any" };
+    const from = shape && origin.get(shape);
+    if (from && one !== shape) origin.set(one, from);
+    return one;
+  }
+
+  /** Checks an expression and says what shape it has, where that is known. */
+  function expression(source: string, path: Path, around: Around): Shape | undefined {
+    const r = reading(source), text = r.kind === "value" ? r.source : source;
+    let all: string[][];
+    try { all = paths(text); } catch (e) { say(path, "stop", (e as Error).message); return undefined; }
+    let shape: Shape | undefined;
+    const holder = around.by === "starts" ? "a start" : `"${around.title}"`;
+    const swap = (was: string, now: string): Fix => put(path, source.replaceAll(was, now), `Use ${now}`);
+    for (const p of all) {
+      const root = p[0]!;
+      if (!(ROOTS as readonly string[]).includes(root)) {
+        const mine = [...Object.keys(around.input).map((n) => `input.${n}`), ...[...around.steps.keys()].map((n) => `steps.${n}`), ...Object.keys(settings).map((n) => `setting.${n}`)].find((c) => c.endsWith(`.${root}`));
+        say(path, "stop", `"${root}" is not something it can read; start from ${either(ROOTS.filter((x) => !["results", ...(around.result ? [] : ["result"])].includes(x)))}${/\s/.test(text) || p.length > 1 ? "" : `, or put "${root}" in quotes`}`, mine && text.startsWith(p.join(".")) ? [put(path, source.replace(root, mine), `Use ${mine}`)] : []);
+        continue;
+      }
+      if (root === "input") {
+        if (p[1] === undefined) continue;
+        const f = around.input[p[1]];
+        if (f) { shape = fieldShape(f.type); continue; }
+        const n = nearest(p[1], Object.keys(around.input), 2, 0.4);
+        say(path, "stop", `${holder} has no input "${p[1]}"${n.length ? `; nearest: ${n.join(", ")}` : ""}`, [...n.map((x) => swap(`input.${p[1]}`, `input.${x}`)), ...(around.inputAt ? [{ label: `Add an input "${p[1]}"`, patch: patchAt(b, [...around.inputAt, p[1]], { type: "text", about: words(p[1]) }) }] : [])]);
+      } else if (root === "steps") {
+        if (p[1] === undefined) continue;
+        if (!around.steps.has(p[1])) { const n = nearest(p[1], around.steps.keys(), 2, 0.3); say(path, "stop", `no earlier step is called "${p[1]}"${around.steps.size ? `; there is ${either([...around.steps.keys()])}` : ""}`, n.map((x) => swap(`steps.${p[1]}`, `steps.${x}`))); continue; }
+        shape = follow(around.steps.get(p[1]), p.slice(2), `steps.${p[1]}`);
+      } else if (root === "item") {
+        if (!around.item) { say(path, "stop", '"item" only means something inside an "each" step'); continue; }
+        shape = follow(around.item, p.slice(1), "item");
+      } else if (root === "result") {
+        if (!around.result) { say(path, "stop", '"result" only means something in a start or a setting that reads something'); continue; }
+        shape = follow(around.result, p.slice(1), "result");
+      } else if (root === "setting") {
+        if (p[1] === undefined) continue;
+        if (!Object.hasOwn(settings, p[1])) { const n = nearest(p[1], Object.keys(settings), 2, 0.4); say(path, "stop", `there is no setting "${p[1]}"${n.length ? `; nearest: ${n.join(", ")}` : ""}`, [...n.map((x) => swap(`setting.${p[1]}`, `setting.${x}`)), { label: `Add a setting "${p[1]}"`, patch: { settings: { [p[1]]: { about: words(p[1]) } } } }]); continue; }
+        usedSettings.add(p[1]);
+        shape = settingShapes.get(p[1]);
+      } else if (root === "person") {
+        if (p[1] && !PERSON.includes(p[1])) say(path, "stop", `a person has an id, name, email, zone and team, not "${p[1]}"`, nearest(p[1], PERSON, 1, 0.3).map((x) => swap(`person.${p[1]}`, `person.${x}`)));
+        shape = { type: "string" };
+      } else if (root === "today") shape = { type: "string", format: "date" };
+      else if (root === "now") shape = { type: "string", format: "date-time" };
+      else if (root === "results") say(path, "stop", '"results" only means something in a test\'s script');
+      else shape = undefined;
+    }
+    // Only a plain path has the shape of what it reads.
+    if (/^(today|now)$/.test(text)) return shape;
+    if (/^(input|steps|item|person|setting|result)[\w.$*@-]*$/.test(text)) return shape;
+    if (/^(steps|item|result)[\w.$*@-]*\[\d+\]$/.test(text)) return shape?.type === "array" ? shape.items : shape;
+    // A list with a test in brackets is still that list.
+    if (/^(steps|item|input|result)[^{}()]*\[[^\]]+\]$/.test(text) && all.length === 1) return shape?.type === "array" ? shape : shape ? { type: "array", items: shape } : undefined;
+    return undefined;
+
+    function follow(from: Shape | undefined, rest: string[], label: string): Shape | undefined {
+      if (!from) return undefined;
+      const base = origin.get(from), names = rest.filter((x) => x !== "*" && !/^\d+$/.test(x));
+      if (base) widen(shelf, base.op, "result", [...base.path, ...names]);
+      const got = shapeAt(from, rest);
+      if (!got.missing) { if (got.shape && base) origin.set(got.shape, { op: base.op, path: [...base.path, ...names] }); return got.shape; }
+      const { name, among, after } = got.missing;
+      const before = rest.slice(0, after).filter((x) => x !== "*");
+      // The usual slip: the list sits one level down.
+      const inner = after === 0 ? listAt(from) : undefined;
+      const deeper = inner?.length && !shapeAt(from, [...inner, ...rest]).missing ? inner : undefined;
+      const n = nearest(name, among, 3, 0.4), old = [label, ...before, name].join(".");
+      say(path, "stop", `${[label, ...before].join(".")} has no "${name}"${deeper ? `; it is in ${[label, ...deeper].join(".")}` : n.length ? `; nearest: ${n.join(", ")}` : among.length ? `; it has ${some(among)}` : ""}`,
+        deeper && source.includes(old) ? [swap(old, `${label}.${deeper.join(".")}.${name}`)] : n.filter(() => source.includes(name)).map((x) => (source.includes(old) ? swap(old, [label, ...before, x].join(".")) : put(path, source.replaceAll(name, x)))));
+      return undefined;
+    }
+  }
+  const usedSettings = new Set<string>();
+
+  // ---- settings: read before anything that may use them
+  const blank = (byWhom: string, title: string): Around => ({ by: byWhom, title, input: {}, steps: new Map(), did: [] });
+  for (const [name, s] of Object.entries(settings)) {
+    if (!isObject(s)) continue;
+    const at: Path = ["settings", name];
+    if (typeof s.call === "string") {
+      const around = blank("settings", name);
+      const result = call(s.call, isObject(s.with) ? s.with : {}, at, around, { reads: true, why: "a setting may only be looked up" });
+      if (typeof s.give !== "string") say([...at, "give"], "stop", `say which part of the answer it is, e.g. result.${listAt(result)?.join(".") || "data"}.0.id`);
+      else settingShapes.set(name, expression(s.give, [...at, "give"], { ...around, result: result ?? { type: "any" } }));
+    } else { settingShapes.set(name, s.type ? fieldShape(s.type) : undefined); if (s.value === undefined) { open.push({ kind: "setting", name, at: [], says: String(s.about ?? name), call: "" }); say(at, "note", `asked for when it is set up: ${s.about ?? name}`, [], { open: "setting" }); } }
+  }
+
+  // ---- starts
+  const startList = (all: Start[], path: Path) => all.forEach((s, i) => {
+    const at: Path = [...path, i];
+    if (!sound(at)) return;
+    if (s.on === "schedule" || s.on === "nothing") {
+      let cron: ReturnType<typeof readCron> | undefined;
+      try { cron = readCron(s.cron); } catch (e) { say([...at, "cron"], "stop", (e as Error).message); }
+      if (!isZone(s.zone)) say([...at, "zone"], "stop", `"${s.zone}" is not a time zone`, nearest(s.zone, Intl.supportedValuesOf("timeZone"), 2, 0.4).map((z) => put([...at, "zone"], z)));
+      else if (cron && nextTime(cron, s.zone, Date.now()) === undefined) say([...at, "cron"], "stop", `"${s.cron}" never comes round`);
+    }
+    if (s.on === "event" && !platforms.some((p) => keyOf(p) === s.platform || p.id === s.platform)) say([...at, "platform"], "stop", `it does not work in "${s.platform}"`, nearest(s.platform, platforms.map((p) => p.alias ?? p.id), 1).map((n) => put([...at, "platform"], n)));
+    else if (s.on === "event") used.add(s.platform);
+    if (s.on === "nothing" || s.on === "condition") {
+      const around = blank("starts", "a start");
+      const result = call(s.call, isObject(s.with) ? s.with : {}, at, around, { reads: true, why: "a start may only read" });
+      if (s.on === "nothing" && s.that !== undefined) expression(s.that, [...at, "that"], { ...around, result: result ?? { type: "any" } });
+      if (s.on === "condition") {
+        expression(s.figure, [...at, "figure"], { ...around, result: result ?? { type: "any" } });
+        if (s.over === undefined && s.under === undefined) say(at, "stop", 'give the line it passes: "over" or "under"');
+      }
+    }
+    if (s.on === "agent" && options.agents) for (const [n, a] of (s.from ?? []).entries()) if (!options.agents.includes(a)) say([...at, "from", n], "stop", `there is no agent "${a}" here`, nearest(a, options.agents.filter((x) => x !== b.name), 2, 0.3).map((x) => put([...at, "from", n], x)));
+  });
+  startList(starts, ["starts"]);
+
+  // ---- tools
+  if (!tools.length && !b.reach?.length && !flows.length && sound(["tools"])) say(["tools"], "stop", "it can do nothing yet; add a tool, or give it reach");
+  const names = new Set<string>();
+  for (const [ti, tool] of tools.entries()) {
+    const at: Path = ["tools", ti];
+    if (typeof tool.name === "string") {
+      if (names.has(tool.name)) say([...at, "name"], "stop", `two tools are called "${tool.name}"`);
+      if (TAKEN.has(tool.name)) say([...at, "name"], "stop", `"${tool.name}" is the name of a tool every agent of this kind has; call it something else`);
+      names.add(tool.name);
+    }
+    if (typeof tool.use === "string" && tool.use.trim().length < 12) say([...at, "use"], "note", "say when to use it and what comes back, so the model can choose it");
+    if (!Array.isArray(tool.steps)) continue;
+    if (!tool.steps.length) { say([...at, "steps"], "stop", "it has no steps"); continue; }
+    const around: Around = { by: tool.name, title: tool.name, input: isObject(tool.input) ? tool.input : {}, inputAt: [...at, "input"], steps: new Map(), did: [] };
+    inputs(around.input, [...at, "input"], tool.name);
+    steps(tool.steps, [...at, "steps"], around);
+    effects.set(tool.name, around.did);
+
+    for (const [name, source] of Object.entries(isObject(tool.give) ? tool.give : {})) if (typeof source === "string") {
+      if (reading(source).kind === "text") say([...at, "give", name], "stop", `"${source}" reads nothing; write where it comes from, e.g. steps.${tool.steps.at(-1)?.id ?? "find"}.${name}`);
+      else expression(source, [...at, "give", name], around);
+    }
+    if (isObject(tool.ask) && typeof tool.ask.field === "string") expression(tool.ask.field, [...at, "ask", "field"], around);
+    asking(tool.name, around.did, tool.ask, [...at, "ask"]);
+  }
+
+  /** Inputs a model or a person fills in. */
+  function inputs(fields: Record<string, Field>, at: Path, who: string) {
+    for (const [name, f] of Object.entries(fields)) {
+      if (!isObject(f)) continue;
+      if (f.type === "choice" && !f.choices?.length && !f.from) say([...at, name], "stop", "give its choices, or a read they come from");
+      if (typeof f.from === "string") { const r = resolve(f.from); if (r.op) mark(r, who); else { const n = near(f.from, ["read"]); say([...at, name, "from"], "stop", `there is no call "${f.from}"${n.length ? `; nearest: ${n.join(", ")}` : ""}`, n.map((x) => put([...at, name, "from"], x))); } }
+    }
+  }
+  /** Whether what it does is asked about, and what is missing for money. */
+  function asking(name: string, did: Effect[], ask: Tool["ask"], askAt: Path) {
+    if (strongest(did) === "read" || !rules || !sound(["rules"])) return;
+    if (ask === undefined) for (const e of new Set(did)) if (e !== "read" && !rules.ask?.[e] && [...(by.get(name) ?? by.get(`flow ${name}`) ?? [])].some((id) => calls.get(id)?.effect === e && may(settled, calls.get(id)!).level === "rules") && !out.some((p) => p.at === `rules.ask.${e}`)) say(["rules", "ask", e], "note", `"${name}" ${VERB[e]} and no rule says whether to ask first, so it asks every time`, [put(["rules", "ask", e], "always", "Always ask"), put(["rules", "ask", e], "never", "Run without asking")]);
+    if (!did.includes("money")) return;
+    const free = ask !== undefined ? ask === "never" : [...(by.get(name) ?? by.get(`flow ${name}`) ?? [])].some((id) => calls.get(id)?.effect === "money" && may(settled, calls.get(id)!).go === "yes");
+    if (free) say(ask === "never" ? askAt : ["rules", "ask", "money"], "note", `"${name}" moves money without asking anyone`, [ask === "never" ? put(askAt, "always", "Always ask") : put(["rules", "ask", "money"], "always", "Always ask")], { step: "rules" });
+    else if (!rules.approver && !rules.books?.length) { open.push({ kind: "approver", name: "approver", at: [], says: "Who says yes to money", call: "" }); say(["rules", "approver"], "note", "whoever is talking to it says yes to moving money; name someone else if they may not", [put(["rules", "approver"], "person", "That is right")], { open: "approver" }); }
+    if (!rules.spend && !rules.books?.length) say(["rules", "spend"], "note", `"${name}" moves money and there is no daily limit`, [put(["rules", "spend"], { perDay: 1000, currency: "GBP" }, "Limit it to 1,000 GBP a day")]);
+  }
+
+  // ---- reach
+  const reach: Reached[] = [];
+  for (const [i, r] of list<NonNullable<Blueprint["reach"]>[number]>(b.reach).entries()) {
+    const at: Path = ["reach", i];
+    if (typeof r.platform !== "string" || !sound(at)) continue;
+    const use = platforms.find((p) => (p.alias ?? p.id) === r.platform) ?? platforms.find((p) => p.id === r.platform);
+    if (!use) { const n = nearest(r.platform, platforms.map((p) => p.alias ?? p.id), 1, 0.4); if (shelf.platform(r.platform)) missingPlatform(r.platform, "its reach"); else say([...at, "platform"], "stop", `it does not work in "${r.platform}"${n.length ? `; nearest: ${n[0]}` : ""}`, n.map((x) => put([...at, "platform"], x))); continue; }
+    const name = use.alias ?? use.id, title = home.get(name)?.name ?? name;
+    used.add(name);
+    const all = shelf.calls(use.id);
+    for (const key of ["only", "except"] as const) for (const [n, p] of (r[key] ?? []).entries()) if (!all.some((o) => matches(p, o.id) || matches(p, name + o.id.slice(use.id.length)))) { const c = near(p.replaceAll("*", "")); say([...at, key, n], "stop", `"${p}" matches no call${c.length ? `; nearest: ${c.join(", ")}` : ""}`, c.map((x) => put([...at, key, n], x))); }
+    const mine = all.filter((o) => inReach([r], platforms, o) && may(settled, o, { platform: name }).go !== "no");
+    const counts: Partial<Record<Effect, number>> = {};
+    for (const o of mine) counts[o.effect] = (counts[o.effect] ?? 0) + 1;
+    reach.push({ platform: name, calls: counts, scopes: scopesFor(mine, all) });
+    if (!mine.length) { say(at, "stop", `its reach in ${title} covers no call at all`); continue; }
+    for (const e of ["money", "access", "delete"] as const) if (counts[e] && !rules?.ask?.[e] && !use.access?.usual?.[e] && !rules?.books?.length) say(at, "note", `its reach covers ${plural(counts[e], `call`)} that ${{ money: "move money", access: "change access", delete: "delete" }[e]} in ${title}, and no rule speaks of ${e === "delete" ? "deleting" : e}; it asks a person every time`, [put(["rules", "ask", e], "always", "Say so in the rules"), put([...at, "effects"], r.effects.filter((x) => x !== e), "Leave them out")]);
+    if (Array.isArray(use.scopes)) { const lacks = mine.filter((o) => o.scopes?.length && !o.scopes.some((s) => use.scopes!.includes(s))).length; if (lacks) say(["platforms", platforms.indexOf(use), "scopes"], "note", `${plural(lacks, "call")} in its reach need scopes that are not asked for, and will be refused`, [put(["platforms", platforms.indexOf(use), "scopes"], null, "Ask for what it needs")]); }
+  }
+  const reached = (op: Light) => !!inReach(b.reach, platforms, op);
+
+  // ---- flows
+  const flowIds = new Set(flows.map((f) => f.id));
+  for (const [fi, flow] of flows.entries()) {
+    const at: Path = ["flows", fi];
+    if (names.has(flow.id)) say([...at, "id"], "stop", `a tool is called "${flow.id}" too; the agent starts a flow by its name, so the two must differ`);
+    if (flows.findIndex((f) => f.id === flow.id) !== fi) say([...at, "id"], "stop", `two flows are called "${flow.id}"`);
+    if (Array.isArray(flow.starts)) startList(list<Start>(flow.starts), [...at, "starts"]);
+    const around: Around = { by: `flow ${flow.id}`, title: flow.id, input: isObject(flow.input) ? flow.input : {}, inputAt: [...at, "input"], steps: new Map(), did: [] };
+    inputs(around.input, [...at, "input"], around.by);
+    if (typeof flow.one === "string") expression(flow.one, [...at, "one"], around);
+    if (flow.stuck !== undefined) who(flow.stuck, [...at, "stuck"], around.by);
+    if (!Array.isArray(flow.steps)) continue;
+    if (!flow.steps.length) { say([...at, "steps"], "stop", "it has no steps"); continue; }
+    const ids = new Map<string, number>();
+    const count = (all: unknown) => { for (const s of list<FlowStep>(all)) { ids.set(s.id, (ids.get(s.id) ?? 0) + 1); if ("together" in s) (s.together ?? []).forEach(count); if ("steps" in s) count(s.steps); } };
+    count(flow.steps);
+    flowSteps(flow.steps, [...at, "steps"], around);
+    effects.set(around.by, around.did);
+    asking(flow.id, around.did, undefined, [...at]);
+
+    function goes(to: unknown, path: Path) { if (typeof to === "string" && !ids.has(to)) { const n = nearest(to, ids.keys(), 2, 0.3); say(path, "stop", `there is no step "${to}" to go to${n.length ? `; nearest: ${n.join(", ")}` : ""}`, n.map((x) => put(path, x))); } }
+    function flowSteps(all: FlowStep[], path: Path, around: Around): void {
+      for (const [i, s] of all.entries()) {
+        const sp: Path = [...path, i];
+        if (!s || typeof s !== "object" || !sound([...sp, "id"])) continue;
+        if ((ids.get(s.id) ?? 0) > 1) say([...sp, "id"], "stop", `two steps are called "${s.id}"`);
+        if (typeof s.when === "string") expression(s.when, [...sp, "when"], around);
+        let gives: Shape | undefined = { type: "any" };
+        if ("do" in s && Array.isArray(s.do)) { const inner = { ...around, steps: new Map(around.steps) }; steps(s.do, [...sp, "do"], inner); gives = { type: "object", fields: Object.fromEntries(list<Step>(s.do).map((x) => [x.id, inner.steps.get(x.id) ?? ({ type: "any" } as Shape)])) }; }
+        else if ("think" in s) {
+          for (const e of expressions(s.think)) expression(e.source, [...sp, "think"], around);
+          for (const [n, t] of (s.tools ?? []).entries()) if (!names.has(t)) { const c = nearest(t, names, 2, 0.3); say([...sp, "tools", n], "stop", `there is no tool "${t}"${c.length ? `; nearest: ${c.join(", ")}` : ""}`, c.map((x) => put([...sp, "tools", n], x))); }
+          for (const [n, t] of (s.bases ?? []).entries()) if (!list<{ base: string }>(b.knowledge).some((k) => k.base === t)) say([...sp, "bases", n], "stop", `the agent does not use a base called "${t}"`, [{ label: `Add ${t} to its knowledge`, patch: { knowledge: { [t]: { base: t } } } }]);
+          if (s.agent && !list<{ agent: string }>(b.team?.members).some((m) => m.agent === s.agent)) say([...sp, "agent"], "stop", `"${s.agent}" is not in its team`);
+          gives = { type: "object", fields: Object.fromEntries(Object.entries(s.gives ?? {}).map(([k, f]) => [k, fieldShape(f.type)])) };
+        } else if ("ask" in s && typeof s.ask === "string") {
+          for (const e of expressions(s.ask)) expression(e.source, [...sp, "ask"], around);
+          who(s.who, [...sp, "who"], around.by, around);
+          if (s.late && "go" in s.late) goes(s.late.go, [...sp, "late", "go"]);
+          if (s.late && "ask" in s.late) who(s.late.ask, [...sp, "late", "ask"], around.by, around);
+          if (s.late && !s.within) say([...sp, "late"], "stop", 'say how long to wait first, e.g. within: "2 days"');
+          gives = { type: "object", fields: { yes: { type: "boolean" }, who: { type: "string" }, ...Object.fromEntries(Object.entries(s.form ?? {}).map(([k, f]) => [k, fieldShape(f.type)])) }, more: true };
+        } else if ("wait" in s && isObject(s.wait)) {
+          if ("until" in s.wait) expression(s.wait.until, [...sp, "wait", "until"], around);
+          if ("event" in s.wait && s.wait.late) goes(s.wait.late.go, [...sp, "wait", "late", "go"]);
+        } else if ("choose" in s && Array.isArray(s.choose)) {
+          s.choose.forEach((c, n) => { if (typeof c?.when === "string") expression(c.when, [...sp, "choose", n, "when"], around); goes(c?.go, [...sp, "choose", n, "go"]); });
+          goes(s.else, [...sp, "else"]);
+        } else if ("together" in s && Array.isArray(s.together)) {
+          if (typeof s.need === "number" && s.need > s.together.length) say([...sp, "need"], "stop", `it needs ${s.need} to finish and there are ${s.together.length}`);
+          s.together.forEach((line, n) => { if (Array.isArray(line)) flowSteps(line, [...sp, "together", n], around); });
+        } else if ("each" in s && typeof s.each === "string") {
+          const item = each(s.each, [...sp, "each"], around);
+          if (Array.isArray(s.steps)) flowSteps(s.steps, [...sp, "steps"], { ...around, item, steps: new Map(around.steps) });
+          gives = { type: "array", items: { type: "any" } };
+        } else if ("run" in s && typeof s.run === "string") {
+          if (!flowIds.has(s.run)) { const c = nearest(s.run, flowIds, 2, 0.3); say([...sp, "run"], "stop", `there is no flow "${s.run}"${c.length ? `; nearest: ${c.join(", ")}` : ""}`, c.map((x) => put([...sp, "run"], x))); }
+          for (const e of expressions(s.with ?? {})) expression(e.source, [...sp, "with", ...e.at.map(index)], around);
+        } else if ("stop" in s && typeof s.stop === "string") for (const e of expressions(s.stop)) expression(e.source, [...sp, "stop"], around);
+        // What it had made by then can be named when it is undone.
+        around.steps.set(s.id, gives);
+        if (Array.isArray(s.undo)) steps(s.undo, [...sp, "undo"], { ...around, steps: new Map(around.steps) });
+      }
+    }
+  }
+
+  /** Someone who must say yes, or hear of something. */
+  function who(w: Who | undefined, path: Path, byWhom: string, around: Around = blank(byWhom, "the rules")): void {
+    if (Array.isArray(w)) return w.forEach((x: Who, i) => who(x, [...path, i], byWhom, around));
+    if (!w || typeof w !== "object" || !("call" in w) || !sound(path)) return;
+    const result = call(w.call, isObject(w.with) ? w.with : {}, path, { ...around, by: byWhom, did: [] }, { reads: true, why: "finding who says yes must only read" });
+    const names = w.field.split(".").map((x) => (/^\d+$/.test(x) ? "*" : x.replace(/\[.*\]$/, "")));
+    const base = result && origin.get(result);
+    if (base) widen(shelf, base.op, "result", names.filter((x) => x !== "*"));
+    const f = shapeAt(result, names);
+    if (f.missing) say([...path, "field"], "stop", `${w.call} answers with no "${f.missing.name}"; it has ${some(f.missing.among)}`, nearest(f.missing.name, f.missing.among, 2).map((n) => put([...path, "field"], w.field.replace(f.missing!.name, n))));
+  }
+
+  // ---- rules
+  if (rules && isObject(rules.approver) && sound(["rules", "approver"])) who(rules.approver as Who, ["rules", "approver"], "rules");
+  for (const [i, n] of (Array.isArray(rules?.never) ? rules!.never! : []).entries()) if (typeof n === "string" && isPattern(n)) {
+    const head = platformOf(n), use = platforms.find((p) => (p.alias ?? p.id) === head) ?? platforms.find((p) => p.id === head);
+    if (use && !head.includes("*") && !shelf.calls(use.id).some((o) => matches(n, o.id) || matches(n, head + o.id.slice(use.id.length)))) { const c = near(n.replaceAll("*", "")); say(["rules", "never", i], "stop", `"${n}" matches no call${c.length ? `; nearest: ${c.join(", ")}` : ""}`, c.map((x) => put(["rules", "never", i], x))); }
+  }
+  if (options.books) for (const [i, n] of (Array.isArray(rules?.books) ? rules!.books! : []).entries()) if (!options.books.includes(n)) { const c = nearest(n, options.books, 2, 0.3); say(["rules", "books", i], "stop", `there is no rule book rules/${n}.yaml${c.length ? `; nearest: ${c.join(", ")}` : ""}`, c.map((x) => put(["rules", "books", i], x))); }
+
+  // ---- whose rights, and what it may do
+  /** Work that begins with nobody there to sign in. */
+  const LONE: Record<string, string> = { schedule: "on a timetable", event: "on an event", webhook: "when another system calls it", file: "when a file arrives", nothing: "when something has not happened", condition: "when a figure passes a line", email: "when an email arrives" };
+  const lone = [...starts, ...flows.flatMap((f) => list<Start>(f.starts))].find((s) => LONE[s.on]);
+  const talked = starts.some((s) => s.on === "message" || s.on === "agent") || list(b.fronts).length > 0 || flows.some((f) => list<Start>(f.starts).some((s) => s.on === "message"));
+  for (const [i, p] of platforms.entries()) {
+    const name = p.alias ?? p.id, found = home.get(name), path: Path = ["platforms", i];
+    if (!found || !sound(path)) continue;
+    const kinds = [...new Set(found.auth.map((a) => a.kind))], own = kinds.find((k) => k !== "oauth-code") ?? "oauth-code";
+    const did = [...calls.values()].filter((op) => platformOf(op.id) === p.id && (!p.alias || used.has(name)));
+    if (p.as === "service") {
+      if (p.alone) say([...path, "alone"], "note", "it already has one account for everybody, so this is never used", [put([...path, "alone"], null, "Take it out")]);
+      if (talked && (did.length || b.reach?.some((r) => r.platform === name))) {
+        const all = [...new Set([...did.map((o) => o.effect), ...(b.reach?.filter((r) => r.platform === name).flatMap((r) => r.effects) ?? [])])].sort((a, z) => EFFECT.indexOf(a) - EFFECT.indexOf(z));
+        const what = all.map((e) => { const r = [...new Set(did.filter((o) => o.effect === e).map((o) => o.record))]; return `${VERB[e].replace(/s( |$)/, "$1")}${r.length && r.length < 4 ? ` ${either(r).replaceAll('"', "").replace(/ or ([^ ]+)$/, " and $1")}` : ""}`; });
+        const each = kinds.includes("oauth-code");
+        say([...path, "as"], "note", `one account for everybody: whoever talks to it can ${what.length > 1 ? `${what.slice(0, -1).join(", ")} and ${what.at(-1)}` : what[0]} in ${found.name}, whatever their own rights there${each ? "" : `. ${found.name} has no sign-in for each person`}`,
+          each ? [{ label: "Have each person sign in", patch: patchAt(b, path, { as: "person", auth: "oauth-code", ...(lone ? { alone: { auth: p.auth === "oauth-code" ? own : p.auth } } : {}) }) }] : [], { step: "connect" });
+      }
+    } else if (p.as === "person") {
+      if (p.alone && kinds.length && !kinds.includes(p.alone.auth as never)) say([...path, "alone", "auth"], "stop", `${found.name} does not sign in with "${p.alone.auth}"; use ${either(kinds)}`, [put([...path, "alone", "auth"], own)]);
+      if (lone && !p.alone && (did.length || b.reach?.some((r) => r.platform === name))) say([...path, "alone"], "stop", `it also starts ${LONE[lone.on]}, with nobody there to sign in to ${found.name}; give that work an account of its own, which is not used when somebody talks to it`, [put([...path, "alone"], { auth: own }, "Add an account for that work")], { step: "connect" });
+      if (p.alone && !lone) say([...path, "alone"], "note", "nothing starts without somebody there, so this is never used", [put([...path, "alone"], null, "Take it out")]);
+    }
+    if (!isObject(p.access)) continue;
+    const at: Path = [...path, "access"], all = shelf.calls(p.id);
+    for (const key of Object.keys(isObject(p.access.records) ? p.access.records : {})) {
+      const bare = (x: string) => x.toLowerCase().replace(/[^a-z\d]/g, ""), known = [...new Set(all.map((o) => o.record))];
+      if (all.length && !known.some((r) => bare(r) === bare(key))) say([...at, "records", key], "stop", `${found.name} has no calls for "${key}"${nearest(key, known, 3, 0.35).length ? `; nearest: ${nearest(key, known, 3, 0.35).join(", ")}` : ""}`, nearest(key, known, 3, 0.35).map((n) => rename([...at, "records", key], n)));
+    }
+    for (const [key, v] of Object.entries(isObject(p.access.calls) ? p.access.calls : {})) {
+      const hits = all.filter((o) => namesOf(o, p).some((n) => matches(key, n))), spot: Path = [...at, "calls", key];
+      if (all.length && !hits.length) { const c = near(key.replaceAll("*", "")); say(spot, "stop", `"${key}" matches no call${c.length ? `; nearest: ${c.join(", ")}` : ""}`, c.map((n) => rename(spot, n))); continue; }
+      if (!isObject(v)) continue;
+      const use = v as Exclude<NonNullable<NonNullable<PlatformUse["access"]>["calls"]>[string], string>;
+      const op = hits.length === 1 ? shelf.get(hits[0]!.id) : undefined;
+      if (typeof use.when === "string") {
+        try {
+          const wanted = op ? namesIn(parseRule(use.when)) : [];
+          const has = new Set(op ? [...fieldNames(op.body), ...op.params.map((x) => x.name)] : []);
+          for (const n of wanted) if (has.size && !has.has(n) && !["person", "today", "now", "setting"].includes(n) && !op!.body?.more && !op!.body?.other) say([...spot, "when"], "stop", `${key} sends no "${n}"${nearest(n, has, 2, 0.4).length ? `; nearest: ${nearest(n, has, 2, 0.4).join(", ")}` : ""}`, nearest(n, has, 2, 0.4).map((x) => put([...spot, "when"], use.when!.replace(n, x))));
+        } catch (e) { say([...spot, "when"], "stop", (e as Error).message); }
+      }
+      if (op) for (const [side, shape] of [["see", op.result], ["send", op.body]] as const) for (const list of ["only", "never", ...(side === "send" ? ["fixed"] : [])] as const) {
+        const said = (use[side] as Record<string, unknown> | undefined)?.[list], names = Array.isArray(said) ? said.map(String) : Object.keys(isObject(said) ? said : {});
+        const has = [...fieldNames(shape), ...(side === "send" ? op.params.map((x) => x.name) : [])];
+        if (has.length && !shape?.more && !shape?.other) for (const [n, f] of names.entries()) if (!has.some((x) => x.toLowerCase() === f.split(".").at(-1)!.toLowerCase())) { const c = nearest(f.split(".").at(-1)!, has, 2, 0.4), place: Path = [...spot, side, list, Array.isArray(said) ? n : f]; say(place, "stop", `${key} ${side === "see" ? "gives" : "takes"} no "${f}"${c.length ? `; nearest: ${c.join(", ")}` : ""}`, Array.isArray(said) ? c.map((x) => put(place, x)) : c.map((x) => rename(place, x))); }
+      }
+      // A tool would stop short on a field it needs and may not send, or read one it may not see.
+      if (op && calls.has(op.id) && use.see) { const cut = shown(op, { see: use.see }); for (const [who, ids] of by) if (ids.has(op.id)) for (const t of tools) if (t.name === who) for (const src of expressions(t.steps).map((e) => e.source).concat(Object.values(isObject(t.give) ? t.give : {}).filter((x): x is string => typeof x === "string"))) {
+        const step = list<Step & { call?: string }>(t.steps).find((x) => x.call && resolve(x.call).op?.id === op.id); if (!step) continue;
+        try { for (const q of paths(src)) if (q[0] === "steps" && q[1] === step.id) { const names = q.slice(2).filter((x) => x !== "*" && !/^\d+$/.test(x)); if (!shapeAt(op.result, names).missing && shapeAt(cut.result, names).missing) say(spot, "stop", `"${t.name}" reads ${names.join(".")}, which is left out here`); } } catch { /* said where it stands */ }
+      } }
+    }
+    // Read only here, but not in what the platform is asked for.
+    if (p.access.all === "read" && did.length) for (const w of rights(found.name, did, all).wide) if (w.says.includes("only reads")) say([...at, "all"], "note", w.says, [], { step: "connect" });
+  }
+  if (rules?.runs === "approver" && (rules.approver === undefined || rules.approver === "person") && !rules.books?.length) say(["rules", "runs"], "note", "nobody but the one who asks says yes, so this changes nothing", [put(["rules", "runs"], null, "Take it out")]);
+
+  // ---- what every platform is for
+  for (const [i, p] of platforms.entries()) {
+    const name = p.alias ?? p.id, found = home.get(name);
+    if (!found) continue;
+    if ((tools.length || flows.length || b.reach?.length) && !used.has(name)) say(["platforms", i], "note", `nothing it does works in ${found.name}`, [put(["platforms", i], null, `Remove ${found.name}`)]);
+    const mine = [...calls.values()].filter((op) => platformOf(op.id) === p.id);
+    if (Array.isArray(p.scopes) && !b.reach?.some((r) => r.platform === name)) {
+      const spare = p.scopes.filter((s) => !mine.some((op) => op.scopes?.includes(s)) && !/^(openid|profile|email|offline_access|refresh_token)$/.test(s));
+      if (spare.length && mine.length && mine.every((op) => op.scopes?.length)) say(["platforms", i, "scopes"], "note", `asks for ${either(spare)}, which nothing it does needs`, [put(["platforms", i, "scopes"], p.scopes.filter((s) => !spare.includes(s)), "Ask for less")]);
+    }
+    // The order things must happen in. Said where nothing here sees to the earlier part.
+    for (const h of shelf.facts(p.id)?.holds ?? []) if ("after" in h) for (const op of mine) {
+      if (op.effect === "read" || !concerns(h, op)) continue;
+      const first = h.after.toLowerCase().replace(/[^a-z]/g, "");
+      if ([...calls.values()].some((o) => o !== op && platformOf(o.id) === p.id && (matches(h.after, o.id) || o.record.toLowerCase().replace(/[^a-z]/g, "").startsWith(first.replace(/s$/, "")) || o.id.replace(/[^a-z]/g, "").includes(first)))) continue;
+      const maker = [...by].find(([, ids]) => ids.has(op.id))![0], ti = tools.findIndex((t) => t.name === maker);
+      say(ti >= 0 ? ["tools", ti] : ["platforms", i], "note", `${op.id}: ${h.says} Nothing here looks at the ${h.after.toLowerCase()} first`, [], { from: h.from });
+    }
+  }
+  for (const [name] of Object.entries(settings)) if (!usedSettings.has(name)) say(["settings", name], "note", "nothing uses it", [put(["settings", name], null, "Take it out")]);
+
+  // ---- abilities
+  for (const id of asked(b)) {
+    const a = ABILITIES.find((x) => x.id === id)!;
+    const [group, one] = id.split(".") as [string, string?];
+    const path: Path = ["abilities", group, ...(group === "web" ? [one!] : group === "read" || group === "make" ? [((b.abilities as any)[group] as string[]).indexOf(one!)] : [])];
+    if (!a.ready) say(path, "note", `"${a.label}" does nothing yet. ${a.how}`);
+    else if (a.not?.includes(through(b) as never)) say(path, "stop", `${a.label.toLowerCase()}: not offered through ${through(b)}`, [put(["model", "through"], "anthropic", "Reach the model through Anthropic")]);
+  }
+
+  // ---- front, host, team, knowledge
+  const fronts = list<{ id: string }>(b.fronts);
+  if (starts.some((s) => s.on === "message") && !fronts.length && sound(["fronts"])) say(["fronts"], "stop", "it waits for messages, but there is nowhere to write to it", [put(["fronts"], [{ id: "web" }], "Use a web page")]);
+  if (!isObject(b.host)) { if (sound(["host"])) say(["host"], "stop", "say where it runs", [put(["host"], { id: "docker" }, "Use Docker")]); }
+  else if (/^(azure|aws|gcp)/.test(b.host.id ?? "") && !b.host.region) say(["host", "region"], "note", "no region is given, so the account's own default is used");
+  const members = list<{ agent: string }>(b.team?.members);
+  for (const [i, m] of members.entries()) {
+    const path: Path = ["team", "members", i, "agent"];
+    if (m.agent === b.name) say(path, "stop", "an agent cannot be in its own team");
+    else if (options.agents && !options.agents.includes(m.agent)) { const c = nearest(m.agent, options.agents.filter((a) => a !== b.name), 2, 0.3); say(path, "stop", `there is no agent "${m.agent}" here${c.length ? `; nearest: ${c.join(", ")}` : ""}`, c.map((n) => put(path, n))); }
+  }
+  if (options.bases) for (const [i, k] of list<{ base: string; sources?: string[] }>(b.knowledge).entries()) {
+    const base = options.bases.find((x) => x.name === k.base);
+    if (!base) { const c = nearest(k.base ?? "", options.bases.map((x) => x.name), 2, 0.3); say(["knowledge", i, "base"], "stop", `there is no base knowledge/${k.base}${c.length ? `; nearest: ${c.join(", ")}` : `; make it with \`patchbay kb new ${k.base}\``}`, c.map((x) => put(["knowledge", i, "base"], x))); }
+    else for (const [n, s] of (k.sources ?? []).entries()) if (!base.sources.includes(s)) { const c = nearest(s, base.sources, 2, 0.3); say(["knowledge", i, "sources", n], "stop", `${k.base} has no source "${s}"; it has ${either(base.sources)}`, c.map((x) => put(["knowledge", i, "sources", n], x))); }
+  }
+
+  // ---- tests
+  if (!tests.length) say(["tests"], "note", "there are no tests");
+  const covered = new Set<string>(), testNames = new Set<string>();
+  const makes = new Map(tools.map((t) => [t.name, by.get(t.name) ?? new Set<string>()]));
+  const own = new Set<string>([...(b.reach?.length ? [...OWN_TOOLS.reach, ...OWN_TOOLS.plan] : []), ...(b.memory?.length ? OWN_TOOLS.memory : []), ...(b.knowledge?.length ? OWN_TOOLS.knowledge : []), ...members.map((m) => teamTool(m.agent)), ...flowIds]);
+  for (const [i, t] of tests.entries()) {
+    const at: Path = ["tests", i];
+    if (testNames.has(t.name)) say([...at, "name"], "stop", `two tests are called "${t.name}"`);
+    testNames.add(t.name);
+    if (!t.say?.length && t.event === undefined && !starts.some((s) => ["schedule", "nothing", "condition"].includes(s.on))) say(at, "stop", 'nothing happens in it; give it something to "say" or an "event"');
+    if (Array.isArray(t.then) && !t.then.length) say([...at, "then"], "stop", "it expects nothing, so it can only pass");
+    for (const [key, all] of [["weather", t.weather], ["script", t.script]] as const) for (const [n, w] of (Array.isArray(all) ? (all as unknown[]) : []).entries()) if (isObject(w) && typeof w.platform === "string") {
+      const use = platforms.find((p) => (p.alias ?? p.id) === w.platform), spot: Path = [...at, key, n];
+      if (!use) say([...spot, "platform"], "stop", `it does not work in "${w.platform}"`, nearest(w.platform, platforms.map((p) => p.alias ?? p.id), 1, 0.3).map((x) => put([...spot, "platform"], x)));
+      else if (typeof w.call === "string" && !shelf.calls(use.id).some((o) => namesOf(o, use).some((x) => matches(w.call as string, x)))) { const c = near(w.call.replaceAll("*", "")); say([...spot, "call"], "stop", `"${w.call}" matches no call${c.length ? `; nearest: ${c.join(", ")}` : ""}`, c.map((x) => put([...spot, "call"], x))); }
+    }
+    const who = isObject(t.people) ? Object.keys(t.people) : [];
+    const there = (by: unknown, path: Path) => { if (typeof by === "string" && !who.includes(by)) say(path, "stop", `"${by}" is not one of its people${who.length ? `; there is ${either(who)}` : `; add them under "people"`}`, nearest(by, who, 2, 0.3).map((x) => put(path, x))); };
+    for (const [n, x] of (Array.isArray(t.say) ? t.say : []).entries()) if (isObject(x)) there((x as { by?: unknown }).by, [...at, "say", n, "by"]);
+    if (isObject(t.approve)) there((t.approve as { by?: unknown }).by, [...at, "approve", "by"]);
+    for (const [who, actor] of [["person", t.person], ...Object.entries(isObject(t.people) ? t.people : {}).map(([k, v]) => [`people.${k}`, v])] as [string, Test["person"]][]) for (const k of Object.keys(isObject(actor?.rights) ? actor!.rights! : {})) if (!platforms.some((p) => (p.alias ?? p.id) === k)) { const place: Path = [...at, ...who.split("."), "rights", k]; say(place, "stop", `it does not work in "${k}"`, nearest(k, platforms.map((p) => p.alias ?? p.id), 1, 0.3).map((x) => rename(place, x))); }
+    for (const [n, turn] of (Array.isArray(t.script) ? t.script : []).entries()) {
+      if (!isObject(turn) || !("use" in turn) || typeof turn.use !== "string") continue;
+      const tool = tools.find((x) => x.name === turn.use), given = isObject(turn.with) ? turn.with : {};
+      if (own.has(turn.use)) {
+        if (turn.use === "make_call" && typeof given.call === "string") { const r = resolve(given.call); if (r.op) calls.set(r.op.id, r.op); }
+        continue;
+      }
+      if (!tool) { const c = nearest(turn.use, [...tools.map((x) => x.name), ...own], 2, 0.3); say([...at, "script", n, "use"], "stop", `there is no tool "${turn.use}"${c.length ? `; nearest: ${c.join(", ")}` : ""}`, c.map((x) => put([...at, "script", n, "use"], x))); continue; }
+      covered.add(tool.name);
+      const mine = isObject(tool.input) ? tool.input : {};
+      for (const k of Object.keys(given)) if (!mine[k]) say([...at, "script", n, "with", k], "stop", `"${tool.name}" has no input "${k}"${Object.keys(mine).length ? `; it has ${either(Object.keys(mine))}` : ""}`, nearest(k, Object.keys(mine), 1, 0.4).map((x) => rename([...at, "script", n, "with", k], x)));
+      for (const [k, f] of Object.entries(mine)) if (isObject(f) && f.required && given[k] === undefined) say([...at, "script", n, "with", k], "stop", `"${tool.name}" needs "${k}"`);
+    }
+    for (const [n, e] of (Array.isArray(t.then) ? t.then : []).entries()) {
+      if (!isObject(e)) continue;
+      const ep: Path = [...at, "then", n];
+      const id = "calls" in e ? e.calls : "never" in e ? e.never : "refused" in e ? e.refused : undefined;
+      if (typeof id === "string") {
+        const key = "calls" in e ? "calls" : "never" in e ? "never" : "refused";
+        if (names.has(id)) { covered.add(id); continue; }
+        if (own.has(id) || (key === "never" && isPattern(id) && id.includes("*"))) continue;
+        const r = resolve(id);
+        if (!r.op) { const mine = nearest(id, [...calls.keys(), ...names], 2, 0.4), c = mine.length ? mine : near(id); say([...ep, key], "stop", `there is no call "${id}"${c.length ? `; nearest: ${c.join(", ")}` : ""}`, c.map((x) => put([...ep, key], x))); continue; }
+        if (key === "calls" && ![...by].some(([, ids]) => ids.has(r.op!.id)) && !reached(r.op)) { const c = nearest(id, [...by.values()].flatMap((s) => [...s]), 2, 0.3); say([...ep, key], "stop", `nothing it does makes "${id}"${c.length ? `; nearest that something does: ${c.join(", ")}` : ""}`, c.map((x) => put([...ep, key], x))); }
+        for (const [name, ids] of makes) if (ids.has(r.op.id)) covered.add(name);
+        if ("calls" in e && isObject(e.with)) for (const m of misfits(r.op, e.with, (v) => typeof v === "string" && reading(v).kind !== "text")) if (m.why === "unknown" && m.at.length === 1) say([...ep, "with", ...m.at], "stop", `${id}: ${m.says}`, nearest(m.got!, m.among ?? [], 1).map((x) => rename([...ep, "with", ...m.at], x)));
+      }
+      if ("record" in e && typeof e.record === "string") record(e.record.split(" ")[0]!, [...ep, "record"], isObject(e.is) ? Object.keys(e.is) : [], [...ep, "is"], (n) => e.record.replace(e.record.split(" ")[0]!, n));
+      if ("answer" in e && t.script && !t.script.some((s) => isObject(s) && "say" in s && typeof s.say === "string")) say([...ep, "answer"], "stop", "the script never says anything, so there is no answer to look at");
+    }
+    for (const [key, records] of Object.entries(isObject(t.given) ? t.given : {})) if (Array.isArray(records)) record(key, [...at, "given", key], [...new Set(records.flatMap((x) => (isObject(x) ? Object.keys(x) : [])))], [...at, "given", key], undefined);
+  }
+  if (tests.length) for (const [i, t] of tools.entries()) if (!covered.has(t.name) && typeof t.name === "string") say(["tools", i], "note", `no test uses "${t.name}"`, [], { step: "try" });
+
+  return { problems: out.sort((x, y) => Number(x.level === "note") - Number(y.level === "note")), calls, by, effects, reach, open };
+
+  /** A kind of record named in a test, and the fields named with it. */
+  function record(name: string, path: Path, fields: string[], at: Path, whole?: (n: string) => string) {
+    const [head, ...rest] = name.split("."), kind = rest.join(".");
+    const use = platforms.find((p) => (p.alias ?? p.id) === head) ?? platforms.find((p) => p.id === head);
+    if (!use || !home.has(use.alias ?? use.id)) { const c = nearest(head!, home.keys(), 1, 0.3); return say(path, "stop", `it does not work in "${head}"; write a record as platform.Record, e.g. ${[...home.keys()][0] ?? "xero"}.Invoice`, c.map((n) => (whole ? put(path, whole(`${n}.${kind}`)) : rename(path, `${n}.${kind}`)))); }
+    const title = home.get(use.alias ?? use.id)!.name, { known, all } = recordsOf(use.id);
+    const found = known.get(kind);
+    if (!found) {
+      if (all().some((r) => r.toLowerCase().replace(/[^a-z\d]/g, "") === kind.toLowerCase().replace(/[^a-z\d]/g, ""))) return;
+      const c = nearest(kind, [...known.names(), ...all()], 3, 0.35);
+      return say(path, "stop", `${title} has no "${kind}" records${c.length ? `; nearest: ${c.join(", ")}` : ""}`, c.map((n) => (whole ? put(path, whole(`${head}.${n}`)) : rename(path, `${head}.${n}`))));
+    }
+    if (found.open || !Object.keys(found.fields).length) return;
+    for (const f of fields) if (!Object.hasOwn(found.fields, f) && !Object.values(found.fields).some((s) => s.more)) { const c = nearest(f, Object.keys(found.fields), 3, 0.4); say([...at, f], "stop", `${title}'s ${found.name} has no "${f}"${c.length ? `; nearest: ${c.join(", ")}` : ""}`, whole ? c.map((n) => rename([...at, f], n)) : []); }
+  }
+  /** Records the agent's own calls speak of, in full, and the names of the rest. */
+  function recordsOf(id: string) {
+    let had = kinds.get(id);
+    if (!had) { let names: string[] | undefined; kinds.set(id, (had = { known: kindsOf(id, [...calls.values()].filter((op) => platformOf(op.id) === id)), all: () => (names ??= [...new Set(shelf.calls(id).map((o) => o.record))]) })); }
+    return had;
+  }
+}
+const index = (x: string) => (/^\d+$/.test(x) ? Number(x) : x);
+const some = (names: string[]) => (names.length <= 8 ? names.join(", ") : `${names.slice(0, 8).join(", ")} and ${names.length - 8} more`);
+export const words = (name: string) => { const w = name.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[_-]+/g, " ").trim(); return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase(); };
+const inputName = (name: string) => name.replace(/([a-z\d])([A-Z])/g, "$1_$2").replace(/[^A-Za-z\d]+/g, "_").toLowerCase().replace(/^_+|_+$/g, "");
+const merge = (a: any, b: any): unknown => (isObject(a) && isObject(b) ? Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map((k) => [k, k in a && k in b ? merge(a[k], b[k]) : (a[k] ?? b[k])])) : b);
+const valueAt = (v: unknown, at: Path) => at.reduce<any>((n, k) => n?.[k], v);
+const POINTS = /(_id|Id|ID|^id|Key|Ref|_ref)$/;
+const shapeOf = (op: Operation, name: string): Shape | undefined => { const p = op.params.find((x) => x.name === name); return p ? { ...paramShape(p), ...(p.note ? { note: p.note } : {}) } : op.body?.fields?.[name]; };
+const typeName = (s?: Shape): Field["type"] => (s?.choices ? "text" : s?.type === "number" ? "number" : s?.type === "integer" ? "whole" : s?.type === "boolean" ? "yes/no" : s?.type === "array" ? "list" : s?.format === "date" || s?.format === "date-time" ? "date" : "text");
+export const fieldShape = (t: string): Shape => (t === "number" ? { type: "number" } : t === "whole" ? { type: "integer" } : t === "yes/no" ? { type: "boolean" } : t === "date" ? { type: "string", format: "date" } : t === "list" ? { type: "array", items: { type: "string" } } : { type: "string" });
+function wantAt(op: Operation, at: string[]): Shape | undefined {
+  const p = op.params.find((x) => x.name === at[0]);
+  if (p && at.length === 1) return paramShape(p);
+  return shapeAt(op.body, (at[0] === "body" && !op.body?.fields?.body ? at.slice(1) : at).map((x) => (/^\d+$/.test(x) ? "*" : x))).shape;
+}
+const kindName = (s: Shape) => (s.format === "date" || s.format === "date-time" ? "a date" : { string: "text", number: "a number", integer: "a whole number", boolean: "yes or no", object: "a set of fields", array: "a list", any: "anything" }[s.type]);
+function suits(got: Shape, want: Shape): boolean {
+  if (got.type === "any" || want.type === "any" || got.type === want.type) return !(want.format === "date" && got.type === "string" && got.format !== undefined && !/date/.test(got.format));
+  if (want.type === "string") return got.type !== "object" && got.type !== "array";
+  if (want.type === "number") return got.type === "integer";
+  if (want.type === "integer") return got.type === "number";
+  // One value where a list may go is taken as a list of one in an address; a list where one goes is not.
+  return want.type === "array" && got.type !== "object";
+}
+/** Every value in what is given, with its place. */
+function leaves(v: unknown, at: string[] = []): [string[], unknown][] {
+  if (Array.isArray(v)) return v.flatMap((x, i) => leaves(x, [...at, String(i)]));
+  if (isObject(v)) return Object.entries(v).flatMap(([k, x]) => leaves(x, [...at, k]));
+  return [[at, v]];
+}
+/** Names a rule reads, the first part of each. */
+function namesIn(n: Node, inside = false): string[] {
+  if (n.k === "name") return inside ? [] : [n.name];
+  const lists = new Set(["any", "every", "count", "sum"]);
+  return Object.entries(n).flatMap(([k, v]) => (k === "named" ? Object.values(v as Record<string, Node>) : Array.isArray(v) ? v : [v]).flatMap((x, i) => (isObject(x) && typeof x.k === "string" ? namesIn(x as unknown as Node, inside || (n.k === "filter" && k === "test") || (n.k === "call" && lists.has(n.fn) && i > 0)) : [])));
+}
+/** Every name of a field in a shape, at any depth. */
+function fieldNames(s: Shape | undefined, deep = 5): string[] { return !s || deep < 0 ? [] : [...Object.entries(s.fields ?? {}).flatMap(([k, f]) => [k, ...fieldNames(f, deep - 1)]), ...fieldNames(s.items, deep - 1), ...fieldNames(s.other, deep - 1)]; }
+/** Where a field named by a rule is in what is given, or would go. */
+function locate(given: Record<string, unknown>, name: string, body: Shape | undefined): Path {
+  const names = name.split("."), bare = (s: string) => s.toLowerCase().replace(/[^a-z\d]/g, "");
+  const hit = leaves(given).map(([at]) => at).find((at) => at.some((_, i) => names.every((n, k) => bare(at.filter((x) => !/^\d+$/.test(x))[i + k] ?? "") === bare(n))));
+  if (hit) { const last = hit.findLastIndex((x) => bare(x) === bare(names.at(-1)!)); return hit.slice(0, last + 1).map(index); }
+  // Inside the one list or group the call takes, where that is where the field belongs.
+  const wrapper = Object.entries(body?.fields ?? {}).find(([k, s]) => Object.hasOwn(given, k) && Object.keys((s.items ?? s).fields ?? {}).some((f) => bare(f) === bare(names[0]!)));
+  return wrapper ? [wrapper[0], ...(wrapper[1].type === "array" ? [0] : []), ...names] : names;
+}

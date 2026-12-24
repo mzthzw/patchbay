@@ -1,0 +1,355 @@
+// The small language used inside a blueprint: `input.amount`, `steps.find.Invoices[AmountDue > 0]`, `today - 14 days`.
+// It reads values and compares them. It cannot call anything, loop for ever or change a value.
+
+export type Scope = Record<string, unknown>;
+
+type Node =
+  | { k: "lit"; v: unknown }
+  | { k: "span"; n: number; unit: Unit }
+  | { k: "name"; name: string; at: number }
+  | { k: "get"; of: Node; name: string }
+  | { k: "at"; of: Node; index: Node }
+  | { k: "all"; of: Node }
+  | { k: "filter"; of: Node; test: Node }
+  | { k: "pick"; of: Node; fields: { as: string; node: Node }[] }
+  | { k: "list"; items: Node[] }
+  | { k: "call"; fn: string; args: Node[] }
+  | { k: "not"; of: Node }
+  | { k: "neg"; of: Node }
+  | { k: "empty"; of: Node; not: boolean }
+  | { k: "op"; op: string; a: Node; b: Node };
+type Unit = "minute" | "hour" | "day" | "week" | "month" | "year";
+
+export class ValueError extends Error {}
+
+/** Names a value may start from. `item` exists inside a loop, `result` in a start that reads something, `results` inside a test's script. */
+export const ROOTS = ["input", "steps", "person", "item", "event", "memory", "setting", "result", "results", "today", "now"] as const;
+
+const FUNCTIONS: Record<string, { args: [number, number]; run: (...a: any[]) => unknown; about: string }> = {
+  count: { args: [1, 1], about: "how many", run: (v) => (Array.isArray(v) ? v.length : empty(v) ? 0 : 1) },
+  sum: { args: [1, 1], about: "total of a list of numbers", run: (v) => round(list(v).reduce((t: number, x) => t + num(x), 0), 6) },
+  largest: { args: [1, 1], about: "largest of a list", run: (v) => list(v).reduce((m: unknown, x) => (m === undefined || compare(x, m) > 0 ? x : m), undefined) },
+  smallest: { args: [1, 1], about: "smallest of a list", run: (v) => list(v).reduce((m: unknown, x) => (m === undefined || compare(x, m) < 0 ? x : m), undefined) },
+  first: { args: [1, 1], about: "first of a list", run: (v) => (Array.isArray(v) ? v[0] : v) },
+  last: { args: [1, 1], about: "last of a list", run: (v) => (Array.isArray(v) ? v[v.length - 1] : v) },
+  join: { args: [1, 2], about: "a list as text", run: (v, by = ", ") => list(v).filter((x) => !empty(x)).map(text).join(text(by)) },
+  unique: { args: [1, 1], about: "a list without repeats", run: (v) => [...new Map(list(v).map((x) => [JSON.stringify(x), x])).values()] },
+  round: { args: [1, 2], about: "a number to so many places", run: (v, places = 0) => (empty(v) ? undefined : round(num(v), num(places))) },
+  lower: { args: [1, 1], about: "text in small letters", run: (v) => text(v).toLowerCase() },
+  upper: { args: [1, 1], about: "text in capitals", run: (v) => text(v).toUpperCase() },
+  date: { args: [1, 1], about: "the day, as 2026-03-31", run: (v) => (empty(v) ? undefined : day(v)) },
+  days: { args: [2, 2], about: "days from one date to another", run: (a, b) => (empty(a) || empty(b) ? undefined : Math.round((Date.parse(day(b)) - Date.parse(day(a))) / 864e5)) },
+  or: { args: [2, 2], about: "the first unless it is empty", run: (a, b) => (empty(a) ? b : a) },
+};
+export const functions = Object.fromEntries(Object.entries(FUNCTIONS).map(([k, f]) => [k, f.about]));
+
+const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : empty(v) ? [] : [v]);
+const round = (n: number, places: number) => { const m = 10 ** places; return Math.round((n + Number.EPSILON * Math.sign(n)) * m) / m; };
+function num(v: unknown): number {
+  const n = typeof v === "number" ? v : typeof v === "string" && v.trim() !== "" ? Number(v.replace(/,/g, "")) : v === true ? 1 : NaN;
+  if (Number.isNaN(n)) throw new ValueError(`${short(v)} is not a number`);
+  return n;
+}
+/** A day so many days on from another: addDays("2026-06-15", -14). */
+export const addDays = (day: string, n: number): string => new Date(Date.parse(day.slice(0, 10)) + n * 864e5).toISOString().slice(0, 10);
+export const text = (v: unknown): string => (v === undefined || v === null ? "" : typeof v === "object" ? JSON.stringify(v) : String(v));
+export const empty = (v: unknown): boolean => v === undefined || v === null || v === "" || (Array.isArray(v) && v.length === 0) || (typeof v === "object" && !(v instanceof Date) && Object.keys(v as object).length === 0);
+const short = (v: unknown) => { const s = v === undefined ? "nothing" : typeof v === "string" ? `"${v}"` : JSON.stringify(v); return s.length > 60 ? s.slice(0, 57) + "..." : s; };
+
+const DATE = /^\d{4}-\d\d-\d\d(?:[T ]\d\d:\d\d(?::\d\d(?:\.\d+)?)?(?:Z|[+-]\d\d:?\d\d)?)?$/;
+const MS = /^\/Date\((-?\d+)(?:[+-]\d{4})?\)\/$/;
+export const isDate = (v: unknown): v is string => typeof v === "string" && (DATE.test(v) || MS.test(v));
+function stamp(v: unknown): number {
+  if (typeof v === "number") return v > 1e11 ? v : v * 1000;
+  const ms = typeof v === "string" ? MS.exec(v) : null;
+  const t = ms ? Number(ms[1]) : typeof v === "string" ? Date.parse(/[T ]/.test(v) && !/(Z|[+-]\d\d:?\d\d)$/.test(v) ? v.replace(" ", "T") + "Z" : v) : NaN;
+  if (Number.isNaN(t)) throw new ValueError(`${short(v)} is not a date`);
+  return t;
+}
+const day = (v: unknown) => new Date(stamp(v)).toISOString().slice(0, 10);
+
+function shift(value: unknown, n: number, unit: Unit): string {
+  const whole = typeof value === "string" && value.length === 10;
+  const d = new Date(stamp(value));
+  if (unit === "minute") d.setTime(d.getTime() + n * 6e4);
+  else if (unit === "hour") d.setTime(d.getTime() + n * 36e5);
+  else if (unit === "day") d.setUTCDate(d.getUTCDate() + n);
+  else if (unit === "week") d.setUTCDate(d.getUTCDate() + 7 * n);
+  else {
+    const date = d.getUTCDate();
+    d.setUTCDate(1);
+    if (unit === "month") d.setUTCMonth(d.getUTCMonth() + n); else d.setUTCFullYear(d.getUTCFullYear() + n);
+    d.setUTCDate(Math.min(date, new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate()));
+  }
+  return whole && unit !== "minute" && unit !== "hour" ? d.toISOString().slice(0, 10) : d.toISOString();
+}
+
+/** Below, equal or above. Dates by time, numbers by size, anything else as text. */
+export function compare(a: unknown, b: unknown): number {
+  if (isDate(a) && isDate(b)) return a.length === 10 || b.length === 10 ? day(a).localeCompare(day(b)) : stamp(a) - stamp(b);
+  const both = [a, b].every((v) => typeof v === "number" || (typeof v === "string" && v.trim() !== "" && !Number.isNaN(Number(v))));
+  if (both) return Number(a) - Number(b);
+  return text(a).localeCompare(text(b));
+}
+export const same = (a: unknown, b: unknown): boolean =>
+  a === b || (empty(a) && empty(b)) || (typeof a !== "object" && typeof b !== "object" && !empty(a) && !empty(b) && compare(a, b) === 0);
+
+// ---- reading
+
+type Token = { t: "num" | "str" | "word" | "sym" | "end"; v: string; at: number };
+const UNITS = /^(minute|hour|day|week|month|year)s?$/;
+
+function tokens(source: string): Token[] {
+  const out: Token[] = [];
+  const re = /\s+|(\d+(?:\.\d+)?)|"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'|([A-Za-z_$@][\w$@-]*)|(==|!=|>=|<=|[-+*/<>=()[\]{}.,:])/y;
+  let at = 0;
+  while (at < source.length) {
+    re.lastIndex = at;
+    const m = re.exec(source);
+    if (!m) throw new ValueError(`cannot read "${source.slice(at, at + 12)}" at character ${at + 1}`);
+    if (m[1] !== undefined) out.push({ t: "num", v: m[1], at });
+    else if (m[2] !== undefined || m[3] !== undefined) out.push({ t: "str", v: (m[2] ?? m[3])!.replace(/\\(.)/g, "$1"), at });
+    else if (m[4] !== undefined) {
+      // A trailing dash is a minus: "a -b" and "a-1" are sums, "odata-type" is a name.
+      out.push({ t: "word", v: m[4].replace(/-+$/, ""), at });
+      at += m[4].replace(/-+$/, "").length;
+      continue;
+    } else if (m[5] !== undefined) out.push({ t: "sym", v: m[5], at });
+    at = re.lastIndex;
+  }
+  out.push({ t: "end", v: "", at });
+  return out;
+}
+
+function parse(source: string): Node {
+  const all = tokens(source);
+  let i = 0;
+  const now = () => all[i]!;
+  const is = (v: string) => now().v === v && now().t !== "str";
+  const take = (v: string) => (is(v) ? (i++, true) : false);
+  const need = (v: string) => { if (!take(v)) throw new ValueError(`expected "${v}" ${now().t === "end" ? "at the end" : `before "${now().v}"`} in "${source}"`); };
+  const either = (): Node => { let a = both(); while (take("or")) a = { k: "op", op: "or", a, b: both() }; return a; };
+  const both = (): Node => { let a = not(); while (take("and")) a = { k: "op", op: "and", a, b: not() }; return a; };
+  const not = (): Node => (take("not") ? { k: "not", of: not() } : test());
+  const test = (): Node => {
+    const a = sum();
+    for (const op of ["==", "!=", ">=", "<=", ">", "<", "=", "contains", "in"]) if (take(op)) return { k: "op", op: op === "=" ? "==" : op, a, b: sum() };
+    if (take("is")) {
+      const no = take("not");
+      if (take("empty")) return { k: "empty", of: a, not: no };
+      const b = sum();
+      return { k: "op", op: no ? "!=" : "==", a, b };
+    }
+    return a;
+  };
+  const sum = (): Node => { let a = times(); while (is("+") || is("-")) { const op = all[i++]!.v; a = { k: "op", op, a, b: times() }; } return a; };
+  const times = (): Node => { let a = unary(); while (is("*") || is("/")) { const op = all[i++]!.v; a = { k: "op", op, a, b: unary() }; } return a; };
+  const unary = (): Node => (take("-") ? { k: "neg", of: unary() } : path());
+  const path = (): Node => {
+    let a = atom();
+    for (;;) {
+      if (take(".")) {
+        if (take("{")) {
+          const fields: { as: string; node: Node }[] = [];
+          while (!take("}")) {
+            const start = i;
+            const word = now();
+            if (word.t !== "word" && word.t !== "str") throw new ValueError(`expected a field name before "${word.v}" in "${source}"`);
+            i++;
+            if (take(":")) fields.push({ as: word.v, node: either() });
+            else { i = start; const node = either(); fields.push({ as: lastName(node) ?? word.v, node }); }
+            if (!take(",") && !is("}")) need("}");
+          }
+          a = { k: "pick", of: a, fields };
+          continue;
+        }
+        const w = now();
+        if (w.t !== "word" && w.t !== "num" && w.t !== "str") throw new ValueError(`expected a field name after "." in "${source}"`);
+        i++;
+        a = w.t === "num" ? { k: "at", of: a, index: { k: "lit", v: Number(w.v) } } : { k: "get", of: a, name: w.v };
+      } else if (is("[")) {
+        i++;
+        if (take("*")) { need("]"); a = { k: "all", of: a }; continue; }
+        const inside = either();
+        need("]");
+        a = (inside.k === "lit" && (typeof inside.v === "number" || typeof inside.v === "string")) || inside.k === "neg" ? { k: "at", of: a, index: inside } : { k: "filter", of: a, test: inside };
+      } else return a;
+    }
+  };
+  const atom = (): Node => {
+    const w = all[i++]!;
+    if (w.t === "num") {
+      if (now().t === "word" && UNITS.test(now().v)) return { k: "span", n: Number(w.v), unit: UNITS.exec(all[i++]!.v)![1] as Unit };
+      return { k: "lit", v: Number(w.v) };
+    }
+    if (w.t === "str") return { k: "lit", v: w.v };
+    if (w.t === "word") {
+      if (w.v === "true" || w.v === "yes") return { k: "lit", v: true };
+      if (w.v === "false" || w.v === "no") return { k: "lit", v: false };
+      if (w.v === "null" || w.v === "none") return { k: "lit", v: null };
+      if (is("(")) {
+        i++;
+        const f = FUNCTIONS[w.v];
+        if (!f) throw new ValueError(`there is no "${w.v}(...)"; use one of ${Object.keys(FUNCTIONS).join(", ")}`);
+        const args: Node[] = [];
+        while (!take(")")) { args.push(either()); if (!take(",") && !is(")")) need(")"); }
+        if (args.length < f.args[0] || args.length > f.args[1]) throw new ValueError(`${w.v}(...) takes ${f.args[0] === f.args[1] ? f.args[0] : f.args.join(" or ")} value${f.args[1] === 1 ? "" : "s"}`);
+        return { k: "call", fn: w.v, args };
+      }
+      return { k: "name", name: w.v, at: w.at };
+    }
+    if (w.v === "(") { const a = either(); need(")"); return a; }
+    if (w.v === "[") { const items: Node[] = []; while (!take("]")) { items.push(either()); if (!take(",") && !is("]")) need("]"); } return { k: "list", items }; }
+    throw new ValueError(w.t === "end" ? `"${source}" stops too soon` : `did not expect "${w.v}" in "${source}"`);
+  };
+  const node = either();
+  if (now().t !== "end") throw new ValueError(`did not expect "${now().v}" in "${source}"`);
+  return node;
+}
+const lastName = (n: Node): string | undefined => (n.k === "get" ? n.name : n.k === "name" ? n.name : n.k === "at" || n.k === "all" || n.k === "filter" ? lastName(n.of) : n.k === "call" ? lastName(n.args[0]!) : undefined);
+
+const known = new Map<string, Node>();
+function tree(source: string): Node {
+  let node = known.get(source);
+  if (!node) { node = parse(source); if (known.size > 5000) known.clear(); known.set(source, node); }
+  return node;
+}
+
+// ---- working out
+
+function field(of: unknown, name: string): unknown {
+  if (Array.isArray(of)) return of.flatMap((x) => { const v = field(x, name); return v === undefined ? [] : Array.isArray(v) ? v : [v]; });
+  if (of === null || typeof of !== "object") return undefined;
+  if (Object.hasOwn(of, name)) return (of as Scope)[name];
+  return undefined;
+}
+
+function run(n: Node, scope: Scope): unknown {
+  switch (n.k) {
+    case "lit": return n.v;
+    case "span": return n;
+    case "name": return Object.hasOwn(scope, n.name) ? scope[n.name] : undefined;
+    case "get": return field(run(n.of, scope), n.name);
+    case "at": {
+      const of = run(n.of, scope), i = run(n.index, scope);
+      if (Array.isArray(of) && typeof i === "number") return of.at(i);
+      return field(of, text(i));
+    }
+    case "all": { const of = run(n.of, scope); return Array.isArray(of) ? of : empty(of) ? [] : typeof of === "object" ? Object.values(of as object) : [of]; }
+    case "filter": return list(run(n.of, scope)).filter((x) => truthy(run(n.test, inside(scope, x))));
+    case "pick": {
+      const of = run(n.of, scope);
+      const one = (x: unknown) => Object.fromEntries(n.fields.map((f) => [f.as, run(f.node, inside(scope, x))]).filter(([, v]) => v !== undefined));
+      return Array.isArray(of) ? of.map(one) : empty(of) ? undefined : one(of);
+    }
+    case "list": return n.items.map((x) => run(x, scope));
+    case "call": return FUNCTIONS[n.fn]!.run(...n.args.map((a) => run(a, scope)));
+    case "not": return !truthy(run(n.of, scope));
+    case "neg": return -num(run(n.of, scope));
+    case "empty": return empty(run(n.of, scope)) !== n.not;
+    case "op": return operate(n, scope);
+  }
+}
+const inside = (scope: Scope, x: unknown): Scope => ({ ...scope, ...(x && typeof x === "object" && !Array.isArray(x) ? (x as Scope) : {}), item: x });
+export const truthy = (v: unknown) => !empty(v) && v !== false && v !== 0 && v !== "false";
+
+function operate(n: Node & { k: "op" }, scope: Scope): unknown {
+  const a = run(n.a, scope);
+  if (n.op === "and") return truthy(a) && truthy(run(n.b, scope));
+  if (n.op === "or") return truthy(a) || truthy(run(n.b, scope));
+  const b = run(n.b, scope);
+  switch (n.op) {
+    case "==": return same(a, b);
+    case "!=": return !same(a, b);
+    case "contains": return Array.isArray(a) ? a.some((x) => same(x, b)) : text(a).toLowerCase().includes(text(b).toLowerCase());
+    case "in": return Array.isArray(b) ? b.some((x) => same(x, a)) : text(b).toLowerCase().includes(text(a).toLowerCase());
+    // Nothing is neither above nor below: a missing date must not count as overdue.
+    case ">": return !empty(a) && !empty(b) && compare(a, b) > 0;
+    case "<": return !empty(a) && !empty(b) && compare(a, b) < 0;
+    case ">=": return !empty(a) && !empty(b) && compare(a, b) >= 0;
+    case "<=": return !empty(a) && !empty(b) && compare(a, b) <= 0;
+  }
+  const span = isSpan(b) ? b : undefined;
+  if (span) return empty(a) ? undefined : shift(a, n.op === "-" ? -span.n : span.n, span.unit);
+  if (n.op === "+" && (typeof a === "string" || typeof b === "string") && ![a, b].every((v) => !Number.isNaN(Number(v)))) return text(a) + text(b);
+  if (empty(a) || empty(b)) return undefined;
+  const x = num(a), y = num(b);
+  return round(n.op === "+" ? x + y : n.op === "-" ? x - y : n.op === "*" ? x * y : x / y, 6);
+}
+const isSpan = (v: unknown): v is { n: number; unit: Unit } => typeof v === "object" && v !== null && (v as Node).k === "span";
+
+/** Works out one expression. */
+export const evaluate = (source: string, scope: Scope): unknown => run(tree(source.trim()), scope);
+
+const START = new RegExp(`^(?:(?:${ROOTS.filter((r) => r !== "today" && r !== "now" && r !== "item").join("|")})[.[]|item(?:[.[]|$)|(?:today|now)(?:\\s*[+-]\\s*\\d+ \\w+)?$|(?:${Object.keys(FUNCTIONS).join("|")})\\()`);
+
+/** What a piece of blueprint text is: an expression, text with expressions in braces, or just text. */
+export function reading(value: string): { kind: "value"; source: string } | { kind: "mix"; parts: (string | { source: string })[] } | { kind: "text"; text: string } {
+  const s = value.trim();
+  if (s.startsWith("=") && !s.startsWith("==")) return { kind: "value", source: s.slice(1).trim() };
+  if (START.test(s)) { try { tree(s); return { kind: "value", source: s }; } catch { /* a sentence that begins like one */ } }
+  const parts: (string | { source: string })[] = [];
+  let from = 0;
+  for (const m of value.matchAll(/\{([^{}]+)\}/g)) {
+    const source = m[1]!.trim();
+    if (!START.test(source)) continue;
+    if (m.index > from) parts.push(value.slice(from, m.index));
+    parts.push({ source });
+    from = m.index + m[0].length;
+  }
+  if (!parts.length) return { kind: "text", text: value };
+  if (from < value.length) parts.push(value.slice(from));
+  return { kind: "mix", parts };
+}
+
+/** Fills in a value of any shape. Fields that come to nothing are left out. */
+export function fill(value: unknown, scope: Scope): unknown {
+  if (typeof value === "string") {
+    const r = reading(value);
+    if (r.kind === "text") return r.text;
+    if (r.kind === "value") return evaluate(r.source, scope);
+    return r.parts.map((p) => (typeof p === "string" ? p : text(evaluate(p.source, scope)))).join("");
+  }
+  if (Array.isArray(value)) return value.map((v) => fill(v, scope)).filter((v) => v !== undefined);
+  if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, fill(v, scope)]).filter(([, v]) => v !== undefined));
+  return value;
+}
+
+export const holds = (source: string, scope: Scope): boolean => truthy(evaluate(source, scope));
+
+/** Every path an expression reads, as names, with "*" for each of a list. Fields named inside a filter or a pick follow the list's own path. */
+export function paths(source: string): string[][] {
+  const out: string[][] = [];
+  const walk = (n: Node, from?: string[]): string[] | undefined => {
+    switch (n.k) {
+      case "name": {
+        const p = from && !(ROOTS as readonly string[]).includes(n.name) ? [...from, n.name] : n.name === "item" && from ? from : [n.name];
+        return p;
+      }
+      case "get": { const p = walk(n.of, from); return p && [...p, n.name]; }
+      case "at": { const p = walk(n.of, from); if (n.index.k !== "lit") note(walk(n.index, from)); return p && [...p, n.index.k === "lit" && typeof n.index.v === "string" ? n.index.v : "*"]; }
+      case "all": { const p = walk(n.of, from); return p && [...p, "*"]; }
+      case "filter": { const p = walk(n.of, from); const each = p && [...p, "*"]; note(walk(n.test, each)); return each; }
+      case "pick": { const p = walk(n.of, from); for (const f of n.fields) note(walk(f.node, p)); return p; }
+      case "list": n.items.forEach((x) => note(walk(x, from))); return undefined;
+      case "call": n.args.forEach((x) => note(walk(x, from))); return undefined;
+      case "not": case "neg": case "empty": note(walk(n.of, from)); return undefined;
+      case "op": note(walk(n.a, from)); note(walk(n.b, from)); return undefined;
+      default: return undefined;
+    }
+  };
+  const note = (p?: string[]) => { if (p) out.push(p); };
+  note(walk(tree(source.trim())));
+  return out;
+}
+
+/** Every expression in a value of any shape, with where it is. */
+export function expressions(value: unknown, at: string[] = []): { at: string[]; source: string }[] {
+  if (typeof value === "string") {
+    const r = reading(value);
+    return r.kind === "value" ? [{ at, source: r.source }] : r.kind === "mix" ? r.parts.flatMap((p) => (typeof p === "string" ? [] : [{ at, source: p.source }])) : [];
+  }
+  if (Array.isArray(value)) return value.flatMap((v, i) => expressions(v, [...at, String(i)]));
+  if (value && typeof value === "object") return Object.entries(value).flatMap(([k, v]) => expressions(v, [...at, k]));
+  return [];
+}

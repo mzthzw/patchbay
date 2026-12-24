@@ -7,6 +7,7 @@
 import type { Effect } from "../catalogue/types.ts";
 import type { Flow, Team } from "../flows/types.ts";
 import type { BaseUse } from "../knowledge/types.ts";
+import type { Per } from "../rules/types.ts";
 
 export interface Blueprint {
   patchbay: 1;
@@ -15,6 +16,8 @@ export interface Blueprint {
   title: string;
   /** What it is for, in one sentence a colleague would say. */
   job: string;
+  /** What the person asked for, in their own words and whole. */
+  asked?: string;
   /** How it should work, in plain words. Becomes the system prompt together with what each part adds. */
   instructions: string;
   model: Model;
@@ -37,10 +40,18 @@ export interface Blueprint {
   /** Other blueprints it works with. */
   team?: Team;
   rules: Rules;
+  /** What holds it back besides its rules, and the risks somebody has seen and chosen to leave. */
+  guards?: Guards;
   fronts: Front[];
   host: Host;
   /** Conversations and events it must handle, run against the practice platforms. */
   tests: Test[];
+  /**
+   * Who put in what, and why: the guide's questions by their id, and the parts of the agent by name ("platforms.xero",
+   * "tools.chase", "rules.ask.send"). Any face can go on where another stopped, and what nobody asked for can be shown.
+   * `since`, `kept`: when it came in, and when a person said to keep it. A running agent never reads it.
+   */
+  guide?: Record<string, { by: "person" | "guide" | "known" | "agent"; why?: string; value?: unknown; since?: string; kept?: string }>;
 }
 
 export interface Model {
@@ -91,16 +102,55 @@ export interface Abilities {
 export interface PlatformUse {
   /** A platform id in the catalogue. */
   id: string;
-  /** Whose access is used: the person talking to the agent, or one account for all. */
+  /**
+   * Whose rights it works with. person, the usual: each signs in as themselves, and it can do there only what they can.
+   * service: one account for everybody, so whoever talks to it has that account's rights.
+   */
   as: "person" | "service";
   /** Which of the platform's ways to sign in: the `kind` of one of its `auth` entries. */
   auth: string;
+  /** With `as: person`: the account for work that starts with nobody there, on a timetable or an event. Never used while somebody is talking to it. */
+  alone?: { auth: string; scopes?: string[] };
   /** Name used in the environment, when one platform is connected twice. Tools then write it in place of the platform's id. */
   alias?: string;
   /** What to ask for at sign-in. Absent: what the calls in use need and no more. */
   scopes?: string[];
+  /** What it is tried on. Absent: not chosen yet, so the practice platform. */
+  on?: "practice" | "sandbox" | "live";
   /** Blanks in the platform's address that are no secret, e.g. { instance: "northwind" }. Those left out become settings. */
   where?: Record<string, string>;
+  /** What it may do there, as deep as anyone cares to go. Absent: reads run, the rest as `rules.ask` says. It narrows what the login may do, and never widens it. */
+  access?: Access;
+}
+
+/** yes: goes ahead. ask: a person says yes first. no: the model never hears of it. */
+export type Allow = "yes" | "ask" | "no";
+/**
+ * The nearest setting wins: a call, then its kind of record, then its effect, then the whole platform, then `rules.ask`.
+ * A "yes" here never gets past `rules.never`, a rule book, or a house setting that is fixed. All of it is put together in
+ * one place: `may` in src/runtime/access.ts.
+ */
+export interface Access {
+  /** read: nothing but reads. none: nothing but what is turned on below. Absent, or write: everything, as `rules.ask` says. */
+  all?: "read" | "write" | "none";
+  usual?: Partial<Record<Effect, Allow>>;
+  /** By kind of record, as the catalogue names it: { Invoice: { create: "yes" }, "Bank account": "no" }. */
+  records?: Record<string, Allow | Partial<Record<Effect, Allow>>>;
+  /** By call id, with * for any part. The one with most of the id written out wins. */
+  calls?: Record<string, Allow | CallUse>;
+}
+export interface CallUse {
+  /** Absent: as it would be without this entry. */
+  allow?: Allow;
+  /** Only when this holds, in the language of rule books, over the call's own fields: "amount < 500 GBP". */
+  when?: string;
+  most?: { n: number; per: Per };
+  /** Only for people in one of these groups. */
+  who?: string[];
+  /** Fields of the answer, by name or by path. Those left out reach neither the model nor the log. */
+  see?: { only?: string[]; never?: string[] };
+  /** `fixed`: values the model neither sees nor changes. */
+  send?: { only?: string[]; never?: string[]; fixed?: Record<string, unknown> };
 }
 
 export interface Tool {
@@ -142,11 +192,25 @@ export interface Rules {
   ask: Partial<Record<Effect, "never" | "always">>;
   /** Who says yes: the person asking, or someone else, found by a read. */
   approver?: "person" | { platform: string; call: string; with?: Record<string, unknown>; field: string };
+  /** Whose rights a call has once somebody else has said yes. Absent: those of the one who asked. */
+  runs?: "asker" | "approver";
   /** Calls it may never make, as ids with * for any part (stopped in code), or sentences (told to the model). */
   never?: string[];
   spend?: { perDay: number; currency: string };
   /** Personal details kept out of logs, on top of the usual ones: names of fields. */
   hide?: string[];
+}
+
+/** See src/guards. What a guard does is mostly kept where it belongs (rules, access, options); this is the rest. */
+export interface Guards {
+  /** Values that stand only in text somebody outside wrote. hold, the usual: a write that uses one asks a person. mark: the model is told, no more. */
+  outside?: "hold" | "mark";
+  /** Sites it may put in an answer: "example.com". Absent: any that it was given by a record or a person. */
+  links?: string[];
+  /** Fields that must be the person's own, or the sender's: { call: "zendesk.tickets.list", field: "requester", is: "person.email" }. */
+  own?: { call: string; field: string; is: string }[];
+  limits?: { calls?: number; writes?: number; per: "conversation" | "day" }[];
+  accepted?: { risk: string; by: string; on: string; why: string }[];
 }
 
 export type FrontId = "teams" | "slack" | "google-chat" | "webex" | "zoom" | "discord" | "telegram" | "whatsapp" | "sms" | "email" | "voice" | "web" | "widget" | "api" | "mcp" | "a2a" | "cli";
@@ -161,23 +225,42 @@ export interface Test {
   given?: Record<string, unknown[]>;
   /** The day it runs on. Absent: 2026-06-15, a Monday, so the answer is the same every time. */
   today?: string;
-  /** Who is talking. Absent: an invented colleague. */
-  person?: { id?: string; name?: string; email?: string };
-  say?: string[];
+  /** Who is talking. Absent: an invented colleague who may do everything. */
+  person?: Actor;
+  /** Others who take part, by the name used in `say` and `approve`. */
+  people?: Record<string, Actor>;
+  /** What is said to it. `by`: one of `people`. */
+  say?: (string | { by: string; say: string })[];
   event?: unknown;
-  /** How the person answers when asked. Absent: yes. "wait": nobody answers. */
-  approve?: "yes" | "no" | "wait";
+  /** Platforms that are not at their best while it runs. */
+  weather?: Weather[];
+  /** How the person answers when asked. Absent: yes. "wait": nobody answers. `by`: one of `people` answers. */
+  approve?: "yes" | "no" | "wait" | { by: string; yes: boolean };
   /** What the model does when the test runs without one: the tools it calls and what it says, in order. */
   script?: Turn[];
   /** What must be true afterwards. */
   then: Expect[];
 }
-/** `use` is a tool's name. Values may refer to earlier answers as `results.<tool>`. */
-export type Turn = { use: string; with?: Record<string, unknown> } | { say: string };
+/** Somebody in a test. `rights`: what they may do in each platform, whatever the agent may, as the platform itself would hold them to. */
+export interface Actor { id?: string; name?: string; email?: string; groups?: string[]; rights?: Record<string, Access & { /** Records they cannot see: "Invoice INV-0042". */ not?: string[] }> }
+/** `use` is a tool's name. Values may refer to earlier answers as `results.<tool>`. `platform` turns the weather from there on; "is well" ends it. */
+export type Turn = { use: string; with?: Record<string, unknown> } | { say: string } | (Omit<Weather, "does" | "from"> & { does: Weather["does"] | "is well" });
+/**
+ * What a practice platform can be made to do to an agent.
+ *   is slow            answers after 45 seconds, by the test's own clock
+ *   is down            the line drops, or it answers 503
+ *   says no            403: no right to it
+ *   answers twice      a write is done and its answer lost, so asking again would do it twice; a list gives its first record twice
+ *   leaves out fields  an answer without some fields its description does not promise
+ *   limits             429, with how long to wait
+ */
+export interface Weather { platform: string; does: "is slow" | "is down" | "says no" | "answers twice" | "leaves out fields" | "limits"; /** A call or pattern. Absent: all of them. */ call?: string; /** From this call to it on, counted from 1. */ from?: number; /** For so many calls. Absent: to the end; twice for "limits", once for a write it answers twice. */ times?: number; /** For "leaves out fields": which. Absent: every second one that is not promised. */ fields?: string[] }
 export type Expect =
   | { calls: string; with?: Record<string, unknown>; times?: number }
   | { never: string }
   | { asks: true }
+  /** Said to them because the platform gave them no right to it. */
+  | { refused: string }
   /** "xero.Invoice INV-0042": platform, kind of record, and its id, number or name. */
   | { record: string; is: Record<string, unknown> }
   | { answer: string };
