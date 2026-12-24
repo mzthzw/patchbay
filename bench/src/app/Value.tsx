@@ -38,7 +38,7 @@ export function blank(k: Kind): unknown {
 /** What the control opens with: an empty list has one line to type in, which is left out again where nothing is written on it. */
 export const ready = (k: Kind, v: unknown): unknown => k.is === "rows" && !k.single && Array.isArray(v) && !v.length ? [{}] : v;
 export const filled = (k: Kind, v: unknown): unknown => k.is === "rows" && !k.single && Array.isArray(v) ? v.filter((r) => Object.values(r as object).some((x) => x !== "" && x !== null && x !== undefined && !(Array.isArray(x) && !x.length))) : v;
-const UNITS = ["minute", "hour", "day", "working day", "week", "month", "year"], list = (v: unknown): string[] => Array.isArray(v) ? v.map(String) : [];
+const UNITS = ["minute", "hour", "working hour", "day", "working day", "week", "month", "year"], list = (v: unknown): string[] => Array.isArray(v) ? v.map(String) : [];
 
 /** Several texts, one on each line. */
 function Lines({ value, onChange, like, ...p }: { id: string; "aria-describedby"?: string; "aria-invalid"?: true; value: unknown; onChange: (v: string[]) => void; like?: string | undefined }) {
