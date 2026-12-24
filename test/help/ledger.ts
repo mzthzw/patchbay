@@ -57,6 +57,7 @@ export function shelf(): Shelf {
   return {
     platforms: () => all, platform: (id) => all.find((p) => p.id === id),
     calls: (p) => [...ops.values()].filter((o) => o.id.startsWith(`${p}.`)),
+    count: (p) => [...ops.keys()].filter((id) => id.startsWith(`${p}.`)).length,
     get: (id) => ops.get(id) ?? [...ops.values()].find((o) => o.alias && `${o.id.split(".")[0]}.${o.alias}` === id),
     part: () => undefined,
     find: (ask, o = {}) => [...ops.values()].filter((x) => (!o.platforms || o.platforms.includes(x.id.split(".")[0]!)) && (!o.effects || o.effects.includes(x.effect)) && score(ask, x)).sort((a, b) => score(ask, b) - score(ask, a)).slice(0, o.limit ?? 10) as never,

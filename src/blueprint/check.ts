@@ -11,7 +11,7 @@ import { may, namesOf, rights, scopesFor, sending, shown } from "../runtime/acce
 import { about as concerns, breaks } from "../runtime/facts.ts";
 import { OWN } from "../runtime/names.ts";
 import { inReach, isPattern, matches } from "../runtime/rules.ts";
-import { expressions, paths, reading, ROOTS } from "../runtime/values.ts";
+import { expressions, FLOW_ROOTS, paths, reading, ROOTS } from "../runtime/values.ts";
 import type { Problem, StepId } from "../server/api.ts";
 import { ABILITIES, asked, through } from "./abilities.ts";
 import { keyOf } from "./file.ts";
@@ -138,7 +138,7 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
       continue;
     }
     home.set(name, found);
-    if (!shelf.calls(p.id).length) say([...path, "id"], "stop", `${found.name}'s calls are not on this machine yet; run \`patchbay pull ${p.id}\``);
+    if (!shelf.count(p.id)) say([...path, "id"], "stop", `${found.name}'s calls are not on this machine yet; run \`patchbay pull ${p.id}\``);
     const kinds = [...new Set(found.auth.map((a) => a.kind))];
     if (typeof p.auth === "string" && kinds.length && !kinds.includes(p.auth as never)) say([...path, "auth"], "stop", `${found.name} does not sign in with "${p.auth}"; use ${either(kinds)}`, (nearest(p.auth, kinds, 1).length ? nearest(p.auth, kinds, 1) : [p.as === "person" && kinds.includes("oauth-code") ? "oauth-code" : kinds[0]!]).map((k) => put([...path, "auth"], k)));
     else if (p.as === "person" && p.auth !== "oauth-code") say([...path, "auth"], "stop", `each person signs in themselves, which needs "oauth-code"${kinds.includes("oauth-code") ? "" : `, and ${found.name} has no such sign-in; use one account for all`}`, [kinds.includes("oauth-code") ? put([...path, "auth"], "oauth-code") : put([...path, "as"], "service", "Use one account for all")]);
@@ -295,10 +295,10 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
     const holder = around.by === "starts" ? "a start" : `"${around.title}"`;
     const swap = (was: string, now: string): Fix => put(path, source.replaceAll(was, now), `Use ${now}`);
     for (const p of all) {
-      const root = p[0]!;
-      if (!(ROOTS as readonly string[]).includes(root)) {
+      const root = p[0]!, elsewhere = String(around.by).startsWith("flow ") ? [] : (FLOW_ROOTS as readonly string[]);
+      if (!(ROOTS as readonly string[]).includes(root) || elsewhere.includes(root)) {
         const mine = [...Object.keys(around.input).map((n) => `input.${n}`), ...[...around.steps.keys()].map((n) => `steps.${n}`), ...Object.keys(settings).map((n) => `setting.${n}`)].find((c) => c.endsWith(`.${root}`));
-        say(path, "stop", `"${root}" is not something it can read; start from ${either(ROOTS.filter((x) => !["results", ...(around.result ? [] : ["result"])].includes(x)))}${/\s/.test(text) || p.length > 1 ? "" : `, or put "${root}" in quotes`}`, mine && text.startsWith(p.join(".")) ? [put(path, source.replace(root, mine), `Use ${mine}`)] : []);
+        say(path, "stop", `"${root}" is not something it can read; start from ${either(ROOTS.filter((x) => ![...elsewhere, "results", ...(around.result ? [] : ["result"])].includes(x)))}${/\s/.test(text) || p.length > 1 ? "" : `, or put "${root}" in quotes`}`, mine && text.startsWith(p.join(".")) ? [put(path, source.replace(root, mine), `Use ${mine}`)] : []);
         continue;
       }
       if (root === "input") {

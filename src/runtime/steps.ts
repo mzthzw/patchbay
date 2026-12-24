@@ -147,7 +147,13 @@ class Going {
 
   planned(l: Looked, at: string, step: string, turn?: number): Planned {
     const { op, use } = l.want, was = op.effect === "change" ? before(this.scene, l) : undefined;
-    return { at, step, ...(turn !== undefined ? { turn } : {}), ...onOf(op, use), title: op.title, given: plainly(l.given), ...(was ? { was } : {}), asks: l.asks, about: whatOf(op, l.given, was ?? {}) };
+    return { at, step, ...(turn !== undefined ? { turn } : {}), ...onOf(op, use), title: this.titleOf(op.title), given: plainly(l.given), ...(was ? { was } : {}), asks: l.asks, about: whatOf(op, l.given, was ?? {}) };
+  }
+
+  /** A tool that makes one write is known by its own name, which says more than the vendor's: "Send the reminder". */
+  titleOf(call: string): string {
+    const t = this.s.tool, writes = (all: Step[]): number => all.reduce((n, s) => n + ("each" in s ? writes(s.do) * 2 : "call" in s && find(this.scene.w, s.call)?.op.effect !== "read" ? 1 : 0), 0);
+    return t && writes(t.steps) === 1 ? named(t.name) : call;
   }
 
   /** Writes that may follow, depending on an answer that is not there yet. */
@@ -181,3 +187,4 @@ export function keyOf(words: string): string {
 }
 /** Reads that are too old to rest a write on are made again. */
 export function freshen(kept: Kept): void { for (const [k, v] of Object.entries(kept.done)) if (v.read) delete kept.done[k]; }
+const named = (n: string) => { const s = n.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[_-]+/g, " ").trim(); return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase(); };

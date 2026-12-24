@@ -4,12 +4,13 @@
 // A large agent may be split. In the file, `instructions` may be { file: "instructions.md" }, and any item of `tools` and
 // `flows` may be { file: "tools/billing.yaml" }, holding one of them or a list. Paths stay in the agent's own folder. The
 // pieces are read, checked and changed as one; what is below is the whole, with the files already read in.
+import type { Places } from "../options/places.ts";
 import type { Effect } from "../catalogue/types.ts";
 import type { Flow, Team } from "../flows/types.ts";
 import type { BaseUse } from "../knowledge/types.ts";
 import type { Per } from "../rules/types.ts";
 
-export interface Blueprint {
+export interface Blueprint extends Places {
   patchbay: 1;
   /** Lowercase with dashes. Names the folder, the service and the cloud resources. */
   name: string;

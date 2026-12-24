@@ -141,7 +141,7 @@ export const commands: Command[] = [
       const show: string[] = [], runs: unknown[] = [];
       let c: string | undefined, by = "", ok = true;
       const after = async (id: string) => {
-        for (let i = 0; g.approve && i < 12; i++) { const [w] = await tries.waiting(n, id); if (!w) break; show.push(waitingLines([w]), `answered ${g.approve}`); const r = await answering(tries, n, id, w, g.approve === "yes"); if (r.turned) { show.push(runLines(r.turned.run, { values: g.values })); runs.push(r.turned.run); ok &&= r.turned.run.state !== "failed"; } }
+        for (let i = 0; g.approve && i < 12; i++) { const [w] = await tries.waiting(n, id); if (!w) break; show.push(waitingLines([w]), `answered ${g.approve}`); const r = await tries.say(n, { conversation: id, approve: w.id, yes: g.approve === "yes" }); if (r.turned) { show.push(runLines(r.turned.run, { values: g.values })); runs.push(r.turned.run); ok &&= r.turned.run.state !== "failed"; } }
         const left = await tries.waiting(n, id); if (left.length) show.push(waitingLines(left), `Say what is answered with --approve yes or --approve no.`);
       };
       if (g.start !== undefined) {
@@ -195,9 +195,10 @@ export const commands: Command[] = [
     name: "pull", about: "Fetch a vendor's published description again and read it into the catalogue", does: "outside",
     args: [{ name: "platform", about: "The platform's id, from `platforms`", type: "text", place: true, required: true }],
     async run(g, here) {
-      const { shelf } = await shopOf(here);
+      const { shelf, fresh } = await shopOf(here);
       if (!shelf.platform(g.platform)) throw new Mistake(`there is no platform "${g.platform}"; nearest: ${nearest(g.platform, shelf.platforms().map((x) => x.id), 3, 0).join(", ")}`, ["patchbay platforms"]);
       for (const f of ["pull.ts", "compile.ts"]) { const r = await tool(here, f, ["--only", g.platform]); if (r.code) throw new Mistake(`${f === "pull.ts" ? "It could not be fetched" : "It was fetched and could not be read"}: ${r.out.trim().split("\n").slice(-3).join(" ")}`); }
+      fresh();
       const n = JSON.parse((await import("node:fs")).readFileSync(join(here.root, "catalogue/index.json"), "utf8")).platforms.find((x: { id: string }) => x.id === g.platform)?.operations ?? 0;
       return { text: `${g.platform}: ${count(n, "call")}`, data: { platform: g.platform, calls: n }, next: [`patchbay find "..." --platform ${g.platform}`] };
     },
@@ -224,9 +225,3 @@ async function reads(here: Here, n: string, part?: string) {
   return { text: `${part ? stringify(v, { lineWidth: 0 }).trimEnd() : (a.folder.read("agent.yaml") ?? "").trimEnd()}\n\nrevision ${a.sheet.revision}`, data: { name: n, revision: a.sheet.revision, ...(part ? { part, value: v } : { blueprint: a.sheet.blueprint }) }, next: [`patchbay check ${n}`] };
 }
 async function pathOf(here: Here, n: string) { const { shelf } = await shopOf(here), a = openAgent(here.root, n), b = a.sheet.blueprint, known: Known = knownFor(here.root, a, shelf); return { b, known, p: path(b, known) }; }
-/** Whoever has to say yes says it: somebody its tests know, or else the one it names. */
-async function answering(tries: Awaited<ReturnType<typeof shopOf>>["tries"], n: string, conversation: string, w: { id: string }, yes: boolean) {
-  let last: unknown;
-  for (const as of tries.whoIn(n, conversation)) try { return await tries.say(n, { conversation, approve: w.id, yes, as }); } catch (e) { last = e; }
-  throw last;
-}

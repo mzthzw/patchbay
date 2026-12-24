@@ -15,6 +15,7 @@ import type { Attack, Risk, Tried } from "../guards/types.ts";
 import type { Base, Built } from "../knowledge/types.ts";
 import type { LearnEvent } from "../learn/types.ts";
 import type { House, Shown } from "../options/types.ts";
+import type { RuleBook } from "../rules/types.ts";
 import type { May } from "../runtime/access.ts";
 import type { Part } from "../runtime/parts.ts";
 import type { Changed, On, RunFull, RunRow, RunStep, Waiting } from "../runtime/run.ts";
@@ -42,6 +43,10 @@ export interface PlatformRow { id: string; name: string; vendor: string; categor
 /** From catalogue/logos/logos.json. A platform with no entry there comes with colour #6b6b6b and no file. */
 export interface Logo { /** Under /logos/. Absent: draw the name. */ file?: string; /** Brand colour, for the cable. */ colour: string; /** Mark for dark ground, where the usual one would not show. */ dark?: string; /** Needs a white tile on dark ground. */ tile?: boolean }
 
+/** GET /api/platforms/:id/calls gives CallsOf[], one for each kind of record. With ?record= or ?q= it gives CallRow[], 400 at most. */
+export interface CallsOf { record: string; calls: Partial<Record<Effect, number>> }
+export interface CallRow { id: string; title: string; effect: Effect; method: string; path: string; record: string; deprecated?: true }
+
 /** GET /api/find?q=&platforms=a,b&effects=read,create&limit=20 */
 export interface Hit { id: string; platform: string; title: string; record: string; effect: Effect; score: number }
 /** GET /api/calls/:id gives Operation from the catalogue. */
@@ -66,7 +71,8 @@ export interface Suggestion { id: string; step: StepId; label: string; why: stri
 
 /** POST /api/agents/:name/work { say } : hands a piece of work to the coding agent in the terminal. POST …/stop ends it. */
 
-/** GET /api/rules : { name, title, about, rules: number }[]. GET /api/rules/:book gives RuleBook and its revision. PATCH as for an agent. POST …/check gives Checked. */
+/** GET /api/rules : { name, title, about, rules: number }[]. GET /api/rules/:book gives BookFull. PATCH as for an agent, gives BookFull. POST /api/rules { name, title?, about? } makes one. POST …/check gives Checked. */
+export type BookFull = RuleBook & { revision: string; /** What is wrong in the file, by line. */ faults: { line?: number; at: string; says: string }[]; /** That use it. */ agents: string[] }
 /** GET /api/knowledge : Base & { built?: Built }. POST /api/knowledge/:base/build. POST …/ask { ask, as? } gives { pieces: Piece[], says? }. */
 
 // ---- Trying it
@@ -153,11 +159,12 @@ export interface Rights {
 export interface Library { platforms: number; calls: number; jobs: number; bases: (Base & { built?: Built; agents: string[] })[]; books: { name: string; title: string; about: string; rules: number; agents: string[] }[]; flows: { id: string; title: string; about: string; agent: string; steps: number }[] }
 /** GET /api/library/jobs?q=&area=&limit= : jobs to start from, in the words people use. POST /api/agents { job, from: id } begins one. */
 export interface JobRow { id: string; area: string; ask: string; who: string; platforms: string[]; size: "small" | "medium" | "large" | "very large" }
+export interface Jobs { jobs: JobRow[]; areas: { id: string; n: number }[]; of: number }
 /** What comes from files a person brings is in src/server/readings.ts. */
 
 /** The guide (src/guide/types.ts). GET /api/agents/:name/plan gives Plan, POST { without } puts it in the agent. GET /api/agents/:name/guide?step= gives Where. POST { ask, value } or { ask | step | "all", decide: true } gives { agent, where, did }. */
 /** Settings. GET /api/options?agent= gives Shown[]. PATCH /api/agents/:name/options { id: value or null } gives AgentFull. */
-/** GET /api/settings, PATCH /api/settings : what the company has said for all its agents. */
+/** GET /api/settings, PATCH /api/settings { title?, set?: { id: value or null }, fixed? } : what the company has said for all its agents. POST /api/models/:through { key } keeps a key in this machine's keychain. GET /api/parts?again looks for coding agents again. */
 export interface Settings {
   house: House; options: Shown[];
   people: { id: string; name: string; email?: string; groups: string[] }[];

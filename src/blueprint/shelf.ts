@@ -16,6 +16,8 @@ export interface Shelf {
   platform(id: string): Platform | undefined;
   /** Every call of a platform, without what it sends and gives. */
   calls(platform: string): Light[];
+  /** How many it has, without reading them. 0: not fetched. */
+  count(platform: string): number;
   /** One call in full. The same object each time it is asked for. */
   get(id: string): Operation | undefined;
   /** What is inside a part of a call that `get` did not lay out: "result.Response_Data.Worker". */
@@ -38,7 +40,7 @@ export const platformOf = (call: string) => call.split(".")[0]!;
 export const HOME = join(homedir(), ".patchbay");
 
 export function shelfOf(catalogue: Catalogue, from: { facts: string; learned?: string }): Shelf {
-  const ops = new Map<string, Operation | undefined>(), rules = new Map<string, Facts | undefined>(), lessons = new Map<string, Lesson[]>();
+  const ops = new Map<string, Operation | undefined>(), rules = new Map<string, Facts | undefined>(), lessons = new Map<string, Lesson[]>(), light = new Map<string, Light[]>();
   const json = <T>(file: string): T | undefined => (existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as T) : undefined);
   const safe = (id: string) => /^[a-z\d-]+$/.test(id);
   const learned = (platform: string) => {
@@ -48,7 +50,8 @@ export function shelfOf(catalogue: Catalogue, from: { facts: string; learned?: s
   const shelf: Shelf = {
     platforms: () => catalogue.platforms(),
     platform: (id) => catalogue.platform(id),
-    calls: (platform) => catalogue.operations(platform),
+    calls(platform) { let l = light.get(platform); if (!l) light.set(platform, (l = catalogue.operations(platform))); return l; },
+    count: (platform) => catalogue.summary(platform)?.operations || shelf.calls(platform).length,
     get(id) {
       if (!ops.has(id)) { const op = catalogue.get(id); ops.set(id, op && taught(op, learned(platformOf(op.id)))); }
       return ops.get(id);

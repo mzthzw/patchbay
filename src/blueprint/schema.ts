@@ -1,5 +1,6 @@
 // The shape of agent.yaml, once, as JSON Schema: the checker walks it, and editors and coding agents can read it
 // (`patchbay show blueprint --json`).
+import { placeSchemas } from "../options/schema.ts";
 export interface Schema {
   type?: "object" | "array" | "string" | "number" | "integer" | "boolean";
   description?: string;
@@ -108,6 +109,7 @@ const flow = object({
 }, ["id", "title", "about", "starts", "input", "steps", "stuck"]);
 
 export const BLUEPRINT: Schema = object({
+  ...placeSchemas(),
   patchbay: { type: "integer", enum: [1], description: "Version of this file's shape" },
   name: text("Lowercase with dashes. The folder's name", { pattern: NAME }),
   title: text("As people see it"),

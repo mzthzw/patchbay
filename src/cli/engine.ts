@@ -18,14 +18,16 @@ import { Mistake, type Caller, type Command, type Here, type Result, type Told }
 import type { Blueprint } from "../blueprint/types.ts";
 
 /** What all commands of one repo share in this process: the catalogue is read once, and a conversation goes on. */
-export interface Shop { root: string; shelf: Shelf; catalogue: Catalogue; vault: Vault; models: Models; tries: Tries; commands: Command[]; hear(f: (e: Told) => void): () => void; tell(e: Told): void }
+export interface Shop { root: string; shelf: Shelf; catalogue: Catalogue; vault: Vault; models: Models; tries: Tries; commands: Command[]; hear(f: (e: Told) => void): () => void; tell(e: Told): void; /** Reads the catalogue again: something was fetched, or added. */ fresh(): void }
+/** One thing that is handed round once and may be read anew behind that. */
+const always = <T extends object>(now: () => T): T => new Proxy({} as T, { get: (_, k) => { const t = now(), v = Reflect.get(t, k, t); return typeof v === "function" ? v.bind(t) : v; } });
 const shops = new Map<string, Promise<Shop>>();
 export function shopAt(root: string, o: { vault?: Vault } = {}): Promise<Shop> {
   let s = shops.get(root);
   if (!s) shops.set(root, (s = (async () => {
-    const catalogue = new Catalogue(join(root, "catalogue")), shelf = shelfAt(root, undefined, catalogue), vault = o.vault ?? new Vault(), models = modelsWith(vault), ears = new Set<(e: Told) => void>();
+    let c = new Catalogue(join(root, "catalogue")), s = shelfAt(root, undefined, c); const catalogue = always(() => c), shelf = always(() => s), vault = o.vault ?? new Vault(), models = modelsWith(vault), ears = new Set<(e: Told) => void>();
     const tell = (e: Told) => { for (const f of ears) f(e); };
-    return { root, shelf, catalogue, vault, models, tries: new Tries({ root, shelf, models, tell }), commands: await commandsOf(), tell, hear: (f) => { ears.add(f); return () => { ears.delete(f); }; } };
+    return { root, shelf, catalogue, vault, models, tries: new Tries({ root, shelf, models, tell }), commands: await commandsOf(), tell, fresh: () => { c = new Catalogue(join(root, "catalogue")); s = shelfAt(root, undefined, c); }, hear: (f) => { ears.add(f); return () => { ears.delete(f); }; } };
   })()));
   return s;
 }

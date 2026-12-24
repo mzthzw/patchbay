@@ -200,6 +200,13 @@ export function change(source: string | Folder, patch: unknown): Record<string, 
   return out;
 }
 
+/** One file of named parts, such as a rule book, with a patch put in. Notes and layout stay as they were typed. */
+export function changeText(was: string, patch: unknown): string {
+  const doc = parseDocument(was); if (doc.errors.length) throw new Error(`it cannot be read, so it cannot be changed: ${doc.errors[0]!.message.split("\n")[0]}`);
+  const next = patched(doc.toJS(), patch); if (!isObject(next) || !isMap(doc.contents)) throw new Error("it is a set of named parts");
+  settle(doc, doc.contents as unknown as Node, next); return printed(doc, was);
+}
+
 /** A new file. */
 export function write(blueprint: Partial<Blueprint>): string {
   const doc = new Document(blueprint);

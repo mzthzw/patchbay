@@ -1,5 +1,7 @@
 // An agent takes with it the calls it can make and no others: those its tools, starts, settings, flows and rules name, the ones
 // that take a write back, and what is inside its reach. A try here sees exactly what the written project will hold.
+import { full, told } from "../options/full.ts";
+import { fixedOf, houseOf } from "../options/house.ts";
 import { loose, path } from "../path/index.ts";
 import type { Problem } from "../server/api.ts";
 import { knownFor } from "../server/paths.ts";
@@ -52,10 +54,16 @@ export function madeOf(root: string, name: string, shelf: Shelf, options: { anyw
   const seen = inspectAgent(root, name, shelf), stops = seen.problems.filter((p) => p.level === "stop"), b = seen.agent.sheet.blueprint;
   if (stops.length && (!options.anyway || seen.agent.sheet.faults.length)) throw new Mistake(`${name} has ${stops.length === 1 ? "a mistake" : `${stops.length} mistakes`} to put right first:\n${stops.slice(0, 5).map((p) => `  ${p.file ?? "agent.yaml"}${p.line ? `:${p.line}` : ""}  ${p.at}: ${p.says}`).join("\n")}`, [`patchbay check ${name}`]);
   const code = seen.agent.path, books = (b.rules.books ?? []).map((n): RuleBook => { const f = openBook(root, n); if (f?.book) return f.book; throw new Mistake(f ? `rules/${n}.yaml cannot be used yet: ${f.faults[0]?.says ?? "it has a mistake"}` : `there is no rule book "${n}"`, [f ? `patchbay rules check ${n}` : "patchbay rules list"]); });
+  const house = houseOf(root), fixed = fixedOf(house), does = effectsOf(b, shelf), says = told(b, house, does);
   return {
-    blueprint: b, version: seen.agent.sheet.revision, calls: usedCalls(b, seen, shelf),
+    blueprint: full(b, house, does), version: seen.agent.sheet.revision, calls: usedCalls(b, seen, shelf), ...(fixed ? { house: fixed } : {}), ...(says.length ? { told: says } : {}),
     ...(books.length ? { books } : {}),
     code: async (file) => { if (seen.agent.folder.read(file) === undefined) throw new Mistake(`agents/${name}/${file} is not there`); const m = await import(`${pathToFileURL(join(code, file)).href}?v=${seen.agent.sheet.revision}`); if (typeof m.default !== "function") throw new Mistake(`agents/${name}/${file} has no function to export as its default`); return m.default; },
     team: async (other) => (existsSync(join(root, "agents", other)) ? madeOf(root, other, shelf, options) : undefined),
   };
+}
+/** The kinds of call it makes. Some settings only mean something where it does more than read. */
+export function effectsOf(b: Blueprint, shelf: Pick<Shelf, "get">): string[] {
+  const of = (all: { call?: string; do?: any[]; steps?: any[]; together?: any[] }[] | undefined): string[] => (all ?? []).flatMap((s) => [...(s.call ? [shelf.get(s.call)?.effect ?? "read"] : []), ...of(s.do), ...of(s.steps), ...of(s.together?.flat())]);
+  return [...new Set(["read", ...(b.tools ?? []).flatMap((t) => of(t.steps as never)), ...(b.flows ?? []).flatMap((f) => of(f.steps as never)), ...(b.reach ?? []).flatMap((r) => r.effects ?? [])])];
 }
