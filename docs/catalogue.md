@@ -6,7 +6,7 @@ sure each part is, stands in `catalogue/index.json`; it is written by the compil
 ## Use it
 
 ```ts
-import { find, get, text, related, facts } from "./src/catalogue/index.ts";
+import { find, get, text, related, facts, named } from "./src/catalogue/index.ts";
 
 find("create a supplier invoice in Workday", { effects: ["create"], limit: 5 }); // ranked hits
 get("xero.accounting.invoices.create");                 // one call, with its fields
@@ -14,10 +14,14 @@ get("xero.accounting.invoices.create", "body.Invoices.LineItems"); // one part o
 text("xero.accounting.invoices.create");                // the same as plain text, for a model to read
 related("xero.accounting.invoices.create");             // the calls that give the ids it needs
 facts("xero");                                          // rules the description leaves out
+named("post in Teams when an Outlook email comes in");  // Microsoft Teams and Outlook, both part of microsoft-graph
 ```
 
 `text` keeps a call short: what must be sent first, the rest named, and anything folded away opened by its path. A platform's
 calls are loaded when first asked for; the search loads one small table.
+
+`catalogue/names.json` holds the names people use for a platform or a part of one, and which calls belong to that part. Every
+platform's own name and id work without being listed there. `named` gives the products a sentence names, each by its own name.
 
 ## Ids
 
@@ -59,17 +63,24 @@ npm run notices                       # catalogue/NOTICE.md and missing.md
 asks each site's robots.txt first and keeps files in `catalogue/raw/`, which git leaves out. They are read as data only.
 The same files give the same bytes in `catalogue/data/`.
 
+Some vendors publish a definition on each reference page and no whole file. For those the kind is `pages` and the address is the
+site's own list for programs (`llms.txt`), or the one page that holds everything; only the definitions are taken from them.
+
 A file that cannot be read, or a call in it that cannot, is listed in `catalogue/skipped.json` with the reason. The compile step
 ends with checks and fails on any of these: an address that is made up (`your-domain`), a blank nobody is asked for, Markdown
-escapes in names, a required field that is not there, a list written in an unknown way, and the calls in
-`catalogue/must.json` without what they must have. Rules in `catalogue/facts/` that name no record or call are listed with the
+escapes in names, a path with a space in it, a required field that is not there, a list written in an unknown way, and the calls in
+`catalogue/must.json` without what they must have. Rules in `catalogue/facts/` that name no record, field or call are listed with the
 nearest name.
 
 ## Words and facts
 
 Where a description is under an open licence, short notes from it are kept, and its notice is in `catalogue/NOTICE.md`. Everywhere
 else only facts are shipped, with titles written by rule. When you compile on your own machine, `catalogue/local/` holds the
-vendors' words as well, for your use; the index prefers it. Git leaves it out.
+vendors' words as well, for your use; the index prefers it. Git leaves it out. `redistribute` in `index.json` says for each
+description which of the two it is.
+
+A few descriptions are not the vendor's but old copies others keep, because the vendor has none in the open. They have `copied`
+with the day they were last changed, and `text` says so above the call.
 
 ## Your own files
 

@@ -5,7 +5,8 @@ import { join } from "node:path";
 import { after, test } from "node:test";
 import { createHash } from "node:crypto";
 import { Catalogue, hitsText } from "../../src/catalogue/index.ts";
-import { searchTable } from "../../src/catalogue/search.ts";
+import { Names, searchTable } from "../../src/catalogue/search.ts";
+import { words } from "../../src/catalogue/words.ts";
 import { pack, type PlatformFile } from "../../src/catalogue/store.ts";
 import { compiled, OPENAPI, platform, source, SWAGGER } from "./kit.ts";
 
@@ -57,4 +58,18 @@ test("text: what must be sent comes first, and what it needs is said", () => {
 test("near and related: help when a name is wrong, and what to call first", () => {
   assert.ok(c.near(id("createContact").replace("create", "creat")).includes(id("createContact")));
   assert.ok(Array.isArray(c.related(id("getContact"))));
+});
+
+test("named: products by the names people use, ordinary words only where a name is meant", () => {
+  const known = new Names([
+    { platform: "graph", name: "Outlook", says: ["outlook"], in: ["me.messages"] }, { platform: "graph", name: "Teams", says: ["teams", "ms teams"], in: ["teams"] },
+    { platform: "jira", name: "Jira", says: ["jira"] }, { platform: "jsm", name: "Jira Service Management", says: ["jira service management"] },
+    { platform: "monday", name: "monday.com", says: ["monday"] }, { platform: "front", name: "Front", says: ["front"] },
+  ]);
+  const named = (s: string) => known.find(words(s), s).map((f) => f.product.name);
+  assert.deepEqual(named("When an email lands in Outlook, post it in Teams"), ["Outlook", "Teams"]);
+  assert.deepEqual(named("raise a ticket in Jira Service Management"), ["Jira Service Management"]);
+  assert.deepEqual(named("our teams meet on Monday"), []);
+  assert.deepEqual(named("a queue in front of the shop"), []);
+  assert.deepEqual(named("move it to done in monday and answer in Front"), ["monday.com", "Front"]);
 });

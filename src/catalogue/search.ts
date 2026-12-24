@@ -90,7 +90,7 @@ export interface Product {
   in?: string[];
 }
 interface Form { words: string[]; plain: boolean; product: Product }
-const BEFORE = /^(in|on|from|to|via|with|using|into|through|over)$/;
+const IN = /^(in|from|via|using|into)$/, TO = /^(in|on|from|to|via|with|using|into|through|over)$/, DAY = /^(on|by|every|each|next|last|this|until|till|since|before|after|and|or)$/;
 
 const capital = (list: string[], spelt: string) => new RegExp(`[a-z,] ${list.map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join("\\W+")}\\b`).test(spelt);
 
@@ -104,11 +104,18 @@ export class Names {
     }
     for (const list of this.#by.values()) list.sort((a, b) => b.words.length - a.words.length);
   }
-  /** Every product named, in the order they stand, and where. `spelt`: the sentence as written, in which a capital tells Teams from teams. */
+  /** Every product named, in the order they stand, and where. An ordinary word such as "front" counts after "in", or with a capital. `spelt`: the sentence as written, in which a capital tells Teams from teams. */
   find(said: string[], spelt = ""): { product: Product; at: number; length: number }[] {
     const out: { product: Product; at: number; length: number }[] = [];
     for (let i = 0; i < said.length; i++) {
-      const forms = this.#by.get(said[i]!)?.filter((f) => f.words.every((w, k) => said[i + k] === w) && !(f.plain && !capital(f.words, spelt) && !BEFORE.test(said[i - 1] ?? "") && said.length > f.words.length + 1 && i + f.words.length !== said.length)) ?? [];
+      const before = said[i - 1] ?? "";
+      const forms = this.#by.get(said[i]!)?.filter((f) => {
+        if (!f.words.every((w, k) => said[i + k] === w)) return false;
+        const end = i + f.words.length === said.length;
+        if (f.plain && said[i + f.words.length] === "of") return false;
+        if (!f.plain || said.length <= f.words.length + 1 || IN.test(before) || (end && TO.test(before) && f.words[0] !== "monday")) return true;
+        return capital(f.words, spelt) && !(f.words[0] === "monday" && DAY.test(before));
+      }) ?? [];
       const longest = forms.filter((f) => f.words.length === forms[0]!.words.length);
       for (const f of longest) out.push({ product: f.product, at: i, length: f.words.length });
       if (longest.length) i += longest[0]!.words.length - 1;
@@ -164,7 +171,7 @@ export class Search {
     // "… in Workday": a platform named in the sentence narrows the search, and its name is not searched for.
     let inside: string[] | undefined;
     if (!only) {
-      const all = this.#names.find(said), first = all[0], here = all.filter((n) => n.at === first?.at && t.platforms.includes(n.product.platform));
+      const all = this.#names.find(said, ask), first = all[0], here = all.filter((n) => n.at === first?.at && t.platforms.includes(n.product.platform));
       if (first && here.length) {
         only = new Set(here.map((n) => t.platforms.indexOf(n.product.platform)));
         if (here.every((n) => n.product.in)) inside = here.flatMap((n) => n.product.in!.map((i) => `${n.product.platform}.${i}.`));
@@ -220,4 +227,4 @@ export class Search {
   }
 }
 /** Platform names that are also everyday words, so a sentence may hold one without meaning the platform. */
-const PLAIN = new Set("remote square box linear notion lever wise front monday sage zoom ramp close copper harvest segment drift help indeed loop make people intercom teams drive calendar mail sheets docs plain pitch float productive workable greenhouse ups tableau sentry snowflake asana buffer canvas chef clear clover compass connect day flow frame gem grain later mode mural oracle outreach outlook personal plaid pulse rally range relay remit render signal slate spot square sprout stream switch tray twist vault wave weave workflow".split(" "));
+const PLAIN = new Set("abnormal affinity aha airship allegro alpaca apollo asana athena axiom backstage bill bird bob bookings box bridge buffer calendar canvas chat check checkout chef chorus clear clerk clever close clover cohere column compass concord conga connect copper cornerstone crisp customer day defender deputy discord docker docs doppler drift drive element entra excel finch float flow folk forms frame front gem glue gong grain greenhouse guru gusto harvest help honeycomb increase indeed inflow intercom ironclad iterable keep kit knock lambda lark later lattice lever line linear lithic looker loop mail make mercury merge messenger meta mistral mode monday mural neon notion oracle outlook outreach paddle people perk perplexity persona personal pinpoint pitch places plaid plain planner prefect productive proof pulse pylon rally ramp range relay remit remote render replicate resend sage salla sanity search segment sentry sheets signal slate snowflake spot sprout square starling sterling stream switch tabby tableau tasks teams tempo tenable tink tray twist unit ups vault wave weave wise workable workflow x zoom".split(" "));

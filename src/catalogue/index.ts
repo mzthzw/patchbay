@@ -131,10 +131,11 @@ export class Catalogue {
   products(): Product[] {
     if (this.#products) return this.#products;
     const more = existsSync(join(this.#dir, "names.json")) ? this.#json<Record<string, Omit<Product, "platform">[]>>("names.json") : {};
-    return (this.#products = this.platforms().flatMap((p) => [
-      { platform: p.id, name: p.name, says: [...new Set([p.name, p.id, p.name.replace(/[^\p{L}\p{N}]+/gu, "")])] },
-      ...(more[p.id] ?? []).map((n) => ({ platform: p.id, ...n })),
-    ]));
+    return (this.#products = this.platforms().flatMap((p) => {
+      const known = more[p.id] ?? [], whole = known.find((n) => !n.in);
+      const own = { platform: p.id, name: whole?.name ?? p.name, says: [...new Set([p.name, p.id, p.name.replace(/[^\p{L}\p{N}]+/gu, ""), ...(whole?.says ?? [])])] };
+      return [own, ...known.filter((n) => n !== whole).map((n) => ({ platform: p.id, ...n }))];
+    }));
   }
   /** The products a sentence names, in the order they stand, each by its own name: "an Outlook email" is Outlook, part of microsoft-graph. */
   named(sentence: string): { platform: string; name: string; in?: string[] }[] {
