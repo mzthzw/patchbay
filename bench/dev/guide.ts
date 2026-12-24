@@ -22,7 +22,7 @@ export function plan(b: Blueprint): Plan {
     ...base, title: "Invoice chaser", job: "Find customers who are late paying, check what has been agreed with them, and send each one a reminder with a way to pay.", instructions: chaser.instructions,
     platforms: [
       { id: "platforms.xero", platform: "xero", name: "Xero", says: "Xero", why: /xero/i.test(job) ? "The job names it" : "Holds the invoices and who owes them", sure: /xero/i.test(job) ? "said" : "likely" },
-      { id: "platforms.microsoft-graph", platform: "microsoft-graph", name: "Microsoft Graph", says: "Microsoft Graph", why: "Sends each reminder from a person's own mailbox", sure: "likely" },
+      { id: "platforms.microsoft-graph", platform: "microsoft-graph", name: "Microsoft 365", says: "Microsoft 365", why: "Sends each reminder from a person's own mailbox", sure: "likely" },
       { id: "platforms.hubspot", platform: "hubspot", name: "HubSpot", says: "HubSpot", why: "Where an agreement with a customer may be noted", sure: "guess" },
       { id: "platforms.stripe", platform: "stripe", name: "Stripe", says: "Stripe", why: "Makes a link the customer can pay with", sure: "guess" },
     ],
@@ -33,7 +33,7 @@ export function plan(b: Blueprint): Plan {
     fronts: [{ id: "fronts.teams", says: "Microsoft Teams", why: "You send mail from Microsoft already", sure: "likely", front: { id: "teams" } }, { id: "fronts.email", says: "Email", why: "Customers may write back", sure: "guess", front: { id: "email" } }],
     host: { id: "host", says: "Azure Container Apps", why: "Next to Teams, and asleep when idle", sure: "likely", host: { id: "azure-container-apps", region: "uksouth" } },
     starts: [{ id: "starts.schedule", says: "Weekdays at 08:30", why: "Before people start writing back", sure: "likely", start: chaser.starts[0]! }, { id: "starts.message", says: "When someone writes", why: "So it can be asked", sure: "likely", start: { on: "message" } }],
-    cannot: [{ what: "Know that a customer has seen the reminder", why: "Mail sent through Microsoft Graph gives no sign that it was read.", instead: "It looks for a reply and for the payment." }],
+    cannot: [{ what: "Know that a customer has seen the reminder", why: "Mail sent through Microsoft 365 gives no sign that it was read.", instead: "It looks for a reply and for the payment." }],
   };
   out.asks = asks({ ...b, ...patchOf(out, out.platforms.filter((p) => p.sure === "guess").map((p) => p.id)) }); return out;
 }

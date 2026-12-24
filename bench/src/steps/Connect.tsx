@@ -1,14 +1,14 @@
 // What it is tried on: the practice platform, or an account signed in to. And whose rights it works with, and what of it is proved.
-import { useEffect, useMemo, useRef, type ReactNode, type RefObject } from "react";
+import { useEffect, useRef, type ReactNode, type RefObject } from "react";
 import type { Blueprint, PlatformUse, Setting } from "../../../src/blueprint/types.ts";
 import { SignIn } from "../app/SignIn.tsx";
 import { signing } from "../app/state.ts";
 import { loadSigned, signed } from "../basic/joined.ts";
-import { homeOf, platformFor, telling, useCalls } from "../data/calls.ts";
+import { actionsWith, homeOf, plainCall, platformFor } from "../data/calls.ts";
 import { alone, furthest, loadProof, ownKinds, proof, tried, useAs, type Proof, type ProofRow, type Tried } from "../data/connect.ts";
 import { change, data, nameOf, platform } from "../data/state.ts";
 import { at, useParam } from "../lib/route.ts";
-import { ago, many } from "../lib/words.ts";
+import { ago, many, said } from "../lib/words.ts";
 import { Check, Choices, Failed, Icon, Label, Mark, NumberField, Pick, SavedText, Waiting } from "../ui/index.ts";
 import { Link } from "../ui/Link.tsx";
 
@@ -67,7 +67,7 @@ function One({ b, name, use }: { b: Blueprint; name: string; use: PlatformUse })
   // Chosen, and nobody is signed in: the way to do it is brought into sight.
   useEffect(() => { if (ask && got && !inside) form.current?.scrollIntoView?.({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }, [ask, !!got]);
   const s = says(t);
-  return <><Link className="up" to={at(name, "connect")}><Icon name="left" size={16} />All platforms</Link>
+  return <><p className="up"><Link className="text" to={at(name, "connect")}><Icon name="left" size={14} />All platforms</Link></p>
     <div className="con-top"><Mark logo={known?.logo} name={title} size={34} beside /><h1>{called(use)}</h1></div>
     <section className="sec"><h2>Tried on</h2><Choices label={`What ${title} is tried on`} value={real ? "real" : "practice"} onChange={to} options={[
       { id: "practice", says: "Practice, without a login", note: `Made-up records on this machine. Each call is held to ${title}'s own description.` },
@@ -86,8 +86,8 @@ function One({ b, name, use }: { b: Blueprint; name: string; use: PlatformUse })
 const LEVEL: Record<Proof, string> = { described: "Fits the vendor's description", rules: "Keeps the vendor's known rules", practised: "Ran on the practice platform", answers: "The real address answers", read: "Read from a real account", written: "Written to a real account" };
 /** Each call it makes, with the furthest it has been proved, and what is still a guess. */
 function Proved({ b, name, only }: { b: Blueprint; name: string; only?: string }) {
-  const got = proof.use((s) => s.name === name ? s : null), ids = useMemo(() => telling(b), [b.tools, b.platforms]), callOf = useCalls(b, ids), of = (r: ProofRow) => platformFor(b, r.call) ?? b.platforms.find((p) => p.id === r.platform), rows = got?.rows?.filter((r) => { const p = of(r); return !only || (p && key(p) === only); });
+  const got = proof.use((s) => s.name === name ? s : null), of = (r: ProofRow) => platformFor(b, r.call) ?? b.platforms.find((p) => p.id === r.platform), rows = got?.rows?.filter((r) => { const p = of(r); return !only || (p && key(p) === only); });
   const body: ReactNode = got?.bad && !got.rows ? <Failed says={got.bad} again={() => void loadProof(name)} /> : !rows ? <Waiting n={3} tall={58} /> : !rows.length ? <p className="none">It makes no calls{only ? " here" : ""} yet.</p>
-    : <ul className="rows">{rows.map((r) => { const p = of(r), f = furthest(r); return <li key={r.call}><Link className="row con-proof" to={at(name, "actions", { platform: p ? key(p) : r.platform, call: homeOf(b, r.call) })}>{!only && <Mark logo={platform(r.platform)?.logo} name={nameOf(r.platform)} size={22} beside />}<span className="row-words"><b>{callOf(r.call)?.title ?? r.call}</b><span>{f ? `${LEVEL[f.level]}${f.against ? `: ${f.against}` : ""}, ${ago(f.at)}` : "Not looked at yet"}</span>{r.open.length > 0 && <span className="strong">Still a guess: {r.open.join(". ")}</span>}{r.next && <span>To settle it: {r.next.charAt(0).toLowerCase() + r.next.slice(1)}</span>}</span><Icon name="right" size={16} /></Link></li>; })}</ul>;
+    : <ul className="rows">{rows.map((r) => { const p = of(r), f = furthest(r), by = actionsWith(b, r.call).map(said).join(", "), plain = plainCall(r.call); return <li key={r.call}><Link className="row con-proof" to={at(name, "actions", { platform: p ? key(p) : r.platform, call: homeOf(b, r.call) })}>{!only && <Mark logo={platform(r.platform)?.logo} name={nameOf(r.platform)} size={22} beside />}<span className="row-words"><b>{by || plain}</b>{by && <span>{plain}</span>}<span>{f ? `${LEVEL[f.level]}${f.against ? `: ${f.against}` : ""}, ${ago(f.at)}` : "Not looked at yet"}</span>{r.open.length > 0 && <span className="strong">Still a guess: {r.open.join(". ")}</span>}{r.next && <span>To settle it: {r.next.charAt(0).toLowerCase() + r.next.slice(1)}</span>}</span><Icon name="right" size={16} /></Link></li>; })}</ul>;
   return <section className="sec"><h2>How far each call is proved</h2>{body}</section>;
 }

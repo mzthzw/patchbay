@@ -41,7 +41,7 @@ h1 label { cursor: inherit; }
 .mono { font-family: var(--mono); font-size: 13px; }
 
 /* Actions, and what it may do in a platform down to the call. */
-.up { margin-bottom: 10px; font-size: 13px; line-height: 18px; } .up .text { display: inline-flex; align-items: center; gap: 4px; margin-left: -3px; text-decoration: none; color: var(--ink-2); } .up .text:hover { color: var(--ink); } .lead { margin: 8px 0 16px; color: var(--ink-2); }
+h1 + .rows, h1 + .wait-rows { margin-top: 20px; } .up { margin-bottom: 14px; font-size: 13px; line-height: 18px; } .up .text { display: inline-flex; align-items: center; gap: 4px; margin-left: -3px; text-decoration: none; color: var(--ink-2); } .up .text:hover { color: var(--ink); } .lead { margin: 8px 0 16px; color: var(--ink-2); }
 a.row { color: inherit; text-decoration: none; } a.row > .icon { color: var(--ink-3); margin-right: 4px; } .act-marks { display: flex; gap: 4px; flex: none; } .act-row .row-words span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .item { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 6px 4px; } .found-name { color: inherit; font-weight: 600; text-decoration: none; overflow-wrap: anywhere; } .row-words .found-name { color: var(--ink); font-size: 14px; line-height: 20px; } .found-name:hover { text-decoration: underline; text-underline-offset: 3px; } .found-add { height: 30px; padding: 0 12px; }
 .acc-h1 { display: flex; align-items: center; gap: 12px; } .acc-whole { margin-top: 18px; } .acc-reach { margin-top: 18px; }

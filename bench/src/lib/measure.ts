@@ -20,6 +20,11 @@ export function lines(name: string): string[] {
 }
 /** As it is while it fits, on two lines when it does not. */
 export const fold = (name: string, room: number, px: number) => width(name) * px <= room ? [name] : lines(name);
+/** The first letters of a name, for where the whole of it stands beside: QB, FA, HMRC. */
+export function letters(name: string): string {
+  const w = name.replace(/\(.*?\)/g, "").trim().split(/[\s-]+|(?<=[a-z])(?=[A-Z])/).filter((x) => /^[\p{L}\d]/u.test(x)); if (!w.length) return "";
+  return w.length === 1 ? /^[A-Z\d]{2,4}$/.test(w[0]!) ? w[0]! : w[0]![0]!.toUpperCase() : (w[0]![0]! + w[1]![0]!).toUpperCase();
+}
 /** On one line or two, only ever broken between words. A line that is still too long is cut with dots by the page. */
 export function breaks(name: string, room: number, px: number, weight = 600): string[] {
   const words = name.trim().split(/\s+|(?<=[-/])(?=.)/); if (words.length < 2 || width(name, weight) * px <= room) return [name]; let n = 1; const join = (w: string[]) => w.join(" ").replace(/([-/]) /g, "$1");

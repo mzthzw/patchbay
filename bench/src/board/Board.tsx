@@ -5,7 +5,7 @@ import { loadSigned, signed } from "../basic/joined.ts";
 import { telling, useCalls } from "../data/calls.ts";
 import { tried } from "../data/connect.ts";
 import { guide, putPiece } from "../data/guide.ts";
-import { data, live, platform, useTalk } from "../data/state.ts";
+import { data, live, nameOf, platform, useTalk } from "../data/state.ts";
 import { drawerHeight, engine, ui, useSmall } from "../data/ui.ts";
 import { stance, STANCE_SHORT } from "../lib/access.ts";
 import { at, STEPS, where } from "../lib/route.ts";
@@ -37,7 +37,7 @@ export function Board() {
     if (!b) return []; const asks = new Set(talk.calls.filter((c) => c.state === "asking").map((c) => c.platform));
     const host = parts?.hosts.find((h) => h.id === b.host?.id);
     const all: Item[] = [
-      ...b.platforms.map((p): Item => { const known = platform(p.id), n = usesOf(b, p.id), is = stance(b, p, (c) => callOf(c)?.effect); return { key: p.id, id: p.id, side: "left", dashed: !sketch && (joined ? tried(p, joined).on : p.on ?? "practice") === "practice", name: known?.name ?? p.id, logo: known?.logo, note: asks.has(p.id) ? "Waiting for a yes" : !n && !b.reach?.some((r) => r.platform === (p.alias ?? p.id)) ? "No actions" : is ? STANCE_SHORT[is] : many(n, "action"), to: ready("actions") ? at(name, "actions" as never, { platform: p.id }) : name ? at(name, "platforms") : "" }; }),
+      ...b.platforms.map((p): Item => { const known = platform(p.id), n = usesOf(b, p.id), is = stance(b, p, (c) => callOf(c)?.effect); return { key: p.id, id: p.id, side: "left", dashed: !sketch && (joined ? tried(p, joined).on : p.on ?? "practice") === "practice", name: nameOf(p.id), logo: known?.logo, note: asks.has(p.id) ? "Waiting for a yes" : !n && !b.reach?.some((r) => r.platform === (p.alias ?? p.id)) ? "No actions" : is ? STANCE_SHORT[is] : many(n, "action"), to: ready("actions") ? at(name, "actions" as never, { platform: p.id }) : name ? at(name, "platforms") : "" }; }),
       ...b.fronts.map((f): Item => { const c = parts?.fronts.find((x) => x.id === f.id); return { key: `front:${f.id}`, id: f.id, side: "right", name: c?.name ?? f.id, logo: c?.logo, note: "", to: ready("front") ? at(name, "front" as never, { show: f.id }) : "" }; }),
       ...(b.host?.id ? [{ key: `host:${b.host.id}`, id: b.host.id, side: "under" as const, name: host?.name ?? b.host.id, logo: host?.logo, note: b.host.region ?? "", to: ready("host") ? at(name, "host" as never) : "" }] : []),
     ];

@@ -45,7 +45,7 @@ interface Shown { is: Is; own: boolean; n?: Count | undefined; in?: boolean }
 const inHand = store({ says: "" });
 
 export function Access({ id, scroller }: { id: string; scroller: RefObject<HTMLDivElement | null> }) {
-  const h = useAccess(id), { b, use, tree } = h, name = tree?.name ?? platform(use?.id ?? id)?.name ?? id, small = useSmall(), [record] = useParam("record");
+  const h = useAccess(id), { b, use, tree } = h, name = platform(use?.id ?? id)?.name ?? tree?.name ?? id, small = useSmall(), [record] = useParam("record");
   if (b && !use) return <><h1>{name} is not one of its platforms</h1><p className="lead"><Link className="text" to={at(h.name, "platforms", { q: name })}>Add {name}</Link></p></>;
   if (small && record && tree && b) return <RecordPage h={h} record={record} name={name} />;
   return <><h1 className="acc-h1"><Mark logo={platform(use?.id ?? id)?.logo} name={name} size={30} beside />What may it do in {name}?</h1>

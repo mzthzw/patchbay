@@ -32,7 +32,7 @@ function AgentLine({ a }: { a: AgentRow }) {
   return <li><Link className="row agent-row" onClick={(e) => { if (!(e.metaKey || e.ctrlKey || e.shiftKey)) e.currentTarget.querySelectorAll(".marks .mark").forEach((m, i) => { if (a.platforms[i]) engine.bornAt(a.platforms[i], m.getBoundingClientRect()); }); }} to={at(a.name, STEPS.some((s) => s.id === a.state.step) ? a.state.step : "job")}><span className="row-words"><b>{a.title}</b><span>{a.job}</span></span><span className="marks" aria-label={a.platforms.map((p) => platform(p)?.name ?? p).join(", ")}>{all && a.platforms.slice(0, 5).map((p) => <Mark key={p} logo={platform(p)?.logo} name={p} size={20} beside />)}{a.platforms.length > 5 && <small>+{a.platforms.length - 5}</small>}</span><span className="agent-when"><span>{how}</span><small>{ago(a.changed)}</small></span></Link></li>;
 }
 
-const KINDS: { on: Start["on"]; says: string; make: () => Start }[] = [
+export const KINDS: { on: Start["on"]; says: string; make: () => Start }[] = [
   { on: "message", says: "When someone writes", make: () => ({ on: "message" }) },
   { on: "schedule", says: "On a schedule", make: () => ({ on: "schedule", cron: "30 8 * * 1-5", zone: Intl.DateTimeFormat().resolvedOptions().timeZone, do: "" }) },
   { on: "event", says: "When something happens in a platform", make: () => ({ on: "event", platform: data.get().agent?.blueprint.platforms[0]?.id ?? "", event: "", do: "" }) },
@@ -62,7 +62,7 @@ export default function Job() {
     <section className="sec end"><Sure says="Remove this agent" ask={`Remove ${b.title}? Its files move to agents/.removed.`} yes="Remove" act={() => { api.remove(name).then(() => { notice(`${b.title} removed.`); void loadAgents(); go("/"); }, (e: Error) => notice(`Not removed. ${e.message}`, { bad: true })); }} /></section>
   </>;
 }
-function StartLine({ s, set }: { s: Start; set: (s: Start) => void }) {
+export function StartLine({ s, set }: { s: Start; set: (s: Start) => void }) {
   const says = KINDS.find((k) => k.on === s.on)!.says, what = "do" in s ? <SavedLine className="start-do" label="What it does then" placeholder="What it does then" value={s.do} save={(v) => set({ ...s, do: v })} /> : null; const list = data.use((x) => x.agent?.blueprint.platforms ?? NONE);
   if (s.on === "message" || s.on === "agent") return <b className="start-says">{says}</b>;
   if (s.on === "schedule" || s.on === "nothing") {

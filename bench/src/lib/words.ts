@@ -17,3 +17,5 @@ export const bytes = (n: number) => n < 1000 ? `${n} B` : n < 1e6 ? `${(n / 1000
 export const took = (ms: number) => ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`;
 export const clock = (at: number) => new Date(at).toLocaleTimeString("en-GB");
 export const cx = (...all: (string | false | null | undefined)[]) => all.filter(Boolean).join(" ");
+/** An action's name as people would say it. */
+export const said = (tool: string) => { const s = tool.replaceAll("_", " "); return s.charAt(0).toUpperCase() + s.slice(1); };

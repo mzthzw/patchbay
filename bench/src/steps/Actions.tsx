@@ -10,15 +10,13 @@ import { diff } from "../lib/patch.ts";
 import { at, useParam } from "../lib/route.ts";
 import { valueOf, wordsOf } from "../lib/shape.ts";
 import { useTravel } from "../lib/travel.ts";
-import { does, strongest } from "../lib/words.ts";
+import { does, said, strongest } from "../lib/words.ts";
 import { Check, Choices, Failed, Icon, Mark, Menu, NumberField, Pick, SavedArea, SavedLine, Search, Sure } from "../ui/index.ts";
 import { Link } from "../ui/Link.tsx";
 import { Access } from "./Access.tsx";
 import { CallPage } from "./Call.tsx";
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-/** A tool's name as people would say it. */
-export const said = (tool: string) => cap(tool.replaceAll("_", " "));
 const downs = new Map<string, number>();
 
 export default function Actions({ scroller }: { scroller: RefObject<HTMLDivElement | null> }) {
@@ -53,14 +51,14 @@ const asNamed = (b: Blueprint, patch: unknown): Record<string, unknown> => { con
 async function addCall(name: string, call: string) { try { const t = await api.tool(name, call); if (data.get().name === name) change({ tools: data.get().agent!.blueprint.tools.length ? { [t.name]: t } : [t] }, `${said(t.name)} added.`); } catch (e) { notice(`Not added. ${e instanceof Error ? e.message : e}`, { bad: true }); } }
 
 /** Calls found by words, in the agent's platforms. */
-function Found({ q, b, name, used, pick, says = "Add" }: { q: string; b: Blueprint; name: string; used?: Set<string>; pick: (id: string) => void; says?: string }) {
+export function Found({ q, b, name, used, pick, says = "Add" }: { q: string; b: Blueprint; name: string; used?: Set<string>; pick: (id: string) => void; says?: string }) {
   const [got, setGot] = useState<{ q: string; list: Hit[] } | null>(null), [bad, setBad] = useState(""), words = q.trim(), where = b.platforms.map((p) => p.id).join(), [tries, again] = useState(0);
   useEffect(() => { const c = new AbortController(), t = setTimeout(() => api.find({ q: words, platforms: where, limit: 40 }, c.signal).then((list) => { setGot({ q: words, list }); setBad(""); }, (e: Error) => { if (!c.signal.aborted) setBad(e.message); }), 120); return () => { clearTimeout(t); c.abort(); }; }, [words, where, tries]);
   if (bad) return <Failed says={bad} again={() => again((n) => n + 1)} />; if (!got) return <p className="none" role="status">Looking</p>;
   return got.list.length ? <ul className="rows" aria-label="Found">{got.list.map((h) => { const on = used?.has(h.id), here = platformFor(b, h.id); return <li key={h.id} className="item"><Logo b={b} id={h.platform} /><span className="row-words"><Link className="found-name" to={at(name, "actions", { platform: here?.alias ?? h.platform, call: h.id })}>{h.title}</Link><span>{nameOf(h.platform)}, {h.record}</span></span><Effect_ e={h.effect} /><button type="button" className="button button-2 found-add" disabled={on} aria-label={`${says} ${h.title}`} onClick={() => pick(h.id)}>{on ? "Added" : says}</button></li>; })}</ul> : <p className="none">None of its platforms has a call for “{q}”. <Link className="text" to={at(name, "platforms", { q })}>Look among all platforms</Link></p>;
 }
 
-const TYPES: { id: Field["type"]; says: string }[] = [{ id: "text", says: "Text" }, { id: "number", says: "Number" }, { id: "whole", says: "Whole number" }, { id: "yes/no", says: "Yes or no" }, { id: "date", says: "Date" }, { id: "choice", says: "One of a few" }, { id: "list", says: "List" }, { id: "file", says: "File" }];
+export const TYPES: { id: Field["type"]; says: string }[] = [{ id: "text", says: "Text" }, { id: "number", says: "Number" }, { id: "whole", says: "Whole number" }, { id: "yes/no", says: "Yes or no" }, { id: "date", says: "Date" }, { id: "choice", says: "One of a few" }, { id: "list", says: "List" }, { id: "file", says: "File" }];
 type Asks = "rules" | "never" | "always" | "over";
 
 /** One action: when it is used, what it is given, the calls it makes and whether it asks. */
@@ -87,7 +85,7 @@ function Action({ name }: { name: string; scroller: RefObject<HTMLDivElement | n
 }
 const moved = <T,>(all: T[], i: number, by: number): T[] => { const out = [...all], [it] = out.splice(i, 1); out.splice(i + by, 0, it!); return out; };
 
-function Inputs({ name, input, set }: { name: string; input: Tool["input"]; set: (more: Record<string, unknown>, keeps: string) => void }) {
+export function Inputs({ name, input, set }: { name: string; input: Tool["input"]; set: (more: Record<string, unknown>, keeps: string) => void }) {
   const [more, setMore] = useState(""), all = Object.entries(input), id = more.trim().toLowerCase().replace(/[^a-z\d]+/g, "_").replace(/^_+|_+$/g, ""), taken = !!id && !!input[id], put = (k: string, f: Record<string, unknown> | null, says: string) => set({ input: { [k]: f } }, says);
   return <>{all.length > 0 && <ul className="rows inputs">{all.map(([k, f]) => <li key={k} id={`tools.${name}.input.${k}`}><code>{k}</code><SavedLine label={`What ${k} is`} placeholder="What it is" value={f.about} save={(about) => put(k, { about }, `what ${k} is`)} /><Pick label={`Kind of ${k}`} value={f.type} options={TYPES} onChange={(type) => put(k, { type, choices: type === "choice" ? f.choices ?? [] : null }, `the kind of ${k}`)} /><Check on={!!f.required} set={(on) => put(k, { required: on || null }, `${k} ${on ? "is" : "is not"} needed`)} label={`${k} is needed`} says="Needed" /><button type="button" className="quiet" aria-label={`Remove ${k}`} onClick={() => put(k, null, `${k} removed`)}><Icon name="close" size={14} /></button>
     {f.type === "choice" && <SavedLine className="inputs-few" label={`Choices for ${k}`} placeholder="Choices, with commas between" value={f.choices?.join(", ") ?? ""} save={(v) => put(k, { choices: v.split(",").map((x) => x.trim()).filter(Boolean) }, `the choices for ${k}`)} />}</li>)}</ul>}
@@ -98,7 +96,7 @@ function Inputs({ name, input, set }: { name: string; input: Tool["input"]; set:
 const lines = (v: unknown, at: string[] = []): { at: string[]; v: unknown }[] => v !== null && typeof v === "object" && Object.keys(v).length ? Object.entries(v).flatMap(([k, x]) => lines(x, [...at, k])) : at.length ? [{ at, v }] : [];
 function putAt(v: unknown, at: string[], to: unknown): unknown { if (!at.length) return to; const [k, ...rest] = at as [string, ...string[]]; if (Array.isArray(v)) { const out = [...v]; if (to === undefined && !rest.length) out.splice(Number(k), 1); else out[Number(k)] = putAt(v[Number(k)], rest, to); return out; } const out = { ...(v as Record<string, unknown> | undefined) }; if (to === undefined && !rest.length) delete out[k]; else out[k] = putAt(out[k], rest, to); return out; }
 
-function StepLine({ b, agent, s, callOf, save }: { b: Blueprint; agent: string; s: Step; callOf: ReturnType<typeof useCalls>; save: (s: Step) => void }) {
+export function StepLine({ b, agent, s, callOf, save }: { b: Blueprint; agent: string; s: Step; callOf: ReturnType<typeof useCalls>; save: (s: Step) => void }) {
   if ("each" in s) return <div className="step"><b>For each of <code>{s.each}</code>, {s.most} at most</b><ol className="act-steps">{s.do.map((x, i) => <li key={x.id}><StepLine b={b} agent={agent} s={x} callOf={callOf} save={(next) => save({ ...s, do: s.do.map((y, n) => n === i ? next : y) })} /></li>)}</ol></div>;
   if ("stop" in s) return <div className="step"><b>Stops here</b><SavedLine label="When it stops" value={s.when} save={(when) => save({ ...s, when })} className="mono" /><SavedLine label="What it says then" value={s.stop} save={(stop) => save({ ...s, stop })} /></div>;
   if ("code" in s) return <div className="step"><b>Runs <code>{s.code}</code></b></div>;

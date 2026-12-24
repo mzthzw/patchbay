@@ -140,7 +140,7 @@ knock|Knock|Knock|Messages and meetings|Run product notifications across channel
 line|LINE|LY Corporation|Messages and meetings|Business messages to customers on LINE|00c300
 microsoft-bot-connector|Microsoft Bot Connector (Teams bots)|Microsoft|Messages and meetings|Send and receive bot messages in Teams|00aaee
 bot-framework|Microsoft Bot Framework|Microsoft|Messages and meetings|Bots that talk in Teams and other channels|00aaee
-microsoft-graph|Microsoft Graph|Microsoft|Messages and meetings|Outlook mail and calendar, Teams, SharePoint, OneDrive, Planner, Excel and Entra users and groups|00aaee
+microsoft-graph|Microsoft 365|Microsoft|Messages and meetings|Outlook mail and calendar, Teams, SharePoint, OneDrive, Planner, Excel and Entra users and groups|00aaee
 ringcentral|RingCentral|RingCentral|Messages and meetings|Business phone, texts, team messaging and meetings|6b6b6b
 rocket-chat|Rocket.Chat|Rocket.Chat|Messages and meetings|Self-hosted team chat and customer conversations|f5455c
 signal-cli|Signal gateway (signal-cli REST API)|bbernhard (community)|Messages and meetings|Send and receive Signal messages yourself|6b6b6b

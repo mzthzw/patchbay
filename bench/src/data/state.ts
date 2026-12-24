@@ -22,14 +22,17 @@ export const data = store<State>({ platforms: null, platformsBad: "", parts: nul
 export const useTalk = () => data.use((s) => s.talks[s.name] ?? NONE);
 let byId: { from: PlatformRow[] | null; map: Map<string, PlatformRow> } = { from: null, map: new Map() };
 export const platform = (id: string) => { const from = data.get().platforms; if (byId.from !== from) byId = { from, map: new Map(from?.map((p) => [p.id, p])) }; return byId.map.get(id); };
-export const nameOf = (id: string) => platform(id)?.name ?? id;
+/** One with no title of its own is said by its address in words: "nursing-regulator" is Nursing regulator. */
+export const nameOf = (id: string) => platform(id)?.name ?? (id.charAt(0).toUpperCase() + id.slice(1).replace(/--\d+$/, "").replace(/[-_]+/g, " ").trim());
 
 const words = (e: unknown) => e instanceof Error ? e.message : String(e);
 let notices = 0, hush: ReturnType<typeof setTimeout> | undefined;
 export function notice(says: string, more: { undo?: () => void; bad?: boolean } = {}) { clearTimeout(hush); data.set({ notice: { id: ++notices, says, ...more } }); hush = setTimeout(() => data.set({ notice: null }), more.undo || more.bad ? 9000 : 4000); }
 export const quiet = () => { clearTimeout(hush); data.set({ notice: null }); };
 
-export const loadPlatforms = () => api.platforms().then((platforms) => data.set({ platforms, platformsBad: "" }), (e) => data.set({ platformsBad: words(e) }));
+/** What people call it, where the catalogue goes by the vendor's name for the way in. */
+const CALLED: Record<string, string> = { "microsoft-graph": "Microsoft 365" };
+export const loadPlatforms = () => api.platforms().then((all) => all.map((p) => CALLED[p.id] ? { ...p, name: CALLED[p.id]! } : p)).then((platforms) => data.set({ platforms, platformsBad: "" }), (e) => data.set({ platformsBad: words(e) }));
 export const loadParts = (again?: boolean) => api.parts(again).then((parts) => data.set({ parts }), () => {});
 export const loadAgents = () => api.agents().then((agents) => data.set((s) => ({ agents: keepSame(s.agents, agents), agentsBad: "" })), (e) => data.set({ agentsBad: words(e) }));
 /** What the board shows before an agent has a name of its own. Nothing of it is sent until it is started. */
