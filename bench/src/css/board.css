@@ -33,3 +33,5 @@ button.piece-face { cursor: pointer; } button.piece-face:hover b { text-decorati
 .tell { flex: none; display: flex; gap: 8px; padding: 10px var(--pad) 14px; } .tell .button { height: 38px; }
 
 @media (max-width: 859px) { .board { left: 0; } }
+/* A drawing wider than the board is cut here, in its own column, so that it is never something the page can scroll to. */
+.bay { overflow: clip; }

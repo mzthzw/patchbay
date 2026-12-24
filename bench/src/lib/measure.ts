@@ -20,3 +20,8 @@ export function lines(name: string): string[] {
 }
 /** As it is while it fits, on two lines when it does not. */
 export const fold = (name: string, room: number, px: number) => width(name) * px <= room ? [name] : lines(name);
+/** On one line or two, only ever broken between words. A line that is still too long is cut with dots by the page. */
+export function breaks(name: string, room: number, px: number, weight = 600): string[] {
+  const words = name.trim().split(/\s+|(?<=[-/])(?=.)/); if (words.length < 2 || width(name, weight) * px <= room) return [name]; let n = 1; const join = (w: string[]) => w.join(" ").replace(/([-/]) /g, "$1");
+  while (n < words.length - 1 && width(join(words.slice(0, n + 1)), weight) * px <= room) n++; return [join(words.slice(0, n)), join(words.slice(n))];
+}

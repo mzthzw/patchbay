@@ -5,6 +5,7 @@ import type { Settings } from "../../../src/server/api.ts";
 import { ask as send } from "../data/api.ts";
 import { bases, changeBase, kb, loadBases, readBase, type Agreed, type From, type Kb, type Piece } from "../data/knowledge.ts";
 import { change, data, nameOf, notice } from "../data/state.ts";
+import { useBits } from "../lib/bits.ts";
 import { at, go, useParam } from "../lib/route.ts";
 import { ago, cx, many } from "../lib/words.ts";
 import { Failed, FileDrop, Icon, Label, Menu, NumberField, Pick, SavedArea, SavedLine, SavedText, Sure, Switch, Tabs, Waiting, type Taken } from "../ui/index.ts";
@@ -25,17 +26,17 @@ type Company = { people: Settings["people"]; groups: Settings["groups"] };
 export interface Home { to: string; says: string }
 export function Base({ name, home }: { name: string; home?: Home }) {
   useEffect(() => { if (!bases.get().all) void loadBases(); }, []);
-  const b = bases.use((s) => s.all?.find((x) => x.name === name)), all = bases.use((s) => s.all), bad = bases.use((s) => s.bad), busy = bases.use((s) => s.busy[name]), agent = data.use((s) => s.name), use = data.use((s) => home ? undefined : s.agent?.blueprint.knowledge?.find((u) => u.base === name)), [tab, setTab] = useParam("tab");
+  const b = bases.use((s) => s.all?.find((x) => x.name === name)), all = bases.use((s) => s.all), bad = bases.use((s) => s.bad), busy = bases.use((s) => s.busy[name]), agent = data.use((s) => s.name), use = data.use((s) => home ? undefined : s.agent?.blueprint.knowledge?.find((u) => u.base === name)), [tab, setTab] = useParam("tab"), ready = useBits(1) > 0;
   const up = <p className="up"><Link className="text" to={home?.to ?? at(agent, "knowledge")}><Icon name="left" size={14} />{home?.says ?? "Knowledge"}</Link></p>;
   if (!all) return <>{up}{bad ? <Failed says={bad} again={() => void loadBases()} /> : <Waiting n={5} tall={50} />}</>; if (!b) return <>{up}<h1>There is no base called {name}</h1></>;
   const x = b.built, on = (["sources", "ask", "against", "tests", "settings"].includes(tab ?? "") ? tab : "sources") as Tab;
   const off = () => { change({ knowledge: { [name]: null } }, `It no longer uses ${b.title}.`); go(at(agent, "knowledge")); };
   return <>{up}<div className="kb-top"><h1>{b.title}</h1>{!home && <Menu label={`More for ${b.title}`} items={[use ? { says: "Take it off this agent", act: off } : { says: "Add it to this agent", act: () => attach(name, b.title) }]} />}</div>
     <div className="kb-state"><div aria-live="polite">{busy ? <><p>Reading {busy.says ?? "its sources"}</p><div className="kb-bar" role="progressbar" aria-label="Reading" aria-valuemin={0} aria-valuemax={busy.of} aria-valuenow={busy.done}><i style={{ transform: `scaleX(${Math.max(.02, busy.done / Math.max(1, busy.of))})` }} /></div></> : <p>{x ? `${many(x.pieces, "piece")} from ${many(x.documents, "document")}, read ${ago(x.at)}` : "Not read yet"}</p>}</div><button type="button" className="button button-2" disabled={!!busy || !b.sources.length} onClick={() => void readBase(name)}>{x ? "Read it again" : "Read it"}</button></div>
-    {use ? <div className="form kb-when"><SavedText id={`knowledge.${name}.when`} says="When to look there" value={use.when ?? ""} placeholder={b.about || "Whenever it may help"} save={(v) => change({ knowledge: { [name]: { when: v.trim() || null } } }, "When to look there is changed.")} /></div> : home ? <div className="kb-when" /> : <p className="kb-when"><button type="button" className="button" onClick={() => attach(name, b.title)}>Add to this agent</button></p>}
+    {!ready ? null : <>{use ? <div className="form kb-when"><SavedText id={`knowledge.${name}.when`} says="When to look there" value={use.when ?? ""} placeholder={b.about || "Whenever it may help"} save={(v) => change({ knowledge: { [name]: { when: v.trim() || null } } }, "When to look there is changed.")} /></div> : home ? <div className="kb-when" /> : <p className="kb-when"><button type="button" className="button" onClick={() => attach(name, b.title)}>Add to this agent</button></p>}
     <Tabs<Tab> label={b.title} value={on} onChange={(t) => setTab(t === "sources" ? "" : t)} tabs={[{ id: "sources", says: "Sources" }, { id: "ask", says: "Ask it" }, { id: "against", says: "Disagreements", ...(x?.against.length ? { n: x.against.length } : {}) }, { id: "tests", says: "Tests", ...(b.tests.length ? { n: b.tests.length } : {}) }, { id: "settings", says: "Settings" }]}>
       {on === "sources" ? <Sources b={b} {...(home ? { home } : {})} /> : on === "ask" ? <Asking b={b} /> : on === "against" ? <Against b={b} /> : on === "tests" ? <Tests b={b} /> : <Setting b={b} {...(home ? { home } : {})} />}
-    </Tabs></>;
+    </Tabs></>}</>;
 }
 
 // ---- Sources
@@ -47,15 +48,15 @@ const fresh = (b: Kb, want: string) => { let id = want, n = 2; while (b.sources.
 type Files = { path: string; bytes: number }[];
 
 function Sources({ b, home }: { b: Kb; home?: Home }) {
-  const [files, setFiles] = useState<Files | null>(null), [way, setWay] = useState<"" | "site" | "platform" | "list">(""), platforms = data.use((s) => home ? s.platforms : s.agent?.blueprint.platforms), company = useCompany(), again = () => kb.files(b.name).then(setFiles, () => setFiles([]));
+  const [files, setFiles] = useState<Files | null>(null), [way, setWay] = useState<"" | "site" | "platform" | "list">(""), platforms = data.use((s) => home ? s.platforms : s.agent?.blueprint.platforms), company = useCompany(), again = () => kb.files(b.name).then(setFiles, () => setFiles([])), drawn = useBits(b.sources.length + 1);
   useEffect(() => { void again(); }, [b.name, b.built?.at]);
   const add = async (s: From, says: string) => { setWay(""); await changeBase(b.name, { sources: { [s.id]: s } }, { says, read: true }); }, x = b.built, folder = b.sources.some((s) => s.from === "folder");
   // A list has its columns read here, so that the ones that pick out a row can be chosen from them.
   const addList = async (t: Taken) => { const head = (await t.file.slice(0, 20000).text()).replace(/^\uFEFF/, "").split(/\r?\n/)[0]!.match(/("([^"]|"")*"|[^,]*)(,|$)/g)?.map((c) => c.replace(/,$/, "").replace(/^"|"$/g, "").trim()).filter(Boolean) ?? []; if (!head.length) return notice("The first line of the list has no column names.", { bad: true }); const id = fresh(b, t.path.replace(/\.\w+$/, "").toLowerCase().replace(/[^a-z0-9]+/g, "-")); try { await kb.put(b.name, t.path, t.file); await add({ id, from: "table", path: t.path, key: [head[0]!], title: t.path.replace(/\.\w+$/, "") }, `${t.path} is added.`); } catch (e) { notice(`Not added. ${words(e)}`, { bad: true }); } };
   return <>
-    {b.sources.map((s) => <Source key={s.id} b={b} s={s} files={files} again={again} company={company} alone={!!home} />)}
+    {b.sources.slice(0, drawn).map((s) => <Source key={s.id} b={b} s={s} files={files} again={again} company={company} alone={!!home} />)}
     {!b.sources.length && <p className="none">It reads nothing yet.</p>}
-    <section className="sec"><h2>Add a source</h2><div className="kb-ways">
+    {drawn > b.sources.length && <section className="sec come"><h2>Add a source</h2><div className="kb-ways">
       {!folder && <button type="button" className="button button-2" onClick={() => void changeBase(b.name, { sources: { [fresh(b, "papers")]: { id: fresh(b, "papers"), from: "folder", path: "papers" } } })}>Files</button>}
       <button type="button" className="button button-2" aria-expanded={way === "site"} onClick={() => setWay(way === "site" ? "" : "site")}>Website</button>
       {!b.sources.some((s) => s.from === "answers") && <button type="button" className="button button-2" onClick={() => void changeBase(b.name, { sources: { [fresh(b, "answers")]: { id: fresh(b, "answers"), from: "answers", path: "answers.yaml" } } })}>Agreed answers</button>}
@@ -64,7 +65,7 @@ function Sources({ b, home }: { b: Kb; home?: Home }) {
       {way === "site" && <SiteForm add={(s) => void add({ ...s, id: fresh(b, s.id) }, "The site is added.")} />}
       {way === "platform" && platforms && <PlatformForm platforms={platforms.map((p) => p.id)} add={(s, title) => void add({ ...s, id: fresh(b, s.id) }, `${title} is added.`)} />}
       {way === "list" && <div className="kb-form"><FileDrop label="List" says="Drop a CSV file" note="Rates, codes, sites. Rows are looked up exactly, never by likeness." kinds={[".csv"]} many={false} take={(t) => void addList(t[0]!)} /></div>}
-    </section>
+    </section>}
     {!!x?.left.length && <section className="sec"><h2>Not read</h2><ul className="rows">{x.left.map((l, i) => <li key={i} className="item"><span className="row-words"><b>{l.what}</b><span>{l.why}</span></span></li>)}</ul></section>}
     {!!x?.odd.length && <section className="sec"><h2>Reads like an order to the agent</h2><p className="note">It is given as text and not followed.</p><ul className="rows">{x.odd.map((o) => <li key={o.piece} className="item"><span className="row-words"><b>{docOf(o.piece)}</b><span>{o.says}</span></span></li>)}</ul></section>}
   </>;
@@ -75,7 +76,7 @@ function Source({ b, s, files, again, company, alone }: { alone: boolean; b: Kb;
   const mine = s.from === "folder" ? (files ?? []).filter((f) => f.path.startsWith(`${s.path}/`)) : [], left = b.built?.left ?? [], few = every ? mine : mine.slice(0, 8);
   const take = async (t: Taken[]) => { let n = 0; try { for (const f of t) { setAdding(`Adding ${++n} of ${t.length}`); await kb.put(b.name, `${(s as { path: string }).path}/${f.path}`, f.file); } await again(); await readBase(b.name); } catch (e) { notice(`Not all added. ${words(e)}`, { bad: true }); void again(); } setAdding(""); };
   const drop = async (path: string) => { try { await kb.drop(b.name, path); await again(); await readBase(b.name); } catch (e) { notice(`Not removed. ${words(e)}`, { bad: true }); } };
-  return <section className="sec kb-src" id={`knowledge.${b.name}.${s.id}`}><div className="kb-src-top"><h2>{titleOf(s)}</h2><Menu label={`More for ${titleOf(s)}`} items={[{ says: "Remove", act: () => void changeBase(b.name, { sources: { [s.id]: null } }, { says: `${titleOf(s)} is removed.`, read: true }) }]} /></div>
+  return <section className="sec kb-src come" id={`knowledge.${b.name}.${s.id}`}><div className="kb-src-top"><h2>{titleOf(s)}</h2><Menu label={`More for ${titleOf(s)}`} items={[{ says: "Remove", act: () => void changeBase(b.name, { sources: { [s.id]: null } }, { says: `${titleOf(s)} is removed.`, read: true }) }]} /></div>
     <p className="note">{KIND[s.from]}{got ? `, ${s.from === "table" ? many(got.pieces, "row") : s.from === "answers" ? many(got.pieces, "answer") : `${many(got.pieces, "piece")} from ${many(got.documents, "document")}`}` : ""}{got?.newest ? `, newest ${day(got.newest)}` : ""}{got?.kept && <strong className="kb-kept"> {got.kept}</strong>}</p>
     {s.from === "folder" && <><FileDrop label={titleOf(s)} says={adding || "Drop files or a folder"} kinds={READS} off={!!adding} take={(t) => void take(t)} remove={(id) => void drop(id)} files={few.map((f) => { const short = f.path.slice(s.path.length + 1), why = left.find((l) => l.what === short)?.why; return { id: f.path, name: short, size: f.bytes, ...(why ? { bad: `Not read: ${why}` } : {}) }; })} />{mine.length > 8 && <button type="button" className="text" onClick={() => setEvery(!every)}>{every ? "Show fewer" : `Show all ${mine.length}`}</button>}</>}
     {s.from === "site" && <div className="form"><SavedText says="Where to start" value={s.start} save={(v) => { try { void patch({ start: new URL(v.trim()).href }, "The address is changed."); } catch { notice("That is not a web address.", { bad: true }); } }} /><Label says="Most pages">{(p) => <NumberField {...p} label="Most pages" value={s.most ?? null} least={1} most={20000} clear placeholder="2,000" onChange={(n) => void patch({ most: n })} />}</Label></div>}
