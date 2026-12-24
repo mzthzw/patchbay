@@ -43,7 +43,8 @@ function frame(dt: number): boolean {
     const own_ = ways?.[n], [px, py] = own_ ? own_(t) : [t, t], a = f?.plugs.get(i.key), left_ = ease(i.key, spot.get(i.key)!), mid = left_ + wide(i) / 2, dy = 23 * k + 6, x = left_ + 14 * k - i.logo.x, y = ROW + 14 * k - i.logo.y, [dx, dy_] = turn(OUT[i.side], t), [ax, ay] = turn([-OUT[i.side][0], 0], -t); along.push({ key: i.key, x: mid });
     engine.pieceAt(i.key, lerp(i.x, W.x + x, px), lerp(i.y, y, py), 1 - words, { x: lerp(lerp(i.jack.x, i.logo.x, part(0, .3, u)), mid - x, t >= 1 ? 1 : part(.6, 1, u)), y: lerp(i.jack.y, i.logo.y + dy, t), dx: ax, dy: ay }); engine.plugAt(i.key, lerp(a?.x ?? 0, mid, t), lerp(a?.y ?? 0, plate.band / 2, t), dx, dy_, 1, slack);
   }
-  plate.jacks = along;
+  // The panel's own jacks are in the drawing: where a cable still moves after the picture stands, it is drawn once more.
+  if (along.length !== plate.jacks.length || along.some((j, n) => Math.abs(j.x - plate.jacks[n]!.x) > .02)) { plate.touch(); on = true; } plate.jacks = along;
   for (const i of under) { const a = f?.plugs.get(i.key), x = W.w - i.w - 8 + i.jack.x; engine.pieceAt(i.key, lerp(i.x, W.x + W.w - i.w - 8, t), lerp(i.y, W.y + W.h + LOW, t)); engine.plugAt(i.key, lerp(a?.x ?? r.w / 2, x, t), lerp(a?.y ?? r.h - 15, W.h - 9 * k - 6, t), 0, 1, 1, lerp(-3, 1, u)); }
   return on;
 }

@@ -88,3 +88,6 @@ test("a value never comes from the station that takes it", () => {
   const beats = play(p, { id: "r", agent: p.agent, began: "2026-12-24T09:00:00Z", start: { on: "message", says: "Chase Q-2041" }, steps: [step(1, a!), step(2, b!, { ref: "Q-2041" }), step(3, b!, { ref: "Q-2041" })] } as unknown as Parameters<typeof play>[1]).beats.filter((x) => x.station === b!.id && x.from);
   assert.ok(beats.length >= 1); for (const x of beats) assert.deepEqual(x.from, { ref: a!.id });
 });
+test("a planned case does not go round and round", () => {
+  for (const c of CASES) { const known = { ...(c.books ? { books: c.books } : {}), ...(c.agents ? { agents: c.agents } : {}) }, p = path(c.b, known); for (const t of [{ name: "It ends", then: [] }, ...c.b.tests]) { const times = new Map<string, number>(); for (const b of planned(p, t as never).beats) times.set(b.station, (times.get(b.station) ?? 0) + 1); assert.ok(Math.max(...times.values()) <= 6, `${c.b.name}: ${JSON.stringify([...times].filter(([, n]) => n > 6))}`); } }
+});

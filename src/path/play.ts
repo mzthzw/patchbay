@@ -5,7 +5,7 @@ import { fits } from "../rules/place.ts";
 import { holdsHere } from "./holds.ts";
 import { around, between, graph, inside, longest, whole, type Graph } from "./graph.ts";
 import type { Beat, Known, Line, Path, Play, Station, Taken, WhatIf } from "./types.ts";
-import { brief, plain } from "./words.ts";
+import { brief, nameOf, plain } from "./words.ts";
 
 /** The step's own place in the blueprint, where the run kept it. */
 type Placed = RunStep & { step?: string };
@@ -113,7 +113,8 @@ function follow(p: Path, from: string, c: Case, plan: { use: string; with?: Reco
         let to: Line[] | undefined; if (c.person && !handed) next = pick("handed"); const troubled = beats.some((b) => b.state === "failed" || b.state === "refused" || (b.state === "asking" && b.station !== id)) || none;
         while (!next && left.length && !to && !troubled && !handed) { const u = left.shift()!, t = p.stations.find((x) => x.at === `tools.${u.use}` && x.in === s.id) ?? p.stations.find((x) => x.id === `flows.${u.use}`) ?? p.stations.find((x) => x.in === s.id && (x.base !== undefined && u.use === "look_up" || (x.platform !== undefined && x.at.startsWith("reach.") && u.use === "make_call"))); if (!t) continue; given.set(t.id, u.with); now = u.with ?? {}; to = between(g, s.id, t.id, (l) => !!l.free); }
         if (to?.[0]) { next = to[0]; const own = to; if (own.length > 1) { /* somebody is asked on the way: walked one by one */ } }
-        next ??= usable.find((l) => !l.free && l.to === "answer") ?? usable.find((l) => !l.free && l.kind === "usual") ?? usable.find((l) => l.kind === "usual");
+        // What it has sent out once and got back it does not send out again.
+        const fresh = usable.filter((l) => !seen.has(l.to)); next ??= usable.find((l) => !l.free && l.to === "answer") ?? fresh.find((l) => !l.free && l.kind === "usual") ?? usable.find((l) => !l.free && l.kind === "usual") ?? usable.find((l) => l.kind === "usual");
       } else if (s.kind === "each") next = been ? usable.find((l) => l.when !== "for each") : usable.find((l) => l.when === "for each") ?? usable[0];
       else if (s.kind === "together" && !s.id.endsWith(".join")) {
         // Side by side: each line of work is shown, begun at the same moment.
@@ -154,7 +155,7 @@ export function whatIf(b: Blueprint, t: Test, w: WhatIf, known: Known = {}): Tes
   const out = structuredClone(t);
   if ("station" in w) { out.approve = w.answer === "nobody" ? "wait" : w.answer; out.name = `${t.name}, and ${{ yes: "they say yes", no: "they say no", nobody: "nobody answers" }[w.answer]}`; }
   else if ("platform" in w) {
-    const name = known.platforms?.[w.platform] ?? w.platform; out.name = `${t.name}, and ${name} ${w.does}`;
+    const name = nameOf(w.platform, known); out.name = `${t.name}, and ${name} ${w.does}`;
     if (w.does === "finds nothing") { const kinds = new Set(Object.entries(known.calls ?? {}).filter(([id, c]) => id.startsWith(`${w.platform}.`) && c.effect === "read" && c.record).map(([, c]) => `${w.platform}.${c.record}`)); out.given = { ...out.given }; for (const k of [...kinds, ...Object.keys(out.given).filter((x) => x.startsWith(`${w.platform}.`))]) out.given[k] = []; }
     else out.weather = [...(out.weather ?? []).filter((x) => x.platform !== w.platform), { platform: w.platform, does: w.does }];
   } else {

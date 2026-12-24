@@ -37,7 +37,8 @@ export function times(cron: string): string {
   if (!at) { const often = m === "*" ? "Every minute" : every(m) ? `Every ${every(m)} minutes` : one(m) && every(h) ? `Every ${every(h)} hours` : one(m) ? "Every hour" : `At minutes ${m}`; return `${often}${hours}${date ? ` on ${date}` : day ? ` on ${day}` : ""}${month}`; }
   return date ? `On ${date}${month}${at}` : `${upper(day ?? "every day")}${month}${at}`;
 }
-export const nameOf = (id: string, k: Known) => k.platforms?.[id] ?? id.split("-").map(upper).join(" ");
+/** One of the person's own may have no name but its address: then that in words. */
+export const nameOf = (id: string, k: Known) => { const n = k.platforms?.[id]; return n && n !== id ? n : human(id); };
 export const frontName = (id: string, k: Known) => k.fronts?.[id] ?? ({ "google-chat": "Google Chat", teams: "Teams", sms: "SMS", web: "a web page", widget: "a chat on a site", api: "an API", mcp: "MCP", a2a: "other agents", cli: "the terminal", voice: "a phone call", email: "email", whatsapp: "WhatsApp" } as Record<string, string>)[id] ?? upper(id);
 
 export function startWords(s: Start, k: Known): { title: string; says?: string } {
