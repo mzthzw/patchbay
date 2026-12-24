@@ -269,7 +269,7 @@ function settle(doc: Document, node: Node, value: unknown): Node {
     return node;
   }
   const fresh = doc.createNode(value) as Node;
-  if (node) { fresh.comment = node.comment; fresh.commentBefore = node.commentBefore; }
+  if (node) { fresh.comment = node.comment ?? null; fresh.commentBefore = node.commentBefore ?? null; }
   return fresh;
 }
 
