@@ -46,7 +46,7 @@ export function app(w: World) {
     return ops.filter((o) => words.length ? words.every((x) => `${o.title} ${o.record} ${o.call.path}`.toLowerCase().includes(x)) : o.record === record).slice(0, 400).map((o) => ({ id: o.id, title: o.title, effect: o.effect, method: o.call.method, path: o.call.path, record: o.record, ...(o.deprecated ? { deprecated: true } : {}) }));
   };
 
-  let guests: Guest[] = none ? [] : [{ id: "g1", name: "Orla Fenwick", may: { "*": "try", "quote-builder": "change" }, since: "2026-11-02T09:00:00Z", last: "2026-12-23" }, { id: "g2", name: "Idris Vale", may: { "stock-watch": "try" }, since: "2026-12-01T09:00:00Z" }];
+  let guests: Guest[] = none ? [] : [{ id: "g1", name: "Orla Fenwick", may: { "*": "try", "quote-builder": "change" }, since: "2026-11-02T09:00:00Z", last: "2026-12-23" }, { id: "g2", name: "Petra Lowden", may: { "ticket-triage": "try" }, since: "2026-12-01T09:00:00Z" }];
   return async ({ path, q, method, body, send }: Ask): Promise<boolean> => {
     const guest = path.match(/^\/api\/people(?:\/(\w+))?$/); if (guest) {
       if (!guest[1]) { if (method === "POST") { const name = String(body.name ?? "").trim(); if (!name) { send({ error: "Say who it is" }, 400); return true; } const person: Guest = { id: `g${Date.now()}`, name, may: body.may ?? { "*": "try" }, since: new Date().toISOString() }; guests = [...guests, person]; send({ person, open: `/?key=${"stand-in-key".repeat(2)}` }); } else send(guests); return true; }

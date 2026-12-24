@@ -35,6 +35,9 @@ function useChoices(from: Picks | undefined, now: unknown): Option[] | null {
 export function blank(k: Kind): unknown {
   switch (k.is) { case "yes/no": return false; case "choice": case "pick": return k.many ? [] : null; case "number": return k.least ?? null; case "span": return k.least ?? "1 day"; case "time": return "09:00"; case "list": return []; case "map": return {}; case "rows": return k.single ? {} : [{}]; default: return ""; }
 }
+/** What the control opens with: an empty list has one line to type in, which is left out again where nothing is written on it. */
+export const ready = (k: Kind, v: unknown): unknown => k.is === "rows" && !k.single && Array.isArray(v) && !v.length ? [{}] : v;
+export const filled = (k: Kind, v: unknown): unknown => k.is === "rows" && !k.single && Array.isArray(v) ? v.filter((r) => Object.values(r as object).some((x) => x !== "" && x !== null && x !== undefined && !(Array.isArray(x) && !x.length))) : v;
 const UNITS = ["minute", "hour", "day", "working day", "week", "month", "year"], list = (v: unknown): string[] => Array.isArray(v) ? v.map(String) : [];
 
 /** Several texts, one on each line. */

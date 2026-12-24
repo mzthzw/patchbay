@@ -73,7 +73,10 @@
 .clash { display: grid; gap: 22px; } .clash h3 { margin-bottom: 8px; font-size: 14px; line-height: 20px; } .clash small { white-space: pre-line; overflow-wrap: anywhere; }
 
 /* Settings. */
-.set { padding-top: 10px; } .set h2 { font-size: 16px; line-height: 24px; letter-spacing: -.01em; } .set-form { max-width: 860px; } .set-has { margin-top: 18px; } .set-save { margin-top: 26px; } .set .sec h2 { margin-bottom: 12px; }
+.set { padding-top: 10px; } .set h2 { font-size: 16px; line-height: 24px; letter-spacing: -.01em; } 
+/* The questions about the company beside who signs off, where there is room for both. */
+@media (min-width: 1040px) { .set-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto auto auto 1fr; column-gap: clamp(48px, 5vw, 80px); } .set-form > * { grid-column: 1; } .set-form > .signin-bad { grid-area: 1 / 1 / auto / -1; } .set-form > .sec { grid-area: 2 / 2 / -1 / auto; margin-top: 0; } }
+ .set-has { margin-top: 18px; } .set-save { margin-top: 26px; } .set .sec h2 { margin-bottom: 12px; }
 .opts-find { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-bottom: 22px; } .opts-find .search { flex: 0 1 520px; } .opts-many { columns: 2 480px; column-gap: 56px; } .opts section { break-inside: avoid; margin-bottom: 28px; } .opts-many li { break-inside: avoid; } .opts section:has(li:nth-child(12)) { break-inside: auto; } .opts h2 { padding-bottom: 6px; break-after: avoid; }
 .opts li { border-top: 1px solid var(--line); } .opts li > button { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; width: 100%; padding: 10px 4px; text-align: left; } .opts li > button:hover { background: var(--well); } .opts li > button:focus-visible { outline-offset: -2px; } .opts li span { overflow-wrap: anywhere; } .opts li span + span { font-weight: 600; } .opts li .opt-usual { color: var(--ink-3); font-weight: 400; } .opts small { display: block; color: var(--ink-3); font-size: 12.5px; line-height: 17px; font-weight: 400; }
 .opts-top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 24px; margin-bottom: 14px; } .opts-next { margin-top: 40px; } .opts-next > h2 { margin-bottom: 4px; }
