@@ -41,6 +41,8 @@ export interface KeptTable { source: string; title: string; about?: string; key:
 /** What is kept once for a base. */
 export interface Head {
   format: number; base: Omit<Base, "tests">; at: string;
+  /** Some of it was read from a practice platform: it is not to be hosted so. */
+  practice?: true;
   tables: KeptTable[];
   meaning?: { through: string; model: string; size: number; /** Nearer than this is more than chance. */ floor?: number };
 }

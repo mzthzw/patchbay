@@ -4,7 +4,7 @@
 // the question asks about a piece holds, whether in its headings, and how near together. The two orders are joined by rank.
 // What was found is said plainly: yes, partly or no.
 import type { Known } from "../runtime/ports.ts";
-import type { Label } from "./readers.ts";
+import { ASKED, type Label } from "./readers.ts";
 import type { Finds, Head, Hit, KeptDoc, KnowledgeStore } from "./store/types.ts";
 import { WEIGHT } from "./store/file.ts";
 import type { Piece } from "./types.ts";
@@ -18,7 +18,8 @@ export interface Searched {
   sources?: string[];
   /** The question by meaning. Nothing where no service is set or it does not answer. */
   near?: (text: string) => Promise<Float32Array | undefined>;
-  /** Whether the place a document came from shows it to this person now: true, false, or nothing where it cannot say. */
+  /** Whether the place a document came from shows it to this person now: true, false, or nothing where it cannot say.
+   * Without it, documents that place decides over are not found at all. */
   gate?: (doc: KeptDoc) => Promise<boolean | undefined>;
 }
 export interface Ask1 { ask: string; who: ReadonlySet<Label>; give: number; today: string }
@@ -35,7 +36,7 @@ export interface Answer {
   meaning: boolean;
 }
 
-/** How a close reading is weighed. Set by trying them on the example bases and on published sets; see test/knowledge/quality.md. */
+/** How a close reading is weighed. Set by trying them on the example bases and on published sets; see test/knowledge. */
 export const CLOSE = { near: 0.35, heads: 0.25, fit: 0.6, yes: 0.62, partly: 0.36, join: 60, look: 40 };
 
 interface Read { fit: number; heads: number; near: number; words: number }
@@ -87,6 +88,7 @@ const plain = (s: string, language: Language) => wordsOf(s, language, true).map(
 export async function search(bases: Searched[], ask: Ask1): Promise<Answer> {
   const refused = new Map<string, Set<string>>(), unsure = new Set<string>(), checked = new Map<string, boolean | undefined>(), read = new Map<string, string>();
   const language = (b: Searched): Language => b.head.base.language ?? "en";
+  const whos = bases.map((b) => (b.gate ? new Set([...ask.who, ASKED]) : ask.who));
   const rows: Piece[] = [], lists: string[] = [];
   for (const b of bases) { const r = rowsFor(b.head, ask.ask, ask.who, b.sources, b.name); rows.push(...r.pieces); lists.push(...r.says); }
 
@@ -94,13 +96,13 @@ export async function search(bases: Searched[], ask: Ask1): Promise<Answer> {
   // Ideas are the same for all bases of a language; a word nobody uses is read as the nearest one somebody does.
   const ideas = await Promise.all(bases.map(async (b) => ideasOf(ask.ask, language(b), b.head.base.words)));
   let found: { base: number; finds: Finds }[] = [];
-  const find = async () => { found = await Promise.all(bases.map(async (b, i) => ({ base: i, finds: await b.store.find({ ideas: ideas[i]!, ...(nears[i] ? { near: nears[i] } : {}), who: ask.who, ...(b.sources ? { sources: b.sources } : {}), without: new Set([...(refused.get(b.name) ?? []), ...[...unsure].filter((k) => k.startsWith(`${b.name}\n`)).map((k) => k.slice(b.name.length + 1))]), most: CLOSE.look, today: ask.today }) }))); };
+  const find = async () => { found = await Promise.all(bases.map(async (b, i) => ({ base: i, finds: await b.store.find({ ideas: ideas[i]!, ...(nears[i] ? { near: nears[i] } : {}), who: whos[i]!, ...(b.sources ? { sources: b.sources } : {}), without: new Set([...(refused.get(b.name) ?? []), ...[...unsure].filter((k) => k.startsWith(`${b.name}\n`)).map((k) => k.slice(b.name.length + 1))]), most: CLOSE.look, today: ask.today }) }))); };
   await find();
   let again = false;
   for (let i = 0; i < bases.length; i++) {
     const missing = ideas[i]!.filter((_, n) => found.every((f) => (ideas[f.base]!.length === ideas[i]!.length ? !f.finds.holds[n] : true)));
     for (const idea of missing) {
-      const word = idea.ways[0]!.words[0]!, near = await bases[i]!.store.spelled?.(word, ask.who, bases[i]!.sources);
+      const word = idea.ways[0]!.words[0]!, near = await bases[i]!.store.spelled?.(word, whos[i]!, bases[i]!.sources);
       if (near) { idea.ways.push({ words: [near], weight: 0.5 }); read.set(word, near); again = true; }
     }
   }
@@ -134,17 +136,17 @@ export async function search(bases: Searched[], ask: Ask1): Promise<Answer> {
     for (const g of given) {
       if (out.length >= ask.give) break;
       if (gone.has(`${g.base}\n${g.piece.id}`)) continue;
-      const base = bases.find((b) => b.name === g.base)!;
+      const base = bases.find((b) => b.name === g.base)!, who = whos[bases.indexOf(base)]!;
       let use = g;
       if (g.piece.same?.length) {
-        const others = await base.store.pieces(g.piece.same, ask.who, refused.get(g.base));
+        const others = await base.store.pieces(g.piece.same, who, refused.get(g.base));
         const best = [g as Hit, ...others.filter((o) => !base.sources || base.sources.includes(o.doc.source))].sort(newest)[0]!;
         if (best !== g) use = { ...g, piece: best.piece, doc: best.doc };
         for (const id of [g.piece.id, ...g.piece.same]) gone.add(`${g.base}\n${id}`);
       }
-      if (base.gate && use.doc.may) {
+      if (use.doc.readers.some((any) => any.includes(ASKED))) {
         const key = `${use.base}\n${use.doc.id}`;
-        if (!checked.has(key)) checked.set(key, await base.gate(use.doc));
+        if (!checked.has(key)) checked.set(key, use.doc.may ? await base.gate?.(use.doc) : false);
         const may = checked.get(key);
         if (may === false) { (refused.get(use.base) ?? refused.set(use.base, new Set()).get(use.base)!).add(use.doc.id); stopped = true; continue; }
         if (may === undefined) { unsure.add(key); stopped = true; continue; }
@@ -160,7 +162,11 @@ export async function search(bases: Searched[], ask: Ask1): Promise<Answer> {
     else if (known === "partly" && closest > 0.12) known = "yes";
     // What is far behind the first is not worth a model's time.
     const first = out[0]?.score ?? 0;
-    const near = known === "no" ? [] : out.filter((g, i) => i === 0 || meaning || g.score > first * 0.28 || g.exact);
-    return { given: near, rows, found: known, read: [...read].filter(([w]) => ideas.some((l) => l.some((i) => i.ways[0]!.words[0] === w))), lists, unsure: unsure.size, meaning };
+    const enough = rows.length ? CLOSE.yes : best * 0.5, near = known === "no" ? [] : out.filter((g, i) => g.exact || ((!i || meaning || g.score > first * 0.28) && (meaning || g.fit >= enough)));
+    // Of two that disagree, the one changed last comes first.
+    for (let i = 0; i < near.length; i++) for (let j = i + 1; j < near.length; j++) { const a = near[i]!, b = near[j]!; if (!a.exact && a.base === b.base && (b.doc.changed ?? "") > (a.doc.changed ?? "") && a.piece.against?.some((x) => x.id === b.piece.id)) { near.splice(j, 1); near.splice(i, 0, b); } }
+    return { given: near, rows, found: known, 
+      // Only where what is given holds it: any other word would tell of something this person was not shown.
+      read: [...read].filter(([, to]) => near.some((g) => wordsOf([g.doc.title, ...g.piece.heads, g.piece.text].join("\n"), language(bases.find((b) => b.name === g.base)!)).some((x) => x.word === to))), lists, unsure: unsure.size, meaning };
   }
 }

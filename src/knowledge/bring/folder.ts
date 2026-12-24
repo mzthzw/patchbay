@@ -34,14 +34,16 @@ export async function folder(from: Extract<From, { from: "folder" }>, root: stri
       if (before?.was?.sum === same && before.mark.endsWith(`-${READERS}`)) return { is: "same", mark: quick, was: { sum: same } };
       let doc: Doc;
       try { doc = await read(data, path); } catch (e) { if (e instanceof Unreadable) return { is: "left", why: e.message, mark: quick }; throw e; }
-      const day = doc.changed ?? dayInName(path) ?? new Date(s.mtimeMs).toISOString().slice(0, 10);
+      // Only a day the document gives itself. The file's own is the day it was copied here, and would make the oldest page
+      // the newest after every checkout.
+      const day = doc.changed ?? dayInName(path), dated = day ? { changed: day } : {};
       const link = doc.link ?? from.link?.replace("{path}", path.split("/").map(encodeURIComponent).join("/"));
       const inside: { name: string; doc: Doc }[] = [], also: NonNullable<Doc["left"]> = [...(doc.left ?? [])];
       for (const f of doc.inside ?? []) {
-        try { inside.push({ name: f.name, doc: { changed: day, ...(link ? { link } : {}), ...await read(f.data, f.name, f.type) } }); }
+        try { inside.push({ name: f.name, doc: { ...dated, ...(link ? { link } : {}), ...await read(f.data, f.name, f.type) } }); }
         catch (e) { also.push({ what: `the attached file ${f.name}`, why: e instanceof Unreadable ? e.message : "it cannot be read" }); }
       }
-      return { is: "doc", doc: { ...doc, changed: day, ...(link ? { link } : {}), ...(also.length ? { left: also } : {}) }, mark: quick, was: { sum: same }, inside, bytes: data.length };
+      return { is: "doc", doc: { ...doc, ...dated, ...(link ? { link } : {}), ...(also.length ? { left: also } : {}) }, mark: quick, was: { sum: same }, inside, bytes: data.length };
     } });
   };
   const walk = async (dir: string) => {

@@ -1,5 +1,5 @@
 // A list that is looked up: every row kept as it is, with the columns that pick it out.
-import { readFile, stat } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { decode, read, Unreadable } from "../read/index.ts";
 import { csvRows, sheetsOf, tablesIn } from "../read/sheet.ts";
@@ -30,7 +30,7 @@ export async function table(from: Extract<From, { from: "table" }>, root: string
     for (const b of doc.blocks) if (b.is === "table") { seen.push(b.head); if (!head && fits(b.head)) { head = b.head; rows = b.rows; lines = b.rows.map((_, i) => (b.line ?? 0) + 2 + i); caption = b.caption; } }
   }
   if (!head) throw new Unreadable(seen.length ? `no table in ${from.path} has the columns ${from.key.join(", ")}. It has: ${seen.slice(0, 3).map((h) => h.filter(Boolean).join(", ")).join("; or ")}` : `there is no table in ${from.path}`);
-  const s = await stat(file), title = from.title ?? caption ?? from.path.split("/").at(-1)!.replace(/\.[a-z]+$/i, "").replace(/[-_]+/g, " ");
+  const title = from.title ?? caption ?? from.path.split("/").at(-1)!.replace(/\.[a-z]+$/i, "").replace(/[-_]+/g, " ");
   // The same key twice with other values: nobody can say which row counts.
   const at = from.key.map((k) => head!.findIndex((h) => plain(h) === plain(k))), first = new Map<string, number>(), twice: Against[] = [];
   rows.forEach((r, i) => {
@@ -38,5 +38,6 @@ export async function table(from: Extract<From, { from: "table" }>, root: string
     if (was === undefined) first.set(k, i);
     else if (rows[was]!.some((v, c) => (v ?? "") !== (r[c] ?? ""))) { const c = rows[was]!.findIndex((v, n) => (v ?? "") !== (r[n] ?? "")); twice.push({ a: `${from.id}#row-${lines[was]}`, b: `${from.id}#row-${lines[i]}`, about: at.map((n) => `${head![n]} ${r[n]}`).join(", "), says: [`${head![c]}: ${rows[was]![c]}`, `${head![c]}: ${r[c]}`] }); }
   });
-  return { bytes: data.length, twice, table: { source: from.id, title, ...(from.about ? { about: from.about } : {}), key: from.key, head, rows, lines, readers, path: from.path, changed: changed ?? dayInName(from.path) ?? new Date(s.mtimeMs).toISOString().slice(0, 10) } };
+  const day = changed ?? dayInName(from.path);
+  return { bytes: data.length, twice, table: { source: from.id, title, ...(from.about ? { about: from.about } : {}), key: from.key, head, rows, lines, readers, path: from.path, ...(day ? { changed: day } : {}) } };
 }

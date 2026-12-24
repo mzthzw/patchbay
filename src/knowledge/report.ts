@@ -34,6 +34,10 @@ export function copies(pieces: KeptPiece[], words: string[][]): [number, number]
       if (pieces[x]!.doc !== pieces[y]!.doc && alike(marks[x]!.set, marks[y]!.set) >= 0.8 && figures(pieces[x]!.text) === figures(pieces[y]!.text) && stand(pieces[x]!.text) === stand(pieces[y]!.text)) out.push([x, y]);
     }
   }
+  // Too short to be likened: the same words under the same heading.
+  const short = new Map<string, number[]>();
+  words.forEach((w, i) => { const p = pieces[i]!; if (marks[i] || w.length < 3 || p.kind) return; const k = `${(p.heads.at(-1) ?? "").toLowerCase()}\n${p.text.toLowerCase().replace(/\s+/g, " ").trim()}`, l = short.get(k); if (l) l.push(i); else short.set(k, [i]); });
+  for (const l of short.values()) for (let i = 1; i < Math.min(l.length, 200); i++) for (let j = Math.max(0, i - 12); j < i; j++) if (pieces[l[j]!]!.doc !== pieces[l[i]!]!.doc) out.push([l[j]!, l[i]!]);
   return out;
 }
 

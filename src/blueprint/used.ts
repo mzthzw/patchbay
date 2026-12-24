@@ -11,6 +11,10 @@ import { pathToFileURL } from "node:url";
 import type { Operation } from "../catalogue/types.ts";
 import { Mistake } from "../cli/types.ts";
 import { openBook } from "../rules/file.ts";
+import { callsOf, keeperFor } from "../knowledge/index.ts";
+import { ready } from "../knowledge/work.ts";
+import { reader } from "../runtime/doing.ts";
+import { nameOf } from "../runtime/logins.ts";
 import type { RuleBook } from "../rules/types.ts";
 import { undoes } from "../runtime/calls.ts";
 import { inReach } from "../runtime/rules.ts";
@@ -54,10 +58,15 @@ export function madeOf(root: string, name: string, shelf: Shelf, options: { anyw
   const seen = inspectAgent(root, name, shelf), stops = seen.problems.filter((p) => p.level === "stop"), b = seen.agent.sheet.blueprint;
   if (stops.length && (!options.anyway || seen.agent.sheet.faults.length)) throw new Mistake(`${name} has ${stops.length === 1 ? "a mistake" : `${stops.length} mistakes`} to put right first:\n${stops.slice(0, 5).map((p) => `  ${p.file ?? "agent.yaml"}${p.line ? `:${p.line}` : ""}  ${p.at}: ${p.says}`).join("\n")}`, [`patchbay check ${name}`]);
   const code = seen.agent.path, books = (b.rules.books ?? []).map((n): RuleBook => { const f = openBook(root, n); if (f?.book) return f.book; throw new Mistake(f ? `rules/${n}.yaml cannot be used yet: ${f.faults[0]?.says ?? "it has a mistake"}` : `there is no rule book "${n}"`, [f ? `patchbay rules check ${n}` : "patchbay rules list"]); });
+  // A base is looked in as it was last read. One that was never read, or was changed since, is refused with what to do.
+  const bases = b.knowledge ?? [], mine = new Set(b.platforms.map(nameOf)), checks = new Map(seen.calls);
+  for (const k of bases) for (const id of callsOf(ready(root, k.base).base!).look) { const op = shelf.get(id); if (op?.effect === "read" && mine.has(platformOf(id))) checks.set(id, op); }
   const house = houseOf(root), fixed = fixedOf(house), does = effectsOf(b, shelf), says = told(b, house, does);
   return {
-    blueprint: full(b, house, does), version: seen.agent.sheet.revision, calls: usedCalls(b, seen, shelf), ...(fixed ? { house: fixed } : {}), ...(says.length ? { told: says } : {}),
+    blueprint: full(b, house, does), version: seen.agent.sheet.revision, calls: usedCalls(b, { calls: checks }, shelf), ...(fixed ? { house: fixed } : {}), ...(says.length ? { told: says } : {}),
     ...(books.length ? { books } : {}),
+    // Who may see what a platform gave is asked there as the person, so only where the agent signs in to it as them.
+    ...(bases.length ? { knows: (w) => keeperFor(bases, { folder: join(root, "knowledge"), store: w.store, read: reader(w), person: (p) => w.blueprint.platforms.some((x) => nameOf(x) === p && x.as === "person"), now: () => new Date(w.clock?.now() ?? Date.now()) }) } : {}),
     code: async (file) => { if (seen.agent.folder.read(file) === undefined) throw new Mistake(`agents/${name}/${file} is not there`); const m = await import(`${pathToFileURL(join(code, file)).href}?v=${seen.agent.sheet.revision}`); if (typeof m.default !== "function") throw new Mistake(`agents/${name}/${file} has no function to export as its default`); return m.default; },
     team: async (other) => (existsSync(join(root, "agents", other)) ? madeOf(root, other, shelf, options) : undefined),
   };

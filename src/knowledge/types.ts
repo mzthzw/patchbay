@@ -91,6 +91,8 @@ export interface Piece {
   kind?: "answer" | "row";
   /** Older than the base allows: what to say about it. */
   old?: string;
+  /** The words of it that answer best, exactly as they stand in `text`. A row of a table has the line of its column names before it. */
+  quote?: string;
 }
 
 /** What a build found, so a person can see what an agent knows before trusting it. */
@@ -115,5 +117,6 @@ export interface Built {
 export interface BuiltSource {
   id: string; documents: number; pieces: number; readers: string[]; newest?: string; oldest?: string;
   /** It could not be reached, so what it gave last time is still here. */ kept?: string;
+  /** Read from a practice platform, so all of it is invented. */ practice?: true;
 }
 export interface Against { a: Piece["id"]; b: Piece["id"]; about: string; says: [string, string]; /** Where both have a date: which was changed last. */ newer?: "a" | "b" }

@@ -9,6 +9,9 @@ export type Label = string;
 export type Readers = Label[][];
 
 export const EVERYONE: Readers = [["*"]];
+/** Held by whoever the place it came from lets in, asked when they ask. Nobody has this label from a sign-in: only a search
+ * that can ask that place adds it, so a store searched in any other way gives nothing of it. */
+export const ASKED = "?", AT_SOURCE: Readers = [[ASKED]], NOBODY: Readers = [["-"]];
 
 /** What this person is, for every check. From the sign-in, never from anything a model wrote. */
 export function labelsOf(person: Pick<Person, "email" | "groups">): Set<Label> {
@@ -28,7 +31,8 @@ export function both(a: Readers, b: Readers): Readers {
   return out.length ? out.sort((x, y) => (x.join("\n") < y.join("\n") ? -1 : 1)) : EVERYONE;
 }
 /** For a person to read. */
-export const named = (readers: Readers): string[] => readers.length === 1 ? readers[0]!.map((l) => (l === "*" ? "everyone" : l.slice(2))).filter((x, i, a) => a.indexOf(x) === i) : [readers.map((any) => [...new Set(any.map((l) => l.slice(2)))].join(" or ")).join(" and ")];
+const say = (l: Label) => (l === "*" ? "everyone" : l === ASKED ? "whoever may see it there" : l === "-" ? "nobody" : l.slice(2));
+export const named = (readers: Readers): string[] => readers.length === 1 ? readers[0]!.map(say).filter((x, i, a) => a.indexOf(x) === i) : [readers.map((any) => [...new Set(any.map(say))].join(" or ")).join(" and ")];
 
 /** One pattern over a path: * within a folder, ** over folders, ? one letter. A folder's name stands for all that is in it. */
 export function matcher(pattern: string): (path: string) => boolean {
@@ -42,14 +46,14 @@ const near = (p: string) => p.split(/[*?]/)[0]!.length * 10 + (/[*?]/.test(p) ? 
 /** For each document of a base, who may read it. `path` is the document's place inside its source. */
 export function readersFor(base: Pick<Base, "readers">): (source: From, path: string) => Readers {
   const said = base.readers;
-  if (!said || said === "everyone") return () => EVERYONE;
-  // What the place itself allows is asked when a person asks; the source adds what it knows at build time.
-  if (said === "source") return () => EVERYONE;
+  if (said === "everyone") return () => EVERYONE;
+  // What a platform holds is not everybody's until somebody says so. A file here has no other owner than this base.
+  if (!said || said === "source") return (source) => (source.from === "platform" ? (said ? AT_SOURCE : NOBODY) : EVERYONE);
   const rules = said.flatMap((r) => r.sources.map((s) => ({ group: r.group, pattern: s, near: near(s), fits: matcher(s) })));
   return (source, path) => {
     const whole = `${source.id}/${path}`;
     const fits = rules.filter((r) => r.fits(whole) || r.pattern === source.id);
-    if (!fits.length) return [["-"]];
+    if (!fits.length) return NOBODY;
     const top = Math.max(...fits.map((r) => r.near));
     return [[...new Set(fits.filter((r) => r.near === top).flatMap((r) => labels(r.group)))].sort()].map((l) => (l.includes("*") ? ["*"] : l));
   };

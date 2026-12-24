@@ -81,6 +81,15 @@ export function pack(head: Head, docs: KeptDoc[], pieces: KeptPiece[], near?: Fl
 /** A vector of length one has small numbers when it is long: spread over the whole range of a byte. */
 const SPREAD = (size: number) => Math.max(1, Math.sqrt(size) / 4);
 
+/** The head alone, from the start of the file. */
+export function headIn(read: (from: number, length: number) => Uint8Array): Head {
+  const dec = new TextDecoder(), top = read(0, NAME.length + 4);
+  if (top.length < NAME.length + 4 || dec.decode(top.subarray(0, NAME.length)) !== NAME) throw new Error("This is not a built knowledge base. Build it again: patchbay kb build");
+  const { head } = JSON.parse(dec.decode(read(NAME.length + 4, new DataView(top.buffer, top.byteOffset).getUint32(NAME.length, true)))) as { head: Head };
+  if (head.format !== FORMAT) throw new Error(`The built base "${head.base?.name}" is of another version. Build it again: patchbay kb build ${head.base?.name}`);
+  return head;
+}
+
 export class Packed {
   head: Head; n: number; #classes: Class[]; #size: number; #docs?: KeptDoc[]; #docsRaw: Uint8Array;
   #words: Map<string, number>; #from: Uint32Array; #list: Uint8Array; #ofDoc: Uint32Array; #ofClass: Uint16Array; #long: Uint16Array; #blobAt: Uint32Array; #blobs: Uint8Array; #near: Int8Array;

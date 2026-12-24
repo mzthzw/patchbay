@@ -39,6 +39,13 @@ export function rowsFor(head: Head, ask: string, who: ReadonlySet<Label>, source
       named.forEach((vals, k) => { if (vals.length) { const ok = new Set(vals.flatMap((v) => keys[k]!.get(v)!)); rows = rows.filter((r) => ok.has(r)); } });
       if (rows.length) {
         const short = t.key.filter((_, k) => !named[k]!.length);
+        // "A fitter in Spain", where the list has fitters and no Spain: what is there for others is not an answer.
+        const cells = short.length ? new Set(rows.slice(0, 500).flatMap((r) => wordsOf(t.rows[r]!.join(" "), language).map((w) => w.word))) : undefined, stray = cells ? rest.filter((i) => !i.ways.some((w) => w.words.every((x) => about.has(x) || cells.has(x)))) : [];
+        if (stray.length) {
+          const k = named.findIndex((v) => !v.length), has = [...new Set(rows.map((r) => t.rows[r]![at[k]!]!).filter(Boolean))], words = stray.map((i) => said.find((w) => wordsOf(w, language)[0]?.word === i.ways[0]!.words[0]) ?? i.ways[0]!.words[0]!);
+          says.push(`"${t.title}" is looked up by ${t.key.join(" and ")}, and the question names no ${short.join(" and no ")} that is in it: "${words.join('", "')}" is not there. For ${named.flatMap((v, n) => v.map((x) => shown(t, at[n]!, keys[n]!, x))).join(", ")} it has ${t.key[k]}: ${has.slice(0, 12).join(", ")}${has.length > 12 ? ` and ${has.length - 12} more` : ""}. Do not give the value of another row.`);
+          continue;
+        }
         for (const r of rows.slice(0, 12)) pieces.push(row(t, r, base));
         if (rows.length > 12) says.push(`"${t.title}" has ${rows.length} rows for that; 12 are given. Ask with ${short.join(" and ")} to get the one that counts.`);
         else if (rows.length > 1 && short.length) says.push(`"${t.title}" has ${rows.length} rows for that: which one counts depends on ${short.join(" and ")}.`);
