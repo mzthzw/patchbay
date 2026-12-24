@@ -1,5 +1,6 @@
 // Writes what must go with the catalogue, from the lists beside it:
 //   catalogue/NOTICE.md   the notices of the descriptions whose words are shipped
+//   catalogue/left-out.md the platforms whose own words are left out, and the command that fetches them
 //   catalogue/missing.md  vendors without a public file, and which file of your own to put in own/<platform>/
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -34,6 +35,30 @@ ${closed} platforms. \`redistribute\` in \`sources.json\` says which is which, o
 
 ${list.map(([key, g]) => `## ${key}\n\n${[...g.platforms].sort(byName).join(", ")}. ${g.licence}${g.at ? `, [text](${g.at})` : ""}. From ${g.from}\n${g.notice.length ? `\n${g.notice.map((n) => `    ${n}`).join("\n")}\n` : ""}`).join("\n")}`);
 
+// What the licences keep out of git, platform by platform, with the licence each source was found under.
+const built = existsSync(join(CATALOGUE, "index.json")) ? readJson<{ platforms: { id: string; name: string; operations: number; sources: { id: string; operations: number }[] }[] }>("index.json").platforms : [];
+const shut = new Map(sources().filter((s) => !s.redistribute).map((s) => [s.id, s]));
+const left = built.map((p) => { const from = p.sources.filter((s) => shut.has(s.id) && s.operations); return { p, calls: from.reduce((n, s) => n + s.operations, 0), licences: [...new Set(from.map((s) => shut.get(s.id)!.licence.replace(/[|\s]+/g, " ").trim() || "none stated"))].sort(byName) }; })
+  .filter((x) => x.calls).sort((x, y) => byName(x.p.name, y.p.name));
+writeFileSync(join(CATALOGUE, "left-out.md"), `# What is left out for its licence
+
+These platforms can be searched and built with as they are: every call is here with its address, parameters, fields and
+types. What is left out is the vendor's own text about them, because its licence does not let us pass it on, or does not say.
+
+To have that text on your machine, fetch it from the vendor yourself. It is kept in \`catalogue/local/\`, which git leaves out.
+
+    npm run pull -- --only <platform>
+    npm run compile -- --only <platform>
+
+The files as the vendors publish them are left out for every platform, open licence or not.
+
+${left.length} platforms, ${left.reduce((n, x) => n + x.calls, 0)} calls.
+
+| Platform | Name to use | Calls without the vendor's text | Of | Licence found |
+| --- | --- | ---: | ---: | --- |
+${left.map((x) => `| ${x.p.name} | \`${x.p.id}\` | ${x.calls} | ${x.p.operations} | ${x.licences.slice(0, 3).join("; ")}${x.licences.length > 3 ? ` and ${x.licences.length - 3} more` : ""} |`).join("\n")}
+`);
+
 const missing = existsSync(join(CATALOGUE, "missing.json")) ? readJson<Missing[]>("missing.json") : [];
 /** Platforms whose fullest description comes from the customer's own copy. */
 const own = existsSync(join(CATALOGUE, "own.json")) ? readJson<{ platform: string; file: string; where: string; docs?: string }[]>("own.json") : [];
@@ -54,4 +79,4 @@ ${missing.length} looked for and not found, or not free to fetch, with what they
 
 ${missing.map((m) => `- **${m.name}**: ${line(m.offers)}.${m.docs ? ` [Docs](${m.docs})` : ""}`).join("\n")}
 `);
-console.log(`NOTICE.md: ${list.length} open sources behind ${shipped.length} descriptions. missing.md: ${own.length} from your own account, ${missing.length} without a public file.`);
+console.log(`left-out.md: ${left.length} platforms. NOTICE.md: ${list.length} open sources behind ${shipped.length} descriptions. missing.md: ${own.length} from your own account, ${missing.length} without a public file.`);
