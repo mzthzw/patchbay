@@ -5,6 +5,7 @@ import type { Effect } from "../catalogue/types.ts";
 import type { Flow, FlowStep, Team } from "../flows/types.ts";
 import type { Handover, Spend, Watch } from "../live/types.ts";
 import type { Rule, RuleBook, Table, Who } from "../rules/types.ts";
+import { shelf, type Holding } from "../rules/holding.ts";
 import { fits, readOn, watches, type On, type Place } from "../rules/place.ts";
 import { may, type May } from "../runtime/access.ts";
 import { isPattern, matches } from "../runtime/rules.ts";
@@ -46,7 +47,13 @@ const DEEP = 2;
 
 export function path(blueprint: Blueprint, known: Known = {}): Path {
   const top = blueprint as Whole, stations = new Map<string, Station>(), lines = new Map<string, Line>(), loose: Loose[] = [], flowIn = new Map<string, string>(), flowWaits: { from: string; flow: string; kind: Line["kind"]; when?: string; free?: true }[] = [];
-  const met = new Set<string>();
+  const met = new Set<string>(), shelves = new Map<RuleBook, ReturnType<typeof shelf> | null>();
+  /** What is always sent settles some rules before anything runs: one that cannot hold is not drawn, one that always does has no "when". */
+  const settled = (book: RuleBook, place: Place, given: unknown): ((id: string) => "never" | "always" | undefined) => {
+    if (!given || typeof given !== "object") return () => undefined;
+    let s = shelves.get(book); if (s === undefined) { try { s = shelf([book]); } catch { s = null; } shelves.set(book, s); } if (!s) return () => undefined;
+    try { const all = new Set(s.at(place).map((h) => h.id)), here = new Map(s.at(place, { given: given as Record<string, unknown> }).map((h): [string, Holding] => [h.id, h])); return (id) => !all.has(id) ? undefined : !here.has(id) ? "never" : here.get(id)!.always ? "always" : undefined; } catch { return () => undefined; }
+  };
 
   // ---- putting down stations and lines
   const put = (s: Omit<Station, "takes" | "gives" | "holds"> & Partial<Pick<Station, "takes" | "gives" | "holds">>, cx?: Cx): Station => {
@@ -140,14 +147,15 @@ export function path(blueprint: Blueprint, known: Known = {}): Path {
 
     // Rules of the company's own, in the order of the books.
     const asks: { rule: Rule; book: RuleBook; who: Who; hold: Hold; when: string; if?: string | undefined; within?: string | undefined; late?: Who }[] = [];
-    for (const { book, rules } of booksOf(cx.b)) for (const { rule, on: ons } of rules) {
+    for (const { book, rules } of booksOf(cx.b)) { const known_ = settled(book, place, given); for (const { rule, on: ons } of rules) {
       const direct = ons.some((o) => watches(o, place)), byTool = more.atTool !== undefined && ons.some((o) => watches(o, { tool: more.atTool! })); if (!direct && !byTool) continue;
+      const sure = direct ? known_(rule.id) : undefined; if (sure === "never" && !byTool) { met.add(book.name); continue; }
       met.add(book.name); const hold = heldBy(rule, book), reads = factReads(book, rule, place, cx.b); for (const f of reads) if (!finds.some((x) => x.call === f.call)) finds.push(f);
       holds.push(hold); const act = rule.then;
       if (act.do === "stop") stops.push(hold.short); else if (act.do === "limit") stops.push(`over ${hold.short}`); else if (act.do === "need") stops.push(`not without ${hold.short}`);
-      else if (act.do === "ask") asks.push({ rule, book, who: act.who, hold, when: rule.when ? condition(rule.when) : "", if: rule.when, within: act.within, ...(act.late?.do === "ask" ? { late: act.late.who } : {}) });
+      else if (act.do === "ask") asks.push({ rule, book, who: act.who, hold, when: rule.when && sure !== "always" ? condition(rule.when) : "", if: sure === "always" ? undefined : rule.when, within: act.within, ...(act.late?.do === "ask" ? { late: act.late.who } : {}) });
       else if (act.do === "look") { const t = tableOf(book, act.table); if (t?.rows.some((r) => r.then.stop)) stops.push(`${hold.short} says no`); if (t?.rows.some((r) => r.then.ask)) { const whos = [...new Set(t.rows.map((r) => r.then.ask).filter(Boolean).map((x) => typeof x === "string" ? plain(x) : whoWords(x as Who, named(book))))]; asks.push({ rule, book, who: { group: listed(whos, "or") }, hold, when: `${hold.short} names somebody` }); } }
-    }
+    } }
 
     let first = "", way = pend; const inside = more.in ? { ...cx, in: more.in } : cx;
     // The agent's own asking. A rule that lets it through, with nothing left to ask, takes its place.
