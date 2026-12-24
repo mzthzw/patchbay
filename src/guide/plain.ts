@@ -10,7 +10,7 @@ import type { Session, Took } from "./session.ts";
 import type { Ask, Plan } from "./types.ts";
 import { bye, STEP } from "./terminal.ts";
 import { forPerson } from "./where.ts";
-import { all, cap, lead, plural, sent } from "./words.ts";
+import { all, cap, lead, notPlaced, plural, sent } from "./words.ts";
 import { platformName } from "./known.ts";
 import type { Heard1 } from "./workshop.ts";
 
@@ -44,6 +44,7 @@ export async function plain(s: Session, io: { input: NodeJS.ReadableStream; outp
     const items = [...p.starts, ...p.platforms, ...p.actions, ...p.knowledge, ...p.rules, ...(p.flow ?? []), ...p.fronts, ...(p.host ? [p.host] : [])], off = new Set<string>();
     say(); say(`${p.title}. This is what it comes to:`); items.forEach((x, i) => say(`${i + 1}. ${x.says}. ${x.why}${x.sure === "guess" ? " (a guess)" : ""}`));
     for (const c of p.cannot) say(`It cannot ${lead(c.what)}. ${c.why}${c.instead ? ` ${c.instead}` : ""}`);
+    if (notPlaced(p)) say(notPlaced(p)!);
     for (;;) {
       say("Enter makes it. Numbers leave those out. q leaves."); prompt(); const t = await next(); if (t === undefined || t === "") return [...off]; if (t === "q") return undefined;
       const n = t.match(/\d+/g)?.map((x) => items[Number(x) - 1]).filter((x) => x !== undefined) ?? []; if (!n.length) { say("Give the numbers of what should be left out, or press Enter."); continue; }

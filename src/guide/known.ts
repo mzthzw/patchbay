@@ -3,7 +3,7 @@
 import type { FrontId, HostId } from "../blueprint/types.ts";
 import type { Effect } from "../catalogue/types.ts";
 
-export type SystemId = "mail" | "calendar" | "files" | "chat" | "accounts" | "payments" | "shop" | "crm" | "support" | "work" | "hr" | "hiring" | "texts" | "phone" | "sign" | "code" | "data" | "forms" | "website" | "marketing" | "identity" | "trips" | "own";
+export type SystemId = "mail" | "calendar" | "files" | "chat" | "accounts" | "payments" | "shop" | "crm" | "support" | "work" | "hr" | "hiring" | "texts" | "phone" | "sign" | "code" | "data" | "forms" | "website" | "marketing" | "identity" | "trips" | "monitor" | "status" | "stock" | "site" | "social" | "maps" | "rota" | "fleet" | "own";
 
 export interface System {
   id: SystemId;
@@ -16,32 +16,59 @@ export interface System {
   /** Everyday words that mean one is needed, though none is named. */
   when: RegExp;
 }
+/**
+ * Words that point to a system only in a wish for a whole desk's work, where each thing is spoken of once and in passing:
+ * "deposits, contracts, suppliers". Whatever comes of them is a guess, and is asked about.
+ */
+export const HINTS: Partial<Record<SystemId, RegExp>> = {
+  sign: /\b(contracts?|agreements?|consents?|permits?|waivers?|tenanc(y|ies)|ndas?|offer letters?|declarations?|licen[cs]es?|signatures?|signing)\b/i,
+  accounts: /\b(fees?|wages|budgets?|spend\w*|payouts?|paid|pay(s|ing)?|owes?|royalt\w+|credits?|(customs|import|excise|stamp) dut(y|ies)|duties|vat|tax|grants?|funders?|funding|receipts?|costs?|rent|rates|reserves?|premiums?|month end|commissions?|deposits?|stage payments?)\b/i,
+  texts: /\b(drivers?|volunteers?|famil(y|ies)|residents?|tenants?|patients?|crews?|guests?|parents|carers?|stewards?|on shift|travellers?|freelancers?)\b/i,
+  work: /\b(checklists?|obligations?|conditions|milestones?|deadlines?|programme|what'?s (stuck|late|slipping|waiting|due|left|open)|project|actions?|lead times?)\b/i,
+  crm: /\b(customers?|clients?|funders?|brokers?|members?|residents?|landlords?|leaseholders?|supporters?|franchisees?|tenants?)\b/i,
+  support: /\b((customers?|clients?|tenants?|residents?|guests?) (says?|complains?|reports?|tells? us)|complaints?|concerns?|defects?|queries|enquir\w+|deviations?|cases?|reports? of|claims?)\b/i,
+  data: /\b(transactions?|histor(y|ies)|datasets?|cohorts?|figures|statistics|data)\b/i,
+  hr: /\b(staff|nurses|teachers|training|certificates?|inductions?|visas?|supervisions?|sick\w*)\b/i,
+  identity: /\b(devices?|laptops?|encrypt\w*|starters|leavers)\b/i,
+  payments: /\b(refunds?|deposits?|by direct debit|take payment)\b/i,
+};
 
 // Order matters where two could be meant: the first says more about the work.
 export const SYSTEMS: System[] = [
   { id: "accounts", ask: "What are your accounts kept in?", name: "an accounts system", from: ["xero", "quickbooks-online", "sage-accounting", "netsuite", "dynamics-365-business-central", "freeagent", "zoho-books", "oracle-fusion", "freshbooks"], when: /\b(invoic\w*|bills?|billing|bookkeep\w*|accounts? (payable|receivable|package|software|system)|the accounts|ledger|owes?|owed|owing|overdue|unpaid|late pay\w*|paid (us|me|late)|pays? (us |me )?late|hasn'?t paid|credit (control|notes?)|reconcil\w*|(the|our) books|vat|tax return|purchase orders?|suppliers? (bills?|invoices?|payments?)|pay run|journals?|month[- ]end|year[- ]end|expenses?|remittance|petty cash|bank (statement|feed|rec)\w*)\b/i },
   { id: "payments", ask: "How do people pay you?", name: "a payment service", from: ["stripe", "gocardless", "square", "paypal", "adyen"], when: /\b(card payments?|payment links?|take (a |the )?(payment|deposit)s?|deposits?|direct debits?|subscriptions?|refunds?|chargebacks?|checkout|donations?|standing orders?|card reader|disputes?)\b/i },
-  { id: "shop", ask: "What does your shop run on?", name: "a shop", from: ["shopify", "woocommerce", "bigcommerce", "square", "amazon-seller", "etsy"], when: /\b(online (shop|store)|web ?shop|orders?|stock|baskets?|parcels?|deliver(y|ies)|returns?|products?|catalogue|warehouse|dispatch\w*|shipping|sizes?|skus?|wholesale|listings?)\b/i },
+  { id: "shop", ask: "What does your shop run on?", name: "a shop", from: ["shopify", "woocommerce", "bigcommerce", "square", "amazon-seller", "etsy"], when: /\b(online (shop|store)|web ?shop|orders?|stock|baskets?|parcels?|deliver(y|ies)|(?<!(annual|tax|monthly|vat|aid|statutory|quarterly|music) )returns?|products?|catalogue|warehouse|dispatch\w*|shipping|sizes?|skus?|wholesale|listings?)\b/i },
   { id: "crm", ask: "Where do you keep your customers and deals?", name: "a customer system", from: ["hubspot", "salesforce", "pipedrive", "zoho-crm", "dynamics-365-sales", "attio", "close"], when: /\b(crm|leads?|prospects?|deals?|pipeline|quotes?|proposals?|clients?|customers? (list|record|history)|donors?|members?|membership|opportunit\w+|sales (team|calls?|people|reps?)|account managers?|renewals?|enquir\w+|supporters?|policyholders?|viewings?|tenants?)\b/i },
-  { id: "support", ask: "Where do requests for help land?", name: "a help desk", from: ["zendesk", "freshdesk", "intercom", "jira-service-management", "servicenow", "freshservice", "hubspot", "gorgias", "front"], when: /\b(tickets?|help ?desk|service desk|support (queue|requests?|team|desk)|complaints?|incidents?|faults?|repairs?|reports? (a|of) (fault|problem)|it (help|support|requests?)|triage)\b/i },
-  { id: "work", ask: "Where is the work kept track of?", name: "a task board", from: ["asana", "trello", "jira", "monday", "clickup", "notion", "linear", "smartsheet"], when: /\b(tasks?|to-?dos?|projects?|boards?|actions? (list|log|points?)|job sheets?|milestones?|sprints?|backlog|deadlines?|snag\w*|rota|rotas|roster\w*|shifts?)\b/i },
+  { id: "support", ask: "Where do requests for help land?", name: "a help desk", from: ["zendesk", "freshdesk", "intercom", "jira-service-management", "servicenow", "freshservice", "hubspot", "gorgias", "front"], when: /\b(tickets?|help ?desk|service desk|support (queue|requests?|team|desk)|complaints?|incidents?|(?<!(whose|my|our|their|your) )faults?|repairs?|reports? (a|of) (fault|problem)|it (help|support|requests?)|triage)\b/i },
+  { id: "work", ask: "Where is the work kept track of?", name: "a task board", from: ["asana", "trello", "jira", "monday", "clickup", "notion", "linear", "smartsheet"], when: /\b(tasks?|to-?dos?|projects?|(task|project|kanban|job|planning|our) boards?|boards (for|with)|on (the|a) board|actions? (list|log|points?)|job sheets?|milestones?|sprints?|backlog|deadlines?|snag\w*|rota|rotas|roster\w*|shifts?)\b/i },
   { id: "hr", ask: "Where are your staff records?", name: "a staff system", from: ["bamboohr", "hibob", "personio", "workday", "rippling", "gusto", "sap-successfactors", "adp", "deel"], when: /\b(hr\b|staff (records?|files?|list)|employees?|new (starters?|joiners?|hires?)|leavers?|onboard\w*|offboard\w*|holiday (requests?|days?|allowance)|annual leave|time off|absen(ce|ces|t)|sick(ness| leave| days?)?|payroll|payslips?|timesheets?|appraisals?|probation|dbs|right to work)\b/i },
   { id: "hiring", ask: "Where do applications come in?", name: "a recruiting system", from: ["greenhouse", "lever", "ashby", "workable", "teamtailor", "smartrecruiters"], when: /\b(applicants?|candidates?|cvs?|resumes?|recruit\w*|vacanc\w+|job ads?|interviews?|hiring|references?)\b/i },
   { id: "sign", ask: "What do people sign with?", name: "a signing service", from: ["docusign", "adobe-acrobat-sign", "dropbox-sign", "pandadoc"], when: /\b(e-?sign\w*|signatures?|countersign\w*|get (it|them|this) signed|sign(s|ed|ing)? (the|a|their|our|off the) (contract|form|agreement|lease|letter|waiver|consent)\w*|signed (form|contract|agreement|copy|copies))\b/i },
-  { id: "code", ask: "Where is your code?", name: "a code host", from: ["github", "gitlab", "bitbucket", "azure-devops"], when: /\b(pull requests?|prs?|repo(s|sitor\w+)?|commits?|code ?base|builds?|deploy\w*|bugs?|releases?|merge requests?|ci\b)\b/i },
+  { id: "code", ask: "Where is your code?", name: "a code host", from: ["github", "gitlab", "bitbucket", "azure-devops"], when: /\b(pull requests?|prs?|repo(s|sitor\w+)?|commits?|code ?base|(the|a|every|each|failed|failing|broken|nightly) builds?|builds? (fail|break|broke)\w*|deploy\w*|bugs?|releases? (notes?|branch\w*|candidates?)|new releases?|merge requests?|ci\b)\b/i },
   { id: "data", ask: "Where are the figures kept?", name: "a database", from: ["snowflake", "google-bigquery", "databricks", "airtable", "supabase"], when: /\b(database|sql|data ?warehouse|warehouse tables?|dashboards?|metrics|kpis?|dataset|query|queries)\b/i },
   { id: "marketing", ask: "What do you send mailings with?", name: "a mailing service", from: ["mailchimp", "klaviyo", "hubspot", "sendgrid", "brevo"], when: /\b(newsletters?|campaigns?|mailing list|subscribers?|mail ?shots?|social (posts?|media)|unsubscribe\w*|open rates?)\b/i },
   { id: "identity", ask: "What decides who can sign in to what?", name: "a sign-in service", from: ["microsoft-graph", "okta", "google-workspace-admin", "auth0"], when: /\b(user accounts?|(set\w* up|creat\w*|mak\w*|open\w*|disabl\w*|clos\w*|turn\w* off|remov\w*) (\w+ ){0,3}(user )?(accounts?|log ?ins?) (in|on|for|across)|log ?ins?|passwords?|permissions?|access (to|for|reviews?)|mfa|two[- ]factor|licen[cs]es? for|deactivat\w*|badges?)\b/i },
+  { id: "status", ask: "What is your status page run by?", name: "a status page", from: ["statuspage", "better-stack", "incident-io"], when: /\b(status ?pages?|service status)\b/i },
+  { id: "monitor", ask: "What watches your systems and calls people out?", name: "monitoring", from: ["datadog", "pagerduty", "grafana", "sentry", "opsgenie", "azure-monitor-data"], when: /\b(monitoring|on[- ]call|uptime|outages?|(we'?re|service is|site is|goes|is|are) down\b|error rates?|alerts? (from|in|that)|raises? an alert|fires? an alert|server\w*)\b/i },
+  { id: "stock", ask: "What runs your stock, parts and works orders?", name: "a system for stock and works orders", from: ["sap-s4hana", "netsuite", "katana", "dynamics-365-business-central", "zoho-inventory"], when: /\b(batch(es)?|spares?|parts|works? orders?|production (line|run|plan|order|schedule)s?|factory|bill of materials|bom|lead times?|purchase orders?|raw materials?)\b/i },
+  { id: "site", ask: "What runs your building work?", name: "a system for building work", from: ["procore", "fieldwire", "autodesk", "primavera-p6"], when: /\b(subbies|subcontractors?|building (site|control)|site (diary|manager)|snag\w*|drawings?|method statements?|rfis?)\b/i },
+  { id: "rota", ask: "Where are shifts and rotas kept?", name: "a system for shifts", from: ["deputy", "when-i-work", "rotacloud", "connecteam", "google-calendar", "google-sheets"], when: /\b(rotas?|rosters?|rostering|shifts?|cover for)\b/i },
+  { id: "maps", ask: "What works out journeys?", name: "maps", from: ["google-maps", "geotab", "samsara"], when: /\b(routes?|route (them|it)|van rounds?|drive times?|driving|directions|nearest|distance)\b/i },
+  { id: "fleet", ask: "What are your vehicles tracked by?", name: "a system for vehicles", from: ["samsara", "geotab", "smartcar"], when: /\b(lorr(y|ies)|trucks?|fleet|tachos?|tachographs?|telematics|mots?|vehicles?)\b/i },
+  { id: "social", ask: "Where do you post?", name: "social media", from: ["meta", "linkedin", "x", "tiktok", "youtube", "pinterest"], when: /\b(instagram|facebook|tiktok|linked ?in|social (media|posts?|channels?)|posts? on social|reels?)\b/i },
   { id: "trips", ask: "Where are trips booked?", name: "a travel system", from: ["sap-concur", "navan", "brex", "ramp"], when: /\b(flights?|hotels?|travel (requests?|bookings?|policy)|business trips?|expense (claims?|reports?)|receipts?)\b/i },
   { id: "forms", ask: "What are your forms made with?", name: "a form", from: ["typeform", "google-forms", "microsoft-graph", "jotform", "airtable"], when: /\b(fills? (in|out) (the|a|our|my|this) (online |web )?form|web ?forms?|online forms?|questionnaires?|surveys?|sign-?up forms?|booking form|contact form)\b/i },
   { id: "website", ask: "What is your website made with?", name: "a website", from: ["wordpress", "webflow", "squarespace", "wix", "contentful"], when: /\b((on|to|update) (the|our|my) (web ?site|web ?page|blog)|publish\w* (it|them|the)|blog posts?|on the website)\b/i },
   { id: "texts", ask: "What do you send texts from?", name: "a text message service", from: ["twilio", "vonage", "messagebird"], when: /\b(texts?|sms|text messages?|texted|texting)\b/i },
   { id: "phone", ask: "What do your phones run on?", name: "a phone line", from: ["twilio", "vonage", "aircall", "ringcentral"], when: /\b(phones?|rings?|ringing|rang|calls? (us|me|in|them|people|round|back)|voicemails?|telephone|switchboard|hotline)\b/i },
   { id: "calendar", ask: "Whose calendar should it use?", name: "a calendar", from: ["microsoft-graph", "google-calendar", "calendly", "cal-com"], when: /\b(calendars?|diar(y|ies)|appointments?|meetings?|book(s|ed|ing|ings)?( (a|the|them|people|in))?|reschedul\w*|availability|slots?|visits?|viewings?|double[- ]book\w*|no[- ]shows?)\b/i },
-  { id: "files", ask: "Where do your files live?", name: "a file store", from: ["microsoft-graph", "google-drive", "dropbox", "box"], when: /\b(folders?|shared? drives?|the drive|files?|documents?|spreadsheets?|sheets?|pdfs?|photos?|scans?|scanned|contracts?|minutes|paperwork|certificates?|reports?|packs?|registers?|forms?|agendas?|records?)\b/i },
+  { id: "files", ask: "Where do your files live?", name: "a file store", from: ["microsoft-graph", "google-drive", "dropbox", "box"], when: /\b(folders?|shared? drives?|the drive|files?|documents?|spreadsheets?|sheets?|pdfs?|photos?|scans?|scanned|contracts?|(?<!\d |\bhalf |\bfew |\bof |[a-z]ty |\bfive |\bten |every )minutes(?= (of|from|and|to|for)\b|[.,;]|$)|paperwork|certificates?|reports?|packs?|registers?|forms?|agendas?|records?)\b/i },
   { id: "mail", ask: "Whose email should it use?", name: "a mailbox", from: ["microsoft-graph", "gmail"], when: /\b(e-?mails?|e-?mailed|inbox|mailbox|letters?|remind\w*|chas(e|es|ing|ers?)|nag\w*|repl(y|ies|ied)|let (them|people|everyone|\w+) know|tell(s|ing)? (the|them|everyone|people|parents|customers?|clients?|staff)|send(s|ing)?|newsletters?|write (back|to)|nudg\w*|notif\w*|told|telling|answer (them|people|every))\b/i },
   { id: "chat", ask: "Where does your team talk?", name: "a team chat", from: ["slack", "microsoft-graph", "google-chat"], when: /\b(channels?|team chat|post(s|ed)? (it|a|the|to|in)|the team knows?|tells? the team|message (the|our) team|ping\w*)\b/i },
 ];
+/** The kinds of system a product named by hand is, by where the catalogue has it. */
+const KINDS: Record<string, SystemId[]> = { "Finance and ERP": ["accounts"], "Payments and banking": ["payments"], Commerce: ["shop"], "CRM and sales": ["crm"], Support: ["support"], "Service desk": ["support"], "Work management": ["work"], "HR and payroll": ["hr"], Recruiting: ["hiring"], "Signing and contracts": ["sign"], Data: ["data"], Marketing: ["marketing"], "Identity and security": ["identity"], "Travel and expenses": ["trips"], "Documents and files": ["files"], "Messages and meetings": ["chat"], "Developer tools": ["code"] };
+export const kindsOf = (p: { id: string; category?: string } | undefined): SystemId[] => { if (!p) return []; const own = SYSTEMS.filter((s) => s.from.includes(p.id)).map((s) => s.id); return own.length ? own : KINDS[p.category ?? ""] ?? []; };
 export const system = (id: SystemId) => SYSTEMS.find((s) => s.id === id)!;
 
 /** Names people use, for the products most often named. Others are known by the names the catalogue gives them. `does`: which of its several parts is meant. */
@@ -119,8 +146,12 @@ export const NAMES: Name[] = [
   n("box", "Box", /\b(in|on|from|to|our|use) Box\b/, ["files"]),
   n("twilio", "Twilio", /\btwilio\b/i, ["texts", "phone"]),
   n("zoom", "Zoom", /\bZoom\b/, ["calendar"], { front: "zoom" }),
-  n("pagerduty", "PagerDuty", /\bpager ?duty\b/i, ["support"]),
-  n("datadog", "Datadog", /\bdata ?dog\b/i, ["data"]),
+  n("pagerduty", "PagerDuty", /\bpager ?duty\b/i, ["monitor"]),
+  n("datadog", "Datadog", /\bdata ?dog\b/i, ["monitor"]),
+  n("statuspage", "Statuspage", /\bstatuspage(\.io)?\b|\batlassian status ?page\b/i, ["status"]),
+  n("procore", "Procore", /\bprocore\b/i, ["site", "work"]),
+  n("samsara", "Samsara", /\bsamsara\b/i, ["fleet", "maps"]),
+  n("sap-s4hana", "SAP S/4HANA", /\b(sap ?s\/?4( ?hana)?|(in|on|from|our|into|use) SAP)\b/i, ["stock", "accounts"]),
   n("sap-concur", "SAP Concur", /\bconcur\b/i, ["trips"]),
   n("brex", "Brex", /\bBrex\b/, ["trips"]),
   n("ramp", "Ramp", /\b(in|on|from|our|use) Ramp\b/, ["trips"]),
@@ -228,7 +259,7 @@ export const WORK: Work[] = [
   w("hiring", "read", "list candidates applications", "Read applications", /\b(applicants?|candidates?|cvs?|applications?|recruit\w*|shortlist\w*|vacanc\w*)\b/i),
   w("hiring", "change", "move an application to a stage", "Move an applicant on", /\b(mov\w*|shortlist\w*|reject\w*|stage|progress\w*|screen\w*)\b/i),
   w("hiring", "create", "schedule an interview", "Book an interview", /\binterviews?\b/i),
-  w("sign", "send", "create an envelope", "Send for signing", /\b(sign\w*|contracts?|agreements?|consent)\b/i),
+  w("sign", "send", "create an envelope", "Prepare for signing", /\b(sign\w*|contracts?|agreements?|consent)\b/i),
   w("sign", "read", "list envelopes status", "See what is signed", /\b(signed|signatures?|who has(n'?t)? signed|chas\w*|sign\w*)\b/i),
   w("code", "read", "list pull requests", "Read pull requests", /\b(pull requests?|prs?|reviews?|merge)\b/i),
   w("code", "read", "get repository contents", "Read files", /\b(code|files?|repo\w*|readme|docs|changelog|release notes?)\b/i),
@@ -248,6 +279,23 @@ export const WORK: Work[] = [
   w("identity", "create", "create a user", "Make a user account", /\b((set\w* up|creat\w*|mak\w*|add\w*) (\w+ ){0,3}(accounts?|users?|log ?ins?)|new (starters?|joiners?|hires?))\b/i),
   w("identity", "access", "add a member to a group", "Give access", /\b(giv\w* .{0,20}access|right (groups?|access|teams?)|permissions?|add\w* .{0,20}(group|team))\b/i),
   w("identity", "access", "remove a member from a group", "Take access away", /\b(remov\w*|revok\w*|turn\w* off|leavers?|leaves?|offboard\w*|take .{0,20}(access )?away)\b/i),
+  w("status", "read", "list incidents status page", "Read the status page", /./),
+  w("status", "change", "update an incident status page", "Update the status page", /\b(keep\w*|updat\w*|post\w*|chang\w*|tell\w*|status page)\b/i),
+  w("monitor", "read", "list monitors alerts incidents", "Read alerts and monitoring", /./),
+  w("monitor", "create", "create an incident", "Call out an engineer", /\b(on[- ]call|page (the|an|whoever)|call\w* out|escalat\w*|(get|gets|wake|find)s? (the|an|a) (\w+ )?engineer)\b/i),
+  w("stock", "read", "list products materials stock", "Read stock and parts", /./),
+  w("stock", "read", "list production orders work orders", "Read works orders", /\b(works? orders?|production|jobs?|batch(es)?|lots?|shutdown)\b/i),
+  w("stock", "create", "create a purchase order", "Raise a purchase order", /\b(purchase orders?|order\w* (parts|more|the)|re-?order\w*|buy)\b/i),
+  w("site", "read", "list projects drawings documents", "Read project papers", /./),
+  w("site", "read", "list inspections", "Read inspections", /\b(inspect\w*|checks?|photos?|proof|snag\w*|handover)\b/i),
+  w("site", "create", "create an observation item", "Record something on site", /\b(record\w*|log\w*|snag\w*|rais\w*|gather\w*)\b/i),
+  w("rota", "read", "list shifts schedules rosters", "Read the rota", /./),
+  w("rota", "create", "create a shift", "Put a shift on the rota", /\b(put|add|fill|plan\w*|replan\w*|build\w*|make|cover|roster\w*|schedul\w*|allocat\w*)\b/i),
+  w("maps", "read", "compute routes directions distance", "Work out a journey", /./),
+  w("fleet", "read", "list vehicles", "Read vehicles", /./),
+  w("fleet", "read", "list inspections defects", "Read inspections and defects", /\b(defects?|inspections?|mots?|checks?)\b/i),
+  w("social", "create", "create a post", "Draft or put up a post", /\b(posts?|posting|publish\w*|writ\w*|captions?|content)\b/i),
+  w("social", "read", "list posts comments", "Read posts and comments", /\b(comments?|messages?|repl\w*|how .{0,20} did|insights?|likes?)\b/i),
   w("trips", "read", "list expense reports", "Read expense claims", /\b(expenses?|receipts?|claims?|spend\w*|cards?)\b/i),
   w("forms", "read", "list form responses", "Read answers to a form", /./),
   w("website", "create", "create a post", "Draft a page or a post", /\b(posts?|blog|publish\w*|pages?|writ\w*|put\w*|news)\b/i),
@@ -261,8 +309,8 @@ export const WORK: Work[] = [
   w("calendar", "create", "create a calendar event", "Book a time", /\b(book\w*|schedul\w*|(set\w* up|arrang\w*|sort out) (\w+ ){0,3}(meetings?|calls?|visits?|viewings?|interviews?|appointments?|times?|dates?|slots?|chats?)|put (it|them) in .{0,12}(calendars?|diar(y|ies))|appointments?|slots?|visits?|viewings?|interviews?|meetings?|invit\w* .{0,20}(to|for))\b/i),
   w("calendar", "change", "update a calendar event", "Move a booking", /\b(reschedul\w*|mov\w*|chang\w*|re-?book\w*|swap\w*|cancel\w*|re-?cover\w*)\b/i),
   w("files", "read", "search files in drive", "Find files", /./),
-  w("files", "read", "download file content", "Open files", /\b(read\w*|check\w*|pull\w*|compar\w*|files?|pdfs?|documents?|contracts?|forms?|reports?|photos?|scans?|minutes|sheets?|spreadsheets?|certificates?|excel|polic\w*)\b/i),
-  w("files", "create", "upload a file to a drive folder", "Save files", /\b(sav\w*|fil(e|es|ed|ing) (it|them|away)|put (it|them) in|mak\w*|writ\w*|draft\w*|produc\w*|prepar\w*|packs?|reports?|keep\w*|ready|log|agenda|minutes|form)\b/i),
+  w("files", "read", "download file content", "Open files", /\b(read\w*|check\w*|pull\w*|compar\w*|files?|pdfs?|documents?|contracts?|forms?|reports?|photos?|scans?|(?<!\d |\bhalf |\bfew |\bof |[a-z]ty |\bfive |\bten |every )minutes(?! (of|from)? ?(notice|late|early|before|after|until))|sheets?|spreadsheets?|certificates?|excel|polic\w*)\b/i),
+  w("files", "create", "upload a file to a drive folder", "Save files", /\b(sav\w*|fil(e|es|ed|ing) (it|them|away)|put (it|them) in|mak\w*|writ\w*|draft\w*|produc\w*|prepar\w*|packs?|reports?|keep\w*|ready|log|agenda|the minutes|form)\b/i),
   w("files", "read", "read worksheet range rows", "Read sheets", /\b(spreadsheets?|sheets?|excel|rows?|columns?|csv|registers?|trackers?|list)\b/i),
   w("files", "change", "update worksheet range append rows", "Write to sheets", /\b((updat|add|log|tick|record|fill|enter|mark)\w* .{0,40}(spreadsheets?|sheets?|excel|rows?|registers?|trackers?|lists?|off)|(log|record|tracker|register) of)\b/i),
   w("mail", "send", "send an email", "Send email", /./),
@@ -277,6 +325,7 @@ export const WORK: Work[] = [
  * Checked against the catalogue by test/guide/known.test.ts, so a call that is renamed is noticed.
  */
 export const EXACT: Record<string, Record<string, string | null>> = {
+  docusign: { "create an envelope": "esignature.accounts.envelopes.create" },
   "microsoft-graph": {
     "create a user": "users.create", "list users": "users.list", "add a member to a group": "groups.members.ref.create", "remove a member from a group": "groups.members.ref.delete-by-directory-object-id", "list form responses": null,
     "list calendar events": "me.calendar-view.list", "create a calendar event": "me.calendar.events.create", "update a calendar event": "me.events.update", "get free busy schedule availability": "me.calendar.get-schedule",

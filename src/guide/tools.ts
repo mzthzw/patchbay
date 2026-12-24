@@ -57,7 +57,7 @@ const friendly = (path: string[]) => { const at = path.filter((p) => p !== "0").
 
 function leaves(shape: Shape, path: string[] = [], depth = 0): Leaf[] {
   if (shape.readOnly || depth > 5) return [];
-  if (shape.type === "object") return Object.entries(shape.fields ?? {}).flatMap(([k, s]) => ((DULL.test(k) && !/^attachments?$/.test(k)) || (s.type === "object" && s.required?.length && !shape.required?.includes(k)) ? [] : leaves(s, [...path, k], depth + 1)));
+  if (shape.type === "object") return Object.entries(shape.fields ?? {}).flatMap(([k, s]) => ((DULL.test(k) && !/^attachments?$/.test(k)) || ((s.type === "object" ? s : s.type === "array" ? s.items : undefined)?.required?.length && !shape.required?.includes(k)) ? [] : leaves(s, [...path, k], depth + 1)));
   if (shape.type === "array") return shape.items && shape.items.type === "object" ? leaves(shape.items, [...path, "0"], depth + 1) : leaf(shape, path);
   return leaf(shape, path);
 }
@@ -85,10 +85,12 @@ const OPEN: Record<string, Record<string, unknown>> = {
   "hubspot.ticket": { "properties.subject": "subject*", "properties.hs_pipeline_stage": "stage*", "properties.content": "text", "properties.hs_ticket_priority": "priority", associations: [] },
   "hubspot.task": { "properties.hs_task_subject": "subject*", "properties.hs_task_body": "text", "properties.hs_timestamp": "due*", associations: [] },
   "hubspot.note": { "properties.hs_note_body": "text*", "properties.hs_timestamp": "time*", associations: [] },
+  // https://developers.docusign.com/docs/esign-rest-api/how-to/request-signature-template-remote/ : a template and who signs it. Without a status it is a draft, which a person sends.
+  "docusign.esignature.accounts.envelopes.create": { templateId: "template*", "templateRoles.0.name": "signer*", "templateRoles.0.email": "email*", "templateRoles.0.roleName": "role*", emailSubject: "subject" },
   // https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issues/
   "jira.issue": { "fields.project.key": "project*", "fields.issuetype.name": "type*", "fields.summary": "title*", "fields.labels": "labels" },
 };
-const ABOUT: Record<string, string> = { email: "Their email address", first_name: "First name", last_name: "Last name", phone: "Phone number", title: "Its name or title", domain: "Their web address, e.g. harrowmere.example", stage: "The id of the stage", amount: "How much", due: "When it is due", subject: "The subject line", text: "What it says", priority: "LOW, MEDIUM or HIGH", project: "The key of the project", type: "Which kind, e.g. Task or Bug", labels: "Labels to put on it", time: "When it was, e.g. 2026-06-15T09:00:00Z" };
+const ABOUT: Record<string, string> = { template: "The id of the template to be signed", role: "Their role in the template, such as Signer", signer: "The full name of who signs", email: "Their email address", first_name: "First name", last_name: "Last name", phone: "Phone number", title: "Its name or title", domain: "Their web address, e.g. harrowmere.example", stage: "The id of the stage", amount: "How much", due: "When it is due", subject: "The subject line", text: "What it says", priority: "LOW, MEDIUM or HIGH", project: "The key of the project", type: "Which kind, e.g. Task or Bug", labels: "Labels to put on it", time: "When it was, e.g. 2026-06-15T09:00:00Z" };
 
 /** Fields a call cannot do without: the description's own, and the vendor's rules where the description is silent. */
 function needed(op: Operation, holds: Hold[]): string[][] {
@@ -110,6 +112,9 @@ function put(into: any, path: string[], value: unknown): void {
 
 export interface Made { tool: Tool; op: Operation; /** What it is for, in a few plain words. */ says?: string }
 
+/** Whether what it takes can be put in fields: a list as the whole body, or a set of filters it cannot do without, cannot. */
+export const fillable = (op: Operation) => op.body?.type !== "array" && !op.params.some((p) => p.required && p.in !== "header" && p.type === "object");
+
 /** A tool that makes one call. `says`: what it is for, in place of the vendor's own title. */
 export function toolFor(op: Operation, shelf: Shelf, options: { platform?: string | undefined; taken?: Iterable<string> | undefined; says?: string | undefined; head?: string | undefined; zone?: string | undefined } = {}): Tool {
   const facts = shelf.facts(platformOf(op.id)), where = options.platform ?? shelf.platform(platformOf(op.id))?.name ?? platformOf(op.id);
@@ -119,8 +124,8 @@ export function toolFor(op: Operation, shelf: Shelf, options: { platform?: strin
   const params = op.params.filter((p) => !fixed(op, p) && !isSetting(p) && !(p.in === "query" && /^(\$?(top|skip|count|expand|select|orderby)|limit|page|page_?size|per_?page|cursor|offset|fields|starting_after|ending_before|include\w*|unitdp|summarizeErrors)$/i.test(p.name)));
   const paramName = (p: Param) => (/^\$/.test(p.name) ? p.name.slice(1) : snake(p.name.replace(/[{}+]/g, "")) || "value");
   for (const p of params.filter((x) => x.required)) ask([p.name], paramShape(p), paramName(p), p.note ?? cap(spaced(p.name)), true);
-  if (op.effect === "read") for (const p of params.filter((x) => !x.required && NARROWS.test(x.name.replace(/^\$/, ""))).slice(0, 4)) ask([p.name], paramShape(p), paramName(p), p.note ?? cap(spaced(p.name)), false);
-  const open = OPEN[[op.id.split(".")[0]!, single(op.id.split(".")[1] ?? "")].join(".")], plain = op.id.split(".").length === 3 && (op.effect === "create" || op.effect === "change");
+  if (op.effect === "read") for (const p of params.filter((x) => !x.required && x.type !== "object" && NARROWS.test(x.name.replace(/^\$/, ""))).slice(0, 4)) ask([p.name], paramShape(p), paramName(p), p.note ?? cap(spaced(p.name)), false);
+  const open = OPEN[op.id] ?? OPEN[[op.id.split(".")[0]!, single(op.id.split(".")[1] ?? "")].join(".")], plain = !!OPEN[op.id] || op.id.split(".").length === 3 && (op.effect === "create" || op.effect === "change");
   if (op.body && open && plain) {
     for (const [at, v] of Object.entries(open)) {
       if (typeof v !== "string") { if (op.effect === "create") put(given, at.split("."), v); continue; }

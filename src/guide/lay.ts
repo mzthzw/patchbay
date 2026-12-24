@@ -1,17 +1,17 @@
 // Puts a plan into an agent. Everything that comes out of here passes the checker as far as it can without the customer's own
 // account, and carries the name of whoever put it in.
 import type { Blueprint, Front, PlatformUse, Start, Step, Test, Tool } from "../blueprint/types.ts";
-import type { Flow } from "../flows/types.ts";
+import type { Flow, FlowStep } from "../flows/types.ts";
 import type { Shelf } from "../blueprint/shelf.ts";
 import { patched } from "../blueprint/file.ts";
 import { between } from "../blueprint/versions.ts";
 import type { Platform } from "../catalogue/types.ts";
-import { frontFace, platformName } from "./known.ts";
+import { frontFace, HINTS, platformName, SYSTEMS, WORK } from "./known.ts";
 import { leaveOut, partsOf } from "./parts.ts";
 import { jobTests } from "./jobs.ts";
 import { refused, settleTool, testFor, toolFor, type Made } from "./tools.ts";
 import type { Item, Plan, Settled } from "./types.ts";
-import { uniq } from "./words.ts";
+import { cap, cut, uniq } from "./words.ts";
 
 export const EMPTY = { patchbay: 1, title: "", job: "", instructions: "", model: { id: "claude-opus-5-6", through: "anthropic" }, starts: [], platforms: [], tools: [], rules: { ask: {} }, fronts: [], host: { id: "docker" }, tests: [] } as unknown as Blueprint;
 /** Whatever somebody has begun, with the parts every agent has. */
@@ -86,8 +86,8 @@ export function followUp(b: Blueprint, shelf: Shelf, wait = "5 days"): Flow | un
   const with_ = (want: (e: string) => boolean) => b.tools.filter((t) => { const id = single(t), op = id && shelf.get(id); return op && want(op.effect); });
   const reads = with_((e) => e === "read").map((t) => t.name).slice(0, 4), sends = [...with_((e) => e === "send"), ...with_((e) => e === "create" || e === "change")].map((t) => t.name).slice(0, 2);
   if (!reads.length || !sends.length) return undefined;
-  const look = (id: string) => ({ id, title: "See whether it is settled", think: "Look up {{ input.about }} as it stands now. Say whether it is settled, and what is still open.", tools: [...reads], gives: { settled: { type: "yes/no", about: "Whether nothing more is needed", required: true }, open: { type: "text", about: "What is still open" } } }) as const;
-  const write = (id: string, title: string, how: string) => ({ id, title, think: `Write to {{ input.who }} about {{ input.about }}. ${how}`, tools: uniq([...reads, ...sends]), gives: { said: { type: "text", about: "What was sent", required: true } } }) as const;
+  const look = (id: string) => ({ id, title: "See whether it is settled", think: "Look up {input.about} as it stands now. Say whether it is settled, and what is still open.", tools: [...reads], gives: { settled: { type: "yes/no", about: "Whether nothing more is needed", required: true }, open: { type: "text", about: "What is still open" } } }) as const;
+  const write = (id: string, title: string, how: string) => ({ id, title, think: `Write to {input.who} about {input.about}. ${how}`, tools: uniq([...reads, ...sends]), gives: { said: { type: "text", about: "What was sent", required: true } } }) as const;
   const pause = (id: string) => ({ id, title: `Wait ${wait}`, wait: { for: wait } }) as const;
   return {
     id: "follow_up", title: "Follow up until it is settled", about: "Reminds twice, looks before each time whether it is still needed, and then gives it to a person",
@@ -97,11 +97,37 @@ export function followUp(b: Blueprint, shelf: Shelf, wait = "5 days"): Flow | un
       { id: "still_open", title: "Is it still open?", choose: [{ when: "steps.look.settled", go: "done" }], else: "again" },
       write("again", "Write the second time", "It is the second time. Be plainer, and stay polite."), pause("pause_again"), look("look_again"),
       { id: "still_open_now", title: "Is it still open now?", choose: [{ when: "steps.look_again.settled", go: "done" }], else: "hand_over" },
-      { id: "hand_over", title: "Give it to a person", ask: "Two reminders about {{ input.about }} went to {{ input.who }} and it is still open: {{ steps.look_again.open }}. Will you take it from here?", who: "person" },
+      { id: "hand_over", title: "Give it to a person", ask: "Two reminders about {input.about} went to {input.who} and it is still open: {steps.look_again.open}. Will you take it from here?", who: "person" },
       { id: "done", title: "Settled", stop: "Nothing more is needed" },
     ] as Flow["steps"],
     most: { days: 60 }, stuck: "person",
   };
+}
+
+type Laid = NonNullable<Plan["flow"]>[number];
+/** The steps somebody told, in their order: what it does, who says yes on the way, what it waits for, and what it does again until it is over. */
+export function theWork(b: Blueprint, told: Laid[], actions: Plan["actions"], title: string, shelf: Shelf): Flow | undefined {
+  const tools = b.tools.flatMap((tool) => { const call = single(tool), op = call && shelf.get(call), a = actions.find((x) => x.call === call); return op ? [{ name: tool.name, op, words: a?.says ?? "" }] : []; });
+  const reads = tools.filter((t) => t.op.effect === "read"); if (!tools.length) return undefined;
+  const fitting = (words: string) => {
+    const kinds = SYSTEMS.filter((s) => s.when.test(words) || HINTS[s.id]?.test(words)).flatMap((s) => s.from), does = tools.filter((t) => WORK.some((w) => w.says === t.words && w.when.source !== "." && w.when.test(words)));
+    const near = reads.filter((t) => kinds.includes(t.op.id.split(".")[0]!)), sends = /\b(write|send|tell|text|email|e-mail|ring|call|reply|answer|notify|update|remind|chase|warn|let)\w*\b/i.test(words) ? tools.filter((t) => t.op.effect === "send") : [];
+    const all_ = uniq([...does, ...sends, ...near].map((t) => t.name)).slice(0, 6); return all_.length ? all_ : (reads.length ? reads : tools).slice(0, 4).map((t) => t.name);
+  };
+  const steps: FlowStep[] = [], ids = told.map((t, i) => `${t.step!.is === "ask" ? "yes" : t.step!.is === "wait" ? "wait" : "step"}_${i + 1}`);
+  const about = "This is about {input.about}.";
+  told.forEach((t, i) => {
+    const s = t.step!, id = ids[i]!, name = cut(t.says.replace(/, again and again$/, ""), 80);
+    if (s.is === "ask") steps.push({ id, title: name, ask: `${name}. It is about {input.about}. Shall it go on?`, who: "person", no: { stop: `${cap(s.who && s.who !== "you" ? s.who : "The person asked")} said no` } });
+    else if (s.is === "wait") steps.push({ id, title: name, wait: { for: s.long ?? "1 day" } });
+    else {
+      const again = s.is === "again";
+      steps.push({ id, title: name, think: `${about} Do this part, and no other: ${s.words}.${again ? " Then say whether it is over, so that it need not be done again." : ""}`, tools: fitting(s.words), gives: { did: { type: "text", about: "What was done and found", required: true }, ...(again ? { over: { type: "yes/no", about: "Whether it is over and need not be done again", required: true } } : {}) } });
+      if (again) steps.push({ id: `${id}_over`, title: "Is it over?", choose: [{ when: `steps.${id}.over`, go: ids[i + 1] ?? "finished" }], else: `${id}_pause` }, { id: `${id}_pause`, title: `Wait ${s.long ?? "1 day"}`, wait: { for: s.long ?? "1 day" }, then: id });
+    }
+  });
+  steps.push({ id: "finished", title: "Finished", stop: "Every step is done" });
+  return { id: "the_work", title: `${title}, step by step`, about: "The steps that were told, in their order", starts: [], input: { about: { type: "text", about: "What it is about, with its number or name", required: true } }, one: "input.about", steps, most: { days: 60 }, stuck: "person" };
 }
 
 /** The agent with parts taken out. Reminders that only lost one of their tools go on with the others. */
@@ -131,7 +157,9 @@ export function lay(plan: Plan, shelf: Shelf, options: LayOptions = {}): Record<
   if (!b.instructions) b.instructions = plan.instructions;
 
   // ---- what sets it going, and where people are
-  const starts = on(plan.starts), fronts = on(plan.fronts);
+  // Nothing can be told by a platform that is not there.
+  const works = new Set([...b.platforms.map((p) => p.id), ...on(plan.platforms).filter((p) => !p.missing && shelf.platform(p.platform) && shelf.count(p.platform)).map((p) => p.platform)]);
+  const starts = on(plan.starts).filter((s) => s.start.on !== "event" || works.has(s.start.platform)), fronts = on(plan.fronts);
   for (const s of starts) if (!b.starts.some((x) => JSON.stringify(x) === JSON.stringify(s.start)) && !(s.start.on === "message" && !fronts.length && !b.fronts.length)) b.starts.push(s.start);
   for (const f of fronts) if (!b.fronts.some((x) => x.id === f.front.id)) { b.fronts.push(f.front); note(`fronts.${f.front.id}`, f); }
   if (!b.starts.length) b.starts.push({ on: "message" });
@@ -161,8 +189,9 @@ export function lay(plan: Plan, shelf: Shelf, options: LayOptions = {}): Record<
   // ---- knowledge, only what is there: the rest is asked for
   for (const k of on(plan.knowledge)) if (options.bases?.includes(k.base) && !b.knowledge?.some((x) => x.base === k.base)) { b.knowledge = [...(b.knowledge ?? []), { base: k.base }]; note(`knowledge.${k.base}`, k); }
   // ---- work that lasts
-  const flow = on(plan.flow);
-  if (flow.length && !b.flows?.some((f) => f.id === "follow_up")) { const f = followUp(b, shelf); if (f) { b.flows = [...(b.flows ?? []), f]; note("flows.follow_up", flow[0]!); } }
+  const flow = on(plan.flow), told = flow.filter((f) => f.step);
+  if (told.length > 1 && !b.flows?.length) { const f = theWork(b, told, actions, plan.title, shelf); if (f) { b.flows = [f]; note(`flows.${f.id}`, { ...told[0]!, why: "The steps you told, in their order" }); const how = `Work that takes several steps goes through “${f.title}”, started once for each thing it is about.`; if (!b.instructions.includes(how)) b.instructions = `${b.instructions.trimEnd()}\n- ${how}\n`; } }
+  else if (flow.length && !told.length && !b.flows?.some((f) => f.id === "follow_up")) { const f = followUp(b, shelf); if (f) { b.flows = [...(b.flows ?? []), f]; note("flows.follow_up", flow[0]!); } }
   for (const [name, s] of Object.entries(plan.settings)) if (!b.settings?.[name]) b.settings = { ...b.settings, [name]: s };
   // ---- what was kept from files
   for (const k of on(plan.kept)) { const was = new Set(partsOf(b).map((p) => p.id)); b = patched(b, lists(b, k.patch)) as Blueprint; for (const p of partsOf(b)) if (!was.has(p.id)) note(p.id, k); }

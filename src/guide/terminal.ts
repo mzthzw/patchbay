@@ -11,7 +11,7 @@ import { clean, Field, lookOf, row, Screen, wide, wrap, type Drawn, type Key, ty
 import type { Session, Took } from "./session.ts";
 import type { Ask, Choice, Plan } from "./types.ts";
 import { forPerson } from "./where.ts";
-import { all, cap, lead, plural, sent, uniq } from "./words.ts";
+import { all, cap, lead, notPlaced, plural, sent, uniq } from "./words.ts";
 import type { Heard1, Waits } from "./workshop.ts";
 import { SettingsView, SettingView, settingItems } from "./settings.ts";
 import { AccessView } from "./access.ts";
@@ -190,6 +190,7 @@ class PlanView implements View {
     const out: Drawn = { lines: [[[this.#plan.title, "bold"]]] }; put(out, this.#plan.job, w, undefined, 2);
     for (const c of this.#plan.cannot.slice(0, h > 24 ? 4 : 2)) put(out, `Cannot: ${lead(c.what)}. ${c.why}${c.instead ? ` ${c.instead}` : ""}`, w, "warn", h > 24 ? 3 : 2);
     if (this.#plan.cannot.length > (h > 24 ? 4 : 2)) out.lines.push([[`and ${this.#plan.cannot.length - (h > 24 ? 4 : 2)} more it cannot do`, "warn"]]);
+    if (notPlaced(this.#plan)) put(out, notPlaced(this.#plan)!, w, "warn", h > 24 ? 3 : 2);
     out.lines.push([]);
     out.lines.push(...this.#list.draw(w, Math.max(4, h - out.lines.length))); return out;
   }

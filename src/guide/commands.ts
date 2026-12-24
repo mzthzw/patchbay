@@ -7,7 +7,7 @@ import { meantBy, secretIn } from "./reply.ts";
 import { Session } from "./session.ts";
 import type { Ask, Plan, Thoughts, Where } from "./types.ts";
 import { forPerson } from "./where.ts";
-import { all, cap, lead, plural } from "./words.ts";
+import { all, cap, lead, notPlaced, plural } from "./words.ts";
 
 const LEVEL: Arg = { name: "level", type: "text", choices: ["basic", "advanced"], about: "basic: only what somebody who knows the work can answer is asked, and the rest is settled with a reason" };
 const AGENT: Arg = { name: "agent", type: "text", place: true, required: true, about: "The agent, as in agents/<name>" };
@@ -35,7 +35,7 @@ export function standing(w: Where, agent: string): Result {
 }
 export function planned(p: Plan): string {
   const list = (head: string, items: { id: string; says: string; why: string; sure: string }[] | undefined) => (items?.length ? [head, ...items.map((x) => `  ${x.id}: ${x.says}. ${x.why}${x.sure === "guess" ? " (a guess)" : ""}`)] : []);
-  return [p.title, p.job, ...p.cannot.map((c) => `It cannot ${lead(c.what)}. ${c.why}${c.instead ? ` ${c.instead}` : ""}`), ...list("When", p.starts), ...list("Where", p.platforms), ...list("What it does", p.actions), ...list("What it answers from", p.knowledge), ...list("Rules", p.rules), ...list("Work that lasts", p.flow), ...list("People meet it", p.fronts), ...list("Lives", p.host ? [p.host] : [])].join("\n");
+  return [p.title, p.job, ...p.cannot.map((c) => `It cannot ${lead(c.what)}. ${c.why}${c.instead ? ` ${c.instead}` : ""}`), ...list("When", p.starts), ...list("Where", p.platforms), ...list("What it does", p.actions), ...list("What it answers from", p.knowledge), ...list("Rules", p.rules), ...list("Work that lasts", p.flow), ...list("Could be several agents", p.team), ...list("People meet it", p.fronts), ...list("Lives", p.host ? [p.host] : []), ...(notPlaced(p) ? [notPlaced(p)!] : [])].join("\n");
 }
 
 /** An answer as it was typed: JSON, the id of a choice, its words, or free words where the question takes them. */

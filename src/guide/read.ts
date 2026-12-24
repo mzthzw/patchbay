@@ -1,7 +1,8 @@
 // Reads what someone asked for, with plain rules and no model: which products are named, which kinds of system are meant, what
 // is to be done in them, when, by whom and within what limits. Each thing keeps the words it came from.
 import type { Platform } from "../catalogue/types.ts";
-import { FRONTS, HOSTS, NAMES, SYSTEMS, WORK, type FrontFace, type HostFace, type SystemId, type Work } from "./known.ts";
+import { approvalsIn, clausesOf, DEED, happenings, papersIn, stepsIn, type Approval, type Clause, type Happening, type Told_ } from "./clauses.ts";
+import { FRONTS, HINTS, HOSTS, kindsOf, NAMES, SYSTEMS, WORK, type FrontFace, type HostFace, type SystemId, type Work } from "./known.ts";
 import { needsOf } from "./needs.ts";
 import { cap, cut, sentences, uniq } from "./words.ts";
 
@@ -15,7 +16,7 @@ export interface Reading {
   needs: Map<string, string>;
   named: Named[];
   /** Meant and not named, most likely first. `sure`: the work cannot be done without it. */
-  systems: { id: SystemId; from: string; score: number; sure: boolean }[];
+  systems: { id: SystemId; from: string; /** Every word that led to it. */ words: string[]; score: number; sure: boolean }[];
   works: { work: Work; from: string }[];
   fronts: { front: FrontFace; from: string }[];
   host?: { host: HostFace; from: string };
@@ -25,12 +26,17 @@ export interface Reading {
   /** People outside the company, in the word used: "customers". */
   outside?: string;
   languages: string[];
+  /** The wish taken apart, for one that asks for several things. */
+  clauses: Clause[]; causes: Happening[]; approvals: Approval[]; papers: { name: string; words: string; at: [number, number] }[]; steps: Told_[];
+  /** A system of their own that was spoken of and not named: "our booking system". */
+  own: { name: string; from: string }[];
 }
 
 const hit = (re: RegExp, text: string) => re.exec(text)?.[0]?.trim();
 const all = (re: RegExp, text: string) => uniq([...text.matchAll(new RegExp(re.source, re.flags.includes("g") ? re.flags : re.flags + "g"))].map((m) => m[0].trim().toLowerCase()).filter(Boolean));
 
-export function read(asked: string, platforms: Pick<Platform, "id" | "name">[] = []): Reading {
+type Listed = Pick<Platform, "id" | "name"> & { category?: string };
+export function read(asked: string, platforms: Listed[] = []): Reading {
   const text = asked.trim(), parts = sentences(text);
   const needs = new Map(needsOf(text).map((n) => [n.id, n.from]));
   const named = namesIn(text, platforms);
@@ -44,7 +50,7 @@ export function read(asked: string, platforms: Pick<Platform, "id" | "name">[] =
   // Where they have said how people are written to, "tell them" does not mean one more way.
   const carried = named.some((n) => n.systems.some((s) => ["mail", "chat", "texts"].includes(s))) || FRONTS.some((f) => /^(whatsapp|sms|telegram|discord|slack|teams|google-chat)$/.test(f.id) && f.says.test(text));
   if (carried) for (const s of ["mail", "chat", "texts"] as const) if (!SYSTEMS.find((x) => x.id === s)!.when.test(other)) covered.add(s);
-  const systems = meant(other, needs).filter((s) => !covered.has(s.id));
+  const systems = meant(other, needs, named.length).filter((s) => !covered.has(s.id));
   const active = new Set([...named.flatMap((n) => n.systems), ...(named.some((n) => n.platform === "microsoft-graph") ? (["mail", "calendar", "files", "chat"] as const) : []), ...systems.map((s) => s.id)]);
   // What sets it off has happened already: "when an order is added" asks for nothing to be added.
   const deeds = text.replace(/\b(when(ever)?|as soon as|each time|every time|once|after|if)\b[^,.;:\n]*,/gi, " , ");
@@ -52,23 +58,41 @@ export function read(asked: string, platforms: Pick<Platform, "id" | "name">[] =
   const fronts = FRONTS.flatMap((front) => { const from = hit(front.says, text); return from ? [{ front, from }] : []; });
   const host = HOSTS.map((x) => ({ host: x, from: hit(x.says, text) })).find((x) => x.from) as Reading["host"];
   const outside = hit(/\b(customers?|clients?|guests?|patients?|parents?|suppliers?|tenants?|landlords?|residents?|the public|visitors?|applicants?|candidates?|donors?|contractors?|families|family|subscribers?|buyers?|passengers?|councillors?|villagers?|people (ring|write|message|text|ask))\b/i, text);
-  return { text, parts, needs, named, systems, works, fronts, ...(host ? { host } : {}), times: timesIn(text), limits: limitsIn(text), told: toldIn(parts), ...(outside ? { outside } : {}), languages: languagesIn(text) };
+  const clauses = clausesOf(text), causes = happenings(text, clauses), approvals = approvalsIn(text), limits = limitsIn(text), steps = stepsIn(text, clauses, { causes, approvals });
+  // "Keep them told every half hour until it is mended" is how one step goes, and not what sets the work off.
+  const within = (from: string) => { const i = text.indexOf(from), c = clauses.find((x) => x.at[0] <= i && i < x.at[1]); return !!c && (steps.some((x) => x.is === "again" && x.at[0] === c.at[0]) || causes.some((h) => clauses.some((x) => x.sentence === c.sentence && x.at[0] <= h.at[0] && h.at[0] < x.at[1] && h.at[0] < c.at[0])) && /\b(minutes?|hours?|hourly)\b/i.test(from)); };
+  return { clauses, causes, approvals, steps, papers: papersIn(text, clauses), own: ownIn(text), text, parts, needs, named, systems, works, fronts, ...(host ? { host } : {}), times: timesIn(text).filter((t) => !within(t.from)), limits, told: toldIn(parts), ...(outside ? { outside } : {}), languages: languagesIn(text) };
 }
 
-function namesIn(text: string, platforms: Pick<Platform, "id" | "name">[]): Named[] {
+/** "Our booking system" that is no kind anybody sells under one name. */
+function ownIn(text: string): { name: string; from: string }[] {
+  const out: { name: string; from: string }[] = [];
+  for (const m of text.matchAll(/\b(?:our|the|a|their|my) ((?:[\w-]+ ){1,2}?)(system|software|portal|database|app|register|till)\b/gi)) {
+    const kind = m[1]!.trim().replace(/^(old|new|own|same|whole|other|current|main|online|big|little|different|separate)\b ?/i, ""); if (!kind || /^(and|of|in|to|for|is|on)$/i.test(kind)) continue;
+    const name = `${kind} ${m[2]}`.toLowerCase(); if (!SYSTEMS.some((s) => s.when.test(name)) && !out.some((o) => o.name === name)) out.push({ name, from: m[0] });
+  }
+  return out.slice(0, 3);
+}
+
+function namesIn(text: string, platforms: Listed[]): Named[] {
   const out: Named[] = [];
   const add = (x: Named, at: number) => { if (!/\b(not|don'?t|do not|without|instead of|away from|never) (\w+ ){0,2}$/i.test(text.slice(Math.max(0, at - 30), at)) && !out.some((o) => o.platform === x.platform && o.name === x.name)) out.push(x); };
   for (const n of NAMES) { const m = n.says.exec(text); if (m) add({ platform: n.id, name: n.name, from: m[0].trim(), systems: n.systems }, m.index); }
+  // "We use Xero, Box and Ramp": in a list of names, one that is also a word is a name.
+  const lists = [...text.matchAll(/\b(?:use|using|in|on|from|with|between|have|run)\s+((?:[^.,;:!?\n]{2,40},\s*)+(?:and\s+)?[^.,;:!?\n]{2,40})/g)].map((m) => ({ at: m.index, items: m[1]!.split(/,\s*|\s+and\s+/).map((x) => x.trim()) }));
+  for (const n of NAMES) if (!out.some((o) => o.platform === n.id)) { const l = lists.find((x) => x.items.includes(n.name)); if (l) add({ platform: n.id, name: n.name, from: n.name, systems: n.systems }, l.at); }
   for (const p of platforms) {
     if (out.some((o) => o.platform === p.id)) continue;
-    // A name that is also a word counts only with its capital, and not at the start of a sentence.
-    const name = p.name.replace(/\s*\(.*\)$/, ""), safe = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const m = new RegExp(`(?<![\\w-])${safe}(?![\\w-])`, /^[A-Z][a-z]+$/.test(name) && name.length < 9 ? "" : "i").exec(text);
-    if (m && !(m.index === 0 && /^[A-Z][a-z]+$/.test(name)) && !NAMES.some((n) => n.id === p.id)) add({ platform: p.id, name: p.name, from: m[0], systems: [] }, m.index);
+    // A name that is also a word counts only as it is written, "Check" and "LINE", and not where a sentence or an order begins with it.
+    const name = p.name.replace(/\s*\(.*\)$/, ""), safe = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), plain = /^([A-Z][a-z]+|[A-Z]+)$/.test(name) && name.length < 9;
+    const m = new RegExp(`(?<![\\w-])${safe}(?![\\w-])`, plain ? "" : "i").exec(text), opens = m && /(^|[.!?:;\n]\s*|\s[-–—]\s)$/.test(text.slice(0, m.index));
+    if (m && !(opens && plain && (m.index === 0 || DEED.test(name))) && !NAMES.some((n) => n.id === p.id)) add({ platform: p.id, name: p.name, from: m[0], systems: kindsOf(p) }, m.index);
   }
   return out;
 }
 
+/** A whole desk's work in one breath, and not one job told at length. */
+export const isLong = (text: string) => text.split(/\s+/).length > 28 || clausesOf(text).length > 6;
 /** Work that cannot be done without a system of this kind. */
 const NEEDED: [SystemId, string[]][] = [["mail", ["do:send", "start:email", "last:chase"]], ["calendar", ["do:book"]], ["files", ["read:documents", "read:scans", "do:files", "start:file"]], ["code", ["read:code", "do:write-code"]], ["data", ["read:database"]], ["sign", ["do:sign"]]];
 /** Words that name the thing itself. One is enough: "everyone emails contracts" is about email. */
@@ -79,15 +103,28 @@ const PLAIN: Partial<Record<SystemId, RegExp>> = {
 /** Those that hold the records the work is about. The rest carry messages and files. */
 const CARRIERS = new Set<SystemId>(["mail", "calendar", "files", "chat", "texts", "phone", "forms", "website"]);
 
-function meant(text: string, needs: Map<string, string>): Reading["systems"] {
-  const found = SYSTEMS.flatMap((s) => { const words = all(s.when, text); return words.length ? [{ id: s.id, from: words[0]!, score: words.length, sure: false }] : []; });
-  for (const [id, by] of NEEDED) for (const need of by) if (needs.has(need)) { const s = found.find((x) => x.id === id); if (s) { s.score += 1; s.sure = true; } else if (id !== "sign") found.push({ id, from: needs.get(need)!, score: 1, sure: true }); }
+function meant(text: string, needs: Map<string, string>, named: number): Reading["systems"] {
+  // A wish for a whole desk's work speaks of each thing once, so there one word has to do, and there are more of them.
+  const long = isLong(text);
+  const found = SYSTEMS.flatMap((s) => { const words = all(s.when, text); return words.length ? [{ id: s.id, from: words[0]!, words, score: words.length, sure: false }] : []; });
+  const add = (id: SystemId, from: string, sure: boolean) => { const s = found.find((x) => x.id === id); if (s) { s.score++; s.sure ||= sure; } else found.push({ id, from, words: [from], score: sure ? 1 : 0.5, sure }); };
+  for (const [id, by] of NEEDED) for (const need of by) if (needs.has(need)) { if (id !== "sign" || found.some((x) => x.id === id)) add(id, needs.get(need)!, true); }
   for (const s of found) if (PLAIN[s.id]?.test(text)) s.sure = true;
+  // A contract that says what is owed is something to go by. Nothing is signed on its account.
+  const paper = papersIn(text), signs = found.findIndex((s) => s.id === "sign");
+  if (signs >= 0 && found[signs]!.words.every((x) => paper.some((p) => p.words.toLowerCase().includes(x.toLowerCase())) && !/^(e-?)?sign/i.test(x))) found.splice(signs, 1);
+  // Somebody who names three has said what they work in, and is not told of more on the strength of a word in passing.
+  if (long && named < 3) {
+    for (const [id, re] of Object.entries(HINTS) as [SystemId, RegExp][]) { const words = all(re, text).filter((x) => id !== "sign" || !paper.some((p) => p.words.toLowerCase().includes(x.toLowerCase()))); if (!words.length) continue; const s = found.find((x) => x.id === id); if (s) { s.words = uniq([...s.words, ...words]); s.score += words.length / 2; } else found.push({ id, from: words[0]!, words, score: words.length / 2, sure: false }); }
+    // Nobody runs such work without writing to people and keeping papers.
+    for (const [id, by] of [["mail", ["do:send", "last:chase", "with:outside", "last:wait"]], ["files", ["read:documents", "read:scans", "hold:proof", "do:files", "know:base", "know:case", "think:check"]], ["calendar", ["do:book", "think:plan"]]] as [SystemId, string[]][]) if (!found.some((x) => x.id === id)) { const need = by.find((n) => needs.has(n)); if (need) add(id, needs.get(need)!, false); }
+  }
   const records = found.filter((s) => !CARRIERS.has(s.id)).sort((a, b) => b.score - a.score), best = records[0]?.score ?? 0;
   // One word in passing does not mean a system: "deadline" beside five words about invoices is not a task board.
-  const kept = records.filter((s, i) => i === 0 || (i < 3 && (s.sure || s.score >= Math.max(2, best * 0.6))));
-  const carriers = found.filter((s) => CARRIERS.has(s.id) && (s.sure || s.score > 1 || ["texts", "phone"].includes(s.id))).filter((s) => !(s.id === "chat" && found.some((x) => x.id === "mail" && x.score > s.score)) && !(s.id === "forms" && s.score < 2 && kept.length) && !(s.id === "phone" && !/\b(phones?|phoned|ringing|rings? (us|me|in|them|people|round|back)|voicemails?|answer\w* the)\b/i.test(text)));
-  for (const s of kept) s.sure ||= s.score > 1;
+  const kept = long ? records.slice(0, 5) : records.filter((s, i) => i === 0 || (i < 3 && (s.sure || s.score >= Math.max(2, best * 0.6))));
+  const usual = (s: SystemId) => long && ["mail", "files", "calendar", "texts"].includes(s);
+  const carriers = found.filter((s) => CARRIERS.has(s.id) && (s.sure || s.score > 1 || usual(s.id) || ["texts", "phone"].includes(s.id))).filter((s) => !(s.id === "chat" && found.some((x) => x.id === "mail" && x.score > s.score)) && !(s.id === "forms" && s.score < 2 && kept.length) && !(s.id === "phone" && !/\b(phones?|phoned|ringing|rings? (us|me|in|them|people|round|back)|voicemails?|answer\w* the)\b/i.test(text)));
+  for (const s of kept) s.sure ||= !long && s.score > 1;
   return [...kept, ...carriers.sort((a, b) => Number(b.sure) - Number(a.sure) || b.score - a.score).slice(0, 5)];
 }
 
@@ -167,15 +204,22 @@ const bans = (clause: string) => !/\?\s*$/.test(clause) && !/^(I|we|I'?ve|we'?ve
   || /^(and |but |or |so |also |please |it |this |should |can |to |has to |- )*never (?!again|find|found|get|got|came|works?|knew?|sure|seem)\w/i.test(clause)
   || /\b(don'?t|do not) (ever |just )?(let|send|tell|make|touch|change|put|give|book|charge|pay|promise|delete|post|share|email|ring|call|move|cancel|reply|answer|show|use|guess|invent)\b/i.test(clause) && !/\b(I|we|you|they|people|who|which|that|families|customers|clients|parents|why|if|when)\s+(really |just |still |often )?(don'?t|do not)\b/i.test(clause));
 
+/** The piece of a long list of duties that holds the rule: "that they're asking only what their question needs". */
+const HOLDS = /\b(only|must|always|has to|have to be|needs? to be|go(es)? first|make sure|within|no (more|less|fewer|later) than|at (most|least|the latest)|nothing|nobody|no one|none of)\b/i;
+function core(part: string): string {
+  const bits = part.split(/,\s+/); if (bits.length < 5) return part;
+  const some = bits.filter((b) => HOLDS.test(b)); return some.length && some.length < bits.length ? some.join(", ").replace(/^(and|but|that)\s+/i, "") : part;
+}
 function toldIn(parts: string[]): Told[] {
   const out: Told[] = [];
   for (const part of parts) {
     const ban = part.split(/(?<=[,;:])\s+|\s+(?=(?:and|but) (?:never|don'?t|do not)\b)/i).filter(bans);
     const kind = ban.length ? "never"
       : /\b((let|show) me (see|check|look|first|read|approve)|(ask|check with) me|before (it|anything|they|any of it) (goes|go|is sent|gets sent)|i('ll| will| want to| have to|'d like to)? ?(check|read|approve|press send|say yes|sign (it )?off)|just (looks?|check) and says? yes|without (me|my|asking)|sign(s|ed)? (it |them )?off|approv\w+)\b/i.test(part) ? "ask"
+      : /\b(nothing|nobody|no one|none of (it|them)) .{3,80}\b(until|unless|without|but|except|before)\b/i.test(part) ? "only"
       : /\bonly (if|when|after|the|what|for|people|on|to)\b/i.test(part) ? "only"
-      : /\b(must|always|has to|have to be|needs? to be|go first|goes first|make sure)\b/i.test(part) ? "always" : undefined;
-    if (kind && part.length > 8) out.push({ kind, says: cap(cut(kind === "never" ? ban.join(" ").replace(/^(and|but)\s+/i, "").replace(/[,;:]$/, "") : part, 220)), from: part });
+      : /\b(must|always|has to|have to be|needs? to be|go first|goes first|make sure|within (an?|\d+|two|three|five|ten|\w+) (minutes?|hours?|days?|weeks?)|no (more|less|fewer|later) than|at (most|least)|at the latest)\b/i.test(part) ? "always" : undefined;
+    if (kind && part.length > 8) out.push({ kind, says: cap(cut(kind === "never" ? ban.join(" ").replace(/^(and|but)\s+/i, "").replace(/[,;:]$/, "") : core(part), 220)), from: part });
   }
   return out;
 }

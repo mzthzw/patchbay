@@ -1,6 +1,7 @@
 // A name, a job and working instructions out of what somebody asked for. The words of the person are kept whole and come
 // first; what is added are the habits that go with this kind of work.
 import type { Effect } from "../catalogue/types.ts";
+import { happenings } from "./clauses.ts";
 import type { Reading } from "./read.ts";
 import { all, cap, cut, sentences, uniq } from "./words.ts";
 
@@ -29,9 +30,10 @@ const THINGS = "invoice bill payment refund expense receipt timesheet payslip pa
 const many = (w: string) => (/(s|x|ch|sh)$/.test(w) ? `${w}(es)?` : /[^aeiou]y$/.test(w) ? `${w.slice(0, -1)}(y|ies)` : `${w}s?`);
 const FINDERS = uniq(THINGS).map((w) => ({ w, re: new RegExp(`\\b${many(w)}\\b`, "gi") }));
 
-export function thingIn(text: string): string | undefined {
+export function thingIn(text: string, not?: Set<string>): string | undefined {
   let best: { w: string; score: number } | undefined;
   for (const { w, re } of FINDERS) {
+    if (not?.has(w)) continue;
     const hits = [...text.matchAll(re)];
     if (!hits.length) continue;
     const score = hits.length * 1.5 + 2 * (1 - hits[0]!.index / Math.max(1, text.length)) + (w.includes(" ") ? 1 : 0);
@@ -40,10 +42,14 @@ export function thingIn(text: string): string | undefined {
   return best?.w;
 }
 
+/** People the work is for. They name a job only where nothing else does: "invoice chaser", not "customer chaser". */
+const PEOPLE = new Set("supplier prospect customer client starter leaver applicant candidate patient tenant driver crew pupil parent guest team school council volunteer sponsor lead visitor".split(" "));
 export function titleOf(text: string): string {
   const said = /\b(?:called|named|call it) ["“']?([A-Z][\w'-]*(?: [A-Z][\w'-]*){0,3})/.exec(text)?.[1];
   if (said) return said;
-  const thing = thingIn(text), does = DOES.find(([re]) => re.test(text))?.[1];
+  // A whole desk's work: named by what sets it off, or by what comes up most, and not by one of its many duties.
+  const long = text.split(/\s+/).length > 28, cause = long ? happenings(text)[0] : undefined;
+  const thing = (cause && thingIn(cause.words, PEOPLE)) ?? (long ? thingIn(text, PEOPLE) : undefined) ?? thingIn(text), fit = DOES.filter(([re]) => re.test(text)), does = long && fit.length >= 4 ? "desk" : fit[0]?.[1];
   if (thing && does) return cap(thing.endsWith(does) || does === "booking" && thing === "appointment" ? thing + (does === "booking" ? " booking" : "") : `${thing} ${does}`);
   if (thing) return cap(`${thing} helper`);
   // Better a plain name than two words picked out of a sentence.

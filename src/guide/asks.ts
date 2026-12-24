@@ -111,7 +111,9 @@ export function questions(seen: Seen, shelf: Shelf): Question[] {
     const pick = serving ?? (m.platform && shelf.platform(m.platform) ? m.platform : "none");
     q({ id: `platforms.${m.id}`, step: "platforms", ask: s.ask, why: serving ? `${m.why}. ${name(serving)} is a guess.` : pick !== "none" ? `${m.why}. ${name(pick)} is a guess, and is fetched first.` : m.why, kind: "one", choices, other: "Another one", pick: { value: pick, why: serving ? "The likeliest of those that can be used now" : pick !== "none" ? "The one most often used for this" : "None of them can be used yet" }, before: "try" }, 20,
       { now: serving, ...(serving && uses.includes(serving) ? { known: `You use ${name(serving)}` } : {}), did: (v) => { const id = idOf(String(v), shelf); return id === "none" ? `Goes without ${s.name}` : shelf.platform(id) ? `Uses ${name(id)} as ${s.name}` : `${cap(id)} is not in the catalogue, so it goes without for now`; },
-        set: (v) => { const id = idOf(String(v), shelf); if (id === serving) return copy(); let x = copy(); if (serving) x = without(x, serving, [s.id]); return id === "none" || !shelf.platform(id) || need(id) ? x : adding(x, id, [s.id]); }, run: (v) => { const id = idOf(String(v), shelf); return shelf.platform(id) && need(id) ? pull(id) : undefined; } });
+        set: (v) => { const id = idOf(String(v), shelf); if (id === serving) return copy(); let x = copy(); const told = b.starts.filter((y): y is Extract<Start, { on: "event" }> => y.on === "event" && y.platform === serving); if (serving) x = without(x, serving, [s.id]); if (id === "none" || !shelf.platform(id) || need(id)) return x; x = adding(x, id, [s.id]);
+          // What it was told from the one is told from the other, where that one tells of things at all.
+          if (shelf.facts(id)?.events && x.platforms.some((p) => p.id === id)) for (const y of told) if (!x.starts.some((z) => z.on === "event" && z.event === y.event)) x.starts.unshift({ ...y, platform: id }); return x; }, run: (v) => { const id = idOf(String(v), shelf); return shelf.platform(id) && need(id) ? pull(id) : undefined; } });
   }
 
   // ---- what it does there, and how freely

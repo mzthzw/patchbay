@@ -80,6 +80,7 @@ export function leaveOut(b: Blueprint, ids: string[]): { patch: Record<string, u
   for (const p of parts) if (gone.has(p.id) && p.id.startsWith("platforms.")) {
     const name = p.id.slice(10);
     for (const t of b.tools) if (t.steps.some((s) => callsIn(s).some((c) => c.split(".")[0] === name))) take(`tools.${t.name}`, `“${cap(spaced(t.name))}”`);
+    for (const s of parts) if (s.path[0] === "starts" && (s.value as Start).on === "event" && (s.value as { platform: string }).platform === name) take(s.id, "What it was told from there");
     for (const r of b.reach ?? []) if (r.platform === name) take(`reach.${name}`, `Its reach in ${name}`);
   }
   // Work that lasts loses a tool, or goes where it has none left. The guide's own reminders are made again by whoever asked (lay.ts).

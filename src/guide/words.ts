@@ -35,3 +35,5 @@ export function sent(v: unknown, most = 400, deep = 0): string {
   const text = deep && v && typeof v === "object" && !Array.isArray(v) ? Object.entries(v).map(([k, y]) => `  ${lead(spaced(k))}: ${flat(y)}`).join("\n") : flat(v);
   return text.length > most ? `${text.slice(0, most - 1)}…` : text;
 }
+/** What of a wish came to nothing, in one line. */
+export const notPlaced = (p: { unplaced?: { words: string }[] }) => (p.unplaced?.length ? `Not laid out: ${p.unplaced.map((u) => `“${u.words}”`).join(", ")}. The model is told of it in your words. Say more about any of it, and it is laid out.` : undefined);

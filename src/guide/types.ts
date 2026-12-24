@@ -124,8 +124,8 @@ export interface Plan {
   actions: (Item & { call: string; platform: string; effect: Effect; /** Others that may be meant. */ or?: string[] })[];
   knowledge: (Item & { base: string })[];
   rules: (Item & { /** Merge patch on the blueprint. Absent: told to the model as a sentence, `says`. */ set?: Record<string, unknown>; /** An amount from which somebody says yes. Put on every tool that has an amount. */ over?: { amount: number; currency: string; who?: string } })[];
-  /** Steps of work that lasts longer than one answer. */
-  flow?: Item[];
+  /** Steps of work that lasts longer than one answer. `step`: taken from the words of the wish, to be laid as it stands. */
+  flow?: (Item & { step?: { is: "do" | "ask" | "wait" | "again"; words: string; who?: string; long?: string } })[];
   /** Agents it would be split into, and why. */
   team?: Item[];
   fronts: (Item & { front: Front })[];
@@ -135,6 +135,8 @@ export interface Plan {
   /** Kept from files the person brought, and carried into the agent as it stands: tests, rules, words. */
   kept?: (Item & { patch: Record<string, unknown> })[];
   /** Things in the sentence that cannot be done, or not in the way it says, and what can. */
+  /** Parts of the wish that no start, action, rule or step came from, in the person's words. They are told to the model as they stand, and nothing else is done about them. */
+  unplaced: { words: string; why: string }[];
   cannot: { what: string; why: string; instead?: string; page?: string; /** The words that led to it. */ from?: string }[];
   /** What it cannot know from the sentence, most telling first. */
   asks: Ask[];
