@@ -7,6 +7,7 @@ import { chat, setSide } from "../app/side.ts";
 import { data, platform } from "../data/state.ts";
 import { expected, point } from "../lib/filled.ts";
 import { at as stepAt, go, parse, STEPS, where } from "../lib/route.ts";
+import { called } from "./who.ts";
 import { store } from "../lib/store.ts";
 import type { Step } from "../app/screens.ts";
 import { same } from "./asked.ts";
@@ -40,8 +41,8 @@ const fresh = new Map<string, number>();
 export const isFresh = (id: string) => performance.now() - (fresh.get(id) ?? -1e9) < 1500;
 const filledNow = () => Object.fromEntries(marks.on);
 function mark(agent: string) { marks = marker(agent); for (const e of all) marks.add(e); talk.set({ filled: filledNow() }); show([...marks.on.values()].map((f) => f.id)); }
-/** The short name of whoever answers: "Claude Code". */
-export const nameNow = () => { const w = talk.get().who; return w?.carrier === "none" || !w ? "the guide" : w.name.replace(/ in the terminal$/, ""); };
+/** Whoever answers now, inside a sentence. */
+export const nameNow = () => { const w = talk.get().who; if (!w || w.carrier === "none") return "the guide"; const n = called(w.carrier, w.name, w.sessions.length); return n === w.name ? n.replace(/ in the terminal$/, "") : n[0]!.toLowerCase() + n.slice(1); };
 function show(ids: string[], back = false) { ids.forEach((id, i) => { const f = marks.on.get(id); expected(id, f && !back ? { who: f.by === "guide" ? "the guide" : "the chat", ...(f.why ? { why: f.why } : {}), seen: () => look(id) } : undefined, i); }); }
 
 function take(list: Entry[], live: boolean): void {

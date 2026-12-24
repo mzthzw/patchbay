@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { called } from "../src/talk/who.ts";
 import type { Entry } from "../../src/talk/types.ts";
 import { turner } from "../../src/talk/view.ts";
 import { asking, things } from "../src/talk/asked.ts";
@@ -44,4 +45,8 @@ test("what @ is asking for", () => {
 test("a thousand messages, one more", () => {
   const t = turner(); for (let i = 0; i < 1000; i++) { t.add({ n: i * 2 + 1, at: i, type: "said", id: `m${i}xx`, by: "person", side: "page", text: "q" }); t.add({ n: i * 2 + 2, at: i, type: "said", id: `a${i}xx`, by: "agent", side: "page", text: "a", set: `m${i}xx` }); }
   const first = t.turns[0], from = performance.now(); for (let i = 0; i < 100; i++) t.add({ n: 3000 + i, at: 1, type: "looked", set: "m999xx", says: "x" }); assert.ok(performance.now() - from < 50); assert.equal(t.turns[0], first);
+});
+
+test("one session in the terminal is called that, and by its name only beside another", async () => {
+  assert.equal(called("joined", "Codex in the terminal", 1), "Your terminal session"); assert.equal(called("joined", "Codex in the terminal", 2), "Codex in the terminal"); assert.equal(called("joined", "No session", 0), "No session"); assert.equal(called("started", "Codex", 0), "A session started here"); assert.equal(called("model", "small-model", 0), "small-model");
 });

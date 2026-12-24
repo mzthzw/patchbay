@@ -47,3 +47,8 @@ test("a change made while nobody looked is found from the list", () => {
   const e = recorder(root, log, () => undefined).look() as EntryOf<"changed">[]; assert.deepEqual(e.map((x) => x.rows[0]!.now), ["B", "C"]); assert.ok(e[0]!.set.startsWith("own_"));
 });
 test("no rows for the marks alone", () => { const { root } = setUp(), b = blueprint(root); assert.deepEqual(rowsOf(b, { ...b, guide: { title: { by: "agent" } } }), []); });
+
+test("a start that changes is said in days and times, without those that stayed", () => {
+  const { root } = setUp(), b = blueprint(root), at = (cron: string) => ({ ...b, starts: [{ on: "schedule" as const, cron, zone: "Europe/London", do: "List what is overdue" }, { on: "message" as const }] });
+  assert.deepEqual(rowsOf(at("30 8 * * 1-5"), at("30 8 * * 1")), [{ part: "starts", at: "starts", says: "What sets it going", was: "Weekdays at 08:30", now: "Mondays at 08:30" }]);
+});

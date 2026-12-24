@@ -3,10 +3,11 @@
 import { Mistake } from "../cli/types.ts";
 import { agentsIn, openAgent, patchAgent } from "../blueprint/agents.ts";
 import { patched } from "../blueprint/file.ts";
-import type { Blueprint } from "../blueprint/types.ts";
+import type { Blueprint, Start } from "../blueprint/types.ts";
 import { between, overlap, placesOf, shelfOfCopies, type By, type Kept } from "../blueprint/versions.ts";
 import { partsOf, type Piece } from "../guide/parts.ts";
 import { spaced } from "../guide/words.ts";
+import { startWords } from "../path/words.ts";
 import type { Log } from "./log.ts";
 import type { Entry, EntryOf, Row } from "./types.ts";
 
@@ -30,6 +31,12 @@ function read(b: unknown, place: string[]): unknown {
   return v;
 }
 
+/** What sets it going, in words: only those the other copy does not have. */
+function startsOf(all: Start[] | undefined, other: Start[] | undefined): string {
+  const has = new Set((other ?? []).map((s) => JSON.stringify(s))), left = (all ?? []).filter((s) => !has.has(JSON.stringify(s))).map((s) => startWords(s, {})), twin = new Set((other ?? []).map((s) => startWords(s, {}).title));
+  return left.map((w) => w.says && twin.has(w.title) ? `${w.title}: ${w.says}` : w.title).join(", ").slice(0, 160) || "none";
+}
+
 /** What is different, by the part it belongs to. The marks of who did it are not a change. */
 export function rowsOf(was: Blueprint, now: Blueprint): Row[] {
   const patch = between({ ...was, guide: undefined }, { ...now, guide: undefined });
@@ -50,6 +57,7 @@ export function rowsOf(was: Blueprint, now: Blueprint): Row[] {
     const part = [...after.keys(), ...before.keys()].filter((k) => place === k || place.startsWith(`${k}.`)).sort((a, b) => b.length - a.length)[0];
     if (part && (!before.has(part) || !after.has(part))) continue;
     if (!part && ["starts", "platforms", "tools", "fronts", "flows", "memory", "reach"].includes(path[0]!) && [...rows.values()].some((r) => r.part.startsWith(`${path[0]}.`))) continue;
+    if (path[0] === "starts") { put({ part: "starts", at: "starts", says: "What sets it going", was: startsOf(was.starts, now.starts), now: startsOf(now.starts, was.starts) }, undefined); continue; }
     if (!part && path[0] === "rules" && [...rows.values()].some((r) => r.part.startsWith(path.slice(0, 2).join(".")))) continue;
     const p = part ? after.get(part) : undefined, a = said(read(was, path), place), b = said(read(now, path), place), rest = part ? path.slice(part.split(".").length) : path;
     const label = part ? `${called(p!)}${rest.length && !(rest.length === 1 && ["ask", "do", "says"].includes(rest[0]!)) ? `, ${rest.length === 1 && rest[0] === "use" ? "what it does" : rest.map(spaced).join(", ")}` : ""}` : path.map(spaced).join(", ");

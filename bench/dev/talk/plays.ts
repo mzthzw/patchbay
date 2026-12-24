@@ -17,7 +17,7 @@ function steps(m: Message, agent: string | undefined, tools: string[]): Step[] {
   const [a, b] = tools;
   return [
     { type: "doing", says: "Reading the agent" }, { wait: 700 }, { type: "looked", says: "Read the agent" }, { type: "doing", says: "Writing when it starts" }, { wait: 700 },
-    { patch: { job: "Every Monday, find customers who are late paying us, check what has been agreed with them, and send each one a polite reminder.", rules: { ask: { send: "never", create: "never" } }, ...(a && b ? { tools: { [a]: { use: "List unpaid invoices, those over £5,000 first." }, [b]: { ask: "always" } } } : {}) }, why: m.text.length < 60 ? m.text : "from what you said" }, { wait: 300 },
+    { patch: { job: "Every Monday, find customers who are late paying us, check what has been agreed with them, and send each one a polite reminder.", starts: [{ on: "schedule", cron: "30 8 * * 1", zone: "Europe/London", do: "List what is overdue and suggest who to remind" }, { on: "message" }], rules: { ask: { send: "never", create: "never" } }, ...(a && b ? { tools: { [a]: { use: "List unpaid invoices, those over £5,000 first." }, [b]: { ask: "always" } } } : {}) }, why: m.text.length < 60 ? m.text : "from what you said" }, { wait: 300 },
     { words: "It now runs **every Monday**, and reminders go out without asking you. Those over **£5,000** still come first.\n\nShould it leave out customers who paid in the last week?" }, { type: "said", text: "", asks: true },
   ];
 }

@@ -8,6 +8,7 @@ import { Icon } from "../ui/Icon.tsx";
 import { Link } from "../ui/Link.tsx";
 import { Mark } from "../ui/Mark.tsx";
 import { takeBack } from "./filled.ts";
+import { called } from "./who.ts";
 import { again, isFresh, pageOf, pass, reword, stop, talk, type Sent } from "./store.ts";
 import { Coming } from "./Words.tsx";
 
@@ -37,7 +38,7 @@ function Looked({ all }: { all: string[] }) {
 /** Who else could take a message that nobody has taken. */
 function Waits({ set }: { set: string }) {
   const who = talk.use((s) => s.who), here = who?.sessions.length, others = who?.offers.filter((o) => o.ready && o.kind !== "joined") ?? [];
-  return <div className="tk-waits"><p>{here ? "Next, when this is done" : "Waits for a session in the terminal"}</p>{!here && others.map((o) => <button key={o.kind} type="button" className="text" onClick={() => void pass(set, o.kind)}>{o.kind === "none" ? "Answer without a model" : `Ask ${o.name}`}</button>)}<button type="button" className="text" onClick={() => void stop(set)}>Take it out</button></div>;
+  return <div className="tk-waits"><p>{here ? "Next, when this is done" : "Waits for a session in the terminal"}</p>{!here && others.map((o) => <button key={o.kind} type="button" className="text" onClick={() => void pass(set, o.kind)}>{o.kind === "none" ? "Answer without a model" : `Ask ${called(o.kind, o.name, 0).replace(/^A /, "a ")}`}</button>)}<button type="button" className="text" onClick={() => void stop(set)}>Take it out</button></div>;
 }
 const undoes = (set: string, n: number) => <button type="button" className="text" onClick={() => void takeBack(set)}>{n > 1 ? `Undo all ${n}` : "Undo"}</button>;
 
