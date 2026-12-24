@@ -36,10 +36,16 @@ function red(all: RNode[], path: string): Drawing[] {
   return all.filter((n) => n.type === "tab").map((t) => { const own = all.filter((n) => n.z === t.id && n.x !== undefined && n.type !== "comment"), wide = (n: RNode) => Math.max(120, 56 + (n.name || n.type).length * 7.2);
     return { id: t.id, title: t.label ?? "Flow", path, tool: "Node-RED" as const, notes: all.filter((n) => n.z === t.id && n.type === "comment").map((n) => ({ id: n.id, x: (n.x ?? 0) - 100, y: (n.y ?? 0) - 15, w: 260, h: 34, text: n.name ?? "" })), boxes: own.map((n) => ({ id: n.id, name: n.name || words(n.type), kind: words(n.type), x: n.x! - wide(n) / 2, y: (n.y ?? 0) - 17, w: wide(n), h: 34, round: false, glyph: RED[n.type] ?? "step", of: (n.name ?? "").includes(":") ? [n.name!.split(":")[0]!] : [], inside: true, holds: Object.fromEntries(Object.entries(n).filter(([k]) => !["id", "z", "x", "y", "wires", "type", "name"].includes(k))) })), lines: own.flatMap((n) => (n.wires ?? []).flatMap((to, out) => to.map((x) => ({ id: `${n.id}/${out}/${x}`, from: n.id, to: x, hangs: false, out, outs: n.wires!.length })))) }; });
 }
-/** Everything in the files that can be drawn as the tool it is for draws it. */
-export function drawings(files: FileText[]): Drawing[] {
-  return files.flatMap((f) => { if (!f.path.endsWith(".json")) return []; let v: unknown; try { v = JSON.parse(f.text); } catch { return []; } if (Array.isArray(v)) return v.some((x) => x?.type === "tab") ? red(v as RNode[], f.path) : []; const o = v as { nodes?: unknown; connections?: unknown; flow?: unknown; metadata?: unknown }; if (Array.isArray(o?.nodes) && o.connections) return [n8n(v as NFile, f.path)]; if (Array.isArray(o?.flow) && o.metadata) return [make(v as { flow: MModule[] }, f.path)]; return []; });
+const read = new Map<string, Drawing[]>();
+function one(f: FileText): Drawing[] {
+  if (!f.path.endsWith(".json")) return []; const key = `${f.path}\n${f.text}`, had = read.get(key); if (had) return had; let out: Drawing[] = [];
+  try { const v = JSON.parse(f.text) as unknown, o = v as { nodes?: unknown; connections?: unknown; flow?: unknown; metadata?: unknown } | null; if (Array.isArray(v)) out = v.some((x) => x?.type === "tab") ? red(v as RNode[], f.path) : []; else if (Array.isArray(o?.nodes) && o.connections) out = [n8n(v as NFile, f.path)]; else if (Array.isArray(o?.flow) && o.metadata) out = [make(v as { flow: MModule[] }, f.path)]; } catch { /* Not one that can be drawn. */ }
+  if (read.size > 80) read.clear(); read.set(key, out); return out;
 }
+/** Everything in the files that can be drawn as the tool it is for draws it. */
+export const drawings = (files: FileText[]): Drawing[] => files.flatMap(one);
+/** Reads them ahead, a file at a time, so that no frame waits for all of them. */
+export async function readAhead(files: FileText[]) { let t = performance.now(); for (const f of files) { one(f); if (performance.now() - t > 4) { await new Promise((r) => setTimeout(r)); t = performance.now(); } } }
 /** The room everything takes, with what stands under each step. */
 export function room(d: Drawing): { x: number; y: number; w: number; h: number } {
   let a = Infinity, b = Infinity, c = -Infinity, e = -Infinity; const take = (x: number, y: number, w: number, h: number) => { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x + w); e = Math.max(e, y + h); };
