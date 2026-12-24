@@ -10,6 +10,7 @@ import { parseArgs } from "node:util";
 import type { Blueprint } from "../../src/blueprint/types.ts";
 import type { AgentFull, AgentRow, Event, Hit, Logo, Part, Parts, PlatformRow, StepId } from "../../src/server/api.ts";
 import type { Category, Operation } from "../../src/catalogue/types.ts";
+import { app } from "./app/routes.ts";
 import { callsOf, count } from "./calls.ts";
 import { answer as settle, patchOf, plan, where, type Settled } from "./guide.ts";
 import { LIST } from "./platforms.ts";
@@ -47,6 +48,7 @@ const agents = new Map<string, Held>(); const T0 = Date.now();
 [chaser, ...others].forEach((b, i) => agents.set(b.name, { blueprint: structuredClone(b), revision: 1, changed: T0 - [4 * 60e3, 26 * 3600e3, 3 * 86400e3, 12 * 86400e3][i]!, ...(i ? { written: `out/${b.name}`, tests: { passed: 4, of: 4 } } : {}) }));
 const full = (h: Held): AgentFull => { const { list: problems, ...state } = look(h.blueprint, h.written, h.tests); return { blueprint: h.blueprint, revision: String(h.revision), problems, state, files: Object.entries(files(h.blueprint)).map(([path, text]) => ({ path, bytes: Buffer.byteLength(text) })) }; };
 const asRow = (h: Held): AgentRow => { const { list: _, ...state } = look(h.blueprint, h.written, h.tests); const b = h.blueprint; return { name: b.name, title: b.title, job: b.job, platforms: b.platforms.map((p) => p.id), fronts: b.fronts.map((f) => f.id), host: b.host.id, changed: new Date(h.changed).toISOString(), state }; };
+const company = app({ workers: () => parts.workers, agents, asRow, chaser, tell: (e) => { tell(e); }, next: (name) => where(agents.get(name)!.blueprint, kept_(name)), calls: (id) => { const p = one(id); return p ? callsOf(p) : []; }, platform: (id) => { const p = one(id); return p && row(p, marks()); }, fronts: () => { const all = marks(); return parts.fronts.map((f) => ({ ...f, logo: mark(f.logo.mark, f.logo.colour, all) })); } });
 const merge = (into: any, patch: any): any => { if (patch === null || typeof patch !== "object" || Array.isArray(patch)) return patch; const out = into && typeof into === "object" && !Array.isArray(into) ? { ...into } : {}; for (const [k, v] of Object.entries(patch)) if (v === null) delete out[k]; else out[k] = merge(out[k], v); return out; };
 
 // Events.
@@ -139,6 +141,7 @@ async function answer(req: IncomingMessage, res: ServerResponse) {
   if (slow) await wait(slow);
   if (await reading({ req, path, q, method, send, tell, shelf: list })) return;
   let raw = ""; if (method !== "GET") for await (const part of req) raw += part; const body = raw ? JSON.parse(raw) as any : {};
+  if (await company({ path, q, method, body, send })) return;
   if (path === "/api/platforms") { const all = marks(); return send(list().map((p) => row(p, all))); }
   if (path === "/api/parts") { const all = marks(); const withMark = <T extends { logo: { mark: string; colour: string } }>(x: T) => ({ ...x, logo: mark(x.logo.mark, x.logo.colour, all) }); return send({ fronts: parts.fronts.map(withMark), hosts: parts.hosts.map(withMark), models: parts.models.map(withMark), workers: parts.workers } satisfies Parts); }
   if (path === "/api/find") return send(find(q.get("q") ?? "", (q.get("platforms") ?? "").split(",").filter(Boolean), (q.get("effects") ?? "").split(",").filter(Boolean), Number(q.get("limit") ?? 20)));

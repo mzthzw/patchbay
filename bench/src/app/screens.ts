@@ -22,7 +22,7 @@ export interface Screen {
 
 const DEV = typeof document !== "undefined" && import.meta.env.DEV;
 export const SCREENS: Screen[] = [
-  { id: "home", path: "/", name: "Home", place: "home", main: true, room: "whole", load: () => import("./Home.tsx") },
+  { id: "home", path: "/", name: "Home", place: "home", main: true, room: "own", load: () => import("./Home.tsx") },
   { id: "new", path: "/new", name: "New agent", room: "whole", load: () => import("../reading/New.tsx") },
   { id: "guide", path: "/a/:agent/guide", name: "Guide", place: "agents", room: "board", load: () => import("../steps/Guide.tsx") },
   { id: "job", path: "/a/:agent/job", name: "Job", step: "job", place: "agents", room: "board", load: () => import("../steps/Job.tsx") },
