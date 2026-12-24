@@ -26,6 +26,7 @@ export const SCREENS: Screen[] = [
   { id: "agents", path: "/agents", name: "Agents", place: "agents", main: true, room: "whole", load: () => import("./Agents.tsx") },
   { id: "new", path: "/new", name: "New agent", room: "whole", load: () => import("../reading/New.tsx") },
   { id: "reading", path: "/new/:reading", name: "Reading", room: "own", load: () => import("../reading/Reading.tsx") },
+  { id: "agent", path: "/a/:agent", name: "Agent", place: "agents", room: "whole", load: () => import("./One.tsx") },
   { id: "basic", path: "/a/:agent/basic", name: "Basic", place: "agents", room: "whole", load: () => import("../basic/Basic.tsx") },
   { id: "basic-page", path: "/a/:agent/basic/:page", name: "Basic", place: "agents", room: "whole", load: () => import("../basic/Basic.tsx") },
   { id: "guide", path: "/a/:agent/guide", name: "Guide", place: "agents", room: "board", load: () => import("../steps/Guide.tsx") },

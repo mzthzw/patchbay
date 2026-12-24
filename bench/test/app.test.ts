@@ -17,6 +17,6 @@ test("old addresses go to the new ones", () => {
 test("steps stand in order", () => { const at = STEPS.map((s) => place(parse(s.path.replace(":agent", "x")))); assert.deepEqual(at, at.toSorted((a, b) => a - b)); });
 test("search puts the start of a name first", () => { assert.ok(fits("sta", "Stripe Tax") === 0); assert.ok(fits("str", "Stripe") > fits("str", "Azure Stream")); assert.ok(fits("tax str", "Stripe Tax") > 0); assert.equal(fits("invoice", "Slack"), 0); });
 test("the two ways to look at an agent", async () => {
-  const { homeOf, wayOf } = await import("../src/app/way.ts"); assert.equal(homeOf("a b", "basic"), "/a/a%20b/basic/job"); assert.equal(homeOf("x", "advanced"), "/a/x/guide");
+  const { homeOf, wayOf } = await import("../src/app/way.ts"); assert.equal(homeOf("a b", "basic"), "/a/a%20b/basic/job"); assert.equal(homeOf("x", "advanced"), "/a/x");
   assert.equal(parse(homeOf("a b", "basic")).agent, "a b"); assert.equal(wayOf(parse("/a/x/basic/try")), "basic"); assert.equal(wayOf(parse("/a/x/basic")), "basic"); assert.equal(wayOf(parse("/a/x/actions")), "advanced");
 });

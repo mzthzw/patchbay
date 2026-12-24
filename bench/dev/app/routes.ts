@@ -9,10 +9,11 @@ import type { House } from "../../../src/options/types.ts";
 import { LIST } from "../platforms.ts";
 import type { ConnectEvent } from "../../../src/server/connect.ts";
 import { connect } from "./connect.ts";
+import { versions } from "./versions.ts";
 import { HOUR, ME, PEOPLE, company } from "./world.ts";
 
 interface Held { blueprint: Blueprint; revision: number; changed: number; written?: string; tests?: { passed: number; of: number } }
-interface World { tell: (e: ConnectEvent) => void; agents: Map<string, Held>; chaser: Blueprint; calls: (id: string) => Operation[]; shelf: () => { platforms: number; calls: number }; workers: () => Parts["workers"] }
+interface World { save: (name: string, b: Blueprint) => unknown; problems: (b: Blueprint) => number; tell: (e: ConnectEvent) => void; agents: Map<string, Held>; chaser: Blueprint; calls: (id: string) => Operation[]; shelf: () => { platforms: number; calls: number }; workers: () => Parts["workers"] }
 interface Ask { path: string; q: URLSearchParams; method: string; body: any; send: (body: unknown, status?: number) => void }
 
 const ASKS = new URL("../../../trials/asks/", import.meta.url); let jobs = 0;
@@ -31,12 +32,14 @@ export function app(w: World) {
   const settings = (): Settings => ({ house, options: [], people: PEOPLE, groups: [...new Set(PEOPLE.flatMap((p) => p.groups))].map((id) => ({ id, about: "", people: PEOPLE.filter((p) => p.groups.includes(id)).length })), models: [{ through: "anthropic", state: "ready", says: "Signed in as this machine" }, { through: "bedrock", state: "not looked" }, { through: "foundry", state: "not signed in" }], workers: w.workers() });
   const users = (id: string) => [...w.agents.values()].filter((h) => h.blueprint.platforms.some((p) => p.id === id)).map((h) => h.blueprint.name);
   const signed = connect({ none, users, uses: (name) => w.agents.get(name)?.blueprint.platforms.map((p) => p.id), nameOf: (id) => NAMES.get(id), tell: w.tell });
+  const back = versions(w);
   const library = (): Library => ({ ...w.shelf(), jobs: jobsOf(), bases: [], books: [], flows: [] });
 
   return async ({ path, q, method, body, send }: Ask): Promise<boolean> => {
     if (path === "/api/settings") { send(settings()); return true; }
     if (path === "/api/me") { send({ id: ME.id, name: ME.name, owner: true, may: { "*": "change" } }); return true; }
     if (path === "/api/library") { send(library()); return true; }
+    if (back(path, method, send)) return true;
     return path.startsWith("/api/connections") && signed.answer(path, q, method, body, send);
   };
 }

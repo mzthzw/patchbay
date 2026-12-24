@@ -22,6 +22,14 @@
 /* How far an agent is: a line as long as the way, drawn up to where it stands. */
 .far { display: flex; align-items: center; gap: 12px; min-width: 0; } .far svg { flex: none; } .far > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
+/* One agent: the way through it over the whole width, then what is open beside what it was. */
+.one-top { flex: 1 1 420px; min-width: 0; } .one-top .place-says { max-width: 90ch; } .one-do { display: flex; gap: 10px; }
+.one-path { position: relative; height: clamp(340px, 50vh, 620px); } .one-path .path-own { padding: 0; min-height: 0; } .one-none { display: grid; place-content: center; justify-items: center; gap: 6px; height: 100%; padding: 20px; text-align: center; color: var(--ink-2); border: 1px solid var(--line); border-radius: 6px; }
+.one-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 36px clamp(32px, 4vw, 64px); margin: 34px 0; } .one-two h2 { margin-bottom: 10px; font-size: 18px; line-height: 24px; letter-spacing: -.012em; }
+.one-open > li { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 4px 16px; padding: 11px 0; border-top: 1px solid var(--line); } .one-open > li > .text { justify-self: start; align-self: start; font-weight: 600; } .one-open ul { display: grid; gap: 4px; }
+.one-was > li { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; padding: 11px 0; border-top: 1px solid var(--line); } .one-was > li > div { min-width: 0; overflow-wrap: anywhere; } .one-was small { display: block; color: var(--ink-3); } .one-was .text, .one-now { flex: none; } .one-now { color: var(--ink-3); } .one-all { margin-top: 10px; }
+.one-diff { display: grid; margin-top: 8px; } .one-diff li { padding: 8px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; } .one-facts .named { align-items: center; }
+
 /* Signing in: what to choose beside what to do. As wide as where it stands, which is a page of its own or a step. */
 .join-find { width: min(100%, 300px); } .facts code { font: 12.5px/20px var(--mono); overflow-wrap: anywhere; }
 .signin-state { font-size: 16px; line-height: 24px; max-width: 90ch; } .signin-state + .signin-state { margin-top: 6px; } .signin-state + .signin-part { margin-top: 30px; } .signin-first { margin-bottom: 8px; color: var(--ink-3); font-size: 13px; line-height: 20px; }

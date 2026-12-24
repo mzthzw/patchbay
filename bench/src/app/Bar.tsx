@@ -16,7 +16,7 @@ import { Link } from "../ui/Link.tsx";
 import { finder, open } from "./finder.ts";
 import { PLACES } from "./screens.ts";
 import { chat, side, turnSide } from "./side.ts";
-import { cross, wayOf } from "./way.ts";
+import { cross, homeOf, wayOf } from "./way.ts";
 
 const MAC = typeof navigator !== "undefined" && /mac/i.test(navigator.platform);
 const Sign = () => <svg width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="2.8" aria-hidden><path d="M5.6 22.1C5.6 46.1 26.4 -14.1 26.4 9.9" /><circle cx="5.6" cy="18.4" r="3.7" fill="currentColor" /><circle cx="26.4" cy="13.6" r="3.7" /></svg>;
@@ -50,10 +50,14 @@ function Dot({ at }: { at: string }) {
 /** Under the bar, inside an agent: which one, its steps or its basic pages, and the way over to the other of the two. */
 export function Strand({ route }: { route: Route }) {
   const small = useSmall(), side = wayOf(route), other = side === "basic" ? "advanced" : "basic";
-  return <AnimatePresence initial={false}>{route.agent && route.screen && <m.div key="strand" className="strand" initial={{ y: -56 }} animate={{ y: 0 }} exit={{ y: -56 }} transition={{ type: "spring", stiffness: 480, damping: 44 }}>{!small && <Which name={route.agent} />}{side === "basic" ? <Strip route={route} /> : <Steps route={route} />}{small ? <button type="button" className="text strand-way" onClick={() => cross(other)}>{WAYS.find((w) => w.id === other)!.says}</button> : <Choices className="strand-way" look="line" label="How much is shown" value={side} onChange={cross} options={WAYS} />}</m.div>}</AnimatePresence>;
+  return <AnimatePresence initial={false}>{route.agent && route.screen && <m.div key="strand" className="strand" initial={{ y: -56 }} animate={{ y: 0 }} exit={{ y: -56 }} transition={{ type: "spring", stiffness: 480, damping: 44 }}>{!small && <Which route={route} />}{side === "basic" ? <Strip route={route} /> : <Steps route={route} />}{small ? <button type="button" className="text strand-way" onClick={() => cross(other)}>{WAYS.find((w) => w.id === other)!.says}</button> : <Choices className="strand-way" look="line" label="How much is shown" value={side} onChange={cross} options={WAYS} />}</m.div>}</AnimatePresence>;
 }
 const WAYS = [{ id: "basic" as const, says: "Basic" }, { id: "advanced" as const, says: "Advanced" }];
-function Which({ name }: { name: string }) { const title = data.use((s) => s.name === name && s.agent ? s.agent.blueprint.title : s.agents?.find((a) => a.name === name)?.title ?? name); return <button type="button" className="which" onClick={() => open("agents")} aria-haspopup="dialog" title="Open another agent"><span className="sr">Agent: </span><b>{title}</b><Icon name="down" /></button>; }
+/** Its name leads to the page about all of it; the arrow beside it opens the list of the others. */
+function Which({ route: { agent: name, view } }: { route: Route }) {
+  const title = data.use((s) => s.name === name && s.agent ? s.agent.blueprint.title : s.agents?.find((a) => a.name === name)?.title ?? name);
+  return <div className="which"><Link to={homeOf(name, "advanced")} aria-current={view === "agent" ? "page" : undefined} title={title}><b>{title}</b></Link><button type="button" className="quiet" onClick={() => open("agents")} aria-haspopup="dialog" aria-label="Open another agent" title="Open another agent"><Icon name="down" /></button></div>;
+}
 /** The height the sockets are at, and how far from the middle of one its cable ends. */
 const Y = 14, RIM = 6;
 const sag = (gap: number) => Math.min(9, gap * .12);
@@ -64,7 +68,7 @@ const hang = (xs: number[], x: number) => { const i = xs.findIndex((v) => v >= x
 /** Each step has a jack: open while something is left to do there, filled when nothing is. */
 function Steps({ route }: { route: Route }) {
   const name = route.agent, here = route.view === "step" ? route.step : route.view; const agent = data.use((s) => s.name === name ? s.agent : null), w = guide.use((s) => s.name === name ? s.where : null), asks = here === "guide" ? w?.next?.step : undefined;
-  const list = useMemo(() => [{ id: "guide", name: "Guide", to: guideAt(name, route.step || undefined) }, ...STEPS.map((s) => ({ id: s.id as string, name: s.name, to: at(name, s.id) }))], [name, route.step]);
+  const small = useSmall(), list = useMemo(() => [...(small ? [{ id: "agent", name: "All of it", to: homeOf(name, "advanced") }] : []), { id: "guide", name: "Guide", to: guideAt(name, route.step || undefined) }, ...STEPS.map((s) => ({ id: s.id as string, name: s.name, to: at(name, s.id) }))], [name, route.step, small]);
   const row = useRef<HTMLUListElement>(null), plug = useRef<HTMLSpanElement>(null), x = useRef(spring(-1)), frame = useRef(0), n = face.use((s) => s.n), [xs, setXs] = useState<number[]>([]), on = list.findIndex((s) => s.id === here);
   useLayoutEffect(() => {
     const el = row.current!; const look = () => setXs((was) => { const now = [...el.children].filter((c) => c.tagName === "LI").map((c) => Math.round((c as HTMLElement).offsetLeft + (c as HTMLElement).offsetWidth / 2)); return now.length === was.length && now.every((v, i) => v === was[i]) ? was : now; }); look();
@@ -80,7 +84,7 @@ function Steps({ route }: { route: Route }) {
   const total = xs.length ? xs.at(-1)! + 60 : 0;
   return <nav className="steps" aria-label="Steps"><ul ref={row}>
       <svg className="strand-line" width={total} height="30" aria-hidden><path d={curve(xs)} /></svg>
-      {list.map((s) => { const left = s.id === "guide" ? [] : agent?.problems.filter((p) => (p.step as string) === s.id) ?? [], count = s.id === "guide" ? w?.left ?? 0 : left.length, open = !agent || count > 0; return <li key={s.id}><Link to={s.to} aria-current={s.id === here ? "step" : undefined} className={cx("bead", asks === s.id && "bead-asks", open && "bead-open")} title={left.map((p) => p.says).join("\n") || undefined}><span className="bead-jack" aria-hidden /><span className="bead-name">{s.name}{count > 0 && <span className="left"><span className="sr">, </span>{count}<span className="sr">{s.id === "guide" ? " questions left" : " to finish"}</span></span>}</span></Link></li>; })}
+      {list.map((s) => { const left = s.id === "guide" || s.id === "agent" ? [] : agent?.problems.filter((p) => (p.step as string) === s.id) ?? [], count = s.id === "guide" ? w?.left ?? 0 : left.length, open = !agent || (s.id === "agent" ? agent.problems.length > 0 : count > 0); return <li key={s.id}><Link to={s.to} aria-current={s.id === here ? "step" : undefined} className={cx("bead", asks === s.id && "bead-asks", open && "bead-open")} title={left.map((p) => p.says).join("\n") || undefined}><span className="bead-jack" aria-hidden /><span className="bead-name">{s.name}{count > 0 && <span className="left"><span className="sr">, </span>{count}<span className="sr">{s.id === "guide" ? " questions left" : " to finish"}</span></span>}</span></Link></li>; })}
       <span ref={plug} className="plug" aria-hidden hidden={on < 0} />
     </ul></nav>;
 }

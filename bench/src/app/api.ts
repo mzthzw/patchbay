@@ -1,11 +1,11 @@
 // What the screens outside one agent ask of the server. Shapes: src/server/api.ts.
-import type { AgentFull, Library, Settings } from "../../../src/server/api.ts";
+import type { AgentFull, Library, Settings, Version, VersionFull } from "../../../src/server/api.ts";
 import type { Connection, Started } from "../../../src/server/connect.ts";
 import type { Jobs } from "../reading/shapes.ts";
 import type { Where } from "../../../src/guide/types.ts";
 import { Refused } from "../data/api.ts";
 
-export type { AgentFull, Connection, Library, Settings };
+export type { AgentFull, Connection, Library, Settings, Version, VersionFull };
 const AWAY = "The server on this machine is not answering.";
 export async function ask<T>(method: string, path: string, body?: unknown): Promise<T> {
   let res: Response; try { res = await fetch(`/api${path}`, { method, ...(body === undefined ? {} : { body: JSON.stringify(body), headers: { "content-type": "application/json" } }) }); } catch { throw new Refused(0, AWAY); }
@@ -24,6 +24,10 @@ export const from = {
   settings: () => ask<Settings>("GET", "/settings"),
   library: () => ask<Library>("GET", "/library"),
   jobs: (q: string, area: string, limit: number) => ask<Jobs>("GET", `/library/jobs?${new URLSearchParams({ q, area, limit: String(limit) })}`),
+  versions: (name: string) => ask<Version[]>("GET", `/agents/${e(name)}/versions`),
+  version: (name: string, revision: string) => ask<VersionFull>("GET", `/agents/${e(name)}/versions/${e(revision)}`),
+  back: (name: string, revision: string) => ask<AgentFull>("POST", `/agents/${e(name)}/versions/${e(revision)}/back`),
+  remove: (name: string) => ask<unknown>("DELETE", `/agents/${e(name)}`),
   where: (name: string) => ask<Where>("GET", `/agents/${e(name)}/guide`),
   answer: (name: string, body: unknown) => ask<{ agent: AgentFull; where: Where; did: string[] }>("POST", `/agents/${e(name)}/guide`, body),
 };

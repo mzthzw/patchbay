@@ -10,8 +10,11 @@ export const way = store<{ way: Way }>({ way: kept() });
 /** Which of the two an address belongs to. */
 export const wayOf = (r: Route): Way => r.view === "basic" || r.view === "basic-page" ? "basic" : "advanced";
 export function setWay(to: Way) { try { localStorage.setItem("patchbay.way", to); } catch { /* A browser that keeps nothing starts in Advanced. */ } way.set({ way: to }); }
-/** Where an agent opens. */
-export const homeOf = (agent: string, to = way.get().way) => to === "basic" ? `/a/${encodeURIComponent(agent)}/basic/job` : guideAt(agent);
+const base = (agent: string) => `/a/${encodeURIComponent(agent)}`;
+/** Where an agent opens: the page about all of it, or its first basic page. */
+export const homeOf = (agent: string, to = way.get().way) => to === "basic" ? `${base(agent)}/basic/job` : base(agent);
+/** Where one that is not finished is taken up again. */
+export const onWith = (agent: string, to = way.get().way) => to === "basic" ? `${base(agent)}/basic/job` : guideAt(agent);
 /** The other way, at the same thing. */
 export function cross(to: Way) {
   const { route } = where.get(), { agent, name } = data.get(); setWay(to); if (!route.agent || wayOf(route) === to) return;
