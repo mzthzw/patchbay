@@ -36,3 +36,13 @@ test("a plug that is only offered hangs short of its jack, and goes in when it i
 test("the host's cable hangs without folding back on itself", () => {
   const { e, frames } = run(), x: Piece = { id: "host", x: p.host.x, y: p.host.y, jack: { x: p.host.w / 2, y: 9 * p.k }, pivot: { x: 14, y: 43 }, side: "under", colour: "#0078d4", slot: { x: p.agent.w / 2, y: p.agent.h - 15 * p.k }, seat: 0 }; e.sync(p.agent, [x]); frames(600); const y = e.ends("host")!.y; for (let i = 1; i < y.length; i++) assert.ok(y[i]! <= y[i - 1]! + 1.5, `turns back at ${i}: ${y.map((v) => v.toFixed(0))}`);
 });
+
+test("another drawing leads the plate, a plug and a piece, and each goes back from where it is", () => {
+  const { e, frames } = run(), all = [piece("one", 0), piece("two", 1)]; e.sync(p.agent, all); frames(600); let on = 0, going = true;
+  const at = () => ({ plug: e.ends("one")!.b, jack: e.ends("one")!.a }), rest = at(), other = e.ends("two")!.b;
+  e.lead(() => { if (!going) return false; on = Math.min(1, on + 1 / 20); e.plateAt(p.agent.x - 100 * on, p.agent.y - 40 * on, p.agent.w + 200 * on, p.agent.h + 80 * on); e.plugAt("one", 200 * on, 300 * on, 0, -1, 1); e.pieceAt("one", all[0]!.x + 60 * on, 12); return on < 1; });
+  frames(600); assert.equal(on, 1); assert.deepEqual([e.ends("one")!.b[0], e.ends("one")!.b[1]].map((v) => Math.round(v!)), [Math.round(p.agent.x + 100), Math.round(p.agent.y + 260)]); assert.ok(Math.abs(at().jack[0]! - rest.jack[0]! - 60) < .06);
+  assert.ok(Math.abs(e.ends("two")!.b[0]! - (other[0]! - 100)) < .06, "a plug nobody leads rides with the plate"); assert.ok(e.ends("one")!.asleep, "asleep when the drawing is still");
+  // Let go: the first frame is near where it was, the last is home.
+  const was = at(); going = false; e.lead(null); frames(1); assert.ok(Math.hypot(at().plug[0]! - was.plug[0]!, at().plug[1]! - was.plug[1]!) < 12, `${was.plug} to ${at().plug}`); frames(600); for (const k of ["plug", "jack"] as const) for (const i of [0, 1] as const) assert.ok(Math.abs(at()[k][i]! - rest[k][i]!) < .06, `${k}: ${at()[k]} for ${rest[k]}`);
+});

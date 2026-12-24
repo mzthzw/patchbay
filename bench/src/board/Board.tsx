@@ -97,6 +97,7 @@ export function Board() {
     <div ref={layer} className={cx("board-layer", p.small && "board-small")} style={{ "--k": k } as CSSProperties}>
       {b && <>
         <div className="plate" ref={(el) => { plate.current = el; engine.agentAt(el); }} style={{ width: p.agent.w, height: p.agent.h }}>
+          <div className="plate-ground" ref={(el) => engine.plateGround(el)} aria-hidden />
           {(["left", "right"] as const).map((side) => Array.from({ length: p.slots }, (_, i) => { const s = socket(side, i), held = (side === "left" ? left : right)[i]; return <span key={side + i} className={cx("socket", held && "socket-in")} style={{ left: s.x, top: s.y }} {...(held && !held.loose ? { "data-plug": held.key, "data-end": "b" } : {})} />; }))}
           <span className="socket socket-in" style={{ left: socket("under", 0).x, top: socket("under", 0).y }} />
           <div className="plate-words"><h2>{b.title}</h2><p>{b.job}</p>{!p.small && starts && <small>{starts}</small>}</div>
