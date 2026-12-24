@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { PlatformRow } from "../../src/server/api.ts";
+import { GROUPS } from "../../src/options/index.ts";
+import { GROUP } from "../src/app/words.ts";
 import { after, fitting, left, moneyOf, named, read, week } from "../src/app/begun.ts";
 const all = ["Xero", "HubSpot", "Google Calendar", "Google Drive", "Microsoft Teams", "Stripe", "Slack", "Monday.com"].map((name) => ({ id: name.toLowerCase().replace(/[ .]+/g, "-"), name }) as PlatformRow);
 
@@ -20,3 +22,4 @@ test("what was kept is read back, and what is left is counted", () => {
   assert.equal(left({ at: "company", done: ["worker", "models"], over: false, started: true }), 4); assert.equal(left({ at: "signin", done: ["worker", "platforms"], over: false, started: true }), 5); assert.equal(left({ at: "worker", done: [], over: false, started: false }), 0); assert.equal(left({ at: "first", done: [], over: true, started: true }), 0);
   assert.equal(after("worker"), "models"); assert.equal(after("first"), undefined); assert.equal(after("platforms"), "signin"); assert.equal(after("platforms", false), "view"); assert.equal(after("signin", false), "view"); assert.equal(moneyOf("en-GB"), "GBP"); assert.equal(moneyOf("de-AT"), "EUR"); assert.equal(moneyOf("en"), null);
 });
+test("the groups of settings have the names and the order src/options gives them", () => assert.deepEqual(Object.entries(GROUP), GROUPS.map((g) => [g.id, g.title])));

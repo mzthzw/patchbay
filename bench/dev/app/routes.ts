@@ -5,13 +5,17 @@ import { fileURLToPath } from "node:url";
 import { readdirSync, readFileSync } from "node:fs";
 import type { Blueprint } from "../../../src/blueprint/types.ts";
 import type { Effect, Operation } from "../../../src/catalogue/types.ts";
-import type { Library, Parts, Settings } from "../../../src/server/api.ts";
+import type { Guest, Library, Parts, Settings } from "../../../src/server/api.ts";
 import type { House } from "../../../src/options/types.ts";
 import { LIST } from "../platforms.ts";
 import type { ConnectEvent } from "../../../src/server/connect.ts";
 import { bookNames, openBook } from "../../../src/rules/file.ts";
 import { connect } from "./connect.ts";
 import { versions } from "./versions.ts";
+import { fact } from "../../../src/options/company.ts";
+import { option } from "../../../src/options/index.ts";
+import { wrong } from "../../../src/options/kinds.ts";
+import { forCompany } from "../../../src/options/shown.ts";
 import { HOUR, ME, PEOPLE, company } from "./world.ts";
 
 interface Held { blueprint: Blueprint; revision: number; changed: number; written?: string; tests?: { passed: number; of: number } }
@@ -30,8 +34,8 @@ export function app(w: World) {
     w.agents.set(b.name, { blueprint: b, revision: 1 + i % 7, changed: T0 - (i + 2) * 31 * HOUR, ...(i % 5 === 1 ? {} : { written: `out/${b.name}` }), tests: { passed: i % 9 === 4 ? 2 : 3, of: 3 } });
   });
 
-  const house: House = { patchbay: 1, name: "tarnbrook", title: none ? "" : "Tarnbrook Joinery", set: none ? {} : { "company.zone": "Europe/London", "company.currency": "GBP" }, fixed: [] }, keyed = new Set<string>();
-  const settings = (): Settings => ({ house, options: [], people: PEOPLE, groups: [...new Set(PEOPLE.flatMap((p) => p.groups))].map((id) => ({ id, about: "", people: PEOPLE.filter((p) => p.groups.includes(id)).length })), models: [none && !keyed.has("anthropic") ? { through: "anthropic", state: "not signed in" } : { through: "anthropic", state: "ready", says: "With the key in this machine's keychain" }, { through: "bedrock", state: "not looked" }, { through: "foundry", state: "not signed in" }], workers: w.workers() });
+  const house: House = { patchbay: 1, name: "tarnbrook", title: none ? "" : "Tarnbrook Joinery", set: none ? {} : { "company.zone": "Europe/London", "company.currency": "GBP" }, fixed: [] }, keyed = new Set<string>(), dropped = new Set<string>();
+  const settings = (): Settings => ({ house, options: forCompany(house), people: PEOPLE, groups: [...new Set(PEOPLE.flatMap((p) => p.groups))].map((id) => ({ id, about: "", people: PEOPLE.filter((p) => p.groups.includes(id)).length })), models: [dropped.has("anthropic") || none && !keyed.has("anthropic") ? { through: "anthropic", state: "not signed in" } : { through: "anthropic", state: "ready", says: "With the key in this machine's keychain" }, { through: "bedrock", state: "not looked" }, { through: "foundry", state: "not signed in" }], workers: w.workers() });
   const users = (id: string) => [...w.agents.values()].filter((h) => h.blueprint.platforms.some((p) => p.id === id)).map((h) => h.blueprint.name);
   const signed = connect({ none, users, uses: (name) => w.agents.get(name)?.blueprint.platforms.map((p) => p.id), nameOf: (id) => NAMES.get(id), tell: w.tell });
   const back = versions(w);
@@ -42,9 +46,14 @@ export function app(w: World) {
     return ops.filter((o) => words.length ? words.every((x) => `${o.title} ${o.record} ${o.call.path}`.toLowerCase().includes(x)) : o.record === record).slice(0, 400).map((o) => ({ id: o.id, title: o.title, effect: o.effect, method: o.call.method, path: o.call.path, record: o.record, ...(o.deprecated ? { deprecated: true } : {}) }));
   };
 
+  let guests: Guest[] = none ? [] : [{ id: "g1", name: "Orla Fenwick", may: { "*": "try", "quote-builder": "change" }, since: "2026-11-02T09:00:00Z", last: "2026-12-23" }, { id: "g2", name: "Idris Vale", may: { "stock-watch": "try" }, since: "2026-12-01T09:00:00Z" }];
   return async ({ path, q, method, body, send }: Ask): Promise<boolean> => {
-    if (path === "/api/settings") { if (method === "PATCH") { if (typeof body.title === "string") house.title = body.title; for (const [k, v] of Object.entries(body.set ?? {})) if (v === null) delete house.set[k]; else house.set[k] = v; if (Array.isArray(body.fixed)) house.fixed = body.fixed; } send(settings()); return true; }
-    const key = path.match(/^\/api\/models\/(\w+)$/); if (key && method === "POST") { if (!String(body.key ?? "").trim()) send({ error: "There is no key in that." }, 400); else { keyed.add(key[1]!); send({}); } return true; }
+    const guest = path.match(/^\/api\/people(?:\/(\w+))?$/); if (guest) {
+      if (!guest[1]) { if (method === "POST") { const name = String(body.name ?? "").trim(); if (!name) { send({ error: "Say who it is" }, 400); return true; } const person: Guest = { id: `g${Date.now()}`, name, may: body.may ?? { "*": "try" }, since: new Date().toISOString() }; guests = [...guests, person]; send({ person, open: `/?key=${"stand-in-key".repeat(2)}` }); } else send(guests); return true; }
+      if (method === "DELETE") { guests = guests.filter((g) => g.id !== guest[1]); send({}); return true; } guests = guests.map((g) => g.id === guest[1] ? { ...g, ...(body.name ? { name: body.name } : {}), ...(body.may ? { may: body.may } : {}) } : g); send(guests.find((g) => g.id === guest[1]) ?? { error: "There is nobody by that name" }); return true;
+    }
+    if (path === "/api/settings") { if (method === "PATCH") { for (const [k, v] of Object.entries(body.set ?? {})) { const o = option(k), w = v === null ? undefined : o ? wrong(o.value, v) : fact(k) ? fact(k)!.wrong(v) : "there is no such setting"; if (w) { send({ error: `${o?.label ?? fact(k)?.label ?? k}: ${w}` }, 400); return true; } } if (typeof body.title === "string") house.title = body.title; for (const [k, v] of Object.entries(body.set ?? {})) if (v === null) delete house.set[k]; else house.set[k] = v; if (Array.isArray(body.fixed)) house.fixed = body.fixed; } send(settings()); return true; }
+    const key = path.match(/^\/api\/models\/(\w+)$/); if (key && method === "DELETE") { keyed.delete(key[1]!); dropped.add(key[1]!); send({}); return true; } if (key && method === "POST") { dropped.delete(key[1]!); if (!String(body.key ?? "").trim()) send({ error: "There is no key in that." }, 400); else { keyed.add(key[1]!); send({}); } return true; }
     if (path === "/api/me") { send({ id: ME.id, name: ME.name, owner: true, may: { "*": "change" } }); return true; }
     if (path === "/api/library") { send(library()); return true; }
     const p = path.match(/^\/api\/platforms\/([^/]+)\/calls$/); if (p) { if (NAMES.has(p[1]!)) send(calls(p[1]!, q)); else send({ error: `No platform called ${p[1]}` }, 404); return true; }

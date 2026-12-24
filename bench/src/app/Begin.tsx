@@ -15,10 +15,9 @@ import { Icon } from "../ui/Icon.tsx";
 import { Link } from "../ui/Link.tsx";
 import { Mark } from "../ui/Mark.tsx";
 import { Failed } from "../ui/Parts.tsx";
-import { Pick } from "../ui/Pick.tsx";
-import { TimeField } from "../ui/When.tsx";
 import { from } from "./api.ts";
-import { after, begun, DAYS, fitting, keep, moneyOf, named, PARTS, partsFor, week, type Named, type Part } from "./begun.ts";
+import { useCompany, Wrongs, type Wrong } from "./Company.tsx";
+import { after, begun, fitting, keep, named, PARTS, partsFor, type Named, type Part } from "./begun.ts";
 import { Slow } from "./Pages.tsx";
 import { HOW, SignIn } from "./SignIn.tsx";
 import { house, joined, keepHouse, loadHouse, loadJoined } from "./state.ts";
@@ -27,7 +26,6 @@ import { MODEL } from "./words.ts";
 
 const e = encodeURIComponent, here = (id: Part) => `/begin?at=${id}`, words = (x: unknown) => x instanceof Error ? x.message : String(x);
 const LIST = new Intl.ListFormat("en-GB");
-interface Wrong { at: string; says: string }
 const uses = () => data.get().agent?.blueprint.platforms.map((p) => p.id) ?? [];
 
 const useParts = () => { const some = data.use((s) => !s.name && !!s.agent?.blueprint.platforms.length); return useMemo(() => partsFor(some), [some]); };
@@ -65,7 +63,7 @@ function Ask({ id, q, says, form, go: onward = "Go on", keep: hold, next, later 
     catch (x) { setNo(`Not kept. ${words(x)}`); requestAnimationFrame(() => sum.current?.focus()); } finally { setBusy(false); }
   };
   const inside = <><h1 ref={head} tabIndex={-1}>{q}</h1>{says && <p className="begin-says">{says}</p>}
-    <div ref={sum} className="signin-bad" role="alert" tabIndex={-1} hidden={!bad.length && !no}>{no ? <b>{no}</b> : bad.length > 0 && <><b>{bad.length === 1 ? "One thing to put right" : `${bad.length} things to put right`}</b><ul>{bad.map((b) => <li key={b.at}><a className="text" href={`#${b.at}`} onClick={(x) => { x.preventDefault(); document.getElementById(b.at)?.focus(); }}>{b.says}</a></li>)}</ul></>}</div>
+    <div ref={sum} className="signin-bad" role="alert" tabIndex={-1} hidden={!bad.length && !no}>{no ? <b>{no}</b> : bad.length > 0 && <Wrongs bad={bad} />}</div>
     {children}
     <div className="foot begin-foot"><button type={form ? "submit" : "button"} className="button" aria-busy={busy || undefined} onClick={form ? undefined : () => void send()}>{onward}</button><button type="button" className="text" onClick={() => { if (!onLater?.()) on(); }}>{later}</button>{before && <Link className="text begin-back" to={here(before.id)}>Back</Link>}</div></>;
   return form ? <form noValidate onSubmit={(x) => { x.preventDefault(); void send(); }}>{inside}</form> : <div>{inside}</div>;
@@ -74,7 +72,7 @@ function Ask({ id, q, says, form, go: onward = "Go on", keep: hold, next, later 
 const LOOKS_FOR = "Claude Code and Codex";
 function Worker() {
   const all = data.use((s) => s.parts?.workers), found = all?.filter((w) => w.id !== "none"), [pick, setPick] = useState<string | null>(worker() ?? null), [looking, setLooking] = useState(false), on = found?.some((w) => w.id === pick) || pick === "none" ? pick : found?.[0]?.id ?? "none";
-  const again = () => { setLooking(true); void loadParts().finally(() => setLooking(false)); };
+  const again = () => { setLooking(true); void loadParts(true).finally(() => setLooking(false)); };
   return <Ask id="worker" q="Which coding agent does the writing?" says="Most of an agent is made by answering questions. What has to be written as code is given to a coding agent in a terminal on this machine, under the sign-in it already has." keep={() => { try { localStorage.setItem("patchbay.worker", on ?? "none"); } catch { /* It is asked for again next time. */ } return []; }}>
     {!found ? <Slow /> : <>{found.length > 0 ? <Choices label="Coding agent" value={on} onChange={setPick} options={[...found.map((w) => ({ id: w.id as string, says: w.name, note: w.version ? `Version ${w.version}, found on this machine` : "Found on this machine" })), { id: "none", says: "None", note: "Whatever has to be written waits until one is chosen" }]} /> : <p>None was found on this machine. Looked for {LOOKS_FOR}. Everything that needs no code works without one.</p>}
       <p className="begin-more"><button type="button" className="text" aria-busy={looking || undefined} onClick={again}>Look again</button>{found.length > 0 && <span>Looked for {LOOKS_FOR}</span>}</p></>}
@@ -93,24 +91,9 @@ function Models() {
   </Ask>;
 }
 
-const listOf = (kind: "currency" | "timeZone") => { try { return Intl.supportedValuesOf(kind); } catch { return kind === "currency" ? ["EUR", "GBP", "USD"] : ["UTC"]; } };
-const MAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 function Company() {
-  const all = house.use((s) => s.at!), had = all.house.set, signs = had["company.signs"] as { name: string; email: string } | "person" | undefined, hours = (had["company.hours"] as string | undefined ?? "09:00-17:00").split("-");
-  const [f, set] = useState(() => ({ name: all.house.title, money: had["company.currency"] as string | undefined ?? moneyOf(navigator.language), zone: had["company.zone"] as string | undefined ?? Intl.DateTimeFormat().resolvedOptions().timeZone, days: had["company.week"] as string[] | undefined ?? ["mon", "tue", "wed", "thu", "fri"], from: hours[0]!, to: hours[1]!, who: signs && signs !== "person" ? "other" as const : "person" as "person" | "other", person: signs && signs !== "person" ? signs.name : "", email: signs && signs !== "person" ? signs.email : "" })), [bad, setBad] = useState<Record<string, string>>({}), put = (x: Partial<typeof f>) => set((s) => ({ ...s, ...x }));
-  const money = useMemo(() => { const n = new Intl.DisplayNames("en-GB", { type: "currency" }), first = ["GBP", "EUR", "USD"]; return listOf("currency").map((id) => ({ id, says: n.of(id) ?? id, end: id })).sort((a, b) => (first.indexOf(b.id) + 1 ? 1 : 0) - (first.indexOf(a.id) + 1 ? 1 : 0) || a.says.localeCompare(b.says, "en-GB")); }, []), zones = useMemo(() => [...new Set([f.zone, ...listOf("timeZone")])].map((id) => ({ id, says: id.replaceAll("_", " ") })), []);
-  return <Ask id="company" form q="What is the company called?" says="Every agent starts from this, so it knows what day it is at work and what an amount is in." keep={async () => {
-    const wrong: Wrong[] = []; if (!f.name.trim()) wrong.push({ at: "begin-name", says: "The company has no name yet." }); if (!f.money) wrong.push({ at: "begin-money", says: "No currency is picked." }); if (!f.days.length) wrong.push({ at: "begin-days", says: "No working day is picked." });
-    if (f.who === "other") { if (!f.person.trim()) wrong.push({ at: "begin-person", says: "Whoever signs off has no name yet." }); if (!MAIL.test(f.email.trim())) wrong.push({ at: "begin-email", says: "That is not a work email address." }); } setBad(Object.fromEntries(wrong.map((w) => [w.at, w.says]))); if (wrong.length) return wrong;
-    await keepHouse({ title: f.name.trim(), set: { "company.currency": f.money, "company.zone": f.zone, "company.week": f.days, "company.hours": `${f.from}-${f.to}`, "company.signs": f.who === "person" ? "person" : { name: f.person.trim(), email: f.email.trim() } } }); return [];
-  }}>
-    <div className="begin-two"><div className="begin-all"><Label says="Name" id="begin-name" bad={bad["begin-name"]}>{(p) => <input {...p} className="field" value={f.name} autoComplete="organization" onChange={(x) => put({ name: x.target.value })} />}</Label></div>
-      <Label says="Currency" id="begin-money" bad={bad["begin-money"]}>{(p) => <Pick {...p} value={f.money} placeholder="Pick one" options={money} search onChange={(v) => put({ money: v })} />}</Label><Label says="Time zone" id="begin-zone">{(p) => <Pick {...p} value={f.zone} options={zones} search onChange={(v) => put({ zone: v })} />}</Label>
-      <Label says="Working days" id="begin-days" bad={bad["begin-days"]}>{(p) => <Pick {...p} many value={f.days} says={f.days.length ? week(f.days) : undefined} options={DAYS.map(([id, says]) => ({ id: id as string, says }))} onChange={(v) => put({ days: DAYS.map(([id]) => id as string).filter((d) => v.includes(d)) })} />}</Label>
-      <div className="begin-hours"><Label says="From" id="begin-from">{(p) => <TimeField {...p} value={f.from} onChange={(v) => put({ from: v })} />}</Label><Label says="To" id="begin-to">{(p) => <TimeField {...p} value={f.to} onChange={(v) => put({ to: v })} />}</Label></div></div>
-    <section className="sec"><h2>Who says yes before money moves or something is deleted?</h2><Choices label="Who says yes" value={f.who} onChange={(who) => put({ who })} options={[{ id: "person", says: "Whoever asked the agent" }, { id: "other", says: "Somebody else", note: "Can be set differently for each agent and each amount" }]} />
-      {f.who === "other" && <div className="begin-two begin-under"><Label says="Their name" id="begin-person" bad={bad["begin-person"]}>{(p) => <input {...p} className="field" value={f.person} autoComplete="off" onChange={(x) => put({ person: x.target.value })} />}</Label><Label says="Their work email" id="begin-email" bad={bad["begin-email"]}>{(p) => <input {...p} className="field" type="email" value={f.email} autoComplete="off" onChange={(x) => put({ email: x.target.value })} />}</Label></div>}</section>
-  </Ask>;
+  const { fields, keep } = useCompany();
+  return <Ask id="company" form q="What is the company called?" says="Every agent starts from this, so it knows what day it is at work and what an amount is in." keep={keep}>{fields}</Ask>;
 }
 
 function Places({ scroller }: { scroller: RefObject<HTMLDivElement | null> }) {

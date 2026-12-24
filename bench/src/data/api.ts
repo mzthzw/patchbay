@@ -29,7 +29,8 @@ const agentAt = (name: string) => `/agents/${e(name)}`, read = (name: string) =>
 export const whole = <T extends AgentFull | { agent: AgentFull }>(name: string, method: string, path: string, body?: unknown) => saving<T>({ name, read: () => read(name), send: (from) => ask<T>(method, `${agentAt(name)}${path}`, body, undefined, from) });
 export const api = {
   platforms: () => ask<PlatformRow[]>("GET", "/platforms"),
-  parts: () => ask<Parts>("GET", "/parts"),
+  /** `again`: looks for the coding agents once more. */
+  parts: (again?: boolean) => ask<Parts>("GET", `/parts${again ? "?again=1" : ""}`),
   find: (o: { q: string; platforms?: string; effects?: string; limit?: number }, signal?: AbortSignal) => ask<Hit[]>("GET", `/find?${q(o)}`, undefined, signal),
   call: (id: string, signal?: AbortSignal) => ask<Operation & { docs?: string }>("GET", `/calls/${e(id)}`, undefined, signal),
   access: (name: string, platform: string, signal?: AbortSignal) => ask<AccessTree>("GET", `/agents/${e(name)}/access/${e(platform)}`, undefined, signal),

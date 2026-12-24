@@ -30,7 +30,7 @@ export function notice(says: string, more: { undo?: () => void; bad?: boolean } 
 export const quiet = () => { clearTimeout(hush); data.set({ notice: null }); };
 
 export const loadPlatforms = () => api.platforms().then((platforms) => data.set({ platforms, platformsBad: "" }), (e) => data.set({ platformsBad: words(e) }));
-export const loadParts = () => api.parts().then((parts) => data.set({ parts }), () => {});
+export const loadParts = (again?: boolean) => api.parts(again).then((parts) => data.set({ parts }), () => {});
 export const loadAgents = () => api.agents().then((agents) => data.set((s) => ({ agents: keepSame(s.agents, agents), agentsBad: "" })), (e) => data.set({ agentsBad: words(e) }));
 /** What the board shows before an agent has a name of its own. Nothing of it is sent until it is started. */
 const draft = (): AgentFull => ({ revision: "", problems: [], files: [], state: { step: "job", problems: 0 }, blueprint: { patchbay: 1, name: "", title: "New agent", job: "", instructions: "", model: { id: "", through: "anthropic" }, starts: [], platforms: [], tools: [], rules: { ask: {} }, fronts: [], host: { id: "" as "local" }, tests: [] } });
