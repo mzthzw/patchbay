@@ -11,6 +11,7 @@ const of = (v: unknown, otherwise = "") => (typeof v === "string" && v ? ` ${v.l
 export const MAY: Record<string, May> = {
   "find": { says: (g) => `Looking for${quoted(g.words ?? g.ask ?? g.what)}`.trimEnd() },
   "show": { says: (g) => `Reading${of(g.id ?? g.call ?? g.what, " a call")}` },
+  "show blueprint": { says: (g) => `Looking up${of(g.part, " what an agent.yaml may hold")}` },
   "agent read": { says: (g) => `Reading${of(g.name, " the agent")}${of(g.part) && `, ${g.part}`}` },
   "agent change": { says: (g) => `Changing${of(g.name, " the agent")}` },
   "check": { says: (g) => `Checking${of(g.name, " the agent")}` },
