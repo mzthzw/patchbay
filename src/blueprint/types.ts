@@ -1,6 +1,12 @@
 // The blueprint: one file (agent.yaml) that says everything about an agent. The project for any host and any front end is
 // written from it, so moving an agent from Teams on Azure to Slack on AWS is a change of two lines.
+//
+// A large agent may be split. In the file, `instructions` may be { file: "instructions.md" }, and any item of `tools` and
+// `flows` may be { file: "tools/billing.yaml" }, holding one of them or a list. Paths stay in the agent's own folder. The
+// pieces are read, checked and changed as one; what is below is the whole, with the files already read in.
 import type { Effect } from "../catalogue/types.ts";
+import type { Flow, Team } from "../flows/types.ts";
+import type { BaseUse } from "../knowledge/types.ts";
 
 export interface Blueprint {
   patchbay: 1;
@@ -16,11 +22,18 @@ export interface Blueprint {
   starts: Start[];
   platforms: PlatformUse[];
   tools: Tool[];
-  knowledge?: Knowledge[];
+  /** Calls it may find and make by itself, beyond its tools. An agent has tools, reach, or both. */
+  reach?: Reach[];
+  /** Bases in knowledge/ it may look things up in. */
+  knowledge?: BaseUse[];
+  /** What only the customer's own account can say: their codes, stages, channels, approvers. Values refer to them as `setting.x`. */
+  settings?: Record<string, Setting>;
+  /** Work that takes more than one answer. */
+  flows?: Flow[];
   /** What it keeps between conversations. Absent: nothing. */
   memory?: { about: "person" | "team" | "record"; keep: string; days: number };
-  /** Other blueprints it may pass work to. */
-  team?: { agent: string; when: string }[];
+  /** Other blueprints it works with. */
+  team?: Team;
   rules: Rules;
   fronts: Front[];
   host: Host;
@@ -48,10 +61,14 @@ export interface PlatformUse {
   id: string;
   /** Whose access is used: the person talking to the agent, or one account for all. */
   as: "person" | "service";
-  /** Which of the platform's ways to sign in. */
+  /** Which of the platform's ways to sign in: the `kind` of one of its `auth` entries. */
   auth: string;
-  /** Name used in the environment, when one platform is connected twice. */
+  /** Name used in the environment, when one platform is connected twice. Tools then write it in place of the platform's id. */
   alias?: string;
+  /** What to ask for at sign-in. Absent: what the calls in use need and no more. */
+  scopes?: string[];
+  /** Blanks in the platform's address that are no secret, e.g. { instance: "northwind" }. Those left out become settings. */
+  where?: Record<string, string>;
 }
 
 export interface Tool {
@@ -67,25 +84,36 @@ export interface Tool {
   ask?: "never" | "always" | { over: number; field: string; currency?: string };
 }
 
+/** Every call of a platform with one of these effects, less `except`, or only those in `only`. Both hold ids with * for any part. */
+export interface Reach { platform: string; effects: Effect[]; only?: string[]; except?: string[] }
+
 export interface Field { type: "text" | "number" | "whole" | "yes/no" | "date" | "choice" | "list" | "file"; about: string; required?: boolean; choices?: string[]; /** Live choices for menus, from a read. */ from?: string }
 
-/** One call, a check, or a loop over an earlier answer. Values may refer to `input.x`, `steps.y.z`, `person.email`, `today`. */
+/**
+ * One call, a check, or a loop over an earlier answer. Values may refer to `input.x`, `steps.y.z`, `person.email`, `today`
+ * (see src/runtime/values.ts). `with` holds the call's parameters and the fields of its body side by side.
+ */
 export type Step =
   | { id: string; call: string; with?: Record<string, unknown>; pages?: number; when?: string }
-  | { id: string; each: string; do: Step[]; most: number }
+  | { id: string; each: string; do: Step[]; most: number; when?: string }
   | { id: string; stop: string; when: string }
-  | { id: string; code: string };
+  /** A file beside agent.yaml whose default export takes { input, steps, person, today } and returns a value. */
+  | { id: string; code: string; when?: string };
 
-export interface Knowledge { from: "folder" | "site" | "platform"; at: string; refresh?: string }
+/** `value`: known now. `call`: looked up when the agent first runs, and `give` says which part of the answer is wanted ("result.data.0.id"). Neither: asked for when it is set up. */
+export interface Setting { about: string; type?: Field["type"]; value?: unknown; call?: string; with?: Record<string, unknown>; give?: string }
 
 export interface Rules {
+  /** Rule books in rules/ that it is held to, on top of what is here. */
+  books?: string[];
   /** What each kind of effect needs. Defaults: read never, all else always. */
   ask: Partial<Record<Effect, "never" | "always">>;
   /** Who says yes: the person asking, or someone else, found by a read. */
-  approver?: "person" | { platform: string; call: string; field: string };
+  approver?: "person" | { platform: string; call: string; with?: Record<string, unknown>; field: string };
+  /** Calls it may never make, as ids with * for any part (stopped in code), or sentences (told to the model). */
   never?: string[];
   spend?: { perDay: number; currency: string };
-  /** Personal details kept out of logs. */
+  /** Personal details kept out of logs, on top of the usual ones: names of fields. */
   hide?: string[];
 }
 
@@ -97,16 +125,27 @@ export interface Host { id: HostId; region?: string; options?: Record<string, un
 
 export interface Test {
   name: string;
-  /** Records the practice platforms start with, on top of their own. */
+  /** Records the practice platforms start with, in place of the invented ones of the same kind: { "xero.Invoice": [{ InvoiceNumber: "INV-0042" }] }. */
   given?: Record<string, unknown[]>;
+  /** The day it runs on. Absent: 2026-06-15, a Monday, so the answer is the same every time. */
+  today?: string;
+  /** Who is talking. Absent: an invented colleague. */
+  person?: { id?: string; name?: string; email?: string };
   say?: string[];
   event?: unknown;
+  /** How the person answers when asked. Absent: yes. "wait": nobody answers. */
+  approve?: "yes" | "no" | "wait";
+  /** What the model does when the test runs without one: the tools it calls and what it says, in order. */
+  script?: Turn[];
   /** What must be true afterwards. */
   then: Expect[];
 }
+/** `use` is a tool's name. Values may refer to earlier answers as `results.<tool>`. */
+export type Turn = { use: string; with?: Record<string, unknown> } | { say: string };
 export type Expect =
   | { calls: string; with?: Record<string, unknown>; times?: number }
   | { never: string }
   | { asks: true }
+  /** "xero.Invoice INV-0042": platform, kind of record, and its id, number or name. */
   | { record: string; is: Record<string, unknown> }
   | { answer: string };
