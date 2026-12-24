@@ -1,0 +1,1465 @@
+{
+ "airtable": {
+  "url": "https://mcp.airtable.com/mcp",
+  "transport": "not stated",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": true,
+  "note": "",
+  "page": "https://airtable.com/developers/agents/mcp/getting-started.md",
+  "read_on": "2026-12-24",
+  "public": {
+   "kind": "pkce",
+   "page": "https://airtable.com/developers/web/api/oauth-reference"
+  }
+ },
+ "amplitude": {
+  "url": "https://mcp.amplitude.com/mcp",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": true,
+  "note": "Self-registration is read from the server's sign-in metadata.",
+  "page": "https://amplitude.com/docs/amplitude-ai/amplitude-mcp",
+  "read_on": "2026-12-24"
+ },
+ "apollo": {
+  "url": "https://mcp.apollo.io/mcp",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "not stated",
+  "read": true,
+  "write": true,
+  "note": "",
+  "page": "https://docs.apollo.io/docs/apollo-mcp",
+  "read_on": "2026-12-24"
+ },
+ "asana": {
+  "url": "https://mcp.asana.com/v2/mcp",
+  "transport": "not stated",
+  "auth": "oauth",
+  "register": "own app",
+  "read": true,
+  "write": true,
+  "note": "Your own OAuth app. No self-registration.",
+  "page": "https://developers.asana.com/docs/integrating-with-asanas-mcp-server",
+  "read_on": "2026-12-24"
+ },
+ "ashby": {
+  "url": "https://mcp.ashbyhq.com/mcp/v1",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": true,
+  "note": "",
+  "page": "https://docs.ashbyhq.com/ashby-mcp-server-beta.md",
+  "read_on": "2026-12-24"
+ },
+ "attio": {
+  "url": "https://mcp.attio.com/mcp",
+  "transport": "not stated",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": true,
+  "note": "Self-registration is read from the server's sign-in metadata.",
+  "page": "https://docs.attio.com/mcp/overview",
+  "read_on": "2026-12-24"
+ },
+ "auth0": {
+  "read_on": "2026-12-24",
+  "public": {
+   "kind": "device",
+   "page": "https://auth0.com/docs/get-started/authentication-and-authorization-flow/device-authorization-flow"
+  }
+ },
+ "aws": {
+  "url": "https://aws-mcp.us-east-1.api.aws/mcp",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "not stated",
+  "read": true,
+  "write": true,
+  "note": "The address carries a region.",
+  "page": "https://docs.aws.amazon.com/agent-toolkit/latest/userguide/getting-started-aws-mcp-server.html",
+  "read_on": "2026-12-24"
+ },
+ "axiom": {
+  "url": "https://mcp.axiom.co/mcp",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": false,
+  "note": "Self-registration is read from the server's sign-in metadata. The page does not say whether it can change things.",
+  "page": "https://axiom.co/docs/console/intelligence/mcp-server",
+  "read_on": "2026-12-24"
+ },
+ "azure-devops": {
+  "url": "https://mcp.dev.azure.com/{organization}",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "own app",
+  "read": true,
+  "write": true,
+  "note": "An app registration in Entra. The address carries your organisation. A read-only header is offered.",
+  "page": "https://learn.microsoft.com/en-us/azure/devops/mcp-server/remote-mcp-server",
+  "read_on": "2026-12-24"
+ },
+ "bamboohr": {
+  "url": "https://{subdomain}.bamboohr.com/api/mcp",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "own app",
+  "read": true,
+  "write": true,
+  "note": "Beta. An app registered through the developer portal. No self-registration.",
+  "page": "https://documentation.bamboohr.com/docs/mcp-server",
+  "read_on": "2026-12-24"
+ },
+ "basecamp": {
+  "url": "https://mcp.basecamp.com/mcp",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": true,
+  "note": "Self-registration is read from the server's sign-in metadata.",
+  "page": "https://basecamp.com/ai",
+  "read_on": "2026-12-24"
+ },
+ "better-stack": {
+  "url": "https://mcp.betterstack.com",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": true,
+  "note": "Self-registration is read from the server's sign-in metadata.",
+  "page": "https://betterstack.com/docs/mcp/",
+  "read_on": "2026-12-24"
+ },
+ "bitly": {
+  "url": "https://api-ssl.bitly.com/v4/mcp",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": false,
+  "note": "The page does not say whether it can change things.",
+  "page": "https://dev.bitly.com/bitly-mcp/",
+  "read_on": "2026-12-24"
+ },
+ "box": {
+  "url": "https://mcp.box.com",
+  "transport": "not stated",
+  "auth": "oauth",
+  "register": "own app",
+  "read": true,
+  "write": true,
+  "note": "An administrator creates the credentials.",
+  "page": "https://developer.box.com/guides/box-mcp/setup",
+  "read_on": "2026-12-24"
+ },
+ "brevo": {
+  "url": "https://mcp.brevo.com/v1/brevo/mcp",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": true,
+  "note": "",
+  "page": "https://developers.brevo.com/docs/mcp-protocol",
+  "read_on": "2026-12-24"
+ },
+ "brex": {
+  "url": "https://api.brex.com/mcp",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": true,
+  "note": "An API token also works.",
+  "page": "https://developer.brex.com/docs/mcp",
+  "read_on": "2026-12-24"
+ },
+ "buildkite": {
+  "url": "https://mcp.buildkite.com/mcp",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": true,
+  "note": "Self-registration is read from the server's sign-in metadata.",
+  "page": "https://buildkite.com/docs/apis/mcp-server/remote/configuring-ai-tools",
+  "read_on": "2026-12-24"
+ },
+ "cal-com": {
+  "url": "https://mcp.cal.com/mcp",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": true,
+  "note": "Self-registration is read from the server's sign-in metadata.",
+  "page": "https://cal.com/docs/mcp-server",
+  "read_on": "2026-12-24"
+ },
+ "calendly": {
+  "url": "https://mcp.calendly.com",
+  "transport": "not stated",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": true,
+  "note": "",
+  "page": "https://developer.calendly.com/docs/mcp/calendly-mcp-server",
+  "read_on": "2026-12-24"
+ },
+ "canva": {
+  "url": "https://mcp.canva.com/mcp",
+  "transport": "not stated",
+  "auth": "oauth",
+  "register": "own app",
+  "read": true,
+  "write": true,
+  "note": "Your own app in the Canva Developer Portal. The address is from the server's sign-in metadata; the page does not print it.",
+  "page": "https://www.canva.dev/docs/apps/mcp/access/",
+  "read_on": "2026-12-24"
+ },
+ "checkly": {
+  "url": "https://api.checklyhq.com/mcp",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "not stated",
+  "read": true,
+  "write": true,
+  "note": "",
+  "page": "https://www.checklyhq.com/docs/ai/mcp-server/",
+  "read_on": "2026-12-24"
+ },
+ "clerk": {
+  "url": "https://mcp.clerk.com/mcp",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": true,
+  "note": "Self-registration is read from the server's sign-in metadata.",
+  "page": "https://clerk.com/docs/guides/ai/mcp/clerk-mcp-server",
+  "read_on": "2026-12-24"
+ },
+ "clickhouse-cloud": {
+  "url": "https://mcp.clickhouse.cloud/mcp",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": false,
+  "note": "Self-registration is read from the server's sign-in metadata. The page does not say whether it can change things.",
+  "page": "https://clickhouse.com/docs/products/cloud/features/ai-ml/mcp/remote-mcp",
+  "read_on": "2026-12-24"
+ },
+ "clickup": {
+  "url": "https://mcp.clickup.com/mcp",
+  "transport": "not stated",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": true,
+  "note": "",
+  "page": "https://developer.clickup.com/docs/connect-an-ai-assistant-to-clickups-mcp-server",
+  "read_on": "2026-12-24"
+ },
+ "close": {
+  "url": "https://mcp.close.com/mcp",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": true,
+  "note": "",
+  "page": "https://help.close.com/integrations/close-mcp-server",
+  "read_on": "2026-12-24"
+ },
+ "cloudflare": {
+  "url": "https://mcp.cloudflare.com/mcp",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": true,
+  "note": "Self-registration is read from the server's sign-in metadata.",
+  "page": "https://developers.cloudflare.com/agents/model-context-protocol/cloudflare/servers-for-cloudflare/",
+  "read_on": "2026-12-24"
+ },
+ "confluence": {
+  "url": "https://mcp.atlassian.com/v2/mcp",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "not stated",
+  "read": true,
+  "write": true,
+  "note": "An API token also works. 127.0.0.1 and localhost are on Atlassian's default list of allowed return addresses.",
+  "page": "https://support.atlassian.com/atlassian-ai-gateway/docs/get-started-with-the-atlassian-remote-mcp-server/",
+  "read_on": "2026-12-24"
+ },
+ "customer-io": {
+  "url": "https://mcp.customer.io/mcp",
+  "transport": "not stated",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": true,
+  "note": "Self-registration is read from the server's sign-in metadata.",
+  "page": "https://docs.customer.io/ai/mcp-server/",
+  "read_on": "2026-12-24"
+ },
+ "datadog": {
+  "url": "https://mcp.datadoghq.com/v1/mcp",
+  "transport": "not stated",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": true,
+  "note": "Self-registration is read from the server's sign-in metadata.",
+  "page": "https://docs.datadoghq.com/mcp_server.md",
+  "read_on": "2026-12-24"
+ },
+ "dbt-cloud": {
+  "url": "https://{host}/api/ai/v1/mcp/",
+  "transport": "not stated",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": true,
+  "note": "The host is your account's.",
+  "page": "https://docs.getdbt.com/docs/dbt-ai/setup-remote-mcp",
+  "read_on": "2026-12-24"
+ },
+ "deel": {
+  "url": "https://api.letsdeel.com/mcp",
+  "transport": "not stated",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": false,
+  "note": "Self-registration is read from the server's sign-in metadata. The page does not say whether it can change things.",
+  "page": "https://developer.deel.com/mcp/introduction",
+  "read_on": "2026-12-24"
+ },
+ "digitalocean": {
+  "url": "https://apps.mcp.digitalocean.com/mcp",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "not stated",
+  "read": true,
+  "write": false,
+  "note": "One address per service; this is App Platform. The page does not say whether it can change things.",
+  "page": "https://docs.digitalocean.com/reference/mcp/configure-mcp/index.html.md",
+  "read_on": "2026-12-24"
+ },
+ "dropbox": {
+  "url": "https://mcp.dropbox.com/mcp",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "approved only",
+  "read": true,
+  "write": true,
+  "note": "Self-registration only for apps Dropbox trusts. Beta.",
+  "page": "https://help.dropbox.com/integrations/connect-dropbox-mcp-server",
+  "read_on": "2026-12-24"
+ },
+ "dynamics-365-business-central": {
+  "url": "https://mcp.businesscentral.dynamics.com",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "not stated",
+  "read": true,
+  "write": true,
+  "note": "",
+  "page": "https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/ai/configure-mcp-server",
+  "read_on": "2026-12-24"
+ },
+ "dynamics-365-sales": {
+  "url": "https://{org}.crm.dynamics.com/api/mcp",
+  "transport": "not stated",
+  "auth": "oauth",
+  "register": "not stated",
+  "read": true,
+  "write": true,
+  "note": "The address carries your organisation.",
+  "page": "https://learn.microsoft.com/en-us/power-apps/maker/data-platform/data-platform-mcp",
+  "read_on": "2026-12-24"
+ },
+ "dynatrace": {
+  "url": "https://{environment}.apps.dynatrace.com/platform-reserved/mcp-gateway/v0.1/servers/dynatrace-mcp/mcp",
+  "transport": "not stated",
+  "auth": "oauth",
+  "register": "own app",
+  "read": true,
+  "write": false,
+  "note": "Your own OAuth client, or a token. The page does not say whether it can change things.",
+  "page": "https://docs.dynatrace.com/latest/intelligence/dynatrace-mcp",
+  "read_on": "2026-12-24"
+ },
+ "easypost": {
+  "url": "https://app-api.easypost.com/mcp",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "not stated",
+  "read": true,
+  "write": true,
+  "note": "",
+  "page": "https://docs.easypost.com/guides/mcp-guide",
+  "read_on": "2026-12-24"
+ },
+ "figma": {
+  "url": "https://mcp.figma.com/mcp",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "approved only",
+  "read": true,
+  "write": true,
+  "note": "New apps join a waiting list.",
+  "page": "https://developers.figma.com/docs/figma-mcp-server/remote-server-installation/",
+  "read_on": "2026-12-24"
+ },
+ "fireflies": {
+  "url": "https://api.fireflies.ai/mcp",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": true,
+  "note": "Self-registration is read from the server's sign-in metadata.",
+  "page": "https://docs.fireflies.ai/getting-started/mcp-configuration",
+  "read_on": "2026-12-24"
+ },
+ "fly-io": {
+  "url": "https://mcp.fly.io",
+  "transport": "not stated",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": false,
+  "note": "Self-registration is read from the server's sign-in metadata. The page does not say whether it can change things.",
+  "page": "https://docs.fly.io/model-context-protocol",
+  "read_on": "2026-12-24"
+ },
+ "freshdesk": {
+  "url": "https://{subdomain}.freshdesk.com/mcp",
+  "transport": "streamable-http",
+  "auth": "key",
+  "register": "not stated",
+  "read": true,
+  "write": true,
+  "note": "API key only.",
+  "page": "https://support.freshdesk.com/support/solutions/articles/50000012670",
+  "read_on": "2026-12-24"
+ },
+ "front": {
+  "url": "https://mcp.frontapp.com/mcp",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "own app",
+  "read": true,
+  "write": true,
+  "note": "Your own developer app. No self-registration.",
+  "page": "https://dev.frontapp.com/docs/mcp-server",
+  "read_on": "2026-12-24"
+ },
+ "github": {
+  "url": "https://api.githubcopilot.com/mcp/",
+  "transport": "not stated",
+  "auth": "oauth",
+  "register": "own app",
+  "read": true,
+  "write": true,
+  "note": "Your own OAuth app or GitHub App. A personal token also works.",
+  "page": "https://github.com/github/github-mcp-server/blob/main/docs/host-integration.md",
+  "read_on": "2026-12-24",
+  "public": {
+   "kind": "device",
+   "page": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps"
+  }
+ },
+ "gitlab": {
+  "url": "https://gitlab.com/api/v4/mcp",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": true,
+  "note": "For a self-managed GitLab use its own host.",
+  "page": "https://docs.gitlab.com/user/model_context_protocol/mcp_server/",
+  "read_on": "2026-12-24",
+  "public": {
+   "kind": "device",
+   "page": "https://docs.gitlab.com/api/oauth2/"
+  }
+ },
+ "gmail": {
+  "url": "https://gmailmcp.googleapis.com/mcp/v1",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "own app",
+  "read": true,
+  "write": true,
+  "note": "Your own Google Cloud OAuth client.",
+  "page": "https://developers.google.com/workspace/gmail/api/guides/configure-mcp-server",
+  "read_on": "2026-12-24",
+  "public": {
+   "kind": "pkce",
+   "page": "https://developers.google.com/identity/protocols/oauth2/native-app"
+  }
+ },
+ "gocardless": {
+  "url": "https://mcp.gocardless.com",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": true,
+  "note": "Self-registration is read from the server's sign-in metadata.",
+  "page": "https://docs.gocardless.com/docs/developer-resources/mcp",
+  "read_on": "2026-12-24"
+ },
+ "google-bigquery": {
+  "url": "https://bigquery.googleapis.com/mcp",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "own app",
+  "read": true,
+  "write": true,
+  "note": "Your own Google Cloud OAuth client.",
+  "page": "https://docs.cloud.google.com/bigquery/docs/use-bigquery-mcp",
+  "read_on": "2026-12-24",
+  "public": {
+   "kind": "pkce",
+   "page": "https://developers.google.com/identity/protocols/oauth2/native-app"
+  }
+ },
+ "google-calendar": {
+  "url": "https://calendarmcp.googleapis.com/mcp/v1",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "own app",
+  "read": true,
+  "write": true,
+  "note": "Your own Google Cloud OAuth client.",
+  "page": "https://developers.google.com/workspace/calendar/api/guides/configure-mcp-server",
+  "read_on": "2026-12-24",
+  "public": {
+   "kind": "pkce",
+   "page": "https://developers.google.com/identity/protocols/oauth2/native-app"
+  }
+ },
+ "google-chat": {
+  "url": "https://chatmcp.googleapis.com/mcp/v1",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "own app",
+  "read": true,
+  "write": true,
+  "note": "Your own Google Cloud OAuth client.",
+  "page": "https://developers.google.com/workspace/chat/api/guides/configure-mcp-server",
+  "read_on": "2026-12-24",
+  "public": {
+   "kind": "pkce",
+   "page": "https://developers.google.com/identity/protocols/oauth2/native-app"
+  }
+ },
+ "google-docs": {
+  "url": "https://docsmcp.googleapis.com/mcp/v1",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "own app",
+  "read": true,
+  "write": true,
+  "note": "Your own Google Cloud OAuth client.",
+  "page": "https://developers.google.com/workspace/docs/api/guides/configure-mcp-server",
+  "read_on": "2026-12-24",
+  "public": {
+   "kind": "pkce",
+   "page": "https://developers.google.com/identity/protocols/oauth2/native-app"
+  }
+ },
+ "google-drive": {
+  "url": "https://drivemcp.googleapis.com/mcp/v1",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "own app",
+  "read": true,
+  "write": true,
+  "note": "Your own Google Cloud OAuth client.",
+  "page": "https://developers.google.com/workspace/drive/api/guides/configure-mcp-server",
+  "read_on": "2026-12-24",
+  "public": {
+   "kind": "pkce",
+   "page": "https://developers.google.com/identity/protocols/oauth2/native-app"
+  }
+ },
+ "google-maps": {
+  "url": "https://mapstools.googleapis.com/mcp",
+  "transport": "streamable-http",
+  "auth": "key",
+  "register": "own app",
+  "read": true,
+  "write": false,
+  "note": "API key, or your own OAuth client.",
+  "page": "https://developers.google.com/maps/ai/maps-experience-agent-tools",
+  "read_on": "2026-12-24"
+ },
+ "google-sheets": {
+  "url": "https://sheetsmcp.googleapis.com/mcp/v1",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "own app",
+  "read": true,
+  "write": true,
+  "note": "Your own Google Cloud OAuth client.",
+  "page": "https://developers.google.com/workspace/sheets/api/guides/configure-mcp-server",
+  "read_on": "2026-12-24",
+  "public": {
+   "kind": "pkce",
+   "page": "https://developers.google.com/identity/protocols/oauth2/native-app"
+  }
+ },
+ "google-slides": {
+  "url": "https://slidesmcp.googleapis.com/mcp/v1",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "own app",
+  "read": true,
+  "write": true,
+  "note": "Your own Google Cloud OAuth client.",
+  "page": "https://developers.google.com/workspace/slides/api/guides/configure-mcp-server",
+  "read_on": "2026-12-24",
+  "public": {
+   "kind": "pkce",
+   "page": "https://developers.google.com/identity/protocols/oauth2/native-app"
+  }
+ },
+ "granola": {
+  "url": "https://mcp.granola.ai/mcp",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": true,
+  "note": "",
+  "page": "https://docs.granola.ai/help-center/sharing/integrations/mcp",
+  "read_on": "2026-12-24"
+ },
+ "greenhouse": {
+  "url": "https://mcp.us.greenhouse.io/mcp",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": true,
+  "note": "An administrator may need to allow the app's return address.",
+  "page": "https://support.greenhouse.io/hc/en-us/articles/52096319906971-Set-up-Greenhouse-MCP-with-supported-AI-tools",
+  "read_on": "2026-12-24"
+ },
+ "helpscout": {
+  "url": "https://mcp.helpscout.net/mcp",
+  "transport": "not stated",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": false,
+  "note": "Read only.",
+  "page": "https://docs.helpscout.com/article/1779-connect-your-ai-agent-with-help-scout-to-search-conversations-and-pull-reports",
+  "read_on": "2026-12-24"
+ },
+ "hex": {
+  "url": "https://app.hex.tech/mcp",
+  "transport": "not stated",
+  "auth": "oauth",
+  "register": "not stated",
+  "read": true,
+  "write": true,
+  "note": "",
+  "page": "https://learn.hex.tech/docs/api-integrations/mcp-server",
+  "read_on": "2026-12-24"
+ },
+ "honeycomb": {
+  "url": "https://mcp.honeycomb.io/mcp",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": false,
+  "note": "Self-registration is read from the server's sign-in metadata. The page does not say whether it can change things.",
+  "page": "https://docs.honeycomb.io/integrations/mcp/configuration-guide.md",
+  "read_on": "2026-12-24"
+ },
+ "hubspot": {
+  "url": "https://mcp.hubspot.com",
+  "transport": "not stated",
+  "auth": "oauth",
+  "register": "own app",
+  "read": true,
+  "write": true,
+  "note": "Create an MCP connector in HubSpot for a client ID and secret.",
+  "page": "https://developers.hubspot.com/docs/apps/developer-platform/build-apps/integrate-with-the-remote-hubspot-mcp-server",
+  "read_on": "2026-12-24"
+ },
+ "incident-io": {
+  "url": "https://mcp.incident.io/mcp",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": true,
+  "note": "Self-registration is read from the server's sign-in metadata.",
+  "page": "https://docs.incident.io/ai/remote-mcp",
+  "read_on": "2026-12-24"
+ },
+ "intercom": {
+  "url": "https://mcp.intercom.com/mcp",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": true,
+  "note": "Return addresses are checked against a list; localhost and 127.0.0.1 are allowed. An access token also works.",
+  "page": "https://developers.intercom.com/docs/guides/mcp",
+  "read_on": "2026-12-24"
+ },
+ "jira": {
+  "url": "https://mcp.atlassian.com/v2/mcp",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "not stated",
+  "read": true,
+  "write": true,
+  "note": "An API token also works. 127.0.0.1 and localhost are on Atlassian's default list of allowed return addresses.",
+  "page": "https://support.atlassian.com/atlassian-ai-gateway/docs/get-started-with-the-atlassian-remote-mcp-server/",
+  "read_on": "2026-12-24"
+ },
+ "klaviyo": {
+  "url": "https://mcp.klaviyo.com/mcp",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": true,
+  "note": "",
+  "page": "https://developers.klaviyo.com/en/docs/connect_to_the_klaviyo_mcp_server.md",
+  "read_on": "2026-12-24"
+ },
+ "launchdarkly": {
+  "url": "https://mcp.launchdarkly.com/mcp",
+  "transport": "not stated",
+  "auth": "oauth",
+  "register": "not stated",
+  "read": true,
+  "write": true,
+  "note": "",
+  "page": "https://launchdarkly.com/docs/home/getting-started/mcp",
+  "read_on": "2026-12-24"
+ },
+ "linear": {
+  "url": "https://mcp.linear.app/mcp",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": true,
+  "note": "",
+  "page": "https://linear.app/docs/mcp",
+  "read_on": "2026-12-24",
+  "public": {
+   "kind": "pkce",
+   "page": "https://linear.app/developers/oauth-2-0-authentication"
+  }
+ },
+ "mailchimp": {
+  "url": "https://mcp.mailchimp.com/mcp",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": true,
+  "note": "",
+  "page": "https://mailchimp.com/developer/mcp/guides/connect.md",
+  "read_on": "2026-12-24"
+ },
+ "make": {
+  "url": "https://mcp.make.com",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "not stated",
+  "read": true,
+  "write": false,
+  "note": "The page does not say whether it can change things.",
+  "page": "https://developers.make.com/mcp-server",
+  "read_on": "2026-12-24"
+ },
+ "mercado-pago": {
+  "url": "https://mcp.mercadopago.com/mcp",
+  "transport": "not stated",
+  "auth": "oauth",
+  "register": "not stated",
+  "read": true,
+  "write": false,
+  "note": "Sign-in only. The page does not say whether it can change things.",
+  "page": "https://www.mercadopago.com.br/developers/en/docs/mcp-server/connect",
+  "read_on": "2026-12-24"
+ },
+ "mercury": {
+  "url": "https://mcp.mercury.com/mcp",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": true,
+  "note": "Self-registration is read from the server's sign-in metadata.",
+  "page": "https://docs.mercury.com/docs/connecting-mercury-mcp",
+  "read_on": "2026-12-24"
+ },
+ "microsoft-graph": {
+  "url": "https://mcp.svc.cloud.microsoft/enterprise",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "document",
+  "read": true,
+  "write": true,
+  "note": "Apps without a client ID document need an app registration in your tenant.",
+  "page": "https://learn.microsoft.com/en-us/graph/mcp-server/get-started",
+  "read_on": "2026-12-24",
+  "public": {
+   "kind": "device",
+   "page": "https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-device-code"
+  }
+ },
+ "microsoft-learn": {
+  "url": "https://learn.microsoft.com/api/mcp",
+  "transport": "streamable-http",
+  "auth": "none",
+  "register": "not stated",
+  "read": true,
+  "write": false,
+  "note": "",
+  "page": "https://learn.microsoft.com/en-us/training/support/mcp",
+  "read_on": "2026-12-24"
+ },
+ "miro": {
+  "url": "https://mcp.miro.com",
+  "transport": "not stated",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": false,
+  "note": "The page does not say whether it can change things.",
+  "page": "https://developers.miro.com/docs/connecting-to-miro-mcp",
+  "read_on": "2026-12-24"
+ },
+ "mixpanel": {
+  "url": "https://mcp.mixpanel.com/mcp",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": true,
+  "note": "",
+  "page": "https://docs.mixpanel.com/docs/mcp",
+  "read_on": "2026-12-24"
+ },
+ "mollie": {
+  "url": "https://mcp.mollie.com/mcp",
+  "transport": "not stated",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": true,
+  "note": "Self-registration is read from the server's sign-in metadata.",
+  "page": "https://docs.mollie.com/docs/mollie-mcp-server",
+  "read_on": "2026-12-24"
+ },
+ "monday": {
+  "url": "https://mcp.monday.com/mcp",
+  "transport": "not stated",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": true,
+  "note": "An administrator approves extra connections.",
+  "page": "https://developer.monday.com/api-reference/docs/mcp-dynamic-client-registration.md",
+  "read_on": "2026-12-24"
+ },
+ "n8n": {
+  "url": "https://{instance}/mcp-server/http",
+  "transport": "not stated",
+  "auth": "oauth",
+  "register": "not stated",
+  "read": true,
+  "write": true,
+  "note": "Per n8n instance.",
+  "page": "https://docs.n8n.io/connect/connect-to-n8n-mcp-server.md",
+  "read_on": "2026-12-24"
+ },
+ "neon": {
+  "url": "https://mcp.neon.tech/mcp",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": true,
+  "note": "Self-registration is read from the server's sign-in metadata.",
+  "page": "https://neon.com/docs/ai/neon-mcp-server",
+  "read_on": "2026-12-24"
+ },
+ "netlify": {
+  "url": "https://mcp.netlify.com/mcp",
+  "transport": "not stated",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": false,
+  "note": "Self-registration is read from the server's sign-in metadata. The page does not say whether it can change things.",
+  "page": "https://docs.netlify.com/build/build-with-ai/agent-setup-guides/agent-setup-overview/",
+  "read_on": "2026-12-24"
+ },
+ "netsuite": {
+  "url": "https://{account}.suitetalk.api.netsuite.com/services/mcp/v1/all",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "own app",
+  "read": true,
+  "write": true,
+  "note": "An integration record in your account. The address carries your account ID; the last part names the tool set.",
+  "page": "https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/article_4160616848.html",
+  "read_on": "2026-12-24"
+ },
+ "newrelic": {
+  "url": "https://mcp.newrelic.com/mcp/",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "not stated",
+  "read": true,
+  "write": false,
+  "note": "An API key also works. EU and JP accounts use other addresses. The page does not say whether it can change things.",
+  "page": "https://docs.newrelic.com/docs/agentic-ai/mcp/setup/",
+  "read_on": "2026-12-24"
+ },
+ "notion": {
+  "url": "https://mcp.notion.com/mcp",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": true,
+  "note": "",
+  "page": "https://developers.notion.com/guides/mcp/get-started-with-mcp",
+  "read_on": "2026-12-24"
+ },
+ "okta": {
+  "read_on": "2026-12-24",
+  "public": {
+   "kind": "device",
+   "page": "https://developer.okta.com/docs/guides/device-authorization-grant/main/"
+  }
+ },
+ "otter": {
+  "url": "https://mcp.otter.ai/mcp",
+  "transport": "not stated",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": false,
+  "note": "Self-registration is read from the server's sign-in metadata. The page does not say whether it can change things.",
+  "page": "https://help.otter.ai/hc/en-us/articles/35287607569687-Otter-MCP-Server",
+  "read_on": "2026-12-24"
+ },
+ "paddle": {
+  "url": "https://mcp.paddle.com/mcp",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": true,
+  "note": "Self-registration is read from the server's sign-in metadata.",
+  "page": "https://developer.paddle.com/sdks/ai/paddle-mcp/",
+  "read_on": "2026-12-24"
+ },
+ "pagerduty": {
+  "url": "https://mcp.pagerduty.com/mcp",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "own app",
+  "read": true,
+  "write": true,
+  "note": "Listed apps use a client ID document; others use their own OAuth app.",
+  "page": "https://docs.pagerduty.com/ai-automation/advance/pagerduty-mcp-server",
+  "read_on": "2026-12-24"
+ },
+ "pandadoc": {
+  "url": "https://mcp.pandadoc.com/v1/mcp",
+  "transport": "not stated",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": true,
+  "note": "",
+  "page": "https://developers.pandadoc.com/docs/pandadoc-mcp.md",
+  "read_on": "2026-12-24"
+ },
+ "paypal": {
+  "url": "https://mcp.paypal.com",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": true,
+  "note": "Self-registration is read from the server's sign-in metadata.",
+  "page": "https://developer.paypal.com/ai-tools/mcp-server",
+  "read_on": "2026-12-24"
+ },
+ "pipedrive": {
+  "url": "https://mcp.pipedrive.ai/mcp",
+  "transport": "not stated",
+  "auth": "oauth",
+  "register": "not stated",
+  "read": true,
+  "write": false,
+  "note": "The page does not say whether it can change things.",
+  "page": "https://support.pipedrive.com/en/article/mcp-chatgpt",
+  "read_on": "2026-12-24"
+ },
+ "plaid": {
+  "url": "https://api.dashboard.plaid.com/mcp/",
+  "transport": "streamable-http",
+  "auth": "key",
+  "register": "not stated",
+  "read": true,
+  "write": false,
+  "note": "A token made from your Plaid API credentials. The page does not say whether it can change things.",
+  "page": "https://plaid.com/docs/resources/mcp/",
+  "read_on": "2026-12-24"
+ },
+ "posthog": {
+  "url": "https://mcp.posthog.com/mcp",
+  "transport": "not stated",
+  "auth": "oauth",
+  "register": "not stated",
+  "read": true,
+  "write": true,
+  "note": "",
+  "page": "https://posthog.com/docs/model-context-protocol.md",
+  "read_on": "2026-12-24"
+ },
+ "power-bi": {
+  "url": "https://api.fabric.microsoft.com/v1/mcp/powerbi",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "not stated",
+  "read": true,
+  "write": false,
+  "note": "Queries only.",
+  "page": "https://learn.microsoft.com/en-us/power-bi/developer/mcp/remote-mcp-server-get-started",
+  "read_on": "2026-12-24"
+ },
+ "pylon": {
+  "url": "https://mcp.usepylon.com",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": true,
+  "note": "Self-registration is read from the server's sign-in metadata.",
+  "page": "https://docs.usepylon.com/pylon-docs/integrations/pylon-mcp",
+  "read_on": "2026-12-24"
+ },
+ "ramp": {
+  "url": "https://mcp.ramp.com/mcp",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "approved only",
+  "read": true,
+  "write": true,
+  "note": "Other apps need their return address allowed by Ramp.",
+  "page": "https://agents.ramp.com/docs/guides/connecting",
+  "read_on": "2026-12-24"
+ },
+ "razorpay": {
+  "url": "https://mcp.razorpay.com/mcp",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": false,
+  "note": "Self-registration is read from the server's sign-in metadata. The page does not say whether it can change things.",
+  "page": "https://razorpay.com/docs/mcp-server/remote.md",
+  "read_on": "2026-12-24"
+ },
+ "remote": {
+  "url": "https://mcp.remote.com/mcp",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "not stated",
+  "read": true,
+  "write": true,
+  "note": "An API token also works.",
+  "page": "https://support.remote.com/platform/api-mcp-and-ai/how-do-i-connect-remote-mcp-using-claude-code",
+  "read_on": "2026-12-24"
+ },
+ "render": {
+  "url": "https://mcp.render.com/mcp",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "not stated",
+  "read": true,
+  "write": true,
+  "note": "",
+  "page": "https://render.com/docs/mcp-server",
+  "read_on": "2026-12-24"
+ },
+ "resend": {
+  "url": "https://mcp.resend.com/mcp",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "not stated",
+  "read": true,
+  "write": true,
+  "note": "",
+  "page": "https://resend.com/docs/mcp-server",
+  "read_on": "2026-12-24"
+ },
+ "rootly": {
+  "url": "https://mcp.rootly.com",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": true,
+  "note": "Self-registration is read from the server's sign-in metadata.",
+  "page": "https://docs.rootly.com/integrations/mcp-server",
+  "read_on": "2026-12-24"
+ },
+ "salesforce": {
+  "url": "https://api.salesforce.com/platform/mcp/v1/platform/sobject-all",
+  "transport": "not stated",
+  "auth": "oauth",
+  "register": "own app",
+  "read": true,
+  "write": true,
+  "note": "An external client app in your org. The address differs for sandboxes and by server.",
+  "page": "https://developer.salesforce.com/docs/platform/hosted-mcp-servers/guide/postman.html",
+  "read_on": "2026-12-24"
+ },
+ "sanity": {
+  "url": "https://mcp.sanity.io",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": true,
+  "note": "Self-registration is read from the server's sign-in metadata.",
+  "page": "https://www.sanity.io/docs/ai/mcp-server",
+  "read_on": "2026-12-24"
+ },
+ "sentry": {
+  "url": "https://mcp.sentry.dev/mcp",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": false,
+  "note": "Self-registration is read from the server's sign-in metadata. The page does not say whether it can change things.",
+  "page": "https://mcp.sentry.dev/",
+  "read_on": "2026-12-24"
+ },
+ "shortcut": {
+  "url": "https://mcp.shortcut.com/mcp",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "not stated",
+  "read": true,
+  "write": true,
+  "note": "",
+  "page": "https://www.shortcut.com/help/integrations/mcp-server.md",
+  "read_on": "2026-12-24"
+ },
+ "slack": {
+  "url": "https://mcp.slack.com/mcp",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "own app",
+  "read": true,
+  "write": true,
+  "note": "An app registered with Slack, with its client secret. No self-registration.",
+  "page": "https://docs.slack.dev/ai/slack-mcp-server/",
+  "read_on": "2026-12-24",
+  "public": {
+   "kind": "pkce",
+   "page": "https://docs.slack.dev/authentication/using-pkce"
+  }
+ },
+ "smartsheet": {
+  "url": "https://mcp.smartsheet.com",
+  "transport": "not stated",
+  "auth": "oauth",
+  "register": "approved only",
+  "read": true,
+  "write": false,
+  "note": "Sign-in only for listed assistants; an API token works for other apps. The page does not say whether it can change things.",
+  "page": "https://developers.smartsheet.com/ai-mcp/smartsheet/install-the-smartsheet-mcp-server/manually-configure-the-mcp-server",
+  "read_on": "2026-12-24"
+ },
+ "snowflake": {
+  "url": "https://{account_url}/api/v2/databases/{database}/schemas/{schema}/mcp-servers/{name}",
+  "transport": "not stated",
+  "auth": "oauth",
+  "register": "own app",
+  "read": true,
+  "write": true,
+  "note": "Snowflake OAuth, set up per server in your account. No self-registration.",
+  "page": "https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-agents-mcp",
+  "read_on": "2026-12-24"
+ },
+ "spotify": {
+  "read_on": "2026-12-24",
+  "public": {
+   "kind": "pkce",
+   "page": "https://developer.spotify.com/personal/documentation/web-api/concepts/authorization-code-pkce-flow"
+  }
+ },
+ "square": {
+  "url": "https://mcp.squareup.com/mcp",
+  "transport": "not stated",
+  "auth": "oauth",
+  "register": "approved only",
+  "read": true,
+  "write": true,
+  "note": "Self-registration only for return addresses on Square's list.",
+  "page": "https://developer.squareup.com/docs/mcp",
+  "read_on": "2026-12-24"
+ },
+ "storyblok": {
+  "url": "https://mcp.storyblok.com/mcp",
+  "transport": "not stated",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": false,
+  "note": "Self-registration is read from the server's sign-in metadata. The page does not say whether it can change things.",
+  "page": "https://www.storyblok.com/docs/tooling/mcp-server",
+  "read_on": "2026-12-24"
+ },
+ "stripe": {
+  "url": "https://mcp.stripe.com",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": true,
+  "note": "An agent API key also works.",
+  "page": "https://docs.stripe.com/mcp",
+  "read_on": "2026-12-24"
+ },
+ "stytch": {
+  "url": "https://mcp.stytch.dev/mcp",
+  "transport": "not stated",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": true,
+  "note": "Self-registration is read from the server's sign-in metadata.",
+  "page": "https://stytch.com/docs/resources/workspace-management/stytch-mcp-server",
+  "read_on": "2026-12-24"
+ },
+ "supabase": {
+  "url": "https://mcp.supabase.com/mcp",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": true,
+  "note": "",
+  "page": "https://supabase.com/docs/guides/ai-tools/mcp",
+  "read_on": "2026-12-24"
+ },
+ "tableau": {
+  "url": "https://mcp.tableau.com",
+  "transport": "not stated",
+  "auth": "oauth",
+  "register": "document",
+  "read": true,
+  "write": false,
+  "note": "The page does not say whether it can change things.",
+  "page": "https://tableau.github.io/tableau-mcp/docs/hosted-tableau-mcp",
+  "read_on": "2026-12-24"
+ },
+ "thoughtspot": {
+  "url": "https://agent.thoughtspot.app/mcp",
+  "transport": "not stated",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": false,
+  "note": "Self-registration is read from the server's sign-in metadata. The page does not say whether it can change things.",
+  "page": "https://developers.thoughtspot.com/docs/mcp-integration",
+  "read_on": "2026-12-24"
+ },
+ "trello": {
+  "url": "https://mcp.trello.com/v1",
+  "transport": "not stated",
+  "auth": "oauth",
+  "register": "not stated",
+  "read": true,
+  "write": true,
+  "note": "",
+  "page": "https://support.atlassian.com/trello/docs/connect-trello-to-ai-assistants-with-trello-mcp/",
+  "read_on": "2026-12-24"
+ },
+ "typeform": {
+  "url": "https://api.typeform.com/mcp",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": true,
+  "note": "Self-registration is read from the server's sign-in metadata.",
+  "page": "https://www.typeform.com/developers/mcp/",
+  "read_on": "2026-12-24"
+ },
+ "upstash": {
+  "url": "https://mcp.upstash.com/mcp",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": true,
+  "note": "Self-registration is read from the server's sign-in metadata.",
+  "page": "https://upstash.com/docs/agent-resources/mcp",
+  "read_on": "2026-12-24"
+ },
+ "vercel": {
+  "url": "https://mcp.vercel.com",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "document",
+  "read": true,
+  "write": true,
+  "note": "An app with a client ID document can connect; others are reviewed by Vercel.",
+  "page": "https://vercel.com/docs/agent-resources/vercel-mcp",
+  "read_on": "2026-12-24"
+ },
+ "webex": {
+  "url": "https://mcp.webexapis.com/mcp/webex-messaging",
+  "transport": "not stated",
+  "auth": "oauth",
+  "register": "not stated",
+  "read": true,
+  "write": true,
+  "note": "",
+  "page": "https://developer.webex.com/messaging/docs/messaging-mcp-server",
+  "read_on": "2026-12-24"
+ },
+ "webflow": {
+  "url": "https://mcp.webflow.com/mcp",
+  "transport": "not stated",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": false,
+  "note": "Self-registration is read from the server's sign-in metadata. The page does not say whether it can change things.",
+  "page": "https://developers.webflow.com/mcp/reference/getting-started",
+  "read_on": "2026-12-24"
+ },
+ "wix": {
+  "url": "https://mcp.wix.com/mcp",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": true,
+  "note": "Self-registration is read from the server's sign-in metadata.",
+  "page": "https://dev.wix.com/docs/sdk/articles/use-the-wix-mcp/about-the-wix-mcp",
+  "read_on": "2026-12-24"
+ },
+ "wordpress": {
+  "url": "https://public-api.wordpress.com/wpcom/v2/mcp/v1",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": false,
+  "note": "The page does not say whether it can change things.",
+  "page": "https://wordpress.com/support/mcp/mcp-server/",
+  "read_on": "2026-12-24"
+ },
+ "workday": {
+  "url": "https://{region}.agent.workday.com/mcp/{tenant}/mcp",
+  "transport": "not stated",
+  "auth": "oauth",
+  "register": "own app",
+  "read": true,
+  "write": true,
+  "note": "An API client in your tenant. The address carries your region and tenant.",
+  "page": "https://doc.workday.com/admin-guide/en-us/workday-ai/agents/external-agents/connect-an-external-agent-with-workday-mcp.html",
+  "read_on": "2026-12-24"
+ },
+ "workos": {
+  "url": "https://mcp.workos.com/mcp",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": true,
+  "note": "Self-registration is read from the server's sign-in metadata.",
+  "page": "https://workos.com/docs/mcp",
+  "read_on": "2026-12-24"
+ },
+ "wrike": {
+  "url": "https://mcp.wrike.com/v2",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "own app",
+  "read": true,
+  "write": true,
+  "note": "An administrator creates the OAuth app.",
+  "page": "https://developers.wrike.com/docs/wrike-mcp-server-overview",
+  "read_on": "2026-12-24"
+ },
+ "xero": {
+  "url": "https://api.xero.com/mcp/v1",
+  "transport": "not stated",
+  "auth": "oauth",
+  "register": "own app",
+  "read": true,
+  "write": true,
+  "note": "Your own Xero app. Plan limits apply.",
+  "page": "https://developer.xero.com/faq/remote-mcp",
+  "read_on": "2026-12-24"
+ },
+ "zapier": {
+  "url": "https://mcp.zapier.com",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "self",
+  "read": true,
+  "write": false,
+  "note": "The page does not say whether it can change things.",
+  "page": "https://docs.zapier.com/mcp/get-started/quickstart.md",
+  "read_on": "2026-12-24"
+ },
+ "zoom": {
+  "url": "https://mcp.zoom.us/mcp/zoom/streamable",
+  "transport": "streamable-http",
+  "auth": "oauth",
+  "register": "own app",
+  "read": true,
+  "write": true,
+  "note": "Your own Zoom app.",
+  "page": "https://developers.zoom.us/docs/mcp/",
+  "read_on": "2026-12-24"
+ }
+}
