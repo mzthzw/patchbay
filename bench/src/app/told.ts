@@ -32,10 +32,21 @@ export function told(says: string[], named: (id: string) => string | undefined):
 }
 
 const LIST: Record<string, string> = { tests: "test", flows: "flow", knowledge: "knowledge", members: "team member", memory: "memory" }, ASK = /^rules\.ask\.(\w+)$/;
+const FLOW: Record<string, string> = { title: "name", about: "what it is for", do: "what it does", think: "what it works out", ask: "the question", who: "who is asked", form: "the answers", within: "how long it waits", late: "what happens when it is late", wait: "what it waits for", choose: "the ways", starts: "what sets it going", stuck: "who hears when it is stuck", calendar: "working days", clocks: "clocks", then: "what comes next", next: "what comes next", with: "what is sent" };
+/** A place in a flow: the flow or the step by its name, and the part of it. */
+function flowPlace(place: string, blueprint: unknown): string | undefined {
+  const [top, id, ...rest] = place.split("."), all = (blueprint as { flows?: { id: string; title?: string }[] } | null)?.flows; if (top !== "flows" || !id || !rest.length) return undefined;
+  let on: unknown = all?.find((f) => f.id === id), head = `“${(on as { title?: string } | undefined)?.title || cap(plain(id))}”`, part: string[] = [];
+  for (let i = 0; i < rest.length; i++) {
+    const k = rest[i]!, list = k === "steps" ? (on as { steps?: { id: string; title?: string }[] } | undefined)?.steps : undefined;
+    if (k !== "steps") { on = undefined; part.push(FLOW[k] ?? plain(k)); break; } const step = rest[++i]; if (!step) { part = ["its steps"]; break; } on = list?.find((s) => s.id === step); head = `“${(on as { title?: string } | undefined)?.title || cap(plain(step))}”`;
+  }
+  return part.length ? `${head}: ${part[0]}` : head;
+}
 /** A place in an agent, such as "tools.chase.about", by the name it has on the page. */
 export function placed(place: string, blueprint: unknown, named: (id: string) => string | undefined): string {
   const asks = ASK.exec(place)?.[1]; if (asks && EFFECT[asks]) return `Asks before ${EFFECT[asks]}`; if (place === "title") return "Name"; if (!place) return "All of it";
-  const parts = place.split("."), item = Array.isArray((blueprint as Record<string, unknown> | null)?.[parts[0]!]) && parts[1];
+  const inFlow = flowPlace(place, blueprint); if (inFlow) return inFlow; const parts = place.split("."), item = Array.isArray((blueprint as Record<string, unknown> | null)?.[parts[0]!]) && parts[1];
   if (item) { const kind = LIST[parts[0]!], name = named(item) ?? cap(plain(item)), rest = parts.slice(2).map(plain).join(", "); return `${kind ? `${KIND[kind]} “${name}”` : name}${rest ? `: ${rest}` : ""}`; }
   const said = parts.join(", "), known = PLACE.find(([k]) => said === k || said.startsWith(`${k}, `)), rest = known ? said.slice(known[0].length + 2) : ""; return known ? `${known[1]}${rest ? `: ${plain(rest)}` : ""}` : cap(parts.map(plain).join(", "));
 }

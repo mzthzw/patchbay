@@ -1,11 +1,13 @@
 // What the page knows. Fed by the server's answers and its stream of events.
 import type { Effect } from "../../../src/catalogue/types.ts";
 import type { Event, Part } from "../../../src/server/api.ts";
-import { keepSame, merge, reverse } from "../lib/patch.ts";
+import type { Blueprint } from "../../../src/blueprint/types.ts";
+import { between, onto } from "../lib/onto.ts";
+import { keepSame, merge } from "../lib/patch.ts";
 import { go, guideAt, where } from "../lib/route.ts";
 import { store } from "../lib/store.ts";
 import { api, Refused, type AgentFull, type AgentRow, type Parts, type PlatformRow } from "./api.ts";
-import { Left, shown } from "./save.ts";
+import { Left, savedOver, shown } from "./save.ts";
 
 export interface Line { n: number; at: number; run: string; kind: "say" | "command" | "output" | "file" | "error" | "you" | "end"; text: string }
 export interface Run { id: string; state: "started" | "done" | "failed" | "stopped"; says?: string; at: number }
@@ -15,7 +17,7 @@ export interface Wrote { path: string; files: { path: string; bytes: number }[];
 export interface Talk { conversation: string; said: Said[]; calls: Call[]; tests: Record<string, { state: "running" | "passed" | "failed"; says?: string }>; wrote: Wrote | null; lines: Line[]; run: Run | null }
 export interface Notice { id: number; says: string; undo?: () => void; bad?: boolean }
 export interface Sketch { blueprint: AgentFull["blueprint"]; /** Pieces whose plugs hang loose. */ loose: string[]; notes?: Record<string, string> }
-interface State { platforms: PlatformRow[] | null; platformsBad: string; parts: Parts | null; agents: AgentRow[] | null; agentsBad: string; name: string; agent: AgentFull | null; /** Shown on the board in place of the agent: a plan not taken on yet, or what is known of an agent still being read. */ sketch: Sketch | null; agentBad: { status: number; says: string } | null; saving: number; link: "joining" | "up" | "down"; talks: Record<string, Talk>; notice: Notice | null; /** Platforms chosen before the agent had a name. */ picked: AgentFull["blueprint"]["platforms"]; /** Changes made here to the agent on show, the last one last, each with what puts it back. */ made: { says: string; back: Record<string, unknown> }[] }
+interface State { platforms: PlatformRow[] | null; platformsBad: string; parts: Parts | null; agents: AgentRow[] | null; agentsBad: string; name: string; agent: AgentFull | null; /** Shown on the board in place of the agent: a plan not taken on yet, or what is known of an agent still being read. */ sketch: Sketch | null; agentBad: { status: number; says: string } | null; saving: number; link: "joining" | "up" | "down"; talks: Record<string, Talk>; notice: Notice | null; /** Platforms chosen before the agent had a name. */ picked: AgentFull["blueprint"]["platforms"]; /** Changes made here to the agent on show, the last one last, each with the agent before it and after it. */ made: { says: string; was: Blueprint; is: Blueprint }[] }
 
 const NONE: Talk = { conversation: "", said: [], calls: [], tests: {}, wrote: null, lines: [], run: null };
 export const data = store<State>({ platforms: null, platformsBad: "", parts: null, agents: null, agentsBad: "", name: "", agent: null, sketch: null, agentBad: null, saving: 0, link: "joining", talks: {}, notice: null, picked: [], made: [] });
@@ -50,16 +52,21 @@ export async function refresh() {
 let line: Promise<unknown> = Promise.resolve();
 /** `says` shows what was done, with a way back. `keeps`: it is told in the list of what can be undone and nowhere else. */
 export function change(patch: Record<string, unknown>, says?: string, keeps?: string): void {
-  const { agent } = data.get(); if (!agent) return; const it = { says: says ?? keeps ?? "The last change", back: reverse(agent.blueprint, patch) as Record<string, unknown> };
+  const { agent } = data.get(); if (!agent) return; const it = { says: says ?? keeps ?? "The last change", was: agent.blueprint, is: merge(agent.blueprint, patch) };
   data.set((s) => ({ made: [...s.made.slice(-99), it] })); if (says) notice(says, { undo: () => { undo(it); quiet(); } }); send(patch, it);
 }
-/** Puts back the last change, or the one given where nothing came after it on the same part. */
-export function undo(it = data.get().made.at(-1)): void { if (!it) return; data.set((s) => ({ made: s.made.filter((x) => x !== it) })); send(it.back); }
+/** Takes back the last change, or the one given, and nothing else: what was changed since, here or by somebody else, stays. */
+export function undo(it = data.get().made.at(-1)): void {
+  const now = data.get().agent?.blueprint; if (!it || !now) return; data.set((s) => ({ made: s.made.filter((x) => x !== it) }));
+  // Who chose what is the server's own note, and is not taken back.
+  const { value, meets } = onto(now, it.is, it.was), { guide: _, ...patch } = between(now, value) as Record<string, unknown>, any = Object.keys(patch).length > 0;
+  if (any) send(patch); if (meets.length) notice(any ? "Undone, but for what was changed again since" : "Not undone. It was changed again since.");
+}
 function send(patch: Record<string, unknown>, it?: State["made"][number]): void {
   const { agent, name } = data.get(); if (!agent) return;
   data.set((s) => ({ agent: { ...agent, blueprint: merge(agent.blueprint, patch) }, saving: s.saving + (name ? 1 : 0) }));
   if (!name) return;
-  line = line.then(() => api.patch(name, patch)).then((full) => { data.set((s) => ({ saving: s.saving - 1, ...(s.saving === 1 && s.name === name ? { agent: keepSame(s.agent, full) } : {}) })); void loadAgents(); }, (e) => { data.set((s) => ({ saving: s.saving - 1, made: s.made.filter((x) => x !== it) })); if (e instanceof Left) notice("Kept what was there"); else notice(`Not saved. ${words(e)}`, { bad: true }); void refresh(); });
+  line = line.then(() => api.patch(name, patch)).then((full) => { const over = it && savedOver(full); if (over) { it.was = over; it.is = full.blueprint; } data.set((s) => ({ saving: s.saving - 1, ...(s.saving === 1 && s.name === name ? { agent: keepSame(s.agent, full) } : {}) })); void loadAgents(); }, (e) => { data.set((s) => ({ saving: s.saving - 1, made: s.made.filter((x) => x !== it) })); if (e instanceof Left) notice("Kept what was there"); else notice(`Not saved. ${words(e)}`, { bad: true }); void refresh(); });
 }
 
 // Pieces of work.
