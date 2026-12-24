@@ -11,6 +11,7 @@ import { useTravel } from "../lib/travel.ts";
 import { cx, kindName, KINDS } from "../lib/words.ts";
 import { Icon } from "../ui/Icon.tsx";
 import { Mark } from "../ui/Mark.tsx";
+import { Pick } from "../ui/Pick.tsx";
 import { Failed, Search } from "../ui/Parts.tsx";
 
 const TILE = 66, HIGH = 96, HEAD = 38, MARK = 38;
@@ -50,7 +51,7 @@ export function PlatformWall({ scroller }: { scroller: RefObject<HTMLDivElement 
     {fits.length > 0 && <section className="fits"><h2>For this job</h2><ul ref={list} className="rows">{fits.map(({ s, id }) => { const p = platform(id)!, on = used.has(id); return <li key={id} data-key={id}><button type="button" className="row" aria-pressed={on} onClick={(e) => pick(id, e.currentTarget)} onPointerDown={(e) => { if (!on) drawCable(e, id, p.logo.colour); }}><Mark logo={p.logo} name={p.name} size={28} beside /><span className="row-words"><b>{p.name}</b><span>{s.why}</span></span><span className="row-end">{on ? <><Icon name="check" />On</> : "Add"}</span></button></li>; })}</ul></section>}
     <div ref={top} />
     <div className="wall-bar"><Search value={q} onChange={(v) => { toTop(); setQ(v || undefined); }} label="Search platforms" />
-      {small && <select className="field" aria-label="Kind" value={kind} onChange={(e) => pickKind(e.target.value)}><option value="">All kinds</option>{groups.map((g) => <option key={g.kind} value={g.kind}>{g.kind} ({g.list.length})</option>)}</select>}
+      {small && <Pick className="wall-kind" label="Kind" value={kind ?? ""} options={[{ id: "", says: "All kinds", end: total }, ...groups.map((g) => ({ id: g.kind as string, says: g.kind, end: g.list.length }))]} onChange={(k) => pickKind(k === kind ? "" : k)} />}
     </div>
     {!all ? bad ? <Failed says={bad} again={loadPlatforms} /> : <div className="wall-wait" aria-label="Loading platforms" /> : <div className="wall-split">
       {!small && <nav className="kinds" aria-label="Kinds"><ul><li><button type="button" aria-pressed={!kind} onClick={() => pickKind("")}><span>All</span><span>{total}</span></button></li>{(words ? KINDS.filter((k) => groups.some((g) => g.kind === k)) : KINDS).map((k) => { const n = groups.find((g) => g.kind === k)?.list.length ?? 0; return n || kind === k ? <li key={k}><button type="button" aria-pressed={kind === k} onClick={() => pickKind(k)}><span>{kindName(k)}</span><span>{n}</span></button></li> : null; })}</ul></nav>}

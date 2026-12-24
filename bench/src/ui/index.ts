@@ -1,0 +1,20 @@
+// The controls, in one place. See them all at /kit while the dev server runs.
+export { Dialog, Float, Sheet, type Anchor } from "./Float.tsx";
+export { List, step, useJump, type Option } from "./List.tsx";
+export { Combo, Pick, type Named } from "./Pick.tsx";
+export { Actions, Menu, type Do, type Item } from "./Menu.tsx";
+export { DateField, Month, TimeField } from "./When.tsx";
+export { NumberField, Slider } from "./Number.tsx";
+export { Check, Choices, Switch } from "./Choice.tsx";
+export { FileDrop, type Shown, type Taken } from "./Files.tsx";
+export { Tabs, type Tab } from "./Tabs.tsx";
+export { Table, Waiting, type Column, type Sort } from "./Table.tsx";
+export { Tip } from "./Tip.tsx";
+export { Copy, CopyLine } from "./Copy.tsx";
+export { Label, SavedArea, SavedLine, SavedText, Sure, useSaved } from "./Fields.tsx";
+export { Failed, Search } from "./Parts.tsx";
+export { Icon, type IconName } from "./Icon.tsx";
+export { Mark } from "./Mark.tsx";
+export { Here } from "./Here.tsx";
+export { useSmall } from "../lib/shown.ts";
+export { useWindow } from "../lib/window.ts";

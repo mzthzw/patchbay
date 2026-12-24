@@ -4,6 +4,7 @@ import { watch } from "./app/load.ts";
 import "./app/travel.ts";
 import { begin } from "./data/state.ts";
 import "./css/base.css";
+import "./css/kit.css";
 import "./css/shell.css";
 import "./css/board.css";
 import "./css/steps.css";

@@ -28,7 +28,7 @@ export const SCREENS: Screen[] = [
   { id: "job", path: "/a/:agent/job", name: "Job", step: "job", place: "agents", room: "board", load: () => import("../steps/Job.tsx") },
   { id: "platforms", path: "/a/:agent/platforms", name: "Platforms", step: "platforms", place: "agents", room: "board", load: () => import("../steps/Platforms.tsx") },
   // Actions, Connect, Knowledge, Rules, Guardrails, Flow, Front end, Host, Try, Outputs go here, in that order.
-  ...(DEV ? [] : []),
+  ...(DEV ? [{ id: "kit", path: "/kit", name: "Kit", room: "whole", load: () => import("../ui/Kit.tsx") } satisfies Screen] : []),
 ];
 /** The first page of each main place that is built. */
 export const PLACES = SCREENS.filter((s): s is Screen & { place: Place } => !!s.main);
