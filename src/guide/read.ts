@@ -1,0 +1,152 @@
+// Reads what someone asked for, with plain rules and no model: which products are named, which kinds of system are meant, what
+// is to be done in them, when, by whom and within what limits. Each thing keeps the words it came from.
+import type { Platform } from "../catalogue/types.ts";
+import { FRONTS, HOSTS, NAMES, SYSTEMS, WORK, type FrontFace, type HostFace, type SystemId, type Work } from "./known.ts";
+import { needsOf } from "./needs.ts";
+import { cap, cut, sentences, uniq } from "./words.ts";
+
+export interface Named { platform: string; name: string; from: string; systems: SystemId[] }
+export interface Timed { cron: string; says: string; from: string; /** The hour was said, not guessed. */ hour: boolean }
+export interface Limit { way: "over" | "under"; amount: number; currency: string; who?: string; from: string }
+export interface Told { kind: "never" | "always" | "only" | "ask"; says: string; from: string }
+
+export interface Reading {
+  text: string; parts: string[];
+  needs: Map<string, string>;
+  named: Named[];
+  /** Meant and not named, most likely first. `sure`: the work cannot be done without it. */
+  systems: { id: SystemId; from: string; score: number; sure: boolean }[];
+  works: { work: Work; from: string }[];
+  fronts: { front: FrontFace; from: string }[];
+  host?: { host: HostFace; from: string };
+  times: Timed[];
+  limits: Limit[];
+  told: Told[];
+  /** People outside the company, in the word used: "customers". */
+  outside?: string;
+  languages: string[];
+}
+
+const hit = (re: RegExp, text: string) => re.exec(text)?.[0]?.trim();
+const all = (re: RegExp, text: string) => uniq([...text.matchAll(new RegExp(re.source, re.flags.includes("g") ? re.flags : re.flags + "g"))].map((m) => m[0].trim().toLowerCase()).filter(Boolean));
+
+export function read(asked: string, platforms: Pick<Platform, "id" | "name">[] = []): Reading {
+  const text = asked.trim(), parts = sentences(text);
+  const needs = new Map(needsOf(text).map((n) => [n.id, n.from]));
+  const named = namesIn(text, platforms);
+  const covered = new Set(named.flatMap((n) => n.systems));
+  // A product with several parts serves for the rest too: whoever has their mail in Microsoft 365 has their files there.
+  if (named.some((n) => n.platform === "microsoft-graph")) for (const s of ["mail", "calendar", "files", "chat"] as const) covered.add(s);
+  const systems = meant(text, needs).filter((s) => !covered.has(s.id));
+  const active = new Set([...covered, ...systems.map((s) => s.id)]);
+  const works = WORK.filter((w) => active.has(w.in)).flatMap((work) => { const from = hit(work.when, text); return from !== undefined ? [{ work, from }] : []; });
+  const fronts = FRONTS.flatMap((front) => { const from = hit(front.says, text); return from ? [{ front, from }] : []; });
+  const host = HOSTS.map((x) => ({ host: x, from: hit(x.says, text) })).find((x) => x.from) as Reading["host"];
+  const outside = hit(/\b(customers?|clients?|guests?|patients?|parents?|suppliers?|tenants?|landlords?|residents?|the public|visitors?|applicants?|candidates?|donors?|contractors?|families|family|subscribers?|buyers?|passengers?|councillors?|villagers?|people (ring|write|message|text|ask))\b/i, text);
+  return { text, parts, needs, named, systems, works, fronts, ...(host ? { host } : {}), times: timesIn(text), limits: limitsIn(text), told: toldIn(parts), ...(outside ? { outside } : {}), languages: languagesIn(text) };
+}
+
+function namesIn(text: string, platforms: Pick<Platform, "id" | "name">[]): Named[] {
+  const out: Named[] = [];
+  const add = (x: Named, at: number) => { if (!/\b(not|don'?t|do not|without|instead of|away from|never) (\w+ ){0,2}$/i.test(text.slice(Math.max(0, at - 30), at)) && !out.some((o) => o.platform === x.platform && o.name === x.name)) out.push(x); };
+  for (const n of NAMES) { const m = n.says.exec(text); if (m) add({ platform: n.id, name: n.name, from: m[0].trim(), systems: n.systems }, m.index); }
+  for (const p of platforms) {
+    if (out.some((o) => o.platform === p.id)) continue;
+    // A name that is also a word counts only with its capital, and not at the start of a sentence.
+    const name = p.name.replace(/\s*\(.*\)$/, ""), safe = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const m = new RegExp(`(?<![\\w-])${safe}(?![\\w-])`, /^[A-Z][a-z]+$/.test(name) && name.length < 9 ? "" : "i").exec(text);
+    if (m && !(m.index === 0 && /^[A-Z][a-z]+$/.test(name)) && !NAMES.some((n) => n.id === p.id)) add({ platform: p.id, name: p.name, from: m[0], systems: [] }, m.index);
+  }
+  return out;
+}
+
+/** Work that cannot be done without a system of this kind. */
+const NEEDED: [SystemId, string[]][] = [["mail", ["do:send", "start:email", "last:chase"]], ["calendar", ["do:book"]], ["files", ["read:documents", "read:scans", "do:files", "start:file"]], ["code", ["read:code", "do:write-code"]], ["data", ["read:database"]], ["sign", ["do:sign"]]];
+/** Those that hold the records the work is about. The rest carry messages and files. */
+const CARRIERS = new Set<SystemId>(["mail", "calendar", "files", "chat", "texts", "phone", "forms", "website"]);
+
+function meant(text: string, needs: Map<string, string>): Reading["systems"] {
+  const found = SYSTEMS.flatMap((s) => { const words = all(s.when, text); return words.length ? [{ id: s.id, from: words[0]!, score: words.length, sure: false }] : []; });
+  for (const [id, by] of NEEDED) for (const need of by) if (needs.has(need)) { const s = found.find((x) => x.id === id); if (s) { s.score += 1; s.sure = true; } else if (id !== "sign") found.push({ id, from: needs.get(need)!, score: 1, sure: true }); }
+  const records = found.filter((s) => !CARRIERS.has(s.id)).sort((a, b) => b.score - a.score), best = records[0]?.score ?? 0;
+  // One word in passing does not mean a system: "deadline" beside five words about invoices is not a task board.
+  const kept = records.filter((s, i) => i === 0 || (i < 3 && s.score >= Math.max(2, best * 0.6)));
+  const carriers = found.filter((s) => CARRIERS.has(s.id) && (s.sure || s.score > 1 || ["texts", "phone"].includes(s.id))).filter((s) => !(s.id === "chat" && found.some((x) => x.id === "mail" && x.score > s.score)) && !(s.id === "forms" && s.score < 2 && kept.length));
+  for (const s of kept) s.sure ||= s.score > 1;
+  return [...kept, ...carriers.sort((a, b) => Number(b.sure) - Number(a.sure) || b.score - a.score).slice(0, 4)];
+}
+
+// ---- times
+const DAYS: Record<string, number> = { sunday: 0, monday: 1, tuesday: 2, wednesday: 3, thursday: 4, friday: 5, saturday: 6 };
+const HOURS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, noon: 12, midday: 12, midnight: 0 };
+const NAMES_OF = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+function hourIn(text: string): { hour: number; minute: number } | undefined {
+  const m = /\b(?:at|by|before|from|around|about) (\d{1,2})(?::(\d\d))? ?(am|pm|o'?clock)?\b|\b(\d{1,2})(?::(\d\d))? ?(am|pm)\b|\b(\d{1,2}):(\d\d)\b/i.exec(text);
+  if (m) {
+    let hour = Number(m[1] ?? m[4] ?? m[7]); const minute = Number(m[2] ?? m[5] ?? m[8] ?? 0), half = (m[3] ?? m[6] ?? "").toLowerCase();
+    if (hour > 23 || minute > 59) return undefined;
+    if (half === "pm" && hour < 12) hour += 12; else if (half === "am" && hour === 12) hour = 0; else if (!half && hour > 0 && hour < 7 && !m[7]) hour += 12;
+    return { hour, minute };
+  }
+  const w = /\b(?:at|by|before|around) (one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|noon|midday|midnight)\b/i.exec(text);
+  if (w) { const hour = HOURS[w[1]!.toLowerCase()]!; return { hour: hour > 0 && hour < 7 && !/morning/i.test(text) ? hour + 12 : hour, minute: 0 }; }
+  return undefined;
+}
+
+export const clock = (hour: number, minute = 0) => `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+
+/** Times to run at, as cron lines. */
+export function timesIn(text: string): Timed[] {
+  const out: Timed[] = [];
+  for (const part of text.split(/(?<=[.;!?\n])\s+/)) {
+    const said = hourIn(part), day = (usual: number) => said ?? { hour: usual, minute: 0 };
+    const put = (from: string, usual: number, rest: string, says: (at: string) => string) => { const { hour, minute } = day(usual); out.push({ cron: `${minute} ${hour} ${rest}`, says: says(clock(hour, minute)), from: from.trim(), hour: !!said }); };
+    let m: RegExpExecArray | null;
+    if ((m = /\bevery (\d+|five|ten|fifteen|twenty|thirty) ?minutes?\b|\bevery half (an )?hour\b/i.exec(part))) { const n = /half/i.test(m[0]) ? 30 : Number(m[1]) || { five: 5, ten: 10, fifteen: 15, twenty: 20, thirty: 30 }[m[1]!.toLowerCase()]!; if (n >= 1 && n < 60) { out.push({ cron: `*/${n} * * * *`, says: `every ${n} minutes`, from: m[0], hour: true }); continue; } }
+    if ((m = /\bevery (\d+) hours?\b/i.exec(part)) && Number(m[1]) < 24 && Number(m[1]) > 1) { out.push({ cron: `0 */${m[1]} * * *`, says: `every ${m[1]} hours`, from: m[0], hour: true }); continue; }
+    if ((m = /\b(every hour|hourly|each hour)\b/i.exec(part))) { out.push({ cron: "0 * * * *", says: "every hour", from: m[0], hour: true }); continue; }
+    if ((m = /\b(quarterly|(each|every|end of (the |each |every )?) ?quarter|quarter[- ]end)\b/i.exec(part))) { put(m[0], 9, "1 1,4,7,10 *", (at) => `on the first day of each quarter at ${at}`); continue; }
+    if ((m = /\b(on )?the (\d{1,2})(st|nd|rd|th) of (each|every|the) month\b/i.exec(part)) && Number(m[2]) <= 28) { const d = m[2]!; put(m[0], 9, `${d} * *`, (at) => `on day ${d} of each month at ${at}`); continue; }
+    if ((m = /\b(once a month|monthly|(each|every) month|month[- ]end|(end|start|beginning|first) of (the |each |every )?month)\b/i.exec(part))) { put(m[0], 9, "1 * *", (at) => `on the first of each month at ${at}`); continue; }
+    if ((m = /\b(every|each|on) ((?:sun|mon|tues|wednes|thurs|fri|satur)day)s?(?:(?:,| and| or) ((?:sun|mon|tues|wednes|thurs|fri|satur)day)s?)?\b|\b((?:sun|mon|tues|wednes|thurs|fri|satur)day)s\b|\b((?:sun|mon|tues|wednes|thurs|fri|satur)day) (mornings?|afternoons?|evenings?|nights?)\b/i.exec(part)) && !/^on (sun|mon|tues|wednes|thurs|fri|satur)day$/i.test(m[0])) {
+      const which = uniq([m[2], m[3], m[4], m[5]].filter(Boolean).map((d) => DAYS[d!.toLowerCase()]!)).sort();
+      put(m[0], /afternoon/i.test(m[0]) ? 14 : /evening|night/i.test(m[0]) ? 18 : 9, `* * ${which.join(",")}`, (at) => `every ${which.map((d) => NAMES_OF[d]).join(" and ")} at ${at}`); continue;
+    }
+    if ((m = /\b(once a week|weekly|(each|every) week|(end|start) of (the |each |every )?week)\b/i.exec(part))) { const end = /end of/i.test(m[0]); put(m[0], end ? 16 : 9, `* * ${end ? 5 : 1}`, (at) => `every ${end ? "Friday" : "Monday"} at ${at}`); continue; }
+    if ((m = /\b((every|each) (working |week ?)day|weekdays)\b/i.exec(part))) { put(m[0], 8, "* * 1-5", (at) => `every weekday at ${at}`); continue; }
+    if ((m = /\b((every|each) (single )?(morning|day|night|evening|afternoon)|daily|nightly|overnight|first thing|(end|start) of (the |each |every )?day|at closing)\b/i.exec(part))) {
+      const night = /night/i.test(m[0]), late = /evening|end of|closing/i.test(m[0]);
+      put(m[0], night ? 2 : late ? 17 : /afternoon/i.test(m[0]) ? 14 : 8, night || /every (single )?day|daily|closing/i.test(m[0]) ? "* * *" : "* * 1-5", (at) => (night || /every (single )?day|daily|closing/i.test(m![0]) ? `every day at ${at}` : `every weekday at ${at}`)); continue;
+    }
+    if ((m = /\b(yearly|annually|once a year|(each|every) year|year[- ]end)\b/i.exec(part))) { put(m[0], 9, "1 1 *", (at) => `on 1 January at ${at}`); continue; }
+  }
+  return uniq(out, (x) => x.cron);
+}
+
+// ---- money and rules
+const SIGN: Record<string, string> = { "£": "GBP", $: "USD", "€": "EUR" };
+const ROLE = /\b(me|my manager|the manager|manager|line manager|director|the boss|boss|owner|the board|board|trustees?|head of [a-z]+|head|partner|finance|cfo|ceo|treasurer|chair(man|woman)?|committee|governors?|two people|two signatures|both of us|deputy)\b/i;
+export function limitsIn(text: string): Limit[] {
+  const out: Limit[] = [];
+  for (const part of text.split(/(?<=[.;!?\n,])\s+/)) for (const m of part.matchAll(/\b(over|above|more than|anything (?:over|above)|under|below|less than|up to|within) (?:about )?([£$€]) ?(\d[\d,]*(?:\.\d+)?) ?(k|m)?\b/gi)) {
+    const amount = Number(m[3]!.replace(/,/g, "")) * (m[4]?.toLowerCase() === "k" ? 1e3 : m[4]?.toLowerCase() === "m" ? 1e6 : 1), who = ROLE.exec(part)?.[0];
+    out.push({ way: /over|above|more/i.test(m[1]!) ? "over" : "under", amount, currency: SIGN[m[2]!]!, ...(who ? { who } : {}), from: part.trim().replace(/[,.;]$/, "") });
+  }
+  return uniq(out, (x) => `${x.way}${x.amount}`);
+}
+
+function toldIn(parts: string[]): Told[] {
+  const out: Told[] = [];
+  for (const part of parts) {
+    const kind = /\b(never|must ?n[o']t|don'?t (let|send|tell|ever|make|touch|change|put|give|book|charge|pay|promise)|won'?t have|not allowed|(is|are) not to|can'?t (have|be|go))\b/i.test(part) ? "never"
+      : /\b((let|show) me (see|check|look|first|read|approve)|(ask|check with) me|before (it|anything|they|any of it) (goes|go|is sent|gets sent)|i('ll| will| want to| have to|'d like to)? ?(check|read|approve|press send|say yes|sign (it )?off)|just (looks?|check) and says? yes|without (me|my|asking)|sign(s|ed)? (it |them )?off|approv\w+)\b/i.test(part) ? "ask"
+      : /\bonly (if|when|after|the|what|for|people|on|to)\b/i.test(part) ? "only"
+      : /\b(must|always|has to|have to be|needs? to be|go first|goes first|make sure)\b/i.test(part) ? "always" : undefined;
+    if (kind && part.length > 8) out.push({ kind, says: cap(cut(part, 220)), from: part });
+  }
+  return out;
+}
+
+const TONGUES = "Spanish|French|German|Polish|Welsh|Irish|Arabic|Urdu|Romanian|Portuguese|Italian|Dutch|Mandarin|Cantonese|Chinese|Japanese|Korean|Hindi|Punjabi|Bengali|Gujarati|Turkish|Ukrainian|Russian|Somali|Tagalog|Vietnamese|Greek|Swedish|Danish|Norwegian|Finnish|Czech|Hungarian|Bulgarian|Hebrew|Farsi|Pashto|Tamil|Thai|Indonesian|Malay";
+const languagesIn = (text: string) => uniq([...text.matchAll(new RegExp(`\\b(${TONGUES})\\b`, "g"))].map((m) => m[1]!));
