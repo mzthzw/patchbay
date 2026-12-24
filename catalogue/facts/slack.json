@@ -150,6 +150,58 @@
    "effect": "create",
    "says": "files.upload is retired; use files.getUploadURLExternal then files.completeUploadExternal.",
    "from": "https://docs.slack.dev/reference/methods/files.upload"
+  },
+  {
+   "on": "message",
+   "needs": [
+    "channel"
+   ],
+   "says": "Posting a message names the channel.",
+   "from": "https://docs.slack.dev/reference/methods/chat.postMessage"
+  },
+  {
+   "on": "message",
+   "needs": [
+    "channel",
+    "ts"
+   ],
+   "when": "updating",
+   "says": "An update names the channel and the message's ts.",
+   "from": "https://docs.slack.dev/reference/methods/chat.update"
+  },
+  {
+   "on": "scheduled message",
+   "needs": [
+    "channel",
+    "post_at"
+   ],
+   "says": "Scheduling needs a channel and a time, up to 120 days ahead and no more than 30 per five minutes in a channel.",
+   "from": "https://docs.slack.dev/reference/methods/chat.scheduleMessage"
+  },
+  {
+   "on": "channel",
+   "field": "name",
+   "most": 80,
+   "pattern": "^[a-z0-9_-]+$",
+   "says": "Channel names are lowercase letters, numbers, hyphens and underscores, at most 80.",
+   "from": "https://docs.slack.dev/reference/methods/conversations.create"
+  },
+  {
+   "on": "channel invite",
+   "field": "users",
+   "most": 1000,
+   "says": "Up to 1000 users per invite, and the caller must be a member.",
+   "from": "https://docs.slack.dev/reference/methods/conversations.invite"
+  },
+  {
+   "on": "reaction",
+   "needs": [
+    "channel",
+    "name",
+    "timestamp"
+   ],
+   "says": "A reaction names the channel, the emoji and the message time.",
+   "from": "https://docs.slack.dev/reference/methods/reactions.add"
   }
  ],
  "errors": {

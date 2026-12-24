@@ -160,5 +160,12 @@
    "message": "Invoice does not exist."
   },
   "from": "https://www.zoho.com/books/api/v3/errors/"
+ },
+ "sandbox": {
+  "name": "Sandbox organisation",
+  "get": "https://www.zoho.com/books/api/v3/sandbox/",
+  "free": "not stated",
+  "differs": "A copy of the production organisation; early access, admins only, not available to all",
+  "from": "https://www.zoho.com/books/api/v3/sandbox/"
  }
 }

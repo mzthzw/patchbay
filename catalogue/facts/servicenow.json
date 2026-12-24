@@ -100,6 +100,34 @@
    ],
    "make": "https://raw.githubusercontent.com/ServiceNow/ServiceNowDocs/brazil/markdown/platform-security/authentication/configure-api-key.md",
    "from": "https://raw.githubusercontent.com/ServiceNow/ServiceNowDocs/brazil/markdown/platform-security/authentication/configure-api-key.md"
+  },
+  {
+   "auth": "oauth-code",
+   "name": "OAuth authorization code grant",
+   "as": "person",
+   "fields": [
+    {
+     "name": "instance",
+     "label": "Instance name",
+     "secret": false,
+     "find": "The first part of your instance address"
+    },
+    {
+     "name": "client_id",
+     "label": "Client ID",
+     "secret": false,
+     "find": "The application registry record"
+    },
+    {
+     "name": "client_secret",
+     "label": "Client secret",
+     "secret": true,
+     "find": "The application registry record"
+    }
+   ],
+   "back": "unknown",
+   "make": "https://www.servicenow.com/docs/r/platform-security/authentication/c_OAuthAuthorizationCodeFlow.html",
+   "from": "https://www.servicenow.com/docs/r/platform-security/authentication/c_OAuthAuthorizationCodeFlow.html"
   }
  ],
  "always": [
@@ -127,7 +155,11 @@
    "on": "incident",
    "says": "On Hold with reason Awaiting Caller needs a comment in Additional comments.",
    "field": "state",
-   "from": "https://raw.githubusercontent.com/ServiceNow/ServiceNowDocs/brazil/markdown/it-service-management/incident-management/c_IncidentManagementStateModel.md"
+   "from": "https://raw.githubusercontent.com/ServiceNow/ServiceNowDocs/brazil/markdown/it-service-management/incident-management/c_IncidentManagementStateModel.md",
+   "needs": [
+    "Additional comments"
+   ],
+   "when": "state is On Hold and the reason is Awaiting Caller"
   },
   {
    "on": "incident",
@@ -138,8 +170,13 @@
   {
    "on": "incident",
    "effect": "change",
-   "says": "Resolving fills in Resolution code and Resolution notes.",
-   "from": "https://raw.githubusercontent.com/ServiceNow/ServiceNowDocs/brazil/markdown/it-service-management/incident-management/resolve-and-close-an-incident.md"
+   "says": "Resolving means filling in the Resolution code and Resolution notes.",
+   "from": "https://raw.githubusercontent.com/ServiceNow/ServiceNowDocs/brazil/markdown/it-service-management/incident-management/resolve-and-close-an-incident.md",
+   "needs": [
+    "Resolution code",
+    "Resolution notes"
+   ],
+   "when": "resolving"
   },
   {
    "on": "incident",
@@ -163,7 +200,18 @@
    "on": "change request",
    "effect": "change",
    "says": "States run New -5, Assess -4, Authorize -3, Scheduled -2, Implement -1, Review 0, then Closed 3; Canceled is separate.",
-   "from": "https://raw.githubusercontent.com/ServiceNow/ServiceNowDocs/brazil/markdown/it-service-management/change-management/c_ChangeStateModel.md"
+   "from": "https://raw.githubusercontent.com/ServiceNow/ServiceNowDocs/brazil/markdown/it-service-management/change-management/c_ChangeStateModel.md",
+   "field": "state",
+   "choices": [
+    "-5",
+    "-4",
+    "-3",
+    "-2",
+    "-1",
+    "0",
+    "3",
+    "4"
+   ]
   },
   {
    "on": "change request",
@@ -194,6 +242,39 @@
    "effect": "create",
    "says": "The Table API inserts one record per call.",
    "from": "https://raw.githubusercontent.com/ServiceNow/ServiceNowDocs/brazil/markdown/api-reference/rest-apis/c_TableAPI.md"
+  },
+  {
+   "on": "incident",
+   "field": "state",
+   "choices": [
+    "New",
+    "In Progress",
+    "On Hold",
+    "Resolved",
+    "Closed",
+    "Canceled"
+   ],
+   "says": "These are the incident states.",
+   "from": "https://raw.githubusercontent.com/ServiceNow/ServiceNowDocs/brazil/markdown/it-service-management/incident-management/c_IncidentManagementStateModel.md"
+  },
+  {
+   "on": "incident",
+   "field": "On hold reason",
+   "choices": [
+    "Awaiting Caller",
+    "Awaiting Change",
+    "Awaiting Problem",
+    "Awaiting Vendor"
+   ],
+   "says": "On Hold takes one of these reasons.",
+   "from": "https://raw.githubusercontent.com/ServiceNow/ServiceNowDocs/brazil/markdown/it-service-management/incident-management/c_IncidentManagementStateModel.md"
+  },
+  {
+   "on": "change request",
+   "field": "type",
+   "effect": "change",
+   "says": "The type can be changed only while the request is New.",
+   "from": "https://raw.githubusercontent.com/ServiceNow/ServiceNowDocs/brazil/markdown/it-service-management/change-management/c_ChangeStateModel.md"
   }
  ]
 }

@@ -39,6 +39,29 @@
    ],
    "make": "https://hire.lever.co/developer/documentation",
    "from": "https://hire.lever.co/developer/documentation"
+  },
+  {
+   "auth": "oauth-code",
+   "name": "Partner integration OAuth",
+   "as": "person",
+   "fields": [
+    {
+     "name": "client_id",
+     "label": "Client ID",
+     "secret": false,
+     "find": "Given when Lever registers your app"
+    },
+    {
+     "name": "client_secret",
+     "label": "Client secret",
+     "secret": true,
+     "find": "Given when Lever registers your app"
+    }
+   ],
+   "back": "unknown",
+   "make": "https://hire.lever.co/developer/documentation",
+   "from": "https://hire.lever.co/developer/documentation",
+   "lasts": "Access token 1 hour; refresh token 1 year or 90 days idle"
   }
  ],
  "hello": {

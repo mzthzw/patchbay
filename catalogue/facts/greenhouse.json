@@ -44,6 +44,29 @@
    "make": "https://support.greenhouse.io/hc/en-us/articles/5888163769883-Create-Harvest-API-credentials-for-an-integration",
    "lasts": "The token says how long it lasts; ask again on 401.",
    "from": "https://harvestdocs.greenhouse.io/docs/authentication"
+  },
+  {
+   "auth": "oauth-code",
+   "name": "Harvest partner OAuth",
+   "as": "person",
+   "fields": [
+    {
+     "name": "client_id",
+     "label": "Client ID",
+     "secret": false,
+     "find": "Sent by partner support after a signed partnership agreement"
+    },
+    {
+     "name": "client_secret",
+     "label": "Client secret",
+     "secret": true,
+     "find": "Sent by partner support after a signed partnership agreement"
+    }
+   ],
+   "back": "unknown",
+   "make": "https://harvestdocs.greenhouse.io/docs/harvest-partner-oauth",
+   "from": "https://harvestdocs.greenhouse.io/docs/harvest-partner-oauth",
+   "lasts": "Code 1 minute; access token 1 hour; refresh token 14 days"
   }
  ],
  "sandbox": {

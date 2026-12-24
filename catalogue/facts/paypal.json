@@ -2,38 +2,199 @@
  "platform": "paypal",
  "read": "2026-12-24",
  "before": [
-  {"id": "app", "says": "Log in to the Developer Dashboard and use the default REST app or create one under Apps & Credentials.", "who": "you", "from": "https://developer.paypal.com/api/rest/"},
-  {"id": "business", "says": "A PayPal Business account is needed to go live, and to test outside the US.", "who": "you", "only": "live", "from": "https://developer.paypal.com/api/rest/"}
+  {
+   "id": "app",
+   "says": "Log in to the Developer Dashboard and use the default REST app or create one under Apps & Credentials.",
+   "who": "you",
+   "from": "https://developer.paypal.com/api/rest/"
+  },
+  {
+   "id": "business",
+   "says": "A PayPal Business account is needed to go live, and to test outside the US.",
+   "who": "you",
+   "only": "live",
+   "from": "https://developer.paypal.com/api/rest/"
+  }
  ],
  "ways": [
-  {"auth": "oauth-client", "name": "REST app client ID and secret", "as": "service", "make": "https://developer.paypal.com/dashboard/applications", "lasts": "Access token lasts some hours (expires_in); ask again.",
+  {
+   "auth": "oauth-client",
+   "name": "REST app client ID and secret",
+   "as": "service",
+   "make": "https://developer.paypal.com/dashboard/applications",
+   "lasts": "Access token lasts some hours (expires_in); ask again.",
    "fields": [
-    {"name": "client_id", "label": "Client ID", "secret": false, "find": "Developer Dashboard, Apps & Credentials, your app"},
-    {"name": "client_secret", "label": "Secret", "secret": true, "find": "Developer Dashboard, Apps & Credentials, your app"}
+    {
+     "name": "client_id",
+     "label": "Client ID",
+     "secret": false,
+     "find": "Developer Dashboard, Apps & Credentials, your app"
+    },
+    {
+     "name": "client_secret",
+     "label": "Secret",
+     "secret": true,
+     "find": "Developer Dashboard, Apps & Credentials, your app"
+    }
    ],
-   "from": "https://developer.paypal.com/api/rest/"}
+   "from": "https://developer.paypal.com/api/rest/"
+  },
+  {
+   "auth": "oauth-code",
+   "name": "Log in with PayPal",
+   "as": "person",
+   "fields": [
+    {
+     "name": "client_id",
+     "label": "Client ID",
+     "secret": false,
+     "find": "Your REST app; add the return URL under Advanced Settings"
+    },
+    {
+     "name": "client_secret",
+     "label": "Client secret",
+     "secret": true,
+     "find": "Your REST app; add the return URL under Advanced Settings"
+    }
+   ],
+   "back": "unknown",
+   "make": "https://developer.paypal.com/docs/log-in-with-paypal/integrate/",
+   "from": "https://developer.paypal.com/docs/log-in-with-paypal/integrate/",
+   "lasts": "Live use needs PayPal's review, which takes weeks"
+  }
  ],
- "sandbox": {"name": "Sandbox", "get": "https://developer.paypal.com/tools/sandbox/", "free": true, "host": "https://api-m.sandbox.paypal.com", "differs": "Mock money and separate test accounts; no monthly statements, account closing or PayPal Shops.", "from": "https://developer.paypal.com/tools/sandbox/"},
- "hello": {"method": "GET", "base": "https://api-m.paypal.com", "path": "/v1/reporting/balances", "name": "List balances (needs the transaction reporting permission)", "from": "https://github.com/paypal/paypal-rest-api-specifications"},
+ "sandbox": {
+  "name": "Sandbox",
+  "get": "https://developer.paypal.com/tools/sandbox/",
+  "free": true,
+  "host": "https://api-m.sandbox.paypal.com",
+  "differs": "Mock money and separate test accounts; no monthly statements, account closing or PayPal Shops.",
+  "from": "https://developer.paypal.com/tools/sandbox/"
+ },
+ "hello": {
+  "method": "GET",
+  "base": "https://api-m.paypal.com",
+  "path": "/v1/reporting/balances",
+  "name": "List balances (needs the transaction reporting permission)",
+  "from": "https://github.com/paypal/paypal-rest-api-specifications"
+ },
  "limits": [
-  {"says": "No published numbers; too many calls get 429 RATE_LIMIT_REACHED. Reuse access tokens and prefer webhooks to polling.", "from": "https://developer.paypal.com/api/rest/reference/rate-limiting"}
+  {
+   "says": "No published numbers; too many calls get 429 RATE_LIMIT_REACHED. Reuse access tokens and prefer webhooks to polling.",
+   "from": "https://developer.paypal.com/api/rest/reference/rate-limiting"
+  }
  ],
  "holds": [
-  {"on": "order", "needs": ["intent", "purchase_units"], "says": "An order needs an intent and at least one purchase unit with an amount.", "from": "https://github.com/paypal/paypal-rest-api-specifications"},
-  {"on": "order", "after": "buyer approval", "says": "Capture or authorise only after the buyer approves, or with a valid payment source.", "from": "https://github.com/paypal/paypal-rest-api-specifications"},
-  {"on": "order", "effect": "change", "says": "Only orders in CREATED or APPROVED can be updated.", "from": "https://github.com/paypal/paypal-rest-api-specifications"},
-  {"on": "order", "says": "invoice_id must be unique in the merchant account by default.", "from": "https://github.com/paypal/paypal-rest-api-specifications"},
-  {"on": "invoice", "after": "send", "says": "A new invoice is a draft; it must be sent before it can be paid.", "from": "https://github.com/paypal/paypal-rest-api-specifications"},
-  {"on": "invoice", "effect": "delete", "says": "Only draft or scheduled invoices can be deleted; sent ones are cancelled instead.", "from": "https://github.com/paypal/paypal-rest-api-specifications"},
-  {"on": "invoice", "effect": "change", "says": "Updating replaces the whole invoice; the recipient can be changed only twice in 72 hours.", "from": "https://github.com/paypal/paypal-rest-api-specifications"},
-  {"on": "invoice reminder", "effect": "send", "says": "At most 2 reminders a day.", "from": "https://github.com/paypal/paypal-rest-api-specifications"},
-  {"on": "authorization", "effect": "money", "says": "Funds are honoured for 3 days; reauthorise within the 29-day period, and after 30 days make a new authorisation.", "from": "https://github.com/paypal/paypal-rest-api-specifications"},
-  {"on": "authorization", "effect": "change", "says": "A fully captured authorisation cannot be voided.", "from": "https://github.com/paypal/paypal-rest-api-specifications"},
-  {"on": "refund", "effect": "money", "says": "By default a capture can be refunded for 180 days; an empty body refunds it all.", "from": "https://developer.paypal.com/checkout/refund-payment"},
-  {"on": "payout", "needs": ["sender_batch_header", "items"], "says": "A payout batch needs both; a sender_batch_id used in the last 30 days is rejected.", "from": "https://github.com/paypal/paypal-rest-api-specifications"},
-  {"on": "transaction", "effect": "read", "says": "One search covers at most 31 days, three years back, and new payments can take 3 hours to appear.", "from": "https://github.com/paypal/paypal-rest-api-specifications"}
+  {
+   "on": "order",
+   "needs": [
+    "intent",
+    "purchase_units"
+   ],
+   "says": "An order needs an intent and at least one purchase unit with an amount.",
+   "from": "https://github.com/paypal/paypal-rest-api-specifications"
+  },
+  {
+   "on": "order",
+   "after": "buyer approval",
+   "says": "Capture or authorise only after the buyer approves, or with a valid payment source.",
+   "from": "https://github.com/paypal/paypal-rest-api-specifications"
+  },
+  {
+   "on": "order",
+   "effect": "change",
+   "says": "Only orders in CREATED or APPROVED can be updated.",
+   "from": "https://github.com/paypal/paypal-rest-api-specifications"
+  },
+  {
+   "on": "order",
+   "says": "invoice_id must be unique in the merchant account by default.",
+   "from": "https://github.com/paypal/paypal-rest-api-specifications"
+  },
+  {
+   "on": "invoice",
+   "after": "send",
+   "says": "A new invoice is a draft; it must be sent before it can be paid.",
+   "from": "https://github.com/paypal/paypal-rest-api-specifications"
+  },
+  {
+   "on": "invoice",
+   "effect": "delete",
+   "says": "Only draft or scheduled invoices can be deleted; sent ones are cancelled instead.",
+   "from": "https://github.com/paypal/paypal-rest-api-specifications"
+  },
+  {
+   "on": "invoice",
+   "effect": "change",
+   "says": "Updating replaces the whole invoice; the recipient can be changed only twice in 72 hours.",
+   "from": "https://github.com/paypal/paypal-rest-api-specifications"
+  },
+  {
+   "on": "invoice reminder",
+   "effect": "send",
+   "says": "At most 2 reminders a day.",
+   "from": "https://github.com/paypal/paypal-rest-api-specifications"
+  },
+  {
+   "on": "authorization",
+   "effect": "money",
+   "says": "Funds are honoured for 3 days; reauthorise within the 29-day period, and after 30 days make a new authorisation.",
+   "from": "https://github.com/paypal/paypal-rest-api-specifications"
+  },
+  {
+   "on": "authorization",
+   "effect": "change",
+   "says": "A fully captured authorisation cannot be voided.",
+   "from": "https://github.com/paypal/paypal-rest-api-specifications"
+  },
+  {
+   "on": "refund",
+   "effect": "money",
+   "says": "By default a capture can be refunded for 180 days; an empty body refunds it all.",
+   "from": "https://developer.paypal.com/checkout/refund-payment"
+  },
+  {
+   "on": "payout",
+   "needs": [
+    "sender_batch_header",
+    "items"
+   ],
+   "says": "A payout batch needs both; a sender_batch_id used in the last 30 days is rejected.",
+   "from": "https://github.com/paypal/paypal-rest-api-specifications"
+  },
+  {
+   "on": "transaction",
+   "effect": "read",
+   "says": "One search covers at most 31 days, three years back, and new payments can take 3 hours to appear.",
+   "from": "https://github.com/paypal/paypal-rest-api-specifications"
+  }
  ],
- "errors": {"shape": "own", "reason": "details[].issue", "example": {"name": "UNPROCESSABLE_ENTITY", "message": "The requested action could not be performed.", "debug_id": "a1b2c3d4e5f6", "details": [{"field": "/purchase_units/0/amount", "issue": "EXAMPLE_ISSUE", "description": "Invented example."}]}, "from": "https://developer.paypal.com/api/rest/responses/"},
- "repeat": {"header": "PayPal-Request-Id", "says": "Supported on some POSTs; a new id per call type, 38 characters or fewer.", "from": "https://developer.paypal.com/api/rest/reference/idempotency/"},
- "events": {"how": "webhook", "signed": "paypal-transmission-sig with transmission id, time, certificate URL and your webhook id", "says": "HTTPS on port 443; up to 25 retries over 3 days.", "from": "https://developer.paypal.com/api/rest/webhooks/rest/"}
+ "errors": {
+  "shape": "own",
+  "reason": "details[].issue",
+  "example": {
+   "name": "UNPROCESSABLE_ENTITY",
+   "message": "The requested action could not be performed.",
+   "debug_id": "a1b2c3d4e5f6",
+   "details": [
+    {
+     "field": "/purchase_units/0/amount",
+     "issue": "EXAMPLE_ISSUE",
+     "description": "Invented example."
+    }
+   ]
+  },
+  "from": "https://developer.paypal.com/api/rest/responses/"
+ },
+ "repeat": {
+  "header": "PayPal-Request-Id",
+  "says": "Supported on some POSTs; a new id per call type, 38 characters or fewer.",
+  "from": "https://developer.paypal.com/api/rest/reference/idempotency/"
+ },
+ "events": {
+  "how": "webhook",
+  "signed": "paypal-transmission-sig with transmission id, time, certificate URL and your webhook id",
+  "says": "HTTPS on port 443; up to 25 retries over 3 days.",
+  "from": "https://developer.paypal.com/api/rest/webhooks/rest/"
+ }
 }

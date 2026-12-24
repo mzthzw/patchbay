@@ -39,6 +39,29 @@
       "make": "https://trello.com/apps/admin",
       "lasts": "1 hour, 1 day, 30 days or never, chosen at authorisation",
       "from": "https://developer.atlassian.com/cloud/trello/guides/rest-api/api-introduction/"
+    },
+    {
+      "auth": "oauth-code",
+      "name": "OAuth 2.0 app",
+      "as": "person",
+      "fields": [
+        {
+          "name": "client_id",
+          "label": "Client ID",
+          "secret": false,
+          "find": "trello.com/apps/admin, your app, OAuth 2.0 tab"
+        },
+        {
+          "name": "client_secret",
+          "label": "Client secret",
+          "secret": true,
+          "find": "trello.com/apps/admin, your app, OAuth 2.0 tab"
+        }
+      ],
+      "back": "unknown",
+      "make": "https://trello.com/apps/admin",
+      "from": "https://developer.atlassian.com/cloud/trello/guides/rest-api/oauth-2-confidential-client-usage/",
+      "lasts": "Access token 1 hour; refresh token 90 days, single use"
     }
   ],
   "hello": {

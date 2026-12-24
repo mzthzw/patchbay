@@ -137,5 +137,12 @@
    "says": "Each invoice paid needs its invoice id, number, installment and amount.",
    "from": "https://docs.oracle.com/en/cloud/saas/financials/25d/farfa/op-payablespayments-post.html"
   }
- ]
+ ],
+ "sandbox": {
+  "name": "Test environment",
+  "get": "https://docs.oracle.com/en-us/iaas/Content/fusion-applications/overview.htm",
+  "free": "not stated",
+  "differs": "One per environment family with the subscription, at the same patch level as production",
+  "from": "https://docs.oracle.com/en-us/iaas/Content/fusion-applications/overview.htm"
+ }
 }

@@ -127,13 +127,21 @@
     {
       "on": "Leave of Absence",
       "says": "Entered through the web service, dates are YYYY-MM-DD",
-      "from": "https://developer.workday.com/documentation/GUID-c0a6c1da-8339-473a-bdb1-f326f07b05e7/RequestLeaveofAbsence"
+      "from": "https://developer.workday.com/documentation/GUID-c0a6c1da-8339-473a-bdb1-f326f07b05e7/RequestLeaveofAbsence",
+      "field": "dates",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
     },
     {
       "on": "Leave of Absence",
       "effect": "change",
       "says": "A correction needs the existing request's ID, the Correction flag and a comment",
-      "from": "https://developer.workday.com/documentation/GUID-c0a6c1da-8339-473a-bdb1-f326f07b05e7/RequestLeaveofAbsence"
+      "from": "https://developer.workday.com/documentation/GUID-c0a6c1da-8339-473a-bdb1-f326f07b05e7/RequestLeaveofAbsence",
+      "needs": [
+        "request ID",
+        "Correction flag",
+        "comment"
+      ],
+      "when": "correcting"
     },
     {
       "on": "Leave of Absence",
@@ -164,5 +172,12 @@
       "says": "It belongs to the user who authorised it; renaming or deactivating that user breaks the connection",
       "from": "https://developer.workday.com/documentation/cqa1553122177664/RequestaNewAccessTokenwithaRefreshToken"
     }
-  ]
+  ],
+  "sandbox": {
+    "name": "Sandbox tenant",
+    "get": "https://www.workday.com/content/dam/web/en-us/documents/datasheets/workday-tenants-datasheet.pdf",
+    "free": "not stated",
+    "differs": "A copy of Production, created at go-live and refreshed weekly; implementation tenants are charged",
+    "from": "https://www.workday.com/content/dam/web/en-us/documents/datasheets/workday-tenants-datasheet.pdf"
+  }
 }

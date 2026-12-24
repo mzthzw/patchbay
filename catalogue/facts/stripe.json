@@ -2,34 +2,253 @@
  "platform": "stripe",
  "read": "2026-12-24",
  "before": [
-  {"id": "account", "says": "Have a Stripe account; for testing, use a sandbox, whose keys are made for you.", "who": "you", "only": "sandbox", "at": "https://docs.stripe.com/sandboxes", "from": "https://docs.stripe.com/keys"},
-  {"id": "live-key", "says": "For real data, create a live secret or restricted key with only the permissions needed; it is shown once.", "who": "you", "only": "live", "at": "https://dashboard.stripe.com/apikeys", "from": "https://docs.stripe.com/keys"}
+  {
+   "id": "account",
+   "says": "Have a Stripe account; for testing, use a sandbox, whose keys are made for you.",
+   "who": "you",
+   "only": "sandbox",
+   "at": "https://docs.stripe.com/sandboxes",
+   "from": "https://docs.stripe.com/keys"
+  },
+  {
+   "id": "live-key",
+   "says": "For real data, create a live secret or restricted key with only the permissions needed; it is shown once.",
+   "who": "you",
+   "only": "live",
+   "at": "https://dashboard.stripe.com/apikeys",
+   "from": "https://docs.stripe.com/keys"
+  }
  ],
  "ways": [
-  {"auth": "key", "name": "Secret or restricted API key", "as": "service", "make": "https://dashboard.stripe.com/apikeys", "lasts": "Until expired or rotated.",
-   "fields": [{"name": "key", "label": "Secret key", "secret": true, "find": "Dashboard, API keys page; sandbox keys can be revealed again, live keys cannot", "example": "sk_test_4eXampleOnly", "pattern": "^(sk|rk)_(test|live|org)_"}],
-   "from": "https://docs.stripe.com/keys"}
+  {
+   "auth": "key",
+   "name": "Secret or restricted API key",
+   "as": "service",
+   "make": "https://dashboard.stripe.com/apikeys",
+   "lasts": "Until expired or rotated.",
+   "fields": [
+    {
+     "name": "key",
+     "label": "Secret key",
+     "secret": true,
+     "find": "Dashboard, API keys page; sandbox keys can be revealed again, live keys cannot",
+     "example": "sk_test_4eXampleOnly",
+     "pattern": "^(sk|rk)_(test|live|org)_"
+    }
+   ],
+   "from": "https://docs.stripe.com/keys"
+  },
+  {
+   "auth": "oauth-code",
+   "name": "Stripe Apps OAuth",
+   "as": "person",
+   "fields": [
+    {
+     "name": "client_id",
+     "label": "Client ID",
+     "secret": false,
+     "find": "Your Stripe app; live redirect addresses must be https"
+    },
+    {
+     "name": "client_secret",
+     "label": "Client secret",
+     "secret": true,
+     "find": "Your Stripe app; live redirect addresses must be https"
+    }
+   ],
+   "back": "unknown",
+   "make": "https://docs.stripe.com/stripe-apps/api-authentication/oauth",
+   "from": "https://docs.stripe.com/stripe-apps/api-authentication/oauth",
+   "lasts": "Access token 1 hour; refresh token 1 year, rolling"
+  }
  ],
- "sandbox": {"name": "Sandbox", "get": "https://docs.stripe.com/sandboxes", "free": true, "differs": "Card networks do not process payments; limit is 25 requests a second; fewer webhook retries.", "from": "https://docs.stripe.com/sandboxes"},
- "hello": {"method": "GET", "base": "https://api.stripe.com", "path": "/v1/account", "name": "Retrieve the key's own account", "from": "https://github.com/stripe/openapi"},
+ "sandbox": {
+  "name": "Sandbox",
+  "get": "https://docs.stripe.com/sandboxes",
+  "free": true,
+  "differs": "Card networks do not process payments; limit is 25 requests a second; fewer webhook retries.",
+  "from": "https://docs.stripe.com/sandboxes"
+ },
+ "hello": {
+  "method": "GET",
+  "base": "https://api.stripe.com",
+  "path": "/v1/account",
+  "name": "Retrieve the key's own account",
+  "from": "https://github.com/stripe/openapi"
+ },
  "limits": [
-  {"says": "Live: 100 requests a second for the account, 25 a second for each endpoint; over that is 429.", "perMinute": 6000, "from": "https://docs.stripe.com/rate-limits"},
-  {"says": "About 50 requests in progress at once in live mode.", "atOnce": 50, "from": "https://docs.stripe.com/rate-limits"}
+  {
+   "says": "Live: 100 requests a second for the account, 25 a second for each endpoint; over that is 429.",
+   "perMinute": 6000,
+   "from": "https://docs.stripe.com/rate-limits"
+  },
+  {
+   "says": "About 50 requests in progress at once in live mode.",
+   "atOnce": 50,
+   "from": "https://docs.stripe.com/rate-limits"
+  }
  ],
  "holds": [
-  {"on": "invoice", "needs": ["customer"], "when": "not revising an earlier invoice with from_invoice", "says": "An invoice is billed to an existing customer.", "from": "https://docs.stripe.com/api/invoices/create"},
-  {"on": "invoice", "after": "customer", "says": "Create the customer before the invoice.", "from": "https://docs.stripe.com/api/invoices/create"},
-  {"on": "invoice", "field": "status", "moves": {"draft": ["open"], "open": ["paid", "void", "uncollectible"], "uncollectible": ["void", "paid"], "paid": ["open"], "void": []}, "says": "Only a draft can be freely edited or deleted; a finalised invoice is voided, not deleted.", "from": "https://docs.stripe.com/invoicing/overview"},
-  {"on": "invoice", "effect": "create", "says": "A new invoice is an empty draft unless lines are added; pending invoice items are left out unless pending_invoice_items_behavior is include.", "from": "https://docs.stripe.com/api/invoices/create"},
-  {"on": "invoice", "says": "due_date and days_until_due work only when collection_method is send_invoice; the default charges automatically.", "from": "https://docs.stripe.com/api/invoices/create"},
-  {"on": "invoice", "field": "number", "most": 26, "says": "A custom invoice number is at most 26 characters.", "from": "https://docs.stripe.com/api/invoices/create"},
-  {"on": "refund", "effect": "money", "says": "Name a charge or PaymentIntent; you cannot refund more than is left unrefunded, or refund a fully refunded charge.", "from": "https://docs.stripe.com/api/refunds/create"},
-  {"on": "refund", "field": "reason", "choices": ["duplicate", "fraudulent", "requested_by_customer"], "says": "Fraudulent also adds the card and email to block lists.", "from": "https://docs.stripe.com/api/refunds/create"},
-  {"on": "amount", "effect": "money", "says": "Amounts are whole numbers in the smallest unit (1099 is 10.99), except zero-decimal currencies such as JPY; currency codes are lowercase.", "from": "https://docs.stripe.com/currencies"},
-  {"on": "charge", "effect": "money", "says": "Each currency has a minimum charge, for example 0.50 USD or EUR and 0.30 GBP.", "from": "https://docs.stripe.com/currencies"},
-  {"on": "metadata", "says": "Up to 50 keys, names up to 40 and values up to 500 characters, no square brackets in names; no sensitive data.", "from": "https://docs.stripe.com/api/metadata"}
+  {
+   "on": "invoice",
+   "needs": [
+    "customer"
+   ],
+   "when": "not revising an earlier invoice with from_invoice",
+   "says": "An invoice is billed to an existing customer.",
+   "from": "https://docs.stripe.com/api/invoices/create"
+  },
+  {
+   "on": "invoice",
+   "after": "customer",
+   "says": "Create the customer before the invoice.",
+   "from": "https://docs.stripe.com/api/invoices/create"
+  },
+  {
+   "on": "invoice",
+   "field": "status",
+   "moves": {
+    "draft": [
+     "open"
+    ],
+    "open": [
+     "paid",
+     "void",
+     "uncollectible"
+    ],
+    "uncollectible": [
+     "void",
+     "paid"
+    ],
+    "paid": [
+     "open"
+    ],
+    "void": []
+   },
+   "says": "Only a draft can be freely edited or deleted; a finalised invoice is voided, not deleted.",
+   "from": "https://docs.stripe.com/invoicing/overview"
+  },
+  {
+   "on": "invoice",
+   "effect": "create",
+   "says": "A new invoice is an empty draft unless lines are added; pending invoice items are left out unless pending_invoice_items_behavior is include.",
+   "from": "https://docs.stripe.com/api/invoices/create"
+  },
+  {
+   "on": "invoice",
+   "says": "due_date and days_until_due work only when collection_method is send_invoice; the default charges automatically.",
+   "from": "https://docs.stripe.com/api/invoices/create"
+  },
+  {
+   "on": "invoice",
+   "field": "number",
+   "most": 26,
+   "says": "A custom invoice number is at most 26 characters.",
+   "from": "https://docs.stripe.com/api/invoices/create"
+  },
+  {
+   "on": "refund",
+   "effect": "money",
+   "says": "Name a charge or PaymentIntent; you cannot refund more than is left unrefunded, or refund a fully refunded charge.",
+   "from": "https://docs.stripe.com/api/refunds/create"
+  },
+  {
+   "on": "refund",
+   "field": "reason",
+   "choices": [
+    "duplicate",
+    "fraudulent",
+    "requested_by_customer"
+   ],
+   "says": "Fraudulent also adds the card and email to block lists.",
+   "from": "https://docs.stripe.com/api/refunds/create"
+  },
+  {
+   "on": "amount",
+   "effect": "money",
+   "says": "Amounts are whole numbers in the smallest unit (1099 is 10.99), except zero-decimal currencies such as JPY; currency codes are lowercase.",
+   "from": "https://docs.stripe.com/currencies"
+  },
+  {
+   "on": "charge",
+   "effect": "money",
+   "says": "Each currency has a minimum charge, for example 0.50 USD or EUR and 0.30 GBP.",
+   "from": "https://docs.stripe.com/currencies"
+  },
+  {
+   "on": "metadata",
+   "says": "Up to 50 keys, names up to 40 and values up to 500 characters, no square brackets in names; no sensitive data.",
+   "from": "https://docs.stripe.com/api/metadata"
+  },
+  {
+   "on": "credit note",
+   "needs": [
+    "invoice"
+   ],
+   "says": "A credit note names an invoice, with one of amount, lines or shipping cost.",
+   "from": "https://docs.stripe.com/api/credit_notes/create"
+  },
+  {
+   "on": "product",
+   "needs": [
+    "name"
+   ],
+   "says": "A product needs a name.",
+   "from": "https://docs.stripe.com/api/products/create"
+  },
+  {
+   "on": "price",
+   "needs": [
+    "currency"
+   ],
+   "says": "A price needs a currency, a product (or product_data) and an amount.",
+   "from": "https://docs.stripe.com/api/prices/create"
+  },
+  {
+   "on": "subscription",
+   "needs": [
+    "items"
+   ],
+   "says": "A subscription needs items on an existing customer.",
+   "from": "https://docs.stripe.com/api/subscriptions/create"
+  },
+  {
+   "on": "subscription",
+   "field": "items",
+   "most": 20,
+   "says": "At most 20 subscription items.",
+   "from": "https://docs.stripe.com/api/subscriptions/create"
+  },
+  {
+   "on": "payment link",
+   "field": "line_items",
+   "most": 20,
+   "says": "A payment link needs line items, at most 20.",
+   "from": "https://docs.stripe.com/api/payment-link/create"
+  }
  ],
- "errors": {"shape": "own", "reason": "error.message", "example": {"error": {"type": "invalid_request_error", "code": "parameter_missing", "param": "customer", "message": "Missing required param: customer."}}, "from": "https://docs.stripe.com/api/errors"},
- "repeat": {"header": "Idempotency-Key", "says": "Any POST accepts a key up to 255 characters; keys may be removed after 24 hours.", "from": "https://docs.stripe.com/api/idempotent_requests"},
- "events": {"how": "webhook", "signed": "Stripe-Signature header, HMAC-SHA256 with the endpoint's whsec_ secret", "says": "Public HTTPS needed (the CLI can forward to localhost); events may repeat or arrive out of order.", "from": "https://docs.stripe.com/webhooks"}
+ "errors": {
+  "shape": "own",
+  "reason": "error.message",
+  "example": {
+   "error": {
+    "type": "invalid_request_error",
+    "code": "parameter_missing",
+    "param": "customer",
+    "message": "Missing required param: customer."
+   }
+  },
+  "from": "https://docs.stripe.com/api/errors"
+ },
+ "repeat": {
+  "header": "Idempotency-Key",
+  "says": "Any POST accepts a key up to 255 characters; keys may be removed after 24 hours.",
+  "from": "https://docs.stripe.com/api/idempotent_requests"
+ },
+ "events": {
+  "how": "webhook",
+  "signed": "Stripe-Signature header, HMAC-SHA256 with the endpoint's whsec_ secret",
+  "says": "Public HTTPS needed (the CLI can forward to localhost); events may repeat or arrive out of order.",
+  "from": "https://docs.stripe.com/webhooks"
+ }
 }

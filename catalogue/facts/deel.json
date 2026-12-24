@@ -178,5 +178,13 @@
     "signed": "x-deel-signature: HMAC-SHA256 of \"POST\" plus the raw body with the webhook's signing key",
     "says": "Fail after 5 seconds; up to 9 retries over about 32 hours; dedupe on meta.tracking_id",
     "from": "https://developer.deel.com/api/webhooks/introduction"
+  },
+  "sandbox": {
+    "name": "Sandbox",
+    "get": "https://developer.deel.com/api/sandbox",
+    "free": "not stated",
+    "host": "https://api-staging.letsdeel.com/rest",
+    "differs": "Payments are simulated, contracts are not binding and tokens are separate",
+    "from": "https://developer.deel.com/api/sandbox"
   }
 }

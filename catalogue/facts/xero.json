@@ -17,7 +17,7 @@
   },
   {
    "id": "scopes",
-   "says": "Apps created from 2 March 2026 must ask for the new granular scopes; add offline_access to stay signed in.",
+   "says": "Apps created on or after 2 March 2026 use the new granular scopes.",
    "who": "you",
    "from": "https://developer.xero.com/faq/granular-scopes"
   }
@@ -29,7 +29,7 @@
    "as": "person",
    "back": "http-localhost",
    "make": "https://developer.xero.com/documentation/guides/oauth2/auth-flow/",
-   "lasts": "Access token 30 minutes; refresh token expires after 60 days unused and is replaced on each use.",
+   "lasts": "Access token 30 minutes; refresh token 60 days, replaced on refresh. Ask for offline_access to get one.",
    "fields": [
     {
      "name": "client_id",
@@ -59,7 +59,7 @@
    "in": "header",
    "name": "Xero-tenant-id",
    "value": "tenantId from GET https://api.xero.com/connections",
-   "from": "https://developer.xero.com/documentation/guides/oauth2/tenants/"
+   "from": "https://developer.xero.com/documentation/guides/oauth2/auth-flow/"
   }
  ],
  "hello": {
@@ -85,6 +85,10 @@
    "says": "Daily limit per organisation: 1,000 on the free tier, 5,000 on higher tiers.",
    "perDay": 1000,
    "wait": "Retry-After",
+   "from": "https://developer.xero.com/documentation/guides/oauth2/limits/"
+  },
+  {
+   "says": "10,000 calls a minute for the app across all organisations.",
    "from": "https://developer.xero.com/documentation/guides/oauth2/limits/"
   }
  ],
@@ -115,6 +119,7 @@
     ],
     "SUBMITTED": [
      "AUTHORISED",
+     "DRAFT",
      "DELETED"
     ],
     "AUTHORISED": [
@@ -122,13 +127,7 @@
      "PAID"
     ]
    },
-   "says": "Draft or submitted invoices can be approved or deleted; an approved one can only be voided, not deleted.",
-   "from": "https://developer.xero.com/documentation/api/accounting/invoices"
-  },
-  {
-   "on": "Invoice",
-   "effect": "delete",
-   "says": "An approved invoice with payments applied cannot be voided.",
+   "says": "Draft or submitted invoices can be approved or deleted; an approved one can only be voided, not deleted; fully paid turns it PAID.",
    "from": "https://developer.xero.com/documentation/api/accounting/invoices"
   },
   {
@@ -145,7 +144,7 @@
   {
    "on": "Invoice",
    "effect": "send",
-   "says": "Emailing invoices has its own daily cap: 1,000 for paying organisations, 20 for trials.",
+   "says": "Invoices emailed per organisation per day: 1,000 paying, 20 trial, none for the demo company.",
    "from": "https://developer.xero.com/documentation/api/accounting/invoices"
   },
   {
@@ -166,6 +165,50 @@
    "on": "CreditNote",
    "says": "A credit note must be approved before it can be allocated, and creating and allocating are two separate calls.",
    "from": "https://developer.xero.com/documentation/api/accounting/creditnotes"
+  },
+  {
+   "on": "Contact",
+   "needs": [
+    "Name"
+   ],
+   "says": "A new contact needs a Name.",
+   "from": "https://developer.xero.com/documentation/api/accounting/contacts"
+  },
+  {
+   "on": "Contact",
+   "field": "EmailAddress",
+   "most": 255,
+   "says": "Email address is at most 255 characters; umlauts are not supported.",
+   "from": "https://developer.xero.com/documentation/api/accounting/contacts"
+  },
+  {
+   "on": "Invoice",
+   "field": "InvoiceNumber",
+   "most": 255,
+   "says": "Invoice number is at most 255 characters.",
+   "from": "https://developer.xero.com/documentation/api/accounting/invoices"
+  },
+  {
+   "on": "Payment",
+   "needs": [
+    "Invoice",
+    "Account",
+    "Amount"
+   ],
+   "says": "A payment names the document paid, the account it is paid from and an amount no more than what is still owing.",
+   "from": "https://developer.xero.com/documentation/api/accounting/payments"
+  },
+  {
+   "on": "Payment",
+   "effect": "change",
+   "says": "Payments cannot be edited, only created and deleted.",
+   "from": "https://developer.xero.com/documentation/api/accounting/payments"
+  },
+  {
+   "on": "Invoice",
+   "effect": "change",
+   "says": "Nothing in a locked period can be updated, and a part or fully paid invoice allows only a few fields.",
+   "from": "https://developer.xero.com/documentation/api/accounting/invoices"
   }
  ],
  "errors": {
@@ -189,7 +232,7 @@
  },
  "repeat": {
   "header": "Idempotency-Key",
-  "says": "Up to 128 characters on POST, PUT and PATCH; reusing a key for a different request is refused.",
+  "says": "Up to 128 characters on POST, PUT and PATCH; reusing a key for a different request is refused; keys are kept 6 minutes.",
   "from": "https://developer.xero.com/documentation/guides/idempotent-requests/idempotency/"
  },
  "events": {

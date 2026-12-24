@@ -34,6 +34,29 @@
       "make": "https://app.clickup.com",
       "lasts": "Never expires",
       "from": "https://developer.clickup.com/docs/authentication.md"
+    },
+    {
+      "auth": "oauth-code",
+      "name": "OAuth app",
+      "as": "person",
+      "fields": [
+        {
+          "name": "client_id",
+          "label": "Client ID",
+          "secret": false,
+          "find": "The OAuth app; only Workspace owners or admins can create one"
+        },
+        {
+          "name": "client_secret",
+          "label": "Client secret",
+          "secret": true,
+          "find": "The OAuth app; only Workspace owners or admins can create one"
+        }
+      ],
+      "back": "unknown",
+      "make": "https://developer.clickup.com/docs/authentication",
+      "from": "https://developer.clickup.com/docs/authentication",
+      "lasts": "The token does not currently expire"
     }
   ],
   "hello": {

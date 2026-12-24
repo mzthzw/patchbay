@@ -58,6 +58,28 @@
    ],
    "make": "https://docs.datadoghq.com/account_management/api-app-keys/",
    "from": "https://docs.datadoghq.com/account_management/api-app-keys/"
+  },
+  {
+   "auth": "oauth-code",
+   "name": "OAuth client",
+   "as": "person",
+   "fields": [
+    {
+     "name": "client_id",
+     "label": "Client ID",
+     "secret": false,
+     "find": "Developer Platform, from a Partner Sandbox account"
+    },
+    {
+     "name": "client_secret",
+     "label": "Client secret",
+     "secret": true,
+     "find": "Developer Platform, from a Partner Sandbox account"
+    }
+   ],
+   "back": "unknown",
+   "make": "https://docs.datadoghq.com/developers/authorization/oauth2_in_datadog/",
+   "from": "https://docs.datadoghq.com/developers/authorization/oauth2_in_datadog/"
   }
  ],
  "hello": {

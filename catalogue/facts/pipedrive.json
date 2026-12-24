@@ -24,6 +24,29 @@
    ],
    "make": "https://app.pipedrive.com/settings/api",
    "from": "https://pipedrive.readme.io/docs/how-to-find-the-api-token"
+  },
+  {
+   "auth": "oauth-code",
+   "name": "Marketplace OAuth app",
+   "as": "person",
+   "fields": [
+    {
+     "name": "client_id",
+     "label": "Client ID",
+     "secret": false,
+     "find": "Your app in Developer Hub"
+    },
+    {
+     "name": "client_secret",
+     "label": "Client secret",
+     "secret": true,
+     "find": "Your app in Developer Hub"
+    }
+   ],
+   "back": "unknown",
+   "make": "https://pipedrive.readme.io/docs/marketplace-oauth-authorization",
+   "from": "https://pipedrive.readme.io/docs/marketplace-oauth-authorization",
+   "lasts": "Access token 60 minutes; refresh token lapses after 60 days unused"
   }
  ],
  "sandbox": {

@@ -49,6 +49,34 @@
     }
    ],
    "from": "https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/administration/automation-apis-using-s2s-authentication"
+  },
+  {
+   "auth": "oauth-code",
+   "name": "Sign in as a person (Microsoft Entra)",
+   "as": "person",
+   "fields": [
+    {
+     "name": "tenant",
+     "label": "Directory (tenant) ID",
+     "secret": false,
+     "find": "App registration overview"
+    },
+    {
+     "name": "client_id",
+     "label": "Client ID",
+     "secret": false,
+     "find": "App registration overview; secret under Certificates & secrets"
+    },
+    {
+     "name": "client_secret",
+     "label": "Client secret",
+     "secret": true,
+     "find": "App registration overview; secret under Certificates & secrets"
+    }
+   ],
+   "back": "http-localhost",
+   "make": "https://entra.microsoft.com",
+   "from": "https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/webservices/authenticate-web-services-using-oauth"
   }
  ],
  "sandbox": {

@@ -44,6 +44,35 @@
    ],
    "make": "https://api.freshservice.com/",
    "from": "https://api.freshservice.com/"
+  },
+  {
+   "auth": "oauth-code",
+   "name": "OAuth for external apps",
+   "as": "person",
+   "fields": [
+    {
+     "name": "org",
+     "label": "Freshworks organisation",
+     "secret": false,
+     "find": "The first part of your myfreshworks.com address"
+    },
+    {
+     "name": "client_id",
+     "label": "Client ID",
+     "secret": false,
+     "find": "Freshworks developer portal"
+    },
+    {
+     "name": "client_secret",
+     "label": "Client secret",
+     "secret": true,
+     "find": "Freshworks developer portal"
+    }
+   ],
+   "back": "unknown",
+   "make": "https://developers.freshworks.com/",
+   "from": "https://developers.freshworks.com/docs/app-sdk/v3.0/service_ticket/oauth-implementation-in-apps/oauth-in-external-apps/",
+   "lasts": "Access token 30 minutes; refresh token 365 days"
   }
  ],
  "sandbox": {

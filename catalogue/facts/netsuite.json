@@ -158,6 +158,24 @@
    "on": "record",
    "says": "Subrecords cannot be updated, and records cannot be created in bulk.",
    "from": "https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_1545141395.html"
+  },
+  {
+   "on": "invoice",
+   "needs": [
+    "entity",
+    "item"
+   ],
+   "says": "An invoice names a customer and at least one item line; other mandatory fields, such as location or posting period, depend on the account.",
+   "from": "https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_0209125602.html"
+  },
+  {
+   "on": "invoice line",
+   "needs": [
+    "item",
+    "amount"
+   ],
+   "says": "The example invoice line carries an item and an amount.",
+   "from": "https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_0209125602.html"
   }
  ],
  "errors": {

@@ -46,6 +46,28 @@
       "make": "https://developer.rippling.com/documentation/rest-api/essentials/api-tokens",
       "lasts": "Revoked after 30 days unused or when its owner is terminated",
       "from": "https://developer.rippling.com/documentation/rest-api/essentials/api-tokens"
+    },
+    {
+      "auth": "oauth-code",
+      "name": "App listing install (OAuth)",
+      "as": "person",
+      "fields": [
+        {
+          "name": "client_id",
+          "label": "Client ID",
+          "secret": false,
+          "find": "Your app listing"
+        },
+        {
+          "name": "client_secret",
+          "label": "Client secret",
+          "secret": true,
+          "find": "Your app listing"
+        }
+      ],
+      "back": "unknown",
+      "make": "https://developer.rippling.com/documentation/developer-portal/v2-guides/installation",
+      "from": "https://developer.rippling.com/documentation/developer-portal/v2-guides/installation"
     }
   ],
   "sandbox": {

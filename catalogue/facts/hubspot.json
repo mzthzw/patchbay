@@ -138,7 +138,12 @@
    "on": "invoice",
    "effect": "send",
    "says": "An invoice can be set to open only once it has a contact and at least one line item attached.",
-   "from": "https://developers.hubspot.com/docs/api-reference/latest/crm/objects/invoices/guide"
+   "from": "https://developers.hubspot.com/docs/api-reference/latest/crm/objects/invoices/guide",
+   "needs": [
+    "contact",
+    "line item"
+   ],
+   "when": "setting it to open"
   },
   {
    "on": "invoice",
@@ -169,6 +174,61 @@
    "effect": "change",
    "says": "Contact batch calls take at most 100 records.",
    "from": "https://developers.hubspot.com/docs/api-reference/latest/crm/objects/contacts/guide"
+  },
+  {
+   "on": "note",
+   "needs": [
+    "hs_timestamp"
+   ],
+   "says": "A note needs its time.",
+   "from": "https://developers.hubspot.com/docs/api-reference/latest/crm/activities/notes/guide"
+  },
+  {
+   "on": "task",
+   "needs": [
+    "hs_timestamp"
+   ],
+   "says": "A task needs its due time.",
+   "from": "https://developers.hubspot.com/docs/api-reference/latest/crm/activities/tasks/guide"
+  },
+  {
+   "on": "meeting",
+   "needs": [
+    "hs_timestamp",
+    "hs_meeting_start_time",
+    "hs_meeting_title",
+    "hubspot_owner_id"
+   ],
+   "says": "A meeting needs its time, start, title and owner.",
+   "from": "https://developers.hubspot.com/docs/api-reference/latest/crm/activities/meetings/guide"
+  },
+  {
+   "on": "lead",
+   "needs": [
+    "hs_lead_name",
+    "contact"
+   ],
+   "says": "A lead needs a name and an existing contact.",
+   "from": "https://developers.hubspot.com/docs/api-reference/latest/crm/objects/leads/guide"
+  },
+  {
+   "on": "quote",
+   "needs": [
+    "line item",
+    "contact",
+    "deal"
+   ],
+   "says": "A quote must be associated with line items, a contact and a deal.",
+   "from": "https://developers.hubspot.com/docs/api-reference/latest/crm/objects/quotes/guide"
+  },
+  {
+   "on": "quote",
+   "field": "hs_template_type",
+   "choices": [
+    "CPQ_QUOTE"
+   ],
+   "says": "Set the template type to CPQ_QUOTE when creating a quote.",
+   "from": "https://developers.hubspot.com/docs/api-reference/latest/crm/objects/quotes/guide"
   }
  ],
  "errors": {

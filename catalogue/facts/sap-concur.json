@@ -55,6 +55,29 @@
    "make": "https://github.com/SAP-docs/preview.developer.concur.com/tree/main/src/api-reference/authentication",
    "lasts": "Access token 1 hour; refresh token about 6 months. Keep the newest refresh token and geolocation.",
    "from": "https://github.com/SAP-docs/preview.developer.concur.com/blob/main/src/api-reference/authentication/getting-started.markdown"
+  },
+  {
+   "auth": "oauth-code",
+   "name": "Authorization code grant",
+   "as": "person",
+   "fields": [
+    {
+     "name": "client_id",
+     "label": "Client ID",
+     "secret": false,
+     "find": "App Management"
+    },
+    {
+     "name": "client_secret",
+     "label": "Client secret",
+     "secret": true,
+     "find": "App Management"
+    }
+   ],
+   "back": "unknown",
+   "make": "https://developer.concur.com/api-reference/authentication/apidoc.html",
+   "from": "https://developer.concur.com/api-reference/authentication/apidoc.html",
+   "lasts": "Access token 1 hour; refresh token 6 months"
   }
  ],
  "always": [

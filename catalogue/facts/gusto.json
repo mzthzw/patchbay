@@ -42,7 +42,7 @@
           "find": "Developer Portal, Applications"
         }
       ],
-      "back": "paste",
+      "back": "unknown",
       "make": "https://docs.gusto.com/app-integrations/docs/oauth2",
       "lasts": "Access token 2 hours; refresh token works once; one company per token",
       "from": "https://docs.gusto.com/app-integrations/docs/oauth2"
@@ -155,5 +155,13 @@
     "how": "webhook",
     "says": "HTTPS only; confirm the subscription with the verification token; answer 2xx within 10 seconds; up to 16 retries over 3 days",
     "from": "https://docs.gusto.com/app-integrations/docs/webhooks"
+  },
+  "sandbox": {
+    "name": "Demo environment",
+    "get": "https://docs.gusto.com/app-integrations/docs/introduction",
+    "free": "not stated",
+    "host": "https://api.gusto-demo.com",
+    "differs": "A first set of keys works only here",
+    "from": "https://docs.gusto.com/app-integrations/docs/introduction"
   }
 }

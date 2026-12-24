@@ -171,6 +171,55 @@
    ],
    "says": "Change notification subscriptions need clientState to check where messages come from.",
    "from": "https://learn.microsoft.com/en-us/graph/change-notifications-delivery-webhooks"
+  },
+  {
+   "on": "group",
+   "needs": [
+    "displayName",
+    "mailEnabled",
+    "mailNickname",
+    "securityEnabled"
+   ],
+   "says": "A new group needs these four.",
+   "from": "https://learn.microsoft.com/en-us/graph/api/group-post-groups?view=graph-rest-1.0"
+  },
+  {
+   "on": "group",
+   "field": "mailNickname",
+   "most": 64,
+   "says": "Mail alias is at most 64 ASCII characters, without spaces or @ ( ) [ ] \" ; : < > , or backslash.",
+   "from": "https://learn.microsoft.com/en-us/graph/api/group-post-groups?view=graph-rest-1.0"
+  },
+  {
+   "on": "group member",
+   "field": "members",
+   "most": 20,
+   "says": "Up to 20 members can be added in one request.",
+   "from": "https://learn.microsoft.com/en-us/graph/api/group-post-members?view=graph-rest-1.0"
+  },
+  {
+   "on": "channel",
+   "field": "displayName",
+   "most": 50,
+   "says": "A Teams channel name is at most 50 characters.",
+   "from": "https://learn.microsoft.com/en-us/graph/api/channel-post?view=graph-rest-1.0"
+  },
+  {
+   "on": "message",
+   "needs": [
+    "message"
+   ],
+   "when": "using sendMail",
+   "says": "sendMail needs the message.",
+   "from": "https://learn.microsoft.com/en-us/graph/api/user-sendmail?view=graph-rest-1.0"
+  },
+  {
+   "on": "plannerTask",
+   "needs": [
+    "planId"
+   ],
+   "says": "A Planner task's planId must be an existing plan.",
+   "from": "https://learn.microsoft.com/en-us/graph/api/planner-post-tasks?view=graph-rest-1.0"
   }
  ],
  "errors": {

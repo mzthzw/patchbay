@@ -1,0 +1,74 @@
+{
+ "platform": "sage-accounting",
+ "read": "2026-12-24",
+ "before": [
+  {
+   "id": "business",
+   "says": "A Sage Accounting business: a trial one, which can be upgraded to a free developer account",
+   "who": "you",
+   "from": "https://github.com/Sage/sbca_api_python_sample/blob/master/README.md"
+  },
+  {
+   "id": "developer",
+   "says": "A Sage developer account",
+   "who": "you",
+   "at": "https://developerselfservice.sageone.com/",
+   "from": "https://github.com/Sage/sbca_api_python_sample/blob/master/README.md"
+  },
+  {
+   "id": "app",
+   "says": "Register an app with its callback URL to get the client ID and secret",
+   "who": "you",
+   "at": "https://developerselfservice.sageone.com/",
+   "from": "https://github.com/Sage/sbca_api_python_sample/blob/master/README.md"
+  }
+ ],
+ "ways": [
+  {
+   "auth": "oauth-code",
+   "name": "OAuth 2.0 app",
+   "as": "person",
+   "fields": [
+    {
+     "name": "client_id",
+     "label": "Client ID",
+     "secret": false,
+     "find": "Your app in Sage Developer Self Service"
+    },
+    {
+     "name": "client_secret",
+     "label": "Client Secret",
+     "secret": true,
+     "find": "Your app in Sage Developer Self Service"
+    }
+   ],
+   "back": "http-localhost",
+   "make": "https://developerselfservice.sageone.com/",
+   "lasts": "Access and refresh tokens expire as the token reply says; refresh returns a new refresh token",
+   "from": "https://github.com/Sage/sageone_api_php_sample/blob/master/config/client_application.template.yml"
+  }
+ ],
+ "sandbox": {
+  "name": "Developer test business",
+  "get": "https://developer.sage.com/accounting/quick-start/upgrade-your-account/",
+  "free": true,
+  "differs": "A trial business upgraded to a developer account; variants and regions to choose from",
+  "from": "https://github.com/Sage/sbca_api_python_sample/blob/master/README.md"
+ },
+ "always": [
+  {
+   "in": "header",
+   "name": "X-Business",
+   "value": "id from GET /businesses",
+   "from": "https://github.com/Sage/sbca_api_python_sample/blob/master/app.py"
+  }
+ ],
+ "hello": {
+  "method": "GET",
+  "path": "/businesses",
+  "base": "https://api.accounting.sage.com/v3.1",
+  "name": "The businesses this sign-in reaches",
+  "from": "https://github.com/Sage/sbca_api_python_sample/blob/master/app.py"
+ },
+ "holds": []
+}

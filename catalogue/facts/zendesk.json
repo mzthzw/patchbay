@@ -191,7 +191,73 @@
    "on": "ticket",
    "effect": "create",
    "says": "Bulk create and update take at most 100 tickets and answer with a job to check.",
+   "from": "https://developer.zendesk.com/api-reference/ticketing/tickets/tickets/",
+   "field": "tickets",
+   "most": 100
+  },
+  {
+   "on": "ticket",
+   "field": "status",
+   "choices": [
+    "new",
+    "open",
+    "pending",
+    "hold",
+    "solved",
+    "closed"
+   ],
+   "says": "Status is one of these (with custom statuses, the category).",
    "from": "https://developer.zendesk.com/api-reference/ticketing/tickets/tickets/"
+  },
+  {
+   "on": "ticket",
+   "field": "priority",
+   "choices": [
+    "urgent",
+    "high",
+    "normal",
+    "low"
+   ],
+   "says": "Priority is one of these.",
+   "from": "https://developer.zendesk.com/api-reference/ticketing/tickets/tickets/"
+  },
+  {
+   "on": "ticket",
+   "field": "type",
+   "choices": [
+    "problem",
+    "incident",
+    "question",
+    "task"
+   ],
+   "says": "Type is one of these.",
+   "from": "https://developer.zendesk.com/api-reference/ticketing/tickets/tickets/"
+  },
+  {
+   "on": "organization",
+   "needs": [
+    "name"
+   ],
+   "says": "An organization needs a name, which must be unique.",
+   "from": "https://developer.zendesk.com/api-reference/ticketing/organizations/organizations/"
+  },
+  {
+   "on": "organization membership",
+   "needs": [
+    "user_id",
+    "organization_id"
+   ],
+   "says": "A membership names the user and the organization.",
+   "from": "https://developer.zendesk.com/api-reference/ticketing/organizations/organization_memberships/"
+  },
+  {
+   "on": "group membership",
+   "needs": [
+    "user_id",
+    "group_id"
+   ],
+   "says": "A group membership names an agent and a group.",
+   "from": "https://developer.zendesk.com/api-reference/ticketing/groups/group_memberships/"
   }
  ],
  "errors": {

@@ -1,0 +1,173 @@
+{
+ "platform": "salesforce",
+ "read": "2026-12-24",
+ "before": [
+  {
+   "id": "org",
+   "says": "An org and its My Domain address; a Developer Edition is free",
+   "who": "you",
+   "at": "https://developer.salesforce.com/signup",
+   "from": "https://github.com/forcedotcom/sf-skills/blob/main/plugins/builder/salesforce-test-drive/CHANGELOG.md"
+  },
+  {
+   "id": "app",
+   "says": "An External Client App (or an existing Connected App; new orgs block creating Connected Apps since Spring '26), needing the Manage Connected Apps permission",
+   "who": "admin",
+   "from": "https://github.com/forcedotcom/sf-skills/blob/main/plugins/builder/integration/skills/integration-connectivity-connected-app-configure/SKILL.md"
+  },
+  {
+   "id": "run-as",
+   "says": "For client credentials, an External Client App with the flow enabled and a user it runs as",
+   "who": "admin",
+   "from": "https://github.com/forcedotcom/sf-skills/blob/main/skills/external-diagram-mermaid-generate/assets/oauth/client-credentials.md"
+  }
+ ],
+ "ways": [
+  {
+   "auth": "oauth-code",
+   "name": "Authorization code with PKCE",
+   "as": "person",
+   "fields": [
+    {
+     "name": "client_id",
+     "label": "Consumer Key",
+     "secret": false,
+     "find": "Setup, your External Client App or Connected App"
+    },
+    {
+     "name": "client_secret",
+     "label": "Consumer Secret",
+     "secret": true,
+     "find": "Setup, your External Client App or Connected App"
+    }
+   ],
+   "back": "http-localhost",
+   "make": "https://github.com/forcedotcom/sf-skills/blob/main/plugins/builder/integration/skills/integration-connectivity-connected-app-configure/SKILL.md",
+   "from": "https://github.com/forcedotcom/sfdx-core/blob/main/src/webOAuthServer.ts"
+  },
+  {
+   "auth": "oauth-client",
+   "name": "Client credentials (External Client App)",
+   "as": "service",
+   "fields": [
+    {
+     "name": "site",
+     "label": "My Domain URL",
+     "secret": false,
+     "find": "Your org address, https://MyDomainName.my.salesforce.com"
+    },
+    {
+     "name": "client_id",
+     "label": "Consumer Key",
+     "secret": false,
+     "find": "Setup, your External Client App or Connected App"
+    },
+    {
+     "name": "client_secret",
+     "label": "Consumer Secret",
+     "secret": true,
+     "find": "Setup, your External Client App or Connected App"
+    }
+   ],
+   "make": "https://github.com/forcedotcom/sf-skills/blob/main/plugins/builder/integration/skills/integration-connectivity-connected-app-configure/SKILL.md",
+   "lasts": "No refresh token; ask for a new access token",
+   "from": "https://github.com/forcedotcom/sf-skills/blob/main/plugins/builder/integration/skills/integration-connectivity-connected-app-configure/references/oauth-flows-reference.md"
+  }
+ ],
+ "sandbox": {
+  "name": "Developer Edition org",
+  "get": "https://developer.salesforce.com/signup",
+  "free": true,
+  "differs": "A separate org with its own data and lower limits; company sandboxes (Developer to Full) are by licence",
+  "from": "https://github.com/forcedotcom/sf-skills/blob/main/plugins/builder/salesforce-test-drive/CHANGELOG.md"
+ },
+ "always": [
+  {
+   "in": "path",
+   "name": "instance_url",
+   "value": "Send calls to the instance_url returned with the token, under /services/data/v{version}/",
+   "from": "https://github.com/forcedotcom/sf-skills/blob/main/skills/external-diagram-mermaid-generate/assets/oauth/client-credentials.md"
+  }
+ ],
+ "hello": {
+  "method": "GET",
+  "path": "/services/data/v66.0/query?q=SELECT+Id,Name,IsSandbox+FROM+Organization",
+  "name": "The org's name and whether it is a sandbox",
+  "from": "https://github.com/forcedotcom/sf-skills/blob/main/plugins/builder/service-omni/skills/service-omni-supervisor-surface-deploy/SKILL.md"
+ },
+ "limits": [
+  {
+   "says": "Daily API calls over 24 hours by edition: roughly 100,000 or more for Enterprise and Unlimited, 15,000 for Developer Edition",
+   "from": "https://github.com/forcedotcom/sf-skills/blob/main/plugins/builder/compute/skills/compute-develop/references/api-standards.md"
+  },
+  {
+   "says": "Requests running over 20 seconds: 25 at once in production and sandbox, 5 in Developer Edition and trials",
+   "from": "https://github.com/forcedotcom/sf-skills/blob/main/plugins/builder/compute/skills/compute-develop/references/api-standards.md"
+  },
+  {
+   "says": "Over the limit is HTTP 403 with REQUEST_LIMIT_EXCEEDED, not 429; back off and retry",
+   "from": "https://github.com/forcedotcom/sf-skills/blob/main/plugins/builder/compute/skills/compute-develop/references/api-standards.md"
+  }
+ ],
+ "holds": [
+  {
+   "on": "Record",
+   "effect": "create",
+   "says": "Required fields differ by org: read the object's describe and send every field that is createable and not nillable",
+   "from": "https://github.com/forcedotcom/sf-skills/blob/main/plugins/builder/salesforce-development/skills/platform-data-manage/references/sf-cli-data-commands.md"
+  },
+  {
+   "on": "Record",
+   "effect": "create",
+   "says": "Picklist fields such as StageName take the org's own values; read them from describe",
+   "from": "https://github.com/forcedotcom/sf-skills/blob/main/plugins/builder/salesforce-development/skills/platform-data-manage/references/sf-cli-data-commands.md"
+  },
+  {
+   "on": "Record",
+   "effect": "create",
+   "says": "Fields marked not createable in describe cannot be set on create",
+   "from": "https://github.com/forcedotcom/sf-skills/blob/main/plugins/builder/salesforce-development/skills/platform-data-manage/references/sf-cli-data-commands.md"
+  },
+  {
+   "on": "Record",
+   "effect": "create",
+   "says": "A parent must exist before a child that points to it; a bad parent id fails with INVALID_CROSS_REFERENCE_KEY",
+   "from": "https://github.com/forcedotcom/sf-skills/blob/main/plugins/builder/salesforce-development/skills/platform-data-manage/SKILL.md"
+  },
+  {
+   "on": "Record",
+   "effect": "change",
+   "says": "The org's validation rules and duplicate rules can refuse a write even when required fields are present",
+   "from": "https://github.com/forcedotcom/sf-skills/blob/main/plugins/builder/salesforce-development/skills/platform-apex-test-generate/references/test-data-factory.md"
+  },
+  {
+   "on": "Record",
+   "effect": "delete",
+   "says": "Delete child records before their parents",
+   "from": "https://github.com/forcedotcom/sf-skills/blob/main/plugins/builder/salesforce-development/skills/platform-data-manage/references/cleanup-rollback-guide.md"
+  },
+  {
+   "on": "Lead",
+   "effect": "change",
+   "says": "Converting always creates an Account, and a Contact; an Opportunity too unless told not to",
+   "from": "https://github.com/forcedotcom/sf-skills/blob/main/plugins/builder/salesforce-development/skills/platform-apex-generate/references/dml-declarations.md"
+  },
+  {
+   "on": "Record",
+   "effect": "create",
+   "says": "Several records that must succeed together go in a composite graph: at most 500 subrequests a graph and 75 graphs",
+   "from": "https://github.com/forcedotcom/sf-skills/blob/main/plugins/builder/compute/skills/compute-develop/references/api-standards.md"
+  }
+ ],
+ "errors": {
+  "shape": "own",
+  "reason": "[0].message",
+  "example": [
+   {
+    "errorCode": "DUPLICATE_VALUE",
+    "message": "You can't add the same permission set to a user twice."
+   }
+  ],
+  "from": "https://github.com/forcedotcom/sf-skills/blob/main/plugins/builder/service-omni/skills/service-omni-permission-set-assign/references/api-notes.md"
+ }
+}

@@ -46,6 +46,29 @@
    "make": "https://id.atlassian.com/manage-profile/security/api-tokens",
    "lasts": "One year by default, 1 to 365 days",
    "from": "https://support.atlassian.com/atlassian-account/docs/manage-api-tokens-for-your-atlassian-account/"
+  },
+  {
+   "auth": "oauth-code",
+   "name": "OAuth 2.0 (3LO)",
+   "as": "person",
+   "fields": [
+    {
+     "name": "client_id",
+     "label": "Client ID",
+     "secret": false,
+     "find": "Developer console, your app, Settings"
+    },
+    {
+     "name": "client_secret",
+     "label": "Client secret",
+     "secret": true,
+     "find": "Developer console, your app, Settings"
+    }
+   ],
+   "back": "unknown",
+   "make": "https://developer.atlassian.com/console/myapps/",
+   "from": "https://developer.atlassian.com/cloud/jira/platform/oauth-2-3lo-apps/",
+   "lasts": "Refresh tokens rotate and lapse after 90 days unused; ask for offline_access. Calls go to api.atlassian.com/ex/jira/{cloudid}"
   }
  ],
  "sandbox": {
@@ -85,7 +108,12 @@
    "on": "issue",
    "effect": "create",
    "says": "A subtask needs a subtask issue type and a parent.",
-   "from": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json"
+   "from": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json",
+   "needs": [
+    "issuetype",
+    "parent"
+   ],
+   "when": "creating a subtask"
   },
   {
    "on": "issue",
@@ -103,7 +131,9 @@
    "on": "issue",
    "effect": "create",
    "says": "At most 50 issues in one bulk create.",
-   "from": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json"
+   "from": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json",
+   "field": "issueUpdates",
+   "most": 50
   },
   {
    "on": "comment",
@@ -115,7 +145,11 @@
    "on": "attachment",
    "effect": "create",
    "says": "Uploads need header X-Atlassian-Token: no-check and a form part named file.",
-   "from": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json"
+   "from": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json",
+   "needs": [
+    "X-Atlassian-Token",
+    "file"
+   ]
   },
   {
    "on": "worklog",
@@ -127,6 +161,58 @@
    "on": "issue",
    "effect": "read",
    "says": "New or changed issues may not show in search at once.",
+   "from": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json"
+  },
+  {
+   "on": "issue link",
+   "needs": [
+    "inwardIssue",
+    "outwardIssue",
+    "type"
+   ],
+   "says": "A link names both issues and the link type.",
+   "from": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json"
+  },
+  {
+   "on": "version",
+   "needs": [
+    "name",
+    "projectId"
+   ],
+   "says": "A new version needs a name and a project.",
+   "from": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json"
+  },
+  {
+   "on": "component",
+   "needs": [
+    "name",
+    "project"
+   ],
+   "says": "A new component needs a name and a project key.",
+   "from": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json"
+  },
+  {
+   "on": "project",
+   "field": "key",
+   "most": 10,
+   "pattern": "^[A-Z][A-Z0-9]+$",
+   "says": "A project key is unique, starts with a capital letter, then capitals or digits, at most 10.",
+   "from": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json"
+  },
+  {
+   "on": "version",
+   "field": "name",
+   "most": 255,
+   "says": "A version name is unique and at most 255 characters.",
+   "from": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json"
+  },
+  {
+   "on": "worklog",
+   "needs": [
+    "started"
+   ],
+   "when": "creating",
+   "says": "A new worklog needs a start time, and timeSpent or timeSpentSeconds but not both.",
    "from": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json"
   }
  ],

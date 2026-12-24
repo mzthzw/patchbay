@@ -45,6 +45,29 @@
     }
    ],
    "from": "https://docs.gocardless.com/docs/getting-started/set-up"
+  },
+  {
+   "auth": "oauth-code",
+   "name": "Partner app (OAuth)",
+   "as": "person",
+   "fields": [
+    {
+     "name": "client_id",
+     "label": "Client ID",
+     "secret": false,
+     "find": "Dashboard, Developers, your app"
+    },
+    {
+     "name": "client_secret",
+     "label": "Client secret",
+     "secret": true,
+     "find": "Dashboard, Developers, your app"
+    }
+   ],
+   "back": "unknown",
+   "make": "https://manage.gocardless.com/developers",
+   "from": "https://docs.gocardless.com/docs/api-reference/oauth-reference.md",
+   "lasts": "Access token lasts until revoked or replaced"
   }
  ],
  "sandbox": {

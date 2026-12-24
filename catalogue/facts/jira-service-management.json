@@ -45,6 +45,29 @@
    "make": "https://id.atlassian.com/manage-profile/security/api-tokens",
    "lasts": "One year by default, 1 to 365 days",
    "from": "https://support.atlassian.com/atlassian-account/docs/manage-api-tokens-for-your-atlassian-account/"
+  },
+  {
+   "auth": "oauth-code",
+   "name": "OAuth 2.0 (3LO)",
+   "as": "person",
+   "fields": [
+    {
+     "name": "client_id",
+     "label": "Client ID",
+     "secret": false,
+     "find": "Developer console, your app, Settings"
+    },
+    {
+     "name": "client_secret",
+     "label": "Client secret",
+     "secret": true,
+     "find": "Developer console, your app, Settings"
+    }
+   ],
+   "back": "unknown",
+   "make": "https://developer.atlassian.com/console/myapps/",
+   "from": "https://developer.atlassian.com/cloud/jira/platform/oauth-2-3lo-apps/",
+   "lasts": "Refresh tokens rotate and lapse after 90 days unused; ask for offline_access. Calls go to api.atlassian.com/ex/jira/{cloudid}"
   }
  ],
  "sandbox": {

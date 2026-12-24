@@ -62,6 +62,29 @@
       "make": "https://app.notion.com/developers/connections",
       "lasts": "Static until refreshed",
       "from": "https://developers.notion.com/guides/connections-and-tokens/internal-connections.md"
+    },
+    {
+      "auth": "oauth-code",
+      "name": "Public connection (OAuth)",
+      "as": "person",
+      "fields": [
+        {
+          "name": "client_id",
+          "label": "Client ID",
+          "secret": false,
+          "find": "The connection's Configuration tab"
+        },
+        {
+          "name": "client_secret",
+          "label": "Client secret",
+          "secret": true,
+          "find": "The connection's Configuration tab"
+        }
+      ],
+      "back": "unknown",
+      "make": "https://app.notion.com/developers/connections",
+      "from": "https://developers.notion.com/docs/authorization",
+      "lasts": "Each refresh returns new tokens"
     }
   ],
   "always": [

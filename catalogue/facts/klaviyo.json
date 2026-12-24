@@ -38,6 +38,29 @@
    ],
    "make": "https://www.klaviyo.com/settings/account/api-keys",
    "from": "https://developers.klaviyo.com/en/docs/authenticate_"
+  },
+  {
+   "auth": "oauth-code",
+   "name": "OAuth app (PKCE required)",
+   "as": "person",
+   "fields": [
+    {
+     "name": "client_id",
+     "label": "Client ID",
+     "secret": false,
+     "find": "Your Klaviyo app settings"
+    },
+    {
+     "name": "client_secret",
+     "label": "Client secret",
+     "secret": true,
+     "find": "Your Klaviyo app settings"
+    }
+   ],
+   "back": "unknown",
+   "make": "https://developers.klaviyo.com/en/docs/set_up_oauth",
+   "from": "https://developers.klaviyo.com/en/docs/set_up_oauth",
+   "lasts": "Access token 1 hour; refresh token revoked after 90 days unused"
   }
  ],
  "sandbox": {
