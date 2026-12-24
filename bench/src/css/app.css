@@ -23,7 +23,8 @@
 .far { display: flex; align-items: center; gap: 12px; min-width: 0; } .far svg { flex: none; } .far > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
 /* Signing in: what to choose beside what to do. As wide as where it stands, which is a page of its own or a step. */
-.join-find { width: min(100%, 300px); }
+.join-find { width: min(100%, 300px); } .facts code { font: 12.5px/20px var(--mono); overflow-wrap: anywhere; }
+.signin-state { font-size: 16px; line-height: 24px; max-width: 90ch; } .signin-state + .signin-state { margin-top: 6px; } .signin-state + .signin-part { margin-top: 30px; } .signin-first { margin-bottom: 8px; color: var(--ink-3); font-size: 13px; line-height: 20px; }
 .signin { container-type: inline-size; } .signin-part + .signin-part, .signin-apart + .signin-part { margin-top: 40px; } .signin-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 20px; margin-bottom: 14px; } .signin-head :is(h2, h3):focus-visible { outline: none; } .signin-apart { max-width: 76ch; margin-top: 24px; } .signin-apart .out { margin-left: 10px; }
 .signin-two { display: grid; gap: 32px; } .signin-how { display: grid; align-content: start; gap: 28px; } .signin-how > section > :is(h3, h4), .signin-do > :is(h3, h4) { margin-bottom: 8px; } .signin-how .out { margin-top: 10px; } .out { display: inline-flex; align-items: center; gap: 5px; }
 .signin-gives > div { padding: 9px 0; border-top: 1px solid var(--line); } .signin-gives dt { color: var(--ink-3); font-size: 13px; line-height: 20px; } .signin-gives dd { margin: 0; }
@@ -42,6 +43,7 @@
 .shelf-kind { margin-top: 26px; content-visibility: auto; } .shelf-kind h2 { display: flex; align-items: baseline; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--line); } .shelf-kind h2 small { color: var(--ink-3); font-weight: 450; } .shelf-kind ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 0 24px; padding-top: 6px; } .shelf-kind a { display: flex; align-items: center; gap: 11px; height: 44px; text-decoration: none; } .shelf-kind a span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .shelf-kind a:hover span:last-child { text-decoration: underline; text-underline-offset: 3px; }
 
 @media (max-width: 859px) {
+  .named-big { align-items: flex-start; } .join-find { width: 100%; flex-basis: 100%; }
   .hub { padding-top: 22px; } .hub nav { margin-top: 18px; } .hub-ask > div { gap: 8px; } .hub-ask .button { padding: 0 18px; } .hub-ways { grid-auto-rows: auto; } .hub-ways li { gap: 0 12px; padding: 13px 0; } .hub-name { grid-template-columns: minmax(0, 1fr); gap: 2px; } .shelf-kind ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; } .hub-name b { font-size: 24px; line-height: 30px; } .jack { width: 12px; height: 12px; margin-right: 10px; } .hub-says { min-height: 20px; font-size: 14.5px; line-height: 20px; } .hub-act { height: 44px; }
 }
 @media (pointer: coarse) { .button-s { height: 36px; } }
