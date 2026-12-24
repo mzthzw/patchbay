@@ -24,6 +24,7 @@ const DEV = typeof document !== "undefined" && import.meta.env.DEV;
 export const SCREENS: Screen[] = [
   { id: "home", path: "/", name: "Home", place: "home", main: true, room: "own", load: () => import("./Home.tsx") },
   { id: "agents", path: "/agents", name: "Agents", place: "agents", main: true, room: "whole", load: () => import("./Agents.tsx") },
+  { id: "begin", path: "/begin", name: "First time here", room: "board", load: () => import("./Begin.tsx") },
   { id: "new", path: "/new", name: "New agent", room: "whole", load: () => import("../reading/New.tsx") },
   { id: "reading", path: "/new/:reading", name: "Reading", room: "own", load: () => import("../reading/Reading.tsx") },
   { id: "agent", path: "/a/:agent", name: "Agent", place: "agents", room: "whole", load: () => import("./One.tsx") },

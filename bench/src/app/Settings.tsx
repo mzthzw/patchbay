@@ -4,9 +4,10 @@ import { Failed } from "../ui/Parts.tsx";
 import { many } from "../lib/words.ts";
 import { from, type Settings as All } from "./api.ts";
 import { Slow } from "./Pages.tsx";
+import { MODEL } from "./words.ts";
 import { again as playAgain, want, wanted } from "./start/sound.ts";
 
-const MODEL: Record<string, string> = { anthropic: "Anthropic", bedrock: "Amazon Bedrock", foundry: "Microsoft Foundry", vertex: "Google Vertex AI", openai: "OpenAI" }, STATE = { ready: "Ready", "not signed in": "Not signed in", "not looked": "Not looked at yet" } as const;
+const STATE = { ready: "Ready", "not signed in": "Not signed in", "not looked": "Not looked at yet" } as const;
 /** What the company has said for all the agents made here. */
 export default function Settings() {
   const [got, set] = useState<All | null>(null), [bad, setBad] = useState(""), [n, again] = useState(0), [loud, setLoud] = useState(wanted); useEffect(() => { let on = true; from.settings().then((s) => { if (on) { set(s); setBad(""); } }, (e: Error) => on && setBad(e.message)); return () => { on = false; }; }, [n]);

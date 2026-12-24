@@ -8,6 +8,8 @@ import type { Where } from "../../../src/guide/types.ts";
 import { Refused } from "../data/api.ts";
 
 export type { AgentFull, Connection, Library, Settings, RuleBook, Version, VersionFull };
+/** PATCH /settings. A value of null takes the company's own away. Kept by the first questions: company.currency, .zone, .week, .hours, .signs, .platforms and model.through. */
+export interface HousePatch { title?: string; set?: Record<string, unknown>; fixed?: string[] }
 /** GET /platforms/:id/calls : one for each kind of record. With ?record= or ?q= : CallRow[], at most 400. */
 export interface CallsOf { record: string; calls: Partial<Record<Effect, number>> }
 export interface CallRow { id: string; title: string; effect: Effect; method: string; path: string; record: string; deprecated?: true }
@@ -27,6 +29,10 @@ export const from = {
   confirm: (platform: string, need: string, done: boolean) => ask<unknown>("POST", `/connections/${e(platform)}/confirm`, { need, done }),
   signOut: (platform: string, whose: "person" | "service") => ask<unknown>("DELETE", `/connections/${e(platform)}?whose=${whose}`),
   settings: () => ask<Settings>("GET", "/settings"),
+  keepSettings: (patch: HousePatch) => ask<Settings>("PATCH", "/settings", patch),
+  /** Goes to the keychain of the machine the server runs on, and is never given back. */
+  modelKey: (through: string, key: string) => ask<unknown>("POST", `/models/${e(through)}`, { key }),
+  jobsWith: (platform: string) => ask<Jobs>("GET", `/library/jobs?${new URLSearchParams({ q: platform, limit: "40" })}`),
   library: () => ask<Library>("GET", "/library"),
   records: (platform: string) => ask<CallsOf[]>("GET", `/platforms/${e(platform)}/calls`),
   calls: (platform: string, want: string) => ask<CallRow[]>("GET", `/platforms/${e(platform)}/calls?${want}`),

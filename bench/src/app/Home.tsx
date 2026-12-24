@@ -8,6 +8,7 @@ import { cx, many } from "../lib/words.ts";
 import { Link } from "../ui/Link.tsx";
 import { Failed } from "../ui/Parts.tsx";
 import { from } from "./api.ts";
+import { begun, left as leftOf } from "./begun.ts";
 import { joined, loadHome, shelf } from "./state.ts";
 import { unfinished, ways } from "./ways.ts";
 import { onWith } from "./way.ts";
@@ -25,7 +26,9 @@ function Ask() {
 }
 /** The one left half made. Its line is kept free, so nothing moves when it is known. */
 function Carry() {
-  const one = data.use((s) => s.agents ? unfinished(s.agents)[0] : undefined), name = one?.name, [left, set] = useState<{ name: string; n: number } | null>(null);
+  const agents = data.use((s) => !!s.agents), one = data.use((s) => s.agents ? unfinished(s.agents)[0] : undefined), first = begun.use(leftOf), name = one?.name, [left, set] = useState<{ name: string; n: number } | null>(null);
   useEffect(() => { if (!name) return; let on = true; from.where(name).then((w) => { if (on) set({ name, n: w.left }); }, () => { if (on) set({ name, n: 0 }); }); return () => { on = false; }; }, [name]);
+  // The first questions come before any agent there is to go on with.
+  if (agents && !one && first > 0) return <p className="hub-carry"><span>Carry on with <Link to="/begin" className="text">setting up</Link>, {many(first, "question")} left</span></p>;
   return <p className="hub-carry">{one && left?.name === name && <span>Carry on with <Link to={onWith(one.name)} className="text">{one.title}</Link>{left!.n > 0 && `, ${many(left!.n, "question")} left`}</span>}</p>;
 }

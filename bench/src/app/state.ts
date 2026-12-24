@@ -4,7 +4,7 @@ import type { Connection } from "../../../src/server/connect.ts";
 import { data, live } from "../data/state.ts";
 import { keepSame } from "../lib/patch.ts";
 import { store } from "../lib/store.ts";
-import { from } from "./api.ts";
+import { from, type HousePatch, type Settings } from "./api.ts";
 import { fetching } from "./load.ts";
 
 const words = (e: unknown) => e instanceof Error ? e.message : String(e);
@@ -19,6 +19,11 @@ export const loadJoined = () => from.connections().then((all) => joined.set((s) 
 /** One platform in full, with the ways in. By its id. */
 export const signing = store<{ of: Record<string, { rows: Connection[] | null; bad: string }> }>({ of: {} });
 export const loadOne = (id: string, agent?: string): Promise<Connection[] | null> => from.connection(id, agent).then((rows) => { signing.set((s) => ({ of: { ...s.of, [id]: { rows: keepSame(s.of[id]?.rows ?? null, rows), bad: "" } } })); return rows; }, (e) => { signing.set((s) => ({ of: { ...s.of, [id]: { rows: s.of[id]?.rows ?? null, bad: words(e) } } })); return null; });
+/** What the company has said for all its agents. */
+export const house = store<{ at: Settings | null; bad: string }>({ at: null, bad: "" });
+export const loadHouse = () => from.settings().then((at) => house.set({ at, bad: "" }), (e) => house.set({ bad: words(e) }));
+/** Keeps some of it. Throws where the server says no. */
+export const keepHouse = (patch: HousePatch) => from.keepSettings(patch).then((at) => house.set({ at, bad: "" }));
 let wanted = false; export const loadHome = () => (wanted = true, Promise.all([loadJoined(), shelf.get().at ? undefined : loadShelf()]).then(() => {}));
 fetching.set("home", () => void loadHome()); fetching.set("connections", () => void loadJoined());
 

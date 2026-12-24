@@ -30,8 +30,8 @@ export function app(w: World) {
     w.agents.set(b.name, { blueprint: b, revision: 1 + i % 7, changed: T0 - (i + 2) * 31 * HOUR, ...(i % 5 === 1 ? {} : { written: `out/${b.name}` }), tests: { passed: i % 9 === 4 ? 2 : 3, of: 3 } });
   });
 
-  const house: House = { patchbay: 1, name: "tarnbrook", title: "Tarnbrook Joinery", set: { "people.zone": "Europe/London", "money.currency": "GBP" }, fixed: [] };
-  const settings = (): Settings => ({ house, options: [], people: PEOPLE, groups: [...new Set(PEOPLE.flatMap((p) => p.groups))].map((id) => ({ id, about: "", people: PEOPLE.filter((p) => p.groups.includes(id)).length })), models: [{ through: "anthropic", state: "ready", says: "Signed in as this machine" }, { through: "bedrock", state: "not looked" }, { through: "foundry", state: "not signed in" }], workers: w.workers() });
+  const house: House = { patchbay: 1, name: "tarnbrook", title: none ? "" : "Tarnbrook Joinery", set: none ? {} : { "company.zone": "Europe/London", "company.currency": "GBP" }, fixed: [] }, keyed = new Set<string>();
+  const settings = (): Settings => ({ house, options: [], people: PEOPLE, groups: [...new Set(PEOPLE.flatMap((p) => p.groups))].map((id) => ({ id, about: "", people: PEOPLE.filter((p) => p.groups.includes(id)).length })), models: [none && !keyed.has("anthropic") ? { through: "anthropic", state: "not signed in" } : { through: "anthropic", state: "ready", says: "With the key in this machine's keychain" }, { through: "bedrock", state: "not looked" }, { through: "foundry", state: "not signed in" }], workers: w.workers() });
   const users = (id: string) => [...w.agents.values()].filter((h) => h.blueprint.platforms.some((p) => p.id === id)).map((h) => h.blueprint.name);
   const signed = connect({ none, users, uses: (name) => w.agents.get(name)?.blueprint.platforms.map((p) => p.id), nameOf: (id) => NAMES.get(id), tell: w.tell });
   const back = versions(w);
@@ -43,7 +43,8 @@ export function app(w: World) {
   };
 
   return async ({ path, q, method, body, send }: Ask): Promise<boolean> => {
-    if (path === "/api/settings") { send(settings()); return true; }
+    if (path === "/api/settings") { if (method === "PATCH") { if (typeof body.title === "string") house.title = body.title; for (const [k, v] of Object.entries(body.set ?? {})) if (v === null) delete house.set[k]; else house.set[k] = v; if (Array.isArray(body.fixed)) house.fixed = body.fixed; } send(settings()); return true; }
+    const key = path.match(/^\/api\/models\/(\w+)$/); if (key && method === "POST") { if (!String(body.key ?? "").trim()) send({ error: "There is no key in that." }, 400); else { keyed.add(key[1]!); send({}); } return true; }
     if (path === "/api/me") { send({ id: ME.id, name: ME.name, owner: true, may: { "*": "change" } }); return true; }
     if (path === "/api/library") { send(library()); return true; }
     const p = path.match(/^\/api\/platforms\/([^/]+)\/calls$/); if (p) { if (NAMES.has(p[1]!)) send(calls(p[1]!, q)); else send({ error: `No platform called ${p[1]}` }, 404); return true; }
