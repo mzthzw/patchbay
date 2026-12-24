@@ -37,7 +37,7 @@ export class Leads {
   private lane(i: number) { const x = this.to[i]!.x - this.half; return x - Math.min(9, x * .27) * (i + 1); }
   /** The cable of one, from the sign to its plug. They end side by side in the margin left of the page, the longest outermost, and come to their sockets from the left, so none crosses a word. */
   curve(i: number, from: Point): Curve {
-    const l = this.all[i]!, x = l.x.x, y = l.y.x, to = this.to[i]!, wide = Math.abs(x - from.x), down = y - from.y, here = Math.max(0, 1 - Math.hypot(x - to.x, y - to.y) / 160), settled = (this.short ? here : 1) * Math.max(0, 1 - Math.max(0, from.x - to.x) / 260), lane = this.lane(i), out = (lane - .125 * (from.x + x)) / .75, mix = (a: number, b: number) => a + (b - a) * settled;
+    const l = this.all[i]!, x = l.x.x, y = l.y.x, to = this.to[i]!, wide = Math.abs(x - from.x), down = y - from.y, here = Math.max(0, 1 - Math.hypot(x - to.x, y - to.y) / 160), settled = (this.short ? here : Math.min(1, Math.max(0, down) / 110)) * Math.max(0, 1 - Math.max(0, from.x - to.x) / 260), lane = this.lane(i), out = (lane - .125 * (from.x + x)) / .75, mix = (a: number, b: number) => a + (b - a) * settled;
     return part([from.x, from.y, mix(from.x, out), mix(from.y + Math.min(170, 22 + wide * .42 + Math.abs(down) * .2), from.y + down * .08), mix(x - Math.min(26, wide * .08), out), mix(y - Math.min(300, Math.abs(down) * .5), y - down * .02), x, y], l.out.x);
   }
 }
