@@ -22,7 +22,7 @@ export class Leads {
         // It stops just short of its place until there is something to plug in to.
         const has = ready[i]!; l.x.to = to.x + (has ? 0 : 9); l.y.to = to.y - (has ? 0 : 9); const near = Math.hypot(l.x.x - to.x, l.y.x - to.y); if (near < 46) l.shown.to = 1;
         if (has && !l.in) { l.lift.to = near < 26 ? 0 : 1; if (near < 4 && l.lift.x < .08) { l.in = true; l.lift.x = l.lift.v = l.lift.to = 0; l.dip.v = 60; this.last = t; } }
-        const w = short ? 34 : 14.5; advance(l.x, dt, w, .86, .02); advance(l.y, dt, w * .92, .84, .02);
+        const w = short ? 34 : 15; advance(l.x, dt, w, short ? .86 : 1, .02); advance(l.y, dt, w * .92, short ? .84 : .96, .02);
       }
       advance(l.lift, dt, 32, 1, NEAR); advance(l.shown, dt, this.fast ? 34 : 20, 1, NEAR); advance(l.dip, dt, 34, .55, .01); if (this.going) { l.out.to = 0; advance(l.out, dt, this.fast ? 32 : short ? 32 : 17, 1, .004); }
     });

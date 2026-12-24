@@ -24,7 +24,7 @@ export interface Plug { x: Spring; y: Spring; lift: Spring; in: boolean }
 export type Curve = [x0: number, y0: number, x1: number, y1: number, x2: number, y2: number, x3: number, y3: number];
 
 /** How long sign and name stand together before the view draws back, so they can be read. */
-export const READ = 520;
+export const READ = 440;
 const FAR = -96, OUT = 1, near = 1e-3;
 const plug = (x: number, y: number, lift: number): Plug => ({ x: spring(x), y: spring(y), lift: spring(lift), in: lift === 0 });
 /** Where a cable first turns round on its way down, given how its height goes from point to point. Without a turn: near its start. */
@@ -44,11 +44,11 @@ export class Scene {
   /** How much of the name is cut into the plate, and how much of the second socket can be seen. */
   name = spring(0); other: Spring;
   fast = false;
-  private ls: Spring; private mx: Spring; private my: Spring; private readonly set: Set; private readonly middle: { x: number; y: number };
+  private ls: Spring; private mx: Spring; private my: Spring; /** Where the view is being taken. It moves too, so the view sets off as gently as it arrives. */ private readonly aim: { ls: Spring; mx: Spring; my: Spring }; private readonly set: Set; private readonly middle: { x: number; y: number };
 
   constructor(set: Set) {
     this.set = set; const whole = set.kind === "short"; this.a = whole ? plug(A.x, A.y, 0) : plug(A.x + 1.5, FAR, OUT); this.b = whole ? plug(B.x, B.y, 0) : plug(A.x + 6, FAR * 1.6, OUT); this.turn = spring(whole ? 90 : -90); this.end = spring(whole ? 270 : 90); this.hang = spring(whole ? HANG : 0); this.other = spring(whole ? 1 : 0);
-    this.ls = spring(Math.log(set.from.s)); this.mx = spring(set.from.x); this.my = spring(set.from.y); this.middle = whole ? { x: set.from.x, y: set.from.y } : { x: set.w / 2, y: set.h * .46 }; if (whole) this.touched = this.sent = this.joined = 1e-3;
+    this.ls = spring(Math.log(set.from.s)); this.mx = spring(set.from.x); this.my = spring(set.from.y); this.aim = { ls: spring(this.ls.x), mx: spring(set.from.x), my: spring(set.from.y) }; this.middle = whole ? { x: set.from.x, y: set.from.y } : { x: set.w / 2, y: set.h * .46 }; if (whole) this.touched = this.sent = this.joined = 1e-3;
   }
   /** Close enough for sign and name to fill the middle of the window. */
   private get close() { return Math.min(5.6, (this.set.w - 2 * SIDE) / this.set.word); }
@@ -73,12 +73,12 @@ export class Scene {
     const alone = set.brand <= set.mark.w + 1; this.name.to = this.back && alone ? 0 : (this.joined || this.sent && t > this.sent + 110) && (this.name.to || this.fits) ? 1 : 0; advance(this.name, dt, !this.name.to ? 26 : set.kind === "short" || alone ? 17 : 11, 1, near);
 
     if (!this.back && this.joined && t > this.joined + (set.kind === "day" ? READ : 0) && (set.kind === "short" || !alone || this.name.x > .95) && go && !lost) this.back = t;
-    if (this.back) { this.ls.to = 0; this.mx.to = set.mark.x; this.my.to = set.mark.y; }
-    else if (set.kind === "day" && this.touched && t > this.touched + 30) { const s = this.close, all = set.word; this.ls.to = Math.log(s); this.mx.to = this.middle.x - all / 2 * s + half * s; this.my.to = this.middle.y; }
-    const w = this.back ? (set.kind === "day" ? 11 : 22) : alone ? 17 : 8; advance(this.ls, dt, w, 1, 4e-4); advance(this.mx, dt, w, 1, .05); advance(this.my, dt, w, 1, .05);
+    const { aim } = this; if (this.back) { aim.ls.to = 0; aim.mx.to = set.mark.x; aim.my.to = set.mark.y; }
+    else if (set.kind === "day" && this.touched && t > this.touched + 30) { const s = this.close, all = set.word; aim.ls.to = Math.log(s); aim.mx.to = this.middle.x - all / 2 * s + half * s; aim.my.to = this.middle.y; }
+    const w = this.back ? (set.kind === "day" ? 15 : 34) : alone ? 24 : 13; advance(aim.ls, dt, w, 1, 4e-4); advance(aim.mx, dt, w, 1, .05); advance(aim.my, dt, w, 1, .05); this.ls.to = aim.ls.x; this.mx.to = aim.mx.x; this.my.to = aim.my.x; advance(this.ls, dt, w, 1, 4e-4); advance(this.mx, dt, w, 1, .05); advance(this.my, dt, w, 1, .05);
   }
   /** Somebody wants to get on: everything goes to its end from where it is, in about a fifth of a second. */
-  hurry() { if (this.fast) return; this.fast = true; const { a, b } = this, t = this.t || 1e-3; this.touched ||= t; this.sent ||= t; this.joined ||= t; this.back ||= t; a.in = b.in = true; a.x.to = A.x; a.y.to = A.y; b.x.to = B.x; b.y.to = B.y; a.lift.to = b.lift.to = this.dip.to = 0; this.pull = -1; this.turn.to = 90; this.end.to = 270; this.hang.to = HANG; this.other.to = 1; this.name.to = this.set.brand <= this.set.mark.w + 1 ? 0 : 1; this.ls.to = 0; this.mx.to = this.set.mark.x; this.my.to = this.set.mark.y; }
+  hurry() { if (this.fast) return; this.fast = true; const { a, b } = this, t = this.t || 1e-3; this.touched ||= t; this.sent ||= t; this.joined ||= t; this.back ||= t; a.in = b.in = true; a.x.to = A.x; a.y.to = A.y; b.x.to = B.x; b.y.to = B.y; a.lift.to = b.lift.to = this.dip.to = 0; this.pull = -1; this.turn.to = 90; this.end.to = 270; this.hang.to = HANG; this.other.to = 1; this.name.to = this.set.brand <= this.set.mark.w + 1 ? 0 : 1; this.ls.to = this.aim.ls.x = this.aim.ls.to = 0; this.mx.to = this.set.mark.x; this.my.to = this.set.mark.y; }
   private rush(dt: number) { const { a, b } = this; for (const s of [a.x, a.y, a.lift, b.x, b.y, b.lift, this.dip, this.turn, this.end, this.hang, this.other, this.name]) advance(s, dt, 34, 1, near); advance(this.ls, dt, 28, 1, 1e-3); advance(this.mx, dt, 28, 1, .2); advance(this.my, dt, 28, 1, .2); }
   /** The plate gives under a push, so all that is on it goes with it. */
   get camera(): Camera { const s = Math.exp(this.ls.x) * (1 - this.dip.x * .0045), { mark } = this.set; return { s, x: this.mx.x - mark.x * s, y: this.my.x + this.dip.x * .9 - mark.y * s }; }
@@ -86,6 +86,8 @@ export class Scene {
   get rest() { return this.back ? Math.max(0, 1 - Math.max(0, this.ls.x) / 1.1) : 0; }
   /** The sign comes into its corner, and the words of the bar with it. */
   get landing() { return !!this.back && this.ls.x < .055; }
+  /** Near enough to its corner for the cables to go down the margin and cross no word. */
+  get near() { return !!this.back && this.ls.x < .3; }
   get home() { return !!this.back && this.ls.x === 0 && this.mx.x === this.set.mark.x && this.my.x === this.set.mark.y && this.dip.x === 0; }
 
   /** Where the cables to the page leave it, in the window: the lowest point of its own. */
