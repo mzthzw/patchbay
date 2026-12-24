@@ -130,6 +130,23 @@ The browser side is a whole application, not one page. Every screen does one job
 
 Every control is the application's own. Nothing opens a list, a calendar or a clock drawn by the browser.
 
+## Starting
+
+`patchbay` starts everything and opens the application in a window of its own. It can be installed like any other, with
+its own icon.
+
+The start is one movement, and it ends as the home page; there is no cut between them. In the dark, a socket. A plug comes
+down on its cable and goes in. The cable pulls tight and is the mark; the name stands beside it. Then the view draws back:
+the mark was one socket in a bay, the others light up around it with the companies' logos, cables run from the plugs to
+the agents that use them and hang where they will stay, and the mark goes to its corner as the bar arrives.
+
+It shows what is really happening. Each part waits for the thing it stands for: the server answers, the catalogue is
+read, the agents are checked, the sign-ins are looked at. If something does not answer, its cable stays out and the line
+beside it says what to do.
+
+About two seconds the first time in a day, half a second after that, gone at any key or click, and a plain fade for those
+who have asked for less movement. The very first time it ends at the first question of `/begin` instead.
+
 ## The whole way through
 
 `src/path/`. Every agent can be seen from end to end: what sets it going, what it looks up and reads, where it decides,
@@ -241,6 +258,7 @@ What fails is listed with the reason, and is the list of what to add next.
 
 ## Commands
 
+    patchbay
     patchbay find "approve a supplier invoice" --in workday
     patchbay show workday.supplier-invoices.approve
     patchbay new invoice-chaser
