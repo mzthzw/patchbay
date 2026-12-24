@@ -23,7 +23,7 @@ export const useTalk = () => data.use((s) => s.talks[s.name] ?? NONE);
 let byId: { from: PlatformRow[] | null; map: Map<string, PlatformRow> } = { from: null, map: new Map() };
 export const platform = (id: string) => { const from = data.get().platforms; if (byId.from !== from) byId = { from, map: new Map(from?.map((p) => [p.id, p])) }; return byId.map.get(id); };
 /** One with no title of its own is said by its address in words: "nursing-regulator" is Nursing regulator. */
-export const nameOf = (id: string) => platform(id)?.name ?? (id.charAt(0).toUpperCase() + id.slice(1).replace(/--\d+$/, "").replace(/[-_]+/g, " ").trim());
+export const nameOf = (id: string) => { const name = platform(id)?.name; return name && name !== id ? name : (id.charAt(0).toUpperCase() + id.slice(1).replace(/--\d+$/, "").replace(/[-_]+/g, " ").trim()); };
 
 const words = (e: unknown) => e instanceof Error ? e.message : String(e);
 let notices = 0, hush: ReturnType<typeof setTimeout> | undefined;
