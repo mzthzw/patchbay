@@ -22,7 +22,7 @@ const AGENT = "patchbay";
 const LIMIT = 20 * 1024;
 
 interface Platform { id: string; name: string; vendor?: string; site?: string }
-interface Logo { file: string; dark?: string; colour: string; from: string; licence: string; kind: "vector" | "picture" }
+interface Logo { tile?: true; file: string; dark?: string; colour: string; from: string; licence: string; kind: "vector" | "picture" }
 /** A hand choice: a named entry of a set, an address, nothing at all, or only a colour for whatever is found. */
 interface Choice { set?: string; name?: string; url?: string; licence?: string; colour?: string; skip?: boolean; why?: string }
 
@@ -203,7 +203,7 @@ const declarations = (css: string): [string, string][] => css.split(";").map((d)
   .filter((d) => d.length >= 2).map(([k, ...v]) => [k!.trim().toLowerCase(), v.join(":").replace(/!important/, "").trim()]);
 
 /** Returns a tree holding only drawing, with any style sheet folded into the elements and every id kept to this platform. */
-function clean(text: string, prefix: string): Node {
+function clean(text: string, prefix: string, scheme: "light" | "dark" = "light"): Node {
   const tree = parse(text);
   const sheet: { selector: string; rules: [string, string][] }[] = [];
   const walk = (node: Node): Node[] => {
@@ -213,7 +213,13 @@ function clean(text: string, prefix: string): Node {
     if (node.tag === "text") throw new Error("has live text, which needs a font");
     if (!KEEP.has(node.tag)) return [];
     if (node.tag === "style") {
-      const css = node.kids.join("").replace(/\/\*[\s\S]*?\*\//g, "");
+      // A vendor's own rules for dark pages count only in the dark copy.
+      let after = "";
+      const css = node.kids.join("").replace(/\/\*[\s\S]*?\*\//g, "")
+        .replace(/@media\s*\(\s*prefers-color-scheme\s*:\s*(dark|light)\s*\)\s*\{((?:[^{}]*\{[^{}]*\})*)\s*\}/g, (_, when, rules) => {
+          if (when === scheme) after += rules;
+          return "";
+        }) + after;
       if (css.includes("@")) throw new Error("style sheet too clever to fold in");
       for (const rule of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
         for (const selector of rule[1]!.split(",").map((s) => s.trim()).filter(Boolean)) {
@@ -310,7 +316,7 @@ int main(int argc, char **argv) { @autoreleasepool {
   [NSGraphicsContext.currentContext flushGraphics];
   if (png) return [[rep representationUsingType:NSBitmapImageFileTypePNG properties:@{}] writeToFile:@(argv[2]) atomically:YES] ? 0 : 3;
   unsigned char *d = rep.bitmapData;
-  int left = w, top = h, right = -1, bottom = -1; long n = 0, dark = 0, light = 0, grey = 0, sum = 0;
+  int left = w, top = h, right = -1, bottom = -1; long n = 0, dark = 0, light = 0, grey = 0, sum = 0, faint = 0;
   static long hues[4096];
   for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
     unsigned char *p = d + y * rep.bytesPerRow + x * 4;
@@ -320,19 +326,45 @@ int main(int argc, char **argv) { @autoreleasepool {
     if (a < 128) continue;
     int r = MIN(255, p[0] * 255 / a), g = MIN(255, p[1] * 255 / a), b = MIN(255, p[2] * 255 / a);
     n++;
+    // Under 1.7:1 against #0b0b0c, by the WCAG measure of relative luminance: dark teal at 1.6:1 is already hard to see.
+    double linear[3], channel[3] = { r / 255.0, g / 255.0, b / 255.0 };
+    for (int c = 0; c < 3; c++) linear[c] = channel[c] <= 0.04045 ? channel[c] / 12.92 : pow((channel[c] + 0.055) / 1.055, 2.4);
+    if (0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2] < 0.041) faint++;
     int lum = (2126 * r + 7152 * g + 722 * b) / 10000;
     sum += lum;
     if (lum < 50) dark++;
     if (lum > 235) light++;
     if (MAX(r, MAX(g, b)) - MIN(r, MIN(g, b)) < 24) grey++; else hues[(r >> 4) << 8 | (g >> 4) << 4 | (b >> 4)]++;
   }
+  // The ring just inside what is painted: mostly solid white means the mark sits on a white ground.
+  int ring = 0, white = 0, d0 = MAX(2, MAX(right - left, bottom - top) / 50);
+  #define SOLID_WHITE(p) ((p)[3] >= 250 && MIN((p)[0], MIN((p)[1], (p)[2])) >= 240)
+  if (right >= left) {
+    for (int x = left; x <= right; x++) for (int k = 0; k < 2; k++) {
+      int y = k ? MAX(top, bottom - d0) : MIN(bottom, top + d0);
+      ring++; white += SOLID_WHITE(d + y * rep.bytesPerRow + x * 4);
+    }
+    for (int y = top; y <= bottom; y++) for (int k = 0; k < 2; k++) {
+      int x = k ? MAX(left, right - d0) : MIN(right, left + d0);
+      ring++; white += SOLID_WHITE(d + y * rep.bytesPerRow + x * 4);
+    }
+  }
+  // Where the mark itself is, leaving a white ground aside.
+  int cl = w, ct = h, cr = -1, cb = -1;
+  for (int y = top; y <= bottom; y++) for (int x = left; x <= right; x++) {
+    unsigned char *p = d + y * rep.bytesPerRow + x * 4;
+    if (p[3] < 40 || MIN(p[0], MIN(p[1], p[2])) * 255 / p[3] >= 240) continue;
+    cl = MIN(cl, x); cr = MAX(cr, x); ct = MIN(ct, y); cb = MAX(cb, y);
+  }
+  long px = 0;
+  for (NSImageRep *r in image.representations) if ([r isKindOfClass:NSBitmapImageRep.class]) px = MAX(px, MIN(r.pixelsWide, r.pixelsHigh));
   int best = -1;
   for (int i = 0; i < 4096; i++) if (hues[i] && (best < 0 || hues[i] > hues[best])) best = i;
   int mean = n ? (int)(sum / n) : 128;
   NSString *colour = best < 0 ? [NSString stringWithFormat:@"#%02X%02X%02X", mean, mean, mean] : [NSString stringWithFormat:@"#%02X%02X%02X", (best >> 8) * 17, ((best >> 4) & 15) * 17, (best & 15) * 17];
   double of = n ? n : 1;
-  printf("{\"w\":%d,\"h\":%d,\"x0\":%d,\"y0\":%d,\"x1\":%d,\"y1\":%d,\"painted\":%f,\"dark\":%f,\"light\":%f,\"grey\":%f,\"colour\":\"%s\"}\n",
-    w, h, left, top, right + 1, bottom + 1, (double)n / (w * h), dark / of, light / of, grey / of, colour.UTF8String);
+  printf("{\"ground\":%f,\"faint\":%f,\"px\":%ld,\"cx0\":%d,\"cy0\":%d,\"cx1\":%d,\"cy1\":%d,\"w\":%d,\"h\":%d,\"x0\":%d,\"y0\":%d,\"x1\":%d,\"y1\":%d,\"painted\":%f,\"dark\":%f,\"light\":%f,\"grey\":%f,\"colour\":\"%s\"}\n",
+    ring ? (double)white / ring : 0.0, faint / of, px, cl, ct, cr + 1, cb + 1, w, h, left, top, right + 1, bottom + 1, (double)n / (w * h), dark / of, light / of, grey / of, colour.UTF8String);
   return 0;
 }}
 `;
@@ -415,7 +447,7 @@ function paletted(png: Buffer, count: number): Buffer {
     chunk("IDAT", deflateSync(lines_, { level: 9 })), chunk("IEND", Buffer.alloc(0))]);
 }
 
-interface Seen { w: number; h: number; x0: number; y0: number; x1: number; y1: number; painted: number; dark: number; light: number; grey: number; colour: string }
+interface Seen { ground: number; faint: number; px: number; cx0: number; cy0: number; cx1: number; cy1: number; w: number; h: number; x0: number; y0: number; x1: number; y1: number; painted: number; dark: number; light: number; grey: number; colour: string }
 
 let renderer: string;
 
@@ -425,6 +457,10 @@ async function buildRenderer(): Promise<void> {
   await writeFile(renderer + ".m", DRAW);
   await run("clang", ["-O2", "-fobjc-arc", "-framework", "AppKit", renderer + ".m", "-o", renderer], { timeout: 300_000 });
 }
+
+/** A white ground round the mark is framed out, not cut out: the mark keeps whatever ground is left in its square. */
+const framed = (seen: Seen): Seen => seen.ground > 0.85 && seen.cx1 > seen.cx0
+  ? { ...seen, x0: seen.cx0, y0: seen.cy0, x1: seen.cx1, y1: seen.cy1 } : seen;
 
 async function look(data: string | Buffer, ext: string, id: string): Promise<Seen> {
   const file = join(raw, `try-${id}.${ext}`);
@@ -450,11 +486,11 @@ async function picture(data: string | Buffer, ext: string, id: string, seen: See
 
 interface Made { data: string | Buffer; ext: "svg" | "png"; kind: "vector" | "picture"; seen: Seen; ratio: number; big: boolean }
 
-async function makeSvg(text: string, id: string, fill?: string): Promise<Made> {
-  const svg = clean(text, id);
+async function makeSvg(text: string, id: string, fill?: string, scheme?: "dark"): Promise<Made> {
+  const svg = clean(text, id, scheme);
   if (fill) svg.attrs.fill = fill;
   const box = viewBoxOf(svg);
-  const seen = await look(write(svg, box, 512), "svg", id);
+  const seen = framed(await look(write(svg, box, 512), "svg", id));
   if (seen.painted < 0.01) throw new Error("blank");
   const unit = box[2] / seen.w, unitY = box[3] / seen.h;
   const x = box[0] + seen.x0 * unit, y = box[1] + seen.y0 * unitY;
@@ -477,6 +513,9 @@ async function asPicture(made: Made, id: string): Promise<Made> {
   const data = await picture(sized, "svg", id, seen);
   return { ...made, data, ext: "png", kind: "picture", big: data.length >= LIMIT };
 }
+
+/** The share of a mark that may fade into a dark page before it is given a tile. */
+const FAINT = 0.12;
 
 const whiteOnly = (m: Made) => m.seen.light > 0.97;
 const blackOnly = (m: Made) => m.seen.dark > 0.9 && m.seen.grey > 0.95;
@@ -544,22 +583,27 @@ function icons(html: string, base: string): string[] {
   return found.sort((a, b) => b.score - a.score).map((f) => f.url);
 }
 
-const pngSize = (d: Buffer) => d.length > 24 && d.readUInt32BE(0) === 0x89504e47 ? Math.min(d.readUInt32BE(16), d.readUInt32BE(20)) : 0;
+/** `detail` is how many of the source's own pixels the mark spans. */
+type Fetched = Made & { from: string; dark?: Made; detail?: number };
 
-async function fromAddress(url: string, id: string, fill?: string): Promise<Made & { from: string }> {
+async function fromAddress(url: string, id: string, fill?: string): Promise<Fetched> {
   const got = await get(url);
   if (got.data.subarray(0, 400).toString().trimStart().startsWith("<")) {
     const text = got.data.toString("utf8");
     if (/<html|<!doctype html/i.test(text.slice(0, 500))) throw new Error("a page, not an image");
     let made = await makeSvg(text, id, fill);
     if (made.big) made = await asPicture(made, id);
-    return { ...made, from: got.url };
+    const dark = text.includes("prefers-color-scheme") ? await makeSvg(text, `${id}-d`, fill, "dark").catch(() => undefined) : undefined;
+    return { ...made, from: got.url, dark: dark && dark.data !== made.data ? dark : undefined };
   }
-  if (pngSize(got.data) < 128) throw new Error("not a PNG of at least 128 px");
-  const seen = await look(got.data, "png", id);
-  if (seen.painted < 0.01) throw new Error("blank");
+  // The system reads the file by what is in it, so a WebP named .png does no harm.
+  const first = await look(got.data, "png", id);
+  if (first.px < 128) throw new Error("not a picture of at least 128 px");
+  if (first.painted < 0.01) throw new Error("blank");
+  const seen = framed(first);
   const data = await picture(got.data, "png", id, seen);
-  return { data, ext: "png", kind: "picture", seen, ratio: (seen.x1 - seen.x0) / (seen.y1 - seen.y0), big: data.length >= LIMIT, from: got.url };
+  const detail = first.px * Math.max((seen.x1 - seen.x0) / seen.w, (seen.y1 - seen.y0) / seen.h);
+  return { detail, data, ext: "png", kind: "picture", seen, ratio: (seen.x1 - seen.x0) / (seen.y1 - seen.y0), big: data.length >= LIMIT, from: got.url };
 }
 
 /** Vendors with many products under one address: the icon there is the vendor's, not the product's. */
@@ -577,7 +621,7 @@ async function manifestIcons(html: string, base: string): Promise<string[]> {
   } catch { return []; }
 }
 
-async function fromSite(p: Platform): Promise<Made & { from: string }> {
+async function fromSite(p: Platform): Promise<Fetched> {
   if (MANY.has(domain(p.site)) && norm(p.name) !== domain(p.site).split(".")[0]) throw new Error(`${domain(p.site)} would show its owner's mark, not this product's`);
   const page = await get(p.site!);
   // A site that sends us to another company is not showing this platform's mark.
@@ -585,14 +629,21 @@ async function fromSite(p: Platform): Promise<Made & { from: string }> {
   const html = page.data.toString("utf8");
   const named = [...icons(html, page.url).slice(0, 4), ...(await manifestIcons(html, page.url)).slice(0, 2)];
   const failed: string[] = [];
+  // A mark on a white ground is kept in hand while the rest are tried for one with a clear ground.
+  let onWhite: Fetched | undefined;
   for (const url of new Set([...named, new URL("/apple-touch-icon.png", page.url).href])) {
     try {
       const made = await fromAddress(url, p.id);
       if (whiteOnly(made)) throw new Error("white mark");
       if (made.ratio > 2.2 || made.ratio < 0.45) throw new Error("a wordmark");
+      if (made.seen.ground > 0.4) {
+        if (!onWhite || (made.detail ?? 0) > (onWhite.detail ?? 0)) onWhite = made;
+        continue;
+      }
       return made;
     } catch (e) { failed.push(`${new URL(url).pathname.split("/").at(-1)} ${(e as Error).message}`); }
   }
+  if (onWhite) return onWhite;
   throw new Error(failed.join(", "));
 }
 
@@ -607,8 +658,10 @@ async function save(p: Platform, made: Made, rest: { from: string; licence: stri
   const colour = (rest.colour || made.seen.colour).toUpperCase();
   const logo: Logo = { file, colour, from: rest.from, licence: rest.licence, kind: made.kind };
   if (dark && !dark.big) { logo.dark = `${p.id}-dark.${dark.ext}`; await writeFile(join(out, logo.dark), dark.data); }
-  else if (blackOnly(made) && made.ext === "svg" && made.kind === "vector") { logo.dark = `${p.id}-dark.svg`; await writeFile(join(out, logo.dark), whitened(made.data as string)); }
-  if (!logo.dark && made.seen.dark > 0.75) look_.push("dark mark, may be faint on a dark page");
+  else if (blackOnly(made) && made.ext === "svg" && made.kind === "vector" && whitened(made.data as string) !== made.data) {
+    logo.dark = `${p.id}-dark.svg`;
+    await writeFile(join(out, logo.dark), whitened(made.data as string));
+  }
   if (made.big) look_.push("over 20 KB");
   if (made.ratio > 1.7 || made.ratio < 0.6) look_.push(`${made.ratio.toFixed(1)}:1, may be a wordmark`);
   return { logo, look: look_ };
@@ -619,7 +672,7 @@ async function one(p: Platform, choice: Choice, entries: Entry[]): Promise<Resul
   const tried: string[] = [];
   if (choice.url) {
     const made = await fromAddress(choice.url, p.id);
-    return save(p, made, { from: made.from, licence: choice.licence ?? "Trade mark of its owner", colour: choice.colour });
+    return save(p, made, { from: made.from, licence: choice.licence ?? "Trade mark of its owner", colour: choice.colour }, made.dark);
   }
   const list: Match[] = choice.set
     ? entries.filter((e) => e.set === choice.set && e.name === choice.name).map((entry) => ({ entry, score: 9 }))
@@ -651,7 +704,7 @@ async function one(p: Platform, choice: Choice, entries: Entry[]): Promise<Resul
   if (!p.site) return { why: tried.join("; ") || "not a product: no logo of its own" };
   try {
     const made = await fromSite(p);
-    return await save(p, made, { from: made.from, licence: "Trade mark of its owner", colour: hex });
+    return await save(p, made, { from: made.from, licence: "Trade mark of its owner", colour: hex }, made.dark);
   } catch (err) {
     const cause = (err as Error & { cause?: { code?: string } }).cause?.code;
     return { why: [...tried, `site: ${cause ?? (err as Error).message}`].join("; ") };
@@ -684,7 +737,7 @@ async function sheet(file: string, list: Platform[], logos: Record<string, Logo>
   const grid = async (dark: boolean) => {
     const cells = await Promise.all(list.filter((p) => logos[p.id]).map(async (p) => {
       const logo = logos[p.id]!;
-      return `<figure><img src="${await uri(dark ? logo.dark ?? logo.file : logo.file)}" alt=""><figcaption>${escape(p.name)}</figcaption></figure>`;
+      return `<figure><img${dark && logo.tile ? ' class="tile"' : ""} src="${await uri(dark ? logo.dark ?? logo.file : logo.file)}" alt=""><figcaption>${escape(p.name)}</figcaption></figure>`;
     }));
     return `<section class="${dark ? "dark" : "light"}">${cells.join("")}</section>`;
   };
@@ -693,7 +746,7 @@ async function sheet(file: string, list: Platform[], logos: Record<string, Logo>
 body{margin:0;font:12px system-ui,sans-serif}h1,p{margin:16px}
 section{display:grid;grid-template-columns:repeat(12,1fr);gap:20px 8px;padding:24px}
 .light{background:#fff;color:#111}.dark{background:#0b0b0c;color:#eee}
-figure{margin:0;text-align:center}img{width:40px;height:40px;object-fit:contain}figcaption{margin-top:6px;overflow-wrap:anywhere}
+figure{margin:0;text-align:center}img{width:40px;height:40px;object-fit:contain;padding:5px;box-sizing:content-box}.tile{background:#fff;border-radius:8px}figcaption{margin-top:6px;overflow-wrap:anywhere}
 </style><h1>Logos: ${Object.keys(logos).length}</h1>${await grid(false)}${await grid(true)}<p>Without a mark: ${without || "none"}</p></html>\n`);
 }
 
@@ -753,6 +806,20 @@ await Promise.all(Array.from({ length: 3 }, async () => {
 }));
 for (const [id, r] of results) if (r.logo) logos[id] = r.logo;
 
+// Which marks need a small white tile on a dark page: those with a white ground of their own, and those that would
+// fade into #0b0b0c with no version for dark pages.
+const tiles: string[] = [];
+for (const [id, logo] of Object.entries(logos)) {
+  const data = await readFile(join(out, logo.file));
+  let seen: Seen;
+  if (logo.file.endsWith(".svg")) {
+    const svg = parse(data.toString());
+    seen = await look(write(svg, viewBoxOf(svg), 512), "svg", id);
+  } else seen = await look(data, "png", id);
+  delete logo.tile;
+  const why = seen.ground > 0.4 ? "white ground" : !logo.dark && seen.faint > FAINT ? `${Math.round(seen.faint * 100)}% of it fades` : "";
+  if (why) { logo.tile = true; tiles.push(`${id}: ${why}`); }
+}
 const sorted = Object.fromEntries(Object.entries(logos).sort(([a], [b]) => a < b ? -1 : 1));
 await writeFile(join(out, "logos.json"), JSON.stringify(sorted, null, 1) + "\n");
 await writeFile(join(out, "NOTICE.md"), notice);
@@ -768,6 +835,7 @@ for (const [id, logo] of Object.entries(sorted)) {
   bytes.set(hash, [...bytes.get(hash) ?? [], id]);
 }
 lines("Same mark on more than one platform", [...bytes.values()].filter((ids) => ids.length > 1).map((ids) => ids.join(", ")));
+lines("On a white tile in the dark", tiles);
 lines("Loose matches, check by eye", [...results].flatMap(([id, r]) => r.loose ? [`${id}: ${r.loose}`] : []));
 lines("Also check", [...results].flatMap(([id, r]) => r.look?.length ? [`${id}: ${r.look.join("; ")}`] : []));
 lines("Without a mark", [...results].flatMap(([id, r]) => r.logo ? [] : [`${id}: ${r.why}`]));

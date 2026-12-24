@@ -1,4 +1,11 @@
 {
+ "15five": {
+  "file": "15five.png",
+  "colour": "#FF4411",
+  "from": "https://www.15five.com/hubfs/15five_July2022/images/cropped-favicon-270x270.png",
+  "licence": "Trade mark of its owner",
+  "kind": "picture"
+ },
  "amazon-bedrock": {
   "file": "amazon-bedrock.svg",
   "colour": "#4477FF",
@@ -16,9 +23,10 @@
  "aws": {
   "file": "aws.svg",
   "colour": "#222233",
-  "from": "https://raw.githubusercontent.com/gilbarbara/logos/875d71c5a8e4aa90a33f8b3ea15b8945de9cc183/logos/aws.svg",
-  "licence": "CC0-1.0",
-  "kind": "vector"
+  "from": "https://raw.githubusercontent.com/pheralb/svgl/69f2cee92685f6e933ac7b1d9c9ba81c56568ca2/static/library/aws_light.svg",
+  "licence": "MIT",
+  "kind": "vector",
+  "dark": "aws-dark.svg"
  },
  "azure": {
   "file": "azure.svg",
@@ -47,14 +55,15 @@
   "from": "https://raw.githubusercontent.com/simple-icons/simple-icons/8bfa5320cbdd23ae5160ec5bb74e8464d1f48480/icons/brex.svg",
   "licence": "CC0-1.0",
   "kind": "vector",
-  "dark": "brex-dark.svg"
+  "tile": true
  },
  "checkr": {
   "file": "checkr.svg",
   "colour": "#3F3F3F",
   "from": "https://checkr.com/icon.svg?icon.0s9ogtd~tf73w.svg?dpl=9142ed5e756ac2cef28c3c0e7f5d37a9c8c87ac73dcf30e00438984ee4d11e05366232626364366466356438303638633031343632396136",
   "licence": "Trade mark of its owner",
-  "kind": "vector"
+  "kind": "vector",
+  "tile": true
  },
  "claude": {
   "file": "claude.svg",
@@ -82,14 +91,24 @@
   "colour": "#FF4411",
   "from": "https://www.cornerstoneondemand.com/apple-icon.png?apple-icon.3vkmbv09kc6q_.png",
   "licence": "Trade mark of its owner",
-  "kind": "picture"
+  "kind": "picture",
+  "tile": true
  },
  "deel": {
   "file": "deel.png",
-  "colour": "#505050",
-  "from": "https://www.deel.com/apple-icon.png?apple-icon.2wthf3hgqrqps.png",
+  "colour": "#212121",
+  "from": "https://www.deel.com/apple-touch-icon.png",
   "licence": "Trade mark of its owner",
-  "kind": "picture"
+  "kind": "picture",
+  "tile": true
+ },
+ "dinero": {
+  "file": "dinero.svg",
+  "colour": "#0055FF",
+  "from": "https://dinero.dk/wp-content/themes/dinero-dk/assets/favicon.svg",
+  "licence": "Trade mark of its owner",
+  "kind": "vector",
+  "dark": "dinero-dark.svg"
  },
  "discord": {
   "file": "discord.svg",
@@ -182,7 +201,8 @@
   "colour": "#EE0000",
   "from": "https://www.medius.com/media/jlrpbymz/medius_favicon_32.png?width=180&height=180&v=1d9561de04922b0",
   "licence": "Trade mark of its owner",
-  "kind": "picture"
+  "kind": "picture",
+  "tile": true
  },
  "merge": {
   "file": "merge.png",
@@ -217,21 +237,24 @@
   "colour": "#AAEE88",
   "from": "https://payhawk.com/images/icon.svg",
   "licence": "Trade mark of its owner",
-  "kind": "vector"
+  "kind": "vector",
+  "tile": true
  },
  "paylocity": {
   "file": "paylocity.png",
   "colour": "#FF7711",
   "from": "https://www.paylocity.com/apple-touch-icon.png",
   "licence": "Trade mark of its owner",
-  "kind": "picture"
+  "kind": "picture",
+  "tile": true
  },
  "pennylane": {
   "file": "pennylane.svg",
   "colour": "#003333",
   "from": "https://www.pennylane.com/favicon.svg",
   "licence": "Trade mark of its owner",
-  "kind": "vector"
+  "kind": "vector",
+  "tile": true
  },
  "personio": {
   "file": "personio.svg",
@@ -253,7 +276,8 @@
   "colour": "#44BBFF",
   "from": "https://precoro.com/build/images/apple-touch-icon.tE3_lUJ_.png",
   "licence": "Trade mark of its owner",
-  "kind": "picture"
+  "kind": "picture",
+  "tile": true
  },
  "ramp": {
   "file": "ramp.png",
@@ -267,21 +291,24 @@
   "colour": "#AAEE00",
   "from": "https://remote.com/remote-symbol.svg",
   "licence": "Trade mark of its owner",
-  "kind": "vector"
+  "kind": "vector",
+  "tile": true
  },
  "rutter": {
   "file": "rutter.png",
   "colour": "#343434",
   "from": "https://cdn.prod.website-files.com/6420a9777e674a070ce59910/66b3f49bd623cd288f5d7318_Rutter_favicon.svg",
   "licence": "Trade mark of its owner",
-  "kind": "picture"
+  "kind": "picture",
+  "tile": true
  },
  "sage-expense": {
   "file": "sage-expense.png",
   "colour": "#00DD33",
   "from": "https://www.fylehq.com/assets/images/favicon/android-chrome-512x512.png",
   "licence": "Trade mark of its owner",
-  "kind": "picture"
+  "kind": "picture",
+  "tile": true
  },
  "sap-concur": {
   "file": "sap-concur.svg",
@@ -309,14 +336,16 @@
   "colour": "#220000",
   "from": "https://cdn-ilefkgn.nitrocdn.com/GygoEsIVgOKMHKOooRcdxkwicsTpzUvy/assets/images/optimized/rev-817588d/www.soldo.com/wp-content/uploads/2024/11/cropped-Soldo_SQ_Favicon_512-1-192x192.png",
   "licence": "Trade mark of its owner",
-  "kind": "picture"
+  "kind": "picture",
+  "tile": true
  },
  "spendesk": {
   "file": "spendesk.png",
   "colour": "#5500DD",
-  "from": "https://www.spendesk.com/apple-touch-icon.png",
+  "from": "https://www.spendesk.com/android-chrome-512x512.png",
   "licence": "Trade mark of its owner",
-  "kind": "picture"
+  "kind": "picture",
+  "tile": true
  },
  "sterling": {
   "file": "sterling.png",
@@ -351,7 +380,8 @@
   "colour": "#000055",
   "from": "https://www.tripletex.no/wp-content/themes/tripletex/gfx/favicon-tt.png",
   "licence": "Trade mark of its owner",
-  "kind": "picture"
+  "kind": "picture",
+  "tile": true
  },
  "vercel": {
   "file": "vercel.svg",

@@ -1,4 +1,5 @@
 {
- "slack": { "colour": "#4A154B" },
- "gusto": { "set": "simple-icons", "name": "Gusto" }
+ "aws": { "set": "svgl", "name": "Amazon Web Services" },
+ "gusto": { "set": "simple-icons", "name": "Gusto" },
+ "slack": { "colour": "#4A154B" }
 }
