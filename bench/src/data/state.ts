@@ -1,0 +1,88 @@
+// What the page knows. Fed by the server's answers and its stream of events.
+import type { Effect } from "../../../src/catalogue/types.ts";
+import type { Event, Part } from "../../../src/server/api.ts";
+import { keepSame, merge, reverse } from "../lib/patch.ts";
+import { at, go, where } from "../lib/route.ts";
+import { store } from "../lib/store.ts";
+import { api, Refused, type AgentFull, type AgentRow, type Parts, type PlatformRow } from "./api.ts";
+
+export interface Line { n: number; at: number; run: string; kind: "say" | "command" | "output" | "file" | "error" | "you" | "end"; text: string }
+export interface Run { id: string; state: "started" | "done" | "failed" | "stopped"; says?: string; at: number }
+export interface Call { id: string; conversation: string; call: string; platform: string; effect: Effect; state: "asking" | "running" | "done" | "refused" | "failed"; send?: unknown; got?: unknown; ms?: number; says?: string; at: number; answered?: boolean }
+export type Said = { id: string; at: number; from: "person"; text: string } | { id: string; at: number; from: "agent"; text: string; done: boolean } | { id: string; at: number; from: "agent"; part: Part };
+export interface Wrote { path: string; files: { path: string; bytes: number }[]; next: { say: string; command: string }[]; secrets: { name: string; about: string; where: string }[] }
+export interface Talk { conversation: string; said: Said[]; calls: Call[]; tests: Record<string, { state: "running" | "passed" | "failed"; says?: string }>; wrote: Wrote | null; lines: Line[]; run: Run | null }
+export interface Notice { id: number; says: string; undo?: () => void; bad?: boolean }
+interface State { platforms: PlatformRow[] | null; platformsBad: string; parts: Parts | null; agents: AgentRow[] | null; agentsBad: string; name: string; agent: AgentFull | null; agentBad: { status: number; says: string } | null; saving: number; link: "joining" | "up" | "down"; talks: Record<string, Talk>; notice: Notice | null }
+
+const NONE: Talk = { conversation: "", said: [], calls: [], tests: {}, wrote: null, lines: [], run: null };
+export const data = store<State>({ platforms: null, platformsBad: "", parts: null, agents: null, agentsBad: "", name: "", agent: null, agentBad: null, saving: 0, link: "joining", talks: {}, notice: null });
+export const useTalk = () => data.use((s) => s.talks[s.name] ?? NONE);
+let byId: { from: PlatformRow[] | null; map: Map<string, PlatformRow> } = { from: null, map: new Map() };
+export const platform = (id: string) => { const from = data.get().platforms; if (byId.from !== from) byId = { from, map: new Map(from?.map((p) => [p.id, p])) }; return byId.map.get(id); };
+export const nameOf = (id: string) => platform(id)?.name ?? id;
+
+const words = (e: unknown) => e instanceof Error ? e.message : String(e);
+let notices = 0, hush: ReturnType<typeof setTimeout> | undefined;
+export function notice(says: string, more: { undo?: () => void; bad?: boolean } = {}) { clearTimeout(hush); data.set({ notice: { id: ++notices, says, ...more } }); hush = setTimeout(() => data.set({ notice: null }), more.undo || more.bad ? 9000 : 4000); }
+export const quiet = () => { clearTimeout(hush); data.set({ notice: null }); };
+
+export const loadPlatforms = () => api.platforms().then((platforms) => data.set({ platforms, platformsBad: "" }), (e) => data.set({ platformsBad: words(e) }));
+export const loadParts = () => api.parts().then((parts) => data.set({ parts }), () => {});
+export const loadAgents = () => api.agents().then((agents) => data.set((s) => ({ agents: keepSame(s.agents, agents), agentsBad: "" })), (e) => data.set({ agentsBad: words(e) }));
+export function open(name: string) { if (data.get().name === name && (data.get().agent || !data.get().agentBad)) return; data.set({ name, agent: null, agentBad: null }); if (name) void refresh(); }
+export async function refresh() {
+  const name = data.get().name; if (!name) return;
+  try { const agent = await api.agent(name); if (data.get().name === name && !data.get().saving) data.set((s) => ({ agent: keepSame(s.agent, agent), agentBad: null })); }
+  catch (e) { if (data.get().name === name) data.set(data.get().agent && (e as Refused).status !== 404 ? {} : { agent: null, agentBad: { status: (e as Refused).status ?? 0, says: words(e) } }); }
+}
+
+// Changes. Shown at once, sent in order, put back if the server says no.
+let line: Promise<unknown> = Promise.resolve();
+export function change(patch: Record<string, unknown>, says?: string): void {
+  const { agent, name } = data.get(); if (!agent) return; const back = reverse(agent.blueprint, patch) as Record<string, unknown>;
+  data.set((s) => ({ agent: { ...agent, blueprint: merge(agent.blueprint, patch) }, saving: s.saving + 1 }));
+  if (says) notice(says, { undo: () => { change(back); quiet(); } });
+  line = line.then(() => api.patch(name, patch)).then((full) => { data.set((s) => ({ saving: s.saving - 1, ...(s.saving === 1 && s.name === name ? { agent: keepSame(s.agent, full) } : {}) })); void loadAgents(); }, (e) => { data.set((s) => ({ saving: s.saving - 1 })); notice(`Not saved. ${words(e)}`, { bad: true }); void refresh(); });
+}
+
+// Pieces of work.
+export async function say(text: string) { const { name } = data.get(); if (!name || !text.trim()) return; put(name, (t) => ({ lines: [...t.lines, { n: Date.now(), at: Date.now(), run: "", kind: "you", text }] })); try { await api.work(name, text, worker()); } catch (e) { notice(`Not passed on. ${words(e)}`, { bad: true }); } }
+export const stop = () => api.stop(data.get().name).catch((e) => notice(`Not stopped. ${words(e)}`, { bad: true }));
+export const worker = () => { try { return localStorage.getItem("patchbay.worker") ?? undefined; } catch { return undefined; } };
+export async function create(job: string) { const full = await api.create(job); data.set({ name: full.blueprint.name, agent: full, agentBad: null }); void loadAgents(); go(at(full.blueprint.name, "platforms")); }
+
+// Events.
+const put = (name: string, how: (t: Talk) => Partial<Talk>) => data.set((s) => { const t = s.talks[name] ?? NONE; return { talks: { ...s.talks, [name]: { ...t, ...how(t) } } }; });
+const heard = new Set<(e: Event) => void>();
+/** Hears events as they happen, not those told again after a break. */
+export const live = (fn: (e: Event) => void) => { heard.add(fn); return () => void heard.delete(fn); };
+let last = 0, lastAt = 0, waitingFor: Event[] = [], due = 0, source: EventSource | null = null, tries = 0;
+
+function take(events: Event[]) {
+  const by = new Map<string, Talk>(); const all = data.get().talks; let fresh = false, list = false, marks = false;
+  for (const e of events) {
+    const name = e.agent ?? ""; let t = by.get(name); if (!t) by.set(name, t = { ...(all[name] ?? NONE), lines: [...(all[name] ?? NONE).lines] });
+    if (e.type === "changed") { list = true; if (name === data.get().name && e.revision !== data.get().agent?.revision) fresh = true; if (!e.paths.length) fresh ||= name === data.get().name; }
+    else if (e.type === "line") t.lines.push({ n: e.n, at: e.at, run: e.run, kind: e.kind, text: e.text });
+    else if (e.type === "work") { t.run = { id: e.run, state: e.state, at: e.at, ...(e.says ? { says: e.says } : {}) }; if (e.state !== "started") t.lines.push({ n: e.n, at: e.at, run: e.run, kind: "end", text: e.says ?? (e.state === "stopped" ? "Stopped." : e.state === "failed" ? "Failed." : "Finished.") }); }
+    else if (e.type === "say") { t.conversation ||= e.conversation; const i = t.said.findIndex((x) => x.id === e.id), it: Said = { id: e.id, at: e.at, from: "agent", text: e.text, done: e.done }; t.said = i < 0 ? [...t.said, it] : t.said.map((x, k) => k === i ? it : x); }
+    else if (e.type === "part") t.said = [...t.said, { id: e.id, at: e.at, from: "agent", part: e.part }];
+    else if (e.type === "call") { const i = t.calls.findIndex((x) => x.id === e.id); const { n: _, type: __, agent: ___, ...c } = e; t.calls = i < 0 ? [...t.calls, c] : t.calls.map((x, k) => k === i ? { ...x, ...c, at: x.at } : x); }
+    else if (e.type === "test") t.tests = { ...t.tests, [e.name]: { state: e.state, ...(e.says ? { says: e.says } : {}) } };
+    else if (e.type === "wrote") t.wrote = { path: e.path, files: e.files, next: e.next, secrets: e.secrets };
+    else if (e.type === "catalogue" && e.state === "ready") marks = true;
+    if (t.lines.length > 4000) t.lines.splice(0, 1000);
+  }
+  data.set((s) => ({ talks: { ...s.talks, ...Object.fromEntries(by) } }));
+  if (fresh) void refresh(); if (list) void loadAgents(); if (marks) void loadPlatforms();
+}
+function flush() { due = 0; const events = waitingFor; waitingFor = []; if (events.length) take(events); for (const e of events) if (Date.now() - e.at < 3000) for (const fn of heard) fn(e); }
+
+export function listen() {
+  if (source) return; const es = source = new EventSource(`/api/events?after=${last}`);
+  es.onopen = () => { const was = data.get().link; tries = 0; data.set({ link: "up" }); if (was === "down") { void refresh(); void loadAgents(); void loadPlatforms(); void loadParts(); } };
+  es.onmessage = (m) => { let e: Event; try { e = JSON.parse(m.data as string) as Event; } catch { return; } if (e.n <= last && e.at <= lastAt) return; last = e.n; lastAt = Math.max(lastAt, e.at); waitingFor.push(e); due ||= requestAnimationFrame(flush); };
+  es.onerror = () => { es.close(); source = null; data.set({ link: "down" }); setTimeout(listen, Math.min(4000, 400 * 2 ** tries++)); };
+}
+export function begin() { void loadPlatforms(); void loadParts(); void loadAgents(); listen(); const follow = () => { const r = where.get().route; if (r.view === "step" || r.view === "agent") open(r.agent); else if (r.view === "start") open(""); }; where.on(follow); follow(); }
