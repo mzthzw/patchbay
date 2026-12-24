@@ -61,6 +61,29 @@ and used again on its own:
 - **Teams.** Several agents under one, each with its own tools, knowledge and rules. A member's rules add to the
   lead's and never loosen them.
 
+## Agents that work things out as they go
+
+Tools written in the blueprint are for work that is known in advance. For the rest, a blueprint gives an agent **reach**:
+the platforms and effects it may use beyond its tools, for example every read in Salesforce and creating tasks in Asana.
+Within its reach the agent:
+
+- finds the call it needs in the catalogue while it works, fills it from the description and the known rules, and runs it
+  through the same checks, rules and approvals as any tool;
+- learns the customer's own copy: custom objects, fields, codes and people are read from the platform and kept;
+- plans work of many steps as a flow, shows it, has it checked, and runs it, side by side where it can;
+- keeps what worked: a call or flow used again and again is offered as a tool for the blueprint, with a test made from
+  the real run, and is added only when a person agrees;
+- answers with whatever shows it best: a table, a form, a choice, a chart, a file, drawn by the front end in use.
+
+Nothing is outside the rules because it was not foreseen. A call out of reach is refused, and the agent says what it
+would need.
+
+**Anything with an API can be added**: an OpenAPI or GraphQL address, a WSDL, a Postman file, an MCP server, a database,
+or the customer's own service. It becomes a platform like the others, with the same search, checks and practice copy.
+
+A running agent takes a changed blueprint, rule book or knowledge base without being written out again, and a run under
+way finishes on what it began with.
+
 ## Commands
 
     patchbay find "approve a supplier invoice" --in workday
@@ -68,6 +91,7 @@ and used again on its own:
     patchbay new invoice-chaser
     patchbay check invoice-chaser
     patchbay connect xero
+    patchbay add https://api.example.com/openapi.json
     patchbay try invoice-chaser
     patchbay test invoice-chaser --on sandbox
     patchbay proof invoice-chaser
