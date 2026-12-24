@@ -6,6 +6,7 @@ import { advance, spring, type Spring } from "../../lib/spring.ts";
 import { joined, shelf } from "../state.ts";
 import { draw, type Look, type Name, type Stage } from "./draw.ts";
 import { Leads } from "./leads.ts";
+import { listen, type Cue } from "./sound.ts";
 import { A, SIGN, Scene, type Point, type Set } from "./scene.ts";
 
 type Way = "agents" | "library" | "connections";
@@ -42,11 +43,13 @@ function fade() {
   for (const e of ENDS) addEventListener(e, end, { passive: true }); each((now) => { first ||= now; if (off) return true; if (lost() && !said) { said = true; tell(NONE); } says.at(now - first, 700); if (find(".hub") && answered()) end(); return off; });
 }
 
+/** How fast the first start of a day goes against the physics: slow enough to be watched. */
+const PACE = .78;
 interface Shown { el: HTMLElement; s: Spring; when: () => boolean }
 function play(kind: "day" | "short") {
   const box = find("#start")!, canvas = document.createElement("canvas"), behind = document.createElement("canvas"), g = canvas.getContext("2d"), under = behind.getContext("2d"), says = line(box); if (!g || !under) return over(); behind.id = "start-under"; behind.setAttribute("aria-hidden", "true");
   const ask = import.meta.env?.DEV ? new URLSearchParams(location.search).get("start") ?? "" : "", rate = Number(/([\d.]+)x/.exec(ask)?.[1] ?? 1) || 1; let stop = Number(/at:(\d+)/.exec(ask)?.[1] ?? Infinity);
-  let scene: Scene | null = null, leads: Leads | null = null, stage: Stage | null = null, first = 0, was = 0, fast = false, off = false, said = false, open = false, slowest = 0, work = 0, frames = 0; const shown: Shown[] = []; let rows: { el: HTMLElement; way: Way }[] = [], ready = false;
+  let scene: Scene | null = null, leads: Leads | null = null, stage: Stage | null = null, first = 0, was = 0, fast = false, off = false, said = false, open = false, slowest = 0, work = 0, frames = 0; const shown: Shown[] = []; let rows: { el: HTMLElement; way: Way }[] = [], ready = false; const sound = kind === "day" ? listen() : null, told = new globalThis.Set<Cue>(), cue = (what: Cue, now: unknown) => { if (now && !told.has(what)) { told.add(what); if (!fast) sound?.cue(what); } };
   document.fonts.load('700 15px "Schibsted Grotesk"', "Patchbay").then(() => { ready = true; }, () => { ready = true; });
 
   /** Everything is measured here, once, before it moves. */
@@ -67,15 +70,15 @@ function play(kind: "day" | "short") {
     const quick = kind === "short"; add(find(".hub-ask"), after(quick ? 0 : 160)); add(find(".hub-carry"), after(quick ? 0 : 240)); for (const el of document.querySelectorAll(".hub > :not(.hub-ask, .hub-carry, nav)")) add(el, after(quick ? 0 : 240)); add(find(".top"), lands(0)); let i = 1; for (const el of document.querySelectorAll(".top > :not(.brand, .places), .places > *")) add(el, lands(quick ? 0 : 22 * i++));
     for (const { el } of shown) { el.style.opacity = "0"; el.style.willChange = "opacity"; } for (const { el } of rows) { el.style.opacity = "0"; el.style.willChange = "opacity, transform"; }
   };
-  const end = () => { if (off) return; off = true; for (const e of ENDS) removeEventListener(e, hurry); removeEventListener("resize", end); for (const { el } of [...shown, ...rows]) { el.style.opacity = el.style.transform = el.style.willChange = ""; } over(); tell(lost() ? NONE : facts().join(". ")); if (ask) console.info(`start: ${frames} frames, slowest ${slowest.toFixed(1)} ms apart, most work in one ${work.toFixed(1)} ms`); };
-  const hurry = (e?: Event) => { if (stop < Infinity && e instanceof KeyboardEvent && e.key === "ArrowRight") { stop += 50; return; } if (e instanceof KeyboardEvent && ["Shift", "Control", "Alt", "Meta"].includes(e.key)) return; stop = Infinity; fast = true; box.style.pointerEvents = "none"; if (scene) { page(); scene.hurry(); leads?.hurry(); } };
+  const end = () => { if (off) return; off = true; for (const e of ENDS) removeEventListener(e, hurry); removeEventListener("resize", end); for (const { el } of [...shown, ...rows]) { el.style.opacity = el.style.transform = el.style.willChange = ""; } over(); sound?.over(); tell(lost() ? NONE : facts().join(". ")); if (ask) console.info(`start: ${frames} frames, slowest ${slowest.toFixed(1)} ms apart, most work in one ${work.toFixed(1)} ms`); };
+  const hurry = (e?: Event) => { if (stop < Infinity && e instanceof KeyboardEvent && e.key === "ArrowRight") { stop += 50; return; } if (e instanceof KeyboardEvent && ["Shift", "Control", "Alt", "Meta"].includes(e.key)) return; stop = Infinity; if (!fast) sound?.hush(); fast = true; box.style.pointerEvents = "none"; if (scene) { page(); scene.hurry(); leads?.hurry(); } };
   for (const e of ENDS) addEventListener(e, hurry, { passive: true }); addEventListener("resize", end);
 
   each((now) => {
     if (off) return true; first ||= now; const real = now - first; if (!scene) { if (!ready && real < 250 || !set()) { was = now; return false; } box.querySelector("svg")!.replaceWith(canvas); if (fast) hurry(); }
-    const s = scene!, from = performance.now(), gap = now - was, away = lost(); was = now; if (frames++ > 1) slowest = Math.max(slowest, gap); let dt = Math.min(.034, gap / 1000) * rate; if (stop < Infinity) dt = s.t < stop ? Math.min(1 / 60, (stop - s.t) / 1000) : 0;
+    const s = scene!, from = performance.now(), gap = now - was, away = lost(); was = now; if (frames++ > 1) slowest = Math.max(slowest, gap); let dt = Math.min(.034, gap / 1000) * rate * (kind === "day" && !fast ? PACE : 1); if (stop < Infinity) dt = s.t < stop ? Math.min(1 / 60, (stop - s.t) / 1000) : 0;
     const stands = !!find(".hub"); if (stands && answered()) page(); if (away && !said) { said = true; tell(NONE); }
-    if (dt > 0) { const n = Math.max(1, Math.ceil(dt / .006)), h = dt / n, got = rows.map((r) => has[r.way]()); for (let i = 0; i < n; i++) { s.step(h, { go: !!leads, lost: away }); leads?.step(h, { from: s.foot, off: !!s.back, landed: s.landing, ready: got }); } }
+    if (dt > 0) { const n = Math.max(1, Math.ceil(dt / .006)), h = dt / n, got = rows.map((r) => has[r.way]()); for (let i = 0; i < n; i++) { s.step(h, { go: !!leads, lost: away }); leads?.step(h, { from: s.foot, off: !!s.back, landed: s.landing, ready: got }); cue("down", !away && (sound?.ready() || s.t > 120)); cue("in", s.a.in); cue("along", s.sent); cue("joined", s.joined); cue("back", s.back); leads?.all.forEach((l, i) => cue(`lead${i}` as Cue, l.in)); cue("off", leads?.going); } }
     if (s.back && !open) { open = true; box.style.background = "none"; says.gone(); } if (!open) says.at(s.t, kind === "day" ? 1500 : 700);
     for (const p of shown) if (p.s.x !== 1) { if (fast || p.when()) p.s.to = 1; if (advance(p.s, dt, fast ? 34 : 19, 1, .004)) p.el.style.opacity = p.s.x.toFixed(3); } leads?.all.forEach((l, i) => { const el = rows[i]!.el; el.style.opacity = l.shown.x.toFixed(3); el.style.transform = l.dip.x ? `translateY(${l.dip.x.toFixed(2)}px)` : ""; });
     draw(stage!, s, leads); work = Math.max(work, performance.now() - from); if (s.home && (!leads || leads.done) && shown.every((p) => p.s.x === 1) && stop === Infinity) end(); return off;

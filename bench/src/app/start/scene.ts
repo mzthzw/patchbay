@@ -23,6 +23,8 @@ const SIDE = 20;
 export interface Plug { x: Spring; y: Spring; lift: Spring; in: boolean }
 export type Curve = [x0: number, y0: number, x1: number, y1: number, x2: number, y2: number, x3: number, y3: number];
 
+/** How long sign and name stand together before the view draws back, so they can be read. */
+export const READ = 520;
 const FAR = -96, OUT = 1, near = 1e-3;
 const plug = (x: number, y: number, lift: number): Plug => ({ x: spring(x), y: spring(y), lift: spring(lift), in: lift === 0 });
 /** Where a cable first turns round on its way down, given how its height goes from point to point. Without a turn: near its start. */
@@ -70,7 +72,7 @@ export class Scene {
     // The name follows once the second plug is on its way. Where the bar has no room for it, it goes as the view draws back.
     const alone = set.brand <= set.mark.w + 1; this.name.to = this.back && alone ? 0 : (this.joined || this.sent && t > this.sent + 110) && (this.name.to || this.fits) ? 1 : 0; advance(this.name, dt, !this.name.to ? 26 : set.kind === "short" || alone ? 17 : 11, 1, near);
 
-    if (!this.back && this.joined && t > this.joined + (set.kind === "day" ? 50 : 0) && (set.kind === "short" || !alone || this.name.x > .95) && go && !lost) this.back = t;
+    if (!this.back && this.joined && t > this.joined + (set.kind === "day" ? READ : 0) && (set.kind === "short" || !alone || this.name.x > .95) && go && !lost) this.back = t;
     if (this.back) { this.ls.to = 0; this.mx.to = set.mark.x; this.my.to = set.mark.y; }
     else if (set.kind === "day" && this.touched && t > this.touched + 30) { const s = this.close, all = set.word; this.ls.to = Math.log(s); this.mx.to = this.middle.x - all / 2 * s + half * s; this.my.to = this.middle.y; }
     const w = this.back ? (set.kind === "day" ? 11 : 22) : alone ? 17 : 8; advance(this.ls, dt, w, 1, 4e-4); advance(this.mx, dt, w, 1, .05); advance(this.my, dt, w, 1, .05);
