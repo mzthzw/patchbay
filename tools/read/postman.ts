@@ -16,9 +16,20 @@ const words = (d: unknown): string => (typeof d === "string" ? d : isObject(d) &
 /** {{blank}} and :blank both become {blank}. */
 const blanks = (s: string) => s.replace(/\{\{\s*\$?([^{}]+?)\s*\}\}/g, (_, n: string) => `{${n.replace(/^_+/, "").replace(/\s+/g, "_")}}`);
 
+/** The first version of Postman's format, rewritten as the second. */
+function first(old: Json): Json {
+  const item = (r: Json): Json => {
+    const header = String(r.headers ?? "").split("\n").flatMap((l) => { const m = /^([^:]+):\s*(.*)$/.exec(l); return m ? [{ key: m[1], value: m[2] }] : []; });
+    const body = r.dataMode === "raw" ? { mode: "raw", raw: r.rawModeData ?? (typeof r.data === "string" ? r.data : "") } : r.dataMode === "params" ? { mode: "formdata", formdata: r.data } : r.dataMode === "urlencoded" ? { mode: "urlencoded", urlencoded: r.data } : undefined;
+    return { name: r.name, request: { method: r.method, url: r.url, description: r.description, header, ...(body ? { body } : {}) } };
+  };
+  return { info: { name: old.name }, item: (old.requests as Json[]).filter(isObject).map(item) };
+}
+
 export function readPostman(files: Files): Reading {
   const file: Json = JSON.parse(files.text(files.main) ?? "");
-  const main: Json = isObject(file.collection) ? file.collection : file;
+  let main: Json = isObject(file.collection) ? file.collection : file;
+  if (!Array.isArray(main.item) && Array.isArray(main.requests)) main = first(main);
   if (!Array.isArray(main.item)) throw new Error("not a Postman collection");
   const operations: Draft[] = [];
   const skipped: Fault[] = [];

@@ -36,6 +36,15 @@ test("a server's own path is part of the call; another host is its base", () => 
   assert.deepEqual(place(d("https://acorn.com/api", "/a"), source("openapi"), platform({ host: "https://acorn.com/api" })), { path: "/a" });
 });
 
+test("what the vendor always puts in a server's blanks is filled in; what is the customer's to say stays open", () => {
+  const at = (server: string, usual: object, more = {}) => place({ name: "", protocol: "rest", method: "GET", path: "/a", server, usual, summary: "", note: "", params: [] } as any, source("openapi"), platform(more));
+  const own = { host: "https://{host}:9000/api", blanks: [{ name: "host", label: "Your server", example: "crm.oak.example" }] };
+  assert.deepEqual(at("{protocol}://{host}:{port}/api", { protocol: { value: "https" }, host: { value: "localhost" }, port: { value: "80" } }, own), { path: "/a" });
+  assert.deepEqual(at("https://api.acorn-crm.com/{basePath}", { basePath: { value: "api/v1" } }), { path: "/api/v1/a" });
+  assert.deepEqual(at("https://{site}.acorn.com/{version}", { site: { value: "site" }, version: { value: "v3" } }), { path: "/v3/a", base: "https://{site}.acorn.com" });
+  assert.deepEqual(at("https://api-{region}.acorn.com", { region: { value: "eu", choices: ["eu", "us"] } }), { path: "/a", base: "https://api-{region}.acorn.com" }, "a place in the world is not chosen for anyone");
+});
+
 test("shapes that say the same are kept once, those nothing uses are left out", () => {
   const shapes: any[] = [{ type: "object", fields: { a: { type: "object", ref: 2 } } }, { type: "object", fields: { a: { type: "object", ref: 3 } } }, { type: "string" }, { type: "string" }, { type: "integer" }];
   const operations: any[] = [{ body: { type: "object", ref: 1 }, result: { type: "object", ref: 0 } }];

@@ -27,6 +27,8 @@ export interface Source {
   root?: string | string[];
   /** What a word of the vendor's paths is called at work, where the path does not say: { pulls: "pull request" }. */
   records?: Record<string, string>;
+  /** Folder the file's own references start from, where that is not the folder it is in. */
+  refs?: string;
   /** Address the paths hang from, where the file leaves it out or gets it wrong. */
   base?: string;
   /** Rights every call of this API needs, where the vendor says so once for all of it. Read as Operation.scopes is. */

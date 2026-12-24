@@ -8,21 +8,21 @@ import { about } from "../src/runtime/facts.ts";
 import { open, type Kept, type PlatformFile } from "../src/catalogue/store.ts";
 import type { Operation, Platform, Shape } from "../src/catalogue/types.ts";
 
-const MADE_UP = /<[^>]*>|\/\/(www\.)?(your|my)[-_](\w)|[/.](example|acme|contoso)\.|\bexample\.(com|org|net)|localhost|127\.0\.0\.1|\$\{|\{\{/i;
+const MADE_UP = /<[^>]*>|\/\/(www\.)?(your|my)[-_](\w)|[/.](example|acme|contoso)\.|\bexample\.(com|org|net)|(^|[/.@])localhost\b|127\.0\.0\.1|\{\{/i;
 const LISTS = new Set([",", "[]", " ", "|", "\t"]);
 
 /** Faults in one platform's file, each with the first few calls it was seen in. */
 export function faultsIn(file: PlatformFile, platform: Platform): string[] {
   const seen = new Map<string, string[]>();
   const say = (what: string, where: string) => { const at = seen.get(what); if (at) at.push(where); else seen.set(what, [where]); };
-  const name = (n: string, what: string, where: string) => { if (n.includes("\\")) say(`a backslash in the name of a ${what}`, `${where}: ${n}`); };
+  const name = (n: string, what: string, where: string) => { if (/\\[^a-z\d\\]/i.test(n)) say(`a backslash in the name of a ${what}`, `${where}: ${n}`); };
   const blanks = new Set(platform.blanks.map((b) => b.name));
   const ids = new Set<string>();
   const walk = (s: Kept, where: string) => {
     if (s.ref !== undefined && !file.shapes[s.ref]) say("a shape that is not there", where);
     for (const [k, f] of Object.entries(s.fields ?? {})) { name(k, "field", where); walk(f, where); }
     const whole = s.required && open(s, file.shapes).fields;
-    if (s.required?.some((r) => r.startsWith("@"))) say("a note about the record given as a required field", where);
+    if (s.required?.some((r) => r.startsWith("@odata."))) say("a note about the record given as a required field", where);
     for (const r of s.required ?? []) if (!whole || !Object.hasOwn(whole, r)) say("a required field that is not there", `${where}: ${r}`);
     if (s.items) walk(s.items, where);
     if (s.other) walk(s.other, where);
@@ -42,7 +42,7 @@ export function faultsIn(file: PlatformFile, platform: Platform): string[] {
     if (!o.call.path.startsWith("/")) say("a path that does not begin with a slash", o.id);
     // Every blank is filled from a parameter or from what the person says once about their account.
     const given = new Set(o.params.filter((p) => p.in === "path").map((p) => p.name));
-    for (const b of hasBlank(base)) if (!blanks.has(b)) say("a blank in an address that nobody is asked to fill in", `${o.id}: ${b}`);
+    for (const b of hasBlank(base)) if (!blanks.has(b) && !given.has(b)) say("a blank in an address that nobody is asked to fill in", `${o.id}: ${b}`);
     for (const b of hasBlank(o.call.path)) if (!blanks.has(b) && !given.has(b)) say("a blank in a path that is no parameter", `${o.id}: ${b}`);
     for (const p of o.params) {
       name(p.name, "parameter", o.id);

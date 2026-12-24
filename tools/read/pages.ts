@@ -1,8 +1,8 @@
 // Reference pages that each hold the OpenAPI definition of one call, or of all of them: as a fenced block in a Markdown
 // page, or as data in the script of a web page. Only the definition is taken; the page around it is not read.
 import type { Source } from "../../src/catalogue/types.ts";
-import { sideBySide, type Files, type Reading } from "./kit.ts";
-import { readOpenapi } from "./openapi.ts";
+import { isObject, sideBySide, type Files, type Json, type Reading } from "./kit.ts";
+import { load, readOpenapi } from "./openapi.ts";
 
 /** Reference pages a list for programs (llms.txt) names, all on one site: the one most of them are on. All its pages, if none is called reference. */
 export function linked(text: string, url: string): string[] {
@@ -54,7 +54,16 @@ export function readPages(files: Files, source: Source): Reading {
     found.forEach((text, i) => texts.set(found.length > 1 ? `${url}#${i}` : url, text));
   }
   if (!texts.size) throw new Error("none of its pages holds a definition");
-  const all = sideBySide([...texts.keys()], (main) => readOpenapi({ main, text: (u) => texts.get(u) }, source));
+  // The definition is cut up among the pages, and what one refers to can be in another.
+  let calls: Json | undefined;
+  const elsewhere = ([top, path, verb, ...rest]: string[]): unknown => {
+    if (top !== "paths" || path === undefined || verb === undefined) return;
+    if (!calls) { calls = {}; for (const text of texts.values()) { try { for (const [p, item] of Object.entries((load(text)?.paths ?? {}) as Json)) if (isObject(item)) calls[p] = { ...item, ...calls[p] }; } catch { /* told when it is read */ } } }
+    let at: any = calls[path]?.[verb];
+    for (const step of rest) at = at?.[step];
+    return at;
+  };
+  const all = sideBySide([...texts.keys()], (main) => readOpenapi({ main, text: (u) => texts.get(u) }, source, elsewhere));
   // Pages repeat a call that they mention.
   const seen = new Set<string>();
   return { ...all, operations: all.operations.filter((d) => { const k = `${d.method} ${d.path}`; return seen.has(k) ? false : !!seen.add(k); }), skipped: [...skipped, ...all.skipped.filter((s) => s.why !== "asks about a call, does no work")] };

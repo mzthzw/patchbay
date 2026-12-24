@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { make } from "../../tools/compile.ts";
 import { read, sniff } from "../../tools/read/index.ts";
 import { partsOf } from "../../tools/pull.ts";
-import { readOpenapi } from "../../tools/read/openapi.ts";
+import { readOpenapi, tidyPath } from "../../tools/read/openapi.ts";
 import { definitions, linked } from "../../tools/read/pages.ts";
 import { compiled, DISCOVERY, GRAPHQL, ODATA, OPENAPI, platform, POSTMAN, reading, SMITHY, source, SWAGGER, WSDL } from "./kit.ts";
 
@@ -182,4 +182,22 @@ test("openapi: a part written as a file on the writer's own machine is taken fro
   const r = readOpenapi({ main: `${at}all.json`, text: (u) => texts[u] });
   assert.equal(r.operations.length, 1);
   assert.ok(JSON.stringify(r.shapes).includes("amount"));
+});
+
+test("blanks however they are written, old Postman files, and definitions cut up among pages", () => {
+  assert.deepEqual(["/a/<<alertId>>", "/a/${id}", "/tags/{tag_id}/option/(\\d+)/active", "/11.2<servername>/api/x", "/domains/mail.example.com/check", "/object/{bucket}/{*}", "//api//x"].map((p) => tidyPath(p)),
+    ["/a/{alertId}", "/a/{id}", "/tags/{tag_id}/option/{option_id}/active", "/api/x", "/domains/{domain}/check", "/object/{bucket}/{+path}", "/api/x"]);
+  assert.equal(tidyPath("/workitems/${type}", true), "/workitems/${type}");
+  const doc = (paths: object, more: object = {}) => JSON.stringify({ openapi: "3.0.0", info: { title: "Acorn" }, paths, ...more });
+  const one = (text: string) => read({ main: "https://a.example/x.json", text: () => text }, source("openapi"));
+  const own = one(doc({ "/{callback URL}/done": { post: {} }, "/<upload_url>": { put: {} }, "/ok": { get: {} } }));
+  assert.deepEqual([own.operations.map((o) => o.path), own.skipped.length], [["/ok"], 2]);
+  const at = one(doc({ "/a": { get: {} } }, { servers: [{ url: "https://{site}.acorn.com/{basePath}", variables: { basePath: { default: "api/v1" }, site: { default: "site" } } }] })).operations[0]!;
+  assert.deepEqual([at.server, at.usual], ["https://{site}.acorn.com/{basePath}", { basePath: { value: "api/v1" }, site: { value: "site" } }]);
+  const old = read({ main: "x", text: () => JSON.stringify({ name: "Acorn", requests: [{ name: "Get payment", url: "https://api.acorn.com/v1/payments/{{paymentId}}", method: "GET", headers: "Accept: application/json\n", data: "", dataMode: "raw" }] }) }, source("postman"));
+  assert.deepEqual(old.operations.map((o) => [o.method, o.path]), [["GET", "/v1/payments/{paymentId}"]]);
+  const page = (p: object) => "```json\n" + doc(p) + "\n```\n";
+  const pages: Record<string, string> = { "p/1": page({ "/bills/{id}": { get: { parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }] } } }), "p/2": page({ "/bills/{id}": { put: { parameters: [{ $ref: "#/paths/~1bills~1%7Bid%7D/get/parameters/0" }] } } }) };
+  const both = read({ main: "p/1", text: (u) => pages[u], all: () => Object.keys(pages) }, source("pages"));
+  assert.deepEqual([both.skipped, both.operations.map((o) => o.params[0]?.type)], [[], ["integer", "integer"]]);
 });

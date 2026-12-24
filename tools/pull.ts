@@ -3,7 +3,7 @@
 //   npm run pull -- --all
 // Reads each site's robots.txt first and leaves out what it rules out. Sends nothing about you: the user agent is "patchbay".
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, writeFileSync, statSync } from "node:fs";
 import { extname, join } from "node:path";
 import { dirname } from "node:path/posix";
 import { gunzipSync } from "node:zlib";
@@ -83,9 +83,9 @@ function refsIn(text: string): string[] {
 }
 
 /** Addresses of the other files this one is made of, on the same site. `main`: the file it all starts from. */
-export function partsOf(text: string, url: string, kind: Source["kind"], main = url): string[] {
+export function partsOf(text: string, url: string, kind: Source["kind"], main = url, from = url): string[] {
   const found = new Set<string>();
-  const add = (ref: string) => { try { const u = new URL(partAt(ref, url)); u.hash = ""; if (u.origin === new URL(url).origin && u.href !== url) found.add(u.href); } catch { /* not an address */ } };
+  const add = (ref: string) => { try { const u = new URL(partAt(ref, from)); u.hash = ""; if (u.origin === new URL(url).origin && u.href !== url) found.add(u.href); } catch { /* not an address */ } };
   if (kind === "wsdl") for (const m of text.matchAll(/<(?:[\w.-]+:)?(?:import|include|redefine)\b[^>]*?\b(?:schemaLocation|location)\s*=\s*["']([^"']+)["']/g)) add(m[1]!.replace(/&amp;/g, "&"));
   if (kind === "openapi" || kind === "swagger") for (const ref of refsIn(text)) add(ref);
   if (kind === "pages") return url === main ? linked(text, url) : [];
@@ -156,7 +156,7 @@ export async function pullOne(source: Source, given: (url: string) => Uint8Array
       const text = body.length > 60e6 ? "" : Buffer.from(body).toString("utf8");
       if (!i) version = versionOf(text || Buffer.from(body.subarray(0, 400_000)).toString("utf8"), source.kind);
       // The pages beside a description lead to more pages, never to parts of the description.
-      const more = source.also?.includes(url) ? pagesUnder(text, url) : beside.has(url) ? [] : partsOf(text, url, source.kind, source.url);
+      const more = source.also?.includes(url) ? pagesUnder(text, url) : beside.has(url) ? [] : partsOf(text, url, source.kind, source.url, url === source.url ? source.refs : undefined);
       for (const p of more) if (!todo.includes(p)) { if (todo.length >= PARTS) throw new Refused(`made of more than ${PARTS} files`); todo.push(p); parts.add(p); if (beside.has(url)) beside.add(p); }
     }
     list.main = mains[0]!;
@@ -192,8 +192,8 @@ async function main() {
   const known = mine.reduce((n, s) => n + (s.pulled?.bytes ?? 0), 0), blind = mine.filter((s) => !s.pulled).length;
   console.log(`${mine.length} files, ${(known / 1e6).toFixed(0)} MB${blind ? ` and ${blind} whose size is not known yet` : ""}`);
 
-  // Left behind by a run that was stopped.
-  for (const f of readdirSync(RAW)) if (f.endsWith(".new")) rmSync(join(RAW, f), { recursive: true, force: true });
+  // Left by a run that was cut short; one written to in the last half hour belongs to a run beside this one.
+  for (const f of readdirSync(RAW)) if (f.endsWith(".new") && Date.now() - statSync(join(RAW, f)).mtimeMs > 1.8e6) rmSync(join(RAW, f), { recursive: true, force: true });
   // The few very large files come one after another, so that no more than one is in memory.
   const large = mine.filter((s) => (s.most ?? 0) > MOST), todo = mine.filter((s) => !large.includes(s));
   let good = 0, changed = 0;
@@ -208,7 +208,9 @@ async function main() {
       } catch (e) { bad.push(`${s.id}: ${(e as Error).message}${(e as Error).cause ? ` (${((e as Error).cause as Error).message})` : ""}`); }
     }
   }));
-  writeSources(list);
+  // The list may have been changed since this run began: only what was pulled is written into it.
+  const now = new Map(mine.map((s) => [s.id, s.pulled]));
+  writeSources(sources().map((s) => (now.get(s.id) ? { ...s, pulled: now.get(s.id)! } : s)));
   console.log(`${good} pulled, ${changed} of them new or changed, ${bad.length} failed`);
   for (const s of mine) { const gone = held(s.id)?.gone; if (gone) console.log(`  ${s.id}: ${gone.length} of its parts are not there or not to be had, ${gone[0]} for one`); }
   for (const b of bad) console.log(`  ${b}`);

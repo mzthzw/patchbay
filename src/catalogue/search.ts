@@ -71,10 +71,41 @@ export function searchTable(files: Iterable<PlatformFile>): Table {
       for (const [t, w] of weigh) { let list = posts.get(t); if (!list) posts.set(t, (list = [])); list.push([n, Math.max(1, Math.min(255, Math.round(w * 16)))]); }
     }
   }
+  return { id, title, effect, platform, old, depth, platforms, ...packed(posts) };
+}
+function packed(posts: Map<string, [number, number][]>): Pick<Table, "terms" | "posts" | "at"> {
   const all = [...posts.keys()].sort((a, b) => (a < b ? -1 : 1));
   const out: number[] = [], at: number[] = [];
   for (const t of all) { at.push(out.length); let last = -1; for (const [n, w] of posts.get(t)!) { let gap = n - last; last = n; while (gap > 127) { out.push((gap & 127) | 128); gap >>= 7; } out.push(gap, w); } }
-  return { id, title, effect, platform, old, depth, platforms, terms: all, posts: Buffer.from(out).toString("base64"), at: at.map((x, i) => (i ? x - at[i - 1]! : x)) };
+  return { terms: all, posts: Buffer.from(out).toString("base64"), at: at.map((x, i) => (i ? x - at[i - 1]! : x)) };
+}
+
+/** The table with one platform's calls put in, or in place of those it had: the same table as made anew, in a small part of the time. `file` undefined: taken out. */
+export function withPlatform(table: Table, name: string, file: PlatformFile | undefined): Table {
+  const one = searchTable(file ? [file] : []), had = table.platforms.indexOf(name), next = table.platforms.findIndex((p) => p > name);
+  const place = had >= 0 ? had : next < 0 ? table.platforms.length : next, taken = had >= 0 ? 1 : 0, added = file ? 1 : 0;
+  // Calls stand in the order of their platforms.
+  const from = table.platform.findIndex((p) => p >= place), start = from < 0 ? table.id.length : from, after = table.platform.findIndex((p) => p >= place + taken), end = after < 0 ? table.id.length : after;
+  const shift = one.id.length - (end - start), splice = <T>(list: T[], more: T[]): T[] => [...list.slice(0, start), ...more, ...list.slice(end)];
+  const posts = new Map<string, [number, number][]>();
+  const walk = (t: Table, each: (term: string, n: number, w: number) => void) => {
+    const bytes = Buffer.from(t.posts, "base64");
+    let i = 0;
+    t.terms.forEach((term, k) => {
+      const stop = k + 1 < t.at.length ? i + t.at[k + 1]! : bytes.length;
+      for (let doc = -1; i < stop;) { let gap = 0, by = 0, b = bytes[i++]!; while (b > 127) { gap |= (b & 127) << by; by += 7; b = bytes[i++]!; } doc += gap | (b << by); each(term, doc, bytes[i++]!); }
+    });
+  };
+  const put = (term: string, n: number, w: number) => { const l = posts.get(term); if (l) l.push([n, w]); else posts.set(term, [[n, w]]); };
+  walk(table, (t, n, w) => { if (n < start) put(t, n, w); });
+  walk(one, (t, n, w) => put(t, n + start, w));
+  walk(table, (t, n, w) => { if (n >= end) put(t, n + shift, w); });
+  return {
+    id: splice(table.id, one.id), title: splice(table.title, one.title), effect: table.effect.slice(0, start) + one.effect + table.effect.slice(end), depth: table.depth.slice(0, start) + one.depth + table.depth.slice(end),
+    platform: [...table.platform.slice(0, start), ...one.platform.map(() => place), ...table.platform.slice(end).map((p) => p - taken + added)],
+    old: [...table.old.filter((n) => n < start), ...one.old.map((n) => n + start), ...table.old.filter((n) => n >= end).map((n) => n + shift)],
+    platforms: [...table.platforms.slice(0, place), ...(file ? [name] : []), ...table.platforms.slice(place + taken)], ...packed(posts),
+  };
 }
 
 export interface Filter { platforms?: string[]; effects?: Effect[]; limit?: number }

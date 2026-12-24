@@ -18,6 +18,8 @@ export interface Draft {
   path: string;
   /** Server address, absolute or a path on the platform's host. */
   server?: string;
+  /** What the vendor puts in the blanks of the server's address where nothing else is said. */
+  usual?: Record<string, { value?: string; choices?: string[] }>;
   action?: string;
   element?: string;
   summary: string;

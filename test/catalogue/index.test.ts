@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { after, test } from "node:test";
 import { createHash } from "node:crypto";
 import { Catalogue, hitsText } from "../../src/catalogue/index.ts";
-import { Names, searchTable } from "../../src/catalogue/search.ts";
+import { Names, searchTable, withPlatform } from "../../src/catalogue/search.ts";
 import { words } from "../../src/catalogue/words.ts";
 import { pack, type PlatformFile } from "../../src/catalogue/store.ts";
 import { compiled, OPENAPI, platform, source, SWAGGER } from "./kit.ts";
@@ -72,4 +72,15 @@ test("named: products by the names people use, ordinary words only where a name 
   assert.deepEqual(named("our teams meet on Monday"), []);
   assert.deepEqual(named("a queue in front of the shop"), []);
   assert.deepEqual(named("move it to done in monday and answer in Front"), ["monday.com", "Front"]);
+});
+
+test("a table with one platform put in, changed or taken out is the table made anew", () => {
+  const file = (platform: string, titles: string[]): any => ({ format: 1, platform, shapes: [], operations: titles.map((title, i) => ({ id: `${platform}.thing.n${i}`, source: "s", title, record: "thing", effect: "read", call: { protocol: "rest", method: "GET", path: "/a" }, params: [], ...(i % 2 ? { deprecated: true } : {}) })) });
+  const many = Array.from({ length: 300 }, (_, i) => `List order ${i}`), b = file("birch", ["Send a note", "Get a bill", "Find a file"]), b2 = file("birch", ["Get a bill", "Pay it"]);
+  const [a, c, d] = [file("alder", many), file("cedar", many.slice(0, 5)), file("elm", ["Get a bill"])];
+  assert.deepEqual(withPlatform(searchTable([a, c, d]), "birch", b), searchTable([a, b, c, d]));
+  assert.deepEqual(withPlatform(searchTable([a, b, c, d]), "birch", b2), searchTable([a, b2, c, d]));
+  assert.deepEqual(withPlatform(searchTable([a, b, c, d]), "birch", undefined), searchTable([a, c, d]));
+  assert.deepEqual(withPlatform(searchTable([a, b]), "elm", d), searchTable([a, b, d]));
+  assert.deepEqual(withPlatform(searchTable([a, b]), "alder", d.platform ? { ...d, platform: "alder" } : d), searchTable([{ ...d, platform: "alder" }, b]));
 });

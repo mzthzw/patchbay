@@ -88,6 +88,16 @@ with the day they were last changed, and `text` says so above the call.
 Put a description you have in `own/<platform>/` and compile. It is read by what is in it, kept in `catalogue/local/` only, and its
 calls stand beside the shared ones. `catalogue/missing.md` says for each platform which file helps and where to get it.
 
+For a platform that is not in the catalogue at all, put the file in a folder of its own and say what it is called:
+
+```
+node tools/own.ts --id oak-ledger --name "Oak Ledger" --file own/oak-ledger/description.yaml
+```
+
+The address and the ways to sign in are read from the file; add `--host https://…` where it does not say. The entry is kept in
+`own/platforms.json`, which git ignores and the catalogue reads beside its own list. It ends with an error, and a last line that
+says why, where the file cannot be used.
+
 ## Add a platform
 
 Add it to `catalogue/platforms.json` and its descriptions to `catalogue/sources.json` (`src/catalogue/types.ts` has the fields),

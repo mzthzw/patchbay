@@ -15,12 +15,13 @@ import { effectOf } from "./effect.ts";
 import { idOf, name, settle, titleOf, vendorTitle, type Entry } from "./name.ts";
 import { records, type Known } from "./record.ts";
 import { leastFirst } from "./scopes.ts";
-import { CATALOGUE, held, OWN, platforms, RAW, rawFiles, sources } from "./raw.ts";
+import { CATALOGUE, held, OWN, ownPlatforms, platforms, RAW, rawFiles, sources } from "./raw.ts";
 import { read, sniff } from "./read/index.ts";
 import { TRYING, type Draft, type Fault, type Files, type Reading, type Stored } from "./read/kit.ts";
 import { pack, unpack, type Kept, type KeptOperation, type PlatformFile } from "../src/catalogue/store.ts";
-import { searchTable } from "../src/catalogue/search.ts";
-import type { Effect, Platform, Source } from "../src/catalogue/types.ts";
+import { searchTable, withPlatform, type Table } from "../src/catalogue/search.ts";
+import { hasBlank } from "../src/catalogue/names.ts";
+import type { Effect, Param, Platform, Source } from "../src/catalogue/types.ts";
 import { kebab, stem, words as wordsOf } from "../src/catalogue/words.ts";
 import { Catalogue } from "../src/catalogue/index.ts";
 import { factFaults, faultsIn, mustFaults, type Must } from "./faults.ts";
@@ -74,12 +75,12 @@ const NOWHERE = /^(https?:\/\/)?([\w.-]+\.)?(example\.(com|org|net|io)|localhost
 export function realOrigin(origin: string, platform: Platform): string | undefined {
   const m = /^([a-z][a-z\d+.-]*:\/\/)?(.*)$/i.exec(origin.replace(/\$?\{\{?([^{}]+)\}\}?/g, "{$1}").replace(/<([^<>]+)>|\[([^[\]]+)\]/g, (_, a, b) => `{${a ?? b}}`))!;
   if (NOWHERE.test(m[2]!)) return;
-  // Inside a blank nothing is split or changed.
-  const parts = m[2]!.match(/\{[^{}]*\}|[^.{}]+|\./g) ?? [];
+  // Inside a blank nothing is split or changed. "psrc-00000.region.provider.confluent.cloud" has three.
+  const parts = m[2]!.replace(/(^|\.)([a-z]+)-0{4,}(?=\.)/g, "$1{$2}").replace(/\.(region|provider)(?=\.)/g, ".{$1}").match(/\{[^{}]*\}|[^.{}]+|\./g) ?? [];
   let out = (m[1] ?? "https://") + parts.map((p, i) => (p === "." || p.startsWith("{") ? p : parts.length > 1 && (FOR_SHOW.test(p) || (!i && parts.length > 3 && FOR_SHOW_FIRST.test(p))) ? `{${kebab(p.replace(/^(your|my|the)[-_]?/i, "")).replace(/-/g, "_")}}` : p)).join("");
   const blank = [...out.matchAll(/\{([^{}]+)\}/g)].map((b) => b[1]!);
   // An address that is one blank says only what the platform's own does.
-  if (blank.length === 1 && /^[a-z]+:\/\/\{[^{}]+\}$/i.test(out)) return;
+  if (blank.length === 1 && /^[a-z]+:\/\/\{[^{}]+\}(:\d+)?$/i.test(out)) return;
   if (blank.length === 1 && platform.blanks.length === 1 && !platform.blanks.some((b) => b.name === blank[0])) out = out.replace(/\{[^{}]+\}/, `{${platform.blanks[0]!.name}}`);
   return out;
 }
@@ -94,14 +95,27 @@ function forTrying(origin: string, home: string): boolean {
 }
 
 const shapeOfHost = (s: string) => s.toLowerCase().replace(/\{[^}]*\}/g, "{}").replace(/\/+$/, "");
+/** Parts of an address that are the customer's to say, whatever the vendor puts there as an example. */
+const THEIRS = new RegExp(`(^|[-_])(${PART}|region|zone|data-?cent(er|re)|cluster|project|${PART.split("|").filter((p) => p.length > 3).join("|")})([-_]?(name|id|here))?$`, "i");
+/** The server's address with what never changes filled in: "{protocol}://{host}:{port}/{basePath}" is "https://{host}:8080/api/v1". */
+export function filled(d: Draft, platform: Platform): string {
+  const own = platform.id.split("-")[0]!;
+  return (d.server ?? "").replace(/\{(\w[\w-]*)\}/g, (all, name: string) => {
+    if (platform.blanks.some((b) => b.name === name)) return all;
+    const value = d.usual?.[name]?.value;
+    if (/^(protocol|scheme|schema)$/i.test(name)) return /^https?$/.test(value ?? "") && value === "https" ? value : "https";
+    if (value === undefined || /\s|^(unknown|example|demo|test|localhost)|^[\da-f-]{16,}$/i.test(value) || kebab(value) === kebab(name) || /^(your|my)[-_]/i.test(name)) return all;
+    return THEIRS.test(name) && !value.includes(own) ? all : value;
+  }).replace(/:\{port\}/i, "");
+}
 /** Server and path as one path on the platform's host, or on another base where it differs. */
 export function place(d: Draft, source: Source, platform: Platform): { path: string; base?: string } {
-  const server = (source.base ?? d.server ?? "").replace(/\/+$/, "");
+  const server = (source.base ?? filled(d, platform)).replace(/\/+$/, "");
   const m = /^([a-z][a-z\d+.-]*:\/\/[^/]*|\$?\{[^/]+?\}(?=\/|$))?(.*)$/i.exec(server)!;
   const prefix = m[2] ?? "", named = m[1] && !/^\$?\{[^/]+\}$/.test(m[1]) ? realOrigin(m[1], platform) : undefined, origin = named && forTrying(named, platform.host) ? undefined : named;
   let path = prefix && !/^https?:/.test(prefix) ? (prefix.startsWith("/") ? prefix : "/" + prefix) + (d.path === "/" ? "" : d.path) : d.path;
   if (path && !path.startsWith("/")) path = "/" + path;
-  path ||= "/";
+  path = path.replace(/\/{2,}/g, "/") || "/";
   // The platform's host may go on into a path: https://slack.com/api.
   const host = /^([a-z]+:\/\/[^/]+)(\/.*?)?\/?$/i.exec(platform.host), start = host?.[2] ?? "";
   const same = !origin || shapeOfHost(origin) === shapeOfHost(host?.[1] ?? platform.host);
@@ -233,6 +247,10 @@ export function make(platform: Platform, list: { source: Source; reading: Readin
     how[known]++;
     const effect = effectOf(d, e.named, platform.category), rights = d.scopes ?? source.scopes, scopes = renewed(source.id, d.path, rights && (d.ordered ? rights : leastFirst(rights, effect, `${record} ${e.named.nouns.join(" ")}`)));
     const { path, base } = place(d, source, platform);
+    // What is still open in the address, and nobody has said yet, is asked for with the call.
+    const said = new Set([...platform.blanks.map((b) => b.name), ...d.params.filter((p) => p.in === "path").map((p) => p.name)]);
+    const open = [...new Set(hasBlank(`${base ?? ""}${path}`))].filter((n) => !said.has(n)).map((n): Param => { const u = d.usual?.[n]; return { name: n, in: "path", required: true, type: "string", ...(u?.choices ? { choices: u.choices } : {}), ...(!cut && u?.value ? { example: u.value } : {}) }; });
+    const params = [...open, ...d.params];
     const title = (!cut && vendorTitle(d.summary, e.named, d.method)) || titleOf(e.named, record);
     const note = cut || !d.note || sameWords(d.note, title) ? undefined : d.note;
     const alias = d.name && !(cut && source.kind === "postman") ? d.name : undefined;
@@ -240,7 +258,7 @@ export function make(platform: Platform, list: { source: Source; reading: Readin
     return {
       id: e.id, source: source.id, ...(alias ? { alias } : {}), title, ...(note ? { note } : {}), record, effect,
       call: { protocol: d.protocol, method: d.method, path, ...(base ? { base } : {}), ...(d.action ? { action: d.action } : {}), ...(d.element ? { element: d.element } : {}) },
-      params: cut ? d.params.map(({ note: _, example: __, ...p }) => p) : d.params,
+      params: cut ? params.map(({ note: _, example: __, ...p }) => p) : params,
       ...(body ? { body: keep(body, source.id) } : {}), ...(d.media ? { media: d.media } : {}), ...(result ? { result: keep(result, source.id) } : {}),
       ...(scopes?.length ? { scopes } : {}), ...(d.pages ? { pages: d.pages } : {}), ...(d.deprecated ? { deprecated: true as const } : {}),
     };
@@ -259,8 +277,8 @@ export function ownReadings(platform: Platform, dir = join(OWN, platform.id)): {
     const text = readFileSync(at, "utf8");
     const kind = sniff(text);
     if (!kind) { console.log(`  own/${platform.id}/${file}: not a kind of description that can be read, left out`); continue; }
-    const api = kebab(file.replace(/\.\w+$/, ""));
-    const source: Source = { id: `${platform.id}-own-${api}`, platform: platform.id, api, name: file, kind, url: pathToFileURL(at).href, docs: platform.site, licence: "yours", redistribute: false };
+    const said = kebab(file.replace(/\.\w+$/, "")), api = /^(description|openapi|swagger|index|api|schema)$/.test(said) || said === platform.id ? "" : said;
+    const source: Source = { id: `${platform.id}-own-${said}`, platform: platform.id, api, name: file, kind, url: pathToFileURL(at).href, docs: platform.site, licence: "yours", redistribute: false };
     const files: Files = { main: source.url, text: (url) => { try { return url.startsWith(pathToFileURL(dir).href + "/") ? readFileSync(new URL(url), "utf8") : undefined; } catch { return undefined; } } };
     try { out.push({ source, reading: read(files, source) }); } catch (e) { console.log(`  own/${platform.id}/${file}: ${(e as Error).message}`); }
   }
@@ -272,7 +290,7 @@ export interface IndexEntry { id: string; name: string; operations: number; effe
 function main() {
   const at = process.argv.indexOf("--only");
   const only = at > 0 ? new Set((process.argv[at + 1] ?? "").split(",")) : undefined;
-  const all = platforms(), from = sources();
+  const shared = platforms(), all = [...shared, ...ownPlatforms().filter((o) => !shared.some((p) => p.id === o.id))], from = sources();
   const file = (p: string, where = "data") => join(CATALOGUE, where, `${p}.json.gz`);
   for (const d of ["data", "local"]) mkdirSync(join(CATALOGUE, d), { recursive: true });
   const had = existsSync(join(CATALOGUE, "index.json")) ? (JSON.parse(readFileSync(join(CATALOGUE, "index.json"), "utf8")).platforms as IndexEntry[]) : [];
@@ -295,6 +313,8 @@ function main() {
       let made: Made;
       // One platform that cannot be put together does not stop the rest; what was made of it before stays.
       try { made = make(platform, list, "shippable"); } catch (e) { failed++; console.log(`  ${platform.id}: could not be put together: ${(e as Error).message}`); continue; }
+      // An empty platform is never written over one that has calls.
+      if (!made.operations.length) { failed++; wrong.push(`${platform.id}: no calls at all, ${existsSync(file(platform.id)) ? "left as it was" : "left out"}: ${[...made.skipped.values()].flat()[0]?.why ?? "no reason given"}`); if (index.get(platform.id)?.operations === 0) { index.delete(platform.id); rmSync(file(platform.id), { force: true }); } continue; }
       const data: PlatformFile = { format: 1, platform: platform.id, shapes: made.shapes, operations: made.operations };
       const bytes = pack(data);
       writeFileSync(file(platform.id), bytes);
@@ -325,33 +345,40 @@ function main() {
       console.log(`${platform.id}: ${extra.operations.length} calls from your own files`);
     }
     writeFileSync(file(platform.id, "local"), pack({ ...base, beside }));
-    if (own.length) wrong.push(...faultsIn(base, platform).map((f) => `${platform.id}, with your own files: ${f}`));
+    // Told, and no reason to refuse a file people have: what is odd in it is the vendor's.
+    if (own.length) for (const f of faultsIn(base, platform)) console.log(`  ${platform.id}, with your own files: ${f}`);
+    if (!base.operations.length) wrong.push(`${platform.id}: no calls could be read from your files`);
   }
 
   const order = [...index.values()].sort((a, b) => byText(a.id, b.id));
   const total = Object.fromEntries(EFFECTS.map((e) => [e, order.reduce((n, p) => n + p.effects[e], 0)]));
   writeFileSync(join(CATALOGUE, "index.json"), JSON.stringify({ operations: order.reduce((n, p) => n + p.operations, 0), effects: total, platforms: order }, null, 1) + "\n");
   writeFileSync(join(CATALOGUE, "skipped.json"), JSON.stringify(Object.fromEntries(Object.entries(faults).filter(([id]) => from.some((s) => s.id === id)).sort(([a], [b]) => byText(a, b))), null, 1) + "\n");
-  // One platform in memory at a time.
+  // One platform in memory at a time. Where only some were asked for, only they change in the tables.
   const each = function* <T>(list: T[], open: (t: T) => PlatformFile) { for (const t of list) yield open(t); };
-  const packed = pack(searchTable(each(order, (p) => unpack<PlatformFile>(readFileSync(file(p.id))))));
-  writeFileSync(join(CATALOGUE, "search.json.gz"), packed);
+  const at2 = join(CATALOGUE, "search.json.gz"), before = existsSync(at2) ? readFileSync(at2) : undefined, tables = only && before ? { shared: unpack<Table>(before), local: existsSync(file("search", "local")) ? unpack<Table>(readFileSync(file("search", "local"))) : undefined } : undefined;
+  const some = [...(only ?? [])].filter((id) => all.some((p) => p.id === id)).sort(byText), sharedOf = (id: string) => (index.has(id) ? unpack<PlatformFile>(readFileSync(file(id))) : undefined);
+  const current = tables && JSON.stringify([...new Set([...tables.shared.platforms, ...some])].filter((p) => index.has(p)).sort(byText)) === JSON.stringify(order.map((p) => p.id));
+  const packed = pack(current ? some.reduce((t, id) => withPlatform(t, id, sharedOf(id)), tables.shared) : searchTable(each(order, (p) => unpack<PlatformFile>(readFileSync(file(p.id))))));
+  writeFileSync(at2, packed);
   // The same with what is only on this machine, so that nothing has to be made again when it is first asked.
   const hash = sha(packed), locals = readdirSync(join(CATALOGUE, "local")).filter((f) => f !== "search.json.gz" && f.endsWith(".json.gz")).map((f) => f.slice(0, -8));
   if (locals.length) {
     const every = [...new Set([...order.map((p) => p.id), ...locals])].sort(byText);
-    const mine = each(every, (id) => {
+    const mine = (id: string) => {
       const shared = existsSync(file(id)) ? readFileSync(file(id)) : undefined, own = locals.includes(id) ? unpack<PlatformFile>(readFileSync(file(id, "local"))) : undefined;
       return own && own.beside === (shared ? sha(shared) : "") ? own : unpack<PlatformFile>(shared!);
-    });
-    writeFileSync(file("search", "local"), pack({ ...searchTable(mine), beside: hash }));
+    };
+    const same = current && tables.local?.beside === sha(before!) && JSON.stringify([...new Set([...tables.local.platforms, ...some])].filter((p) => every.includes(p)).sort(byText)) === JSON.stringify(every);
+    const table = same ? some.reduce((t, id) => withPlatform(t, id, every.includes(id) ? mine(id) : undefined), tables.local!) : searchTable(each(every, mine));
+    writeFileSync(file("search", "local"), pack({ ...table, beside: hash }));
   }
   const size = order.reduce((n, p) => n + p.bytes, 0);
   console.log(`${order.length} platforms, ${order.reduce((n, p) => n + p.operations, 0)} calls, ${(size / 1e6).toFixed(1)} MB of data, ${(packed.length / 1e6).toFixed(1)} MB of search`);
   // What went wrong once, checked every time. The rules others gathered are listed, not failed: they are mended there or here.
   const catalogue = new Catalogue(CATALOGUE, { local: false });
   const must = existsSync(join(CATALOGUE, "must.json")) ? JSON.parse(readFileSync(join(CATALOGUE, "must.json"), "utf8")) as Record<string, Must> : {};
-  wrong.push(...mustFaults(Object.fromEntries(Object.entries(must).filter(([id]) => index.has(id.split(".")[0]!))), (id) => catalogue.get(id)));
+  wrong.push(...mustFaults(Object.fromEntries(Object.entries(must).filter(([id]) => { const p = id.split(".")[0]!; return index.has(p) && (!only || only.has(p)); })), (id) => catalogue.get(id)));
   if (wrong.length) { console.log(`${wrong.length} faults`); for (const w of wrong) console.log(`  ${w}`); process.exitCode = 1; }
   const unmatched = factFaults(catalogue, join(CATALOGUE, "facts"), only);
   if (unmatched.length) { console.log(`${unmatched.length} names in catalogue/facts that match no record or call`); for (const u of unmatched) console.log(`  ${u}`); }

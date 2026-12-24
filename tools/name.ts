@@ -137,7 +137,7 @@ export function idOf(n: Named, source: Source): string {
   let nouns = n.nouns;
   // The API's own name is not said twice: hubspot.contacts.create, not hubspot.contacts.contacts.create.
   if (api && nouns.length && singular(nouns[0]!) === singular(api.split(".").at(-1)!)) nouns = nouns.slice(1);
-  return [source.platform, api, ...nouns, n.action].filter(Boolean).join(".");
+  return [source.platform, api, ...nouns, n.action].filter(Boolean).join(".").normalize("NFD").replace(/\p{M}/gu, "");
 }
 
 const ID_LIKE = /(^|[-_ ])(id|ids|uuid|guid|key|sid|gid|name|number|code|slug)$|id$|uuid$/i;

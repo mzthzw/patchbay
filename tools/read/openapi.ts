@@ -12,21 +12,37 @@ const OTHER_VERBS = ["head", "options", "trace"];
 const USUAL = /^(accept|accept-encoding|content-type|content-length|authorization|user-agent|host|connection)$/i;
 
 export function load(text: string): any {
-  const clean = text.replace(/^\uFEFF/, "");
+  // Some are published as the template they are made from: what it leaves out or puts in by condition is all kept.
+  const given = text.replace(/^\uFEFF/, ""), clean = !/^\s*["']?\{\{[#/]/m.test(given) ? given : given.replace(/\{\{\s*(?:[#/](?:if|unless|each|with)\b[^{}]*|else)\}\}/g, "");
   if (/^\s*[{[]/.test(clean)) { try { return JSON.parse(clean); } catch { /* YAML may start with a brace too */ } }
-  return parse(clean, { maxAliasCount: -1, uniqueKeys: false, logLevel: "silent" });
+  const yaml = (s: string) => parse(s, { maxAliasCount: -1, uniqueKeys: false, logLevel: "silent" });
+  // Bold type at the start of a line of plain words is an alias to YAML.
+  try { return yaml(clean); } catch (e) { if (!/Unresolved alias/.test(String((e as Error).message))) throw e; return yaml(clean.replace(/^(\s*)\*\*/gm, "$1")); }
 }
 
 /** The address of a part. One written as a file on the writer's own machine is in the same place on the vendor's site. */
 export const partAt = (ref: string, from: string): string => new URL(ref.trim().replace(/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(?=\/)/i, ""), from).href;
 
-export function readOpenapi(files: Files, source?: Source): Reading {
+/** A blank standing for a whole address: one another call hands out, or one the customer runs. */
+const NOT_THEIRS = /^\/(?:<([^<>]+)>|\{([^{}]+)\})(?=\/|$)/, ADDRESS = /(^|[-_ ])(url|uri|ip-address)([-_ ]\w)?$/i;
+/** Every way vendors write a blank becomes {blank}. */
+export function tidyPath(path: string, dollar = false): string {
+  let out = path.trim().replace(/^.*<server-?name>/i, "").replace(/^\/\{server\}\/?/, "/").replace(/<<([^<>]+)>>|<([^<>]+)>|\{\{([^{}]+)\}\}/g, (_, a, b, c) => `{${(a ?? b ?? c).trim()}}`);
+  if (!dollar) out = out.replace(/\$\{/g, "{");
+  // A rule for what may stand there, and an example where the blank should be.
+  out = out.replace(/([\w-]+)\/\(\\[dw]\+\)/g, "$1/{$1_id}").replace(/(?<=\/)[\w.-]+@[\w-]+\.\w+(?=\/|$)/g, "{email}").replace(/(?<=\/)(?:[\w-]+\.)*example\.(?:com|org|net)(?=\/|$)/g, "{domain}");
+  // The rest of the path, however many steps it has.
+  return out.replace(/\{\*\}|(?<=\/)\*$/g, "{+path}").replace(/\/{2,}/g, "/");
+}
+
+/** `elsewhere`: for a file in many pages, where what is not in this page may be. */
+export function readOpenapi(files: Files, source?: Source, elsewhere?: (steps: string[]) => unknown): Reading {
   let main = load(files.text(files.main) ?? "");
   if (!isObject(main)) throw new Error("not an OpenAPI file");
   if (main.swaggerVersion !== undefined) main = upgrade(main);
   const docs = new Map<string, any>([[files.main, main]]);
   const old = typeof main.swagger === "string" || typeof main.swagger === "number";
-  if (!old && main.openapi === undefined) throw new Error("not an OpenAPI file");
+  if (!old && main.openapi === undefined && !isObject(main.paths)) throw new Error("not an OpenAPI file");
 
   // A reference is looked up in the file it is written in. Files other than the main one get their own name space.
   const document = (url: string): any => {
@@ -38,10 +54,11 @@ export function readOpenapi(files: Files, source?: Source): Reading {
     const file = hash < 0 ? ref : ref.slice(0, hash);
     const path = hash < 0 ? "" : ref.slice(hash + 1);
     let url = files.main;
-    if (file) { try { url = partAt(file, files.main); } catch { return; } }
+    if (file) { try { url = partAt(file, source?.refs ?? files.main); } catch { return; } }
     let value = document(url);
     const steps = path.split("/").slice(1).map((s) => { try { return decodeURIComponent(s).replace(/~1/g, "/").replace(/~0/g, "~"); } catch { return s; } });
-    for (const step of steps) { if ((!isObject(value) && !Array.isArray(value)) || !Object.hasOwn(value, step)) return; value = (value as any)[step]; }
+    for (const step of steps) { if ((!isObject(value) && !Array.isArray(value)) || !Object.hasOwn(value, step)) { value = undefined; break; } value = (value as any)[step]; }
+    if (value === undefined && !file) value = elsewhere?.(steps);
     if (value === undefined) return;
     if (file && isObject(value)) value = absolute(value, url);
     const shared = (steps.length === 3 && steps[0] === "components" && steps[1] === "schemas") || (steps.length === 2 && steps[0] === "definitions");
@@ -68,18 +85,24 @@ export function readOpenapi(files: Files, source?: Source): Reading {
   };
   const shapes = new Shapes((ref) => { const p = point(ref); return p && { schema: p.value, ...(p.name === undefined ? {} : { name: p.name }) }; });
 
-  const server = (list: any): string | undefined => {
-    const all = Array.isArray(list) ? list.filter((s) => typeof s?.url === "string") : [];
+  const server = (list: any): Pick<Draft, "server" | "usual"> | undefined => {
+    // "Not Available" is no address.
+    const all = Array.isArray(list) ? list.filter((s) => typeof s?.url === "string" && !/\s/.test(s.url.trim().replace(/[{<[][^{}<>[\]]*[}>\]]/g, ""))) : [];
     // The first is the usual one, unless it is for trying things out and another is not.
     const one = all.find((s) => s.url && !TRYING.test(`${s.url} ${String(s.description ?? "").slice(0, 60)}`)) ?? all[0];
     if (!one) return;
-    return one.url.replace(/\{\{([^{}]+)\}\}/g, "{$1}").replace(/\{(\w[\w-]*)\}/g, (all: string, name: string) => {
-      const v = one.variables?.[name];
-      return v && Array.isArray(v.enum) && v.enum.length === 1 ? String(v.enum[0]) : all;
+    const usual: NonNullable<Draft["usual"]> = {};
+    const url = one.url.trim().replace(/\{\{([^{}]+)\}\}/g, "{$1}").replace(/\{(\w[\w-]*)\}/g, (all: string, name: string) => {
+      const v = one.variables?.[name], choices = Array.isArray(v?.enum) ? v.enum.map(String) : [];
+      if (choices.length === 1) return choices[0]!;
+      const value = v?.default === undefined || v.default === "" ? undefined : String(v.default);
+      if (value !== undefined || choices.length) usual[name] = { ...(value === undefined ? {} : { value }), ...(choices.length ? { choices } : {}) };
+      return all;
     });
+    return { server: url, ...(Object.keys(usual).length ? { usual } : {}) };
   };
-  const rootServer = old
-    ? main.host || main.basePath ? `${main.host ? `${(main.schemes ?? []).includes("https") || !main.schemes?.length ? "https" : main.schemes[0]}://${main.host}` : ""}${main.basePath ?? ""}` : undefined
+  const rootServer: Pick<Draft, "server" | "usual"> | undefined = old
+    ? main.host || main.basePath ? { server: `${main.host ? `${(main.schemes ?? []).includes("https") || !main.schemes?.length ? "https" : main.schemes[0]}://${String(main.host).replace(/^[a-z]+:\/\//i, "")}` : ""}${main.basePath ?? ""}` } : undefined
     : server(main.servers);
 
   const oauth = new Set<string>();
@@ -115,20 +138,22 @@ export function readOpenapi(files: Files, source?: Source): Reading {
   const skipped: Fault[] = [];
   // Azure's own addition: addresses told apart by what follows the question mark.
   const paths: Json = { ...(isObject(main.paths) ? main.paths : {}), ...(isObject(main["x-ms-paths"]) ? main["x-ms-paths"] : {}) };
-  const under = /^(?:[a-z][a-z\d+.-]*:\/\/[^/]*)?(\/.*?)?\/*$/i.exec(source?.base ?? rootServer ?? "")?.[1] ?? "";
+  const under = /^(?:[a-z][a-z\d+.-]*:\/\/[^/]*)?(\/.*?)?\/*$/i.exec(source?.base ?? rootServer?.server ?? "")?.[1] ?? "";
   const written = new Set<string>();
   for (const [given, rawItem] of Object.entries(paths)) {
     if (given.startsWith("x-")) continue;
     // A whole address where only a path belongs: the server is said elsewhere.
     const whole = /^\/*[a-z][a-z\d+.-]*:\/\/[^/]+(\/.*)$/i.exec(given)?.[1];
-    const path = whole === undefined ? given : under && whole.startsWith(under + "/") ? whole.slice(under.length) : whole;
+    const path = tidyPath(whole === undefined ? given : under && whole.startsWith(under + "/") ? whole.slice(under.length) : whole, source?.platform === "azure-devops");
+    const front = NOT_THEIRS.exec(given), own = front && ADDRESS.test((front[1] ?? front[2])!);
     const item = follow(rawItem);
     if (!isObject(item)) { skipped.push({ where: path, why: "the path has no readable description" }); continue; }
     for (const verb of OTHER_VERBS) if (item[verb]) skipped.push({ where: `${verb.toUpperCase()} ${path}`, why: "asks about a call, does no work" });
     for (const [key, raw] of Object.entries(item)) {
       const verb = key.toLowerCase();
       if (!VERBS.includes(verb)) continue;
-      const where = `${verb.toUpperCase()} ${path}`;
+      const where = `${verb.toUpperCase()} ${own ? given : path}`;
+      if (own) { skipped.push({ where, why: "goes to an address of your own, or to one another call hands out" }); continue; }
       const op = follow(raw);
       if (!isObject(op)) { skipped.push({ where, why: "the call has no readable description" }); continue; }
       if (written.has(where)) { skipped.push({ where, why: "written twice in one file" }); continue; }
@@ -151,8 +176,9 @@ export function readOpenapi(files: Files, source?: Source): Reading {
       if (read) params.set(`${read.in} ${read.name}`, read);
     }
     // A blank in the path is a parameter whether the vendor listed it or not.
-    for (const [, name] of path.matchAll(/\{([^{}]+)\}/g)) if (!params.has(`path ${name}`)) params.set(`path ${name}`, { name: name!, in: "path", required: true, type: "string" });
-    for (const [k, p] of params) if (p.in === "path" && !path.includes(`{${p.name}}`)) params.delete(k);
+    if (path.includes("{+path}")) for (const [k, p] of params) if (p.in === "path" && (p.name === "*" || p.name === "wildcard")) { params.delete(k); params.set("path path", { ...p, name: "path" }); }
+    for (const [, name] of path.matchAll(/\{\+?([^{}]+)\}/g)) if (!params.has(`path ${name}`)) params.set(`path ${name}`, { name: name!, in: "path", required: true, type: "string" });
+    for (const [k, p] of params) if (p.in === "path" && !path.includes(`{${p.name}}`) && !path.includes(`{+${p.name}}`)) params.delete(k);
     // What the address itself already says after the question mark is not asked for again.
     for (const k of new URLSearchParams(path.split("?")[1]?.replace(/\{[^{}]*\}/g, "") ?? "").keys()) if (!path.includes(`{${k}}`)) params.delete(`query ${k}`);
 
@@ -189,7 +215,7 @@ export function readOpenapi(files: Files, source?: Source): Reading {
     const pages = verb === "get" || verb === "post" ? pagesFrom(list, topFields(result, shapes.named)) : undefined;
     const at = server(op.servers) ?? server(item.servers) ?? rootServer;
     return {
-      name: typeof op.operationId === "string" ? op.operationId : "", protocol: "rest", method: verb.toUpperCase(), path, ...(at ? { server: at } : {}),
+      name: typeof op.operationId === "string" ? op.operationId : "", protocol: "rest", method: verb.toUpperCase(), path, ...(at ?? {}),
       ...(/^(action|function)$/.test(String(op["x-ms-docs-operation-type"] ?? "")) ? { acts: true as const } : {}),
       summary: plain(op.summary, 160), note: plain(op.description ?? op.summary, NOTE), params: list,
       ...(body ? { body } : {}), ...(type ? { media: type } : {}), ...(result ? { result } : {}),

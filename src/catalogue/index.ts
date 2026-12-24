@@ -44,7 +44,13 @@ export class Catalogue {
   constructor(dir = join(import.meta.dirname, "../../catalogue"), options: { local?: boolean } = {}) { this.#dir = dir; this.#mine = options.local !== false; }
   #json<T>(name: string): T { return JSON.parse(readFileSync(join(this.#dir, name), "utf8")) as T; }
 
-  platforms(): Platform[] { return (this.#platforms ??= this.#json<Platform[]>("platforms.json")); }
+  /** The shared ones, and those you added yourself (tools/own.ts). */
+  platforms(): Platform[] {
+    if (this.#platforms) return this.#platforms;
+    const shared = this.#json<Platform[]>("platforms.json"), at = join(this.#dir, "../own/platforms.json");
+    const own = this.#mine && existsSync(at) ? (JSON.parse(readFileSync(at, "utf8")) as Platform[]).filter((o) => !shared.some((p) => p.id === o.id)) : [];
+    return (this.#platforms = own.length ? [...shared, ...own] : shared);
+  }
   platform(id: string): Platform | undefined { return this.platforms().find((p) => p.id === id); }
   sources(): Source[] { return (this.#sources ??= this.#json<Source[]>("sources.json")); }
   /** Counts for every platform that has been compiled. */

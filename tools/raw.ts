@@ -21,4 +21,6 @@ export function rawFiles(id: string): Files {
 }
 export const readJson = <T>(name: string): T => JSON.parse(readFileSync(join(CATALOGUE, name), "utf8")) as T;
 export const platforms = () => readJson<Platform[]>("platforms.json");
+/** Platforms people added from files of their own (tools/own.ts). */
+export const ownPlatforms = (): Platform[] => { const at = join(OWN, "platforms.json"); return existsSync(at) ? JSON.parse(readFileSync(at, "utf8")) as Platform[] : []; };
 export const sources = () => readJson<Source[]>("sources.json");
