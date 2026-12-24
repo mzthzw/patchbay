@@ -17,6 +17,8 @@ import { human, upper, who, type Value } from "./tells.ts";
 
 type One = Exclude<Who, Who[]>; type Look = Extract<Who, { call: string }>;
 const ME = ".", OTHER = "other", LOOK = "look", MAIL = /(?:^|\.)(?:e_?-?mail(?:_?address)?|mail|userPrincipalName)$/i;
+/** What a list is wrapped in, which says nothing about whose it is. */
+const WRAP = /^(?:edges|nodes?|data|items|results?|value|records)$/;
 /** All that is known when somebody is looked up. */
 const KNOWN: Value[] = [{ id: "person.email", says: "Their email address", group: "The person asking" }, { id: "person.name", says: "Their name", group: "The person asking" }, { id: "person.id", says: "Their id", group: "The person asking" }, { id: "today", says: "Today", group: "The day" }];
 const isLook = (w: One): w is Look => typeof w === "object" && "call" in w;
@@ -28,7 +30,7 @@ function lookBy(op: Operation, call: string): Look {
 }
 function LookUp({ id, value, save }: { id: string; value: Look | null; save: (w: Look) => void }) {
   const at = useContext(At), { b } = at, ids = useMemo(() => value ? [value.call] : [], [value?.call]), op = useCalls(b, ids)(value?.call ?? ""), home = useMemo(() => b.platforms.map((p) => p.id), [b.platforms]), inner = useMemo(() => ({ ...at, values: KNOWN }), [at]);
-  const fields = useMemo((): Option[] => op ? fieldsOf(op.result, false).filter((x) => !x.inside).map((x) => ({ id: x.path, says: human(x.name), note: x.path.includes(".") ? human(x.path.split(".").slice(0, -1).join(" ")) : undefined, words: x.path })) : [], [op]);
+  const fields = useMemo((): Option[] => op ? fieldsOf(op.result, false).filter((x) => !x.inside).map((x) => ({ id: x.path, says: human(x.name), note: human(x.path.split(".").slice(0, -1).filter((p) => !WRAP.test(p)).join(" ")) || undefined, words: x.path })) : [], [op]);
   const take = async (call: string) => { try { const got = await api.call(call), p = b.platforms.find((x) => x.id === call.split(".")[0]); save(lookBy(got, p?.alias ? p.alias + call.slice(call.indexOf(".")) : call)); } catch (x) { notice(`Not chosen. ${x instanceof Error ? x.message : x}`, { bad: true }); } };
   return <div className="st-look"><Label says="Where they are looked up" id={`${id}-call`}>{(p) => <CallPick {...p} label="Where they are looked up" value={value ? homeOf(b, value.call) : ""} on={(c) => void take(c)} platforms={home} effects="read" {...(op && value ? { more: [{ id: homeOf(b, value.call), says: op.title }] } : {})} placeholder="Find a read, such as get employee" />}</Label>
     {value && <At.Provider value={inner}>{Object.entries(value.with ?? {}).map(([k, v]) => <Said key={k} id={`${id}-with-${k}`} says={human(k)} value={String(v)} save={(x) => save({ ...value, with: { ...value.with, [k]: x } })} />)}
