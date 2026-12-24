@@ -7,9 +7,16 @@ export const isSpan = (v: unknown): v is Span => typeof v === "object" && v !== 
 
 const DATE = /^(\d{4})-(\d\d)-(\d\d)(?:[T ](\d\d):(\d\d)(?::(\d\d)(?:\.\d+)?)?(Z|[+-]\d\d:?\d\d)?)?$/;
 const MS = /^\/Date\((-?\d+)(?:[+-]\d{4})?\)\/$/;
-export const isDay = (v: unknown): v is string => typeof v === "string" && v.length === 10 && DATE.test(v) && real(v);
+// The same few days are asked about over and over.
+const looked = new Map<string, boolean>();
+export const isDay = (v: unknown): v is string => {
+  if (typeof v !== "string" || v.length !== 10) return false;
+  let is = looked.get(v);
+  if (is === undefined) { if (looked.size > 5000) looked.clear(); looked.set(v, (is = DATE.test(v) && real(v))); }
+  return is;
+};
 /** A day, or a moment. "2026-02-30" is neither. */
-export const isDate = (v: unknown): v is string => typeof v === "string" && ((DATE.test(v) && real(v)) || MS.test(v));
+export const isDate = (v: unknown): v is string => typeof v === "string" && (v.length === 10 ? isDay(v) : (DATE.test(v) && real(v)) || MS.test(v));
 const real = (v: string) => { const m = DATE.exec(v)!; const d = new Date(Date.UTC(+m[1]!, +m[2]! - 1, +m[3]!)); return d.getUTCMonth() === +m[2]! - 1 && +(m[4] ?? 0) < 24 && +(m[5] ?? 0) < 60; };
 
 /** Days since 1970-01-01. */

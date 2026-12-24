@@ -85,6 +85,8 @@ const timeOf = (m: RuleMoment): number => m.now ?? (Math.abs(Date.parse(m.today)
 /** Facts still to be read, by book. */
 type Want = Map<ReadyBook, Set<string>>;
 
+/** The first few reasons in full; every one of them is in the rulings. */
+const told = (stops: string[]) => { const each = [...new Set(stops)]; return each.length > 7 ? `${each.slice(0, 6).join("\n")}\nand ${each.length - 6} more rules stopped it.` : each.join("\n"); };
 /** The part that runs on every call: no waiting, no reading, only the conditions. */
 export function weigh(rules: readonly ReadyRule[], s: Scene, want: Want, cxs = new Map<ReadyBook, Cx>()): Applied[] {
   const out: Applied[] = [];
@@ -177,7 +179,7 @@ export function openKeeper(books: RuleBook[], uses: RuleUses): Keeper {
       const key = `${how.call} ${JSON.stringify(given)}`;
       if (!s.got.has(key)) s.got.set(key, uses.read(how.call, given as Record<string, unknown>, s.moment.person));
       const got = await s.got.get(key), v = compile(parse(how.give), { ...b.env, facts: Object.create(null), words: new Map() })(context(b.env, { ...caseOf(s, b), fields: got && typeof got === "object" && !Array.isArray(got) ? (got as Record<string, unknown>) : { answer: got }, known: new Map() }));
-      known.set(name, v);
+      known.set(name, unclear(v) ? new Unclear(v.kind, v.kind === "missing" ? `${name} is not there: ${how.call} gave no ${how.give}` : `${name}: ${v.why}`, name) : v);
     } catch (e) { known.set(name, new Unclear("broken", `${name} could not be read: ${(e as Error).message}`, name)); }
   }
   /** Fills in what is written after "=", at any depth. */
@@ -322,7 +324,7 @@ export function openKeeper(books: RuleBook[], uses: RuleUses): Keeper {
     if (go === "stop") await letGo(momentKey(m), now);
     const verdict: RuleVerdict = {
       go, rulings, looked,
-      ...(stops.length ? { tell: stops.join("\n") } : {}), ...(go === "ask" ? { ask: asks } : {}), ...(changed && Object.keys(changed).length ? { set: changed } : {}),
+      ...(stops.length ? { tell: told(stops) } : {}), ...(go === "ask" ? { ask: asks } : {}), ...(changed && Object.keys(changed).length ? { set: changed } : {}),
       ...(hide.size ? { hide: [...hide] } : {}), ...(tells.length ? { say: tells } : {}), ...(free && go === "yes" ? { free } : {}),
     };
     if (uses.past) {

@@ -7,23 +7,40 @@ import type { Rule } from "./types.ts";
 export interface Clause { /** "4.2", or "p. 3, 2" where the document has no numbers. */ at: string; under?: string; text: string; page?: number }
 export interface Draft { file: string; sha: string; book: string; clauses: Clause[]; done: Record<string, { rules: string[] } | { none: string }> }
 
-const NUMBER = /^\s*(?:(?:clause|section|article|rule|§)\s*)?((?:\d{1,3}|[A-Z])(?:\.\d{1,3})+|\d{1,3}(?=[.)]\s)|\(?[a-z]\)|\([ivx]+\))[.):]?\s+(?=\S)/i;
-/** What a person would point at when they say "clause 4.2". */
+/** "4.2", "Clause 4.2", "4." or "4)", "(b)" or "b)", "(iv)". */
+const NUMBER = /^\s*(?:(?:clause|section|article|rule|§)\s*)?(?:((?:\d{1,3}|[A-Z])(?:\.\d{1,3})+)[.):]?|(\d{1,3})[.):]|\(?([a-z]|[ivx]{2,5})\)|\((\d{1,3})\))\s+(?=\S)/i;
+const HEAD = /^\s*(?:(?:clause|section|article|part|§)\s*)?((?:\d{1,3}|[A-Z](?=\.\d|[.):]))(?:\.\d{1,3})*)(?=[\s.):]|$)/i;
+/** What a person would point at when they say "clause 4.2 (b)". */
 export function clauses(doc: Doc): Clause[] {
-  const out: Clause[] = [], seen = new Map<string, number>(), heads: { level: number; text: string; at?: string }[] = [];
-  let top = "", bare = 0, page: number | undefined;
+  const out: Clause[] = [], seen = new Map<string, number>(), heads: { level: number; text: string }[] = [];
+  // Where we are: the heading, the last clause with a number of its own, and the letter under it.
+  let top = "", main = "", number = "", letter = "", deep = false, bare = 0, page: number | undefined;
   const put = (at: string, text: string) => {
     const n = (seen.get(at) ?? 0) + 1; seen.set(at, n);
     const under = heads.map((h) => h.text).join(" > ");
     out.push({ at: n > 1 ? `${at} (${n})` : at, text: text.trim(), ...(under ? { under } : {}), ...(page === undefined ? {} : { page }) });
   };
   const place = () => (top ? `${top}, para ${++bare}` : page !== undefined ? `p. ${page}, para ${++bare}` : `para ${++bare}`);
+  const numbered = (line: string): string | undefined => {
+    const m = NUMBER.exec(line);
+    if (!m) return undefined;
+    const [, dotted, plain, small, digit] = m, above = main || top;
+    if (dotted) { main = dotted; number = letter = ""; deep = false; return dotted; }
+    if (plain ?? digit) { number = above ? `(${plain ?? digit})` : (plain ?? digit)!; letter = ""; deep = false; return `${above} ${number}`.trim(); }
+    const home = `${above} ${number}`.trim();
+    const s = small!.toLowerCase(), follows = letter ? s.length === 1 && s.charCodeAt(0) === letter.charCodeAt(0) + 1 : s === "a";
+    // "(i)" is a letter after "(h)", and a roman number after anything else.
+    if (letter && /^[ivx]+$/.test(s) && (s.length > 1 || deep || !follows)) { deep = true; return `${home} (${letter}) (${s})`.trim(); }
+    if (/^[ivx]{2,}$/.test(s)) return `${home} (${s})`.trim();
+    letter = s; deep = false;
+    return `${home} (${s})`.trim();
+  };
   for (const b of doc.blocks) {
     if (b.page !== undefined && b.page !== page) { page = b.page; if (!top) bare = 0; }
     if (b.is === "head") {
       while (heads.length && heads.at(-1)!.level >= b.level) heads.pop();
-      const n = NUMBER.exec(b.text)?.[1]; heads.push({ level: b.level, text: b.text.trim(), ...(n ? { at: n } : {}) });
-      top = n ?? b.text.trim(); bare = 0;
+      heads.push({ level: b.level, text: b.text.trim() });
+      top = HEAD.exec(b.text)?.[1] ?? b.text.trim(); main = number = letter = ""; deep = false; bare = 0;
       continue;
     }
     if (b.is === "table") { put(place(), [b.caption, b.head.join(" | "), ...b.rows.map((r) => r.join(" | "))].filter(Boolean).join("\n")); continue; }
@@ -31,16 +48,14 @@ export function clauses(doc: Doc): Clause[] {
     let open: { at: string; lines: string[] } | undefined;
     const shut = () => { if (open && open.lines.join("").trim()) put(open.at, open.lines.join("\n")); open = undefined; };
     for (const line of b.text.split("\n")) {
-      const plain = line.replace(/^\s*(?:[-*+]\s+)?(?:\*\*)?/, ""), n = NUMBER.exec(plain)?.[1];
-      if (!line.trim()) { if (open && !/[:;,]$/.test(open.lines.at(-1)?.trim() ?? "")) shut(); continue; }
-      if (n) { shut(); const sub = /^\(|\)$|^[a-z]$/i.test(n) && !/\./.test(n); open = { at: sub || !/\./.test(n) && top && !top.startsWith(n) ? `${/^\d/.test(top) || out.length ? lastNumber(out, top) : top} ${n}`.trim() : n, lines: [plain] }; }
-      else if (open) open.lines.push(plain); else open = { at: place(), lines: [plain] };
+      if (!line.trim()) { shut(); continue; }
+      const plain = line.replace(/^\s*(?:[-*+]\s+)?(?:\*\*)?/, ""), at = numbered(plain);
+      if (at) { shut(); open = { at, lines: [plain] }; } else if (open) open.lines.push(plain); else open = { at: place(), lines: [plain] };
     }
     shut();
   }
   return out;
 }
-const lastNumber = (out: Clause[], top: string): string => { const last = out.at(-1)?.at.replace(/ \(?[a-z\d]+\).*$/i, "").replace(/, para.*$/, ""); return last && last.startsWith(top) ? last : top; };
 
 /** The same words whatever the file did to them: ligatures, curly quotes, dashes, soft hyphens and line ends. */
 export function plainly(s: string): string {
@@ -50,7 +65,9 @@ export function plainly(s: string): string {
 export function found(quote: string, clause: Clause, all: readonly Clause[]): { is: "here" } | { is: "elsewhere"; at: string } | { is: "nowhere"; says: string } {
   const parts = plainly(quote).split(/\s*(?:\.\.\.|\u2026|\[\.\.\.\])\s*/).filter(Boolean);
   if (parts.join(" ").replace(/[^\p{L}\p{N}]/gu, "").length < 12) return { is: "nowhere", says: "the quote is too short to be told from chance: quote the words that make it a rule" };
-  const holds = (c: Clause) => { const t = plainly(c.text); let from = 0; return parts.every((p) => { const i = t.indexOf(p, from); if (i < 0) return false; from = i + p.length; return true; }); };
+  const within = (t: string, all: string[]) => { let from = 0; return all.every((p) => { const i = t.indexOf(p, from); if (i < 0) return false; from = i + p.length; return true; }); };
+  // A PDF may break a line in the middle of a word. Spaces are then passed over, but never one between two figures: "1 10 days" is not "110 days".
+  const close = (s: string) => s.replace(/(?<!\d) | (?!\d)/g, ""), holds = (c: Clause) => { const t = plainly(c.text); return within(t, parts) || within(close(t), parts.map(close)); };
   if (holds(clause)) return { is: "here" };
   const other = all.find(holds);
   return other ? { is: "elsewhere", at: other.at } : { is: "nowhere", says: "these words are not in the document" };

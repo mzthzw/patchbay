@@ -198,7 +198,10 @@ export class Reasoner {
       case "date": return [{ t: {}, c: dayNumber(n.v), unit: "day", when: [] }];
       case "money": { const c = this.#inBase(n.amount, n.currency); return c === undefined ? undefined : [{ t: {}, c, unit: "money", when: [], currency: n.currency }]; }
       // In days; hours and minutes only ever meet moments, which are in days as well.
-      case "span": if (n.unit === "hour" || n.unit === "minute") return [{ t: {}, c: n.n / (n.unit === "hour" ? 24 : 1440), unit: "span", when: [], exact: true }]; return n.unit === "day" || n.unit === "week" ? [{ t: {}, c: n.n * (n.unit === "week" ? 7 : 1), unit: "span", when: [] }] : undefined;
+      case "span": if (n.unit === "hour" || n.unit === "minute") return [{ t: {}, c: n.n / (n.unit === "hour" ? 24 : 1440), unit: "span", when: [], exact: true }]; if (n.unit === "day" || n.unit === "week") return [{ t: {}, c: n.n * (n.unit === "week" ? 7 : 1), unit: "span", when: [] }];
+        // Months are not all one length: a number of days between the fewest and the most they can be.
+        if ((n.unit === "month" || n.unit === "year") && Number.isInteger(n.n) && n.n > 0) { const m = n.n * (n.unit === "year" ? 12 : 1), y = m / 12; return one(this.#var(n, "whole", Number.isInteger(y) ? { low: y * 365 + Math.floor(y / 4) - Math.ceil(y / 100), high: y * 365 + Math.ceil(y / 4) } : { low: Math.floor(m * 30.4) - 3, high: Math.ceil(m * 30.5) + 3 }), "span"); }
+        return undefined;
       case "neg": return this.#sums(n.of, item)?.map((x) => scale(x, -1));
       case "name": case "get": {
         const rows = this.#rows(n, item);
@@ -457,6 +460,7 @@ export class Reasoner {
       const money = v.kind === "money", value = money ? this.#coin(want as number, v) : want;
       if (n.args[1]) { const f = dotted(n.args[1]); if (f) put(a, [deep({}, f, value)]); } else { const list = path.slice(0, -1); if (list.length) put(nameNode(list.join(".")), [deep({}, path.slice(-1), value)]); }
     }
+    if (n.fn === "money" && path) { const c = n.args[1]!, m = this.#coin(want as number, v) as { amount: number; currency: string }; put(a, m.amount); if (dotted(c)) put(c, m.currency); }
     if (n.fn === "length") put(a, "x".repeat(Math.min(5000, want as number)));
     if (n.fn === "currency") { const m = get(a) as { amount?: number } | undefined; put(a, { amount: m?.amount ?? 100, currency: want }); }
     if (n.fn === "weekday") { let at = dayNumber(day()); const names = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]; for (let i = 0; i < 7 && names[(at + 4) % 7] !== want; i++) at++; put(a, dayText(at)); }

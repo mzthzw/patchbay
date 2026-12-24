@@ -104,13 +104,20 @@ test("a table names who must say yes", async () => {
 });
 test("what was judged can be kept", async () => { const kept: Past[] = []; await keeper(book([{ when: "supplier.new and amount > 5000" }]), { past: (p) => void kept.push(p) }).judge(moment(bill)); assert.equal(kept[0]!.go, "stop"); assert.deepEqual(kept[0]!.read, { "supplier.new": true }); });
 test("500 rules against one call", async () => {
-  const b = book(Array.from({ length: 500 }, (_, i) => ({ when: `amount > ${5000 + i * 10} GBP and supplier.country in ["GB", "IE"] and reference like "INV-${i}*" and count(LineItems, UnitAmount > ${i}) > 2 and today < 2030-01-01` })), { facts: { "supplier.country": { type: "choice", about: "", choices: ["GB", "IE", "FR"] } } });
-  const k = keeper(b), m = moment({ ...bill, Total: 9e6, "supplier.country": "GB", LineItems: Array.from({ length: 12 }, (_, i) => ({ UnitAmount: i * 40 })) });
-  for (let i = 0; i < 500; i++) await k.judge(m);
+  const facts = { amount: { type: "money", about: "", at: "money(Total, CurrencyCode)" }, reference: { type: "text", about: "", at: "InvoiceNumber" }, "supplier.country": { type: "choice", about: "", choices: ["GB", "IE", "FR"] } } as RuleBook["facts"];
+  const b = book(Array.from({ length: 500 }, (_, i) => ({ when: `amount > ${5000 + i * 10} GBP and supplier.country in ["GB", "IE"] and count(LineItems, UnitAmount > ${i + 1}) > 2 and today < 2030-01-01 and reference like "INV-${i}*"` })), { facts });
+  const k = keeper(b), given = { ...bill, Total: 9e6, "supplier.country": "GB", LineItems: Array.from({ length: 12 }, (_, i) => ({ UnitAmount: i * 400 })) };
   // Time on the processor, and the best of several goes, so that a busy machine does not decide it.
-  const goes: number[] = [];
-  for (let g = 0; g < 8; g++) { const from = process.cpuUsage(); for (let i = 0; i < 100; i++) await k.judge(m); const used = process.cpuUsage(from); goes.push((used.user + used.system) / 100e3); }
-  const each = Math.min(...goes);
-  console.log(`500 rules: ${each.toFixed(2)} ms of processor for each call at best, ${Math.max(...goes).toFixed(2)} ms at worst`);
-  assert.ok(each < 5, `${each} ms`);
+  const time = async (m: RuleMoment) => {
+    for (let i = 0; i < 300; i++) await k.judge(m);
+    const goes: number[] = [];
+    for (let g = 0; g < 6; g++) { const from = process.cpuUsage(); for (let i = 0; i < 50; i++) await k.judge(m); const used = process.cpuUsage(from); goes.push((used.user + used.system) / 50e3); }
+    return Math.min(...goes);
+  };
+  const usual = moment(given), v = await k.judge(usual); assert.equal(v.go, "stop"); assert.deepEqual([...new Set(v.rulings.map((r) => r.unclear))], [undefined]);
+  // The most work there can be: none of the 500 can be worked out, and each says why.
+  const worst = moment({ ...given, Total: undefined, InvoiceNumber: undefined }), w = await k.judge(worst); assert.equal(w.rulings.length, 500); assert.ok(w.tell!.length < 1500, `${w.tell!.length} letters`); assert.match(w.tell!, /and 494 more/);
+  const a = await time(usual), z = await time(worst);
+  console.log(`500 rules: ${a.toFixed(2)} ms of processor for each call; ${z.toFixed(2)} ms where not one can be worked out`);
+  assert.ok(a < 5, `${a} ms`);
 });

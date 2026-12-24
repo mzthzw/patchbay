@@ -10,7 +10,7 @@ import { clauses, next, refuse, type Clause, type Draft } from "./draft.ts";
 import { bookNames, bookPath, isBookName, newBook, openBook, readBook, save, withMore, type BookFile } from "./file.ts";
 import { holding, onText } from "./holding.ts";
 import { openKeeper, type Past } from "./judge.ts";
-import { callsFor, knownCall } from "./known.ts";
+import { blankFor, callsFor, knownCall } from "./known.ts";
 import { modelReader } from "./reader.ts";
 import type { Act, Rule, RuleBook, Who } from "./types.ts";
 import { whatIf } from "./whatif.ts";
@@ -44,7 +44,7 @@ const findingText = (f: Finding): string => `${f.level === "stop" ? "wrong" : "n
 /** The books held against each other and the catalogue, with a line for every finding. */
 export function checkFiles(files: BookFile[], here: Pick<Here, "catalogue">, more: { tools?: string[]; lead?: string[] } = {}): Checked {
   const good = files.filter((f) => f.book), books = good.map((f) => f.book!), calls = callsFor(books, here.catalogue);
-  const got = check(books, { today: today(), whole: true, ...(calls ? { calls } : {}), ...more });
+  const got = check(books, { today: today(), whole: true, ...(calls ? { calls, blank: blankFor(books, here.catalogue) } : {}), ...more });
   for (const f of got.findings) { const at = good.find((x) => x.book!.name === f.book), line = f.line ?? at?.line(f.at); if (line !== undefined) f.line = line; }
   const unread = files.flatMap((f) => f.faults.map((x): Finding => ({ kind: "unread", level: "stop", book: f.name, at: x.at ? x.at.split(".") : [], says: x.says, ...(x.line === undefined ? {} : { line: x.line }) })));
   return { ...got, findings: [...unread, ...got.findings] };

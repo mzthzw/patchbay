@@ -31,9 +31,11 @@ export function spokenOf(books: readonly RuleBook[]): { ids: string[]; platforms
   for (const b of books) { walk(b.facts); walk(b.rules); walk(b.tables); }
   return { ids: [...ids].sort(), platforms: [...new Set([...ids].map((i) => i.split(".")[0]!))].sort() };
 }
+/** Platforms the books speak of that the catalogue names but has no calls of. */
+export const blankFor = (books: readonly RuleBook[], catalogue: Catalogue): string[] => spokenOf(books).platforms.filter((p) => catalogue.platform(p) && !catalogue.operations(p).length);
 /** The calls on the platforms the books speak of; those written out in full with their fields. */
 export function callsFor(books: readonly RuleBook[], catalogue: Catalogue): KnownCall[] | undefined {
   const { ids, platforms } = spokenOf(books), there = platforms.filter((p) => catalogue.platform(p)), full = new Set(ids);
-  if (!there.length) return undefined;
+  if (!there.some((p) => catalogue.operations(p).length)) return undefined;
   return there.flatMap((p) => catalogue.operations(p).map((o): KnownCall => (full.has(o.id) ? knownCall(catalogue.get(o.id)!) : { call: o.id, platform: p, record: o.record, effect: o.effect })));
 }

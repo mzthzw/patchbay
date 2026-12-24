@@ -4,7 +4,8 @@ import { LanguageError, parse, print, walk, type Node } from "./language.ts";
 import { readOn, watches, type On, type Place } from "./place.ts";
 import { asCell, lookUp, ready as readyTable, type CellFault, type ReadyTable } from "./tables.ts";
 import type { Fact, FactRead, Rule, RuleBook, Table } from "./types.ts";
-import { compile, say, Unclear, unclear, type Cx, type Env, type Fn } from "./work.ts";
+import { compile, inCurrency, say, Unclear, unclear, type Cx, type Env, type Fn } from "./work.ts";
+import { isMoney } from "./numbers.ts";
 
 export interface ReadyRule {
   rule: Rule; book: ReadyBook;
@@ -109,7 +110,8 @@ export function look(b: ReadyBook, id: string, given: Record<string, unknown>, c
   if (!t || !columns) return { why: new Unclear("unknown", `there is no table "${id}"`, id) };
   const values: (number | string)[] = [];
   for (const [i, c] of t.table.in.entries()) {
-    const v = Object.hasOwn(given, c.name) ? given[c.name] : columns[i]!(cx);
+    let v = Object.hasOwn(given, c.name) ? given[c.name] : columns[i]!(cx);
+    if (c.type === "money" && c.currency && isMoney(v) && v.currency !== c.currency && b.env.rates) v = inCurrency(v, c.currency, b.env);
     if (unclear(v)) return { why: v };
     const cell = asCell(c, v, b.env.days.zone);
     if (unclear(cell)) return { why: cell };

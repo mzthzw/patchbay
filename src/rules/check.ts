@@ -5,15 +5,15 @@ import { finder, formula, look, ready, type Fault, type ReadyBook, type ReadyRul
 import { weigh } from "./judge.ts";
 import { dayNumber, dayText } from "./days.ts";
 import { Kinds, nearest, type Fields, type Kind } from "./kinds.ts";
-import { dotted, walk, type Node } from "./language.ts";
-import { EFFECTS, fits, together, watches, type Place } from "./place.ts";
+import { dotted, parse, walk, type Node } from "./language.ts";
+import { EFFECTS, fits, readOn, together, watches, type Place } from "./place.ts";
 import { Reasoner, type Example, type F, type Found, type Var } from "./reason.ts";
 import { survey, whoIn } from "./tables.ts";
-import type { Act, Rule, RuleBook, Who } from "./types.ts";
+import type { Act, FactRead, Rule, RuleBook, Who } from "./types.ts";
 import { context, say, unclear, type Case } from "./work.ts";
 
 export interface Finding {
-  kind: "unread" | "disagree" | "gap" | "overlap" | "never" | "unknown" | "kind" | "sentence" | "test" | "stuck" | "settled" | "cannot tell";
+  kind: "unread" | "disagree" | "gap" | "overlap" | "never" | "unknown" | "kind" | "sentence" | "test" | "stuck" | "settled" | "cannot tell" | "way round";
   /** stop: put it right before the book is used. note: worth a look. */
   level: "stop" | "note";
   book: string;
@@ -32,6 +32,8 @@ export interface Finding {
 export interface Known {
   today: string;
   calls?: KnownCall[];
+  /** Platforms that are there but whose calls are not listed. Names on them are taken on trust, and a note says so. */
+  blank?: string[];
   /** `calls` is all there is on those platforms, not what one agent uses. A rule on "money" is then not held to every call that moves some. */
   whole?: boolean;
   /** Names of the agent's own tools, where the books are checked for one agent. */
@@ -46,6 +48,7 @@ export interface Checked { findings: Finding[]; rules: number; tables: number; p
 interface One { r: ReadyRule; f?: F; act: Act | { do: "nothing" }; row?: number; vars: Set<string>; box: Map<string, Set<string>> }
 
 export function check(books: RuleBook[], known: Known): Checked {
+  if (!books.length) return { findings: [], rules: 0, tables: 0, pairs: { looked: 0, disagree: 0, settled: 0, unsure: 0 } };
   const findings: Finding[] = [], made = books.map((b) => ready(b, known.lead && !known.lead.includes(b.name) ? 1 : 0));
   const add = (b: ReadyBook, f: Omit<Finding, "book">) => findings.push({ book: b.book.name, ...f });
   for (const { ready: b, faults } of made) {
@@ -65,34 +68,55 @@ type Add = (b: ReadyBook, f: Omit<Finding, "book">) => void;
 // ---- names and kinds
 
 const UNKNOWN: Kind = { type: "unknown" };
-function fieldsOf(b: ReadyBook, on: ReadyRule["on"], known: Known): Fields {
-  const calls = known.calls?.filter((c) => on.some((o) => watches(o, c as Place))), all = calls?.length && calls.every((c) => c.fields) ? calls : undefined;
+/** The fields of what a call gives back. */
+function answerOf(call: string, known: Known): Fields {
+  const gives = known.calls?.find((c) => c.call === call)?.gives;
+  return { field: (path) => (gives ? (gives[path.join(".")] ?? (within(path, gives) ? UNKNOWN : undefined)) : "unknown"), names: () => Object.keys(gives ?? {}) };
+}
+/** Inside something the platform describes no further. */
+const within = (path: string[], fields: Record<string, Kind>) => path.some((_, i) => i > 0 && ((k) => k?.type === "unknown" || k?.open)(fields[path.slice(0, i).join(".")]));
+/** The fields of the calls these places watch. `some`: also where a few of them are not described. */
+function fieldsOf(b: ReadyBook, on: ReadyRule["on"], known: Known, some = false): Fields {
+  const calls = known.calls?.filter((c) => on.some((o) => watches(o, c as Place)) && (c.fields || !some)), all = calls?.length && calls.every((c) => c.fields) ? calls : undefined;
   return {
     field(path) {
       const name = path.join(".");
       if (!all) return "unknown";
       const has = all.map((c) => c.fields![name]).filter((x) => x !== undefined);
       if (has.length) return has[0];
-      // Inside something the platform describes no further.
-      if (all.some((c) => path.some((_, i) => i > 0 && ((k) => k?.type === "unknown" || k?.open)(c.fields![path.slice(0, i).join(".")])))) return UNKNOWN;
+      if (all.some((c) => within(path, c.fields!))) return UNKNOWN;
       return undefined;
     },
     names: () => (all ? [...new Set(all.slice(0, 20).flatMap((c) => Object.keys(c.fields!)))] : []),
   };
 }
 function kindsOf(b: ReadyBook, known: Known, add: Add): void {
-  const { book } = b, nowhere: Fields = { field: () => "unknown", names: () => [] };
+  const { book } = b;
   const look = (at: string[], n: Node | undefined, source: string, fields: Fields, want: "yes/no" | "any" = "yes/no") => {
     if (!n) return;
     for (const w of new Kinds(book, b.words, fields).check(n, want)) add(b, { kind: w.says.startsWith("nothing ") || w.says.startsWith("there is no") ? "unknown" : "kind", level: w.note ? "note" : "stop", at, says: w.says, pointed: `${source.trim()}\n${" ".repeat(Math.max(0, w.at - (source.length - source.trimStart().length)))}${"^".repeat(Math.max(1, Math.min(source.length, w.to) - w.at))}`, ...(w.fix ? { fixes: [source.slice(0, w.at) + w.fix + source.slice(w.to)] } : {}) });
   };
-  for (const [w, n] of b.words) look(["words", w], n, book.words![Object.keys(book.words!).find((k) => k.toLowerCase() === w)!]!, nowhere, "any");
+  for (const [w, n] of b.words) look(["words", w], n, book.words![Object.keys(book.words!).find((k) => k.toLowerCase() === w)!]!, fieldsOf(b, b.rules.flatMap((r) => r.on), known, true), "any");
+  // Where a fact is found sees only what is sent, and what a read gives sees only its answer. Neither sees another fact.
+  const alone: RuleBook = { ...book, facts: {}, words: {} }, facts = new Set(Object.keys(book.facts ?? {}));
+  const only = (at: string[], source: string, fields: Fields) => {
+    let n: Node; try { n = parse(source); } catch { return; }
+    for (const w of new Kinds(alone, new Map(), fields).check(n, "any")) {
+      const name = source.slice(w.at, w.to), other = facts.has(name);
+      if (w.note && !other) continue;
+      add(b, { kind: w.says.startsWith("nothing ") || w.says.startsWith("there is no") ? "unknown" : "kind", level: "stop", at, says: other ? `${at.includes("give") ? "this sees only the answer of the read" : "this sees only what is sent"}, and "${name}" is another fact; work it out in \`words\`, or in a table's column with \`is\`` : w.says, pointed: `${source.trim()}\n${" ".repeat(Math.max(0, w.at - (source.length - source.trimStart().length)))}${"^".repeat(Math.max(1, Math.min(source.length, w.to) - w.at))}`, ...(w.fix ? { fixes: [source.slice(0, w.at) + w.fix + source.slice(w.to)] } : {}) });
+    }
+  };
+  const used = b.rules.flatMap((r) => r.on);
+  for (const [name, f] of Object.entries(book.facts ?? {})) {
+    for (const [on, source] of typeof f.at === "string" ? [["", f.at] as const] : Object.entries(f.at ?? {})) only(["facts", name, "at", ...(on ? [on] : [])], source, fieldsOf(b, on ? on.split(/\s*,\s*/).map(readOn) : used, known, true));
+    for (const [on, read] of !f.read ? [] : typeof f.read.call === "string" ? [["", f.read as FactRead] as const] : Object.entries(f.read as Record<string, FactRead>)) if (typeof read?.give === "string") only(["facts", name, "read", ...(on ? [on] : []), "give"], read.give, answerOf(read.call, known));
+  }
   for (const r of b.rules) {
     const fields = fieldsOf(b, r.on, known);
     look(["rules", r.rule.id, "when"], r.tree, r.rule.when ?? "", fields);
     const t = r.rule.then;
-    // The answer of a call that must come first has fields of its own, which are not known here.
-    if (t?.do === "need" && r.alsoTree) look(["rules", r.rule.id, "then", "that"], r.alsoTree, t.that!, nowhere);
+    if (t?.do === "need" && r.alsoTree) look(["rules", r.rule.id, "then", "that"], r.alsoTree, t.that!, answerOf(t.call, known));
     else if (t?.do === "only" && r.alsoTree) { const gives = known.calls?.find((c) => c.gives && r.on.some((o) => watches(o, c as Place)))?.gives, at = `${t.list}.`; look(["rules", r.rule.id, "then", "where"], r.alsoTree, t.where, { field: (path) => (gives ? gives[`${at}${path.join(".")}`] ?? "unknown" : "unknown"), names: () => (gives ? Object.keys(gives).filter((k) => k.startsWith(at)).map((k) => k.slice(at.length)) : []) }); }
     else if (r.alsoTree) look(["rules", r.rule.id, "then", t.do === "limit" ? "of" : t.do === "set" ? "to" : "not"], r.alsoTree, t.do === "limit" ? t.of : t.do === "set" ? formula(t.to)! : (t as { not: string }).not, fields, "any");
   }
@@ -103,7 +127,9 @@ function kindsOf(b: ReadyBook, known: Known, add: Add): void {
 function placesOf(b: ReadyBook, known: Known, add: Add): void {
   const { book } = b, ids = new Set<string>(), all = known.calls;
   const near = (id: string, among: Iterable<string>) => { const n = nearest(id, among); return n.length ? { says: `; did you mean "${n[0]}"?`, fixes: n } : { says: "", fixes: [] as string[] }; };
-  const call = (at: string[], id: string) => { if (!all || all.some((c) => fits(id, c.call))) return; const n = near(id, all.filter((c) => c.platform === id.split(".")[0]).map((c) => c.call)); add(b, { kind: "unknown", level: "stop", at, says: `there is no call "${id}"${n.says}`, ...(n.fixes.length ? { fixes: n.fixes } : {}) }); };
+  const trusted = (id: string) => known.blank?.includes(id.split(".")[0]!) ?? false;
+  for (const p of known.blank ?? []) if (b.rules.some((r) => r.on.some((o) => o.kind === "call" && o.pattern.startsWith(`${p}.`)))) add(b, { kind: "cannot tell", level: "note", at: ["rules"], says: `the calls of ${p} are not listed here, so whether the names of its calls are right was not checked` });
+  const call = (at: string[], id: string) => { if (!all || trusted(id) || all.some((c) => fits(id, c.call))) return; const n = near(id, all.filter((c) => c.platform === id.split(".")[0]).map((c) => c.call)); add(b, { kind: "unknown", level: "stop", at, says: `there is no call "${id}"${n.says}`, ...(n.fixes.length ? { fixes: n.fixes } : {}) }); };
   const who = (at: string[], w: Who): void => {
     if (Array.isArray(w)) return w.forEach((x) => who(at, x));
     if (typeof w !== "object") return;
@@ -111,6 +137,15 @@ function placesOf(b: ReadyBook, known: Known, add: Add): void {
     if ("call" in w) call(at, w.call);
     if ("table" in w) { const [id, col = "who"] = w.table.split("."), t = book.tables?.find((x) => x.id === id); if (!t) add(b, { kind: "unknown", level: "stop", at, says: `there is no table "${id}"${near(id!, (book.tables ?? []).map((x) => x.id)).says}` }); else if (!t.out.some((o) => o.name === col)) add(b, { kind: "unknown", level: "stop", at, says: `the table "${id}" gives no "${col}"${near(col, t.out.map((o) => o.name)).says}` }); }
   };
+  // Another call that does the same to the same kind of thing: an agent that may use it has a way round the rule.
+  if (all) {
+    const watched = (c: KnownCall) => b.rules.some((r) => r.on.some((o) => watches(o, c as Place))), told = new Set<string>();
+    for (const r of b.rules) for (const o of r.on) {
+      const c = o.kind === "call" && r.rule.then?.do !== "say" ? all.find((x) => x.call === o.pattern) : undefined, home = c?.call.replace(/\.[^.]*$/, "");
+      if (!c || c.effect === "read") continue;
+      for (const x of all) if (x !== c && !told.has(x.call) && x.record === c.record && x.call.replace(/\.[^.]*$/, "") === home && (x.effect === c.effect || (/upsert$/.test(x.call) && ["create", "change"].includes(c.effect ?? ""))) && !watched(x)) { told.add(x.call); add(b, { kind: "way round", level: "note", at: ["rules", r.rule.id, "on"], rules: [r.rule.id], says: `${x.call} does the same as ${c.call}, and no rule here watches it`, fixes: [`on: [${[...r.on.map((y) => y.text), x.call].join(", ")}]`] }); }
+    }
+  }
   for (const r of b.rules) {
     const { rule } = r, at = ["rules", rule.id], t = rule.then;
     if (!rule.id) add(b, { kind: "unread", level: "stop", at, says: "a rule has no id" });
@@ -119,7 +154,7 @@ function placesOf(b: ReadyBook, known: Known, add: Add): void {
     if (!t?.do) { add(b, { kind: "unread", level: "stop", at: [...at, "then"], says: "it does not say what happens" }); continue; }
     if (!r.on.length) add(b, { kind: "unread", level: "stop", at: [...at, "on"], says: "it does not say what it watches" });
     for (const o of r.on) {
-      if (o.kind === "call" && all && !all.some((c) => watches(o, c as Place))) { const p = o.pattern.split(".")[0]!, own = all.filter((c) => c.platform === p); const n = near(o.pattern, own.length ? [...own.map((c) => c.call), ...new Set(own.map((c) => `${p}.${c.record}`))] : new Set(all.map((c) => c.platform))); add(b, { kind: "unknown", level: "stop", at: [...at, "on"], says: `nothing is called "${o.text}"${n.says}`, ...(n.fixes.length ? { fixes: n.fixes } : {}) }); }
+      if (o.kind === "call" && all && !trusted(o.pattern) && !all.some((c) => watches(o, c as Place))) { const p = o.pattern.split(".")[0]!, own = all.filter((c) => c.platform === p); const n = near(o.pattern, own.length ? [...own.map((c) => c.call), ...new Set(own.map((c) => `${p}.${c.record}`))] : new Set(all.map((c) => c.platform))); add(b, { kind: "unknown", level: "stop", at: [...at, "on"], says: `nothing is called "${o.text}"${n.says}`, ...(n.fixes.length ? { fixes: n.fixes } : {}) }); }
       if (o.kind === "tool" && known.tools && !known.tools.some((x) => fits(o.name, x))) { const n = near(o.name, [...known.tools, ...EFFECTS, "write", "answer", "start"]); add(b, { kind: "unknown", level: "stop", at: [...at, "on"], says: `the agent has no tool "${o.name}"${n.says}`, ...(n.fixes.length ? { fixes: n.fixes } : {}) }); }
       else if (o.kind === "tool" && !known.tools && nearest(o.name, [...EFFECTS, "write", "answer", "start"], 1).length) add(b, { kind: "unknown", level: "note", at: [...at, "on"], says: `"${o.text}" is taken for a tool of that name${near(o.name, [...EFFECTS, "write", "answer", "start"]).says}` });
     }
@@ -313,8 +348,11 @@ function reasoned(books: ReadyBook[], known: Known, add: Add): Checked["pairs"] 
     });
   }
   count.settled = settled.size; count.unsure = unsure.length;
-  for (const { a, b, beyond } of unsure.slice(0, 20)) add(b.r.book, { kind: "cannot tell", level: "note", at: ["rules", b.r.rule.id], rules: [a.r.rule.id, b.r.rule.id], says: `whether ${a.r.rule.id} and ${b.r.rule.id} can disagree could not be worked out${beyond.length ? `, for ${beyond.slice(0, 2).map((x) => `"${x}"`).join(" and ")}` : ""}` });
-  if (unsure.length > 20) add(unsure[20]!.b.r.book, { kind: "cannot tell", level: "note", at: ["rules"], says: `and ${unsure.length - 20} more pairs that could not be worked out` });
+  // Where one stops and the other asks the stop holds whether they meet or not, so all of those are one line.
+  const quiet = unsure.filter((u) => clash(u.a, u.b) === "strict"), loud = unsure.filter((u) => !quiet.includes(u)), pairs = (list: typeof unsure) => { const t = [...new Set(list.map((u) => `${u.a.r.rule.id} and ${u.b.r.rule.id}`))]; return t.length > 6 ? `${t.slice(0, 6).join(", ")} and ${t.length - 6} more` : t.join(", "); };
+  if (quiet.length) add(books[0]!, { kind: "cannot tell", level: "note", at: ["rules"], rules: [...new Set(quiet.flatMap((u) => [u.a.r.rule.id, u.b.r.rule.id]))], says: `whether these can apply at once could not be worked out; if they do, the one that stops holds over the one that asks: ${pairs(quiet)}` });
+  for (const { a, b, beyond } of loud.slice(0, 20)) add(b.r.book, { kind: "cannot tell", level: "note", at: ["rules", b.r.rule.id], rules: [a.r.rule.id, b.r.rule.id], says: `whether ${a.r.rule.id} and ${b.r.rule.id} can disagree could not be worked out${beyond.length ? `, for ${beyond.slice(0, 2).map((x) => `"${x}"`).join(" and ")}` : ""}` });
+  if (loud.length > 20) add(loud[20]!.b.r.book, { kind: "cannot tell", level: "note", at: ["rules"], says: `and ${loud.length - 20} more pairs that could not be worked out` });
   if (settled.size) add(books[0]!, { kind: "settled", level: "note", at: ["rules"], says: `${settled.size} ${settled.size === 1 ? "pair" : "pairs"} of rules can apply at once over different things, one stopping and the other asking; the stop holds` });
   return count;
 }

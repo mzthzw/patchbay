@@ -200,7 +200,7 @@ export function parse(source: string, words: Iterable<string> = []): Node {
     }
     return a;
   };
-  const product = (): Node => { let a = unary(); while (is("*") || is("/")) { const op = all[i++]!.v as "*" | "/"; const b = unary(); a = { k: "sum", op, a, b, at: a.at, to: b.to }; } return a; };
+  const product = (): Node => { let a = unary(); while (is("*") || is("/")) { const op = all[i++]!.v as "*" | "/"; const b = unary(); a = op === "*" && b.k === "span" && a.k !== "span" ? { k: "sum", op, a: b, b: a, at: a.at, to: b.to } : { k: "sum", op, a, b, at: a.at, to: b.to }; } return a; };
   const unary = (): Node => { const from = now().at; if (now().t === "sym" && take("-")) { const of = within(unary); return of.k === "lit" && typeof of.v === "number" ? { ...of, v: -of.v, at: from } : of.k === "money" ? { ...of, amount: -of.amount, at: from } : { k: "neg", of, at: from, to: of.to }; } return path(); };
 
   const path = (): Node => {

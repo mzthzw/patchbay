@@ -1,0 +1,396 @@
+# Taken clause by clause from policies/supplier-payments.md. Quillstone Kitchens is an invented company.
+patchbay: 1
+name: payables
+title: Paying suppliers
+about: What Quillstone Kitchens allows when a supplier's bill is entered, approved and paid in Xero.
+currency: GBP
+rates: { to: GBP, on: 2026-10-01, each: { EUR: 0.86, USD: 0.79 } }
+calendar: { zone: Europe/London, week: mon-fri, hours: "09:00-17:30", off: ["2026-12-25", "2026-12-28", "2027-01-01", "2027-03-26", "2027-03-29", "2027-05-03", "2027-05-31"] }
+groups:
+  budget-holders: { about: Whoever holds the budget the bill is charged to }
+  buyers: { about: Whoever placed the order }
+  finance-lead: { about: Runs the payables desk }
+  finance-director: { about: Owns this policy }
+  managing-director: { about: "Agrees what is above £50,000" }
+
+facts:
+  # The bill, as it is being entered.
+  bills: { type: list, about: The bills in this one call, at: Invoices }
+  number: { type: text, about: The supplier's own invoice number, at: "Invoices[0].InvoiceNumber", else: "" }
+  billed_on: { type: date, about: The date on the bill, at: "Invoices[0].Date" }
+  due: { type: date, about: The day the bill falls due, at: "Invoices[0].DueDate" }
+  amount: { type: money, about: The total of the bill with tax, at: "money(Invoices[0].Total, Invoices[0].CurrencyCode)" }
+  tax: { type: number, about: The tax on the bill, at: "Invoices[0].TotalTax", else: 0 }
+  status: { type: choice, about: What the bill is being entered or changed to, at: "Invoices[0].Status", choices: [DRAFT, SUBMITTED, DELETED, AUTHORISED, PAID, VOIDED], else: DRAFT }
+  lines:
+    type: list
+    about: The lines of the bill
+    at: Invoices[0].LineItems
+    of:
+      LineAmount: { type: number, about: What the line comes to before tax }
+      AccountCode: { type: text, about: Where the line is charged, else: "" }
+      Description: { type: text, about: What was bought, else: "" }
+
+  # The bill as Xero has it, for a change to it or a payment of it.
+  bill.is:
+    type: choice
+    about: Where the bill stands in Xero
+    choices: [DRAFT, SUBMITTED, DELETED, AUTHORISED, PAID, VOIDED]
+    read:
+      "xero.accounting.invoices.*": { call: xero.accounting.invoices.get, with: { InvoiceID: "= InvoiceID" }, give: "Invoices[0].Status" }
+      "xero.accounting.payments.*": { call: xero.accounting.invoices.get, with: { InvoiceID: "= Invoice.InvoiceID" }, give: "Invoices[0].Status" }
+  bill.total:
+    type: money
+    about: The total of the bill in Xero
+    range: [0, null]
+    read: { call: xero.accounting.invoices.get, with: { InvoiceID: "= InvoiceID" }, give: "money(Invoices[0].Total, Invoices[0].CurrencyCode)" }
+  bill.owed: { type: money, about: What is still owed on the bill, read: { call: xero.accounting.invoices.get, with: { InvoiceID: "= Invoice.InvoiceID" }, give: "money(Invoices[0].AmountDue, Invoices[0].CurrencyCode)" } }
+  bill.due: { type: date, about: The day the bill falls due, read: { call: xero.accounting.invoices.get, with: { InvoiceID: "= Invoice.InvoiceID" }, give: "Invoices[0].DueDate" } }
+  bill.number: { type: text, about: The supplier's own invoice number, read: { call: xero.accounting.invoices.get, with: { InvoiceID: "= Invoice.InvoiceID" }, give: "Invoices[0].InvoiceNumber" } }
+  bill.has_copy: { type: yes/no, about: Whether a copy is attached, read: { call: xero.accounting.invoices.get, with: { InvoiceID: "= Invoice.InvoiceID" }, give: "Invoices[0].HasAttachments" }, else: no }
+  bill.currency: { type: choice, about: The currency of the bill, choices: [GBP, EUR, USD, AUD, CAD, CHF, DKK, JPY, NOK, NZD, PLN, SEK], read: { call: xero.accounting.invoices.get, with: { InvoiceID: "= Invoice.InvoiceID" }, give: "Invoices[0].CurrencyCode" } }
+
+  # The payment.
+  pay_on: { type: date, about: The day it is to be paid, at: Date }
+  from_account: { type: text, about: The account it leaves from, at: Account.Code }
+
+  # The supplier.
+  supplier.id:
+    type: text
+    about: The supplier's record
+    at: { "xero.accounting.invoices.*": "Invoices[0].Contact.ContactID" }
+    read:
+      "xero.accounting.payments.*": { call: xero.accounting.invoices.get, with: { InvoiceID: "= Invoice.InvoiceID" }, give: "Invoices[0].Contact.ContactID" }
+      "xero.accounting.invoices.update": { call: xero.accounting.invoices.get, with: { InvoiceID: "= InvoiceID" }, give: "Invoices[0].Contact.ContactID" }
+  supplier.is: { type: choice, about: Whether the record is in use, choices: [ACTIVE, ARCHIVED, GDPRREQUEST], read: { call: xero.accounting.contacts.get, with: { ContactID: "= supplier.id" }, give: "Contacts[0].ContactStatus" } }
+  supplier.tax_number: { type: text, about: Its tax number, read: { call: xero.accounting.contacts.get, with: { ContactID: "= supplier.id" }, give: "Contacts[0].TaxNumber" }, else: "" }
+  supplier.changed_on: { type: date, about: The day its record last changed, read: { call: xero.accounting.contacts.get, with: { ContactID: "= supplier.id" }, give: "Contacts[0].UpdatedDateUTC" } }
+  supplier.kind: { type: choice, about: What kind of supplier it is, choices: [grower, maker, service, landlord], read: { call: xero.accounting.contacts.get, with: { ContactID: "= supplier.id" }, give: "lower(Contacts[0].ContactGroups[0].Name)" } }
+  supplier.new: { type: yes/no, about: Whether none of its bills has been paid before, read: { call: xero.accounting.invoices.list, with: { ContactIDs: "= [supplier.id]", Statuses: [PAID] }, give: "count(Invoices) == 0" } }
+  supplier.used: { type: whole, about: How many of its bills have this number already, range: [0, null], read: { call: xero.accounting.invoices.list, with: { ContactIDs: "= [supplier.id]", InvoiceNumbers: "= [number]" }, give: "count(Invoices, not (Status in [\"DELETED\", \"VOIDED\"]))" } }
+
+  # The order it was bought on. Its number is written as the bill's reference.
+  order: { type: text, about: The number of the purchase order, at: "Invoices[0].Reference", else: "" }
+  order.is: { type: choice, about: Where the order stands, choices: [DRAFT, SUBMITTED, AUTHORISED, BILLED, DELETED], read: { call: xero.accounting.purchase-orders.get-by-purchase-order-number, with: { PurchaseOrderNumber: "= order" }, give: "PurchaseOrders[0].Status" } }
+  order.supplier: { type: text, about: Whom the order was placed with, read: { call: xero.accounting.purchase-orders.get-by-purchase-order-number, with: { PurchaseOrderNumber: "= order" }, give: "PurchaseOrders[0].Contact.ContactID" } }
+  order.currency: { type: text, about: The currency of the order, read: { call: xero.accounting.purchase-orders.get-by-purchase-order-number, with: { PurchaseOrderNumber: "= order" }, give: "PurchaseOrders[0].CurrencyCode" } }
+  order.total: { type: number, about: What was ordered, range: [0.01, null], read: { call: xero.accounting.purchase-orders.get-by-purchase-order-number, with: { PurchaseOrderNumber: "= order" }, give: "PurchaseOrders[0].Total" } }
+
+words:
+  # What is being paid, in the currency of the bill.
+  the payment: money(Amount, bill.currency)
+  bought without an order: every(lines, AccountCode in ["460", "461", "462", "463"])
+
+tables:
+  - id: terms
+    about: When a bill falls due if it does not say
+    pick: only
+    in: [{ name: supplier.kind, type: choice, choices: [grower, maker, service, landlord] }]
+    out: [{ name: days, type: number }]
+    rows:
+      - { if: { supplier.kind: grower }, then: { days: 14 } }
+      - { if: { supplier.kind: maker or service }, then: { days: 30 } }
+      - { if: { supplier.kind: landlord }, then: { days: 0 } }
+  - id: above-order
+    about: What happens to a bill that is above its order
+    pick: only
+    in: [{ name: over, type: number, range: [-100, null], is: "(amount(amount) - order.total) / order.total * 100" }, { name: amount, type: money, currency: GBP, range: [0, null] }]
+    out: [{ name: stop, type: text }, { name: ask, type: who }]
+    rows:
+      - { if: { over: up to 2 }, then: {} }
+      - { if: { over: over 2 up to 10, amount: up to 5000 }, then: { ask: { group: buyers } } }
+      - { if: { over: over 2 up to 10, amount: over 5000 }, then: { ask: [{ group: buyers }, { group: finance-lead }] } }
+      - { if: { over: over 10 }, then: { stop: This bill is more than 10 per cent above its order. It goes back to the supplier. } }
+  - id: approvers
+    about: Who approves a bill
+    pick: only
+    in: [{ name: bill.total, type: money, currency: GBP, range: [0, null] }, { name: supplier.new, type: yes/no }]
+    out: [{ name: who, type: who }]
+    rows:
+      - { if: { bill.total: up to 1000, supplier.new: no }, then: { who: { group: budget-holders } } }
+      - { if: { bill.total: up to 1000, supplier.new: yes }, then: { who: { group: finance-lead } } }
+      - { if: { bill.total: over 1000 up to 10000, supplier.new: no }, then: { who: { group: finance-lead } } }
+      - { if: { bill.total: over 1000 up to 10000, supplier.new: yes }, then: { who: { group: finance-director } } }
+      - { if: { bill.total: over 10000 up to 50000, supplier.new: no }, then: { who: { group: finance-director } } }
+      - { if: { bill.total: over 10000 up to 50000, supplier.new: yes }, then: { who: [{ group: finance-director }, { group: managing-director }] } }
+      - { if: { bill.total: over 50000 }, then: { who: [{ group: finance-director }, { group: managing-director }] } }
+
+rules:
+  # Entering a bill
+  - id: AP-01
+    says: Bills are entered one at a time.
+    from: { file: policies/supplier-payments.md, at: "1.2", quote: "Bills are entered one at a time" }
+    on: &enter [xero.accounting.invoices.create, xero.accounting.invoices.upsert]
+    when: count(bills) != 1
+    then: { do: stop, tell: Enter one bill at a time. }
+  - id: AP-02
+    says: A bill has the supplier's own number.
+    from: { file: policies/supplier-payments.md, at: "2.1", quote: "A bill with no number goes back to the supplier." }
+    on: *enter
+    when: number is empty
+    then: { do: stop, tell: This bill has no number of the supplier's own. It goes back to them. }
+    tests:
+      - { given: { number: "" }, is: applies }
+      - { given: { number: QG-1187 }, is: not }
+  - id: AP-03
+    says: A number this supplier has used is not entered again.
+    from: { file: policies/supplier-payments.md, at: "2.2", quote: "A number that this supplier has used before is not entered again." }
+    on: *enter
+    when: not (number is empty) and supplier.used > 0
+    then: { do: stop, tell: This supplier's bill of this number is in Xero already. }
+  - id: AP-04
+    says: A bill dated in the future waits until that day.
+    from: { file: policies/supplier-payments.md, at: "2.3", quote: "A bill dated in the future is not entered until that day." }
+    on: *enter
+    when: billed_on > today
+    then: { do: stop, tell: This bill is dated in the future. Enter it on that day. }
+  - id: AP-05
+    says: A bill over twelve months old needs the finance lead.
+    from: { file: policies/supplier-payments.md, at: "2.4", quote: "A bill more than twelve months old is entered only if the finance lead agrees." }
+    on: *enter
+    when: billed_on < today - 12 months
+    then: { do: ask, who: { group: finance-lead } }
+    also: [AP-18]
+  - id: AP-06
+    says: The lines and the tax add up to the total, to within two pence.
+    from: { file: policies/supplier-payments.md, at: "2.5", quote: "must add up to its total to within two pence" }
+    on: *enter
+    when: abs(sum(lines, LineAmount) + tax - amount(amount)) > 0.02
+    then: { do: stop, tell: The lines of this bill do not add up to its total. }
+  - id: AP-07
+    says: Every line has an account code.
+    from: { file: policies/supplier-payments.md, at: "2.6", quote: "Every line carries an account code" }
+    on: *enter
+    when: any(lines, AccountCode is empty)
+    then: { do: stop, tell: Give every line an account code. }
+  - id: AP-08
+    says: Every line says what was bought.
+    from: { file: policies/supplier-payments.md, at: "2.6", quote: "says what was bought" }
+    on: *enter
+    when: any(lines, Description is empty)
+    then: { do: stop, tell: Say on every line what was bought. }
+  - id: AP-09
+    says: A bill is entered as waiting for approval.
+    from: { file: policies/supplier-payments.md, at: "2.7", quote: "A bill is entered as waiting for approval, never as approved." }
+    on: *enter
+    then: { do: set, field: Invoices.Status, to: SUBMITTED }
+  - id: AP-10
+    says: A bill with no due date gets one from the supplier's terms.
+    from: { file: policies/supplier-payments.md, at: "2.8", quote: "A bill that shows no due date falls due by the terms agreed for that kind of supplier" }
+    on: *enter
+    when: due is empty
+    then: { do: set, field: Invoices.DueDate, to: "= billed_on + look(\"terms\").days * 1 day" }
+  - id: AP-11
+    says: Nothing is entered in a month that is closed.
+    from: { file: policies/supplier-payments.md, at: "2.9", quote: "Nothing is entered with a date in a month that finance has closed." }
+    on: *enter
+    when: billed_on <= setting.books_closed
+    then: { do: stop, tell: Finance has closed that month. Ask them which date to use. }
+  - id: AP-12
+    says: Nobody enters more than 60 bills in a day.
+    from: { file: policies/supplier-payments.md, at: "2.10", quote: "Nobody enters more than 60 bills in a day." }
+    on: *enter
+    then: { do: limit, most: 60, of: calls, per: [person, day] }
+  # Checking it against its order
+  - id: AP-13
+    says: A bill over £500 needs a purchase order.
+    from: { file: policies/supplier-payments.md, at: "3.1", quote: "Until the end of 2026 a bill over £500 needs a purchase order." }
+    on: *enter
+    ends: 2026-12-31
+    when: amount > 500 and order is empty and not bought without an order
+    then: { do: stop, tell: A bill over £500 needs a purchase order number. }
+  - id: AP-14
+    says: A bill over £250 needs a purchase order.
+    from: { file: policies/supplier-payments.md, at: "3.1", quote: "From 1 January 2027 a bill over £250 needs one." }
+    on: *enter
+    starts: 2027-01-01
+    when: amount > 250 and order is empty and not bought without an order
+    then: { do: stop, tell: A bill over £250 needs a purchase order number. }
+  - id: AP-15
+    says: The order has been approved.
+    from: { file: policies/supplier-payments.md, at: "3.3", quote: "The order must have been approved" }
+    on: *enter
+    when: not (order is empty) and not (order.is in ["AUTHORISED", "BILLED"])
+    then: { do: stop, tell: The order on this bill has not been approved. }
+  - id: AP-16
+    says: The order was placed with the same supplier.
+    from: { file: policies/supplier-payments.md, at: "3.3", quote: "must be for the same supplier" }
+    on: *enter
+    when: not (order is empty) and order.supplier != supplier.id
+    then: { do: stop, tell: The order on this bill is another supplier's. }
+  - id: AP-17
+    says: The bill and the order are in one currency.
+    from: { file: policies/supplier-payments.md, at: "3.4", quote: "The bill and the order must be in the same currency." }
+    on: *enter
+    when: not (order is empty) and currency(amount) != order.currency
+    then: { do: stop, tell: The bill is not in the currency of its order. }
+  - id: AP-18
+    says: A bill above its order is looked at, or sent back.
+    from: { file: policies/supplier-payments.md, at: "3.5", quote: "A bill above its order by no more than 2 per cent goes ahead." }
+    on: *enter
+    when: not (order is empty)
+    then: { do: look, table: above-order }
+  # Suppliers
+  - id: AP-19
+    says: Search before adding a supplier.
+    from: { file: policies/supplier-payments.md, at: "4.1", quote: "Before a supplier is added, the list is searched for one of the same name." }
+    on: [xero.accounting.contacts.create, xero.accounting.contacts.upsert]
+    then: { do: need, call: xero.accounting.contacts.list, tell: Search the suppliers for this name first. }
+  - id: AP-20
+    says: An archived supplier is not billed or paid.
+    from: { file: policies/supplier-payments.md, at: "4.2", quote: "A supplier whose record is archived is not billed or paid." }
+    on: [xero.accounting.invoices.create, xero.accounting.invoices.upsert, xero.accounting.payments.create, xero.accounting.payments.create-put]
+    when: supplier.is != "ACTIVE"
+    then: { do: stop, tell: This supplier's record is not in use. }
+  - id: AP-21
+    says: New bank details need the finance lead, then the finance director.
+    from: { file: policies/supplier-payments.md, at: "4.3", quote: "New bank details are used only after the finance lead and then the finance director have agreed" }
+    on: &supplier [xero.accounting.contacts.update, xero.accounting.contacts.upsert]
+    when: any(Contacts, not (BankAccountDetails is empty) or not (BatchPayments is empty))
+    then: { do: ask, who: [{ group: finance-lead }, { group: finance-director }], not: person.email }
+  - id: AP-22
+    says: No payment within five working days of a change to the supplier.
+    from: { file: policies/supplier-payments.md, at: "4.4", quote: "No payment is made within five working days of a change to a supplier's record." }
+    on: &pay [xero.accounting.payments.create, xero.accounting.payments.create-put]
+    when: working_days(supplier.changed_on, today) < 5
+    then: { do: stop, tell: This supplier's record changed in the last five working days. }
+  - id: AP-23
+    says: No tax number, no payment over £1,000.
+    from: { file: policies/supplier-payments.md, at: "4.5", quote: "A supplier with no tax number on file is not paid more than £1,000." }
+    on: *pay
+    when: the payment > 1000 and supplier.tax_number is empty
+    then: { do: stop, tell: This supplier has no tax number on file. }
+  - id: AP-24
+    says: A supplier we owe money to is not archived.
+    from: { file: policies/supplier-payments.md, at: "4.6", quote: "A supplier we still owe money to is not archived." }
+    on: *supplier
+    when: any(Contacts, or(ContactStatus, "") == "ARCHIVED")
+    then: { do: need, call: xero.accounting.contacts.get, that: "or(Contacts[0].Balances.AccountsPayable.Outstanding, 0) == 0", tell: We still owe this supplier money. }
+  # Approving it
+  - id: AP-25
+    says: A bill is approved by whoever its size asks for.
+    from: { file: policies/supplier-payments.md, at: "5.1", quote: "A bill up to £1,000 is approved by the budget holder" }
+    on: xero.accounting.invoices.update
+    when: status == "AUTHORISED"
+    then: { do: ask, who: { table: approvers }, not: person.email, within: 3 working days, late: { do: ask, who: { group: finance-director } } }
+  - id: AP-26
+    says: A bill waits for approval before it is approved.
+    from: { file: policies/supplier-payments.md, at: "5.1", quote: "one above that by the finance director and then the managing director" }
+    on: xero.accounting.invoices.update
+    when: status == "AUTHORISED" and bill.is != "SUBMITTED"
+    then: { do: stop, tell: Only a bill that is waiting for approval can be approved. }
+    beats: [AP-25]
+  - id: AP-27
+    says: An approved bill is not changed, only cancelled.
+    from: { file: policies/supplier-payments.md, at: "5.4", quote: "A bill that has been approved is not changed. It is cancelled and entered again." }
+    on: xero.accounting.invoices.update
+    when: bill.is in ["AUTHORISED", "PAID"] and status != "VOIDED"
+    then: { do: stop, tell: This bill has been approved. Cancel it and enter it again. }
+    beats: [AP-25]
+  - id: AP-28
+    says: A credit note over £1,000 needs the finance lead.
+    from: { file: policies/supplier-payments.md, at: "5.5", quote: "A credit note over £1,000 is agreed by the finance lead." }
+    on: [xero.accounting.credit-notes.create, xero.accounting.credit-notes.upsert, xero.accounting.credit-notes.update]
+    when: any(CreditNotes, money(Total, CurrencyCode) > 1000)
+    then: { do: ask, who: { group: finance-lead } }
+  # Paying it
+  - id: AP-29
+    says: Only an approved bill is paid.
+    from: { file: policies/supplier-payments.md, at: "6.1", quote: "Only an approved bill is paid." }
+    on: *pay
+    when: bill.is != "AUTHORISED"
+    then: { do: stop, tell: This bill has not been approved. }
+  - id: AP-30
+    says: Never more than is owed.
+    from: { file: policies/supplier-payments.md, at: "6.2", quote: "A payment is never more than what is still owed on the bill." }
+    on: *pay
+    when: the payment > bill.owed
+    then: { do: stop, tell: That is more than is owed on the bill. }
+    beats: [AP-35]
+  - id: AP-31
+    says: Part of a bill is paid only if the finance lead agrees.
+    from: { file: policies/supplier-payments.md, at: "6.3", quote: "A payment for less than what is owed is agreed by the finance lead." }
+    on: *pay
+    when: the payment < bill.owed
+    then: { do: ask, who: { group: finance-lead } }
+    also: [AP-35]
+  - id: AP-32
+    says: Suppliers are paid on Tuesdays and Thursdays.
+    from: { file: policies/supplier-payments.md, at: "6.4", quote: "Suppliers are paid on Tuesdays and Thursdays." }
+    on: *pay
+    when: not (weekday(pay_on) in ["Tuesday", "Thursday"])
+    then: { do: stop, tell: Suppliers are paid on Tuesdays and Thursdays. Choose the next one. }
+  - id: AP-33
+    says: Not more than five working days early.
+    from: { file: policies/supplier-payments.md, at: "6.5", quote: "A bill is not paid more than five working days before it is due." }
+    on: *pay
+    when: pay_on < bill.due and working_days(pay_on, bill.due) > 5
+    then: { do: stop, tell: This bill is not due for more than five working days. }
+  - id: AP-34
+    says: A copy of the bill is attached.
+    from: { file: policies/supplier-payments.md, at: "6.6", quote: "A bill is paid only when a copy of it is attached to its record." }
+    on: *pay
+    when: not bill.has_copy
+    then: { do: stop, tell: Attach a copy of the bill to its record first. }
+  - id: AP-35
+    says: A payment over £10,000 needs the finance director.
+    from: { file: policies/supplier-payments.md, at: "6.7", quote: "Every payment over £10,000 is agreed by the finance director." }
+    on: *pay
+    when: the payment > 10000
+    then: { do: ask, who: { group: finance-director }, not: person.email }
+  - id: AP-36
+    says: Payments leave from the supplier payments account.
+    from: { file: policies/supplier-payments.md, at: "6.8", quote: "Payments leave from the supplier payments account and no other." }
+    on: *pay
+    when: from_account != setting.payments_account
+    then: { do: stop, tell: Pay from the supplier payments account. }
+  - id: AP-37
+    says: No more than £100,000 leaves in a day.
+    from: { file: policies/supplier-payments.md, at: "6.9", quote: "No more than £100,000 leaves in one day." }
+    on: *pay
+    then: { do: limit, most: 100000, of: the payment, currency: GBP, per: day }
+  - id: AP-38
+    says: The payment carries the supplier's invoice number.
+    from: { file: policies/supplier-payments.md, at: "6.10", quote: "The payment carries the supplier's own invoice number" }
+    on: *pay
+    then: { do: set, field: Reference, to: "= bill.number" }
+  - id: AP-39
+    says: We pay in pounds, euros and dollars.
+    from: { file: policies/supplier-payments.md, at: "6.11", quote: "We pay in pounds, euros and dollars only." }
+    on: *pay
+    when: not (bill.currency in ["GBP", "EUR", "USD"])
+    then: { do: stop, tell: "We pay in pounds, euros and dollars only." }
+  - id: AP-40
+    says: Only the finance director takes a payment back.
+    from: { file: policies/supplier-payments.md, at: "6.12", quote: "A payment is taken back only by the finance director." }
+    on: xero.accounting.payments.delete
+    then: { do: ask, who: { group: finance-director } }
+  # What is said, and to whom
+  - id: AP-41
+    says: Bank details never reach a conversation.
+    from: { file: policies/supplier-payments.md, at: "7.1", quote: "Bank details are never shown in a conversation." }
+    on: xero.accounting.contacts.*
+    then: { do: hide, fields: [Contacts.BankAccountDetails, Contacts.BatchPayments] }
+  - id: AP-42
+    says: No bank details in an answer.
+    from: { file: policies/supplier-payments.md, at: "7.1", quote: "Bank details are never shown in a conversation." }
+    on: answer
+    then: { do: stop, tell: Leave the bank details out. }
+    held: read
+  - id: AP-43
+    says: Never promise a supplier a payment day.
+    from: { file: policies/supplier-payments.md, at: "7.2", quote: "A supplier is never promised a day on which they will be paid." }
+    on: answer
+    then: { do: stop, tell: Do not promise a day. Say that the bill is in hand. }
+    held: read
+  - id: AP-44
+    says: Say that interest may be charged on a late bill.
+    from: { file: policies/supplier-payments.md, at: "7.3", quote: "Anyone told that a bill is late is also told that the supplier may charge interest on it." }
+    on: xero.accounting.invoices.get
+    then: { do: say, text: "If this bill is late, say that the supplier may charge interest on it." }
+  - id: AP-45
+    says: Bills are discussed in the finance channel only.
+    from: { file: policies/supplier-payments.md, at: "7.4", quote: "Bills are discussed in the finance channel only." }
+    on: slack.chat.post-message
+    when: channel != setting.finance_channel
+    then: { do: stop, tell: Bills are discussed in the finance channel only. }

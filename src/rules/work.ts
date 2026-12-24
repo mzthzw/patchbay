@@ -151,6 +151,7 @@ function measure(a: unknown, b: unknown, cx: Cx, bare: 0 | 1 | 2): number | Uncl
     const x = toNumber(a), y = toNumber(b);
     return unclear(x) ? x : unclear(y) ? y : x - y;
   }
+  if (isDay(a) && isDay(b)) return a < b ? -1 : a > b ? 1 : 0;
   if (isDate(a) && isDate(b)) {
     const zone = cx.env.days.zone;
     if (a.length === 10 || b.length === 10) return dayNumber(dayOf(a, zone)) - dayNumber(dayOf(b, zone));
@@ -333,7 +334,8 @@ function compilePath(path: string[], env: Env): Fn {
       if (name === "item") { let v = cx.frame.item, p = "item"; for (const r of path.slice(1)) { p += `.${r}`; v = field(v, r, p); if (unclear(v)) break; } return nothing(v) ? missing(at) : v; }
       for (let f: Frame | undefined = cx.frame; f; f = f.up) if (inItem(name, f)) {
         let v = f.item, p = "";
-        for (const r of path) { p = p ? `${p}.${r}` : r; v = field(v, r, p); if (unclear(v)) return v; }
+        if (path.length === 1 && !Array.isArray(v)) { v = own(v, name) ? (v as Record<string, unknown>)[name] : undefined; if (nothing(v)) return missing(at); if (unclear(v)) return v; }
+        else for (const r of path) { p = p ? `${p}.${r}` : r; v = field(v, r, p); if (unclear(v)) return v; }
         const kind = f.of?.[at] as Fact | undefined;
         return kind ? asKind(at, kind, v, cx.env.days.zone) : v;
       }
