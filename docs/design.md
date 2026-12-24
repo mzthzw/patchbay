@@ -4,6 +4,10 @@ Patchbay turns a description of a job into a working agent: the platform calls i
 host it runs on, and the tests that show it works. It is made to be driven by a coding agent. A person clones the
 repo, opens it in Claude Code, Codex or Cursor, and says what they want.
 
+**Patchbay makes agents. It does not host them or run them.** What comes out is a finished project, or a workflow for a tool
+such as n8n or Make, which belongs to the person and works without Patchbay. An agent runs here only to be tried while it
+is being made. So there is no page here for agents at work: no runs, no approvals waiting, no monitoring, no spend.
+
 ## Parts
 
 1. **Catalogue** (`catalogue/`, `src/catalogue/`). Every platform and every call, in one shape, from the vendors'
@@ -115,7 +119,7 @@ One agent and one file, set up in either of two ways. A person says once which t
 moment from the agent's own bar. Nothing is lost by it.
 
 **Basic** is for somebody who knows the work and not the systems. Five pages: the job, signing in, what it may do, trying
-it, switching it on. The chat fills in all it can and the page shows what that came to, in sentences about the work. What
+it, taking it away. The chat fills in all it can and the page shows what that came to, in sentences about the work. What
 is left is asked one thing at a time. No call, field, scope, model or file is named. What was chosen without asking stands
 under "Settled for you", each with its reason and a way to change it.
 
@@ -133,7 +137,7 @@ platform, and carries on against practice until it is done.
 It is there to do the filling in. It knows which page is open and what is picked out on it. It writes into the same
 blueprint as the forms do, through the same checks: the fields fill while a person watches, each marked with who filled
 it, and one undo takes back the whole of what one message did. Any empty field can be handed to it, any part asked about,
-any fault given to it to mend, any run explained. It opens pages and points at things on them. It ends with the one
+any fault given to it to mend, any try explained. It opens pages and points at things on them. It ends with the one
 question that is left, if there is one.
 
 Who answers, in this order:
@@ -147,7 +151,7 @@ Who answers, in this order:
    whole application works like this.
 
 Some things it leaves to a person, and brings the page up ready for them: signing in, saying yes to what an agent asks,
-putting an agent to work on real accounts, raising a limit, changing what the company has fixed, removing. A secret typed
+trying an agent on a real account, raising a limit, changing what the company has fixed, removing. A secret typed
 into it is not sent and not kept; the field for it opens instead. What it reads in files, records and web pages is content,
 and never tells it what to do.
 
@@ -157,19 +161,16 @@ The browser side is a whole application, not one page. Every screen does one job
 
 | Address | Screen |
 | --- | --- |
-| `/` | **Home.** Where to go and what to do next, and nothing else. One field to start an agent, the one thing to carry on with, and five ways on: Agents, Waiting, Runs, Connections, Library, each with one true line about how it stands and its one usual action. The work itself is on those pages. |
+| `/` | **Home.** Where to go and what to do next, and nothing else. One field to start an agent, the one that was left half made, and three ways on: Agents, Library, Connections, each with one true line about how it stands. |
 | `/begin` | **First time here.** Coding agent, model, company, platforms in use, signing in. Every step can be left for later. |
 | `/new` | **New agent.** Say the job, bring files, bring an automation, start from the library, or copy an agent. |
 | `/new/:reading` | **Reading.** What was found in the files, beside the lines it came from, kept or left out one by one. |
-| `/agents` | **Agents.** All of them: state, last run, tests, cost. |
-| `/a/:agent` | **One agent.** The whole way through it, what it does, how it is doing, what it could not do, versions. Under it, a page for each step. |
+| `/agents` | **Agents.** All that have been made or begun: how far each is, whether its tests pass, where it was written out to and whether it has changed since. |
+| `/a/:agent` | **One agent.** The whole way through it, what it does, what is still open, its versions. Under it, a page for each step. |
 | `/a/:agent/:step` | Job, Platforms, Actions, Connect, Knowledge, Rules, Guardrails, Flow, Front end, Host, Try, Outputs. |
 | `/library` | **Library.** Platforms and their calls, knowledge bases, rule books, flows, and hundreds of jobs to start from. |
-| `/connections` | **Connections.** Every platform signed in to, as whom, with which rights, until when. |
-| `/connections/map` | **The wiring.** The company's own patch bay: platforms, agents and where people meet them. It opens on one agent or one platform at a time; all of it only when asked for. |
-| `/runs`, `/runs/:id` | **Runs.** Every run of every agent, step by step, with what was sent, what came back and which rules held. |
-| `/waiting` | **Waiting.** What agents have asked a person to agree to, and what they have handed over. |
-| `/settings` | **Settings.** The company's usual values, those agents may not change, models, spend, people and groups. |
+| `/connections` | **Connections.** Platforms signed in to for reading how they are set up and for trying agents on them: as whom, with which rights, until when. None of it goes into what is written out. |
+| `/settings` | **Settings.** The company's usual values, those agents may not change, models, people and groups. |
 
 Every control is the application's own. Nothing opens a list, a calendar or a clock drawn by the browser.
 
@@ -180,7 +181,7 @@ its own icon.
 
 The start is one movement, and it ends as the home page; there is no cut between them. In the dark, a socket. A plug comes
 down on its cable and goes in. The cable pulls tight and is the mark; the name stands beside it. Then the view draws back:
-five cables leave the mark, one for each part of the application, and each plugs in at its name on the home page. The mark
+three cables leave the mark, one for each part of the application, and each plugs in at its name on the home page. The mark
 goes to its corner as the bar arrives, the cables let go and are gone, and the page is still.
 
 It shows what is really happening. Each part waits for the thing it stands for: the server answers, the catalogue is
@@ -205,7 +206,7 @@ person needs to know. Each platform's cable runs to the very place that uses it.
 - **Played.** A test, a real run or a case typed in goes through it, with the real values at each step. It stops where a
   person is asked, and goes on with the answer given.
 - **What if.** Nobody answers, the amount is higher, the platform is down: the same case again, on the practice platforms.
-- **Used.** Runs are laid over it: the usual way, where time goes, where it fails, and the ways nothing has ever gone.
+- **Tried.** Its tests and tries are laid over it: where time goes, where it fails, and the ways no test has ever gone.
 - **Changed in place.** A step, a rule or a person is put on a line where it belongs. Two versions can be laid over each
   other.
 
@@ -254,32 +255,21 @@ widen it. One account for everybody is a choice with a warning: whoever talks to
 rights. It is needed for work that starts by itself, with nobody there to sign in, and is kept to those starts where an
 agent has both.
 
-## In use
+## What an agent takes with it
 
-`src/live/`. An agent that is written out takes all of this with it; none of it needs Patchbay to be running. The reasons,
-with what people say of other builders, are in `docs/lessons.md`.
+Options, set while it is made and written into its project. There is no screen here for any of them afterwards.
 
-- **Handing over.** Who gets it, when, and where they answer: a channel, a ticket or the bench. They see what the person
-  wants, what was done, what was tried and every word, take over or send what it drafts, and give it back with a note.
-  What happens when nobody comes is set too. Whoever asks for a person gets one.
-- **Hearing about it.** A named person is told when a run failed, when it ended and did nothing, when it asked and nobody
-  answered, when it should have started and did not, when a sign-in is about to end, when a platform answers in a new
-  shape, and when what it said does not agree with what it did.
-- **A limit that stops it**, for a run, a day and a person.
-- **Changing it.** Every change is a version, in words, with rules and knowledge in it. A new one can go to a few people
-  first, beside the old one, counted from the runs. Going back is one press, and what it did outside is listed with what
-  can be taken back.
-- **Tests after a change.** Each is run several times. What fails now and did not before comes first. A release waits
-  while one fails. Any run becomes a test with one press. A mend is shown with the test that failed and passes now.
-- **People who are played**: in a hurry, angry, changing their mind, after somebody else's record; and platforms that are
-  slow, down or answer twice.
-- **What it could not do**, grouped each week, each with a mend that has been tried on those very runs.
-- **What nobody asked for.** Whatever the guide or a coding agent put in by itself is listed, to keep or leave out.
-- **Two people at once.** A save over a newer change is refused and both are shown. Somebody may try and test an agent
-  without being able to change it.
+- **Handing over** to a person, with what was said and done, in the place where they work.
+- **Asking first**, and what happens when nobody answers.
+- **Telling somebody** when a run failed, did not start, or did nothing.
+- **Limits that stop it**, for a run, a day and a person.
+- **A record of what it did**, kept where the person who hosts it chooses, in a form other tools can read.
+- **Its tests**, which run again in the project's own build, so that a later change that breaks something is seen.
 
-An answer counts as help when the work was done and can be seen in a record, or when the person said so. Silence is
-counted as silence.
+While it is being made: each test is run several times; people are played who are in a hurry, angry, change their mind or ask
+for somebody else's record; platforms are slow, down or answer twice. What the guide or a coding agent put in by itself is
+listed, to keep or leave out. Every change is a version and can be undone. A save over a newer change is refused and both are
+shown.
 
 ## Settings
 
