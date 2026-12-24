@@ -2,7 +2,7 @@
 // frame loop, so a cable never lags the logo it hangs from. Asleep when nothing moves.
 import { css, GROUND, mix, paint, type Ground, type Paint } from "../lib/colour.ts";
 import { advance, spring, type Spring } from "../lib/spring.ts";
-import { goal, hang, N, step, type Pin, type Rope } from "./rope.ts";
+import { dashes, goal, hang, N, step, type Pin, type Rope } from "./rope.ts";
 
 export type Side = "left" | "right" | "under";
 export interface Piece { id: string; x: number; y: number; /** Its jack, from its top left corner. */ jack: { x: number; y: number }; side: Side; colour: string; /** The middle of its logo, which it grows and shrinks about. */ pivot: { x: number; y: number }; /** The agent's jack it goes to. */ slot: { x: number; y: number }; /** Which jack that is, counted from the top. */ seat: number; dashed?: boolean; /** Its plug hangs just short of the jack: offered, not in use. */ loose?: boolean }
@@ -179,9 +179,9 @@ export class Engine {
   private cable(pen: CanvasRenderingContext2D, c: Cable) {
     const WIDTH = 5 * Math.sqrt(this.k), { x, y } = c.rope, g = GROUND[this.ground], f = Math.max(0, Math.min(1, c.o.x * c.dim.x * (this.plugs.get(c.id)?.shown ?? 1))); if (f <= .004) return; const tone = (v: Paint["body"]) => css(f >= 1 ? v : mix(g, v, f)); const p = c.paint;
     const line = new Path2D(); line.moveTo(x[0]!, y[0]!); line.lineTo((x[0]! + x[1]!) / 2, (y[0]! + y[1]!) / 2); for (let i = 1; i < N - 1; i++) line.quadraticCurveTo(x[i]!, y[i]!, (x[i]! + x[i + 1]!) / 2, (y[i]! + y[i + 1]!) / 2); line.lineTo(x[N - 1]!, y[N - 1]!);
-    if (c.dashed) { pen.setLineDash([9, 8.5]); pen.lineCap = "butt"; }
+    if (c.dashed) { const plug = (PLUG + 3.5) * Math.sqrt(this.k), d = dashes(c.rope, c.from ? 0 : plug, plug, 9, 8.5); pen.setLineDash(d.line); pen.lineDashOffset = d.from; pen.lineCap = "butt"; }
     pen.strokeStyle = tone(p.edge); pen.lineWidth = WIDTH + 1.2; pen.stroke(line); pen.strokeStyle = tone(p.body); pen.lineWidth = WIDTH - .6; pen.stroke(line);
-    if (c.dashed) { pen.setLineDash([]); pen.lineCap = "round"; }
+    if (c.dashed) { pen.setLineDash([]); pen.lineDashOffset = 0; pen.lineCap = "round"; }
     else { pen.save(); pen.translate(-.5, -1.1); pen.strokeStyle = css(mix(g, p.shine, f), .7); pen.lineWidth = 1.1; pen.stroke(line); pen.restore(); }
     if (!c.from) this.plug(pen, x[0]!, y[0]!, x[1]! - x[0]!, y[1]! - y[0]!, tone(p.boot), tone(p.bootEdge)); this.plug(pen, x[N - 1]!, y[N - 1]!, x[N - 2]! - x[N - 1]!, y[N - 2]! - y[N - 1]!, tone(p.boot), tone(p.bootEdge));
     if (c.pulses.length) this.beads(pen, c, tone(p.body), tone(p.edge));

@@ -57,3 +57,9 @@ function pull(x: Float32Array, y: Float32Array, i: number, j: number, want: numb
   const dx = x[j]! - x[i]!, dy = y[j]! - y[i]!, d = Math.sqrt(dx * dx + dy * dy) || .001; if (onlyNear && d >= want) return;
   const f = (d - want) / d * (onlyNear ? .22 : .5); x[i] = x[i]! + dx * f; y[i] = y[i]! + dy * f; x[j] = x[j]! - dx * f; y[j] = y[j]! - dy * f;
 }
+
+/** Dashes fitted to what shows of a cable between its plugs: three or more, all as long, and a whole one at both ends. How many goes by the length it rests at, so a swing does not change it, unless it is pulled far from that. */
+export function dashes(r: Pick<Rope, "x" | "y" | "goal" | "stub">, first: number, last: number, dash: number, gap: number): { line: [number, number]; from: number } {
+  let long = -first - last; for (let i = 1; i < N; i++) long += Math.hypot(r.x[i]! - r.x[i - 1]!, r.y[i]! - r.y[i - 1]!); long = Math.max(1, long); const rests = r.goal + 2 * r.stub - first - last, many = (l: number) => Math.max(3, Math.round((l + gap) / (dash + gap))), n = many(long > rests * 1.5 || long < rests * .6 ? long : rests), k = long / (n * dash + (n - 1) * gap);
+  return { line: [dash * k, gap * k], from: 0 - first };
+}

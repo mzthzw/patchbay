@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { Engine, type Piece } from "../src/board/engine.ts";
 import { inside, plan, socketOf } from "../src/board/plan.ts";
-import { hang, N, step, type Pin } from "../src/board/rope.ts";
+import { dashes, hang, N, step, type Pin } from "../src/board/rope.ts";
 import { advance, spring } from "../src/lib/spring.ts";
 
 const a: Pin = { x: 170, y: 200, dx: 1, dy: 0 }, b: Pin = { x: 340, y: 150, dx: -1, dy: 0 };
@@ -69,4 +69,10 @@ test("a cable at rest hangs in one clean curve, for every pair of ends on the bo
     for (const x of all) { const { x: xs, y: ys } = e.ends(x.id)!, is = drawn(xs, ys); n++; most = Math.max(most, is.turn); assert.equal(is.cross, 0, `${how} ${w} ${x.id} crosses itself`); assert.ok(is.turn <= 201, `${how} ${w}x${h} ${x.id} turns ${is.turn.toFixed(0)}`); }
   }
   console.log(n, "cables at rest, the most turned", most.toFixed(0), "degrees, asleep within", awake, "frames"); assert.ok(awake <= 240, `awake after ${awake} frames`);
+});
+test("a dashed cable has three dashes or more, whole at both ends, however short it is", () => {
+  for (const far of [30, 38, 45, 60, 90, 170, 400]) for (const plug of [11.5, 13, 18.5]) {
+    const r = hang({ x: 0, y: 0, dx: 1, dy: 0 }, { x: far, y: 6, dx: -1, dy: 0 }, 12), { line: [dash, gap], from } = dashes(r, plug, plug, 8, 7.5); let long = 0; for (let i = 1; i < N; i++) long += Math.hypot(r.x[i]! - r.x[i - 1]!, r.y[i]! - r.y[i - 1]!);
+    const shows = Math.max(1, long - 2 * plug), n = (shows + gap) / (dash + gap); assert.equal(from, -plug); assert.ok(Math.abs(n - Math.round(n)) < 1e-6 && n > 2.99, `${far}: ${n} dashes`); if (far >= 90) assert.ok(dash > 5 && dash < 12, `${far}: ${dash}`);
+  }
 });

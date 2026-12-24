@@ -1,7 +1,7 @@
 // Cables between any two things on a screen: the words a finding was read in and the finding, what comes in and the agent.
 // They look and hang as the board's do. This one knows nothing of agents: it is told which cables there are, asks where
 // their ends stand now, and sleeps when nothing moves. Ends come from kept positions, so no frame measures the page.
-import { goal, hang, N, step, type Pin, type Rope } from "../board/rope.ts";
+import { dashes, goal, hang, N, step, type Pin, type Rope } from "../board/rope.ts";
 import { css, GROUND, paint, type Ground, type Paint } from "../lib/colour.ts";
 import { advance, spring, type Spring } from "../lib/spring.ts";
 
@@ -80,9 +80,9 @@ export class Wires {
   private cable(pen: CanvasRenderingContext2D, c: Cable) {
     const { x, y } = c.rope, f = Math.max(0, Math.min(1, c.o.x * c.dim.x)), p = c.paint, tone = (v: Paint["body"]) => css(v); let low = 1e9, high = -1e9; for (let i = 0; i < N; i++) { if (y[i]! < low) low = y[i]!; if (y[i]! > high) high = y[i]!; } if (high < -20 || low > this.h + 20) return;
     pen.globalAlpha = f; const line = new Path2D(); line.moveTo(x[0]!, y[0]!); line.lineTo((x[0]! + x[1]!) / 2, (y[0]! + y[1]!) / 2); for (let i = 1; i < N - 1; i++) line.quadraticCurveTo(x[i]!, y[i]!, (x[i]! + x[i + 1]!) / 2, (y[i]! + y[i + 1]!) / 2); line.lineTo(x[N - 1]!, y[N - 1]!);
-    if (c.w.dashed) { pen.setLineDash([8, 7.5]); pen.lineCap = "butt"; }
+    if (c.w.dashed) { const d = dashes(c.rope, PLUG - 1.5, PLUG - 1.5, 8, 7.5); pen.setLineDash(d.line); pen.lineDashOffset = d.from; pen.lineCap = "butt"; }
     pen.strokeStyle = tone(p.edge); pen.lineWidth = WIDTH + 1.2; pen.stroke(line); pen.strokeStyle = tone(p.body); pen.lineWidth = WIDTH - .6; pen.stroke(line);
-    if (c.w.dashed) { pen.setLineDash([]); pen.lineCap = "round"; } else { pen.save(); pen.translate(-.5, -1); pen.strokeStyle = css(p.shine, .7); pen.lineWidth = 1; pen.stroke(line); pen.restore(); }
+    if (c.w.dashed) { pen.setLineDash([]); pen.lineDashOffset = 0; pen.lineCap = "round"; } else { pen.save(); pen.translate(-.5, -1); pen.strokeStyle = css(p.shine, .7); pen.lineWidth = 1; pen.stroke(line); pen.restore(); }
     this.plug(pen, x[0]!, y[0]!, x[1]! - x[0]!, y[1]! - y[0]!, tone(p.boot), tone(p.bootEdge)); this.plug(pen, x[N - 1]!, y[N - 1]!, x[N - 2]! - x[N - 1]!, y[N - 2]! - y[N - 1]!, tone(p.boot), tone(p.bootEdge));
     for (const bead of c.beads) this.bead(pen, c.rope, bead.at.x, tone(p.edge), bead.dull ? tone(p.edge) : css(GROUND.light)); pen.globalAlpha = 1;
   }
