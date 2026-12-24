@@ -35,7 +35,7 @@ export const plainVerb = (w: string) => SAME[w] ?? w;
 export const isLook = (w: string) => LOOK.has(w);
 
 // ---- things
-const ALONE = /^(equipment|feedback|stock|staff|time off|leave|sick leave|payroll|pay|information|mail|post|news|help|money|cash|software|training|progress|history|weather|data|advice|work|access|research|insurance|furniture|traffic|content)$|\b(history|information|data|stock|leave|pay|availability|equipment|feedback|staff|access|work|time|money|software|insurance|weather|progress|people|settings|details)$/;
+const ALONE = /^(equipment|feedback|stock|staff|time off|leave|sick leave|payroll|pay|information|mail|post|news|help|money|cash|software|training|progress|history|weather|data|advice|work|access|research|insurance|furniture|traffic|content|media|payroll)$|\b(history|information|data|stock|leave|pay|availability|equipment|feedback|staff|access|work|time|money|software|insurance|weather|progress|people|settings|details)$/;
 /** More than one of it. Only the last word changes, or the one before "of". */
 export function several(s: string): string {
   const of = /^(.+?)( (?:of|in|for|on|by|to) .+)$/.exec(s); if (of) return several(of[1]!) + of[2];
