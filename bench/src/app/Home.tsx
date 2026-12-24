@@ -1,6 +1,7 @@
 // Where to go and what to do next, and nothing else. The work itself is on the pages this one leads to.
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { data, loadAgents, nameOf } from "../data/state.ts";
+import { useSmall } from "../data/ui.ts";
 import { say } from "../reading/bring.ts";
 import { go, guideAt } from "../lib/route.ts";
 import { cx, many } from "../lib/words.ts";
@@ -18,8 +19,8 @@ export default function Home() {
 }
 /** Goes on to New agent with the words in it. With none it goes there all the same. */
 function Ask() {
-  const [text, set] = useState(""), form = useRef<HTMLFormElement>(null); const on = (e: FormEvent) => { e.preventDefault(); if (text.trim()) say(text.trim()); go("/new"); };
-  return <form ref={form} className="hub-ask" onSubmit={on}><h1><label htmlFor="hub-job">What should the agent do?</label></h1><div><textarea id="hub-job" className="field" rows={1} value={text} onChange={(e) => set(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); form.current?.requestSubmit(); } }} placeholder="Chase customers who are late paying" /><button className="button">Start</button></div></form>;
+  const small = useSmall(), [text, set] = useState(""), form = useRef<HTMLFormElement>(null); const on = (e: FormEvent) => { e.preventDefault(); if (text.trim()) say(text.trim()); go("/new"); };
+  return <form ref={form} className="hub-ask" onSubmit={on}><h1><label htmlFor="hub-job">What should the agent do?</label></h1><div><textarea id="hub-job" className="field" rows={1} value={text} onChange={(e) => set(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); form.current?.requestSubmit(); } }} placeholder={small ? "Chase late payers" : "Chase customers who are late paying"} /><button className="button">Start</button></div></form>;
 }
 /** The one left half made. Its line is kept free, so nothing moves when it is known. */
 function Carry() {

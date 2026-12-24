@@ -20,7 +20,7 @@ const Sign = () => <svg width="22" height="22" viewBox="0 0 32 32" fill="none" s
 
 export function Bar({ route }: { route: Route }) {
   const ground = ui.use((s) => s.ground), small = useSmall(), talks = side.use((s) => s.open), place = route.screen?.place, title = data.use((s) => !route.agent ? "" : s.name === route.agent && s.agent ? s.agent.blueprint.title : s.agents?.find((a) => a.name === route.agent)?.title ?? ""), dark = ground === "dark";
-  const main = PLACES.filter((p) => p.place !== "home"); const link = (p: typeof PLACES[number]) => <Link key={p.id} to={p.path} className="place" aria-current={place === p.place ? "page" : undefined} data-says={p.name}>{p.name}</Link>;
+  const main = PLACES.filter((p) => p.place !== "home"); const link = (p: typeof PLACES[number]) => <Link key={p.id} to={p.path} className="place" aria-current={place === p.place ? "page" : undefined}>{p.name}</Link>;
   return <header className="top">
     <Link to="/" className="brand" aria-label="Patchbay, home"><Sign />{!small && <span>Patchbay</span>}</Link>
     {small ? <button type="button" className="where" onClick={() => open("menu")} aria-haspopup="dialog"><b>{title || route.screen?.name || "Places"}</b><Icon name="down" /></button>

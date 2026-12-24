@@ -2,16 +2,14 @@
 /* --beside: how much of the right the column takes from the page. */
 :root { --column: clamp(330px, 27vw, 460px); --beside: 0px; --strand: 56px; --pad: clamp(16px, 2.6vw, 44px); }
 
-/* The bar at the top: where you are is told by weight and ink, not by a line under it. */
+/* The bar at the top: where you are is told by ink and the line under it, so no name changes its width. */
 .top { position: relative; z-index: 6; display: flex; align-items: center; gap: 4px; height: var(--top); padding: 0 14px 0 calc(var(--pad) - 4px); background: var(--ground); border-bottom: 1px solid var(--line); }
 .brand { display: flex; align-items: center; gap: 8px; padding: 6px 4px; margin-right: 14px; font-size: 15px; font-weight: 700; letter-spacing: -.015em; text-decoration: none; }
 .places { flex: 1; min-width: 0; display: flex; align-self: stretch; overflow-x: auto; scrollbar-width: none; }
-.place { position: relative; display: flex; align-items: center; gap: 5px; align-self: stretch; padding: 0 11px; color: var(--ink-2); font-weight: 450; text-decoration: none; white-space: nowrap; transition: color var(--quick); } .place:hover { color: var(--ink); } .place[aria-current] { color: var(--ink); font-weight: 700; } .place:focus-visible { outline-offset: -5px; }
-/* The room the heavier weight takes is there from the start, so nothing beside it moves. */
-.place { display: inline-grid; grid-auto-flow: column; justify-items: center; } .place::after { content: attr(data-says); grid-area: 1 / 1; height: 0; overflow: hidden; visibility: hidden; font-weight: 700; align-self: end; }
+.place { position: relative; display: flex; align-items: center; gap: 5px; align-self: stretch; padding: 0 11px; color: var(--ink-2); font-weight: 500; text-decoration: none; white-space: nowrap; transition: color var(--quick); } .place:hover { color: var(--ink); } .place[aria-current] { color: var(--ink); } .place[aria-current]::after { content: ""; position: absolute; left: 11px; right: 11px; bottom: -1px; height: 2px; background: var(--ink); } .place:focus-visible { outline-offset: -5px; }
 .left { font-size: 11.5px; line-height: 14px; font-weight: 600; font-variant-numeric: tabular-nums; align-self: center; transform: translateY(-4px); color: var(--ink-3); }
 .seek { display: flex; align-items: center; gap: 8px; width: clamp(150px, 17vw, 260px); height: 34px; margin-right: 8px; padding: 0 10px; border-radius: 5px; box-shadow: inset 0 0 0 1px var(--edge); color: var(--ink-3); transition: background var(--quick); } .seek:hover { background: var(--well); color: var(--ink-2); } .seek kbd { margin-left: auto; }
-.new { height: 34px; padding: 0 13px 0 9px; gap: 5px; } .new + .place { margin-left: 6px; }
+.new { height: 34px; padding: 0 13px 0 9px; gap: 5px; }
 
 /* The steps of an agent, on one cable. */
 .strand { position: absolute; z-index: 5; top: var(--top); left: 0; right: var(--beside); display: flex; height: var(--strand); padding-left: calc(var(--pad) - 10px); background: var(--ground); border-bottom: 1px solid var(--line); }
@@ -56,7 +54,7 @@
 .found { display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 6px 10px; border-radius: 5px; text-decoration: none; scroll-margin: 40px 0 12px; } .found-on { background: var(--well-2); } .found-words { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 10px; white-space: nowrap; } .found-words b { flex: none; max-width: 70%; overflow: hidden; text-overflow: ellipsis; } .found-words span { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--ink-3); font-size: 13px; } .found small { color: var(--ink-3); }
 .found-jack { flex: none; width: 12px; height: 12px; margin: 0 5px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--edge); } .found-jack-on { background: radial-gradient(circle, var(--ground) 0 17%, transparent 24%) var(--ink); box-shadow: none; }
 
-@media (max-width: 1180px) { .place { padding: 0 9px; } .seek { width: 40px; padding: 0 12px; } .seek > :not(.icon) { display: none; } .which { max-width: 190px; } }
+@media (max-width: 1180px) { .place { padding: 0 9px; } .place[aria-current]::after { left: 9px; right: 9px; } .seek { width: 40px; padding: 0 12px; } .seek > :not(.icon) { display: none; } .which { max-width: 190px; } }
 @media (max-width: 1000px) { .brand span { display: none; } .brand { margin-right: 4px; } }
 @media (max-width: 859px) {
   .top { gap: 2px; padding: 0 8px 0 12px; } .where { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 6px; } .where b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; font-weight: 650; } .top .quiet { width: 42px; height: 42px; }
