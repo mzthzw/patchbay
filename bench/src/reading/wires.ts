@@ -2,7 +2,7 @@
 // They look and hang as the board's do. This one knows nothing of agents: it is told which cables there are, asks where
 // their ends stand now, and sleeps when nothing moves. Ends come from kept positions, so no frame measures the page.
 import { goal, hang, N, step, type Pin, type Rope } from "../board/rope.ts";
-import { css, GROUND, mix, paint, type Ground, type Paint } from "../lib/colour.ts";
+import { css, GROUND, paint, type Ground, type Paint } from "../lib/colour.ts";
 import { advance, spring, type Spring } from "../lib/spring.ts";
 
 export interface Wire {
@@ -77,13 +77,13 @@ export class Wires {
     for (const c of this.dropped) this.cable(pen, c); const list = [...this.all.values()].filter((c) => c.o.x > 0); for (const c of list) if (c.w.dim) this.cable(pen, c); for (const c of list) if (!c.w.dim && !c.w.over) this.cable(pen, c); for (const c of list) if (!c.w.dim && c.w.over) this.cable(pen, c);
   }
   private cable(pen: CanvasRenderingContext2D, c: Cable) {
-    const { x, y } = c.rope, g = GROUND[this.ground], f = Math.max(0, Math.min(1, c.o.x * c.dim.x)), p = c.paint, tone = (v: Paint["body"]) => css(f >= 1 ? v : mix(g, v, f)); let low = 1e9, high = -1e9; for (let i = 0; i < N; i++) { if (y[i]! < low) low = y[i]!; if (y[i]! > high) high = y[i]!; } if (high < -20 || low > this.h + 20) return;
-    const line = new Path2D(); line.moveTo(x[0]!, y[0]!); line.lineTo((x[0]! + x[1]!) / 2, (y[0]! + y[1]!) / 2); for (let i = 1; i < N - 1; i++) line.quadraticCurveTo(x[i]!, y[i]!, (x[i]! + x[i + 1]!) / 2, (y[i]! + y[i + 1]!) / 2); line.lineTo(x[N - 1]!, y[N - 1]!);
+    const { x, y } = c.rope, f = Math.max(0, Math.min(1, c.o.x * c.dim.x)), p = c.paint, tone = (v: Paint["body"]) => css(v); let low = 1e9, high = -1e9; for (let i = 0; i < N; i++) { if (y[i]! < low) low = y[i]!; if (y[i]! > high) high = y[i]!; } if (high < -20 || low > this.h + 20) return;
+    pen.globalAlpha = f; const line = new Path2D(); line.moveTo(x[0]!, y[0]!); line.lineTo((x[0]! + x[1]!) / 2, (y[0]! + y[1]!) / 2); for (let i = 1; i < N - 1; i++) line.quadraticCurveTo(x[i]!, y[i]!, (x[i]! + x[i + 1]!) / 2, (y[i]! + y[i + 1]!) / 2); line.lineTo(x[N - 1]!, y[N - 1]!);
     if (c.w.dashed) { pen.setLineDash([8, 7.5]); pen.lineCap = "butt"; }
     pen.strokeStyle = tone(p.edge); pen.lineWidth = WIDTH + 1.2; pen.stroke(line); pen.strokeStyle = tone(p.body); pen.lineWidth = WIDTH - .6; pen.stroke(line);
-    if (c.w.dashed) { pen.setLineDash([]); pen.lineCap = "round"; } else { pen.save(); pen.translate(-.5, -1); pen.strokeStyle = css(mix(g, p.shine, f), .7); pen.lineWidth = 1; pen.stroke(line); pen.restore(); }
+    if (c.w.dashed) { pen.setLineDash([]); pen.lineCap = "round"; } else { pen.save(); pen.translate(-.5, -1); pen.strokeStyle = css(p.shine, .7); pen.lineWidth = 1; pen.stroke(line); pen.restore(); }
     this.plug(pen, x[0]!, y[0]!, x[1]! - x[0]!, y[1]! - y[0]!, tone(p.boot), tone(p.bootEdge)); this.plug(pen, x[N - 1]!, y[N - 1]!, x[N - 2]! - x[N - 1]!, y[N - 2]! - y[N - 1]!, tone(p.boot), tone(p.bootEdge));
-    for (const bead of c.beads) this.bead(pen, c.rope, bead.at.x, tone(p.edge), bead.dull ? tone(p.edge) : css(GROUND.light));
+    for (const bead of c.beads) this.bead(pen, c.rope, bead.at.x, tone(p.edge), bead.dull ? tone(p.edge) : css(GROUND.light)); pen.globalAlpha = 1;
   }
   private plug(pen: CanvasRenderingContext2D, x: number, y: number, dx: number, dy: number, fill: string, edge: string) {
     pen.save(); pen.translate(x, y); pen.rotate(Math.atan2(dy, dx)); pen.fillStyle = fill; pen.strokeStyle = edge; pen.lineWidth = 1; pen.beginPath(); pen.roundRect(-3.5, -4.5, PLUG + 2, 9, 2.2); pen.fill(); pen.stroke(); pen.beginPath(); for (const at of [5, 7.5, 10]) { pen.moveTo(at, -2.6); pen.lineTo(at, 2.6); } pen.stroke(); pen.restore();

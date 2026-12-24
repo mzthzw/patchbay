@@ -12,31 +12,46 @@ import { Link } from "../ui/Link.tsx";
 import { Failed } from "../ui/Parts.tsx";
 import { Tabs } from "../ui/Tabs.tsx";
 import { dropped, send } from "./bring.ts";
+import { Icon } from "../ui/Icon.tsx";
 import { Files } from "./Files.tsx";
 import { Findings, platformOf } from "./Findings.tsx";
 import { undecided, WAYS } from "./links.ts";
 import { Page } from "./Page.tsx";
 import { server, words } from "./server.ts";
-import { spots } from "./spots.ts";
-import { hear, open, reading } from "./state.ts";
+import { sight, spots } from "./spots.ts";
+import { hear, open, reading, show } from "./state.ts";
+import type { Pin } from "../board/rope.ts";
 import { Wires, type Wire } from "./wires.ts";
 
-const INK = { light: "#2a2a2a", dark: "#d6d6d6" }, GREY = { light: "#9a9a9a", dark: "#8a8a8a" }, ROOM = 9;
+const INK = { light: "#2a2a2a", dark: "#d6d6d6" }, GREY = { light: "#9a9a9a", dark: "#8a8a8a" }, /** Two ends further apart than this are joined only when picked: a cable straight down the edge looks like a scroll bar. */ STEEP = 340;
 /** One cable for each finding and line, from the page to the list. Solid: written. Grey: done. Broken: done otherwise. */
 function Cables() {
   const found = reading.use((s) => s.at!.found), order = reading.use((s) => s.order), file = reading.use((s) => s.file), text = reading.use((s) => !!s.texts[s.file]), pick = reading.use((s) => s.pick), line = reading.use((s) => s.line), ground = ui.use((s) => s.ground), canvas = useRef<HTMLCanvasElement>(null), picked = useRef(""), ends = useRef(new Map<string, [string, string]>());
   const [wires] = useState(() => new Wires((id) => {
     const it = ends.current.get(id); if (!it) return null; const { page, found: list, left, file: of } = spots, [find, at] = it, y = page.at.get(at), z = list.at.get(find); if (y === undefined || z === undefined) return null;
-    let a = y - page.scroll + page.top, b = z - list.scroll + list.top; const foot = list.bottom - 66, mine = picked.current === find, inA = a > page.top + ROOM && a < page.bottom - ROOM, inB = b > list.top + 52 && b < foot; if (mine) { a = Math.max(page.top + ROOM, Math.min(page.bottom - ROOM, a)); b = Math.max(list.top + 52, Math.min(foot, b)); }
-    const pins: [{ x: number; y: number; dx: number; dy: number }, { x: number; y: number; dx: number; dy: number }] = [{ x: page.x - left, y: a, dx: 1, dy: 0 }, { x: list.x - left, y: b, dx: -1, dy: 0 }]; return (mine || (inA && inB)) && of ? pins : [...pins, true];
+    const a = y - page.scroll + page.top, b = z - list.scroll + list.top, seen = !sight(page, y) && !sight(list, z) && (picked.current === find || Math.abs(a - b) < STEEP), pins: [Pin, Pin] = [{ x: page.x - left, y: a, dx: 1, dy: 0 }, { x: list.x - left, y: b, dx: -1, dy: 0 }];
+    return seen && of ? pins : [...pins, true];
   }, true));
-  useEffect(() => { spots.wake = () => wires.wake(); spots.nudge = (dy) => wires.nudge(dy); wires.attach(canvas.current); const size = new ResizeObserver(() => { spots.left = canvas.current?.offsetLeft ?? 0; wires.wake(); }); size.observe(canvas.current!); return () => { spots.wake = () => {}; spots.nudge = () => {}; size.disconnect(); wires.attach(null); }; }, [wires]);
+  useEffect(() => { spots.wake = () => wires.wake(); spots.nudge = (dy) => wires.nudge(dy); wires.attach(canvas.current); const size = new ResizeObserver(() => { spots.left = canvas.current ? canvas.current.offsetLeft + (canvas.current.parentElement?.offsetLeft ?? 0) : 0; wires.wake(); }); size.observe(canvas.current!); return () => { spots.wake = () => {}; spots.nudge = () => {}; size.disconnect(); wires.attach(null); }; }, [wires]);
   useEffect(() => wires.setGround(ground), [wires, ground]);
   useLayoutEffect(() => {
     picked.current = pick; ends.current.clear(); const by = new Map(found.map((f) => [f.id, f])), out: Wire[] = []; if (text) for (const o of order) { const f = by.get(o.id); if (!f) continue; const own = platform(platformOf(f) ?? "")?.logo.colour, seen = new Set<string>(); for (const way of WAYS) for (const p of f[way]) { if (p.source !== file || seen.has(p.at) || out.length > 180) continue; seen.add(p.at); const id = `${file}|${f.id}|${p.at}`; ends.current.set(id, [f.id, p.at]); out.push({ id, colour: own ?? (way === "written" || pick === f.id ? INK : GREY)[ground], dashed: way === "otherwise", dim: pick ? pick !== f.id : !!line && line !== p.at, over: pick === f.id, slack: 8 }); } }
     wires.set(out);
   }, [found, order, file, text, pick, line, ground, wires]);
-  return <canvas ref={canvas} className="rd-cables" aria-hidden />;
+  return <div className="rd-between"><canvas ref={canvas} className="rd-cables" aria-hidden /><Beyond /></div>;
+}
+
+/** What the picked finding came from that is out of sight just now: how many places, and which way. Told by hand, so a scroll draws nothing again. */
+function Beyond() {
+  const pick = reading.use((s) => s.pick), file = reading.use((s) => s.file), text = reading.use((s) => !!s.texts[s.file]), found = reading.use((s) => s.at!.found), up = useRef<HTMLButtonElement>(null), down = useRef<HTMLButtonElement>(null), next = useRef({ up: "", down: "" });
+  const lines = useMemo(() => { const f = pick ? found.find((x) => x.id === pick) : undefined; return f ? [...new Set(WAYS.flatMap((w) => f[w]).filter((p) => p.source === file).map((p) => p.at))] : []; }, [pick, file, found]);
+  useEffect(() => {
+    const put = (el: HTMLButtonElement | null, n: number, way: string) => { if (!el) return; const on = n > 0; el.dataset.on = String(on); el.tabIndex = on ? 0 : -1; el.setAttribute("aria-hidden", String(!on)); if (!on) return; const says = String(n), b = el.querySelector("b")!; if (b.textContent !== says) { b.textContent = says; el.setAttribute("aria-label", `${many(n, "more place")} ${way}`); } };
+    const tell = () => { let a = 0, b = 0, ya = -1, yb = 1e9; if (spots.file === file) for (const at of lines) { const y = spots.page.at.get(at); if (y === undefined) continue; const s = sight(spots.page, y); if (s < 0) { a++; if (y > ya) { ya = y; next.current.up = at; } } else if (s > 0) { b++; if (y < yb) { yb = y; next.current.down = at; } } } put(up.current, a, "above"); put(down.current, b, "below"); };
+    spots.tell = tell; tell(); return () => { spots.tell = () => {}; };
+  }, [lines, file, text]);
+  const it = (way: "up" | "down", ref: typeof up) => <button ref={ref} type="button" className={`rd-beyond rd-beyond-${way}`} data-on="false" tabIndex={-1} aria-hidden="true" onClick={() => show(file, next.current[way], true)}><Icon name={way} size={14} /><b /></button>;
+  return <>{it("up", up)}{it("down", down)}</>;
 }
 
 const PART: Record<string, string> = { reading: "Reading the files", cases: "Reading what was said", rules: "Finding what holds", testing: "Testing it on what was kept back", tests: "Writing tests" };
@@ -55,7 +70,7 @@ function Foot() {
     try { const { agent, plan } = await server.agent(at.name), name = agent.blueprint.name; data.set({ name, agent, sketch: null, agentBad: null, picked: [] }); guide.set({ name, plan, off: everything(plan).filter((i) => i.sure === "guess").map((i) => i.id), laid: 0, where: null, bad: "", busy: false, again: "", rest: "" }); void loadAgents(); go(guideAt(name)); } catch (e) { setBad(`Not made. ${words(e)}`); } setBusy(false);
   };
   if (!at.found.length) return null; const told = [`${kept} kept`, out && `${out} left out`, left && `${left} not decided`].filter(Boolean).join(", ");
-  return <div className="rd-go"><p>{told}.{left > 0 && kept > 0 && " What is not decided stays here and does not go in."}</p>{at.agent ? <><Link className="button" to={guideAt(at.agent)}>Open the agent</Link><button type="button" className="button button-2" aria-disabled={busy || undefined} onClick={() => void make()}>Make another</button></> : <button type="button" className="button" aria-disabled={busy || undefined} onClick={() => void make()}>{busy ? "Making the plan" : done ? "Make the agent" : "Make it from what is kept so far"}</button>}{bad && <p className="note note-bad" role="alert">{bad}</p>}</div>;
+  return <div className="rd-go" data-stays="foot"><p>{told}.{left > 0 && kept > 0 && " What is not decided stays here and does not go in."}</p>{at.agent ? <><Link className="button" to={guideAt(at.agent)}>Open the agent</Link><button type="button" className="button button-2" aria-disabled={busy || undefined} onClick={() => void make()}>Make another</button></> : <button type="button" className="button" aria-disabled={busy || undefined} onClick={() => void make()}>{busy ? "Making the plan" : done ? "Make the agent" : "Make it from what is kept so far"}</button>}{bad && <p className="note note-bad" role="alert">{bad}</p>}</div>;
 }
 
 export default function Reading() {

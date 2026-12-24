@@ -36,6 +36,8 @@ export const HIDDEN = /\[((?:person|staff|address|phone|email|card|account|id nu
 
 /** Where each turn begins and ends along the call, 0 to 1 of the longest. */
 export function bar(strip: Strip, most: number): { who: string; at: string; a: number; b: number }[] { let n = 0; return strip.map(([who, at, words]) => { const a = n / most; n += Math.max(1, words); return { who, at, a, b: n / most }; }); }
+/** A call by its day and time, short enough to stand in a column: "2 Mar 09:14". */
+export const brief = (title: string) => title.replace(/^(\d{1,2} [A-Z][a-z]{2})[a-z]*(?: \d{4})?, (?=\d{1,2}:)/, "$1 ");
 export const length = (s: Strip | undefined) => (s ?? []).reduce((n, t) => n + Math.max(1, t[2]), 0);
 
 const isTalk = (s: Source) => s.kind === "call" || s.kind === "chat";

@@ -3,7 +3,7 @@ import { cx, many } from "../lib/words.ts";
 import { useWindow } from "../lib/window.ts";
 import { sending } from "./bring.ts";
 import { FileMark, sortOf } from "./FileMark.tsx";
-import { length, papers, talks } from "./links.ts";
+import { brief, length, papers, talks } from "./links.ts";
 import { Bar } from "./marks.tsx";
 import { reading, show } from "./state.ts";
 import type { Found, Reading, Source } from "./shapes.ts";
@@ -31,7 +31,7 @@ export function Files({ scroller }: { scroller: RefObject<HTMLDivElement | null>
     <div style={{ height: w.before }} />
     {rows.slice(w.from, w.to).map((r) => { if ("head" in r) return <h2 key={r.head.replace(/^\d+ /, "")} className="rd-files-head" style={{ height: sized(r) }}>{r.head}{r.note && <small>{r.note}</small>}</h2>;
       const { s, talk } = r, m = marks.get(s.id), on = s.id === file, tab = on || (index < 0 && s.id === first) ? 0 : -1;
-      return talk ? <button key={s.id} type="button" data-file={s.id} tabIndex={tab} aria-current={on || undefined} className={cx("rd-talk", !!f && !m && "rd-apart", s.state !== "read" && "rd-soon")} style={{ height: TALK }} onClick={() => open(s.id)}><span className="time">{s.title}</span>{s.strip && s.state === "read" ? <Bar strip={s.strip} most={most} marks={m ?? ""} /> : <small>{STATE[s.state]}</small>}{f && m && <span className="sr">{m.includes("-") ? "not so here" : "so here"}</span>}</button>
+      return talk ? <button key={s.id} type="button" data-file={s.id} tabIndex={tab} aria-current={on || undefined} className={cx("rd-talk", !!f && !m && "rd-apart", s.state !== "read" && "rd-soon")} style={{ height: TALK }} onClick={() => open(s.id)}><span className="time">{brief(s.title)}</span>{s.strip && s.state === "read" ? <Bar strip={s.strip} most={most} marks={m ?? ""} /> : <small>{STATE[s.state]}</small>}{f && m && <span className="sr">{m.includes("-") ? "not so here" : "so here"}</span>}</button>
         : <button key={s.id} type="button" data-file={s.id} tabIndex={tab} aria-current={on || undefined} className={cx("rd-paper", !!f && !f.written.some((p) => p.source === s.id) && "rd-apart", s.state !== "read" && "rd-soon")} style={{ height: PAPER }} onClick={() => open(s.id)}><FileMark sort={sortOf(s.file)} /><span><b>{s.title}</b><small>{STATE[s.state] || parts(s)}{s.state === "failed" && s.says ? `: ${s.says}` : ""}</small></span></button>; })}
     <div style={{ height: w.after }} />
     {going && going.done < going.of && <p className="rd-sending" role="status">Bringing in {going.done + 1} of {going.of}</p>}

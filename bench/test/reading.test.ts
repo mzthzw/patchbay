@@ -1,6 +1,6 @@
 import { library, like } from "../dev/reading/library.ts";
 import { fitted, spread, traces } from "../src/reading/spread.ts";
-import { bar, groupOf, linksOf, lots, orderOf, pieces, tally } from "../src/reading/links.ts";
+import { bar, brief, groupOf, linksOf, lots, orderOf, pieces, tally } from "../src/reading/links.ts";
 import { saysAct, saysWhen } from "../src/reading/plain.ts";
 import type { Found, Line } from "../src/reading/shapes.ts";
 import assert from "node:assert/strict";
@@ -55,6 +55,7 @@ test("a long file comes in lots and pages, a call as its turns", () => {
   const lines = Array.from({ length: 150 }, (_, i): Line => ({ at: String(i), kind: "text", words: "w", page: i < 70 ? 1 : 2 })), some = lots(lines); assert.deepEqual(some.map((x) => [x.page, x.lines.length, x.ends]), [[1, 60, false], [1, 10, true], [2, 60, false], [2, 20, true]]);
   assert.deepEqual(bar([["staff", "0", 5], ["customer", "1", 15]], 40).map((t) => [t.a, t.b]), [[0, .125], [.125, .5]]);
 });
+test("a call is named by its day and time", () => { assert.equal(brief("2 March, 09:14"), "2 Mar 09:14"); assert.equal(brief("28 September, 12:03"), "28 Sep 12:03"); assert.equal(brief("Marching orders"), "Marching orders"); });
 test("a rule is told in plain words", () => {
   assert.equal(saysWhen("days(delivered_on, today) > 30"), "it is more than 30 days since it was delivered"); assert.equal(saysWhen("reason == \"lost\" and not cover and amount > 50 GBP"), "the reason is lost, and there is no cover, and the amount is over £50"); assert.equal(saysWhen("not caller.sender"), "the caller is not sender"); assert.equal(saysWhen(""), "always"); assert.equal(saysWhen("a >"), "a >"); assert.equal(saysAct({ do: "stop", tell: "x" }), "it is stopped");
 });
