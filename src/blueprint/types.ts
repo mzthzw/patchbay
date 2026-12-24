@@ -30,8 +30,10 @@ export interface Blueprint {
   settings?: Record<string, Setting>;
   /** Work that takes more than one answer. */
   flows?: Flow[];
-  /** What it keeps between conversations. Absent: nothing. */
-  memory?: { about: "person" | "team" | "record"; keep: string; days: number };
+  /** What it keeps between conversations, one entry for each kind. Absent: nothing. */
+  memory?: Memory[];
+  /** What it can do besides calling platforms. Absent: nothing more. See src/blueprint/abilities.ts for what has code behind it. */
+  abilities?: Abilities;
   /** Other blueprints it works with. */
   team?: Team;
   rules: Rules;
@@ -54,7 +56,37 @@ export type Start =
   | { on: "event"; platform: string; event: string; do: string }
   | { on: "webhook"; path: string; do: string }
   | { on: "email"; address: string; do: string }
-  | { on: "file"; where: string; do: string };
+  | { on: "file"; where: string; do: string }
+  /** Something has not happened by a time: a read is made then, and work starts where it finds nothing, or where `that` does not hold ("result.reports.length > 0"). */
+  | { on: "nothing"; call: string; with?: Record<string, unknown>; that?: string; cron: string; zone: string; do: string }
+  /** A figure passes a line. Read `every` so often; starts once each time it passes, and not again until it has been back. */
+  | { on: "condition"; call: string; with?: Record<string, unknown>; figure: string; over?: number; under?: number; every: string; do: string }
+  /** Another agent passes work to it. `from`: only these. */
+  | { on: "agent"; from?: string[] };
+
+export interface Memory {
+  /** person: whoever it talks to. team: all who use it. case: one matter for as long as it lasts, such as a ticket. corrections: what people have put right, told to it before like work. */
+  about: "person" | "team" | "case" | "corrections";
+  /** What is worth keeping, in plain words. */
+  keep: string;
+  days: number;
+  /** case: the kind of record it hangs on, e.g. "zendesk.ticket". */
+  of?: string;
+}
+
+export interface Abilities {
+  /** Files people send it, or that a platform holds. */
+  read?: ("documents" | "scans" | "pictures" | "audio" | "video")[];
+  /** `only` and `never` are sites: "example.com". `most`: searches and pages in one go. */
+  web?: { search?: boolean; pages?: boolean; only?: string[]; never?: string[]; most?: number };
+  /** Runs code for sums and data, in a sealed place with no way out to the network. */
+  code?: boolean;
+  make?: ("document" | "pdf" | "sheet" | "slides" | "picture")[];
+  /** Works a screen in a browser where a system has no API. `at`: the only addresses it may open. */
+  screens?: { at: string[]; for: string }[];
+  /** `in`: people ring it. `out`: it rings people. */
+  voice?: { in?: boolean; out?: boolean; language?: string };
+}
 
 export interface PlatformUse {
   /** A platform id in the catalogue. */
