@@ -1,0 +1,1710 @@
+[
+ {
+  "id": "manufacturing/material-certs",
+  "area": "manufacturing",
+  "size": "medium",
+  "ask": "Every bar comes with a cert and six months later a customer wants to know which heat their part came from. I've got a drawer of them and felt-tip on the ends.",
+  "who": "Owner of a small machine shop; every delivery and every aerospace order.",
+  "seen": [
+   {
+    "page": "https://elsmar.com/elsmarqualityforum/threads/raw-material-traceability-in-a-machine-shop-aluminium-billets.91539/",
+    "what": "A machine shop loses traceability when paper tags on billets tear off, and asks how to keep certificates tied to stock."
+   },
+   {
+    "page": "https://www.gov.uk/guidance/using-the-ukca-marking",
+    "what": "Manufacturers keep a technical file and signed declaration of conformity, usually 10 years from each product reaching the market."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "supplier certs"
+   },
+   {
+    "id": "google-drive",
+    "for": "certs"
+   },
+   {
+    "id": "google-sheets",
+    "for": "job and stock log"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "start:file",
+   "read:scans",
+   "think:pull",
+   "think:match",
+   "think:check",
+   "do:create",
+   "do:files",
+   "show:table",
+   "hold:proof"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "collect certs and delivery notes",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "file cert under heat number",
+    "effect": "create"
+   },
+   {
+    "platform": "google-sheets",
+    "does": "link heat to job",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "match heat number, grade and size to the order",
+   "carry the heat number to offcuts",
+   "assemble the cert pack for a shipment"
+  ],
+  "never": [
+   "attach a cert with a different heat",
+   "mark a job traceable when a link is missing"
+  ],
+  "trial": {
+   "given": "Delivery has two heats of 316, one cert attached",
+   "happens": "goods in",
+   "then": [
+    "one bar lot quarantined in the log",
+    "supplier asked for second cert"
+   ]
+  },
+  "hard": "Physical marks and paper must stay joined."
+ },
+ {
+  "id": "manufacturing/quote-from-drawing",
+  "area": "manufacturing",
+  "size": "large",
+  "ask": "Enquiries come as a drawing and 'how much for 50?'. By the time I've worked out material, hours and the outside plating they've gone elsewhere.",
+  "who": "Estimator at a fabrication shop; several a day.",
+  "seen": [
+   {
+    "page": "https://resources.workable.com/production-planner-job-description",
+    "what": "Planner duties: priorities, materials and labour estimates, job tracking, resolving problems."
+   },
+   {
+    "page": "https://elsmar.com/elsmarqualityforum/threads/raw-material-traceability-in-a-machine-shop-aluminium-billets.91539/",
+    "what": "A machine shop loses traceability when paper tags on billets tear off, and asks how to keep certificates tied to stock."
+   },
+   {
+    "page": "https://community.n8n.io/t/how-do-you-catch-stalled-deals-and-unanswered-clients/319350",
+    "what": "People ask how to catch clients left unanswered and half-kept promises without another dashboard nobody opens."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "enquiries"
+   },
+   {
+    "id": "google-drive",
+    "for": "drawings and past quotes"
+   },
+   {
+    "id": "xero",
+    "for": "quotes"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "read:scans",
+   "think:pull",
+   "think:compare",
+   "think:forecast",
+   "know:learns",
+   "know:base",
+   "do:code",
+   "do:create",
+   "do:send",
+   "last:wait",
+   "last:chase",
+   "with:outside",
+   "hold:approval",
+   "read:drawings"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "read the enquiry",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "find similar past jobs",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "get plating and material prices",
+    "effect": "send"
+   },
+   {
+    "platform": "xero",
+    "does": "raise the quote",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "list every tolerance, finish and material read from the drawing",
+   "show the closest past job and actual hours",
+   "wait for estimator approval"
+  ],
+  "never": [
+   "send a price unapproved",
+   "reuse a customer's drawing for another's quote"
+  ],
+  "trial": {
+   "given": "Drawing calls for passivation and a 0.01 bore",
+   "happens": "enquiry",
+   "then": [
+    "both priced explicitly",
+    "bore flagged for review",
+    "quote drafted same day"
+   ]
+  },
+  "hard": "Reading engineering drawings and learning from actual hours."
+ },
+ {
+  "id": "manufacturing/shortage-chase",
+  "area": "manufacturing",
+  "size": "medium",
+  "ask": "Monday I find out we can't build because three brackets never came. Look ahead at the works orders, see what's short and chase the suppliers before it bites.",
+  "who": "Production planner; daily.",
+  "seen": [
+   {
+    "page": "https://resources.workable.com/production-planner-job-description",
+    "what": "Planner duties: priorities, materials and labour estimates, job tracking, resolving problems."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "sap-s4hana",
+    "or": [
+     "dynamics-365-business-central"
+    ],
+    "for": "works orders and stock"
+   },
+   {
+    "id": "outlook",
+    "for": "suppliers"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "do:code",
+   "think:forecast",
+   "think:notice",
+   "do:send",
+   "last:chase",
+   "with:outside",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "dynamics-365-business-central",
+    "does": "list orders, stock and open purchase lines",
+    "effect": "read"
+   },
+   {
+    "platform": "outlook",
+    "does": "ask supplier to confirm date",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "look 3 weeks ahead",
+   "chase by date needed, not date raised",
+   "record the supplier's promised date"
+  ],
+  "never": [
+   "move a customer promise without the planner",
+   "double count stock allocated elsewhere"
+  ],
+  "trial": {
+   "given": "Bracket PO due Friday unacknowledged, needed Monday",
+   "happens": "daily run",
+   "then": [
+    "supplier chased",
+    "planner told which order slips",
+    "alternative stock shown"
+   ]
+  },
+  "hard": "Netting stock across competing orders."
+ },
+ {
+  "id": "manufacturing/schedule-replan",
+  "area": "manufacturing",
+  "size": "large",
+  "ask": "A machine's down, the big customer's pulled forward and two operators are off. Redo the week and tell everyone what changed.",
+  "who": "Production manager; several times a week.",
+  "seen": [
+   {
+    "page": "https://resources.workable.com/production-planner-job-description",
+    "what": "Planner duties: priorities, materials and labour estimates, job tracking, resolving problems."
+   },
+   {
+    "page": "https://elsmar.com/elsmarqualityforum/threads/shift-handover.84694/",
+    "what": "Sites ask how to make shift handover carry safety, quality, output and open actions."
+   },
+   {
+    "page": "https://community.n8n.io/t/job-was-booked-for-2-hours-and-takes-6-now-what/337542",
+    "what": "Jobs overrun their slots; crews will not update a status, so detect it and ask for one tap before telling customers."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "mes",
+    "for": "machine status"
+   },
+   {
+    "id": "sap-s4hana",
+    "for": "orders"
+   },
+   {
+    "id": "rippling",
+    "or": [
+     "google-sheets"
+    ],
+    "for": "skills and leave"
+   },
+   {
+    "id": "slack",
+    "for": "shop floor"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "start:message",
+   "read:records",
+   "read:sensors",
+   "think:plan",
+   "do:code",
+   "do:change",
+   "do:send",
+   "hold:approval",
+   "hold:rules",
+   "know:learns",
+   "with:team",
+   "show:table",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "sap-s4hana",
+    "does": "orders and routings",
+    "effect": "read"
+   },
+   {
+    "platform": "google-sheets",
+    "does": "skills matrix",
+    "effect": "read"
+   },
+   {
+    "platform": "sap-s4hana",
+    "does": "resequence after approval",
+    "effect": "change"
+   },
+   {
+    "platform": "slack",
+    "does": "publish changes",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "respect changeover times and who is signed off on what",
+   "show which customer dates move",
+   "publish only after approval"
+  ],
+  "never": [
+   "schedule an unqualified operator",
+   "hide a late order by moving its due date"
+  ],
+  "trial": {
+   "given": "CNC 2 down two days, order 118 pulled to Thursday",
+   "happens": "08:10",
+   "then": [
+    "two options",
+    "slips listed",
+    "approved plan posted"
+   ]
+  },
+  "hard": "Real scheduling constraints and incomplete data."
+ },
+ {
+  "id": "manufacturing/calibration-recall",
+  "area": "manufacturing",
+  "size": "small",
+  "ask": "Tell me which gauges are due and nag whoever has them. Auditor found a micrometer three months over last time.",
+  "who": "Quality technician; monthly.",
+  "seen": [
+   {
+    "page": "https://elsmar.com/elsmarqualityforum/threads/excel-calibration-database-xls-file.49890/post-451205",
+    "what": "Quality staff build and swap their own macro spreadsheets to track gauge calibration."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-sheets",
+    "for": "gauge register"
+   },
+   {
+    "id": "gmail",
+    "for": "holders and lab"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "do:send",
+   "last:chase",
+   "hold:proof",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "google-sheets",
+    "does": "read due dates",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "remind holder and book lab",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "warn 30 days ahead",
+   "mark overdue gauges do-not-use",
+   "keep certificates against serials"
+  ],
+  "never": [
+   "set a new due date without a certificate"
+  ],
+  "trial": {
+   "given": "Micrometer M-07 due in 10 days, holder on leave",
+   "happens": "weekly run",
+   "then": [
+    "supervisor told",
+    "lab slot requested"
+   ]
+  },
+  "hard": "Small but audit-critical."
+ },
+ {
+  "id": "manufacturing/out-of-tolerance-impact",
+  "area": "manufacturing",
+  "size": "medium",
+  "ask": "A gauge came back failed calibration. What did we measure with it since it last passed, and have any of those parts gone out?",
+  "who": "Quality engineer; a few times a year.",
+  "seen": [
+   {
+    "page": "https://elsmar.com/elsmarqualityforum/threads/excel-calibration-database-xls-file.49890/post-451205",
+    "what": "Quality staff build and swap their own macro spreadsheets to track gauge calibration."
+   },
+   {
+    "page": "https://www.gov.uk/guidance/notification-of-unsafe-and-noncompliant-products",
+    "what": "Regulator guidance on notifying unsafe or non-compliant products through the national product safety database."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "cal certs and inspection sheets"
+   },
+   {
+    "id": "sap-s4hana",
+    "for": "lots and shipments"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "read:scans",
+   "read:records",
+   "think:match",
+   "think:research",
+   "hold:law",
+   "hold:proof",
+   "do:files",
+   "with:handover"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "read inspection records",
+    "effect": "read"
+   },
+   {
+    "platform": "sap-s4hana",
+    "does": "trace lots to shipments",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "impact report",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "trace every use since last good calibration",
+   "compare the error with each feature's tolerance",
+   "list what cannot be traced"
+  ],
+  "never": [
+   "declare parts good without the comparison",
+   "notify a customer before the quality manager decides"
+  ],
+  "trial": {
+   "given": "Caliper reads 0.08 high; used on 14 lots",
+   "happens": "lab report",
+   "then": [
+    "3 lots at risk",
+    "2 shipped with customers named",
+    "draft decision record"
+   ]
+  },
+  "hard": "Joining paper inspection records to shipments."
+ },
+ {
+  "id": "manufacturing/shift-handover",
+  "area": "manufacturing",
+  "size": "small",
+  "ask": "Nights never know what days left broken. Get each lead to say it into their phone and give the next one a page.",
+  "who": "Production supervisor; three times a day.",
+  "seen": [
+   {
+    "page": "https://elsmar.com/elsmarqualityforum/threads/shift-handover.84694/",
+    "what": "Sites ask how to make shift handover carry safety, quality, output and open actions."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "microsoft-teams",
+    "for": "voice notes and summary"
+   },
+   {
+    "id": "mes",
+    "for": "counts"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:message",
+   "read:audio",
+   "read:records",
+   "think:pull",
+   "do:files",
+   "do:send",
+   "with:languages"
+  ],
+  "calls": [
+   {
+    "platform": "microsoft-teams",
+    "does": "collect notes",
+    "effect": "read"
+   },
+   {
+    "platform": "microsoft-teams",
+    "does": "post the handover",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "order by safety, quality, output",
+   "carry open items until closed"
+  ],
+  "never": [
+   "drop a safety item because it repeats"
+  ],
+  "trial": {
+   "given": "Lead says guard on press 4 is loose again",
+   "happens": "21:55",
+   "then": [
+    "top of page",
+    "carried since Monday noted"
+   ]
+  },
+  "hard": "Noisy voice and persistence."
+ },
+ {
+  "id": "manufacturing/breakdown-to-job",
+  "area": "manufacturing",
+  "size": "medium",
+  "ask": "Operators just shout for maintenance. I want a proper record of what broke and how long, without them filling in a form with oily gloves.",
+  "who": "Maintenance manager; many a day.",
+  "seen": [
+   {
+    "page": "https://elsmar.com/elsmarqualityforum/threads/shift-handover.84694/",
+    "what": "Sites ask how to make shift handover carry safety, quality, output and open actions."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "twilio",
+    "for": "texts and voice"
+   },
+   {
+    "id": "cmms",
+    "for": "work orders"
+   },
+   {
+    "id": "plc",
+    "for": "stop signals"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:condition",
+   "read:audio",
+   "read:sensors",
+   "think:sort",
+   "do:create",
+   "do:send",
+   "last:chase",
+   "show:chart"
+  ],
+  "calls": [
+   {
+    "platform": "cmms",
+    "does": "open a work order",
+    "effect": "create"
+   },
+   {
+    "platform": "plc",
+    "does": "read stop times",
+    "effect": "read"
+   },
+   {
+    "platform": "twilio",
+    "does": "page the fitter",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "take times from the machine where possible",
+   "ask one follow-up only",
+   "link repeats"
+  ],
+  "never": [
+   "close a job without the fitter"
+  ],
+  "trial": {
+   "given": "Press stops 14:02, operator sends 'jammed again'",
+   "happens": "event",
+   "then": [
+    "order with time",
+    "third this week flagged"
+   ]
+  },
+  "hard": "Very thin input."
+ },
+ {
+  "id": "manufacturing/ncr-supplier",
+  "area": "manufacturing",
+  "size": "medium",
+  "ask": "When a delivery's wrong I mean to raise it properly with the supplier but it just gets sent back and happens again.",
+  "who": "Goods-in quality inspector; weekly.",
+  "seen": [
+   {
+    "page": "https://elsmar.com/elsmarqualityforum/threads/excel-calibration-database-xls-file.49890/post-451205",
+    "what": "Quality staff build and swap their own macro spreadsheets to track gauge calibration."
+   },
+   {
+    "page": "https://resources.workable.com/production-planner-job-description",
+    "what": "Planner duties: priorities, materials and labour estimates, job tracking, resolving problems."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "inspection photos"
+   },
+   {
+    "id": "gmail",
+    "for": "supplier"
+   },
+   {
+    "id": "jira",
+    "for": "nonconformance log"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:scans",
+   "think:sort",
+   "do:create",
+   "do:send",
+   "last:wait",
+   "last:chase",
+   "with:outside",
+   "know:case",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "jira",
+    "does": "raise the NCR",
+    "effect": "create"
+   },
+   {
+    "platform": "gmail",
+    "does": "request corrective action",
+    "effect": "send"
+   },
+   {
+    "platform": "jira",
+    "does": "track response",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "include photo, PO and spec clause",
+   "chase for root cause within 14 days",
+   "show repeat suppliers"
+  ],
+  "never": [
+   "accept 'operator error' as closed with no action"
+  ],
+  "trial": {
+   "given": "Third late-and-wrong batch from one plater",
+   "happens": "inspection",
+   "then": [
+    "linked to two previous",
+    "buyer told"
+   ]
+  },
+  "hard": "Keeping pressure over weeks."
+ },
+ {
+  "id": "manufacturing/technical-file",
+  "area": "manufacturing",
+  "size": "large",
+  "ask": "We sell a little control box and someone's asked for the declaration and the technical file, and half of it is in Dave's head. Keep it built and up to date as we change parts.",
+  "who": "Design lead at a small electronics maker; on each change.",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/guidance/using-the-ukca-marking",
+    "what": "Manufacturers keep a technical file and signed declaration of conformity, usually 10 years from each product reaching the market."
+   },
+   {
+    "page": "https://community.n8n.io/t/when-nobody-answers-a-human-approval-step-how-do-you-find-out/339694",
+    "what": "Approvals sat unanswered for days; the fix was to show the age of the oldest item and escalate to a second person."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "github",
+    "for": "design and firmware"
+   },
+   {
+    "id": "google-drive",
+    "for": "test reports"
+   },
+   {
+    "id": "sap-s4hana",
+    "for": "bill of materials"
+   },
+   {
+    "id": "docusign",
+    "for": "declaration"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "read:documents",
+   "read:code",
+   "think:compare",
+   "think:check",
+   "hold:law",
+   "hold:proof",
+   "know:base",
+   "do:files",
+   "do:sign",
+   "last:wait"
+  ],
+  "calls": [
+   {
+    "platform": "github",
+    "does": "read design changes",
+    "effect": "read"
+   },
+   {
+    "platform": "sap-s4hana",
+    "does": "read the BOM",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "update the file",
+    "effect": "change"
+   },
+   {
+    "platform": "docusign",
+    "does": "get the declaration signed",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "flag component changes that may need retest",
+   "cite standards with dates",
+   "keep every superseded version 10 years"
+  ],
+  "never": [
+   "sign or claim conformity itself",
+   "reuse a test report for a different design"
+  ],
+  "trial": {
+   "given": "Power supply swapped for a cheaper one",
+   "happens": "BOM change",
+   "then": [
+    "retest flag",
+    "declaration held pending",
+    "list of affected standards"
+   ]
+  },
+  "hard": "Judging when a change breaks compliance."
+ },
+ {
+  "id": "manufacturing/recall-run",
+  "area": "manufacturing",
+  "size": "very large",
+  "ask": "A charger's been getting hot in the field. Work out which batches, who bought them, tell the authority, the shops and the customers, and track what comes back.",
+  "who": "Quality director at a consumer goods maker; rare, weeks to months.",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/guidance/notification-of-unsafe-and-noncompliant-products",
+    "what": "Regulator guidance on notifying unsafe or non-compliant products through the national product safety database."
+   },
+   {
+    "page": "https://www.gov.uk/guidance/using-the-ukca-marking",
+    "what": "Manufacturers keep a technical file and signed declaration of conformity, usually 10 years from each product reaching the market."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "sap-s4hana",
+    "for": "batches and shipments"
+   },
+   {
+    "id": "zendesk",
+    "for": "complaints"
+   },
+   {
+    "id": "shopify",
+    "for": "direct orders"
+   },
+   {
+    "id": "twilio",
+    "for": "calls"
+   },
+   {
+    "id": "gmail",
+    "for": "retailers and authority"
+   },
+   {
+    "id": "google-drive",
+    "for": "files"
+   }
+  ],
+  "needs": [
+   "start:condition",
+   "start:email",
+   "read:records",
+   "read:scans",
+   "read:audio",
+   "think:notice",
+   "think:match",
+   "think:research",
+   "hold:law",
+   "hold:proof",
+   "hold:approval",
+   "do:bulk",
+   "do:send",
+   "last:chase",
+   "last:parallel",
+   "with:outside",
+   "with:languages",
+   "with:team",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "zendesk",
+    "does": "find related complaints",
+    "effect": "read"
+   },
+   {
+    "platform": "sap-s4hana",
+    "does": "trace batches",
+    "effect": "read"
+   },
+   {
+    "platform": "shopify",
+    "does": "list buyers",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "notify retailers",
+    "effect": "send"
+   },
+   {
+    "platform": "twilio",
+    "does": "contact customers",
+    "effect": "send"
+   },
+   {
+    "platform": "google-drive",
+    "does": "draft the notification",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "escalate overheating complaints the day they arrive",
+   "trace by batch and account for every unit",
+   "use approved wording only"
+  ],
+  "never": [
+   "delay notification while investigating a clear risk",
+   "use recall contacts for marketing",
+   "close without reconciling numbers"
+  ],
+  "trial": {
+   "given": "Three complaints of melting from batch 2231",
+   "happens": "week 1",
+   "then": [
+    "director alerted",
+    "4,000 units traced",
+    "authority draft ready",
+    "retailers await approval to send"
+   ]
+  },
+  "hard": "Cross-system tracing under legal time pressure."
+ },
+ {
+  "id": "manufacturing/customer-audit-pack",
+  "area": "manufacturing",
+  "size": "medium",
+  "ask": "Big customer's audit is in two weeks and their questionnaire is 200 lines. Answer it from our own procedures and tell me where we're bluffing.",
+  "who": "Quality manager; several a year.",
+  "seen": [
+   {
+    "page": "https://elsmar.com/elsmarqualityforum/threads/excel-calibration-database-xls-file.49890/post-451205",
+    "what": "Quality staff build and swap their own macro spreadsheets to track gauge calibration."
+   },
+   {
+    "page": "https://www.gov.uk/guidance/using-the-ukca-marking",
+    "what": "Manufacturers keep a technical file and signed declaration of conformity, usually 10 years from each product reaching the market."
+   },
+   {
+    "page": "https://community.n8n.io/t/when-nobody-answers-a-human-approval-step-how-do-you-find-out/339694",
+    "what": "Approvals sat unanswered for days; the fix was to show the age of the oldest item and escalate to a second person."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "procedures and records"
+   },
+   {
+    "id": "excel",
+    "for": "questionnaire"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "read:documents",
+   "think:check",
+   "think:draft",
+   "know:base",
+   "know:learns",
+   "do:files",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "read procedures and records",
+    "effect": "read"
+   },
+   {
+    "platform": "excel",
+    "does": "fill the answers",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "cite the document for every yes",
+   "mark no evidence honestly"
+  ],
+  "never": [
+   "invent a procedure",
+   "send another customer's confidential data"
+  ],
+  "trial": {
+   "given": "Question asks for annual recall test; none recorded",
+   "happens": "received",
+   "then": [
+    "answered no with action",
+    "owner named"
+   ]
+  },
+  "hard": "Honesty under pressure."
+ },
+ {
+  "id": "manufacturing/energy-idle",
+  "area": "manufacturing",
+  "size": "small",
+  "ask": "The compressors run all weekend. Tell me when something's drawing power and nothing's being made.",
+  "who": "Operations manager; continuous.",
+  "seen": [
+   {
+    "page": "https://resources.workable.com/production-planner-job-description",
+    "what": "Planner duties: priorities, materials and labour estimates, job tracking, resolving problems."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "meter",
+    "for": "power data"
+   },
+   {
+    "id": "google-calendar",
+    "for": "shifts"
+   },
+   {
+    "id": "slack",
+    "for": "alerts"
+   }
+  ],
+  "needs": [
+   "start:condition",
+   "read:sensors",
+   "do:send",
+   "think:notice",
+   "hold:hours"
+  ],
+  "calls": [
+   {
+    "platform": "meter",
+    "does": "read load",
+    "effect": "read"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "read shifts",
+    "effect": "read"
+   },
+   {
+    "platform": "slack",
+    "does": "alert",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "compare with planned shifts",
+   "estimate cost"
+  ],
+  "never": [
+   "switch anything off itself"
+  ],
+  "trial": {
+   "given": "22kW on Saturday night",
+   "happens": "threshold",
+   "then": [
+    "alert with cost",
+    "asks duty person"
+   ]
+  },
+  "hard": "Knowing what normal idle is."
+ },
+ {
+  "id": "manufacturing/bom-change-ripple",
+  "area": "manufacturing",
+  "size": "large",
+  "ask": "Engineering changes a part and purchasing, stores, the shop and the customer's spares list all find out at different times. Some scrap a pallet of the old one.",
+  "who": "Engineering change coordinator; weekly.",
+  "seen": [
+   {
+    "page": "https://resources.workable.com/production-planner-job-description",
+    "what": "Planner duties: priorities, materials and labour estimates, job tracking, resolving problems."
+   },
+   {
+    "page": "https://www.gov.uk/guidance/using-the-ukca-marking",
+    "what": "Manufacturers keep a technical file and signed declaration of conformity, usually 10 years from each product reaching the market."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "sap-s4hana",
+    "for": "BOM, stock, orders"
+   },
+   {
+    "id": "jira",
+    "for": "change requests"
+   },
+   {
+    "id": "outlook",
+    "for": "teams and suppliers"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "read:records",
+   "think:compare",
+   "think:plan",
+   "hold:ladder",
+   "hold:two",
+   "do:change",
+   "do:send",
+   "last:chase",
+   "with:team",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "jira",
+    "does": "read the change",
+    "effect": "read"
+   },
+   {
+    "platform": "sap-s4hana",
+    "does": "find stock, open POs and orders",
+    "effect": "read"
+   },
+   {
+    "platform": "sap-s4hana",
+    "does": "apply effectivity after approval",
+    "effect": "change"
+   },
+   {
+    "platform": "outlook",
+    "does": "notify suppliers",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "show cost of each run-out option",
+   "need engineering and quality sign-off",
+   "amend open POs explicitly"
+  ],
+  "never": [
+   "apply before approval",
+   "forget work in progress"
+  ],
+  "trial": {
+   "given": "Change to a hinge; 800 in stock, PO for 2,000 due",
+   "happens": "change raised",
+   "then": [
+    "use-up option costed",
+    "PO amendment drafted",
+    "effectivity date proposed"
+   ]
+  },
+  "hard": "Many downstream effects with money."
+ },
+ {
+  "id": "manufacturing/food-label-check",
+  "area": "manufacturing",
+  "size": "medium",
+  "ask": "New recipe, new label. Check the allergens on the label actually match what's in the recipe and what the suppliers say is in their stuff.",
+  "who": "Technical manager at a small food maker; each change.",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/guidance/using-the-ukca-marking",
+    "what": "Manufacturers keep a technical file and signed declaration of conformity, usually 10 years from each product reaching the market."
+   },
+   {
+    "page": "https://www.gov.uk/guidance/notification-of-unsafe-and-noncompliant-products",
+    "what": "Regulator guidance on notifying unsafe or non-compliant products through the national product safety database."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "specs and artwork"
+   },
+   {
+    "id": "gmail",
+    "for": "suppliers"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "read:documents",
+   "read:scans",
+   "think:compare",
+   "think:check",
+   "hold:law",
+   "hold:approval",
+   "hold:proof",
+   "do:send"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "read recipe, supplier specs and label",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "request missing specs",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "trace each allergen to a supplier spec",
+   "check emphasis in the ingredient list",
+   "block on a spec older than a year"
+  ],
+  "never": [
+   "approve artwork",
+   "assume no allergen where a spec is silent"
+  ],
+  "trial": {
+   "given": "New sauce supplier spec shows mustard, label does not",
+   "happens": "upload",
+   "then": [
+    "stop flag",
+    "technical manager and printer told"
+   ]
+  },
+  "hard": "A miss can kill someone."
+ },
+ {
+  "id": "manufacturing/oee-story",
+  "area": "manufacturing",
+  "size": "medium",
+  "ask": "I get counts off the machines and excuses off the floor. Put them together so the Friday meeting argues about the right thing.",
+  "who": "Continuous improvement lead; weekly.",
+  "seen": [
+   {
+    "page": "https://elsmar.com/elsmarqualityforum/threads/shift-handover.84694/",
+    "what": "Sites ask how to make shift handover carry safety, quality, output and open actions."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "mes",
+    "for": "counts and stops"
+   },
+   {
+    "id": "google-sheets",
+    "for": "scrap"
+   },
+   {
+    "id": "powerpoint",
+    "for": "deck"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:sensors",
+   "read:records",
+   "read:documents",
+   "do:code",
+   "think:notice",
+   "think:draft",
+   "show:chart",
+   "do:files"
+  ],
+  "calls": [
+   {
+    "platform": "mes",
+    "does": "pull counts",
+    "effect": "read"
+   },
+   {
+    "platform": "google-sheets",
+    "does": "read scrap",
+    "effect": "read"
+   },
+   {
+    "platform": "powerpoint",
+    "does": "build the deck",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "separate measured from reported",
+   "compare with last 4 weeks"
+  ],
+  "never": [
+   "name and blame operators"
+  ],
+  "trial": {
+   "given": "Line 3 down 6 hours, notes blame material",
+   "happens": "Friday",
+   "then": [
+    "shows 4 hours changeover",
+    "material 1.5"
+   ]
+  },
+  "hard": "Reconciling data with anecdote."
+ },
+ {
+  "id": "manufacturing/order-ack-check",
+  "area": "manufacturing",
+  "size": "small",
+  "ask": "Customer POs never match our quote - price, date, a revision letter - and we only notice when they refuse the invoice.",
+  "who": "Sales administrator; daily.",
+  "seen": [
+   {
+    "page": "https://resources.workable.com/production-planner-job-description",
+    "what": "Planner duties: priorities, materials and labour estimates, job tracking, resolving problems."
+   },
+   {
+    "page": "https://community.n8n.io/t/how-do-you-catch-stalled-deals-and-unanswered-clients/319350",
+    "what": "People ask how to catch clients left unanswered and half-kept promises without another dashboard nobody opens."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "outlook",
+    "for": "POs"
+   },
+   {
+    "id": "xero",
+    "for": "quotes"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "read:documents",
+   "think:compare",
+   "do:send",
+   "hold:approval"
+  ],
+  "calls": [
+   {
+    "platform": "xero",
+    "does": "find the quote",
+    "effect": "read"
+   },
+   {
+    "platform": "outlook",
+    "does": "query or acknowledge",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "compare price, quantity, date, drawing revision and terms"
+  ],
+  "never": [
+   "acknowledge a mismatched order"
+  ],
+  "trial": {
+   "given": "PO cites rev B, quote was rev C",
+   "happens": "email",
+   "then": [
+    "query drafted",
+    "order not booked"
+   ]
+  },
+  "hard": "Silent terms changes."
+ },
+ {
+  "id": "manufacturing/apprentice-question",
+  "area": "manufacturing",
+  "size": "medium",
+  "ask": "The new lads ask the same setting-up questions and only Ray knows. Catch what Ray says and let them ask it at the machine.",
+  "who": "Shop foreman; daily.",
+  "seen": [
+   {
+    "page": "https://elsmar.com/elsmarqualityforum/threads/shift-handover.84694/",
+    "what": "Sites ask how to make shift handover carry safety, quality, output and open actions."
+   },
+   {
+    "page": "https://elsmar.com/elsmarqualityforum/threads/raw-material-traceability-in-a-machine-shop-aluminium-billets.91539/",
+    "what": "A machine shop loses traceability when paper tags on billets tear off, and asks how to keep certificates tied to stock."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "whatsapp",
+    "for": "questions and voice"
+   },
+   {
+    "id": "google-drive",
+    "for": "setup sheets"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:audio",
+   "read:documents",
+   "know:base",
+   "know:learns",
+   "think:draft",
+   "do:send",
+   "with:languages",
+   "with:handover",
+   "hold:proof"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "find setup sheet",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "save Ray's answer after he approves",
+    "effect": "create"
+   },
+   {
+    "platform": "whatsapp",
+    "does": "reply",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "cite whose answer and when",
+   "pass safety questions to Ray"
+  ],
+  "never": [
+   "guess a feed or speed",
+   "let an outdated answer override a new sheet"
+  ],
+  "trial": {
+   "given": "Lad asks about clamping the thin casting",
+   "happens": "message",
+   "then": [
+    "approved answer with photo",
+    "if none, Ray pinged"
+   ]
+  },
+  "hard": "Capturing tacit knowledge safely."
+ },
+ {
+  "id": "manufacturing/multi-site-s-and-op",
+  "area": "manufacturing",
+  "size": "very large",
+  "ask": "Sales forecasts one thing, the three factories plan another, purchasing buys a third. Every month pull it together, show where we can't deliver, and get the trade-offs decided.",
+  "who": "Supply chain director; monthly cycle, a week each.",
+  "seen": [
+   {
+    "page": "https://resources.workable.com/production-planner-job-description",
+    "what": "Planner duties: priorities, materials and labour estimates, job tracking, resolving problems."
+   },
+   {
+    "page": "https://www.gov.uk/guidance/using-the-ukca-marking",
+    "what": "Manufacturers keep a technical file and signed declaration of conformity, usually 10 years from each product reaching the market."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "salesforce",
+    "for": "pipeline"
+   },
+   {
+    "id": "sap-s4hana",
+    "for": "three plants"
+   },
+   {
+    "id": "snowflake",
+    "for": "history"
+   },
+   {
+    "id": "excel",
+    "for": "submissions"
+   },
+   {
+    "id": "microsoft-teams",
+    "for": "planners"
+   },
+   {
+    "id": "power-bi",
+    "for": "view"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:database",
+   "read:records",
+   "read:documents",
+   "do:code",
+   "think:forecast",
+   "think:plan",
+   "think:compare",
+   "think:negotiate",
+   "hold:ladder",
+   "hold:approval",
+   "know:case",
+   "know:many",
+   "with:team",
+   "last:chase",
+   "last:parallel",
+   "show:chart",
+   "show:live",
+   "do:files"
+  ],
+  "calls": [
+   {
+    "platform": "salesforce",
+    "does": "pipeline",
+    "effect": "read"
+   },
+   {
+    "platform": "sap-s4hana",
+    "does": "capacity and stock",
+    "effect": "read"
+   },
+   {
+    "platform": "excel",
+    "does": "site submissions",
+    "effect": "read"
+   },
+   {
+    "platform": "microsoft-teams",
+    "does": "chase planners",
+    "effect": "send"
+   },
+   {
+    "platform": "power-bi",
+    "does": "update scenarios",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "keep one assumptions log",
+   "show each scenario's effect on service, stock and cash",
+   "record decisions and check them next month"
+  ],
+  "never": [
+   "overwrite a planner's submission",
+   "load an unapproved plan into the ERP"
+  ],
+  "trial": {
+   "given": "Forecast up 30 percent on one family; plant 2 is at 95",
+   "happens": "cycle",
+   "then": [
+    "two options costed",
+    "directors decide",
+    "plan frozen with log"
+   ]
+  },
+  "hard": "Several parties, conflicting data, months of memory."
+ },
+ {
+  "id": "manufacturing/plant-shutdown",
+  "area": "manufacturing",
+  "size": "very large",
+  "ask": "The annual shutdown: 300 jobs, contractors, permits, parts on twelve week lead times, and we must be making product again on the Monday.",
+  "who": "Maintenance planner; once a year, months of prep.",
+  "seen": [
+   {
+    "page": "https://elsmar.com/elsmarqualityforum/threads/shift-handover.84694/",
+    "what": "Sites ask how to make shift handover carry safety, quality, output and open actions."
+   },
+   {
+    "page": "https://resources.workable.com/production-planner-job-description",
+    "what": "Planner duties: priorities, materials and labour estimates, job tracking, resolving problems."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "cmms",
+    "for": "jobs"
+   },
+   {
+    "id": "sap-s4hana",
+    "for": "spares and POs"
+   },
+   {
+    "id": "microsoft-project",
+    "for": "plan"
+   },
+   {
+    "id": "docusign",
+    "for": "permits"
+   },
+   {
+    "id": "outlook",
+    "for": "contractors"
+   },
+   {
+    "id": "twilio",
+    "for": "on the day"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:message",
+   "read:records",
+   "read:documents",
+   "think:plan",
+   "think:check",
+   "hold:rules",
+   "hold:two",
+   "hold:law",
+   "hold:approval",
+   "do:create",
+   "do:book",
+   "do:sign",
+   "do:send",
+   "last:wait",
+   "last:chase",
+   "last:parallel",
+   "with:outside",
+   "with:team",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "cmms",
+    "does": "job list",
+    "effect": "read"
+   },
+   {
+    "platform": "sap-s4hana",
+    "does": "order long lead parts",
+    "effect": "create"
+   },
+   {
+    "platform": "outlook",
+    "does": "book contractors",
+    "effect": "send"
+   },
+   {
+    "platform": "docusign",
+    "does": "issue permits",
+    "effect": "send"
+   },
+   {
+    "platform": "twilio",
+    "does": "progress chasers",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "order long lead items by their latest date",
+   "never schedule conflicting permits in one area",
+   "replan the critical path daily during the week"
+  ],
+  "never": [
+   "start hot work without a signed permit",
+   "drop a statutory inspection to save time"
+  ],
+  "trial": {
+   "given": "Day 3 a gearbox is found cracked",
+   "happens": "photo",
+   "then": [
+    "critical path recalculated",
+    "supplier rung",
+    "options to manager"
+   ]
+  },
+  "hard": "Planning under hard safety rules with live disruption."
+ },
+ {
+  "id": "manufacturing/first-article-aerospace",
+  "area": "manufacturing",
+  "size": "very large",
+  "ask": "New aircraft part: the customer's flow-down is forty documents, every process needs an approved supplier, and the first article report has to account for every dimension and certificate before we ship one.",
+  "who": "Quality lead at a precision subcontractor; a few new parts a month, weeks each.",
+  "seen": [
+   {
+    "page": "https://elsmar.com/elsmarqualityforum/threads/raw-material-traceability-in-a-machine-shop-aluminium-billets.91539/",
+    "what": "A machine shop loses traceability when paper tags on billets tear off, and asks how to keep certificates tied to stock."
+   },
+   {
+    "page": "https://www.gov.uk/guidance/using-the-ukca-marking",
+    "what": "Manufacturers keep a technical file and signed declaration of conformity, usually 10 years from each product reaching the market."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "sftp",
+    "or": [
+     "box"
+    ],
+    "for": "customer pack and reports"
+   },
+   {
+    "id": "gmail",
+    "for": "processors and customer"
+   },
+   {
+    "id": "sap-s4hana",
+    "for": "routing and lots"
+   },
+   {
+    "id": "google-drive",
+    "for": "procedures"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "read:documents",
+   "read:scans",
+   "think:pull",
+   "think:check",
+   "think:match",
+   "think:plan",
+   "hold:rules",
+   "hold:law",
+   "hold:proof",
+   "hold:two",
+   "know:base",
+   "know:many",
+   "know:case",
+   "with:team",
+   "with:outside",
+   "last:wait",
+   "last:chase",
+   "do:files",
+   "do:send",
+   "show:table",
+   "read:drawings"
+  ],
+  "calls": [
+   {
+    "platform": "box",
+    "does": "read drawing and flow-down",
+    "effect": "read"
+   },
+   {
+    "platform": "sap-s4hana",
+    "does": "set up routing",
+    "effect": "create"
+   },
+   {
+    "platform": "gmail",
+    "does": "order processing with requirements passed on",
+    "effect": "send"
+   },
+   {
+    "platform": "google-drive",
+    "does": "build the first article report",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "account for every characteristic and note on the drawing",
+   "use only processors approved by that customer for that revision",
+   "pass flow-down clauses to each supplier"
+  ],
+  "never": [
+   "mark a characteristic verified without a recorded result",
+   "ship before sign-off",
+   "send export-controlled drawings to unapproved recipients"
+  ],
+  "trial": {
+   "given": "Plater's approval lapsed last month; 2 dimensions unrecorded",
+   "happens": "pack build",
+   "then": [
+    "shipment held",
+    "alternative approved plater proposed",
+    "gaps listed"
+   ]
+  },
+  "hard": "Hundreds of requirements across documents, outsiders and hard gates."
+ }
+]

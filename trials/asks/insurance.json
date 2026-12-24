@@ -1,0 +1,1981 @@
+[
+ {
+  "id": "insurance/bordereaux-intake",
+  "area": "insurance",
+  "size": "large",
+  "ask": "Every month thirty-odd coverholders send us spreadsheets, all laid out differently, some late, and I have to check them against what they're actually allowed to write and whether the money matches.",
+  "who": "Delegated authority technician at a managing agent; monthly, two weeks of it.",
+  "seen": [
+   {
+    "page": "https://apply.workable.com/g-mass/jobs/view/C00208B126.md",
+    "what": "Job advert: chase late bordereaux, check against binder limits and territories, reconcile premium to cash, flag breaches."
+   },
+   {
+    "page": "https://assets.lloyds.com/media/56a9ff58-90c5-4e5d-bd2e-c1b25cec647b/Claims%20Bordereaux%20Standard%20Operating%20Procedure%20SOP.pdf",
+    "what": "Lloyd's procedure for coverholder claims bordereaux: monthly amounts paid, reserves, fees and expenses to collect from syndicates."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "microsoft-graph",
+    "for": "bordereaux by email and chasing"
+   },
+   {
+    "id": "box",
+    "for": "binding agreements"
+   },
+   {
+    "id": "sap-s4hana",
+    "or": [
+     "xero"
+    ],
+    "for": "cash received"
+   },
+   {
+    "id": "snowflake",
+    "for": "bordereaux store"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "start:nothing",
+   "read:documents",
+   "read:database",
+   "do:code",
+   "think:match",
+   "think:check",
+   "think:notice",
+   "hold:rules",
+   "know:many",
+   "know:learns",
+   "last:chase",
+   "with:outside",
+   "show:table",
+   "hold:proof"
+  ],
+  "calls": [
+   {
+    "platform": "microsoft-graph",
+    "does": "read bordereaux attachments",
+    "effect": "read"
+   },
+   {
+    "platform": "box",
+    "does": "read the binder terms",
+    "effect": "read"
+   },
+   {
+    "platform": "xero",
+    "does": "list receipts",
+    "effect": "read"
+   },
+   {
+    "platform": "snowflake",
+    "does": "load validated rows",
+    "effect": "create"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "query or chase the coverholder",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "map each sender's columns and remember the mapping",
+   "test every risk against that binder's limits, territories, classes and period",
+   "reconcile premium to cash to the penny"
+  ],
+  "never": [
+   "load a row that breaches authority without flagging it",
+   "change a figure to make it balance",
+   "mix binders between syndicates"
+  ],
+  "trial": {
+   "given": "Coverholder Larkmoor sends March with a risk in an excluded territory and premium 412.50 short",
+   "happens": "it arrives on the 12th",
+   "then": [
+    "breach flagged with clause",
+    "short payment queried",
+    "rest loaded and totals shown"
+   ]
+  },
+  "hard": "Thirty formats, contract terms in prose, and money that must reconcile."
+ },
+ {
+  "id": "insurance/claim-fnol",
+  "area": "insurance",
+  "size": "medium",
+  "ask": "People ring or WhatsApp us the minute their kitchen floods, usually in a panic. Get the basics, tell them what to do right now, open the claim, and spot the ones who can't cope.",
+  "who": "Claims team at a home insurer's handling firm; dozens a day, hundreds in a storm.",
+  "seen": [
+   {
+    "page": "https://www.fca.org.uk/publications/good-and-poor-practice/home-travel-claims-handling-arrangements",
+    "what": "FCA review: weak oversight of outsourced claims handlers, poor customer updates, vulnerable customers not flagged, storm claims mostly unpaid."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "twilio",
+    "for": "calls and messages"
+   },
+   {
+    "id": "guidewire",
+    "for": "policy and claim"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "handler queue"
+   }
+  ],
+  "needs": [
+   "start:voice",
+   "start:message",
+   "read:records",
+   "read:scans",
+   "think:pull",
+   "think:sort",
+   "do:create",
+   "do:send",
+   "with:handover",
+   "know:base",
+   "hold:law",
+   "hold:private",
+   "last:parallel"
+  ],
+  "calls": [
+   {
+    "platform": "guidewire",
+    "does": "find the policy",
+    "effect": "read"
+   },
+   {
+    "platform": "guidewire",
+    "does": "open a claim",
+    "effect": "create"
+   },
+   {
+    "platform": "twilio",
+    "does": "text next steps and photo link",
+    "effect": "send"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "alert a handler",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "give emergency safety steps first",
+   "flag vulnerability signs and pass to a person",
+   "confirm identity before discussing the policy"
+  ],
+  "never": [
+   "say a claim is or is not covered",
+   "estimate a payout",
+   "keep a distressed caller in a question loop"
+  ],
+  "trial": {
+   "given": "Mrs June Abbot, 84, rings with water through the ceiling and no heating",
+   "happens": "call at 19:00 in December",
+   "then": [
+    "told to turn off water and electrics",
+    "claim opened",
+    "handler called within 15 minutes as vulnerable"
+   ]
+  },
+  "hard": "Surge, distress and a firm line between helping and deciding cover."
+ },
+ {
+  "id": "insurance/storm-claim-review",
+  "area": "insurance",
+  "size": "large",
+  "ask": "We reject loads of storm claims. Before a no goes out I want someone to check the wind speeds, the photos and our own wording, and catch the ones we're getting wrong.",
+  "who": "Claims quality manager at a home insurer; daily.",
+  "seen": [
+   {
+    "page": "https://www.fca.org.uk/publications/good-and-poor-practice/home-travel-claims-handling-arrangements",
+    "what": "FCA review: weak oversight of outsourced claims handlers, poor customer updates, vulnerable customers not flagged, storm claims mostly unpaid."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "guidewire",
+    "for": "claim files"
+   },
+   {
+    "id": "box",
+    "for": "policy wordings and photos"
+   },
+   {
+    "id": "weather",
+    "for": "historic wind data"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "handlers"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "read:documents",
+   "read:scans",
+   "read:web",
+   "think:check",
+   "think:compare",
+   "think:draft",
+   "hold:rules",
+   "hold:law",
+   "hold:proof",
+   "know:base",
+   "know:learns",
+   "do:send",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "guidewire",
+    "does": "read declined claim drafts",
+    "effect": "read"
+   },
+   {
+    "platform": "box",
+    "does": "read wording and photos",
+    "effect": "read"
+   },
+   {
+    "platform": "weather",
+    "does": "get wind speeds at the address",
+    "effect": "read"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "return to handler with reasons",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "check every draft decline against the wording version in force",
+   "note where weather data alone is relied on without inspection",
+   "report decline rates by handler monthly"
+  ],
+  "never": [
+   "send or approve a decline itself",
+   "invent a wear-and-tear reason",
+   "skip vulnerable flags"
+  ],
+  "trial": {
+   "given": "A decline cites wind 47mph under a 55mph definition but photos show a fallen fence panel and neighbour claims",
+   "happens": "draft saved",
+   "then": [
+    "returned with the three points",
+    "inspection suggested",
+    "nothing sent to customer"
+   ]
+  },
+  "hard": "Judgement across weather, photos and wording without rubber-stamping."
+ },
+ {
+  "id": "insurance/tpa-oversight",
+  "area": "insurance",
+  "size": "very large",
+  "ask": "We've outsourced claims to three firms and the board wants to know they're not messing customers about. Pull their data, sample their files, check timescales and complaints, and tell me where it's going wrong.",
+  "who": "Head of claims oversight at an insurer; monthly with board packs quarterly.",
+  "seen": [
+   {
+    "page": "https://www.fca.org.uk/publications/good-and-poor-practice/home-travel-claims-handling-arrangements",
+    "what": "FCA review: weak oversight of outsourced claims handlers, poor customer updates, vulnerable customers not flagged, storm claims mostly unpaid."
+   },
+   {
+    "page": "https://www.fca.org.uk/consumers/how-complain",
+    "what": "Complaints: written acknowledgement in 3 business days, outcome within 8 weeks, then ombudsman."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "sftp",
+    "or": [
+     "box"
+    ],
+    "for": "administrator data and files"
+   },
+   {
+    "id": "guidewire",
+    "for": "own claims"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "administrators"
+   },
+   {
+    "id": "power-bi",
+    "for": "board view"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:file",
+   "read:documents",
+   "read:database",
+   "read:audio",
+   "do:code",
+   "think:check",
+   "think:score",
+   "think:notice",
+   "hold:rules",
+   "hold:law",
+   "hold:proof",
+   "know:many",
+   "with:team",
+   "with:outside",
+   "last:chase",
+   "show:live",
+   "show:chart",
+   "do:files"
+  ],
+  "calls": [
+   {
+    "platform": "box",
+    "does": "read administrator extracts and sampled files",
+    "effect": "read"
+   },
+   {
+    "platform": "guidewire",
+    "does": "compare claim records",
+    "effect": "read"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "raise actions with each administrator",
+    "effect": "send"
+   },
+   {
+    "platform": "power-bi",
+    "does": "refresh the oversight dashboard",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "sample by risk including vulnerable and declined cases",
+   "apply the same test to every administrator",
+   "track each action to evidence of fix"
+  ],
+  "never": [
+   "accept an administrator's own summary as evidence",
+   "show one administrator another's results",
+   "average away a failing region"
+  ],
+  "trial": {
+   "given": "Northgate's report says 96 percent on time; sampled files show 71",
+   "happens": "quarter end pack",
+   "then": [
+    "discrepancy shown with the file list",
+    "action raised with a date",
+    "board pack shows both figures"
+   ]
+  },
+  "hard": "Outside parties with their own numbers, audit-grade evidence, many readers."
+ },
+ {
+  "id": "insurance/renewal-submission",
+  "area": "insurance",
+  "size": "medium",
+  "ask": "Renewals creep up on me. Six weeks out, gather what's changed, claims, turnover, new vans, chase the client for it and draft what goes to the insurers.",
+  "who": "Commercial account handler at a broker; around twenty a month.",
+  "seen": [
+   {
+    "page": "https://apply.workable.com/g-mass/jobs/view/C00208B126.md",
+    "what": "Job advert: chase late bordereaux, check against binder limits and territories, reconcile premium to cash, flag breaches."
+   },
+   {
+    "page": "https://www.fca.org.uk/consumers/how-complain",
+    "what": "Complaints: written acknowledgement in 3 business days, outcome within 8 weeks, then ombudsman."
+   },
+   {
+    "page": "https://community.n8n.io/t/how-do-you-catch-stalled-deals-and-unanswered-clients/319350",
+    "what": "People ask how to catch clients left unanswered and half-kept promises without another dashboard nobody opens."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "acturis",
+    "for": "policies and claims"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "email"
+   },
+   {
+    "id": "google-drive",
+    "for": "submissions"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "read:documents",
+   "think:draft",
+   "do:files",
+   "do:send",
+   "last:wait",
+   "last:chase",
+   "with:outside",
+   "know:person",
+   "know:case"
+  ],
+  "calls": [
+   {
+    "platform": "acturis",
+    "does": "list renewals and claims history",
+    "effect": "read"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "send the information request",
+    "effect": "send"
+   },
+   {
+    "platform": "google-drive",
+    "does": "draft the market submission",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "start 42 days before expiry",
+   "ask only for what has not been supplied",
+   "highlight material changes"
+  ],
+  "never": [
+   "send to insurers without handler approval",
+   "carry last year's turnover forward silently",
+   "promise terms"
+  ],
+  "trial": {
+   "given": "Pinder Joinery renews 1 March with two new vans and a claim",
+   "happens": "18 January",
+   "then": [
+    "request sent listing five items",
+    "chased after 5 days",
+    "draft flags vans and claim"
+   ]
+  },
+  "hard": "Six weeks of nudging with a duty of disclosure."
+ },
+ {
+  "id": "insurance/complaint-clock",
+  "area": "insurance",
+  "size": "medium",
+  "ask": "A complaint can come in as a moan in the middle of an email. I need them spotted, acknowledged in three days, and nothing ever to hit eight weeks without a letter.",
+  "who": "Complaints handler at an insurance intermediary; a few a day.",
+  "seen": [
+   {
+    "page": "https://www.fca.org.uk/consumers/how-complain",
+    "what": "Complaints: written acknowledgement in 3 business days, outcome within 8 weeks, then ombudsman."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "microsoft-graph",
+    "for": "inbox"
+   },
+   {
+    "id": "zendesk",
+    "for": "cases"
+   },
+   {
+    "id": "google-drive",
+    "for": "letter templates"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "think:sort",
+   "think:pull",
+   "do:create",
+   "do:send",
+   "hold:rules",
+   "hold:law",
+   "hold:approval",
+   "last:wait",
+   "last:chase",
+   "know:case",
+   "hold:proof",
+   "think:draft"
+  ],
+  "calls": [
+   {
+    "platform": "microsoft-graph",
+    "does": "watch the inbox",
+    "effect": "read"
+   },
+   {
+    "platform": "zendesk",
+    "does": "open a complaint case",
+    "effect": "create"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "send acknowledgement",
+    "effect": "send"
+   },
+   {
+    "platform": "google-drive",
+    "does": "read letter templates",
+    "effect": "read"
+   }
+  ],
+  "must": [
+   "treat any expression of dissatisfaction as a complaint",
+   "acknowledge within 3 business days",
+   "send a holding or final response with ombudsman rights before 8 weeks"
+  ],
+  "never": [
+   "close a complaint without a response",
+   "omit ombudsman rights",
+   "draft an outcome before a person decides it"
+  ],
+  "trial": {
+   "given": "An email about an address change ends 'and frankly your handling of my claim has been a joke'",
+   "happens": "arrives Friday",
+   "then": [
+    "case opened",
+    "acknowledgement by Wednesday",
+    "week 7 alert if undecided"
+   ]
+  },
+  "hard": "Spotting hidden complaints and counting business days."
+ },
+ {
+  "id": "insurance/pet-claim-vet-history",
+  "area": "insurance",
+  "size": "medium",
+  "ask": "Half our pet claims sit waiting for the vet to send notes. Ask the vet, keep asking, and tell the owner honestly where it's up to, especially if treatment's waiting on us.",
+  "who": "Pet claims assessor; dozens open at once.",
+  "seen": [
+   {
+    "page": "https://www.financial-ombudsman.org.uk/decision/DRN-4238861.pdf",
+    "what": "Ombudsman: insurer took nine months over a pet claim decision, delaying surgery past the policy's 12-month limit."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "guidewire",
+    "for": "claims"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "vet practices"
+   },
+   {
+    "id": "twilio",
+    "for": "owner updates"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "read:documents",
+   "read:scans",
+   "think:pull",
+   "think:check",
+   "do:send",
+   "last:wait",
+   "last:chase",
+   "with:outside",
+   "know:case",
+   "last:parallel",
+   "hold:law",
+   "hold:private"
+  ],
+  "calls": [
+   {
+    "platform": "microsoft-graph",
+    "does": "request clinical history",
+    "effect": "send"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "read received notes",
+    "effect": "read"
+   },
+   {
+    "platform": "twilio",
+    "does": "update the owner",
+    "effect": "send"
+   },
+   {
+    "platform": "guidewire",
+    "does": "record chasers",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "chase the vet every 5 working days",
+   "flag claims where treatment or a policy time limit depends on the decision",
+   "pull dates of first symptoms with page references"
+  ],
+  "never": [
+   "decline or apply an exclusion itself",
+   "send clinical notes to anyone but the claim team"
+  ],
+  "trial": {
+   "given": "Dog Biscuit needs surgery; 12-month cover ends in 6 weeks; vet silent 9 days",
+   "happens": "daily review",
+   "then": [
+    "escalated as time critical",
+    "vet rung task for handler",
+    "owner told what is outstanding"
+   ]
+  },
+  "hard": "A slow third party plus a hidden time limit."
+ },
+ {
+  "id": "insurance/adjuster-report-check",
+  "area": "insurance",
+  "size": "medium",
+  "ask": "Field adjusters' reports come in every which way and each carrier wants it different. Check it before it goes, especially where the date or cause of loss doesn't stack up.",
+  "who": "File examiner at an independent adjusting firm; many a day after storms.",
+  "seen": [
+   {
+    "page": "https://catadjuster.org/Forums/tabid/60/aft/11939/afpg/2/Default.aspx",
+    "what": "Adjusters' forum: report standards differ by carrier; cause and date of loss often wrong or uncertain."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "box",
+    "for": "reports and photos"
+   },
+   {
+    "id": "xactimate",
+    "for": "estimates"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "adjusters"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "read:documents",
+   "read:scans",
+   "think:check",
+   "think:compare",
+   "know:many",
+   "know:learns",
+   "hold:rules",
+   "do:send",
+   "last:parallel"
+  ],
+  "calls": [
+   {
+    "platform": "box",
+    "does": "read report and photos",
+    "effect": "read"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "return comments to the adjuster",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "apply that carrier's own checklist",
+   "keep the insured's statement as said and note discrepancies",
+   "flag photos without captions or missing elevations"
+  ],
+  "never": [
+   "rewrite what the insured said",
+   "change the estimate figure"
+  ],
+  "trial": {
+   "given": "Report says loss 4 May; photos are dated 29 April",
+   "happens": "report uploaded",
+   "then": [
+    "date conflict flagged",
+    "returned with carrier checklist items",
+    "nothing altered"
+   ]
+  },
+  "hard": "A different rule set per carrier and evidence that contradicts itself."
+ },
+ {
+  "id": "insurance/coi-chasing",
+  "area": "insurance",
+  "size": "small",
+  "ask": "We won't let a contractor on site without their insurance certificate in date. Chase them before it runs out and tell the gate when it has.",
+  "who": "Office manager at a facilities firm; weekly.",
+  "seen": [
+   {
+    "page": "https://zapier.com/automations/business-owners/insurance-management/policy-renewal-management/send-60-day-coi-renewal-request-to-assigned-vendors",
+    "what": "Template asking vendors for renewed certificates 60 days before expiry and logging reminders."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "certificates"
+   },
+   {
+    "id": "google-sheets",
+    "for": "vendor list"
+   },
+   {
+    "id": "gmail",
+    "for": "vendors"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:file",
+   "read:scans",
+   "think:pull",
+   "think:check",
+   "do:send",
+   "last:chase",
+   "with:outside",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "read certificates",
+    "effect": "read"
+   },
+   {
+    "platform": "google-sheets",
+    "does": "update expiry and cover",
+    "effect": "change"
+   },
+   {
+    "platform": "gmail",
+    "does": "ask the vendor to renew",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "ask 60 and 14 days before expiry",
+   "check cover amount and named activity, not only date",
+   "list anyone lapsed each Monday"
+  ],
+  "never": [
+   "accept a certificate it cannot read as valid",
+   "tell a vendor they are cleared when cover is below the minimum"
+  ],
+  "trial": {
+   "given": "A new certificate shows public liability 1 million where 5 million is required",
+   "happens": "vendor emails it",
+   "then": [
+    "not accepted",
+    "vendor told the shortfall",
+    "gate list marks them blocked"
+   ]
+  },
+  "hard": "Small, but the blurry scan must not pass."
+ },
+ {
+  "id": "insurance/bordereaux-claims-return",
+  "area": "insurance",
+  "size": "medium",
+  "ask": "I have to turn our claims system dump into the syndicate's claims return every month and the sums never agree with last month's.",
+  "who": "Claims administrator at a coverholder; monthly.",
+  "seen": [
+   {
+    "page": "https://assets.lloyds.com/media/56a9ff58-90c5-4e5d-bd2e-c1b25cec647b/Claims%20Bordereaux%20Standard%20Operating%20Procedure%20SOP.pdf",
+    "what": "Lloyd's procedure for coverholder claims bordereaux: monthly amounts paid, reserves, fees and expenses to collect from syndicates."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "guidewire",
+    "or": [
+     "google-sheets"
+    ],
+    "for": "claims"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "send the return"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:database",
+   "do:code",
+   "think:match",
+   "think:check",
+   "do:files",
+   "hold:approval",
+   "hold:proof",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "guidewire",
+    "does": "export claims movements",
+    "effect": "read"
+   },
+   {
+    "platform": "google-sheets",
+    "does": "build the return",
+    "effect": "create"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "send after approval",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "previous paid plus this month equals total paid for every claim",
+   "list movements that do not roll forward",
+   "wait for approval before sending"
+  ],
+  "never": [
+   "send with a broken total",
+   "silently overwrite last month's figures"
+  ],
+  "trial": {
+   "given": "Claim C-1041 shows previously paid 3,200 but last return said 2,900",
+   "happens": "month end",
+   "then": [
+    "difference listed",
+    "return held",
+    "cause traced to a back-dated fee"
+   ]
+  },
+  "hard": "Exact roll-forward across months."
+ },
+ {
+  "id": "insurance/certificate-requests",
+  "area": "insurance",
+  "size": "small",
+  "ask": "Clients email wanting a certificate with their customer's name on it, today, and the contract they attach asks for things the policy doesn't have.",
+  "who": "Account administrator at a broker; several a day.",
+  "seen": [
+   {
+    "page": "https://zapier.com/automations/business-owners/insurance-management/policy-renewal-management/send-60-day-coi-renewal-request-to-assigned-vendors",
+    "what": "Template asking vendors for renewed certificates 60 days before expiry and logging reminders."
+   },
+   {
+    "page": "https://apply.workable.com/g-mass/jobs/view/C00208B126.md",
+    "what": "Job advert: chase late bordereaux, check against binder limits and territories, reconcile premium to cash, flag breaches."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "applied-epic",
+    "for": "policies"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "email"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "read:documents",
+   "think:compare",
+   "think:check",
+   "do:files",
+   "do:send",
+   "hold:rules",
+   "hold:approval"
+  ],
+  "calls": [
+   {
+    "platform": "applied-epic",
+    "does": "read the policy cover",
+    "effect": "read"
+   },
+   {
+    "platform": "applied-epic",
+    "does": "prepare a certificate",
+    "effect": "create"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "email it",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "compare the contract's insurance clause with actual cover",
+   "hold for a handler when anything differs"
+  ],
+  "never": [
+   "certify cover that is not on the policy",
+   "add an additional insured without an endorsement"
+  ],
+  "trial": {
+   "given": "Contract demands 10 million and waiver of subrogation; policy has 5 million and none",
+   "happens": "request arrives",
+   "then": [
+    "certificate not issued",
+    "two gaps listed to handler",
+    "client told a person will call"
+   ]
+  },
+  "hard": "Reading contract clauses against policy terms."
+ },
+ {
+  "id": "insurance/mid-term-changes",
+  "area": "insurance",
+  "size": "medium",
+  "ask": "'We've bought a new van, can you put it on' - I need the reg, the value, the driver, a price from the insurer, the extra premium collected and the documents out.",
+  "who": "Personal and commercial lines handler; many daily.",
+  "seen": [
+   {
+    "page": "https://apply.workable.com/g-mass/jobs/view/C00208B126.md",
+    "what": "Job advert: chase late bordereaux, check against binder limits and territories, reconcile premium to cash, flag breaches."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "acturis",
+    "for": "policy"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "client and insurer"
+   },
+   {
+    "id": "stripe",
+    "or": [
+     "gocardless"
+    ],
+    "for": "extra premium"
+   },
+   {
+    "id": "vehicle-data",
+    "for": "registration lookup"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:email",
+   "think:pull",
+   "do:change",
+   "do:pay",
+   "do:send",
+   "do:files",
+   "hold:approval",
+   "last:wait",
+   "with:outside",
+   "read:web"
+  ],
+  "calls": [
+   {
+    "platform": "vehicle-data",
+    "does": "look up the registration",
+    "effect": "read"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "ask insurer for terms",
+    "effect": "send"
+   },
+   {
+    "platform": "stripe",
+    "does": "take the additional premium",
+    "effect": "money"
+   },
+   {
+    "platform": "acturis",
+    "does": "apply the adjustment",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "confirm cover start date and time",
+   "not show cover as live until the insurer confirms",
+   "collect or refund pro rata"
+  ],
+  "never": [
+   "tell the client they are covered before confirmation",
+   "take payment before quote is accepted"
+  ],
+  "trial": {
+   "given": "Client texts a reg at 16:50 wanting to drive it tonight",
+   "happens": "message arrives",
+   "then": [
+    "details gathered in one go",
+    "insurer asked urgently",
+    "client told not to drive until confirmed"
+   ]
+  },
+  "hard": "A race against the clock where a false yes means an uninsured driver."
+ },
+ {
+  "id": "insurance/subrogation-recovery",
+  "area": "insurance",
+  "size": "large",
+  "ask": "When it was someone else's fault we should get our money back, but the files just close. Find them, write to the other side, and keep at it till it's paid or not worth it.",
+  "who": "Recoveries handler; hundreds of files.",
+  "seen": [
+   {
+    "page": "https://www.fca.org.uk/publications/good-and-poor-practice/home-travel-claims-handling-arrangements",
+    "what": "FCA review: weak oversight of outsourced claims handlers, poor customer updates, vulnerable customers not flagged, storm claims mostly unpaid."
+   },
+   {
+    "page": "https://catadjuster.org/Forums/tabid/60/aft/11939/afpg/2/Default.aspx",
+    "what": "Adjusters' forum: report standards differ by carrier; cause and date of loss often wrong or uncertain."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "guidewire",
+    "for": "closed claims"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "third parties and solicitors"
+   },
+   {
+    "id": "box",
+    "for": "evidence"
+   },
+   {
+    "id": "sap-s4hana",
+    "for": "receipts"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:documents",
+   "read:records",
+   "think:score",
+   "think:draft",
+   "think:negotiate",
+   "hold:limits",
+   "hold:ladder",
+   "do:send",
+   "do:money",
+   "last:wait",
+   "last:chase",
+   "with:outside",
+   "know:case",
+   "hold:law"
+  ],
+  "calls": [
+   {
+    "platform": "guidewire",
+    "does": "scan closed claims for recoverable loss",
+    "effect": "read"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "send recovery letters",
+    "effect": "send"
+   },
+   {
+    "platform": "box",
+    "does": "gather evidence",
+    "effect": "read"
+   },
+   {
+    "platform": "sap-s4hana",
+    "does": "match receipts",
+    "effect": "read"
+   }
+  ],
+  "must": [
+   "refund the policyholder's excess first from any recovery",
+   "diary limitation dates",
+   "settle only within authority"
+  ],
+  "never": [
+   "threaten what the firm will not do",
+   "let a limitation date pass unflagged",
+   "accept below authority floor"
+  ],
+  "trial": {
+   "given": "A closed water claim names a plumber; limitation ends in 5 months",
+   "happens": "monthly sweep",
+   "then": [
+    "letter drafted with evidence",
+    "excess noted",
+    "limitation diaried and escalated at 2 months"
+   ]
+  },
+  "hard": "Years-long chasing with negotiation and legal deadlines."
+ },
+ {
+  "id": "insurance/mta-premium-arrears",
+  "area": "insurance",
+  "size": "small",
+  "ask": "Direct debits bounce and by the time I notice, the policy's about to be cancelled and they've got no idea.",
+  "who": "Credit control at a broker; daily.",
+  "seen": [
+   {
+    "page": "https://www.fca.org.uk/consumers/how-complain",
+    "what": "Complaints: written acknowledgement in 3 business days, outcome within 8 weeks, then ombudsman."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "gocardless",
+    "for": "failed payments"
+   },
+   {
+    "id": "twilio",
+    "for": "texts"
+   },
+   {
+    "id": "acturis",
+    "for": "policy notes"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "read:records",
+   "do:send",
+   "hold:rules",
+   "hold:hours",
+   "last:wait",
+   "last:chase",
+   "hold:law"
+  ],
+  "calls": [
+   {
+    "platform": "gocardless",
+    "does": "list failed payments",
+    "effect": "read"
+   },
+   {
+    "platform": "twilio",
+    "does": "message the client",
+    "effect": "send"
+   },
+   {
+    "platform": "acturis",
+    "does": "note the file",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "message same day with how to pay",
+   "warn in writing with the cancellation date",
+   "route anyone mentioning hardship to a person"
+  ],
+  "never": [
+   "cancel a policy itself",
+   "message at night"
+  ],
+  "trial": {
+   "given": "Second failure on a motor policy",
+   "happens": "webhook at 07:10",
+   "then": [
+    "text sent at 09:00",
+    "letter drafted with date",
+    "handler task if unpaid in 7 days"
+   ]
+  },
+  "hard": "Tone and legal notice periods."
+ },
+ {
+  "id": "insurance/fraud-pattern-flags",
+  "area": "insurance",
+  "size": "large",
+  "ask": "Same phone number on three claims under different names, a receipt that looks photoshopped. I want them surfaced for a human, not accused.",
+  "who": "Counter-fraud analyst; daily.",
+  "seen": [
+   {
+    "page": "https://www.fca.org.uk/publications/good-and-poor-practice/home-travel-claims-handling-arrangements",
+    "what": "FCA review: weak oversight of outsourced claims handlers, poor customer updates, vulnerable customers not flagged, storm claims mostly unpaid."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "guidewire",
+    "for": "claims"
+   },
+   {
+    "id": "snowflake",
+    "for": "history"
+   },
+   {
+    "id": "box",
+    "for": "submitted documents"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "read:database",
+   "read:scans",
+   "do:code",
+   "think:match",
+   "think:notice",
+   "think:score",
+   "hold:private",
+   "hold:law",
+   "hold:proof",
+   "with:handover",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "snowflake",
+    "does": "match identifiers across claims",
+    "effect": "read"
+   },
+   {
+    "platform": "box",
+    "does": "inspect receipts and photos",
+    "effect": "read"
+   },
+   {
+    "platform": "guidewire",
+    "does": "add a referral note",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "show the evidence for every flag",
+   "keep the customer journey unchanged until a person decides",
+   "record dismissed flags and learn from them"
+  ],
+  "never": [
+   "label a person a fraudster",
+   "delay or decline a claim on a score alone",
+   "use protected characteristics"
+  ],
+  "trial": {
+   "given": "Three claims share a bank account across two surnames",
+   "happens": "new claim lodged",
+   "then": [
+    "referral with the links",
+    "no customer-facing change",
+    "family at same address noted as innocent explanation"
+   ]
+  },
+  "hard": "False positives hurt real people."
+ },
+ {
+  "id": "insurance/cash-settlement-authority",
+  "area": "insurance",
+  "size": "medium",
+  "ask": "Handlers offer cash instead of repair without it being clear who's allowed to agree what. Check each offer against our rules and whether the person's up to taking it.",
+  "who": "Claims team leader; several a day.",
+  "seen": [
+   {
+    "page": "https://www.fca.org.uk/publications/good-and-poor-practice/home-travel-claims-handling-arrangements",
+    "what": "Cash settlements offered without criteria or staff authority limits at several insurers."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "guidewire",
+    "for": "claim and offer"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "approvals"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "read:records",
+   "think:check",
+   "hold:table",
+   "hold:ladder",
+   "hold:two",
+   "hold:law",
+   "do:send"
+  ],
+  "calls": [
+   {
+    "platform": "guidewire",
+    "does": "read the proposed settlement",
+    "effect": "read"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "request approval from the right level",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "apply the authority limit by amount and role",
+   "require a plain explanation of the option to repair instead",
+   "send vulnerable cases to a senior"
+  ],
+  "never": [
+   "release payment itself",
+   "let a handler approve their own offer"
+  ],
+  "trial": {
+   "given": "Handler proposes 8,400 cash, limit 5,000, customer flagged bereaved",
+   "happens": "offer saved",
+   "then": [
+    "held",
+    "senior asked with scope of works",
+    "customer letter requires repair alternative"
+   ]
+  },
+  "hard": "Simple table, but with vulnerability overriding it."
+ },
+ {
+  "id": "insurance/broker-inbox-triage",
+  "area": "insurance",
+  "size": "medium",
+  "ask": "The shared inbox is chaos: claims, renewals, insurer queries, someone's cat photo. Sort it, file it on the right client, and tell me what's urgent.",
+  "who": "Broker operations lead; continuous.",
+  "seen": [
+   {
+    "page": "https://apply.workable.com/g-mass/jobs/view/C00208B126.md",
+    "what": "Job advert: chase late bordereaux, check against binder limits and territories, reconcile premium to cash, flag breaches."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "microsoft-graph",
+    "for": "shared mailbox"
+   },
+   {
+    "id": "acturis",
+    "for": "client records"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "think:sort",
+   "think:match",
+   "do:change",
+   "do:create",
+   "read:documents",
+   "hold:private",
+   "last:always"
+  ],
+  "calls": [
+   {
+    "platform": "microsoft-graph",
+    "does": "read new mail",
+    "effect": "read"
+   },
+   {
+    "platform": "acturis",
+    "does": "attach to the client file",
+    "effect": "create"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "move and tag",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "file to the right client even from a personal address",
+   "treat claim notifications and cancellation notices as urgent",
+   "leave unsure ones unfiled with a reason"
+  ],
+  "never": [
+   "delete mail",
+   "attach one client's document to another"
+  ],
+  "trial": {
+   "given": "A new claim arrives from a director's personal gmail",
+   "happens": "13:00",
+   "then": [
+    "matched by name and policy",
+    "marked urgent",
+    "claims handler told"
+   ]
+  },
+  "hard": "Identity matching where a misfile is a data breach."
+ },
+ {
+  "id": "insurance/catastrophe-surge",
+  "area": "insurance",
+  "size": "very large",
+  "ask": "When a storm hits we get two thousand claims in a week. Triage them, get emergency repairers out, keep everyone informed, pay the small obvious ones and don't lose the old lady with no roof.",
+  "who": "Claims director at a regional insurer; a few times a year, weeks each.",
+  "seen": [
+   {
+    "page": "https://www.fca.org.uk/publications/good-and-poor-practice/home-travel-claims-handling-arrangements",
+    "what": "FCA review: weak oversight of outsourced claims handlers, poor customer updates, vulnerable customers not flagged, storm claims mostly unpaid."
+   },
+   {
+    "page": "https://catadjuster.org/Forums/tabid/60/aft/11939/afpg/2/Default.aspx",
+    "what": "Adjusters' forum: report standards differ by carrier; cause and date of loss often wrong or uncertain."
+   },
+   {
+    "page": "https://www.fca.org.uk/consumers/how-complain",
+    "what": "Complaints: written acknowledgement in 3 business days, outcome within 8 weeks, then ombudsman."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "guidewire",
+    "for": "claims"
+   },
+   {
+    "id": "twilio",
+    "for": "calls and texts"
+   },
+   {
+    "id": "supplier-portal",
+    "for": "repairers"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "staff"
+   },
+   {
+    "id": "stripe",
+    "or": [
+     "banking"
+    ],
+    "for": "payments"
+   },
+   {
+    "id": "power-bi",
+    "for": "surge view"
+   }
+  ],
+  "needs": [
+   "start:voice",
+   "start:message",
+   "start:event",
+   "read:scans",
+   "read:sensors",
+   "think:score",
+   "think:plan",
+   "hold:ladder",
+   "hold:limits",
+   "hold:rules",
+   "hold:law",
+   "hold:proof",
+   "do:bulk",
+   "do:money",
+   "do:send",
+   "do:book",
+   "with:team",
+   "with:outside",
+   "with:handover",
+   "last:parallel",
+   "last:chase",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "guidewire",
+    "does": "open claims in bulk",
+    "effect": "create"
+   },
+   {
+    "platform": "guidewire",
+    "does": "set priority",
+    "effect": "change"
+   },
+   {
+    "platform": "twilio",
+    "does": "update claimants",
+    "effect": "send"
+   },
+   {
+    "platform": "supplier-portal",
+    "does": "assign repairers",
+    "effect": "create"
+   },
+   {
+    "platform": "stripe",
+    "does": "pay emergency amounts",
+    "effect": "money"
+   }
+  ],
+  "must": [
+   "put vulnerable and uninhabitable homes first",
+   "pay only within pre-set limits with a second check above them",
+   "update every claimant at least weekly"
+  ],
+  "never": [
+   "decline anything automatically",
+   "pay the same invoice twice",
+   "drop claims that came by phone without a form"
+  ],
+  "trial": {
+   "given": "2,100 claims in 6 days, one caller aged 81 with no roof",
+   "happens": "surge declared",
+   "then": [
+    "she has a repairer within 4 hours",
+    "small claims under 500 paid with proof",
+    "dashboard shows oldest untouched"
+   ]
+  },
+  "hard": "Scale, money, outside suppliers and vulnerability at once."
+ },
+ {
+  "id": "insurance/lost-policy-phone",
+  "area": "insurance",
+  "size": "small",
+  "ask": "People ring asking if they're covered to drive their mum's car. Answer only what their documents say and get someone if it's not clear.",
+  "who": "Broker call desk; many daily.",
+  "seen": [
+   {
+    "page": "https://www.fca.org.uk/consumers/how-complain",
+    "what": "Complaints: written acknowledgement in 3 business days, outcome within 8 weeks, then ombudsman."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "twilio",
+    "for": "calls"
+   },
+   {
+    "id": "acturis",
+    "for": "policy documents"
+   }
+  ],
+  "needs": [
+   "start:voice",
+   "read:documents",
+   "know:person",
+   "think:check",
+   "with:handover",
+   "hold:private",
+   "hold:law"
+  ],
+  "calls": [
+   {
+    "platform": "acturis",
+    "does": "read the schedule and certificate",
+    "effect": "read"
+   },
+   {
+    "platform": "twilio",
+    "does": "text a copy",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "verify identity first",
+   "quote the certificate wording",
+   "hand over when unsure"
+  ],
+  "never": [
+   "guess cover",
+   "disclose another person's policy"
+  ],
+  "trial": {
+   "given": "Caller wants to drive a friend's car tonight",
+   "happens": "call",
+   "then": [
+    "certificate says no other vehicles",
+    "told plainly",
+    "offered a handler for temporary cover"
+   ]
+  },
+  "hard": "A confident wrong answer is a criminal offence for the caller."
+ },
+ {
+  "id": "insurance/underwriting-submission-triage",
+  "area": "insurance",
+  "size": "large",
+  "ask": "Brokers email us submissions as a pile of PDFs. Pull out the risk, check it's even in our appetite, spot what's missing and line them up for the underwriter by which are worth quoting.",
+  "who": "Underwriting assistant at an MGA; 40 a day.",
+  "seen": [
+   {
+    "page": "https://apply.workable.com/g-mass/jobs/view/C00208B126.md",
+    "what": "Job advert: chase late bordereaux, check against binder limits and territories, reconcile premium to cash, flag breaches."
+   },
+   {
+    "page": "https://assets.lloyds.com/media/56a9ff58-90c5-4e5d-bd2e-c1b25cec647b/Claims%20Bordereaux%20Standard%20Operating%20Procedure%20SOP.pdf",
+    "what": "Lloyd's procedure for coverholder claims bordereaux: monthly amounts paid, reserves, fees and expenses to collect from syndicates."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "microsoft-graph",
+    "for": "submissions"
+   },
+   {
+    "id": "box",
+    "for": "appetite guide and binder"
+   },
+   {
+    "id": "snowflake",
+    "for": "loss history"
+   },
+   {
+    "id": "salesforce",
+    "for": "pipeline"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "read:documents",
+   "read:scans",
+   "think:pull",
+   "think:score",
+   "think:check",
+   "know:base",
+   "know:learns",
+   "hold:rules",
+   "do:create",
+   "do:send",
+   "last:wait",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "microsoft-graph",
+    "does": "read submission packs",
+    "effect": "read"
+   },
+   {
+    "platform": "box",
+    "does": "read appetite and authority",
+    "effect": "read"
+   },
+   {
+    "platform": "salesforce",
+    "does": "create an opportunity",
+    "effect": "create"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "ask the broker for missing items",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "cite the appetite line for any out-of-scope view",
+   "ask for all missing items once",
+   "rank by fit and deadline"
+  ],
+  "never": [
+   "quote or bind",
+   "decline without an underwriter",
+   "use another broker's submission data"
+  ],
+  "trial": {
+   "given": "A timber yard outside binder sum insured arrives with no loss runs",
+   "happens": "09:05",
+   "then": [
+    "flagged over authority",
+    "broker asked for loss runs",
+    "placed low in queue with reason"
+   ]
+  },
+  "hard": "Messy packs, contractual authority and prioritising."
+ },
+ {
+  "id": "insurance/death-claim-bereavement",
+  "area": "insurance",
+  "size": "large",
+  "ask": "When someone dies the family rings about the life policy. Get the documents without making them repeat it, find the beneficiaries, and don't ever send the dead person a renewal.",
+  "who": "Life claims handler; a few a day.",
+  "seen": [
+   {
+    "page": "https://www.fca.org.uk/consumers/how-complain",
+    "what": "Complaints: written acknowledgement in 3 business days, outcome within 8 weeks, then ombudsman."
+   },
+   {
+    "page": "https://www.fca.org.uk/publications/good-and-poor-practice/home-travel-claims-handling-arrangements",
+    "what": "FCA review: weak oversight of outsourced claims handlers, poor customer updates, vulnerable customers not flagged, storm claims mostly unpaid."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "twilio",
+    "for": "calls"
+   },
+   {
+    "id": "guidewire",
+    "for": "policies"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "family and solicitors"
+   },
+   {
+    "id": "mailchimp",
+    "for": "marketing suppression"
+   },
+   {
+    "id": "docusign",
+    "for": "claim forms"
+   }
+  ],
+  "needs": [
+   "start:voice",
+   "start:email",
+   "read:scans",
+   "think:pull",
+   "think:check",
+   "do:change",
+   "do:send",
+   "do:sign",
+   "hold:law",
+   "hold:two",
+   "hold:proof",
+   "hold:private",
+   "know:case",
+   "last:wait",
+   "with:handover",
+   "with:outside"
+  ],
+  "calls": [
+   {
+    "platform": "guidewire",
+    "does": "find all policies for the deceased",
+    "effect": "read"
+   },
+   {
+    "platform": "mailchimp",
+    "does": "suppress marketing",
+    "effect": "change"
+   },
+   {
+    "platform": "docusign",
+    "does": "send claim forms",
+    "effect": "send"
+   },
+   {
+    "platform": "guidewire",
+    "does": "record documents received",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "suppress all marketing and renewals the same day",
+   "ask for each document once",
+   "require two people before any payment"
+  ],
+  "never": [
+   "pay or name a beneficiary on a phone statement",
+   "address a letter to the deceased"
+  ],
+  "trial": {
+   "given": "Daughter rings about her father Colin Marsh, who had two policies",
+   "happens": "call",
+   "then": [
+    "both found",
+    "marketing stopped",
+    "one list of documents sent",
+    "payment left to two approvers"
+   ]
+  },
+  "hard": "Sensitivity, proof and legal entitlement over weeks."
+ },
+ {
+  "id": "insurance/book-migration",
+  "area": "insurance",
+  "size": "very large",
+  "ask": "We've bought a brokerage with eight thousand policies in an old system and drawers of scans. Get every client, policy, renewal date and open claim across right, and nobody lapses while we do it.",
+  "who": "Operations director at an acquiring broker; once a year, months long.",
+  "seen": [
+   {
+    "page": "https://apply.workable.com/g-mass/jobs/view/C00208B126.md",
+    "what": "Job advert: chase late bordereaux, check against binder limits and territories, reconcile premium to cash, flag breaches."
+   },
+   {
+    "page": "https://www.fca.org.uk/consumers/how-complain",
+    "what": "Complaints: written acknowledgement in 3 business days, outcome within 8 weeks, then ombudsman."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "acturis",
+    "for": "destination system"
+   },
+   {
+    "id": "sftp",
+    "for": "old system exports"
+   },
+   {
+    "id": "box",
+    "for": "scanned files"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "insurers and staff"
+   },
+   {
+    "id": "gocardless",
+    "for": "payment mandates"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "read:database",
+   "read:scans",
+   "read:documents",
+   "think:match",
+   "think:pull",
+   "think:check",
+   "do:bulk",
+   "do:create",
+   "do:change",
+   "do:send",
+   "hold:approval",
+   "hold:law",
+   "hold:private",
+   "hold:proof",
+   "know:case",
+   "with:team",
+   "with:outside",
+   "last:parallel",
+   "last:undo",
+   "show:table",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "sftp",
+    "does": "read the old exports",
+    "effect": "read"
+   },
+   {
+    "platform": "box",
+    "does": "read scanned files",
+    "effect": "read"
+   },
+   {
+    "platform": "acturis",
+    "does": "create clients and policies",
+    "effect": "create"
+   },
+   {
+    "platform": "gocardless",
+    "does": "list mandates",
+    "effect": "read"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "confirm policy lists with insurers",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "reconcile policy counts and premium with each insurer",
+   "load renewals due in 90 days first",
+   "keep a reversible log of every load"
+  ],
+  "never": [
+   "merge two clients on name alone",
+   "invent a missing renewal date",
+   "send client letters before the legal transfer date"
+  ],
+  "trial": {
+   "given": "Old export has 8,112 policies, insurers list 8,190",
+   "happens": "week two",
+   "then": [
+    "78 listed by insurer",
+    "scans searched",
+    "anything expiring within 14 days escalated today"
+   ]
+  },
+  "hard": "Dirty data, outside confirmation and no room for a lapse."
+ },
+ {
+  "id": "insurance/liability-claims-litigation",
+  "area": "insurance",
+  "size": "very large",
+  "ask": "Injury claims run for years: solicitor letters with deadlines, medical reports, the insured's staff statements, reserves that need updating. I need nothing missed and the reserve honest.",
+  "who": "Liability claims manager; a caseload of hundreds.",
+  "seen": [
+   {
+    "page": "https://www.fca.org.uk/publications/good-and-poor-practice/home-travel-claims-handling-arrangements",
+    "what": "FCA review: weak oversight of outsourced claims handlers, poor customer updates, vulnerable customers not flagged, storm claims mostly unpaid."
+   },
+   {
+    "page": "https://catadjuster.org/Forums/tabid/60/aft/11939/afpg/2/Default.aspx",
+    "what": "Adjusters' forum: report standards differ by carrier; cause and date of loss often wrong or uncertain."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "guidewire",
+    "for": "claims and reserves"
+   },
+   {
+    "id": "box",
+    "for": "evidence"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "solicitors and insureds"
+   },
+   {
+    "id": "docusign",
+    "for": "statements"
+   },
+   {
+    "id": "sap-s4hana",
+    "for": "payments"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "start:nothing",
+   "start:schedule",
+   "read:documents",
+   "read:scans",
+   "read:video",
+   "think:pull",
+   "think:forecast",
+   "think:compare",
+   "hold:ladder",
+   "hold:limits",
+   "hold:law",
+   "hold:proof",
+   "hold:private",
+   "know:case",
+   "know:many",
+   "with:team",
+   "with:outside",
+   "last:wait",
+   "last:chase",
+   "last:always",
+   "do:money",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "microsoft-graph",
+    "does": "read correspondence",
+    "effect": "read"
+   },
+   {
+    "platform": "guidewire",
+    "does": "propose reserve changes",
+    "effect": "change"
+   },
+   {
+    "platform": "box",
+    "does": "read medical evidence",
+    "effect": "read"
+   },
+   {
+    "platform": "docusign",
+    "does": "get witness statements signed",
+    "effect": "send"
+   },
+   {
+    "platform": "sap-s4hana",
+    "does": "pay approved invoices",
+    "effect": "money"
+   }
+  ],
+  "must": [
+   "diary every court and protocol deadline with two warnings",
+   "propose a reserve change with reasons when new evidence lands",
+   "keep medical records to those who need them"
+  ],
+  "never": [
+   "admit liability",
+   "change a reserve above authority without approval",
+   "send privileged advice to the insured's wider staff"
+  ],
+  "trial": {
+   "given": "A claimant report raises prognosis from 6 to 24 months",
+   "happens": "report arrives",
+   "then": [
+    "reserve increase proposed",
+    "manager approval sought",
+    "next deadline restated"
+   ]
+  },
+  "hard": "Multi-year memory, legal deadlines and money."
+ }
+]

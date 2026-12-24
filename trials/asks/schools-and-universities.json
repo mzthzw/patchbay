@@ -241,7 +241,7 @@
    "hold:proof",
    "know:case",
    "last:chase",
-   "new:print and post"
+   "do:post"
   ],
   "calls": [
    {
@@ -1179,8 +1179,7 @@
    "read:scans",
    "think:match",
    "do:send",
-   "start:schedule",
-   "new:read photos"
+   "start:schedule"
   ],
   "calls": [
    {

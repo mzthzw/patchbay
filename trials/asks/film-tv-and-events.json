@@ -1365,8 +1365,7 @@
    "read:web",
    "think:check",
    "do:pictures",
-   "do:files",
-   "new:read photos"
+   "do:files"
   ],
   "calls": [
    {
@@ -1571,8 +1570,7 @@
    "think:match",
    "think:notice",
    "do:send",
-   "hold:approval",
-   "new:read photos"
+   "hold:approval"
   ],
   "calls": [
    {
@@ -1674,7 +1672,7 @@
    "do:files",
    "do:send",
    "show:live",
-   "new:travel time"
+   "think:route"
   ],
   "calls": [
    {

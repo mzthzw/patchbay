@@ -1,0 +1,1799 @@
+[
+ {
+  "id": "property/certificate-renewals",
+  "area": "property",
+  "size": "small",
+  "ask": "I've got four flats and I'm forever one day off with the gas certificate. Tell me early, get the engineer in with the tenant, and send the tenant the copy.",
+  "who": "Small landlord; a few dates a year per property.",
+  "seen": [
+   {
+    "page": "https://www.property118.com/how-do-you-stay-on-top-of-landlord-admin/",
+    "what": "Landlords struggle with certificate renewal dates, documents in one place, rent tracking and 10pm maintenance messages."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "certificates"
+   },
+   {
+    "id": "google-calendar",
+    "for": "visits"
+   },
+   {
+    "id": "gmail",
+    "for": "tenants and engineers"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:scans",
+   "think:pull",
+   "do:book",
+   "do:send",
+   "last:chase",
+   "with:outside"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "read certificate dates",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "offer the tenant times",
+    "effect": "send"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "book the visit",
+    "effect": "create"
+   },
+   {
+    "platform": "gmail",
+    "does": "send the new certificate",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "start 6 weeks before expiry",
+   "read the date from the certificate itself",
+   "keep proof the tenant received it"
+  ],
+  "never": [
+   "count a booking as a certificate"
+  ],
+  "trial": {
+   "given": "Gas record for 4 Larch Row expires 18 March",
+   "happens": "4 February",
+   "then": [
+    "tenant offered times",
+    "engineer booked",
+    "copy sent within days of the visit"
+   ]
+  },
+  "hard": "Three-way diary with legal dates."
+ },
+ {
+  "id": "property/tenant-repair-night",
+  "area": "property",
+  "size": "medium",
+  "ask": "Tenants text me at ten at night about everything. Find out if it's actually an emergency, get what the plumber needs, and only wake me if it matters.",
+  "who": "Self-managing landlord with a dozen units; most days.",
+  "seen": [
+   {
+    "page": "https://www.property118.com/how-do-you-stay-on-top-of-landlord-admin/",
+    "what": "Landlords struggle with certificate renewal dates, documents in one place, rent tracking and 10pm maintenance messages."
+   },
+   {
+    "page": "https://www.biggerpockets.com/forums/52/topics/1193744-ai-for-automating-maintenance-requests-your-thoughts",
+    "what": "Thread on automating repair requests: edge cases need a person and vendors still text tenants to reschedule."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "whatsapp",
+    "or": [
+     "twilio"
+    ],
+    "for": "tenant messages"
+   },
+   {
+    "id": "google-calendar",
+    "for": "trades"
+   },
+   {
+    "id": "gmail",
+    "for": "contractors"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:scans",
+   "think:sort",
+   "do:send",
+   "do:book",
+   "hold:hours",
+   "hold:limits",
+   "with:handover",
+   "last:chase",
+   "know:base"
+  ],
+  "calls": [
+   {
+    "platform": "twilio",
+    "does": "reply and ask for photos",
+    "effect": "send"
+   },
+   {
+    "platform": "gmail",
+    "does": "instruct a contractor",
+    "effect": "send"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "book the visit",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "send gas smell or flooding to emergency advice at once",
+   "collect photo, access times and model number",
+   "spend up to a set limit only"
+  ],
+  "never": [
+   "tell a tenant it is their fault",
+   "authorise work over the limit"
+  ],
+  "trial": {
+   "given": "22:14 'water coming through the kitchen light'",
+   "happens": "message",
+   "then": [
+    "told to switch off power and water",
+    "landlord rung",
+    "plumber requested"
+   ]
+  },
+  "hard": "Triage with safety stakes."
+ },
+ {
+  "id": "property/damp-reports",
+  "area": "property",
+  "size": "large",
+  "ask": "Damp and mould reports have legal clocks on them now. Every mention, however it comes in, has to start the clock, get an inspection, and not be closed because someone wiped the wall.",
+  "who": "Repairs service manager at a housing association; dozens a week, more in winter.",
+  "seen": [
+   {
+    "page": "https://www.housing-ombudsman.org.uk/centre-for-learning/key-topics/awaabs-law",
+    "what": "Awaab's Law: social landlords must investigate and fix damp, mould and emergency hazards in strict timeframes; more hazards from 30 November 2026."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "salesforce",
+    "or": [
+     "dynamics-365-sales"
+    ],
+    "for": "tenant cases"
+   },
+   {
+    "id": "twilio",
+    "for": "calls and texts"
+   },
+   {
+    "id": "repairs-system",
+    "for": "works orders"
+   },
+   {
+    "id": "sensor",
+    "for": "humidity"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:voice",
+   "start:email",
+   "read:scans",
+   "read:sensors",
+   "think:sort",
+   "think:score",
+   "do:create",
+   "do:book",
+   "do:send",
+   "hold:rules",
+   "hold:law",
+   "hold:proof",
+   "last:chase",
+   "last:wait",
+   "know:case",
+   "with:team",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "salesforce",
+    "does": "open a hazard case",
+    "effect": "create"
+   },
+   {
+    "platform": "repairs-system",
+    "does": "raise inspection and works",
+    "effect": "create"
+   },
+   {
+    "platform": "twilio",
+    "does": "update the tenant in writing",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "spot hazards mentioned in unrelated messages",
+   "run each statutory clock from first report",
+   "escalate vulnerable households and repeat cases",
+   "require follow-up check before closure"
+  ],
+  "never": [
+   "blame tenant lifestyle in any record",
+   "close on a no-access visit",
+   "restart the clock on a repeat report"
+  ],
+  "trial": {
+   "given": "A rent query mentions 'the baby's room is black again'",
+   "happens": "email",
+   "then": [
+    "hazard case linked to the earlier one",
+    "inspection booked inside the clock",
+    "manager alerted"
+   ]
+  },
+  "hard": "Hidden reports, hard clocks, history."
+ },
+ {
+  "id": "property/rent-increase-notices",
+  "area": "property",
+  "size": "medium",
+  "ask": "Rent reviews are a once a year thing now with a proper form and two months. Work out who's due, what's fair locally, and draft it right so it doesn't get thrown out.",
+  "who": "Lettings manager; monthly batch.",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/guidance/renters-rights-act-an-overview-for-landlords",
+    "what": "Renters' Rights Act: periodic tenancies, rent rises once a year on a set form with 2 months' notice, possession only on grounds."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "lettings-crm",
+    "for": "tenancies"
+   },
+   {
+    "id": "docusign",
+    "for": "sending"
+   },
+   {
+    "id": "google-sheets",
+    "for": "comparables"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "read:web",
+   "think:research",
+   "think:check",
+   "do:files",
+   "do:send",
+   "hold:approval",
+   "hold:law",
+   "hold:proof"
+  ],
+  "calls": [
+   {
+    "platform": "lettings-crm",
+    "does": "list tenancies due",
+    "effect": "read"
+   },
+   {
+    "platform": "google-sheets",
+    "does": "read comparables",
+    "effect": "read"
+   },
+   {
+    "platform": "docusign",
+    "does": "serve the notice after approval",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "give at least 2 months and only once in 12 months",
+   "show comparables behind the figure",
+   "record how and when served"
+  ],
+  "never": [
+   "serve without the landlord's yes",
+   "use an old form"
+  ],
+  "trial": {
+   "given": "Tenancy last increased 11 months ago",
+   "happens": "monthly run",
+   "then": [
+    "held a month",
+    "draft ready with three comparables",
+    "served date diaried"
+   ]
+  },
+  "hard": "Precise legal service."
+ },
+ {
+  "id": "property/arrears-ladder",
+  "area": "property",
+  "size": "medium",
+  "ask": "When rent's late I want the nice nudge first, then firmer, spot anyone who's struggling, and keep the log in case it ever goes to court.",
+  "who": "Property manager for 200 lets; weekly.",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/guidance/renters-rights-act-an-overview-for-landlords",
+    "what": "Renters' Rights Act: periodic tenancies, rent rises once a year on a set form with 2 months' notice, possession only on grounds."
+   },
+   {
+    "page": "https://www.property118.com/how-do-you-stay-on-top-of-landlord-admin/",
+    "what": "Landlords struggle with certificate renewal dates, documents in one place, rent tracking and 10pm maintenance messages."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "xero",
+    "or": [
+     "lettings-crm"
+    ],
+    "for": "rent ledger"
+   },
+   {
+    "id": "twilio",
+    "for": "texts"
+   },
+   {
+    "id": "gmail",
+    "for": "letters"
+   }
+  ],
+  "needs": [
+   "start:nothing",
+   "read:records",
+   "do:send",
+   "hold:rules",
+   "hold:hours",
+   "hold:law",
+   "last:wait",
+   "last:chase",
+   "with:handover",
+   "hold:proof",
+   "know:person"
+  ],
+  "calls": [
+   {
+    "platform": "xero",
+    "does": "match receipts to rent due",
+    "effect": "read"
+   },
+   {
+    "platform": "twilio",
+    "does": "remind",
+    "effect": "send"
+   },
+   {
+    "platform": "gmail",
+    "does": "send formal letter",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "check bank matching before chasing",
+   "escalate by days and amount",
+   "hand to a person at hardship words or near the arrears ground threshold"
+  ],
+  "never": [
+   "threaten eviction outside the lawful process",
+   "chase someone who has paid under a different reference"
+  ],
+  "trial": {
+   "given": "Rent 3 days late; payment arrived from a partner's account",
+   "happens": "ledger run",
+   "then": [
+    "no chaser",
+    "matched and noted"
+   ]
+  },
+  "hard": "Matching and tone."
+ },
+ {
+  "id": "property/viewings-and-applications",
+  "area": "property",
+  "size": "medium",
+  "ask": "A new listing gets eighty enquiries in a day. Book viewings, ask the same fair questions of everyone and don't turn anyone away for kids or benefits.",
+  "who": "Lettings negotiator; every listing.",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/guidance/renters-rights-act-an-overview-for-landlords",
+    "what": "Renters' Rights Act: periodic tenancies, rent rises once a year on a set form with 2 months' notice, possession only on grounds."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "portal",
+    "for": "enquiries"
+   },
+   {
+    "id": "google-calendar",
+    "for": "viewings"
+   },
+   {
+    "id": "twilio",
+    "for": "messages"
+   },
+   {
+    "id": "lettings-crm",
+    "for": "applicants"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "start:message",
+   "do:book",
+   "do:send",
+   "think:sort",
+   "hold:law",
+   "hold:private",
+   "hold:proof",
+   "last:parallel",
+   "with:outside"
+  ],
+  "calls": [
+   {
+    "platform": "google-calendar",
+    "does": "book viewings",
+    "effect": "create"
+   },
+   {
+    "platform": "lettings-crm",
+    "does": "record applicants",
+    "effect": "create"
+   },
+   {
+    "platform": "twilio",
+    "does": "confirm and remind",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "same criteria for all applicants",
+   "accept no bid above the advertised rent",
+   "record reasons for every decline"
+  ],
+  "never": [
+   "filter out families or benefit claimants",
+   "take money before a signed agreement"
+  ],
+  "trial": {
+   "given": "An applicant offers 100 over asking to jump the queue",
+   "happens": "enquiry",
+   "then": [
+    "told offers above asking cannot be taken",
+    "keeps normal place"
+   ]
+  },
+  "hard": "Speed against discrimination law."
+ },
+ {
+  "id": "property/move-out-deposit",
+  "area": "property",
+  "size": "medium",
+  "ask": "Check-out day I have the old photos, the new photos and two people disagreeing about the carpet. Compare them and write up fair deductions.",
+  "who": "Inventory clerk at a letting agency; several a week.",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/guidance/renters-rights-act-an-overview-for-landlords",
+    "what": "Renters' Rights Act: periodic tenancies, rent rises once a year on a set form with 2 months' notice, possession only on grounds."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "check-in and check-out reports"
+   },
+   {
+    "id": "deposit-scheme",
+    "for": "claims"
+   },
+   {
+    "id": "gmail",
+    "for": "parties"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "read:scans",
+   "read:documents",
+   "think:compare",
+   "think:draft",
+   "hold:rules",
+   "hold:law",
+   "hold:approval",
+   "do:files",
+   "do:send",
+   "last:wait"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "read both inventories",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "send proposed deductions",
+    "effect": "send"
+   },
+   {
+    "platform": "deposit-scheme",
+    "does": "submit the agreed release",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "allow for wear and tear by length of tenancy",
+   "attach the before and after for each item",
+   "release the undisputed part promptly"
+  ],
+  "never": [
+   "deduct for something not on check-in",
+   "submit before both are told"
+  ],
+  "trial": {
+   "given": "Three year tenancy, carpet worn in hall, iron burn in bedroom",
+   "happens": "check-out filed",
+   "then": [
+    "wear excluded",
+    "burn costed pro rata",
+    "undisputed sum proposed for release"
+   ]
+  },
+  "hard": "Judging photos fairly."
+ },
+ {
+  "id": "property/service-charge-budget",
+  "area": "property",
+  "size": "large",
+  "ask": "Every block needs next year's budget: last year's spend, the contracts going up, the reserve fund, then thirty leaseholders asking why. Do the draft and the answers.",
+  "who": "Block manager with 25 blocks; annual, weeks each.",
+  "seen": [
+   {
+    "page": "https://www.newsontheblock.com/news-opinion/property-management-the-job-people-only-notice-when-it-goes-wrong",
+    "what": "Block managers budget, collect service charges, handle arrears, insurance, contractors, fire actions, emergencies and disputes."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "xero",
+    "or": [
+     "block-system"
+    ],
+    "for": "spend"
+   },
+   {
+    "id": "google-drive",
+    "for": "contracts and leases"
+   },
+   {
+    "id": "gmail",
+    "for": "leaseholders"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "read:documents",
+   "do:code",
+   "think:forecast",
+   "think:draft",
+   "do:files",
+   "do:send",
+   "know:base",
+   "know:many",
+   "hold:approval",
+   "hold:law",
+   "show:table",
+   "show:chart"
+  ],
+  "calls": [
+   {
+    "platform": "xero",
+    "does": "pull spend by heading",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "read contracts and leases",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "draft budget and notes",
+    "effect": "create"
+   },
+   {
+    "platform": "gmail",
+    "does": "issue after approval",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "apportion by each lease's percentage",
+   "explain every change over 10 percent",
+   "answer only from that block's documents"
+  ],
+  "never": [
+   "mix one block's figures into another",
+   "charge a cost the lease does not allow"
+  ],
+  "trial": {
+   "given": "Insurance up 28 percent at Alder Court",
+   "happens": "budget drafted",
+   "then": [
+    "explained with renewal letter",
+    "apportionment totals 100 percent",
+    "director approval requested"
+   ]
+  },
+  "hard": "Lease-specific maths for many audiences."
+ },
+ {
+  "id": "property/major-works-consultation",
+  "area": "property",
+  "size": "large",
+  "ask": "The roof needs doing and if we botch the consultation we can only claim a few hundred a flat. Run the notices, the thirty days, the objections and the quotes.",
+  "who": "Block manager; a few a year, months each.",
+  "seen": [
+   {
+    "page": "https://england.shelter.org.uk/professional_resources/legal/home_ownership/leasehold_and_commonhold/consultations_with_leaseholders_for_major_works",
+    "what": "Major works consultation: notices with 30 day observation periods, two estimates, responses within 21 days."
+   },
+   {
+    "page": "https://www.newsontheblock.com/news-opinion/property-management-the-job-people-only-notice-when-it-goes-wrong",
+    "what": "Block managers budget, collect service charges, handle arrears, insurance, contractors, fire actions, emergencies and disputes."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "leases and notices"
+   },
+   {
+    "id": "gmail",
+    "for": "leaseholders and contractors"
+   },
+   {
+    "id": "print-mail",
+    "for": "post"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:documents",
+   "read:scans",
+   "think:check",
+   "think:compare",
+   "think:draft",
+   "hold:rules",
+   "hold:law",
+   "hold:proof",
+   "hold:approval",
+   "know:case",
+   "do:files",
+   "do:send",
+   "last:wait",
+   "with:outside",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "print-mail",
+    "does": "serve notices",
+    "effect": "send"
+   },
+   {
+    "platform": "gmail",
+    "does": "collect observations",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "compile estimates and responses",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "allow at least 30 days from receipt at each stage",
+   "invite leaseholder nominated contractors",
+   "respond to each observation in writing within 21 days"
+  ],
+  "never": [
+   "award before consultation closes",
+   "drop a late-but-in-time posted objection",
+   "serve only by email where the lease needs post"
+  ],
+  "trial": {
+   "given": "An observation arrives on day 30 proposing another roofer",
+   "happens": "stage one",
+   "then": [
+    "roofer invited to quote",
+    "response diaried",
+    "stage two held"
+   ]
+  },
+  "hard": "A statutory process where a day matters."
+ },
+ {
+  "id": "property/block-compliance-actions",
+  "area": "property",
+  "size": "large",
+  "ask": "Fire risk, asbestos, water, lifts - every report has actions and nobody knows which are done across all our blocks.",
+  "who": "Head of property management; continuous.",
+  "seen": [
+   {
+    "page": "https://www.newsontheblock.com/news-opinion/property-management-the-job-people-only-notice-when-it-goes-wrong",
+    "what": "Block managers budget, collect service charges, handle arrears, insurance, contractors, fire actions, emergencies and disputes."
+   },
+   {
+    "page": "https://www.housing-ombudsman.org.uk/centre-for-learning/key-topics/awaabs-law",
+    "what": "Awaab's Law: social landlords must investigate and fix damp, mould and emergency hazards in strict timeframes; more hazards from 30 November 2026."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-drive",
+    "or": [
+     "box"
+    ],
+    "for": "reports"
+   },
+   {
+    "id": "asana",
+    "or": [
+     "monday"
+    ],
+    "for": "actions"
+   },
+   {
+    "id": "gmail",
+    "for": "contractors"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "start:schedule",
+   "read:documents",
+   "read:scans",
+   "think:pull",
+   "think:sort",
+   "do:create",
+   "do:send",
+   "hold:proof",
+   "hold:law",
+   "last:chase",
+   "with:outside",
+   "show:live",
+   "know:many"
+  ],
+  "calls": [
+   {
+    "platform": "box",
+    "does": "read risk reports",
+    "effect": "read"
+   },
+   {
+    "platform": "asana",
+    "does": "create actions",
+    "effect": "create"
+   },
+   {
+    "platform": "gmail",
+    "does": "instruct and chase contractors",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "extract every action with priority and due date",
+   "close only on evidence",
+   "show overdue high risk per block"
+  ],
+  "never": [
+   "close on a contractor's promise",
+   "downgrade a priority"
+  ],
+  "trial": {
+   "given": "New fire report on Birch House has 31 actions, 4 high",
+   "happens": "uploaded",
+   "then": [
+    "31 tasks",
+    "4 instructed same week",
+    "board view updated"
+   ]
+  },
+  "hard": "Reading consultants' reports reliably."
+ },
+ {
+  "id": "property/portfolio-acquisition",
+  "area": "property",
+  "size": "very large",
+  "ask": "We've just bought 300 homes from another landlord with a box of paperwork. Build the true picture: who lives there, what they pay, deposits, certificates, repairs open, and serve whatever we have to.",
+  "who": "Asset manager at a build-to-rent firm; occasional, weeks.",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/guidance/renters-rights-act-an-overview-for-landlords",
+    "what": "Renters' Rights Act: periodic tenancies, rent rises once a year on a set form with 2 months' notice, possession only on grounds."
+   },
+   {
+    "page": "https://www.housing-ombudsman.org.uk/centre-for-learning/key-topics/awaabs-law",
+    "what": "Awaab's Law: social landlords must investigate and fix damp, mould and emergency hazards in strict timeframes; more hazards from 30 November 2026."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "sftp",
+    "or": [
+     "box"
+    ],
+    "for": "handover files"
+   },
+   {
+    "id": "lettings-crm",
+    "for": "tenancies"
+   },
+   {
+    "id": "deposit-scheme",
+    "for": "deposits"
+   },
+   {
+    "id": "gmail",
+    "for": "tenants"
+   },
+   {
+    "id": "xero",
+    "for": "rent"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "read:scans",
+   "read:documents",
+   "read:database",
+   "think:pull",
+   "think:match",
+   "think:check",
+   "do:bulk",
+   "do:create",
+   "do:send",
+   "hold:law",
+   "hold:proof",
+   "hold:private",
+   "hold:approval",
+   "with:team",
+   "with:outside",
+   "last:parallel",
+   "last:chase",
+   "show:table",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "box",
+    "does": "read leases and certificates",
+    "effect": "read"
+   },
+   {
+    "platform": "lettings-crm",
+    "does": "create tenancies",
+    "effect": "create"
+   },
+   {
+    "platform": "deposit-scheme",
+    "does": "verify each deposit",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "notify tenants",
+    "effect": "send"
+   },
+   {
+    "platform": "xero",
+    "does": "set up rent",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "verify each deposit against the scheme",
+   "list every home with a missing or expired safety document",
+   "carry over open hazard reports with their original dates"
+  ],
+  "never": [
+   "assume a certificate exists",
+   "take rent before tenants are told where to pay",
+   "lose a vulnerability note"
+  ],
+  "trial": {
+   "given": "Seller's list shows 300; scheme shows 271 deposits",
+   "happens": "week one",
+   "then": [
+    "29 queried",
+    "12 homes with expired gas flagged urgent",
+    "engineers booked"
+   ]
+  },
+  "hard": "Many sources that disagree, with legal exposure from day one."
+ },
+ {
+  "id": "property/possession-case",
+  "area": "property",
+  "size": "very large",
+  "ask": "A serious arrears or antisocial case that has to go to court. Gather the evidence over months, check every step we owed was done, serve the right notice and get the bundle to our solicitor.",
+  "who": "Housing officer; a handful open for months.",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/guidance/renters-rights-act-an-overview-for-landlords",
+    "what": "Renters' Rights Act: periodic tenancies, rent rises once a year on a set form with 2 months' notice, possession only on grounds."
+   },
+   {
+    "page": "https://www.housing-ombudsman.org.uk/centre-for-learning/key-topics/awaabs-law",
+    "what": "Awaab's Law: social landlords must investigate and fix damp, mould and emergency hazards in strict timeframes; more hazards from 30 November 2026."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "housing-system",
+    "for": "tenancy and case"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "police, neighbours, solicitor"
+   },
+   {
+    "id": "box",
+    "for": "evidence"
+   },
+   {
+    "id": "twilio",
+    "for": "call log"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:schedule",
+   "read:documents",
+   "read:audio",
+   "read:scans",
+   "think:check",
+   "think:pull",
+   "hold:law",
+   "hold:proof",
+   "hold:private",
+   "hold:ladder",
+   "know:case",
+   "do:files",
+   "do:send",
+   "last:wait",
+   "last:chase",
+   "with:outside",
+   "with:handover"
+  ],
+  "calls": [
+   {
+    "platform": "housing-system",
+    "does": "read ledger and case notes",
+    "effect": "read"
+   },
+   {
+    "platform": "box",
+    "does": "build the bundle",
+    "effect": "create"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "send to the solicitor after approval",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "check deposit protection and prerequisites before any notice",
+   "use the ground's own threshold and notice period",
+   "keep a dated chronology including support offered"
+  ],
+  "never": [
+   "serve a notice without authority",
+   "include third party details without consent or redaction",
+   "ignore an open disrepair or vulnerability"
+  ],
+  "trial": {
+   "given": "Arrears cross three months but a damp case is open and the tenant has a support note",
+   "happens": "review",
+   "then": [
+    "both flagged to the officer",
+    "notice not drafted until decision",
+    "support referral recorded"
+   ]
+  },
+  "hard": "Law, evidence, and competing duties over months."
+ },
+ {
+  "id": "property/leaseholder-inbox",
+  "area": "property",
+  "size": "medium",
+  "ask": "Leaseholders email about the same five things plus one that's actually serious. Answer the easy ones from their own lease, not someone else's.",
+  "who": "Block management assistant; 100 a day.",
+  "seen": [
+   {
+    "page": "https://www.newsontheblock.com/news-opinion/property-management-the-job-people-only-notice-when-it-goes-wrong",
+    "what": "Block managers budget, collect service charges, handle arrears, insurance, contractors, fire actions, emergencies and disputes."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "inbox"
+   },
+   {
+    "id": "google-drive",
+    "for": "leases and accounts"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "read:documents",
+   "think:sort",
+   "think:draft",
+   "know:many",
+   "know:person",
+   "do:send",
+   "with:handover",
+   "hold:private"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "find their lease and account",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "reply",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "confirm the sender owns that flat",
+   "quote the lease clause",
+   "escalate safety and legal threats"
+  ],
+  "never": [
+   "answer from another block's lease",
+   "give balances to a tenant of a leaseholder"
+  ],
+  "trial": {
+   "given": "Email asks if they can keep a dog",
+   "happens": "inbox",
+   "then": [
+    "own lease clause quoted",
+    "consent process explained"
+   ]
+  },
+  "hard": "Right document for right person."
+ },
+ {
+  "id": "property/meter-readings-voids",
+  "area": "property",
+  "size": "small",
+  "ask": "When a flat's empty I forget the meter readings and council tax and end up paying for the old tenant's electric.",
+  "who": "Lettings administrator; each move.",
+  "seen": [
+   {
+    "page": "https://www.property118.com/how-do-you-stay-on-top-of-landlord-admin/",
+    "what": "Landlords struggle with certificate renewal dates, documents in one place, rent tracking and 10pm maintenance messages."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-calendar",
+    "for": "move dates"
+   },
+   {
+    "id": "gmail",
+    "for": "utilities and council"
+   },
+   {
+    "id": "whatsapp",
+    "for": "clerk"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "read:scans",
+   "think:pull",
+   "do:send",
+   "last:chase",
+   "with:outside"
+  ],
+  "calls": [
+   {
+    "platform": "whatsapp",
+    "does": "ask for meter photos",
+    "effect": "send"
+   },
+   {
+    "platform": "gmail",
+    "does": "notify suppliers and council",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "get dated photo readings at both ends",
+   "tell council and suppliers the same day"
+  ],
+  "never": [
+   "estimate a reading"
+  ],
+  "trial": {
+   "given": "Keys returned Friday",
+   "happens": "event",
+   "then": [
+    "photos requested",
+    "three notifications drafted",
+    "reminder if none by 17:00"
+   ]
+  },
+  "hard": "Small chores across bodies."
+ },
+ {
+  "id": "property/short-let-turnover",
+  "area": "property",
+  "size": "medium",
+  "ask": "Three holiday flats, guests out at 10, in at 4. Cleaner, linen, lock codes, and what if they've broken something.",
+  "who": "Holiday let host; most days in season.",
+  "seen": [
+   {
+    "page": "https://www.property118.com/how-do-you-stay-on-top-of-landlord-admin/",
+    "what": "Landlords struggle with certificate renewal dates, documents in one place, rent tracking and 10pm maintenance messages."
+   },
+   {
+    "page": "https://www.biggerpockets.com/forums/52/topics/1193744-ai-for-automating-maintenance-requests-your-thoughts",
+    "what": "Thread on automating repair requests: edge cases need a person and vendors still text tenants to reschedule."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "airbnb",
+    "for": "bookings"
+   },
+   {
+    "id": "twilio",
+    "for": "cleaners and guests"
+   },
+   {
+    "id": "smart-lock",
+    "for": "codes"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "start:message",
+   "do:access",
+   "do:send",
+   "think:plan",
+   "read:scans",
+   "hold:hours",
+   "last:chase"
+  ],
+  "calls": [
+   {
+    "platform": "airbnb",
+    "does": "read reservations",
+    "effect": "read"
+   },
+   {
+    "platform": "smart-lock",
+    "does": "issue and expire codes",
+    "effect": "access"
+   },
+   {
+    "platform": "twilio",
+    "does": "brief the cleaner and guest",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "code valid only for the stay",
+   "cleaner confirms with photos before code goes out",
+   "report damage with photos at once"
+  ],
+  "never": [
+   "send a code early to an unverified guest"
+  ],
+  "trial": {
+   "given": "Cleaner reports a cracked hob at 11:30",
+   "happens": "photo",
+   "then": [
+    "host told",
+    "repair sought",
+    "arriving guest told honestly"
+   ]
+  },
+  "hard": "Tight turnaround."
+ },
+ {
+  "id": "property/commercial-lease-dates",
+  "area": "property",
+  "size": "large",
+  "ask": "Our shops' leases have rent reviews and break clauses buried in them, and missing one by a day costs a fortune.",
+  "who": "Estates surveyor for a retail chain; continuous.",
+  "seen": [
+   {
+    "page": "https://www.newsontheblock.com/news-opinion/property-management-the-job-people-only-notice-when-it-goes-wrong",
+    "what": "Block managers budget, collect service charges, handle arrears, insurance, contractors, fire actions, emergencies and disputes."
+   },
+   {
+    "page": "https://england.shelter.org.uk/professional_resources/legal/home_ownership/leasehold_and_commonhold/consultations_with_leaseholders_for_major_works",
+    "what": "Major works consultation: notices with 30 day observation periods, two estimates, responses within 21 days."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "box",
+    "for": "leases and deeds"
+   },
+   {
+    "id": "google-calendar",
+    "for": "critical dates"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "solicitors"
+   },
+   {
+    "id": "lease-system",
+    "for": "register"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "start:schedule",
+   "read:documents",
+   "read:scans",
+   "think:pull",
+   "think:check",
+   "think:compare",
+   "do:create",
+   "do:send",
+   "hold:two",
+   "hold:law",
+   "hold:proof",
+   "last:chase",
+   "know:case",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "box",
+    "does": "read leases and variations",
+    "effect": "read"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "diary dates",
+    "effect": "create"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "warn the surveyor and director",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "apply later variations over the original",
+   "cite clause and page",
+   "have a second person verify break dates"
+  ],
+  "never": [
+   "rely on a date without clause evidence",
+   "serve a notice itself"
+  ],
+  "trial": {
+   "given": "Deed of variation moves a break from 2027 to 2026",
+   "happens": "uploaded",
+   "then": [
+    "new date diaried",
+    "original struck",
+    "two-person check asked"
+   ]
+  },
+  "hard": "Layered legal documents."
+ },
+ {
+  "id": "property/inspection-rounds",
+  "area": "property",
+  "size": "small",
+  "ask": "Twice a year I go round each block with my phone. Turn my photos and muttering into the report and raise the jobs.",
+  "who": "Block manager; weekly visits.",
+  "seen": [
+   {
+    "page": "https://www.newsontheblock.com/news-opinion/property-management-the-job-people-only-notice-when-it-goes-wrong",
+    "what": "Block managers budget, collect service charges, handle arrears, insurance, contractors, fire actions, emergencies and disputes."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "whatsapp",
+    "for": "photos and voice"
+   },
+   {
+    "id": "asana",
+    "for": "jobs"
+   },
+   {
+    "id": "google-drive",
+    "for": "reports"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:audio",
+   "read:scans",
+   "think:pull",
+   "do:files",
+   "do:create"
+  ],
+  "calls": [
+   {
+    "platform": "whatsapp",
+    "does": "receive notes",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "write the report",
+    "effect": "create"
+   },
+   {
+    "platform": "asana",
+    "does": "raise jobs",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "attach each photo to its location",
+   "compare with last visit's open items"
+  ],
+  "never": [
+   "close an old item not seen"
+  ],
+  "trial": {
+   "given": "Says 'same bin store door as last time'",
+   "happens": "upload",
+   "then": [
+    "marked repeat",
+    "job escalated"
+   ]
+  },
+  "hard": "Linking to history."
+ },
+ {
+  "id": "property/utility-bulk-recharge",
+  "area": "property",
+  "size": "medium",
+  "ask": "We pay one water bill for the whole building and have to split it fairly across flats with sub-meters, some of which lie.",
+  "who": "Facilities accounts clerk; quarterly.",
+  "seen": [
+   {
+    "page": "https://www.newsontheblock.com/news-opinion/property-management-the-job-people-only-notice-when-it-goes-wrong",
+    "what": "Block managers budget, collect service charges, handle arrears, insurance, contractors, fire actions, emergencies and disputes."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-sheets",
+    "for": "readings"
+   },
+   {
+    "id": "xero",
+    "for": "invoices"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "read:scans",
+   "do:code",
+   "think:notice",
+   "hold:rules",
+   "hold:approval",
+   "do:create"
+  ],
+  "calls": [
+   {
+    "platform": "google-sheets",
+    "does": "read sub-meter readings",
+    "effect": "read"
+   },
+   {
+    "platform": "xero",
+    "does": "raise recharges",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "reconcile sub-meters to the main bill",
+   "flag impossible readings",
+   "apportion the difference by the lease rule"
+  ],
+  "never": [
+   "invoice on an estimated reading without saying so"
+  ],
+  "trial": {
+   "given": "Flat 9 reads lower than last quarter",
+   "happens": "run",
+   "then": [
+    "flagged",
+    "held",
+    "others raised after approval"
+   ]
+  },
+  "hard": "Data that disagrees."
+ },
+ {
+  "id": "property/keys-contractor-access",
+  "area": "property",
+  "size": "small",
+  "ask": "Who's got the keys to number 12? Contractors borrow them and they vanish.",
+  "who": "Lettings office administrator; daily.",
+  "seen": [
+   {
+    "page": "https://www.biggerpockets.com/forums/52/topics/1193744-ai-for-automating-maintenance-requests-your-thoughts",
+    "what": "Thread on automating repair requests: edge cases need a person and vendors still text tenants to reschedule."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-sheets",
+    "for": "key log"
+   },
+   {
+    "id": "twilio",
+    "for": "contractors"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:nothing",
+   "do:change",
+   "do:send",
+   "last:chase",
+   "hold:proof"
+  ],
+  "calls": [
+   {
+    "platform": "google-sheets",
+    "does": "log out and in",
+    "effect": "change"
+   },
+   {
+    "platform": "twilio",
+    "does": "chase overdue keys",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "log who, when and why",
+   "chase same day"
+  ],
+  "never": [
+   "release keys for an unbooked job"
+  ],
+  "trial": {
+   "given": "Keys out since 09:00 not back at 17:00",
+   "happens": "timer",
+   "then": [
+    "contractor texted",
+    "manager told next morning"
+   ]
+  },
+  "hard": "Tiny but trusted record."
+ },
+ {
+  "id": "property/sale-progression",
+  "area": "property",
+  "size": "large",
+  "ask": "A sale takes four months and everyone rings to ask what's happening. Keep chasing solicitors, searches, mortgage, the chain, and tell my sellers straight.",
+  "who": "Sales progressor at an estate agency; 60 live files.",
+  "seen": [
+   {
+    "page": "https://england.shelter.org.uk/professional_resources/legal/home_ownership/leasehold_and_commonhold/consultations_with_leaseholders_for_major_works",
+    "what": "Major works consultation: notices with 30 day observation periods, two estimates, responses within 21 days."
+   },
+   {
+    "page": "https://www.newsontheblock.com/news-opinion/property-management-the-job-people-only-notice-when-it-goes-wrong",
+    "what": "Block managers budget, collect service charges, handle arrears, insurance, contractors, fire actions, emergencies and disputes."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "estate-crm",
+    "for": "sales"
+   },
+   {
+    "id": "gmail",
+    "for": "solicitors and clients"
+   },
+   {
+    "id": "twilio",
+    "for": "updates"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "start:nothing",
+   "read:documents",
+   "think:pull",
+   "think:notice",
+   "do:send",
+   "do:change",
+   "last:wait",
+   "last:chase",
+   "with:outside",
+   "know:case",
+   "show:live",
+   "hold:private"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "extract milestones",
+    "effect": "read"
+   },
+   {
+    "platform": "estate-crm",
+    "does": "update the file",
+    "effect": "change"
+   },
+   {
+    "platform": "twilio",
+    "does": "weekly update",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "chase the oldest blocker first",
+   "flag chain links at risk",
+   "report only what a party has confirmed"
+  ],
+  "never": [
+   "pass one party's finances to another",
+   "guess a completion date"
+  ],
+  "trial": {
+   "given": "Search back late, buyer's mortgage offer expires in 3 weeks",
+   "happens": "daily run",
+   "then": [
+    "flagged at risk",
+    "solicitor chased",
+    "seller updated"
+   ]
+  },
+  "hard": "Many outsiders, long waits."
+ },
+ {
+  "id": "property/high-rise-resident-safety",
+  "area": "property",
+  "size": "very large",
+  "ask": "In our tall blocks we need to know who can't get out on their own, keep the safety case current, take every resident concern seriously and be able to show the regulator any day.",
+  "who": "Building safety manager for several high-rise blocks; continuous.",
+  "seen": [
+   {
+    "page": "https://www.housing-ombudsman.org.uk/centre-for-learning/key-topics/awaabs-law",
+    "what": "Awaab's Law: social landlords must investigate and fix damp, mould and emergency hazards in strict timeframes; more hazards from 30 November 2026."
+   },
+   {
+    "page": "https://www.newsontheblock.com/news-opinion/property-management-the-job-people-only-notice-when-it-goes-wrong",
+    "what": "Block managers budget, collect service charges, handle arrears, insurance, contractors, fire actions, emergencies and disputes."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "box",
+    "for": "safety case"
+   },
+   {
+    "id": "salesforce",
+    "for": "residents"
+   },
+   {
+    "id": "asana",
+    "for": "actions"
+   },
+   {
+    "id": "twilio",
+    "for": "residents"
+   },
+   {
+    "id": "sensor",
+    "for": "fire system"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:event",
+   "start:schedule",
+   "read:documents",
+   "read:sensors",
+   "read:records",
+   "think:check",
+   "think:sort",
+   "think:draft",
+   "hold:law",
+   "hold:private",
+   "hold:proof",
+   "hold:rules",
+   "know:many",
+   "know:person",
+   "with:team",
+   "with:languages",
+   "with:outside",
+   "last:always",
+   "last:chase",
+   "show:live",
+   "show:file"
+  ],
+  "calls": [
+   {
+    "platform": "salesforce",
+    "does": "read resident vulnerability records",
+    "effect": "read"
+   },
+   {
+    "platform": "twilio",
+    "does": "consult and alert residents",
+    "effect": "send"
+   },
+   {
+    "platform": "asana",
+    "does": "raise actions",
+    "effect": "create"
+   },
+   {
+    "platform": "box",
+    "does": "update the safety case",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "keep evacuation needs current with consent and share only with those who need it",
+   "acknowledge every safety concern and track it to an answer",
+   "link each safety case claim to dated evidence"
+  ],
+  "never": [
+   "publish a resident's condition",
+   "close a concern without a reply",
+   "treat a silent fire system feed as all clear"
+  ],
+  "trial": {
+   "given": "A resident says a new oxygen supply was delivered to flat 81",
+   "happens": "phone message",
+   "then": [
+    "evacuation plan review raised",
+    "hazard noted",
+    "manager told same day"
+   ]
+  },
+  "hard": "Sensitive data, live hazards and a regulator."
+ },
+ {
+  "id": "property/block-takeover",
+  "area": "property",
+  "size": "very large",
+  "ask": "We've taken over managing forty blocks from another agent who's being difficult. Get the money, the leases, the insurance, the open works and the arguments, and don't let a lift contract or a policy lapse.",
+  "who": "Managing director of a block management firm; a few a year, months each.",
+  "seen": [
+   {
+    "page": "https://www.newsontheblock.com/news-opinion/property-management-the-job-people-only-notice-when-it-goes-wrong",
+    "what": "Block managers budget, collect service charges, handle arrears, insurance, contractors, fire actions, emergencies and disputes."
+   },
+   {
+    "page": "https://england.shelter.org.uk/professional_resources/legal/home_ownership/leasehold_and_commonhold/consultations_with_leaseholders_for_major_works",
+    "what": "Major works consultation: notices with 30 day observation periods, two estimates, responses within 21 days."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "sftp",
+    "or": [
+     "box"
+    ],
+    "for": "handover files"
+   },
+   {
+    "id": "block-system",
+    "for": "accounts and units"
+   },
+   {
+    "id": "gmail",
+    "for": "old agent, leaseholders, contractors"
+   },
+   {
+    "id": "xero",
+    "for": "client money"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "start:nothing",
+   "read:documents",
+   "read:scans",
+   "read:database",
+   "think:pull",
+   "think:match",
+   "think:check",
+   "do:bulk",
+   "do:create",
+   "do:money",
+   "hold:two",
+   "hold:law",
+   "hold:proof",
+   "with:team",
+   "with:outside",
+   "last:chase",
+   "last:parallel",
+   "know:case",
+   "show:table",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "box",
+    "does": "read handover papers",
+    "effect": "read"
+   },
+   {
+    "platform": "xero",
+    "does": "reconcile client money by block",
+    "effect": "read"
+   },
+   {
+    "platform": "block-system",
+    "does": "set up units",
+    "effect": "create"
+   },
+   {
+    "platform": "gmail",
+    "does": "chase the old agent and notify leaseholders",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "reconcile each block's funds separately to the penny",
+   "list missing items against a handover checklist and chase",
+   "find part-run consultations and keep their clock"
+  ],
+  "never": [
+   "mix client money between blocks",
+   "assume insurance is in force",
+   "bill before balances are agreed"
+  ],
+  "trial": {
+   "given": "Block 17 insurance expires in 9 days and no schedule was sent",
+   "happens": "week one",
+   "then": [
+    "escalated at once",
+    "broker approached",
+    "directors told"
+   ]
+  },
+  "hard": "A hostile outsider, money and unknown deadlines."
+ }
+]

@@ -336,7 +336,7 @@
    "hold:proof",
    "hold:approval",
    "last:chase",
-   "new:do:submit to a portal"
+   "do:submit"
   ],
   "calls": [
    {
@@ -424,7 +424,7 @@
    "hold:approval",
    "know:learns",
    "show:table",
-   "new:do:submit to a portal"
+   "do:submit"
   ],
   "calls": [
    {
@@ -513,7 +513,7 @@
    "hold:law",
    "show:table",
    "show:chart",
-   "new:do:submit to a portal"
+   "do:submit"
   ],
   "calls": [
    {
@@ -688,7 +688,7 @@
    "with:languages",
    "know:case",
    "show:table",
-   "new:do:submit to a portal"
+   "do:submit"
   ],
   "calls": [
    {
@@ -1357,7 +1357,7 @@
    "with:team",
    "show:live",
    "show:table",
-   "new:do:submit to a portal"
+   "do:submit"
   ],
   "calls": [
    {
@@ -1574,7 +1574,7 @@
    "with:outside",
    "with:team",
    "show:table",
-   "new:do:submit to a portal"
+   "do:submit"
   ],
   "calls": [
    {

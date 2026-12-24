@@ -28,7 +28,7 @@
    "do:send",
    "do:book",
    "with:handover",
-   "new:make phone calls"
+   "do:ring"
   ],
   "calls": [
    {
@@ -520,7 +520,7 @@
    "do:book",
    "do:send",
    "hold:limits",
-   "new:travel time"
+   "think:route"
   ],
   "calls": [
    {
@@ -635,7 +635,7 @@
    "do:files",
    "do:send",
    "show:live",
-   "new:discover unwritten process"
+   "know:unwritten"
   ],
   "calls": [
    {
@@ -994,8 +994,7 @@
    "know:base",
    "hold:law",
    "hold:approval",
-   "do:files",
-   "new:read photos"
+   "do:files"
   ],
   "calls": [
    {
@@ -1148,7 +1147,7 @@
    "with:languages",
    "hold:hours",
    "last:always",
-   "new:control devices"
+   "do:devices"
   ],
   "calls": [
    {
@@ -1597,7 +1596,7 @@
    "do:book",
    "do:files",
    "show:live",
-   "new:per person visibility"
+   "hold:readers"
   ],
   "calls": [
    {
@@ -1767,7 +1766,7 @@
    "do:files",
    "do:create",
    "show:table",
-   "new:works without signal"
+   "with:offline"
   ],
   "calls": [
    {

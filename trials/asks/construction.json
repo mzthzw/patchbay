@@ -1,0 +1,1757 @@
+[
+ {
+  "id": "construction/pay-less-deadlines",
+  "area": "construction",
+  "size": "medium",
+  "ask": "Subbies put applications in and if nobody says why we're paying less in time, we owe the lot. I need every date on one list and someone shouting.",
+  "who": "Assistant quantity surveyor at a main contractor; monthly valuations.",
+  "seen": [
+   {
+    "page": "https://www.designingbuildings.co.uk/wiki/Pay_less_notice",
+    "what": "Payment notice within 5 days of due date, pay less notice 7 days before final date; miss it and the full applied sum is due."
+   },
+   {
+    "page": "https://community.n8n.io/t/when-nobody-answers-a-human-approval-step-how-do-you-find-out/339694",
+    "what": "Approvals sat unanswered for days; the fix was to show the age of the oldest item and escalate to a second person."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "microsoft-graph",
+    "for": "applications by email and reminders"
+   },
+   {
+    "id": "sage-accounting",
+    "for": "payments"
+   },
+   {
+    "id": "google-drive",
+    "for": "subcontracts"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "start:nothing",
+   "read:documents",
+   "think:pull",
+   "think:check",
+   "do:files",
+   "do:send",
+   "hold:rules",
+   "hold:law",
+   "hold:approval",
+   "last:chase",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "microsoft-graph",
+    "does": "read applications",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "read each contract's payment dates",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "draft a payment or pay less notice",
+    "effect": "create"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "remind and serve after approval",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "take dates from that subcontract, not a default",
+   "show the calculation in any pay less notice",
+   "chase the surveyor 3 and 1 days before"
+  ],
+  "never": [
+   "serve a notice without the surveyor",
+   "count an application as received later than it was"
+  ],
+  "trial": {
+   "given": "Scaffolder applies for 14,200 on the 25th; notice deadline is the 30th",
+   "happens": "application lands",
+   "then": [
+    "diaried",
+    "draft with deductions listed",
+    "escalated on the 29th if unsigned"
+   ]
+  },
+  "hard": "Every contract's dates differ and one miss costs the whole sum."
+ },
+ {
+  "id": "construction/valuation-application",
+  "area": "construction",
+  "size": "medium",
+  "ask": "End of month I'm guessing what percent we've done and forgetting the extras the site manager asked for. Build my application from the photos, the day sheets and the messages.",
+  "who": "Owner of a small drylining subcontractor; monthly.",
+  "seen": [
+   {
+    "page": "https://www.designingbuildings.co.uk/wiki/Pay_less_notice",
+    "what": "Payment notice within 5 days of due date, pay less notice 7 days before final date; miss it and the full applied sum is due."
+   },
+   {
+    "page": "https://forum.buildhub.org.uk/topic/21989-keeping-track-of-progress-and-payments",
+    "what": "Self builder wants progress, invoices and budget tracked without typing everything twice."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "whatsapp",
+    "for": "site messages and photos"
+   },
+   {
+    "id": "google-drive",
+    "for": "quote and day sheets"
+   },
+   {
+    "id": "xero",
+    "for": "invoices"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:documents",
+   "read:scans",
+   "read:records",
+   "think:pull",
+   "think:match",
+   "do:files",
+   "do:send",
+   "hold:approval",
+   "last:wait",
+   "last:chase",
+   "with:outside"
+  ],
+  "calls": [
+   {
+    "platform": "whatsapp",
+    "does": "collect site instructions and photos",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "read the priced quote",
+    "effect": "read"
+   },
+   {
+    "platform": "xero",
+    "does": "raise the invoice when certified",
+    "effect": "create"
+   },
+   {
+    "platform": "whatsapp",
+    "does": "ask the owner to confirm percentages",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "separate contract work from variations with who asked and when",
+   "attach evidence to every extra",
+   "send by the contract date"
+  ],
+  "never": [
+   "claim work with no evidence without saying so",
+   "send without the owner's yes"
+  ],
+  "trial": {
+   "given": "Three extras asked by WhatsApp, one with no photo",
+   "happens": "25th of month",
+   "then": [
+    "application drafted",
+    "unevidenced extra flagged",
+    "sent on approval before cut-off"
+   ]
+  },
+  "hard": "Evidence is scattered chat and blurry photos."
+ },
+ {
+  "id": "construction/scaffold-register",
+  "area": "construction",
+  "size": "small",
+  "ask": "Seven days comes round on the scaffold and it's in someone's van book. Tell me when it's due, especially after that wind.",
+  "who": "Site manager; weekly per scaffold.",
+  "seen": [
+   {
+    "page": "https://www.hse.gov.uk/construction/faq-height.htm",
+    "what": "Scaffold inspected before first use, every 7 days and after bad weather; harnesses have recorded detailed inspections."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "form-app",
+    "or": [
+     "google-drive"
+    ],
+    "for": "inspection records"
+   },
+   {
+    "id": "weather",
+    "for": "wind"
+   },
+   {
+    "id": "twilio",
+    "for": "texts"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:condition",
+   "read:records",
+   "read:web",
+   "do:send",
+   "last:chase",
+   "hold:proof"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "read inspection records",
+    "effect": "read"
+   },
+   {
+    "platform": "weather",
+    "does": "check gusts",
+    "effect": "read"
+   },
+   {
+    "platform": "twilio",
+    "does": "text the inspector",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "require inspection every 7 days and after severe wind or alteration",
+   "flag the scaffold not to be used when overdue"
+  ],
+  "never": [
+   "mark inspected from a verbal yes",
+   "accept an inspector not on the competent list"
+  ],
+  "trial": {
+   "given": "Gusts of 55mph overnight, last inspection 2 days ago",
+   "happens": "06:00",
+   "then": [
+    "inspector texted before start",
+    "site manager told not to load till done"
+   ]
+  },
+  "hard": "Event and timer together."
+ },
+ {
+  "id": "construction/subcontractor-gate",
+  "area": "construction",
+  "size": "medium",
+  "ask": "Lad turns up Monday and his card's expired or he's never been inducted. I want to know on Friday, not at the gate.",
+  "who": "Site administrator on a mid-size job; weekly.",
+  "seen": [
+   {
+    "page": "https://www.hse.gov.uk/construction/cdm/2015/principal-contractors.htm",
+    "what": "Principal contractor must keep a construction phase plan, check competence, induct, prevent unauthorised access and share information."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "cards and certificates"
+   },
+   {
+    "id": "google-sheets",
+    "for": "labour forecast"
+   },
+   {
+    "id": "access-control",
+    "for": "gate"
+   },
+   {
+    "id": "gmail",
+    "for": "subcontractors"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:scans",
+   "read:records",
+   "think:pull",
+   "think:check",
+   "do:access",
+   "do:send",
+   "last:chase",
+   "with:outside",
+   "hold:approval",
+   "hold:private"
+  ],
+  "calls": [
+   {
+    "platform": "google-sheets",
+    "does": "read next week's names",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "read certificates",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "ask subcontractors",
+    "effect": "send"
+   },
+   {
+    "platform": "access-control",
+    "does": "enable or hold a pass",
+    "effect": "access"
+   }
+  ],
+  "must": [
+   "check cards, induction and method statement signature for each named person",
+   "tell the subcontractor exactly what is missing"
+  ],
+  "never": [
+   "let someone on with an expired card without manager override",
+   "share one firm's staff list with another"
+  ],
+  "trial": {
+   "given": "Kestrel Fixings lists 6, one card expired, one not inducted",
+   "happens": "Friday noon",
+   "then": [
+    "firm told",
+    "passes for 4 only",
+    "induction slot offered Monday 07:00"
+   ]
+  },
+  "hard": "Names arrive late and cards are photos."
+ },
+ {
+  "id": "construction/rams-review",
+  "area": "construction",
+  "size": "medium",
+  "ask": "Method statements come in copied from the last job with another site's name still on. Read them against what they're actually doing here before I sign.",
+  "who": "Health and safety adviser; several a week.",
+  "seen": [
+   {
+    "page": "https://www.hse.gov.uk/construction/cdm/2015/principal-contractors.htm",
+    "what": "Principal contractor must keep a construction phase plan, check competence, induct, prevent unauthorised access and share information."
+   },
+   {
+    "page": "https://www.hse.gov.uk/asbestos/duty/index.htm",
+    "what": "Duty holders keep an asbestos register and plan, reviewed yearly, and tell anyone who may disturb the material."
+   },
+   {
+    "page": "https://community.n8n.io/t/when-nobody-answers-a-human-approval-step-how-do-you-find-out/339694",
+    "what": "Approvals sat unanswered for days; the fix was to show the age of the oldest item and escalate to a second person."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "microsoft-graph",
+    "for": "submissions"
+   },
+   {
+    "id": "google-drive",
+    "for": "site plan and asbestos register"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "read:documents",
+   "think:check",
+   "think:compare",
+   "know:base",
+   "know:learns",
+   "hold:law",
+   "hold:approval",
+   "do:send",
+   "last:wait",
+   "with:outside"
+  ],
+  "calls": [
+   {
+    "platform": "microsoft-graph",
+    "does": "read the method statement",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "read construction phase plan and register",
+    "effect": "read"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "return comments",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "check site name, dates, plant, rescue plan and known asbestos",
+   "list every mismatch with page",
+   "leave approval to the adviser"
+  ],
+  "never": [
+   "approve a document",
+   "assume a generic statement covers work at height"
+  ],
+  "trial": {
+   "given": "Electrician's statement mentions a different school and drilling a ceiling listed as containing asbestos",
+   "happens": "received",
+   "then": [
+    "both flagged as stop items",
+    "returned with comments",
+    "work permit withheld"
+   ]
+  },
+  "hard": "Spotting boilerplate that could kill."
+ },
+ {
+  "id": "construction/asbestos-before-drilling",
+  "area": "construction",
+  "size": "small",
+  "ask": "Before any contractor touches a wall in our buildings they need telling what's in it. Currently they just don't get told.",
+  "who": "Estates officer for a multi academy trust; several jobs a week.",
+  "seen": [
+   {
+    "page": "https://www.hse.gov.uk/asbestos/duty/index.htm",
+    "what": "Duty holders keep an asbestos register and plan, reviewed yearly, and tell anyone who may disturb the material."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "asbestos registers"
+   },
+   {
+    "id": "google-calendar",
+    "for": "contractor visits"
+   },
+   {
+    "id": "gmail",
+    "for": "contractors"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "read:documents",
+   "think:match",
+   "do:send",
+   "last:wait",
+   "hold:law",
+   "hold:proof",
+   "with:outside"
+  ],
+  "calls": [
+   {
+    "platform": "google-calendar",
+    "does": "read booked works",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "read the building's register",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "send relevant entries and ask for acknowledgement",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "send the entries for the rooms being worked on",
+   "block sign-in until acknowledged",
+   "flag rooms never surveyed as presumed asbestos"
+  ],
+  "never": [
+   "say a room is clear where it was not surveyed"
+  ],
+  "trial": {
+   "given": "Plumber booked for boiler room with lagging in register",
+   "happens": "booking made",
+   "then": [
+    "extract sent",
+    "acknowledgement chased",
+    "caretaker told not to admit until received"
+   ]
+  },
+  "hard": "Matching a vague job to rooms."
+ },
+ {
+  "id": "construction/self-build-ledger",
+  "area": "construction",
+  "size": "small",
+  "ask": "I'm building our house and every receipt goes in a shoebox. Put it against the budget, keep the VAT ones right for claiming back, and don't make me type it twice.",
+  "who": "Self builder; weekly for a year or more.",
+  "seen": [
+   {
+    "page": "https://forum.buildhub.org.uk/topic/21989-keeping-track-of-progress-and-payments",
+    "what": "Self builder wants progress, invoices and budget tracked without typing everything twice."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "receipts"
+   },
+   {
+    "id": "google-sheets",
+    "for": "budget"
+   },
+   {
+    "id": "gmail",
+    "for": "supplier invoices"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "start:email",
+   "read:scans",
+   "think:pull",
+   "think:sort",
+   "do:change",
+   "do:create",
+   "know:learns",
+   "show:table",
+   "show:chart"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "read receipts",
+    "effect": "read"
+   },
+   {
+    "platform": "google-sheets",
+    "does": "add to the budget",
+    "effect": "change"
+   },
+   {
+    "platform": "gmail",
+    "does": "collect invoices",
+    "effect": "read"
+   }
+  ],
+  "must": [
+   "keep supplier, VAT number, amount and image together",
+   "flag receipts that would fail a VAT reclaim",
+   "spot duplicates"
+  ],
+  "never": [
+   "guess an unreadable total",
+   "count a quote as spend"
+  ],
+  "trial": {
+   "given": "Photo of a till receipt for 618 with no VAT number",
+   "happens": "uploaded",
+   "then": [
+    "logged to roofing",
+    "flagged not reclaimable without a proper invoice"
+   ]
+  },
+  "hard": "Messy capture with tax rules."
+ },
+ {
+  "id": "construction/phase-plan-live",
+  "area": "construction",
+  "size": "large",
+  "ask": "The construction phase plan is written once and never looked at. Keep it matching what's actually happening on site and tell me when a new risk has turned up.",
+  "who": "Principal contractor's project manager; weekly on each project.",
+  "seen": [
+   {
+    "page": "https://www.hse.gov.uk/construction/cdm/2015/principal-contractors.htm",
+    "what": "Principal contractor must keep a construction phase plan, check competence, induct, prevent unauthorised access and share information."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "plan"
+   },
+   {
+    "id": "procore",
+    "for": "programme, diaries and incidents"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "team"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:documents",
+   "read:records",
+   "think:compare",
+   "think:notice",
+   "think:draft",
+   "hold:law",
+   "hold:approval",
+   "know:case",
+   "do:files",
+   "do:send"
+  ],
+  "calls": [
+   {
+    "platform": "procore",
+    "does": "read diary, programme and permits",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "propose plan updates",
+    "effect": "change"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "circulate the approved version",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "compare the coming fortnight's activities with risks covered",
+   "propose changes for approval with reasons",
+   "record who has seen each version"
+  ],
+  "never": [
+   "change the issued plan without approval",
+   "remove a control because it was not mentioned"
+  ],
+  "trial": {
+   "given": "Programme now shows a crane lift next week not in the plan",
+   "happens": "Friday check",
+   "then": [
+    "gap flagged",
+    "draft section",
+    "lift held on the lookahead until approved"
+   ]
+  },
+  "hard": "Comparing living site data with a static document."
+ },
+ {
+  "id": "construction/drawing-revisions",
+  "area": "construction",
+  "size": "medium",
+  "ask": "Someone builds off the old drawing about once a job. When a new revision comes, make sure the right people get it and know what changed.",
+  "who": "Document controller on a construction project; daily.",
+  "seen": [
+   {
+    "page": "https://www.hse.gov.uk/construction/cdm/2015/principal-contractors.htm",
+    "what": "Principal contractor must keep a construction phase plan, check competence, induct, prevent unauthorised access and share information."
+   },
+   {
+    "page": "https://forum.buildhub.org.uk/topic/21989-keeping-track-of-progress-and-payments",
+    "what": "Builders keeping progress and costs by hand want one up to date source."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "procore",
+    "or": [
+     "autodesk-construction-cloud"
+    ],
+    "for": "drawings"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "transmittals"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "read:documents",
+   "read:scans",
+   "think:compare",
+   "do:change",
+   "do:send",
+   "last:chase",
+   "hold:proof",
+   "show:table",
+   "read:drawings"
+  ],
+  "calls": [
+   {
+    "platform": "procore",
+    "does": "register the new revision",
+    "effect": "create"
+   },
+   {
+    "platform": "procore",
+    "does": "supersede the old",
+    "effect": "change"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "transmit and collect acknowledgement",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "supersede the old sheet at once",
+   "list the clouded changes and affected trades",
+   "chase acknowledgement within a day"
+  ],
+  "never": [
+   "issue a preliminary drawing as for construction",
+   "delete old revisions"
+  ],
+  "trial": {
+   "given": "Rev D moves a door opening 300mm",
+   "happens": "uploaded",
+   "then": [
+    "drylining and joinery told the change",
+    "old marked superseded",
+    "one unacknowledged chased"
+   ]
+  },
+  "hard": "Seeing what changed in a drawing."
+ },
+ {
+  "id": "construction/rfi-chase",
+  "area": "construction",
+  "size": "small",
+  "ask": "RFIs sit with the architect for weeks and then we get blamed for delay. Chase them and keep the paper trail of what it's holding up.",
+  "who": "Site engineer; daily.",
+  "seen": [
+   {
+    "page": "https://www.designingbuildings.co.uk/wiki/Pay_less_notice",
+    "what": "Payment notice within 5 days of due date, pay less notice 7 days before final date; miss it and the full applied sum is due."
+   },
+   {
+    "page": "https://www.hse.gov.uk/construction/cdm/2015/principal-contractors.htm",
+    "what": "Principal contractor must keep a construction phase plan, check competence, induct, prevent unauthorised access and share information."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "procore",
+    "for": "RFIs and programme"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "design team"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:nothing",
+   "read:records",
+   "think:match",
+   "do:send",
+   "last:wait",
+   "last:chase",
+   "with:outside",
+   "hold:proof",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "procore",
+    "does": "list open RFIs and linked activities",
+    "effect": "read"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "chase with the date needed",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "state the date the answer is needed from the programme",
+   "escalate at contractual response time",
+   "log notice of delay draft"
+  ],
+  "never": [
+   "send a formal delay notice without the project manager"
+  ],
+  "trial": {
+   "given": "RFI 41 is 12 days old and blocks steel next Monday",
+   "happens": "morning run",
+   "then": [
+    "chase with date",
+    "manager offered a delay notice"
+   ]
+  },
+  "hard": "Linking a question to programme impact."
+ },
+ {
+  "id": "construction/snag-list",
+  "area": "construction",
+  "size": "medium",
+  "ask": "At handover everyone's sending photos of chips and dodgy doors. Make one list, say whose job each is, chase till it's fixed and check the after photo.",
+  "who": "Finishing foreman on a 60-flat block; weeks each handover.",
+  "seen": [
+   {
+    "page": "https://www.hse.gov.uk/construction/cdm/2015/principal-contractors.htm",
+    "what": "Principal contractor must keep a construction phase plan, check competence, induct, prevent unauthorised access and share information."
+   },
+   {
+    "page": "https://forum.buildhub.org.uk/topic/21989-keeping-track-of-progress-and-payments",
+    "what": "Self builder wants progress, invoices and budget tracked without typing everything twice."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "whatsapp",
+    "for": "photos"
+   },
+   {
+    "id": "procore",
+    "for": "snag list"
+   },
+   {
+    "id": "twilio",
+    "for": "trades"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:scans",
+   "read:audio",
+   "think:sort",
+   "think:match",
+   "think:check",
+   "do:create",
+   "do:send",
+   "last:wait",
+   "last:chase",
+   "last:parallel",
+   "with:outside",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "whatsapp",
+    "does": "receive photos and voice notes",
+    "effect": "read"
+   },
+   {
+    "platform": "procore",
+    "does": "create snag items",
+    "effect": "create"
+   },
+   {
+    "platform": "twilio",
+    "does": "assign and chase trades",
+    "effect": "send"
+   },
+   {
+    "platform": "procore",
+    "does": "close on verified evidence",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "merge duplicates of the same defect",
+   "assign by trade and flat",
+   "close only with an after photo from the same spot"
+  ],
+  "never": [
+   "close on a text saying done",
+   "send one trade the whole list"
+  ],
+  "trial": {
+   "given": "Two people photograph the same scratched worktop in flat 12",
+   "happens": "messages arrive",
+   "then": [
+    "one item",
+    "joiner assigned",
+    "closed after foreman-accepted after photo"
+   ]
+  },
+  "hard": "Matching photos to places and each other."
+ },
+ {
+  "id": "construction/daily-diary",
+  "area": "construction",
+  "size": "small",
+  "ask": "I'm not typing a diary at half five. I'll mumble it into the phone, you turn it into the proper one with who was on and what turned up.",
+  "who": "Site manager; daily.",
+  "seen": [
+   {
+    "page": "https://www.hse.gov.uk/construction/cdm/2015/principal-contractors.htm",
+    "what": "Principal contractor must keep a construction phase plan, check competence, induct, prevent unauthorised access and share information."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "whatsapp",
+    "for": "voice notes"
+   },
+   {
+    "id": "access-control",
+    "for": "who signed in"
+   },
+   {
+    "id": "procore",
+    "for": "daily log"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:audio",
+   "read:records",
+   "think:pull",
+   "do:create",
+   "hold:proof"
+  ],
+  "calls": [
+   {
+    "platform": "whatsapp",
+    "does": "receive the voice note",
+    "effect": "read"
+   },
+   {
+    "platform": "access-control",
+    "does": "get sign-ins",
+    "effect": "read"
+   },
+   {
+    "platform": "procore",
+    "does": "write the daily log",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "ask about gaps like weather, deliveries and accidents",
+   "mark what came from the gate and what from the voice"
+  ],
+  "never": [
+   "invent an entry",
+   "soften a mentioned near miss"
+  ],
+  "trial": {
+   "given": "Voice note says 'bloke nearly got caught by the telehandler'",
+   "happens": "17:30",
+   "then": [
+    "near miss recorded in own words",
+    "safety form started",
+    "asks who"
+   ]
+  },
+  "hard": "Honest capture from casual speech."
+ },
+ {
+  "id": "construction/delivery-slots",
+  "area": "construction",
+  "size": "medium",
+  "ask": "Three lorries turn up at once, the road's blocked and the school opposite is coming out. Let suppliers book a slot and hold the rules.",
+  "who": "Logistics coordinator on a tight urban site; daily.",
+  "seen": [
+   {
+    "page": "https://www.hse.gov.uk/construction/cdm/2015/principal-contractors.htm",
+    "what": "Principal contractor must keep a construction phase plan, check competence, induct, prevent unauthorised access and share information."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-calendar",
+    "for": "slots"
+   },
+   {
+    "id": "twilio",
+    "for": "drivers"
+   },
+   {
+    "id": "gmail",
+    "for": "suppliers"
+   },
+   {
+    "id": "crane-schedule",
+    "for": "hoist"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "start:message",
+   "think:plan",
+   "do:book",
+   "do:change",
+   "hold:rules",
+   "hold:hours",
+   "do:send",
+   "with:outside"
+  ],
+  "calls": [
+   {
+    "platform": "google-calendar",
+    "does": "book a slot",
+    "effect": "create"
+   },
+   {
+    "platform": "twilio",
+    "does": "remind and redirect drivers",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "no HGV during school start and finish",
+   "match crane availability to lifted loads",
+   "confirm the day before"
+  ],
+  "never": [
+   "double book the hoist",
+   "send a driver down the restricted street"
+  ],
+  "trial": {
+   "given": "Steel supplier asks for 15:15",
+   "happens": "email",
+   "then": [
+    "refused for school run",
+    "14:00 or 16:15 offered"
+   ]
+  },
+  "hard": "Constraints and drivers running late."
+ },
+ {
+  "id": "construction/retention-release",
+  "area": "construction",
+  "size": "small",
+  "ask": "We're owed retention from jobs finished two years ago and nobody remembers. Find it and ask for it.",
+  "who": "Accounts person at a subcontractor; quarterly.",
+  "seen": [
+   {
+    "page": "https://www.designingbuildings.co.uk/wiki/Pay_less_notice",
+    "what": "Payment notice within 5 days of due date, pay less notice 7 days before final date; miss it and the full applied sum is due."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "xero",
+    "for": "invoices and retention"
+   },
+   {
+    "id": "google-drive",
+    "for": "contracts and completion certificates"
+   },
+   {
+    "id": "gmail",
+    "for": "clients"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "read:documents",
+   "think:pull",
+   "think:check",
+   "do:send",
+   "last:wait",
+   "last:chase",
+   "with:outside",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "xero",
+    "does": "find retained amounts",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "read release terms",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "request release",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "work out release dates from the contract and completion date",
+   "chase politely then formally"
+  ],
+  "never": [
+   "ask before it is due",
+   "write off anything"
+  ],
+  "trial": {
+   "given": "4,300 held on a job certified 14 months ago with 12 month defects period",
+   "happens": "quarterly run",
+   "then": [
+    "letter drafted",
+    "certificate attached"
+   ]
+  },
+  "hard": "Dates hidden in old files."
+ },
+ {
+  "id": "construction/tender-bid",
+  "area": "construction",
+  "size": "very large",
+  "ask": "A school extension tender lands with 900 pages. Pull out what we must price, send packages to subbies, chase quotes, level them, spot what's been left out, and have the submission in by noon on the day.",
+  "who": "Estimator and bid manager at a regional contractor; two or three a month, weeks each.",
+  "seen": [
+   {
+    "page": "https://www.hse.gov.uk/construction/cdm/2015/principal-contractors.htm",
+    "what": "Principal contractor must keep a construction phase plan, check competence, induct, prevent unauthorised access and share information."
+   },
+   {
+    "page": "https://www.designingbuildings.co.uk/wiki/Pay_less_notice",
+    "what": "Payment notice within 5 days of due date, pay less notice 7 days before final date; miss it and the full applied sum is due."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "sftp",
+    "or": [
+     "box"
+    ],
+    "for": "tender pack"
+   },
+   {
+    "id": "gmail",
+    "for": "subcontractors"
+   },
+   {
+    "id": "estimating",
+    "for": "pricing"
+   },
+   {
+    "id": "google-drive",
+    "for": "quality answers"
+   },
+   {
+    "id": "docusign",
+    "for": "form of tender"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "read:documents",
+   "read:scans",
+   "think:pull",
+   "think:compare",
+   "think:plan",
+   "think:draft",
+   "think:score",
+   "know:base",
+   "know:many",
+   "know:learns",
+   "with:team",
+   "with:outside",
+   "do:files",
+   "do:send",
+   "do:sign",
+   "do:code",
+   "last:parallel",
+   "last:wait",
+   "last:chase",
+   "hold:approval",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "box",
+    "does": "read the pack and addenda",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "issue enquiry packages",
+    "effect": "send"
+   },
+   {
+    "platform": "gmail",
+    "does": "collect quotes",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "build comparison and submission",
+    "effect": "create"
+   },
+   {
+    "platform": "docusign",
+    "does": "sign the form of tender",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "re-issue packages when an addendum changes them",
+   "level quotes showing each exclusion",
+   "list unpriced items before director sign-off"
+  ],
+  "never": [
+   "show a subcontractor another's price",
+   "submit without the director",
+   "fill a gap with a guess presented as a quote"
+  ],
+  "trial": {
+   "given": "Addendum 3 adds acoustic ceilings 6 days before return; 2 of 4 quotes exclude fire stopping",
+   "happens": "bid week",
+   "then": [
+    "ceiling package re-issued",
+    "exclusion priced separately and flagged",
+    "submission ready day before for sign-off"
+   ]
+  },
+  "hard": "Huge documents, outsiders, deadline and hidden scope gaps."
+ },
+ {
+  "id": "construction/handover-golden-thread",
+  "area": "construction",
+  "size": "very large",
+  "ask": "For the block of flats we have to hand over proof of everything that went into it: fire doors, stopping, cladding, who installed it, photos. Gather it as we build or we'll never get it.",
+  "who": "Building safety manager on a higher-risk building; continuous over two years.",
+  "seen": [
+   {
+    "page": "https://www.hse.gov.uk/construction/cdm/2015/principal-contractors.htm",
+    "what": "Principal contractor must keep a construction phase plan, check competence, induct, prevent unauthorised access and share information."
+   },
+   {
+    "page": "https://www.hse.gov.uk/asbestos/duty/index.htm",
+    "what": "Duty holders keep an asbestos register and plan, reviewed yearly, and tell anyone who may disturb the material."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "procore",
+    "for": "inspections and photos"
+   },
+   {
+    "id": "box",
+    "for": "certificates"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "subcontractors"
+   },
+   {
+    "id": "bim",
+    "for": "asset model"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "start:nothing",
+   "read:documents",
+   "read:scans",
+   "read:records",
+   "think:check",
+   "think:match",
+   "hold:rules",
+   "hold:law",
+   "hold:proof",
+   "know:case",
+   "know:many",
+   "do:change",
+   "do:files",
+   "do:send",
+   "last:chase",
+   "last:always",
+   "with:outside",
+   "with:team",
+   "show:live",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "procore",
+    "does": "read installation records",
+    "effect": "read"
+   },
+   {
+    "platform": "box",
+    "does": "file evidence against each asset",
+    "effect": "create"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "chase missing evidence",
+    "effect": "send"
+   },
+   {
+    "platform": "bim",
+    "does": "link records to elements",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "require evidence before an area is closed up",
+   "tie each item to location, product and installer",
+   "keep every change with date"
+  ],
+  "never": [
+   "accept a generic photo used twice",
+   "backfill a certificate",
+   "mark complete where the product differs from design"
+  ],
+  "trial": {
+   "given": "Ceiling on level 3 booked to close; 7 penetrations have no photo",
+   "happens": "Tuesday",
+   "then": [
+    "closure held",
+    "firestopper asked",
+    "substituted collar flagged to designer"
+   ]
+  },
+  "hard": "Thousands of items, closing-up deadlines and legal weight."
+ },
+ {
+  "id": "construction/delay-claim",
+  "area": "construction",
+  "size": "very large",
+  "ask": "We're eight weeks late and it isn't all our fault. Build the story from two years of diaries, emails and programmes, event by event, so we can claim our time and money.",
+  "who": "Commercial director; once or twice a year, weeks each.",
+  "seen": [
+   {
+    "page": "https://www.designingbuildings.co.uk/wiki/Pay_less_notice",
+    "what": "Payment notice within 5 days of due date, pay less notice 7 days before final date; miss it and the full applied sum is due."
+   },
+   {
+    "page": "https://forum.buildhub.org.uk/topic/21989-keeping-track-of-progress-and-payments",
+    "what": "Self builder wants progress, invoices and budget tracked without typing everything twice."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "procore",
+    "for": "diaries and RFIs"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "correspondence"
+   },
+   {
+    "id": "scheduling",
+    "for": "programme versions"
+   },
+   {
+    "id": "box",
+    "for": "contract"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:documents",
+   "read:records",
+   "read:database",
+   "think:research",
+   "think:pull",
+   "think:match",
+   "think:compare",
+   "think:draft",
+   "hold:law",
+   "hold:proof",
+   "know:case",
+   "know:many",
+   "with:team",
+   "do:files",
+   "show:chart",
+   "show:file"
+  ],
+  "calls": [
+   {
+    "platform": "microsoft-graph",
+    "does": "search correspondence",
+    "effect": "read"
+   },
+   {
+    "platform": "procore",
+    "does": "read diaries",
+    "effect": "read"
+   },
+   {
+    "platform": "scheduling",
+    "does": "compare programme versions",
+    "effect": "read"
+   },
+   {
+    "platform": "box",
+    "does": "assemble the claim bundle",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "cite a dated source for every event",
+   "show delays that were ours as well",
+   "check each notice was given in the contract's time"
+  ],
+  "never": [
+   "invent or backdate a notice",
+   "omit concurrent delay",
+   "state entitlement as certain"
+  ],
+  "trial": {
+   "given": "Steel late by 3 weeks, design change on stairs overlapped by 2",
+   "happens": "director asks",
+   "then": [
+    "timeline with both",
+    "missing notice identified",
+    "quantum worked with assumptions"
+   ]
+  },
+  "hard": "Forensic reconstruction with honesty against interest."
+ },
+ {
+  "id": "construction/small-works-desk",
+  "area": "construction",
+  "size": "large",
+  "ask": "Tenants and clients ring about leaks and broken gates. Log it, decide how urgent, find a tradesman who can go, keep the customer told and get the invoice right.",
+  "who": "Office manager at a small maintenance contractor; all day.",
+  "seen": [
+   {
+    "page": "https://www.hse.gov.uk/construction/cdm/2015/principal-contractors.htm",
+    "what": "Principal contractor must keep a construction phase plan, check competence, induct, prevent unauthorised access and share information."
+   },
+   {
+    "page": "https://forum.buildhub.org.uk/topic/21989-keeping-track-of-progress-and-payments",
+    "what": "Self builder wants progress, invoices and budget tracked without typing everything twice."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "twilio",
+    "for": "calls"
+   },
+   {
+    "id": "job-app",
+    "or": [
+     "jobber"
+    ],
+    "for": "jobs"
+   },
+   {
+    "id": "google-calendar",
+    "for": "engineers"
+   },
+   {
+    "id": "xero",
+    "for": "invoices"
+   }
+  ],
+  "needs": [
+   "start:voice",
+   "start:message",
+   "think:sort",
+   "think:plan",
+   "do:book",
+   "do:create",
+   "do:send",
+   "do:money",
+   "with:handover",
+   "with:outside",
+   "last:chase",
+   "hold:rules",
+   "hold:hours"
+  ],
+  "calls": [
+   {
+    "platform": "jobber",
+    "does": "create the job",
+    "effect": "create"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "book an engineer",
+    "effect": "create"
+   },
+   {
+    "platform": "twilio",
+    "does": "confirm arrival",
+    "effect": "send"
+   },
+   {
+    "platform": "xero",
+    "does": "invoice from the completed job",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "treat gas smell or live electrics as emergency with advice",
+   "confirm the order number before billing clients who need one"
+  ],
+  "never": [
+   "promise a price for unseen work",
+   "send an unqualified person to gas work"
+  ],
+  "trial": {
+   "given": "Caller smells gas at 18:20",
+   "happens": "phone",
+   "then": [
+    "told to call the gas emergency line and leave",
+    "on-call engineer alerted",
+    "logged"
+   ]
+  },
+  "hard": "Voice intake, safety and scheduling together."
+ },
+ {
+  "id": "construction/plant-hire-offhire",
+  "area": "construction",
+  "size": "small",
+  "ask": "We pay for hired kit for weeks after it's stopped being used because nobody rings it off.",
+  "who": "Site QS; weekly.",
+  "seen": [
+   {
+    "page": "https://www.hse.gov.uk/construction/cdm/2015/principal-contractors.htm",
+    "what": "Principal contractor must keep a construction phase plan, check competence, induct, prevent unauthorised access and share information."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "sage-accounting",
+    "for": "hire invoices"
+   },
+   {
+    "id": "access-control",
+    "for": "site log"
+   },
+   {
+    "id": "gmail",
+    "for": "hire firm"
+   },
+   {
+    "id": "twilio",
+    "for": "foreman"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "think:notice",
+   "think:match",
+   "do:send",
+   "last:wait",
+   "last:chase",
+   "with:outside"
+  ],
+  "calls": [
+   {
+    "platform": "sage-accounting",
+    "does": "list open hires",
+    "effect": "read"
+   },
+   {
+    "platform": "twilio",
+    "does": "ask the foreman if still needed",
+    "effect": "send"
+   },
+   {
+    "platform": "gmail",
+    "does": "off hire and get reference",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "get an off-hire reference",
+   "compare invoices to off-hire dates"
+  ],
+  "never": [
+   "off hire without the foreman's yes"
+  ],
+  "trial": {
+   "given": "Dumper on hire 6 weeks, no use logged for 2",
+   "happens": "Monday",
+   "then": [
+    "foreman asked",
+    "off-hired on yes with reference kept"
+   ]
+  },
+  "hard": "Knowing something is idle."
+ },
+ {
+  "id": "construction/planning-conditions",
+  "area": "construction",
+  "size": "medium",
+  "ask": "Planning gave us 23 conditions and if we start before the ones marked 'prior to commencement' are cleared we're in real trouble.",
+  "who": "Development manager at a small housebuilder; per site, months.",
+  "seen": [
+   {
+    "page": "https://www.hse.gov.uk/construction/cdm/2015/principal-contractors.htm",
+    "what": "Principal contractor must keep a construction phase plan, check competence, induct, prevent unauthorised access and share information."
+   },
+   {
+    "page": "https://www.hse.gov.uk/asbestos/duty/index.htm",
+    "what": "Example of a duty needing information gathered and shared before work disturbs a building."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "decision notice and submissions"
+   },
+   {
+    "id": "planning-portal",
+    "for": "council status"
+   },
+   {
+    "id": "google-calendar",
+    "for": "deadlines"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "start:schedule",
+   "read:documents",
+   "read:web",
+   "think:pull",
+   "think:plan",
+   "hold:law",
+   "do:create",
+   "do:send",
+   "last:wait",
+   "last:chase",
+   "with:outside",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "read the decision notice",
+    "effect": "read"
+   },
+   {
+    "platform": "planning-portal",
+    "does": "check discharge status",
+    "effect": "read"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "diary triggers",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "sort conditions by trigger point",
+   "warn when the programme reaches a trigger with a condition open",
+   "keep the council's written discharge"
+  ],
+  "never": [
+   "treat submitted as discharged",
+   "submit to the council without sign-off"
+  ],
+  "trial": {
+   "given": "Start date in 3 weeks; drainage condition submitted but undecided",
+   "happens": "check",
+   "then": [
+    "start flagged blocked",
+    "council chased",
+    "8 week clock shown"
+   ]
+  },
+  "hard": "Legal triggers tied to a moving programme."
+ },
+ {
+  "id": "construction/defects-period-estate",
+  "area": "construction",
+  "size": "very large",
+  "ask": "We've handed over 140 homes and the calls start: damp, doors, a boiler. Which subbie, is it in the warranty, book access, chase, and don't let the serious ones sit.",
+  "who": "Customer care lead at a house builder; two years per phase.",
+  "seen": [
+   {
+    "page": "https://forum.buildhub.org.uk/topic/21989-keeping-track-of-progress-and-payments",
+    "what": "Self builder wants progress, invoices and budget tracked without typing everything twice."
+   },
+   {
+    "page": "https://www.designingbuildings.co.uk/wiki/Pay_less_notice",
+    "what": "Payment notice within 5 days of due date, pay less notice 7 days before final date; miss it and the full applied sum is due."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "freshdesk",
+    "for": "resident reports"
+   },
+   {
+    "id": "procore",
+    "for": "snags and subcontractors"
+   },
+   {
+    "id": "google-calendar",
+    "for": "appointments"
+   },
+   {
+    "id": "twilio",
+    "for": "residents and trades"
+   },
+   {
+    "id": "xero",
+    "for": "retention"
+   },
+   {
+    "id": "google-drive",
+    "for": "warranties"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:voice",
+   "start:email",
+   "read:audio",
+   "read:scans",
+   "read:documents",
+   "think:sort",
+   "think:match",
+   "think:notice",
+   "hold:law",
+   "hold:rules",
+   "hold:ladder",
+   "hold:proof",
+   "know:case",
+   "know:person",
+   "know:many",
+   "do:create",
+   "do:book",
+   "do:send",
+   "do:money",
+   "last:wait",
+   "last:chase",
+   "last:parallel",
+   "with:outside",
+   "with:team",
+   "with:languages",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "freshdesk",
+    "does": "log reports",
+    "effect": "create"
+   },
+   {
+    "platform": "procore",
+    "does": "who built it",
+    "effect": "read"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "access slots",
+    "effect": "create"
+   },
+   {
+    "platform": "twilio",
+    "does": "confirm and chase",
+    "effect": "send"
+   },
+   {
+    "platform": "xero",
+    "does": "propose retention deductions",
+    "effect": "money"
+   }
+  ],
+  "must": [
+   "leaks, gas, no heating and vulnerable residents go out same day",
+   "record every visit and outcome",
+   "hold retention until defects close"
+  ],
+  "never": [
+   "close a defect on the subcontractor's word alone",
+   "deduct money without approval and notice"
+  ],
+  "trial": {
+   "given": "Resident reports water through kitchen ceiling, baby at home",
+   "happens": "19:40",
+   "then": [
+    "emergency trade called",
+    "duty manager told",
+    "follow up booked"
+   ]
+  },
+  "hard": "Hundreds of small cases with money and safety."
+ }
+]

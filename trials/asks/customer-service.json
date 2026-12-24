@@ -487,7 +487,8 @@
    "do:screens",
    "last:wait",
    "do:send",
-   "new:with:hold a phone line and hand over live"
+   "do:ring",
+   "with:handover"
   ],
   "calls": [
    {
@@ -1128,7 +1129,7 @@
    "last:chase",
    "with:team",
    "show:table",
-   "new:do:redact personal data in documents"
+   "do:redact"
   ],
   "calls": [
    {
@@ -1243,7 +1244,7 @@
    "with:handover",
    "show:live",
    "show:table",
-   "new:do:file a report with a regulator"
+   "do:submit"
   ],
   "calls": [
    {

@@ -520,7 +520,7 @@
    "hold:law",
    "hold:approval",
    "hold:proof",
-   "new:do:submit to a portal"
+   "do:submit"
   ],
   "calls": [
    {
@@ -694,7 +694,7 @@
    "hold:approval",
    "last:chase",
    "with:team",
-   "new:do:redact personal data in documents"
+   "do:redact"
   ],
   "calls": [
    {
@@ -803,7 +803,7 @@
    "with:outside",
    "with:team",
    "show:table",
-   "new:do:submit to a portal"
+   "do:submit"
   ],
   "calls": [
    {
@@ -896,7 +896,7 @@
    "hold:hours",
    "last:wait",
    "with:outside",
-   "new:do:submit to a portal"
+   "do:submit"
   ],
   "calls": [
    {
@@ -997,8 +997,8 @@
    "with:team",
    "with:languages",
    "show:live",
-   "new:do:redact personal data in documents",
-   "new:hold:chain of custody record"
+   "do:redact",
+   "hold:custody"
   ],
   "calls": [
    {
@@ -1212,7 +1212,7 @@
    "hold:approval",
    "hold:private",
    "last:chase",
-   "new:do:publish to a public website"
+   "do:publish"
   ],
   "calls": [
    {

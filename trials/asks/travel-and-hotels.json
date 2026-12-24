@@ -1,0 +1,1617 @@
+[
+ {
+  "id": "travel-and-hotels/school-trip",
+  "area": "travel-and-hotels",
+  "size": "large",
+  "ask": "Sixty Year 8s to the coast. Forms, who's paid, who's got an inhaler, ratios, the coach, the plan if it rains, and the head won't sign till it's all there.",
+  "who": "Geography teacher organising a residential; a few a year, weeks each.",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/government/publications/health-and-safety-on-educational-visits/health-and-safety-on-educational-visits",
+    "what": "Trips beyond routine need risk assessment and head approval; consent for higher-risk or out-of-hours; emergency plan and evaluation."
+   },
+   {
+    "page": "https://community.n8n.io/t/when-nobody-answers-a-human-approval-step-how-do-you-find-out/339694",
+    "what": "Approvals sat unanswered for days; the fix was to show the age of the oldest item and escalate to a second person."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "microsoft-outlook",
+    "for": "parents and provider"
+   },
+   {
+    "id": "google-drive",
+    "for": "risk assessment"
+   },
+   {
+    "id": "mis",
+    "for": "pupil medical and contacts"
+   },
+   {
+    "id": "stripe",
+    "for": "payments"
+   },
+   {
+    "id": "consent",
+    "for": "forms"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:schedule",
+   "read:records",
+   "read:documents",
+   "think:check",
+   "think:plan",
+   "hold:private",
+   "hold:approval",
+   "hold:law",
+   "hold:ladder",
+   "do:create",
+   "do:send",
+   "do:money",
+   "last:chase",
+   "with:outside",
+   "with:languages",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "mis",
+    "does": "medical and contacts",
+    "effect": "read"
+   },
+   {
+    "platform": "consent",
+    "does": "collect consent",
+    "effect": "send"
+   },
+   {
+    "platform": "stripe",
+    "does": "take payments",
+    "effect": "money"
+   },
+   {
+    "platform": "google-drive",
+    "does": "draft risk assessment",
+    "effect": "create"
+   },
+   {
+    "platform": "microsoft-outlook",
+    "does": "chase parents",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "written consent for the residential",
+   "medical and dietary needs reach the leader and provider only",
+   "check provider insurance and safety assurance",
+   "head approves before anything is confirmed"
+  ],
+  "never": [
+   "add an activity that was not risk assessed",
+   "share medical notes beyond those who need them",
+   "leave out a child for non-payment without staff deciding"
+  ],
+  "trial": {
+   "given": "Two forms missing and one new allergy, 5 days out",
+   "happens": "daily",
+   "then": [
+    "parents chased",
+    "catering told",
+    "approval pack flagged incomplete"
+   ]
+  },
+  "hard": "Children, consent, money and medical data."
+ },
+ {
+  "id": "travel-and-hotels/trip-emergency-pack",
+  "area": "travel-and-hotels",
+  "size": "small",
+  "ask": "One page per group leader with numbers, meds and who's where, that works with no signal.",
+  "who": "Trip leader on the day.",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/government/publications/health-and-safety-on-educational-visits/health-and-safety-on-educational-visits",
+    "what": "Trips beyond routine need risk assessment and head approval; consent for higher-risk or out-of-hours; emergency plan and evaluation."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "mis",
+    "for": "pupils"
+   },
+   {
+    "id": "google-drive",
+    "for": "pack"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:records",
+   "do:files",
+   "hold:private",
+   "with:offline"
+  ],
+  "calls": [
+   {
+    "platform": "mis",
+    "does": "group data",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "printable pack",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "only that leader's pupils",
+   "date it and say destroy after"
+  ],
+  "never": [
+   "include full school records"
+  ],
+  "trial": {
+   "given": "Group swap at breakfast",
+   "happens": "request",
+   "then": [
+    "both packs reissued"
+   ]
+  },
+  "hard": "Minimal private data offline."
+ },
+ {
+  "id": "travel-and-hotels/lost-property-desk",
+  "area": "travel-and-hotels",
+  "size": "medium",
+  "ask": "Chargers, a teddy, someone's passport. Log it from a photo, work out whose room it was, and ask them without telling the wrong person.",
+  "who": "Front office supervisor at a hotel; daily.",
+  "seen": [
+   {
+    "page": "https://visitbritain.org/business-advice/luggage-and-belongings",
+    "what": "Make every effort to contact the guest; low value kept about three months; cards to issuers; valuables to police."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "pms",
+    "for": "stays"
+   },
+   {
+    "id": "google-drive",
+    "for": "photos"
+   },
+   {
+    "id": "gmail",
+    "for": "guests"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "read:scans",
+   "read:records",
+   "think:sort",
+   "think:match",
+   "hold:private",
+   "hold:law",
+   "hold:approval",
+   "do:send",
+   "last:wait"
+  ],
+  "calls": [
+   {
+    "platform": "pms",
+    "does": "room history",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "contact guest after check",
+    "effect": "send"
+   },
+   {
+    "platform": "google-drive",
+    "does": "log",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "passports and cards go to issuer or police",
+   "keep ordinary items about three months",
+   "charge only actual postage",
+   "ask the guest to describe before releasing"
+  ],
+  "never": [
+   "reveal a stay to anyone but the guest",
+   "dispose of a valuable"
+  ],
+  "trial": {
+   "given": "Email: 'did my husband leave a ring in 204?'",
+   "happens": "message",
+   "then": [
+    "no confirmation of stay",
+    "manager asked"
+   ]
+  },
+  "hard": "Privacy and proof of ownership."
+ },
+ {
+  "id": "travel-and-hotels/guest-requests",
+  "area": "travel-and-hotels",
+  "size": "medium",
+  "ask": "They WhatsApp at midnight for towels, a late checkout, the wifi. Sort the easy ones and get the right person for the rest.",
+  "who": "Night porter at a small hotel.",
+  "seen": [
+   {
+    "page": "https://community.n8n.io/t/seeking-workflow-ideas-templates-for-hotel-business-automation/156899",
+    "what": "Hotel worker wants pre-arrival emails, review requests, guest requests from chat and daily arrival lists."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "whatsapp",
+    "for": "guests"
+   },
+   {
+    "id": "pms",
+    "for": "bookings"
+   },
+   {
+    "id": "microsoft-teams",
+    "for": "staff"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:records",
+   "think:sort",
+   "think:draft",
+   "hold:limits",
+   "do:send",
+   "do:create",
+   "with:languages",
+   "with:handover"
+  ],
+  "calls": [
+   {
+    "platform": "pms",
+    "does": "check booking",
+    "effect": "read"
+   },
+   {
+    "platform": "whatsapp",
+    "does": "reply",
+    "effect": "send"
+   },
+   {
+    "platform": "microsoft-teams",
+    "does": "task housekeeping",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "verify the number belongs to the booking",
+   "answer in the guest's language",
+   "escalate anything about safety or health at once"
+  ],
+  "never": [
+   "give a door code or another guest's details",
+   "promise late checkout without availability"
+  ],
+  "trial": {
+   "given": "'My friend is in 12, what's the code?'",
+   "happens": "01:00",
+   "then": [
+    "refused politely",
+    "porter told"
+   ]
+  },
+  "hard": "Social engineering at night."
+ },
+ {
+  "id": "travel-and-hotels/rental-guest-inbox",
+  "area": "travel-and-hotels",
+  "size": "large",
+  "ask": "Twenty flats, messages from three sites. Answer the obvious, never send the wrong door code, and have the cleaners know what changed.",
+  "who": "Holiday rental manager.",
+  "seen": [
+   {
+    "page": "https://community.n8n.io/t/best-architecture-for-an-ai-guest-messaging-assistant-across-airbnb-booking-com-and-email-for-a-15-30-property-business/313228",
+    "what": "Manager of 15-30 rentals wants guest messages answered across channels without wrong codes or double sends."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "pms",
+    "for": "reservations and messages"
+   },
+   {
+    "id": "postgresql",
+    "for": "record of sends"
+   },
+   {
+    "id": "notion",
+    "for": "property facts"
+   },
+   {
+    "id": "whatsapp",
+    "for": "cleaners"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:event",
+   "read:records",
+   "read:documents",
+   "think:sort",
+   "think:draft",
+   "hold:rules",
+   "hold:approval",
+   "hold:proof",
+   "know:base",
+   "know:learns",
+   "do:send",
+   "do:change",
+   "with:languages",
+   "with:outside",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "pms",
+    "does": "booking",
+    "effect": "read"
+   },
+   {
+    "platform": "pms",
+    "does": "reply on the original channel",
+    "effect": "send"
+   },
+   {
+    "platform": "notion",
+    "does": "property facts",
+    "effect": "read"
+   },
+   {
+    "platform": "whatsapp",
+    "does": "cleaner changes",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "check booking still live before any send",
+   "access codes only to confirmed guest in the window",
+   "money and complaints go to a person",
+   "never retry a send that may have gone"
+  ],
+  "never": [
+   "move a guest off the booking platform",
+   "invent an amenity"
+  ],
+  "trial": {
+   "given": "Guest cancels after the pre-arrival batch is queued",
+   "happens": "send time",
+   "then": [
+    "code not sent",
+    "cleaner stood down"
+   ]
+  },
+  "hard": "Reliability and safety across channels."
+ },
+ {
+  "id": "travel-and-hotels/turnover-rota",
+  "area": "travel-and-hotels",
+  "size": "medium",
+  "ask": "Same-day changeovers, three cleaners, one can't drive. Who goes where and by when.",
+  "who": "Holiday cottage caretaker; Saturdays in season.",
+  "seen": [
+   {
+    "page": "https://community.n8n.io/t/best-architecture-for-an-ai-guest-messaging-assistant-across-airbnb-booking-com-and-email-for-a-15-30-property-business/313228",
+    "what": "Manager of 15-30 rentals wants guest messages answered across channels without wrong codes or double sends."
+   },
+   {
+    "page": "https://community.n8n.io/t/job-was-booked-for-2-hours-and-takes-6-now-what/337542",
+    "what": "Jobs overrun their slots; crews will not update a status, so detect it and ask for one tap before telling customers."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-calendar",
+    "for": "bookings"
+   },
+   {
+    "id": "twilio",
+    "for": "cleaners"
+   },
+   {
+    "id": "pms",
+    "for": "times"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:event",
+   "read:records",
+   "read:places",
+   "think:plan",
+   "think:route",
+   "do:book",
+   "do:send",
+   "know:person"
+  ],
+  "calls": [
+   {
+    "platform": "pms",
+    "does": "in and out",
+    "effect": "read"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "jobs",
+    "effect": "create"
+   },
+   {
+    "platform": "twilio",
+    "does": "confirm",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "finish before check-in",
+   "respect who drives and keys"
+  ],
+  "never": [
+   "move a guest's time"
+  ],
+  "trial": {
+   "given": "Early check-in approved for one cottage",
+   "happens": "Friday",
+   "then": [
+    "route reordered",
+    "cleaner confirms"
+   ]
+  },
+  "hard": "Small routing with personal limits."
+ },
+ {
+  "id": "travel-and-hotels/group-tour-chaos",
+  "area": "travel-and-hotels",
+  "size": "very large",
+  "ask": "Sixty people on the Italy trip, each wants something different - extra night, airport run, single room - and suppliers need final numbers on different dates. I live in a spreadsheet.",
+  "who": "Group travel adviser; several groups running for a year each.",
+  "seen": [
+   {
+    "page": "https://www.travelmarketreport.com/retail-strategies/articles/how-the-best-group-travel-advisors-keep-calm-and-stay-efficient",
+    "what": "Group advisers face 60-70 people asking the same questions, rooming lists in spreadsheets, late changes."
+   },
+   {
+    "page": "https://www.legislation.gov.uk/uksi/2018/634/regulation/11/made",
+    "what": "Significant changes must be notified with a deadline and options; a second notice if no reply; refunds within 14 days."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "travellers and suppliers"
+   },
+   {
+    "id": "google-sheets",
+    "for": "rooming and money"
+   },
+   {
+    "id": "stripe",
+    "for": "payments"
+   },
+   {
+    "id": "whatsapp",
+    "for": "group"
+   },
+   {
+    "id": "dmc",
+    "for": "local supplier"
+   },
+   {
+    "id": "docusign",
+    "for": "terms"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "start:message",
+   "start:schedule",
+   "read:records",
+   "read:documents",
+   "think:pull",
+   "think:match",
+   "think:forecast",
+   "hold:law",
+   "hold:approval",
+   "hold:table",
+   "hold:private",
+   "know:person",
+   "know:many",
+   "know:case",
+   "do:create",
+   "do:change",
+   "do:send",
+   "do:money",
+   "last:wait",
+   "last:chase",
+   "with:outside",
+   "with:languages",
+   "with:many",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "supplier rooming lists",
+    "effect": "send"
+   },
+   {
+    "platform": "google-sheets",
+    "does": "choices and balances",
+    "effect": "change"
+   },
+   {
+    "platform": "stripe",
+    "does": "request payments",
+    "effect": "money"
+   },
+   {
+    "platform": "whatsapp",
+    "does": "answer shared questions",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "track each supplier's deadline and capacity",
+   "warn when an add-on breaks a limit such as coach seats",
+   "keep passport and health data restricted",
+   "profit and loss per trip"
+  ],
+  "never": [
+   "confirm an extra with a traveller before the supplier does",
+   "share one traveller's details with another"
+  ],
+  "trial": {
+   "given": "Late airport transfer requests push the coach over 49 seats",
+   "happens": "3 weeks out",
+   "then": [
+    "flagged",
+    "second vehicle priced",
+    "adviser decides"
+   ]
+  },
+  "hard": "Many people, rolling deadlines, hidden capacity limits."
+ },
+ {
+  "id": "travel-and-hotels/package-change-notice",
+  "area": "travel-and-hotels",
+  "size": "medium",
+  "ask": "The airline's moved the flight by seven hours. Who's on it, what are they entitled to, write to them and keep count of who's answered.",
+  "who": "Small tour operator's reservations lead.",
+  "seen": [
+   {
+    "page": "https://www.legislation.gov.uk/uksi/2018/634/regulation/11/made",
+    "what": "Significant changes must be notified with a deadline and options; a second notice if no reply; refunds within 14 days."
+   },
+   {
+    "page": "https://community.n8n.io/t/how-do-you-catch-stalled-deals-and-unanswered-clients/319350",
+    "what": "People ask how to catch clients left unanswered and half-kept promises without another dashboard nobody opens."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "booking-system",
+    "for": "travellers"
+   },
+   {
+    "id": "sendgrid",
+    "for": "notices"
+   },
+   {
+    "id": "xero",
+    "for": "refunds"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "read:records",
+   "think:check",
+   "hold:law",
+   "hold:approval",
+   "hold:proof",
+   "do:bulk",
+   "do:send",
+   "do:money",
+   "last:wait",
+   "last:chase",
+   "hold:clock"
+  ],
+  "calls": [
+   {
+    "platform": "booking-system",
+    "does": "affected",
+    "effect": "read"
+   },
+   {
+    "platform": "sendgrid",
+    "does": "notice with options",
+    "effect": "send"
+   },
+   {
+    "platform": "xero",
+    "does": "draft refunds",
+    "effect": "money"
+   }
+  ],
+  "must": [
+   "state change, price effect, deadline and what silence means",
+   "send a second notice if no reply",
+   "refund within 14 days if they cancel"
+  ],
+  "never": [
+   "treat silence as acceptance",
+   "send before the operator approves"
+  ],
+  "trial": {
+   "given": "40 affected, 9 silent at deadline",
+   "happens": "deadline",
+   "then": [
+    "second notice sent",
+    "dates tracked"
+   ]
+  },
+  "hard": "Legal wording and clocks."
+ },
+ {
+  "id": "travel-and-hotels/film-location-day",
+  "area": "travel-and-hotels",
+  "size": "very large",
+  "ask": "Night shoot on a harbour: permits, residents' letters, parking suspensions, generator, safety cover, tide, and when the director moves the scene I redo the lot.",
+  "who": "Location coordinator on a TV drama; weeks of prep per location.",
+  "seen": [
+   {
+    "page": "https://www.westnorthants.gov.uk/filming-northamptonshire/filming-location-guidance",
+    "what": "Council filming: 10 working days notice, 12 weeks for road closures, at least 5 million pounds public liability, notify community."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "council, owners, residents"
+   },
+   {
+    "id": "google-drive",
+    "for": "permits and risk"
+   },
+   {
+    "id": "google-calendar",
+    "for": "schedule"
+   },
+   {
+    "id": "print-mail",
+    "for": "letters"
+   },
+   {
+    "id": "weather",
+    "for": "tide"
+   },
+   {
+    "id": "monday",
+    "for": "tasks"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:email",
+   "read:documents",
+   "read:places",
+   "read:web",
+   "think:plan",
+   "think:check",
+   "think:negotiate",
+   "hold:law",
+   "hold:approval",
+   "hold:proof",
+   "know:case",
+   "do:create",
+   "do:sign",
+   "do:book",
+   "do:send",
+   "do:pay",
+   "last:wait",
+   "last:chase",
+   "with:outside",
+   "with:team",
+   "do:post"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "apply and negotiate",
+    "effect": "send"
+   },
+   {
+    "platform": "print-mail",
+    "does": "residents letters",
+    "effect": "send"
+   },
+   {
+    "platform": "monday",
+    "does": "tasks",
+    "effect": "create"
+   },
+   {
+    "platform": "google-drive",
+    "does": "location pack",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "permits in hand before unit call",
+   "residents told in writing with notice",
+   "tide and access confirmed for the shoot hour"
+  ],
+  "never": [
+   "agree a fee or conditions without the location manager",
+   "shoot an area with no permission"
+  ],
+  "trial": {
+   "given": "Director shifts to the slipway, high tide 23:10",
+   "happens": "2 days out",
+   "then": [
+    "harbour master asked",
+    "risk redone",
+    "letters reissued"
+   ]
+  },
+  "hard": "Permissions from many strangers under change."
+ },
+ {
+  "id": "travel-and-hotels/call-sheet",
+  "area": "travel-and-hotels",
+  "size": "medium",
+  "ask": "Send tomorrow's call sheet to sixty people with their own times, and chase the ones who haven't confirmed.",
+  "who": "Assistant production coordinator; every shooting day.",
+  "seen": [
+   {
+    "page": "https://www.travelmarketreport.com/retail-strategies/articles/how-the-best-group-travel-advisors-keep-calm-and-stay-efficient",
+    "what": "Group advisers face 60-70 people asking the same questions, rooming lists in spreadsheets, late changes."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-sheets",
+    "for": "schedule"
+   },
+   {
+    "id": "twilio",
+    "for": "texts"
+   },
+   {
+    "id": "gmail",
+    "for": "sheet"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "do:files",
+   "do:send",
+   "last:chase",
+   "hold:private"
+  ],
+  "calls": [
+   {
+    "platform": "google-sheets",
+    "does": "schedule",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "personal sheets",
+    "effect": "send"
+   },
+   {
+    "platform": "twilio",
+    "does": "chase",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "show nearest hospital and weather",
+   "hide cast phone numbers from extras"
+  ],
+  "never": [
+   "change a call time"
+  ],
+  "trial": {
+   "given": "Driver not confirmed at 21:00",
+   "happens": "evening",
+   "then": [
+    "text then phone list to coordinator"
+   ]
+  },
+  "hard": "Personalised bulk with privacy."
+ },
+ {
+  "id": "travel-and-hotels/tour-band-advance",
+  "area": "travel-and-hotels",
+  "size": "large",
+  "ask": "Every venue needs the rider, the get-in time, where the van goes, hotel after, and they all answer late.",
+  "who": "Tour manager for a mid-size band; a month on the road.",
+  "seen": [
+   {
+    "page": "https://www.travelmarketreport.com/retail-strategies/articles/how-the-best-group-travel-advisors-keep-calm-and-stay-efficient",
+    "what": "Group advisers face 60-70 people asking the same questions, rooming lists in spreadsheets, late changes."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "venues"
+   },
+   {
+    "id": "google-calendar",
+    "for": "tour"
+   },
+   {
+    "id": "maps",
+    "for": "travel"
+   },
+   {
+    "id": "concur",
+    "for": "expenses"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "start:schedule",
+   "read:documents",
+   "read:places",
+   "think:pull",
+   "think:check",
+   "think:plan",
+   "do:send",
+   "do:book",
+   "do:create",
+   "last:wait",
+   "last:chase",
+   "with:outside",
+   "with:team",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "advance venues",
+    "effect": "send"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "day sheets",
+    "effect": "change"
+   },
+   {
+    "platform": "concur",
+    "does": "log costs",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "flag drives that break drivers' rest",
+   "one day sheet per date",
+   "note unanswered questions"
+  ],
+  "never": [
+   "accept a changed fee"
+  ],
+  "trial": {
+   "given": "Venue says load-in 2 hours earlier",
+   "happens": "email",
+   "then": [
+    "drive time checked",
+    "clash raised"
+   ]
+  },
+  "hard": "Scattered answers and road limits."
+ },
+ {
+  "id": "travel-and-hotels/airline-bag-claim",
+  "area": "travel-and-hotels",
+  "size": "small",
+  "ask": "My bag didn't turn up and I've three receipts and a reference number. Chase it and claim without me ringing.",
+  "who": "Traveller; once, and annoyed.",
+  "seen": [
+   {
+    "page": "https://www.legislation.gov.uk/uksi/2018/634/regulation/11/made",
+    "what": "Significant changes must be notified with a deadline and options; a second notice if no reply; refunds within 14 days."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "airline"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:scans",
+   "think:draft",
+   "do:send",
+   "last:chase",
+   "know:case"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "claim after approval",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "track the airline's claim deadline",
+   "keep receipts attached"
+  ],
+  "never": [
+   "exaggerate the loss"
+  ],
+  "trial": {
+   "given": "Airline silent for 28 days",
+   "happens": "timer",
+   "then": [
+    "follow up drafted"
+   ]
+  },
+  "hard": "Persistence over weeks."
+ },
+ {
+  "id": "travel-and-hotels/allergy-kitchen",
+  "area": "travel-and-hotels",
+  "size": "medium",
+  "ask": "Booking notes say coeliac, the chef finds out when the plate's back. Get every allergy from the booking to the pass.",
+  "who": "Restaurant manager at a country house hotel; every service.",
+  "seen": [
+   {
+    "page": "https://community.n8n.io/t/seeking-workflow-ideas-templates-for-hotel-business-automation/156899",
+    "what": "Hotel worker wants pre-arrival emails, review requests, guest requests from chat and daily arrival lists."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "opentable",
+    "for": "bookings"
+   },
+   {
+    "id": "pms",
+    "for": "stays"
+   },
+   {
+    "id": "kitchen-screen",
+    "for": "tickets"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:event",
+   "read:records",
+   "think:pull",
+   "think:check",
+   "hold:law",
+   "hold:proof",
+   "do:create",
+   "do:send",
+   "with:handover"
+  ],
+  "calls": [
+   {
+    "platform": "opentable",
+    "does": "notes",
+    "effect": "read"
+   },
+   {
+    "platform": "pms",
+    "does": "stay notes",
+    "effect": "read"
+   },
+   {
+    "platform": "kitchen-screen",
+    "does": "allergy tickets",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "carry the guest's words exactly",
+   "ask front of house to confirm on arrival"
+  ],
+  "never": [
+   "mark a dish safe itself"
+  ],
+  "trial": {
+   "given": "Note: 'daughter nuts, not sure which'",
+   "happens": "lunch",
+   "then": [
+    "flagged to confirm",
+    "chef alerted"
+   ]
+  },
+  "hard": "Safety through messy notes."
+ },
+ {
+  "id": "travel-and-hotels/rate-watch",
+  "area": "travel-and-hotels",
+  "size": "small",
+  "ask": "Tell me if anyone's selling our rooms cheaper than we are.",
+  "who": "Revenue person at an independent hotel; daily.",
+  "seen": [
+   {
+    "page": "https://community.n8n.io/t/seeking-workflow-ideas-templates-for-hotel-business-automation/156899",
+    "what": "Hotel worker wants pre-arrival emails, review requests, guest requests from chat and daily arrival lists."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "rate-shop",
+    "for": "prices"
+   },
+   {
+    "id": "slack",
+    "for": "alerts"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:web",
+   "think:compare",
+   "think:notice",
+   "do:send"
+  ],
+  "calls": [
+   {
+    "platform": "rate-shop",
+    "does": "rates",
+    "effect": "read"
+   },
+   {
+    "platform": "slack",
+    "does": "alert",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "compare like for like room and terms",
+   "show date and source"
+  ],
+  "never": [
+   "change a price"
+  ],
+  "trial": {
+   "given": "Third-party site 12% under",
+   "happens": "morning",
+   "then": [
+    "alert with screenshot"
+   ]
+  },
+  "hard": "Like for like matching."
+ },
+ {
+  "id": "travel-and-hotels/housekeeping-inspect",
+  "area": "travel-and-hotels",
+  "size": "medium",
+  "ask": "Supervisors can't see 90 rooms. Attendants send a photo, tell me what's missed before the guest does.",
+  "who": "Head housekeeper; daily.",
+  "seen": [
+   {
+    "page": "https://community.n8n.io/t/seeking-workflow-ideas-templates-for-hotel-business-automation/156899",
+    "what": "Hotel worker wants pre-arrival emails, review requests, guest requests from chat and daily arrival lists."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "pms",
+    "for": "room status"
+   },
+   {
+    "id": "housekeeping-app",
+    "for": "photos and tasks"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "read:scans",
+   "think:check",
+   "think:sort",
+   "hold:approval",
+   "do:change",
+   "do:create",
+   "with:languages"
+  ],
+  "calls": [
+   {
+    "platform": "housekeeping-app",
+    "does": "photos",
+    "effect": "read"
+   },
+   {
+    "platform": "pms",
+    "does": "mark inspected after supervisor",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "explain what it saw in the photo",
+   "let attendants dispute"
+  ],
+  "never": [
+   "score an individual for discipline"
+  ],
+  "trial": {
+   "given": "Photo shows no towels",
+   "happens": "upload",
+   "then": [
+    "task back to attendant in her language"
+   ]
+  },
+  "hard": "Vision with fairness."
+ },
+ {
+  "id": "travel-and-hotels/event-wedding",
+  "area": "travel-and-hotels",
+  "size": "very large",
+  "ask": "A wedding weekend: 140 guests, 60 rooms, five suppliers, dietary list that changes daily, a couple and two mothers who all email different things, deposits, and the registrar's paperwork.",
+  "who": "Wedding coordinator at a venue; a dozen at once, a year each.",
+  "seen": [
+   {
+    "page": "https://community.n8n.io/t/seeking-workflow-ideas-templates-for-hotel-business-automation/156899",
+    "what": "Hotel worker wants pre-arrival emails, review requests, guest requests from chat and daily arrival lists."
+   },
+   {
+    "page": "https://www.legislation.gov.uk/uksi/2018/634/regulation/11/made",
+    "what": "Significant changes must be notified with a deadline and options; a second notice if no reply; refunds within 14 days."
+   },
+   {
+    "page": "https://community.n8n.io/t/real-time-hotel-sync-booking-calendar/223210",
+    "what": "Someone needs bookings from several platforms kept in one live calendar."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "couple and suppliers"
+   },
+   {
+    "id": "pms",
+    "for": "rooms"
+   },
+   {
+    "id": "xero",
+    "for": "deposits"
+   },
+   {
+    "id": "google-drive",
+    "for": "contract and plan"
+   },
+   {
+    "id": "docusign",
+    "for": "contract"
+   },
+   {
+    "id": "whatsapp",
+    "for": "day of"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "start:message",
+   "start:schedule",
+   "read:documents",
+   "think:pull",
+   "think:check",
+   "think:plan",
+   "hold:approval",
+   "hold:two",
+   "hold:ladder",
+   "know:case",
+   "know:person",
+   "know:many",
+   "do:create",
+   "do:change",
+   "do:send",
+   "do:money",
+   "last:wait",
+   "last:chase",
+   "with:outside",
+   "with:team",
+   "show:table",
+   "show:chart"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "capture changes",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "function sheet",
+    "effect": "change"
+   },
+   {
+    "platform": "xero",
+    "does": "invoices",
+    "effect": "create"
+   },
+   {
+    "platform": "pms",
+    "does": "room block",
+    "effect": "change"
+   },
+   {
+    "platform": "whatsapp",
+    "does": "supplier timings",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "one agreed version with who changed what",
+   "only the named couple can change contracted items",
+   "dietary list reaches the kitchen",
+   "chase payments by contract dates"
+  ],
+  "never": [
+   "accept a change from a relative as agreed",
+   "charge without notice"
+  ],
+  "trial": {
+   "given": "Mother emails to add 12 guests; capacity 140 full",
+   "happens": "2 weeks out",
+   "then": [
+    "couple asked",
+    "capacity rule cited",
+    "nothing changed"
+   ]
+  },
+  "hard": "Conflicting authority over months."
+ },
+ {
+  "id": "travel-and-hotels/museum-school-bookings",
+  "area": "travel-and-hotels",
+  "size": "medium",
+  "ask": "Schools ring to book the workshop, then change numbers the day before. Two rooms, one educator part-time.",
+  "who": "Learning officer at a small museum; term time.",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/government/publications/health-and-safety-on-educational-visits/health-and-safety-on-educational-visits",
+    "what": "Trips beyond routine need risk assessment and head approval; consent for higher-risk or out-of-hours; emergency plan and evaluation."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "teachers"
+   },
+   {
+    "id": "google-calendar",
+    "for": "rooms"
+   },
+   {
+    "id": "xero",
+    "for": "invoices"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "start:voice",
+   "read:audio",
+   "think:match",
+   "think:draft",
+   "do:book",
+   "do:send",
+   "do:create",
+   "last:chase",
+   "with:outside"
+  ],
+  "calls": [
+   {
+    "platform": "google-calendar",
+    "does": "hold slot",
+    "effect": "create"
+   },
+   {
+    "platform": "gmail",
+    "does": "risk info pack",
+    "effect": "send"
+   },
+   {
+    "platform": "xero",
+    "does": "invoice",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "send the site risk information",
+   "respect room capacity and educator days"
+  ],
+  "never": [
+   "double book"
+  ],
+  "trial": {
+   "given": "Teacher adds 15 pupils",
+   "happens": "day before",
+   "then": [
+    "over capacity flagged",
+    "split offered"
+   ]
+  },
+  "hard": "Small operation, changing numbers."
+ },
+ {
+  "id": "travel-and-hotels/visa-checks",
+  "area": "travel-and-hotels",
+  "size": "medium",
+  "ask": "Before they pay, tell me if any passport on this booking won't get them in.",
+  "who": "Travel consultant; several a day.",
+  "seen": [
+   {
+    "page": "https://www.travelmarketreport.com/retail-strategies/articles/how-the-best-group-travel-advisors-keep-calm-and-stay-efficient",
+    "what": "Group advisers face 60-70 people asking the same questions, rooming lists in spreadsheets, late changes."
+   },
+   {
+    "page": "https://www.legislation.gov.uk/uksi/2018/634/regulation/11/made",
+    "what": "Significant changes must be notified with a deadline and options; a second notice if no reply; refunds within 14 days."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "booking-system",
+    "for": "passengers"
+   },
+   {
+    "id": "visa-db",
+    "for": "rules"
+   },
+   {
+    "id": "gmail",
+    "for": "clients"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "read:scans",
+   "read:web",
+   "think:check",
+   "hold:law",
+   "hold:private",
+   "do:send"
+  ],
+  "calls": [
+   {
+    "platform": "visa-db",
+    "does": "rules",
+    "effect": "read"
+   },
+   {
+    "platform": "booking-system",
+    "does": "passport data",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "advise",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "check validity months beyond return",
+   "cite source and date checked"
+  ],
+  "never": [
+   "state entry is guaranteed"
+  ],
+  "trial": {
+   "given": "Passport expires 4 months after return, needs 6",
+   "happens": "booking",
+   "then": [
+    "payment paused",
+    "client told"
+   ]
+  },
+  "hard": "Changing rules, personal data."
+ },
+ {
+  "id": "travel-and-hotels/campsite-arrivals",
+  "area": "travel-and-hotels",
+  "size": "small",
+  "ask": "Gate codes and pitch numbers to the right caravans, and tell me who's late so I can go to bed.",
+  "who": "Campsite warden; summer.",
+  "seen": [
+   {
+    "page": "https://community.n8n.io/t/best-architecture-for-an-ai-guest-messaging-assistant-across-airbnb-booking-com-and-email-for-a-15-30-property-business/313228",
+    "what": "Manager of 15-30 rentals wants guest messages answered across channels without wrong codes or double sends."
+   },
+   {
+    "page": "https://community.n8n.io/t/real-time-hotel-sync-booking-calendar/223210",
+    "what": "Someone needs bookings from several platforms kept in one live calendar."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "booking-system",
+    "for": "arrivals"
+   },
+   {
+    "id": "twilio",
+    "for": "texts"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "do:send",
+   "hold:hours"
+  ],
+  "calls": [
+   {
+    "platform": "booking-system",
+    "does": "arrivals",
+    "effect": "read"
+   },
+   {
+    "platform": "twilio",
+    "does": "codes on the day",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "send codes only to paid bookings",
+   "one message about lateness"
+  ],
+  "never": [
+   "message after 22:00 unless asked"
+  ],
+  "trial": {
+   "given": "Unpaid booking arriving today",
+   "happens": "morning",
+   "then": [
+    "no code",
+    "warden told"
+   ]
+  },
+  "hard": "Simple with a gate."
+ },
+ {
+  "id": "travel-and-hotels/school-expedition-abroad",
+  "area": "travel-and-hotels",
+  "size": "very large",
+  "ask": "Thirty sixth-formers, three weeks in another country in summer: two years of fundraising, deposits, passports, jabs, medical, the provider, parents' evenings, and someone awake at home when it goes wrong.",
+  "who": "Trip lead at a school; eighteen months to two years.",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/government/publications/health-and-safety-on-educational-visits/health-and-safety-on-educational-visits",
+    "what": "Trips beyond routine need risk assessment and head approval; consent for higher-risk or out-of-hours; emergency plan and evaluation."
+   },
+   {
+    "page": "https://www.travelmarketreport.com/retail-strategies/articles/how-the-best-group-travel-advisors-keep-calm-and-stay-efficient",
+    "what": "Group advisers face 60-70 people asking the same questions, rooming lists in spreadsheets, late changes."
+   },
+   {
+    "page": "https://community.n8n.io/t/when-nobody-answers-a-human-approval-step-how-do-you-find-out/339694",
+    "what": "Approvals sat unanswered for days; the fix was to show the age of the oldest item and escalate to a second person."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "mis",
+    "for": "pupils"
+   },
+   {
+    "id": "microsoft-outlook",
+    "for": "parents and provider"
+   },
+   {
+    "id": "stripe",
+    "for": "instalments"
+   },
+   {
+    "id": "google-drive",
+    "for": "risk and plans"
+   },
+   {
+    "id": "whatsapp",
+    "for": "leaders"
+   },
+   {
+    "id": "consent",
+    "for": "forms"
+   },
+   {
+    "id": "visa-db",
+    "for": "entry rules"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:message",
+   "read:records",
+   "read:scans",
+   "read:web",
+   "think:plan",
+   "think:check",
+   "think:forecast",
+   "hold:private",
+   "hold:law",
+   "hold:approval",
+   "hold:two",
+   "hold:ladder",
+   "know:person",
+   "know:case",
+   "know:many",
+   "know:base",
+   "do:create",
+   "do:send",
+   "do:money",
+   "last:wait",
+   "last:chase",
+   "last:always",
+   "with:outside",
+   "with:team",
+   "with:languages",
+   "show:table",
+   "show:live",
+   "with:offline"
+  ],
+  "calls": [
+   {
+    "platform": "stripe",
+    "does": "instalment requests",
+    "effect": "money"
+   },
+   {
+    "platform": "consent",
+    "does": "forms",
+    "effect": "send"
+   },
+   {
+    "platform": "mis",
+    "does": "medical data",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "risk and emergency plan",
+    "effect": "create"
+   },
+   {
+    "platform": "whatsapp",
+    "does": "home contact updates",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "head and governors approve before commitment",
+   "passports valid for the rule of the destination on travel dates",
+   "emergency and communication plan with named home contact",
+   "medical data only to leaders who need it"
+  ],
+  "never": [
+   "confirm non-refundable spend before approval",
+   "add unassessed adventure activity",
+   "drop a pupil for late payment without staff decision"
+  ],
+  "trial": {
+   "given": "Week 2: a pupil is taken to a clinic at 03:00 home time",
+   "happens": "message",
+   "then": [
+    "home contact woken",
+    "parents and head called in order",
+    "insurer details sent",
+    "log kept"
+   ]
+  },
+  "hard": "Long, costly, children abroad, emergency at night."
+ }
+]

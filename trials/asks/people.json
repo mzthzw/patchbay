@@ -1180,7 +1180,7 @@
    "hold:hours",
    "hold:proof",
    "with:handover",
-   "new:read:geo location of a person"
+   "read:places"
   ],
   "calls": [
    {

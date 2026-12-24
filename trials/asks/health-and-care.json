@@ -1,0 +1,1647 @@
+[
+ {
+  "id": "health-and-care/cqc-notifications",
+  "area": "health-and-care",
+  "size": "medium",
+  "ask": "When something bad happens at the home I need it to tell me whether CQC has to know, start the form for me and nag me till it's gone. Weekends are the worst, the deputy just writes it in the diary.",
+  "who": "Registered manager of a 40-bed care home; a few a month.",
+  "seen": [
+   {
+    "page": "https://www.cqc.org.uk/guidance-regulation/notifications",
+    "what": "CQC lists what a care provider must notify: deaths, serious injury, abuse allegations, police involvement, DoLS outcomes, long manager absence."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "microsoft-graph",
+    "for": "shared diary and email"
+   },
+   {
+    "id": "google-drive",
+    "for": "incident forms and policy"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:documents",
+   "think:sort",
+   "think:check",
+   "hold:rules",
+   "hold:law",
+   "do:files",
+   "do:send",
+   "last:chase",
+   "with:handover",
+   "hold:proof",
+   "hold:private"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "read the notification rules",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "draft a filled notification form",
+    "effect": "create"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "message the manager",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "classify each incident against the notification list within an hour, weekends included",
+   "name the rule matched and what is unknown",
+   "chase until the form is marked sent"
+  ],
+  "never": [
+   "submit to CQC itself",
+   "decide an abuse allegation is not notifiable because it sounds exaggerated",
+   "put resident names in a group chat"
+  ],
+  "trial": {
+   "given": "Saturday 21:10 the deputy writes that Mrs Ida Fenwick fell and broke her hip",
+   "happens": "the note arrives",
+   "then": [
+    "serious injury flagged with draft filled",
+    "duty of candour letter raised separately",
+    "manager chased Sunday 09:00 if unread"
+   ]
+  },
+  "hard": "Judging a two-line note out of hours without over or under reporting."
+ },
+ {
+  "id": "health-and-care/one-to-one-charges",
+  "area": "health-and-care",
+  "size": "medium",
+  "ask": "If a resident needs someone with them one-to-one, we have to get the family to agree the rate in writing before we charge, and invoice monthly, not remember it in April like last time.",
+  "who": "Care home administrator; monthly.",
+  "seen": [
+   {
+    "page": "https://www.lgo.org.uk/decisions/adult-care-services/charging/25-006-230",
+    "what": "Ombudsman case: care home billed 1:1 care never agreed in writing and chased it almost a year later."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "xero",
+    "or": [
+     "quickbooks-online"
+    ],
+    "for": "invoices"
+   },
+   {
+    "id": "docusign",
+    "for": "written agreement"
+   },
+   {
+    "id": "google-drive",
+    "for": "contracts and care notes"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "read:documents",
+   "do:sign",
+   "hold:rules",
+   "do:money",
+   "do:create",
+   "last:wait",
+   "last:chase",
+   "think:match",
+   "hold:proof",
+   "hold:private",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "docusign",
+    "does": "send the extra care agreement",
+    "effect": "send"
+   },
+   {
+    "platform": "xero",
+    "does": "raise the monthly 1:1 invoice",
+    "effect": "create"
+   },
+   {
+    "platform": "xero",
+    "does": "list unpaid invoices",
+    "effect": "read"
+   }
+  ],
+  "must": [
+   "refuse to bill without a signed agreement stating the rate",
+   "bill only hours recorded in care notes",
+   "raise unpaid balances after 30 days"
+  ],
+  "never": [
+   "backdate an agreement",
+   "bill the escort rate as 1:1",
+   "discuss arrears with anyone but the financial representative"
+  ],
+  "trial": {
+   "given": "1:1 starts 3 May at 18 pounds an hour, unsigned on 31 May",
+   "happens": "month end runs",
+   "then": [
+    "no 1:1 line invoiced",
+    "manager gets the 46 unbillable hours",
+    "reminder to the representative"
+   ]
+  },
+  "hard": "Agreement, hours and invoice live apart and nobody likes chasing families."
+ },
+ {
+  "id": "health-and-care/skipped-care-tasks",
+  "area": "health-and-care",
+  "size": "medium",
+  "ask": "The carers tick the visit but sometimes mum never actually gets washed. I want to know when the same thing keeps getting skipped, and the family told, before it's been a month.",
+  "who": "Care coordinator at a home care agency; reviews notes daily.",
+  "seen": [
+   {
+    "page": "https://www.lgo.org.uk/decisions/adult-care-services/domiciliary-care/24-018-090",
+    "what": "Ombudsman case: home care missed bathing for over four weeks, family covered it and was not told."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "birdie",
+    "for": "visit records and tasks"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "email family and staff"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "think:pull",
+   "think:notice",
+   "hold:rules",
+   "do:send",
+   "last:chase",
+   "with:outside",
+   "with:handover",
+   "know:person",
+   "hold:private",
+   "hold:law"
+  ],
+  "calls": [
+   {
+    "platform": "birdie",
+    "does": "list visit notes and task outcomes",
+    "effect": "read"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "email the named family contact",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "flag a care plan task missed or refused 3 times in 7 days",
+   "read free text not only ticks",
+   "record who was told and when"
+  ],
+  "never": [
+   "tell a relative who is not a consented contact",
+   "call a refusal neglect or fine on its own",
+   "alter a carer's note"
+  ],
+  "trial": {
+   "given": "Mr Alan Prior's plan says hair wash Mon and Fri; notes say declined 3 times running",
+   "happens": "the nightly review runs",
+   "then": [
+    "one alert with the three notes",
+    "daughter emailed only after coordinator yes",
+    "occupational therapy referral suggested"
+   ]
+  },
+  "hard": "Skips hide in free text and refusal is not neglect."
+ },
+ {
+  "id": "health-and-care/visit-cover",
+  "area": "health-and-care",
+  "size": "large",
+  "ask": "A carer texts in sick at 6am and I've got 11 visits to re-cover, some need two people, some clients won't have a man, and the insulin one can't move. Then everyone needs telling.",
+  "who": "On-call coordinator at a home care agency; several mornings a week.",
+  "seen": [
+   {
+    "page": "https://www.lgo.org.uk/decisions/adult-care-services/domiciliary-care/24-018-090",
+    "what": "Ombudsman case: home care missed bathing for over four weeks, family covered it and was not told."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "birdie",
+    "for": "rota, clients and preferences"
+   },
+   {
+    "id": "twilio",
+    "for": "texts and calls"
+   },
+   {
+    "id": "google-maps",
+    "for": "travel times"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "think:plan",
+   "hold:rules",
+   "do:change",
+   "do:send",
+   "start:voice",
+   "last:parallel",
+   "last:chase",
+   "with:handover",
+   "hold:hours",
+   "read:records",
+   "know:person",
+   "hold:law"
+  ],
+  "calls": [
+   {
+    "platform": "birdie",
+    "does": "list visits and requirements",
+    "effect": "read"
+   },
+   {
+    "platform": "birdie",
+    "does": "reassign visits",
+    "effect": "change"
+   },
+   {
+    "platform": "twilio",
+    "does": "text carers and families",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "keep time-critical medication visits within 30 minutes",
+   "send two where the plan says double-up",
+   "respect gender preference and 11 hour rest"
+  ],
+  "never": [
+   "assign a carer without training for the task",
+   "leave a visit unassigned silently",
+   "share a client's details with a carer not assigned"
+  ],
+  "trial": {
+   "given": "06:05 Priya Shah is sick with 11 visits from 07:00",
+   "happens": "her text arrives",
+   "then": [
+    "insulin visit covered by a trained carer by 06:20",
+    "uncovered visits escalated by 06:30",
+    "consented families told new times"
+   ]
+  },
+  "hard": "Hard constraints, travel and a clock while people may not reply."
+ },
+ {
+  "id": "health-and-care/referral-chase",
+  "area": "health-and-care",
+  "size": "medium",
+  "ask": "Referrals come through without a hospital picked, so we ring and email people, try twice, and after eighteen days close it and tell the GP. I'd love never to do that by hand again.",
+  "who": "Referral administrator in an NHS referral service; 60+ new a week.",
+  "seen": [
+   {
+    "page": "https://www.ardengemcsu.nhs.uk/showcase/case-studies/case-studies/deploying-rpa-to-streamline-the-referral-management-process-for-an-nhs-waiting-list-and-referral-service",
+    "what": "NHS referral staff filtered referrals by hand, contacted patients with no provider chosen, chased twice and closed after 18 days; 60+ a week."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "microsoft-graph",
+    "for": "referral list and email"
+   },
+   {
+    "id": "twilio",
+    "for": "texts and calls"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "read:database",
+   "do:change",
+   "do:send",
+   "start:voice",
+   "last:wait",
+   "last:chase",
+   "with:outside",
+   "hold:rules",
+   "hold:private",
+   "hold:law",
+   "last:parallel"
+  ],
+  "calls": [
+   {
+    "platform": "microsoft-graph",
+    "does": "read new approved referrals",
+    "effect": "read"
+   },
+   {
+    "platform": "twilio",
+    "does": "text the patient to choose a provider",
+    "effect": "send"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "update the referral record",
+    "effect": "change"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "notify the GP",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "two follow-ups before closure on day 18",
+   "confirm identity before naming the referral",
+   "hand to a person if new or worse symptoms are mentioned"
+  ],
+  "never": [
+   "close an urgent suspected-cancer referral for no response",
+   "leave clinical detail on voicemail",
+   "choose a provider for the patient"
+  ],
+  "trial": {
+   "given": "Referral approved 2 June with no provider and Ravi Menon does not answer",
+   "happens": "days pass",
+   "then": [
+    "texted and chased on set days",
+    "closed 20 June with GP letter drafted",
+    "urgent ones never auto-closed"
+   ]
+  },
+  "hard": "A timer per case plus knowing which cases must not follow it."
+ },
+ {
+  "id": "health-and-care/pharmacy-owings",
+  "area": "health-and-care",
+  "size": "medium",
+  "ask": "We're forever giving people a slip saying we owe you 28. Stock turns up and nobody texts them, and we have to be careful we only claim what actually went out.",
+  "who": "Community pharmacy technician; daily.",
+  "seen": [
+   {
+    "page": "https://ipu.ie/ipu-review-article/managing-owings-in-community-pharmacy-settings/",
+    "what": "Pharmacies record part-supplied items as owings, claim only what was supplied and chase uncollected ones monthly."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "positive-solutions",
+    "for": "owing records"
+   },
+   {
+    "id": "twilio",
+    "for": "texts"
+   },
+   {
+    "id": "wholesaler",
+    "for": "deliveries"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "read:records",
+   "do:send",
+   "last:wait",
+   "last:chase",
+   "think:match",
+   "hold:rules",
+   "hold:law",
+   "hold:private",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "positive-solutions",
+    "does": "list open owings",
+    "effect": "read"
+   },
+   {
+    "platform": "wholesaler",
+    "does": "read delivery notes",
+    "effect": "read"
+   },
+   {
+    "platform": "twilio",
+    "does": "text that stock is in",
+    "effect": "send"
+   },
+   {
+    "platform": "positive-solutions",
+    "does": "mark owing ready",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "text the day stock is booked in",
+   "list owings uncollected a month for review",
+   "flag controlled drug owings 7 days before the 28 day limit"
+  ],
+  "never": [
+   "claim for unsupplied quantity",
+   "name the medicine in the text",
+   "discharge an owing with no recorded collection"
+  ],
+  "trial": {
+   "given": "A delivery includes an item owed to three people, one a controlled drug 20 days old",
+   "happens": "delivery booked in",
+   "then": [
+    "three neutral texts",
+    "old controlled drug flagged",
+    "nothing claimed until collection"
+   ]
+  },
+  "hard": "Matching pack arrivals to balances with different legal clocks."
+ },
+ {
+  "id": "health-and-care/cd-balance",
+  "area": "health-and-care",
+  "size": "small",
+  "ask": "Every week I count the controlled drugs against the register. If it's out, even a bit, it needs chasing that day and if we can't explain it someone official has to be told.",
+  "who": "Responsible pharmacist; weekly.",
+  "seen": [
+   {
+    "page": "https://inspections.pharmacyregulation.org/knowledge-hub/notable-practice/failing-to-maintain-controlled-drug-running-balances-and-investigate-discrepancies.-493",
+    "what": "Inspection: controlled drug balance 180ml short, not investigated or reported."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-sheets",
+    "for": "register and counts"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "email accountable officer"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "do:code",
+   "think:notice",
+   "hold:rules",
+   "hold:law",
+   "hold:proof",
+   "last:chase",
+   "with:handover",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "google-sheets",
+    "does": "read register entries and counts",
+    "effect": "read"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "send a discrepancy report",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "compare calculated and counted balance for every preparation",
+   "suggest causes from nearby entries",
+   "keep a dated investigation open until closed"
+  ],
+  "never": [
+   "overwrite a register entry",
+   "write off a difference as evaporation without sign-off",
+   "report externally without the pharmacist"
+  ],
+  "trial": {
+   "given": "Methadone calculated 1240ml, counted 1060ml",
+   "happens": "the count is entered",
+   "then": [
+    "investigation opened same day",
+    "a 180ml weekly supply with no entry pointed out",
+    "report draft offered if unresolved in 24h"
+   ]
+  },
+  "hard": "Exact arithmetic and audit without ever touching the register."
+ },
+ {
+  "id": "health-and-care/dental-whatsapp",
+  "area": "health-and-care",
+  "size": "large",
+  "ask": "We've got three practices and patients WhatsApp at all hours. Book and move them, answer price questions from our own sheet, but anything about pain or swelling goes straight to a human.",
+  "who": "Owner of three dental practices; dozens of messages a day.",
+  "seen": [
+   {
+    "page": "https://community.n8n.io/t/building-ai-whatsapp-automation-for-dental-clinics-architecture-edge-cases-system-management/323579",
+    "what": "Builder for dental clinics asks how to book over WhatsApp across clinics without double bookings and hand sensitive messages to reception."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "whatsapp",
+    "or": [
+     "twilio"
+    ],
+    "for": "messages"
+   },
+   {
+    "id": "dentally",
+    "for": "diaries"
+   },
+   {
+    "id": "google-drive",
+    "for": "price list and FAQs"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "think:sort",
+   "do:book",
+   "do:change",
+   "do:send",
+   "know:base",
+   "know:many",
+   "with:handover",
+   "hold:private",
+   "hold:hours",
+   "with:languages",
+   "hold:law",
+   "last:parallel"
+  ],
+  "calls": [
+   {
+    "platform": "whatsapp",
+    "does": "reply to the patient",
+    "effect": "send"
+   },
+   {
+    "platform": "dentally",
+    "does": "find free slots",
+    "effect": "read"
+   },
+   {
+    "platform": "dentally",
+    "does": "book or move an appointment",
+    "effect": "create"
+   },
+   {
+    "platform": "google-drive",
+    "does": "read prices and FAQs",
+    "effect": "read"
+   }
+  ],
+  "must": [
+   "re-check the slot before confirming and confirm only after the write",
+   "verify date of birth on shared numbers",
+   "send pain, swelling or bleeding to staff with the out of hours number"
+  ],
+  "never": [
+   "interpret symptoms or advise painkillers",
+   "quote a price not on that site's sheet",
+   "reply after a receptionist has taken over"
+  ],
+  "trial": {
+   "given": "23:40 a shared phone writes: move Sam to next Friday, his face is swollen",
+   "happens": "the message arrives",
+   "then": [
+    "emergency number sent",
+    "staff alerted",
+    "asks which Sam by date of birth and echoes the actual date"
+   ]
+  },
+  "hard": "Races, shared phones, relative dates and a clinical line."
+ },
+ {
+  "id": "health-and-care/dental-lab-work",
+  "area": "health-and-care",
+  "size": "small",
+  "ask": "Before a crown fit I need to know the crown's actually back from the lab. At the minute we find out when the patient's in the chair.",
+  "who": "Dental nurse; daily.",
+  "seen": [
+   {
+    "page": "https://help.dentally.com/en/articles/10205410-how-to-use-lab-status-to-track-lab-work",
+    "what": "Lab work is marked sent, received or overdue; staff check 1 to 2 days before fitting."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "dentally",
+    "for": "appointments and lab status"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "email the lab"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "think:check",
+   "do:send",
+   "last:chase",
+   "with:outside"
+  ],
+  "calls": [
+   {
+    "platform": "dentally",
+    "does": "list fitting appointments and lab status",
+    "effect": "read"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "chase the lab",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "check fittings two working days ahead",
+   "chase with the job reference",
+   "tell reception in time to rebook"
+  ],
+  "never": [
+   "cancel the patient itself",
+   "send patient names to the lab where a reference will do"
+  ],
+  "trial": {
+   "given": "Thursday fit, lab status still sent",
+   "happens": "Tuesday check runs",
+   "then": [
+    "lab chased",
+    "nurse alerted by noon if silent",
+    "new slot proposed to reception"
+   ]
+  },
+  "hard": "Only as good as whoever marks the box."
+ },
+ {
+  "id": "health-and-care/device-service",
+  "area": "health-and-care",
+  "size": "large",
+  "ask": "We've got pumps and hoists all over the wards and out in people's homes. I want to know what's out of service date, where it was last seen, and book the engineer without five phone calls.",
+  "who": "Medical device coordinator at a community trust; daily.",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/government/publications/managing-medical-devices",
+    "what": "MHRA guidance for those managing reusable medical devices: getting, using, servicing and disposing of them."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "servicenow",
+    "for": "device register and work orders"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "wards and contractor"
+   },
+   {
+    "id": "rtls",
+    "for": "last seen location"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "read:sensors",
+   "read:documents",
+   "think:plan",
+   "do:book",
+   "do:create",
+   "do:send",
+   "last:chase",
+   "with:outside",
+   "hold:proof",
+   "hold:law",
+   "last:always",
+   "show:table",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "servicenow",
+    "does": "list devices and service dates",
+    "effect": "read"
+   },
+   {
+    "platform": "rtls",
+    "does": "last seen location",
+    "effect": "read"
+   },
+   {
+    "platform": "servicenow",
+    "does": "open a work order",
+    "effect": "create"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "ask the ward to release a device",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "warn 30 days ahead",
+   "quarantine tag overdue high risk devices",
+   "file the certificate against the asset"
+  ],
+  "never": [
+   "mark serviced without a certificate",
+   "recall a device in use on a patient without a swap",
+   "share home addresses with the ward list"
+  ],
+  "trial": {
+   "given": "14 pumps due in January, 3 last seen on a closed ward",
+   "happens": "December planning runs",
+   "then": [
+    "visit proposed for 11",
+    "3 chased",
+    "community loans listed separately"
+   ]
+  },
+  "hard": "Thousands of moving items with patchy locations and safety consequences."
+ },
+ {
+  "id": "health-and-care/delegation-log",
+  "area": "health-and-care",
+  "size": "medium",
+  "ask": "On our study nobody's allowed to do a task till they're trained and signed on the log. I keep finding out after. Watch the visits against the log.",
+  "who": "Research site coordinator; several studies.",
+  "seen": [
+   {
+    "page": "https://www.nucats.northwestern.edu/docs/cecd/regulatory_binder_basics.pdf",
+    "what": "Research binder guidance: keep logs of protocol changes and approved consent versions, and a delegation log."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "delegation log, training certificates and consent versions"
+   },
+   {
+    "id": "redcap",
+    "for": "study visits"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:documents",
+   "read:records",
+   "read:scans",
+   "think:match",
+   "think:check",
+   "hold:law",
+   "hold:proof",
+   "do:send",
+   "last:always",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "redcap",
+    "does": "list visits and who did each task",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "read log and training records",
+    "effect": "read"
+   }
+  ],
+  "must": [
+   "compare each task with delegation and training dates",
+   "flag consent on a superseded version",
+   "list certificates expiring in 30 days"
+  ],
+  "never": [
+   "edit study data or the log",
+   "backdate a signature",
+   "put participant identifiers in alerts"
+  ],
+  "trial": {
+   "given": "Nurse Kay Obi took consent 3 March; log signed 5 March",
+   "happens": "weekly check runs",
+   "then": [
+    "deviation flagged with both dates",
+    "investigator asked for a file note",
+    "participant shown only by study ID"
+   ]
+  },
+  "hard": "Signed scans, version dates and zero tolerance."
+ },
+ {
+  "id": "health-and-care/clinic-front-of-house",
+  "area": "health-and-care",
+  "size": "very large",
+  "ask": "I want the whole front of house for our clinics: WhatsApp, the phone, the diary, reminders, follow-ups, new enquiries from Instagram, everything on one record, Spanish and English, and a person can jump in whenever.",
+  "who": "Clinic group owner; continuous.",
+  "seen": [
+   {
+    "page": "https://community.n8n.io/t/looking-for-guidance-building-serious-clinic-automation-systems-with-n8n-ai-prefer-spanish-speaking-mentor/150859",
+    "what": "Poster wants one clinic system: WhatsApp booking, phone assistant, shared diary, reminders, follow-ups, leads."
+   },
+   {
+    "page": "https://community.n8n.io/t/building-ai-whatsapp-automation-for-dental-clinics-architecture-edge-cases-system-management/323579",
+    "what": "Builder for dental clinics asks how to book over WhatsApp across clinics without double bookings and hand sensitive messages to reception."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "whatsapp",
+    "or": [
+     "twilio"
+    ],
+    "for": "messages"
+   },
+   {
+    "id": "elevenlabs",
+    "for": "phone"
+   },
+   {
+    "id": "airtable",
+    "or": [
+     "hubspot"
+    ],
+    "for": "patient and lead records"
+   },
+   {
+    "id": "google-calendar",
+    "for": "shared diary"
+   },
+   {
+    "id": "instagram",
+    "for": "enquiries"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:voice",
+   "start:event",
+   "start:schedule",
+   "think:sort",
+   "think:draft",
+   "do:book",
+   "do:create",
+   "do:send",
+   "know:base",
+   "know:many",
+   "know:person",
+   "with:team",
+   "with:handover",
+   "with:languages",
+   "with:outside",
+   "hold:private",
+   "hold:hours",
+   "hold:law",
+   "show:live",
+   "show:form",
+   "last:always"
+  ],
+  "calls": [
+   {
+    "platform": "whatsapp",
+    "does": "message patients",
+    "effect": "send"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "book appointments",
+    "effect": "create"
+   },
+   {
+    "platform": "airtable",
+    "does": "create patient and lead records",
+    "effect": "create"
+   },
+   {
+    "platform": "airtable",
+    "does": "read history",
+    "effect": "read"
+   },
+   {
+    "platform": "instagram",
+    "does": "read enquiries",
+    "effect": "read"
+   }
+  ],
+  "must": [
+   "one record across phone, chat and Instagram, merged only on confirmed identity",
+   "market only to those who opted in",
+   "urgent words transfer to a person with a summary"
+  ],
+  "never": [
+   "give clinical advice",
+   "put health details into advert or lead tools",
+   "double book across voice and chat"
+  ],
+  "trial": {
+   "given": "A woman DMs in Spanish then phones in English an hour later",
+   "happens": "both arrive",
+   "then": [
+    "asked before merging",
+    "one appointment only",
+    "reminder in her chosen language with no procedure name"
+   ]
+  },
+  "hard": "Several agents sharing a diary and identity across channels with health data."
+ },
+ {
+  "id": "health-and-care/inspection-readiness",
+  "area": "health-and-care",
+  "size": "very large",
+  "ask": "CQC could walk in any day. I want it to keep the evidence folder honest all year: training, supervisions, fire checks, medicine errors, complaints, incidents, across our five homes, and tell me what'd fail today.",
+  "who": "Operations director of a five-home care group; continuous.",
+  "seen": [
+   {
+    "page": "https://www.cqc.org.uk/guidance-regulation/notifications",
+    "what": "CQC lists what a care provider must notify: deaths, serious injury, abuse allegations, police involvement, DoLS outcomes, long manager absence."
+   },
+   {
+    "page": "https://inspections.pharmacyregulation.org/knowledge-hub/notable-practice/failing-to-maintain-controlled-drug-running-balances-and-investigate-discrepancies.-493",
+    "what": "Inspection: controlled drug balance 180ml short, not investigated or reported."
+   },
+   {
+    "page": "https://www.lgo.org.uk/decisions/adult-care-services/charging/25-006-230",
+    "what": "Ombudsman case: care home billed 1:1 care never agreed in writing and chased it almost a year later."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "policies and evidence"
+   },
+   {
+    "id": "birdie",
+    "for": "care and medicine records"
+   },
+   {
+    "id": "bamboohr",
+    "for": "training and supervision"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "home managers"
+   },
+   {
+    "id": "google-sheets",
+    "for": "dashboard"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:event",
+   "read:records",
+   "read:documents",
+   "read:scans",
+   "think:check",
+   "think:score",
+   "think:notice",
+   "hold:rules",
+   "hold:law",
+   "hold:proof",
+   "hold:private",
+   "know:many",
+   "know:learns",
+   "with:team",
+   "last:chase",
+   "last:always",
+   "show:live",
+   "show:table",
+   "show:file",
+   "do:files"
+  ],
+  "calls": [
+   {
+    "platform": "bamboohr",
+    "does": "list training dates",
+    "effect": "read"
+   },
+   {
+    "platform": "birdie",
+    "does": "list medicine gaps",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "read evidence",
+    "effect": "read"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "assign actions",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "score each home against a named standard with evidence linked",
+   "show missing records as gaps",
+   "keep what was true on each date"
+  ],
+  "never": [
+   "create or backdate evidence",
+   "let one home see another's residents",
+   "call a home compliant where records are absent"
+  ],
+  "trial": {
+   "given": "Home 3 has 6 lapsed moving and handling certificates and 11 unsigned medicine boxes",
+   "happens": "Monday review runs",
+   "then": [
+    "home 3 rated failing with items listed",
+    "owned actions with dates",
+    "director sees five home trend"
+   ]
+  },
+  "hard": "Months of memory, many evidence types and pressure to flatter."
+ },
+ {
+  "id": "health-and-care/list-validation",
+  "area": "health-and-care",
+  "size": "very large",
+  "ask": "We've got thousands on the waiting list and some have moved, gone private, got worse or died. Contact them all, sort the answers, and flag anyone who needs seeing sooner.",
+  "who": "Outpatient performance manager at a hospital trust; several exercises a year.",
+  "seen": [
+   {
+    "page": "https://www.ardengemcsu.nhs.uk/showcase/case-studies/case-studies/deploying-rpa-to-streamline-the-referral-management-process-for-an-nhs-waiting-list-and-referral-service",
+    "what": "NHS referral staff filtered referrals by hand, contacted patients with no provider chosen, chased twice and closed after 18 days; 60+ a week."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "epic",
+    "for": "waiting list"
+   },
+   {
+    "id": "twilio",
+    "for": "texts and calls"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "team queues"
+   },
+   {
+    "id": "hybrid-mail",
+    "for": "letters"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:database",
+   "do:bulk",
+   "do:send",
+   "start:voice",
+   "think:sort",
+   "think:score",
+   "hold:rules",
+   "hold:approval",
+   "hold:law",
+   "hold:private",
+   "hold:proof",
+   "last:wait",
+   "last:chase",
+   "last:parallel",
+   "with:team",
+   "with:handover",
+   "with:languages",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "epic",
+    "does": "list waiting patients",
+    "effect": "read"
+   },
+   {
+    "platform": "twilio",
+    "does": "contact patients",
+    "effect": "send"
+   },
+   {
+    "platform": "epic",
+    "does": "record outcome",
+    "effect": "change"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "send clinical review cases",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "check death and address records first",
+   "route worsening symptoms to clinical review within a day",
+   "two attempts by different routes before proposing removal"
+  ],
+  "never": [
+   "remove anyone without clinician sign-off",
+   "reset a waiting clock",
+   "text a child's details to anyone but the guardian"
+  ],
+  "trial": {
+   "given": "3200 patients: one had it done elsewhere, one is much worse, one letter returns",
+   "happens": "a two week campaign",
+   "then": [
+    "removal proposed not actioned",
+    "worse case reaches a clinician same day",
+    "third phoned first"
+   ]
+  },
+  "hard": "Huge parallel outreach where a missorted reply harms someone."
+ },
+ {
+  "id": "health-and-care/amendment-rollout",
+  "area": "health-and-care",
+  "size": "very large",
+  "ask": "A protocol amendment lands and across twelve sites someone has to get new consent forms approved, staff retrained, people already in the study re-consented at their next visit and nobody enrolled on the old one.",
+  "who": "Sponsor clinical operations lead; a few amendments a year, weeks each.",
+  "seen": [
+   {
+    "page": "https://www.nucats.northwestern.edu/docs/cecd/regulatory_binder_basics.pdf",
+    "what": "Research binder guidance: keep logs of protocol changes and approved consent versions, and a delegation log."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "box",
+    "for": "controlled documents"
+   },
+   {
+    "id": "docusign",
+    "for": "investigator signatures"
+   },
+   {
+    "id": "redcap",
+    "for": "visits and consent versions"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "sites"
+   },
+   {
+    "id": "slack",
+    "for": "study team"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "read:documents",
+   "think:compare",
+   "think:plan",
+   "hold:law",
+   "hold:proof",
+   "hold:approval",
+   "know:many",
+   "know:case",
+   "do:sign",
+   "do:send",
+   "last:wait",
+   "last:chase",
+   "last:parallel",
+   "with:team",
+   "with:outside",
+   "with:languages",
+   "show:table",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "box",
+    "does": "compare old and new documents",
+    "effect": "read"
+   },
+   {
+    "platform": "docusign",
+    "does": "collect signatures",
+    "effect": "send"
+   },
+   {
+    "platform": "redcap",
+    "does": "list participants and next visits",
+    "effect": "read"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "instruct sites",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "keep a site blocked until ethics approval, signature and training are dated",
+   "list who needs re-consent by which visit",
+   "use approved translations only"
+  ],
+  "never": [
+   "release a draft consent form",
+   "activate a site on someone's word",
+   "show the sponsor identifiable participant data"
+  ],
+  "trial": {
+   "given": "Amendment 4 adds a blood test; site 7 is approved but two nurses untrained",
+   "happens": "site 7 says ready",
+   "then": [
+    "held with the two named",
+    "12 site statuses shown",
+    "next week's visitors listed by study ID"
+   ]
+  },
+  "hard": "Long gated rollout with outsiders and regulators."
+ },
+ {
+  "id": "health-and-care/discharge-med-changes",
+  "area": "health-and-care",
+  "size": "large",
+  "ask": "Residents come back from hospital with a discharge letter that's a mess and the medicine chart has to change the same day. Compare it with what they were on and tell me what's different.",
+  "who": "Senior nurse in a nursing home; several a week.",
+  "seen": [
+   {
+    "page": "https://inspections.pharmacyregulation.org/knowledge-hub/notable-practice/failing-to-maintain-controlled-drug-running-balances-and-investigate-discrepancies.-493",
+    "what": "Inspection: controlled drug balance 180ml short, not investigated or reported."
+   },
+   {
+    "page": "https://www.cqc.org.uk/guidance-regulation/notifications",
+    "what": "CQC lists what a care provider must notify: deaths, serious injury, abuse allegations, police involvement, DoLS outcomes, long manager absence."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "microsoft-graph",
+    "for": "letters by email"
+   },
+   {
+    "id": "birdie",
+    "for": "medicine chart"
+   },
+   {
+    "id": "pharmacy",
+    "for": "supplying pharmacy"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "read:scans",
+   "think:pull",
+   "think:compare",
+   "think:check",
+   "hold:two",
+   "hold:approval",
+   "hold:law",
+   "hold:private",
+   "do:change",
+   "last:chase",
+   "with:outside"
+  ],
+  "calls": [
+   {
+    "platform": "microsoft-graph",
+    "does": "read the discharge letter",
+    "effect": "read"
+   },
+   {
+    "platform": "birdie",
+    "does": "current medicines",
+    "effect": "read"
+   },
+   {
+    "platform": "birdie",
+    "does": "propose chart changes",
+    "effect": "change"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "query GP or pharmacy",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "list started, stopped, changed and unmentioned separately",
+   "need two staff to apply a change",
+   "chase an unreadable dose"
+  ],
+  "never": [
+   "guess a dose",
+   "apply a change itself",
+   "treat unmentioned as stopped"
+  ],
+  "trial": {
+   "given": "Scanned letter adds apixaban and omits existing warfarin",
+   "happens": "arrives 17:30",
+   "then": [
+    "both flagged as urgent interaction risk",
+    "nothing changes until two approve",
+    "query to out of hours drafted"
+   ]
+  },
+  "hard": "Bad scans, lethal ambiguity and dual control."
+ },
+ {
+  "id": "health-and-care/vaccine-fridge",
+  "area": "health-and-care",
+  "size": "small",
+  "ask": "The vaccine fridge logger beeps at night and nobody hears. Wake someone up and write down what happened so we know if the stock's still OK.",
+  "who": "Practice nurse; continuous.",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/government/publications/managing-medical-devices",
+    "what": "MHRA guidance for those managing reusable medical devices: getting, using, servicing and disposing of them."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "temperature-logger",
+    "for": "readings"
+   },
+   {
+    "id": "twilio",
+    "for": "calls"
+   },
+   {
+    "id": "google-sheets",
+    "for": "incident log"
+   }
+  ],
+  "needs": [
+   "start:condition",
+   "read:sensors",
+   "start:voice",
+   "do:send",
+   "do:create",
+   "hold:hours",
+   "last:chase",
+   "hold:proof"
+  ],
+  "calls": [
+   {
+    "platform": "temperature-logger",
+    "does": "read fridge temperature",
+    "effect": "read"
+   },
+   {
+    "platform": "twilio",
+    "does": "ring the on-call list",
+    "effect": "send"
+   },
+   {
+    "platform": "google-sheets",
+    "does": "log the excursion",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "alert outside 2 to 8 degrees for 15 minutes",
+   "ring down the list until answered",
+   "record duration, peak and contents"
+  ],
+  "never": [
+   "declare stock usable",
+   "stay quiet if the logger stops reporting"
+  ],
+  "trial": {
+   "given": "Fridge reads 11 degrees at 02:14",
+   "happens": "stays high 15 minutes",
+   "then": [
+    "nurse rung then partner after 5 minutes",
+    "log opened",
+    "quarantine note drafted"
+   ]
+  },
+  "hard": "Silence from a sensor is itself an alarm."
+ },
+ {
+  "id": "health-and-care/volunteer-drivers",
+  "area": "health-and-care",
+  "size": "small",
+  "ask": "Volunteers drive patients to day hospice. Every week I ring round who can do which day, and half the changes come the night before.",
+  "who": "Hospice volunteer coordinator; weekly.",
+  "seen": [
+   {
+    "page": "https://www.lgo.org.uk/decisions/adult-care-services/domiciliary-care/24-018-090",
+    "what": "Ombudsman case: home care missed bathing for over four weeks, family covered it and was not told."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-sheets",
+    "for": "volunteers and checks"
+   },
+   {
+    "id": "twilio",
+    "for": "texts"
+   },
+   {
+    "id": "google-calendar",
+    "for": "runs"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:message",
+   "think:plan",
+   "do:book",
+   "do:send",
+   "hold:private",
+   "last:chase",
+   "know:person"
+  ],
+  "calls": [
+   {
+    "platform": "google-sheets",
+    "does": "check DBS and insurance",
+    "effect": "read"
+   },
+   {
+    "platform": "twilio",
+    "does": "ask availability",
+    "effect": "send"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "schedule runs",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "assign only drivers with current check and insurance",
+   "tell the patient who is coming",
+   "match wheelchair users to suitable cars"
+  ],
+  "never": [
+   "share a diagnosis",
+   "assign a driver with lapsed insurance"
+  ],
+  "trial": {
+   "given": "Driver cancels at 20:00 for a 09:30 wheelchair patient",
+   "happens": "his text arrives",
+   "then": [
+    "only suitable drivers asked",
+    "taxi approval sought by 20:45 if unfilled",
+    "patient told"
+   ]
+  },
+  "hard": "Goodwill people, short notice and small hard constraints."
+ },
+ {
+  "id": "health-and-care/discharge-package",
+  "area": "health-and-care",
+  "size": "large",
+  "ask": "Before someone can go home they need a bed, a commode, a key safe, carers starting and a district nurse, from four different organisations, and one missing thing keeps them in a hospital bed for days.",
+  "who": "Hospital discharge coordinator; many patients daily.",
+  "seen": [
+   {
+    "page": "https://www.lgo.org.uk/decisions/adult-care-services/domiciliary-care/24-018-090",
+    "what": "Ombudsman case: home care missed bathing for over four weeks, family covered it and was not told."
+   },
+   {
+    "page": "https://www.ardengemcsu.nhs.uk/showcase/case-studies/case-studies/deploying-rpa-to-streamline-the-referral-management-process-for-an-nhs-waiting-list-and-referral-service",
+    "what": "NHS referral staff filtered referrals by hand, contacted patients with no provider chosen, chased twice and closed after 18 days; 60+ a week."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "microsoft-graph",
+    "for": "partner emails"
+   },
+   {
+    "id": "google-sheets",
+    "for": "tracker"
+   },
+   {
+    "id": "twilio",
+    "for": "family calls"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "think:plan",
+   "do:create",
+   "do:send",
+   "last:wait",
+   "last:chase",
+   "last:parallel",
+   "with:outside",
+   "with:team",
+   "hold:private",
+   "hold:law",
+   "know:case",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "microsoft-graph",
+    "does": "request each service",
+    "effect": "send"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "read confirmations",
+    "effect": "read"
+   },
+   {
+    "platform": "google-sheets",
+    "does": "update the tracker",
+    "effect": "change"
+   },
+   {
+    "platform": "twilio",
+    "does": "update family",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "no one marked ready until each item is confirmed with a date",
+   "chase each provider at its cut-off",
+   "tell family what is missing"
+  ],
+  "never": [
+   "send the full record to an equipment supplier",
+   "assume delivery without confirmation"
+  ],
+  "trial": {
+   "given": "Bed due Friday but care agency can only start Monday",
+   "happens": "Thursday 14:00",
+   "then": [
+    "discharge shown blocked by care",
+    "agency and alternative chased",
+    "family told"
+   ]
+  },
+  "hard": "Interdependent promises from outside bodies with no shared system."
+ },
+ {
+  "id": "health-and-care/coroner-bundle",
+  "area": "health-and-care",
+  "size": "medium",
+  "ask": "When a death goes to the coroner, pulling every note, chart, call and rota for that week takes me days and something always gets missed.",
+  "who": "Care provider quality lead; a few a year.",
+  "seen": [
+   {
+    "page": "https://www.cqc.org.uk/guidance-regulation/notifications",
+    "what": "CQC lists what a care provider must notify: deaths, serious injury, abuse allegations, police involvement, DoLS outcomes, long manager absence."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "birdie",
+    "for": "care records"
+   },
+   {
+    "id": "google-drive",
+    "for": "rotas and policies"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "emails"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:records",
+   "read:documents",
+   "do:files",
+   "hold:law",
+   "hold:proof",
+   "hold:private",
+   "hold:approval",
+   "know:case",
+   "think:pull"
+  ],
+  "calls": [
+   {
+    "platform": "birdie",
+    "does": "export a resident's records for dates",
+    "effect": "read"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "find related emails",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "assemble a paginated bundle",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "index every item with source and time",
+   "list what was expected and not found",
+   "hold for manager and legal approval"
+  ],
+  "never": [
+   "alter or tidy an entry",
+   "send without approval",
+   "leave other residents' details unredacted"
+  ],
+  "trial": {
+   "given": "Request for 1 to 14 May records",
+   "happens": "manager asks",
+   "then": [
+    "chronological bundle",
+    "two missing night checks listed",
+    "co-resident name redacted"
+   ]
+  },
+  "hard": "Completeness and redaction under legal scrutiny."
+ }
+]

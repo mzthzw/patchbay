@@ -458,7 +458,7 @@
    "with:outside",
    "last:parallel",
    "show:table",
-   "new:travel time"
+   "think:route"
   ],
   "calls": [
    {
@@ -840,7 +840,7 @@
    "with:outside",
    "with:languages",
    "last:chase",
-   "new:per person visibility"
+   "hold:readers"
   ],
   "calls": [
    {
@@ -1676,7 +1676,7 @@
    "hold:private",
    "do:book",
    "do:send",
-   "new:travel time"
+   "think:route"
   ],
   "calls": [
    {
@@ -1779,7 +1779,7 @@
    "last:always",
    "do:book",
    "do:send",
-   "new:travel time"
+   "think:route"
   ],
   "calls": [
    {

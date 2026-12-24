@@ -1,0 +1,1625 @@
+[
+ {
+  "id": "logistics-and-ports/harbour-berths",
+  "area": "logistics-and-ports",
+  "size": "medium",
+  "ask": "Boats ring, email and just turn up wanting a berth. I need to know what's free with the tide and their draught, take the fee and stop double booking the visitors' pontoon.",
+  "who": "Harbour support officer; all day in season.",
+  "seen": [
+   {
+    "page": "https://www.conservancy.co.uk/wp-content/uploads/Job-Description-Harbour-Support-Officer.pdf",
+    "what": "Harbour office job: berth allocation, visitor queries, annual invoice runs, plaques, moorings, licensing, safety code records."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "requests"
+   },
+   {
+    "id": "twilio",
+    "for": "calls"
+   },
+   {
+    "id": "google-calendar",
+    "for": "berth plan"
+   },
+   {
+    "id": "square",
+    "for": "fees"
+   },
+   {
+    "id": "tides",
+    "for": "tide tables"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:voice",
+   "start:email",
+   "read:records",
+   "read:web",
+   "think:match",
+   "think:plan",
+   "do:book",
+   "do:pay",
+   "do:send",
+   "hold:rules",
+   "show:live",
+   "with:languages"
+  ],
+  "calls": [
+   {
+    "platform": "google-calendar",
+    "does": "book a berth",
+    "effect": "create"
+   },
+   {
+    "platform": "square",
+    "does": "take the fee",
+    "effect": "money"
+   },
+   {
+    "platform": "twilio",
+    "does": "confirm",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "check length, draught and tide window",
+   "hold regular berth holders' places",
+   "record the boat's name and contact"
+  ],
+  "never": [
+   "allocate a berth too shallow at low water",
+   "take a second booking for one berth"
+  ],
+  "trial": {
+   "given": "A 2.1m draught yacht asks for tonight, low water 0.6m at pontoon B",
+   "happens": "17:00",
+   "then": [
+    "pontoon B refused",
+    "deep berth offered with price"
+   ]
+  },
+  "hard": "Physical constraints that change hourly."
+ },
+ {
+  "id": "logistics-and-ports/harbour-dues-run",
+  "area": "logistics-and-ports",
+  "size": "medium",
+  "ask": "Once a year I bill every mooring holder and then spend months on the ones who've sold the boat.",
+  "who": "Harbour office administrator; annual.",
+  "seen": [
+   {
+    "page": "https://www.conservancy.co.uk/wp-content/uploads/Job-Description-Harbour-Support-Officer.pdf",
+    "what": "Harbour office job: berth allocation, visitor queries, annual invoice runs, plaques, moorings, licensing, safety code records."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "excel",
+    "for": "mooring register"
+   },
+   {
+    "id": "xero",
+    "for": "invoices"
+   },
+   {
+    "id": "gmail",
+    "for": "holders"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "think:check",
+   "do:bulk",
+   "do:send",
+   "last:chase",
+   "know:case",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "xero",
+    "does": "raise annual invoices",
+    "effect": "create"
+   },
+   {
+    "platform": "xero",
+    "does": "email them",
+    "effect": "send"
+   },
+   {
+    "platform": "excel",
+    "does": "update register",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "check licence and insurance dates first",
+   "pro-rate part years",
+   "stop chasing disputed or deceased holders for a human"
+  ],
+  "never": [
+   "invoice a vacated mooring",
+   "remove a mooring without the harbour master"
+  ],
+  "trial": {
+   "given": "Holder replies 'sold her in March'",
+   "happens": "after run",
+   "then": [
+    "pro-rata draft",
+    "new owner details requested",
+    "register flagged"
+   ]
+  },
+  "hard": "Messy replies against a stale register."
+ },
+ {
+  "id": "logistics-and-ports/ship-waste-notice",
+  "area": "logistics-and-ports",
+  "size": "medium",
+  "ask": "Every ship has to send us the waste form a day before, half don't, and the skip firm needs to know what's coming.",
+  "who": "Port agent; per vessel call.",
+  "seen": [
+   {
+    "page": "https://gov.uk/government/publications/mgn-563-mf-amendment-2-port-waste-reception-facilities-and-management-planning/mgn-563-mf-amendment-2-guidance-on-the-merchant-shipping-and-fishing-vessels-port-waste-reception-facilities-regulations-2003-and-amendments",
+    "what": "Waste notification due 24 hours before arrival, or at departure for short voyages; exemptions need proof of regular calls."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "outlook",
+    "for": "ships and agents"
+   },
+   {
+    "id": "vessel-feed",
+    "for": "ETAs"
+   },
+   {
+    "id": "excel",
+    "for": "log"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "start:email",
+   "read:documents",
+   "think:check",
+   "think:notice",
+   "hold:law",
+   "hold:hours",
+   "do:send",
+   "last:wait",
+   "last:chase",
+   "with:outside",
+   "with:languages",
+   "hold:clock"
+  ],
+  "calls": [
+   {
+    "platform": "vessel-feed",
+    "does": "watch arrivals",
+    "effect": "read"
+   },
+   {
+    "platform": "outlook",
+    "does": "request the form",
+    "effect": "send"
+   },
+   {
+    "platform": "outlook",
+    "does": "book reception contractor",
+    "effect": "send"
+   },
+   {
+    "platform": "excel",
+    "does": "log it",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "due 24 hours before arrival, or at departure on short voyages",
+   "check exemption is still valid for this route",
+   "keep the log"
+  ],
+  "never": [
+   "mark received when the form is incomplete"
+  ],
+  "trial": {
+   "given": "Ship 30 hours out, no form; voyage 3 days",
+   "happens": "T-26h",
+   "then": [
+    "chaser to master and agent",
+    "duty officer told at T-24"
+   ]
+  },
+  "hard": "A clock that depends on moving ETAs."
+ },
+ {
+  "id": "logistics-and-ports/fleet-compliance",
+  "area": "logistics-and-ports",
+  "size": "very large",
+  "ask": "Fourteen lorries: tacho downloads, inspections, MOTs, licences, defect sheets from drivers who photograph them sideways. If an examiner walks in I want it all there and to know what's slipping.",
+  "who": "Transport manager at a haulage firm; continuous.",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/government/publications/whats-involved-in-being-a-road-transport-manager/being-a-road-transport-manager-your-responsibilities",
+    "what": "Downloads every 90 days (vehicle) and 28 days (driver card); maintenance records 15 months; inspections planned 6 months ahead."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "telematics",
+    "for": "tacho and vehicle data"
+   },
+   {
+    "id": "google-drive",
+    "for": "records"
+   },
+   {
+    "id": "microsoft-outlook",
+    "for": "garage"
+   },
+   {
+    "id": "whatsapp",
+    "for": "driver defect photos"
+   },
+   {
+    "id": "excel",
+    "for": "planner"
+   },
+   {
+    "id": "twilio",
+    "for": "drivers"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:message",
+   "start:condition",
+   "read:scans",
+   "read:records",
+   "read:database",
+   "think:notice",
+   "think:check",
+   "hold:law",
+   "hold:proof",
+   "hold:ladder",
+   "do:create",
+   "do:book",
+   "do:send",
+   "last:chase",
+   "last:always",
+   "with:team",
+   "show:table",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "telematics",
+    "does": "read downloads and hours",
+    "effect": "read"
+   },
+   {
+    "platform": "whatsapp",
+    "does": "collect defect reports",
+    "effect": "read"
+   },
+   {
+    "platform": "microsoft-outlook",
+    "does": "book inspections",
+    "effect": "send"
+   },
+   {
+    "platform": "google-drive",
+    "does": "file evidence",
+    "effect": "create"
+   },
+   {
+    "platform": "twilio",
+    "does": "remind drivers",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "download vehicle data by 90 days and cards by 28",
+   "plan inspections 6 months ahead",
+   "keep maintenance records 15 months",
+   "a safety defect takes the vehicle off the road until signed off"
+  ],
+  "never": [
+   "let a vehicle with an open safety defect be planned",
+   "alter or tidy a tachograph or hours record",
+   "hide a late download"
+  ],
+  "trial": {
+   "given": "Driver sends photo: 'brake light and air leak'",
+   "happens": "05:50",
+   "then": [
+    "vehicle blocked",
+    "fitter booked",
+    "transport manager rung",
+    "load reassigned for approval"
+   ]
+  },
+  "hard": "Legal personal liability, weeks of history, physical evidence."
+ },
+ {
+  "id": "logistics-and-ports/freight-invoice-check",
+  "area": "logistics-and-ports",
+  "size": "medium",
+  "ask": "The carriers' invoices never match what we agreed - waiting time, fuel, the same job twice with a new number. Check them before accounts pays.",
+  "who": "Accounts clerk at a haulage broker; weekly batch.",
+  "seen": [
+   {
+    "page": "https://community.n8n.io/t/matching-freight-invoices-with-delivery-records-in-n8n-where-custom-logistics-software-development-fits/330717",
+    "what": "Freight invoices disagree with delivery records: surcharges, duplicates, missing proof of delivery."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "invoices"
+   },
+   {
+    "id": "google-drive",
+    "for": "signed delivery notes"
+   },
+   {
+    "id": "postgres",
+    "for": "jobs and rates"
+   },
+   {
+    "id": "xero",
+    "for": "bills"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "read:scans",
+   "think:pull",
+   "think:match",
+   "think:compare",
+   "hold:table",
+   "hold:approval",
+   "do:create",
+   "do:send",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "postgres",
+    "does": "look up job and rate",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "find proof of delivery",
+    "effect": "read"
+   },
+   {
+    "platform": "xero",
+    "does": "draft bill",
+    "effect": "create"
+   },
+   {
+    "platform": "gmail",
+    "does": "query carrier",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "match shipment as well as invoice number",
+   "missing proof of delivery is never a match",
+   "show which rule failed"
+  ],
+  "never": [
+   "pay or approve",
+   "overwrite past reconciliation"
+  ],
+  "trial": {
+   "given": "Same shipment billed under a new invoice number",
+   "happens": "batch",
+   "then": [
+    "flagged duplicate",
+    "query drafted"
+   ]
+  },
+  "hard": "Duplicates disguised."
+ },
+ {
+  "id": "logistics-and-ports/pod-chase",
+  "area": "logistics-and-ports",
+  "size": "small",
+  "ask": "Drivers come back with the signed notes crumpled in the door pocket, or not at all, and we can't invoice without them.",
+  "who": "Haulage office clerk; daily.",
+  "seen": [
+   {
+    "page": "https://community.n8n.io/t/matching-freight-invoices-with-delivery-records-in-n8n-where-custom-logistics-software-development-fits/330717",
+    "what": "Freight invoices disagree with delivery records: surcharges, duplicates, missing proof of delivery."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "whatsapp",
+    "for": "photos"
+   },
+   {
+    "id": "postgres",
+    "for": "jobs"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:message",
+   "read:scans",
+   "think:match",
+   "do:send",
+   "last:chase"
+  ],
+  "calls": [
+   {
+    "platform": "postgres",
+    "does": "list jobs without proof",
+    "effect": "read"
+   },
+   {
+    "platform": "whatsapp",
+    "does": "ask driver for photo",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "check signature and date are readable",
+   "ask same day"
+  ],
+  "never": [
+   "accept a note for a different job"
+  ],
+  "trial": {
+   "given": "Photo cuts off the signature",
+   "happens": "received",
+   "then": [
+    "asks for retake"
+   ]
+  },
+  "hard": "Poor photos from people on the road."
+ },
+ {
+  "id": "logistics-and-ports/dg-consignment",
+  "area": "logistics-and-ports",
+  "size": "large",
+  "ask": "Customer wants us to move a mixed pallet with aerosols and batteries. Work out what it is, what paperwork and labels it needs, whether this driver and van can take it.",
+  "who": "Operations clerk at a small forwarder; several a week.",
+  "seen": [
+   {
+    "page": "https://www.hse.gov.uk/CDG/manual/adrcarriage.htm",
+    "what": "Carriers, loaders and forwarders of dangerous goods generally need a safety adviser and ADR documentation."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "outlook",
+    "for": "booking"
+   },
+   {
+    "id": "google-drive",
+    "for": "safety data sheets"
+   },
+   {
+    "id": "tms",
+    "for": "vehicles and drivers"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "read:documents",
+   "think:sort",
+   "think:check",
+   "hold:law",
+   "hold:rules",
+   "hold:approval",
+   "hold:proof",
+   "know:base",
+   "do:files",
+   "do:send",
+   "last:wait",
+   "with:outside"
+  ],
+  "calls": [
+   {
+    "platform": "outlook",
+    "does": "ask for missing safety data sheets",
+    "effect": "send"
+   },
+   {
+    "platform": "tms",
+    "does": "check driver and vehicle",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "draft transport document",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "classify each item from its data sheet",
+   "check limited quantity exemptions and mixed load rules",
+   "refer doubts to the safety adviser"
+  ],
+  "never": [
+   "guess a UN number",
+   "book a load the adviser has not cleared"
+  ],
+  "trial": {
+   "given": "Sheet for one aerosol missing",
+   "happens": "booking",
+   "then": [
+    "not booked",
+    "sheet requested",
+    "adviser queued"
+   ]
+  },
+  "hard": "Regulated classification from supplier paperwork."
+ },
+ {
+  "id": "logistics-and-ports/cold-run",
+  "area": "logistics-and-ports",
+  "size": "large",
+  "ask": "Vaccines go out in our vans and if the fridge wobbles I need to know while something can still be done, not when the logger's read on Friday.",
+  "who": "Responsible person at a medicines wholesaler; continuous.",
+  "seen": [
+   {
+    "page": "https://mhrainspectorate.blog.gov.uk/2016/05/05/refrigerated-medicinal-products-part-2-transportation-packing-temperature-management-the-use-of-third-party-couriers-and-returns-some-things-to-consider",
+    "what": "Temperature must be shown for the whole journey; refrigerated returns from unlicensed sites within 24 hours."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "logger",
+    "for": "live temperatures"
+   },
+   {
+    "id": "twilio",
+    "for": "driver"
+   },
+   {
+    "id": "google-drive",
+    "for": "procedures"
+   },
+   {
+    "id": "jira",
+    "for": "deviations"
+   }
+  ],
+  "needs": [
+   "start:condition",
+   "read:sensors",
+   "think:notice",
+   "think:check",
+   "hold:law",
+   "hold:proof",
+   "hold:ladder",
+   "do:send",
+   "do:create",
+   "with:handover",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "logger",
+    "does": "watch temperatures",
+    "effect": "read"
+   },
+   {
+    "platform": "twilio",
+    "does": "call driver",
+    "effect": "send"
+   },
+   {
+    "platform": "jira",
+    "does": "open deviation",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "treat both too cold and too warm as excursions",
+   "quarantine the consignment until the responsible person decides",
+   "keep records 5 years"
+  ],
+  "never": [
+   "release stock itself",
+   "average away a spike"
+  ],
+  "trial": {
+   "given": "Van box at 9.4C for 25 minutes",
+   "happens": "10:12",
+   "then": [
+    "driver called",
+    "consignment held",
+    "deviation with trace"
+   ]
+  },
+  "hard": "Real time plus regulated judgement."
+ },
+ {
+  "id": "logistics-and-ports/fridge-return",
+  "area": "logistics-and-ports",
+  "size": "small",
+  "ask": "Pharmacy wants to send a fridge line back. Check it's inside the window and they've sent proof, before anyone says yes.",
+  "who": "Wholesale customer service; a few a day.",
+  "seen": [
+   {
+    "page": "https://mhrainspectorate.blog.gov.uk/2016/05/05/refrigerated-medicinal-products-part-2-transportation-packing-temperature-management-the-use-of-third-party-couriers-and-returns-some-things-to-consider",
+    "what": "Temperature must be shown for the whole journey; refrigerated returns from unlicensed sites within 24 hours."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "zendesk",
+    "for": "requests"
+   },
+   {
+    "id": "sap-business-one",
+    "for": "sales"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "read:records",
+   "read:documents",
+   "think:check",
+   "hold:law",
+   "hold:approval",
+   "do:send"
+  ],
+  "calls": [
+   {
+    "platform": "sap-business-one",
+    "does": "find the sale and batch",
+    "effect": "read"
+   },
+   {
+    "platform": "zendesk",
+    "does": "reply",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "24 hours including transport for refrigerated returns from unlicensed sites",
+   "require storage evidence"
+  ],
+  "never": [
+   "accept into saleable stock"
+  ],
+  "trial": {
+   "given": "Request 31 hours after delivery",
+   "happens": "email",
+   "then": [
+    "refused politely",
+    "disposal route given"
+   ]
+  },
+  "hard": "Short legal window."
+ },
+ {
+  "id": "logistics-and-ports/museum-loan-move",
+  "area": "logistics-and-ports",
+  "size": "very large",
+  "ask": "We're lending five uniforms and a painting to another museum next spring. Conditions, insurance, their building report, humidity readings, crates, the courier, condition reports at every handover - and nothing leaves until it's all in.",
+  "who": "Museum registrar; months per loan, several running.",
+  "seen": [
+   {
+    "page": "https://www.nam.ac.uk/loans-out-conditions",
+    "what": "Museum loan conditions: six months notice, transport agent and route approved 3 weeks ahead, insurance and environment readings before release."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "borrower, insurer, shippers"
+   },
+   {
+    "id": "google-drive",
+    "for": "facility reports and agreement"
+   },
+   {
+    "id": "asana",
+    "for": "checklist"
+   },
+   {
+    "id": "docusign",
+    "for": "agreement"
+   },
+   {
+    "id": "env-monitor",
+    "for": "readings"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "read:documents",
+   "read:sensors",
+   "think:check",
+   "think:plan",
+   "hold:rules",
+   "hold:two",
+   "hold:proof",
+   "know:case",
+   "know:many",
+   "do:create",
+   "do:sign",
+   "do:book",
+   "do:send",
+   "last:wait",
+   "last:chase",
+   "with:outside",
+   "with:team",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "review facility report",
+    "effect": "read"
+   },
+   {
+    "platform": "env-monitor",
+    "does": "check readings",
+    "effect": "read"
+   },
+   {
+    "platform": "docusign",
+    "does": "agreement",
+    "effect": "send"
+   },
+   {
+    "platform": "gmail",
+    "does": "chase insurer and shipper",
+    "effect": "send"
+   },
+   {
+    "platform": "asana",
+    "does": "track conditions",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "transport agent and route approved at least 3 weeks before release",
+   "insurance wording approved in full",
+   "condition report signed at each movement"
+  ],
+  "never": [
+   "release objects with a condition outstanding",
+   "accept an insurance summary instead of the wording",
+   "share values with anyone not on the loan"
+  ],
+  "trial": {
+   "given": "Two weeks out, borrower sends only an insurance summary",
+   "happens": "review",
+   "then": [
+    "release held",
+    "full wording requested",
+    "registrar told new latest date"
+   ]
+  },
+  "hard": "Many outside parties, long waits, zero tolerance."
+ },
+ {
+  "id": "logistics-and-ports/vehicle-arrival-slots",
+  "area": "logistics-and-ports",
+  "size": "large",
+  "ask": "Forty lorries turn up at the gate when they like and we've four doors. Give them slots, shuffle when one's late, and tell the yard.",
+  "who": "Warehouse shift lead; continuous.",
+  "seen": [
+   {
+    "page": "https://community.n8n.io/t/matching-freight-invoices-with-delivery-records-in-n8n-where-custom-logistics-software-development-fits/330717",
+    "what": "Freight invoices disagree with delivery records: surcharges, duplicates, missing proof of delivery."
+   },
+   {
+    "page": "https://community.n8n.io/t/job-was-booked-for-2-hours-and-takes-6-now-what/337542",
+    "what": "Jobs overrun their slots; crews will not update a status, so detect it and ask for one tap before telling customers."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-calendar",
+    "for": "door slots"
+   },
+   {
+    "id": "whatsapp",
+    "for": "drivers"
+   },
+   {
+    "id": "telematics",
+    "for": "ETAs"
+   },
+   {
+    "id": "slack",
+    "for": "yard"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:condition",
+   "read:sensors",
+   "think:plan",
+   "think:notice",
+   "read:places",
+   "do:book",
+   "do:change",
+   "do:send",
+   "with:outside",
+   "with:languages",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "telematics",
+    "does": "ETAs",
+    "effect": "read"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "reslot",
+    "effect": "change"
+   },
+   {
+    "platform": "whatsapp",
+    "does": "tell driver",
+    "effect": "send"
+   },
+   {
+    "platform": "slack",
+    "does": "tell the yard",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "keep chilled loads first",
+   "tell drivers their door and time",
+   "account for driver hours limits"
+  ],
+  "never": [
+   "push a driver past legal hours by making him wait without warning"
+  ],
+  "trial": {
+   "given": "Booked 09:00 lorry is 2 hours out; walk-in at the gate",
+   "happens": "08:45",
+   "then": [
+    "walk-in given door 2",
+    "late one reslotted"
+   ]
+  },
+  "hard": "Live re-planning with outsiders."
+ },
+ {
+  "id": "logistics-and-ports/customs-entry-prep",
+  "area": "logistics-and-ports",
+  "size": "large",
+  "ask": "Container lands Thursday and the commercial invoice says 'parts'. Get the details out of the shipper, build the entry and watch the free days.",
+  "who": "Freight forwarding coordinator; many shipments at once.",
+  "seen": [
+   {
+    "page": "https://www.hse.gov.uk/CDG/manual/adrcarriage.htm",
+    "what": "Carriers, loaders and forwarders of dangerous goods generally need a safety adviser and ADR documentation."
+   },
+   {
+    "page": "https://community.n8n.io/t/matching-freight-invoices-with-delivery-records-in-n8n-where-custom-logistics-software-development-fits/330717",
+    "what": "Freight invoices disagree with delivery records: surcharges, duplicates, missing proof of delivery."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "outlook",
+    "for": "shipper and line"
+   },
+   {
+    "id": "carrier-portal",
+    "for": "container status"
+   },
+   {
+    "id": "customs",
+    "for": "entries"
+   },
+   {
+    "id": "excel",
+    "for": "job file"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "start:schedule",
+   "read:scans",
+   "read:web",
+   "think:pull",
+   "think:sort",
+   "think:check",
+   "hold:law",
+   "hold:approval",
+   "do:create",
+   "do:send",
+   "last:wait",
+   "last:chase",
+   "last:parallel",
+   "with:outside",
+   "with:languages"
+  ],
+  "calls": [
+   {
+    "platform": "carrier-portal",
+    "does": "status and free time",
+    "effect": "read"
+   },
+   {
+    "platform": "customs",
+    "does": "draft entry",
+    "effect": "create"
+   },
+   {
+    "platform": "outlook",
+    "does": "chase documents",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "never file without a commodity code the broker approved",
+   "warn before free time ends",
+   "keep values consistent across documents"
+  ],
+  "never": [
+   "invent a description or code",
+   "submit the declaration itself"
+  ],
+  "trial": {
+   "given": "Invoice says 'parts'; free time ends Monday",
+   "happens": "Wed",
+   "then": [
+    "shipper asked for material and use",
+    "broker alerted to clock"
+   ]
+  },
+  "hard": "Ambiguity, deadlines and money."
+ },
+ {
+  "id": "logistics-and-ports/courier-claim",
+  "area": "logistics-and-ports",
+  "size": "small",
+  "ask": "Customer says it never arrived, the scan says it did. Pull the photo, the GPS and the signature and answer them without me digging for half an hour.",
+  "who": "Office manager at a local courier; daily.",
+  "seen": [
+   {
+    "page": "https://community.n8n.io/t/matching-freight-invoices-with-delivery-records-in-n8n-where-custom-logistics-software-development-fits/330717",
+    "what": "Freight invoices disagree with delivery records: surcharges, duplicates, missing proof of delivery."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "zendesk",
+    "for": "claims"
+   },
+   {
+    "id": "delivery-app",
+    "for": "scans and photos"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "read:records",
+   "think:compare",
+   "do:send",
+   "hold:approval"
+  ],
+  "calls": [
+   {
+    "platform": "delivery-app",
+    "does": "fetch proof",
+    "effect": "read"
+   },
+   {
+    "platform": "zendesk",
+    "does": "reply",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "quote time and location of the scan",
+   "escalate if location differs from address"
+  ],
+  "never": [
+   "offer money",
+   "deny a claim when proof is weak"
+  ],
+  "trial": {
+   "given": "Scan 180m from the address",
+   "happens": "claim",
+   "then": [
+    "flagged for manager",
+    "no denial sent"
+   ]
+  },
+  "hard": "Evidence can contradict itself."
+ },
+ {
+  "id": "logistics-and-ports/lost-pallet-hunt",
+  "area": "logistics-and-ports",
+  "size": "medium",
+  "ask": "Somewhere between our bay, the hub and the customer a pallet's vanished. Everyone says it left. Chase them all till it turns up.",
+  "who": "Customer services, pallet network depot; weekly.",
+  "seen": [
+   {
+    "page": "https://community.n8n.io/t/matching-freight-invoices-with-delivery-records-in-n8n-where-custom-logistics-software-development-fits/330717",
+    "what": "Freight invoices disagree with delivery records: surcharges, duplicates, missing proof of delivery."
+   },
+   {
+    "page": "https://www.gov.uk/government/publications/whats-involved-in-being-a-road-transport-manager/being-a-road-transport-manager-your-responsibilities",
+    "what": "Downloads every 90 days (vehicle) and 28 days (driver card); maintenance records 15 months; inspections planned 6 months ahead."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "hubs"
+   },
+   {
+    "id": "tms",
+    "for": "scans"
+   },
+   {
+    "id": "twilio",
+    "for": "depots"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:records",
+   "think:research",
+   "do:send",
+   "last:wait",
+   "last:chase",
+   "last:parallel",
+   "know:case",
+   "with:outside"
+  ],
+  "calls": [
+   {
+    "platform": "tms",
+    "does": "scan history",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "ask hubs",
+    "effect": "send"
+   },
+   {
+    "platform": "twilio",
+    "does": "ring depot",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "build a timeline of last confirmed sight",
+   "tell the customer only confirmed facts"
+  ],
+  "never": [
+   "promise a delivery date it cannot confirm"
+  ],
+  "trial": {
+   "given": "Last scan at hub 22:40",
+   "happens": "report",
+   "then": [
+    "hub asked for bay check",
+    "customer updated"
+   ]
+  },
+  "hard": "Persistence across silent parties."
+ },
+ {
+  "id": "logistics-and-ports/port-call-orchestration",
+  "area": "logistics-and-ports",
+  "size": "very large",
+  "ask": "A ship call is berth, pilot, tugs, stevedores, waste, dangerous cargo declaration, crew change and the bill afterwards. When the ETA slips, everything slips and I ring nine people.",
+  "who": "Port operations coordinator; several calls a week, each running for days.",
+  "seen": [
+   {
+    "page": "https://gov.uk/government/publications/mgn-563-mf-amendment-2-port-waste-reception-facilities-and-management-planning/mgn-563-mf-amendment-2-guidance-on-the-merchant-shipping-and-fishing-vessels-port-waste-reception-facilities-regulations-2003-and-amendments",
+    "what": "Waste notification due 24 hours before arrival, or at departure for short voyages; exemptions need proof of regular calls."
+   },
+   {
+    "page": "https://www.hse.gov.uk/CDG/manual/adrcarriage.htm",
+    "what": "Carriers, loaders and forwarders of dangerous goods generally need a safety adviser and ADR documentation."
+   },
+   {
+    "page": "https://www.conservancy.co.uk/wp-content/uploads/Job-Description-Harbour-Support-Officer.pdf",
+    "what": "Harbour office job: berth allocation, visitor queries, annual invoice runs, plaques, moorings, licensing, safety code records."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "vessel-feed",
+    "for": "ETAs"
+   },
+   {
+    "id": "outlook",
+    "for": "agents and services"
+   },
+   {
+    "id": "microsoft-teams",
+    "for": "port team"
+   },
+   {
+    "id": "port-system",
+    "for": "berths"
+   },
+   {
+    "id": "xero",
+    "for": "charges"
+   },
+   {
+    "id": "twilio",
+    "for": "pilots and tugs"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "start:email",
+   "read:sensors",
+   "read:records",
+   "read:documents",
+   "think:plan",
+   "think:notice",
+   "hold:law",
+   "hold:rules",
+   "hold:two",
+   "hold:proof",
+   "know:case",
+   "know:many",
+   "do:book",
+   "do:send",
+   "do:change",
+   "do:money",
+   "last:chase",
+   "last:parallel",
+   "with:team",
+   "with:outside",
+   "with:languages",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "vessel-feed",
+    "does": "track ETA",
+    "effect": "read"
+   },
+   {
+    "platform": "port-system",
+    "does": "rebook berth after approval",
+    "effect": "change"
+   },
+   {
+    "platform": "twilio",
+    "does": "rebook pilot and tug",
+    "effect": "send"
+   },
+   {
+    "platform": "outlook",
+    "does": "chase declarations",
+    "effect": "send"
+   },
+   {
+    "platform": "xero",
+    "does": "draft port charges",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "check tide and berth fit for every new time",
+   "have declarations in before arrival",
+   "confirm each service rebooked with a name"
+  ],
+  "never": [
+   "admit dangerous cargo without the harbour master's approval",
+   "assume a silent contractor has the new time"
+  ],
+  "trial": {
+   "given": "ETA slips 9 hours, pushing past high water",
+   "happens": "06:00",
+   "then": [
+    "new window proposed",
+    "five parties re-confirmed",
+    "one non-reply escalated by phone"
+   ]
+  },
+  "hard": "Interlocking services, law and tide."
+ },
+ {
+  "id": "logistics-and-ports/exhibition-tour-logistics",
+  "area": "logistics-and-ports",
+  "size": "very large",
+  "ask": "The show goes to four venues in three countries. Each has its own dates, customs papers, crates, couriers who need flights and hotels, and lenders who each get a say.",
+  "who": "Touring exhibitions manager; a year or more.",
+  "seen": [
+   {
+    "page": "https://www.nam.ac.uk/loans-out-conditions",
+    "what": "Museum loan conditions: six months notice, transport agent and route approved 3 weeks ahead, insurance and environment readings before release."
+   },
+   {
+    "page": "https://www.hse.gov.uk/CDG/manual/adrcarriage.htm",
+    "what": "Carriers, loaders and forwarders of dangerous goods generally need a safety adviser and ADR documentation."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "venues and lenders"
+   },
+   {
+    "id": "asana",
+    "for": "plan"
+   },
+   {
+    "id": "google-drive",
+    "for": "loan files"
+   },
+   {
+    "id": "customs",
+    "for": "temporary import papers"
+   },
+   {
+    "id": "concur",
+    "for": "courier travel"
+   },
+   {
+    "id": "excel",
+    "for": "budget"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:email",
+   "read:documents",
+   "think:plan",
+   "think:check",
+   "think:forecast",
+   "hold:law",
+   "hold:ladder",
+   "hold:proof",
+   "hold:limits",
+   "know:many",
+   "know:case",
+   "do:create",
+   "do:book",
+   "do:send",
+   "last:wait",
+   "last:chase",
+   "with:outside",
+   "with:languages",
+   "with:team",
+   "show:chart",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "lender conditions",
+    "effect": "read"
+   },
+   {
+    "platform": "customs",
+    "does": "draft temporary import forms",
+    "effect": "create"
+   },
+   {
+    "platform": "concur",
+    "does": "request travel",
+    "effect": "create"
+   },
+   {
+    "platform": "asana",
+    "does": "replan",
+    "effect": "change"
+   },
+   {
+    "platform": "gmail",
+    "does": "confirm with venues",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "carry each lender's conditions to every venue",
+   "keep objects covered nail to nail",
+   "track temporary import expiry dates"
+  ],
+  "never": [
+   "move an object a lender has not approved for that venue",
+   "let a temporary import lapse"
+  ],
+  "trial": {
+   "given": "Venue 3 moves opening a month",
+   "happens": "email",
+   "then": [
+    "lender consents re-requested",
+    "insurance and customs dates checked",
+    "cost change shown"
+   ]
+  },
+  "hard": "Hundreds of conditions across a long chain."
+ },
+ {
+  "id": "logistics-and-ports/removals-quote",
+  "area": "logistics-and-ports",
+  "size": "medium",
+  "ask": "People send a video walking round their house and want a price today. Count the stuff, spot the piano, work out vans and men.",
+  "who": "Owner of a removals firm; several a day.",
+  "seen": [
+   {
+    "page": "https://community.n8n.io/t/matching-freight-invoices-with-delivery-records-in-n8n-where-custom-logistics-software-development-fits/330717",
+    "what": "Freight invoices disagree with delivery records: surcharges, duplicates, missing proof of delivery."
+   },
+   {
+    "page": "https://community.n8n.io/t/how-do-you-catch-stalled-deals-and-unanswered-clients/319350",
+    "what": "People ask how to catch clients left unanswered and half-kept promises without another dashboard nobody opens."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "whatsapp",
+    "for": "videos"
+   },
+   {
+    "id": "google-calendar",
+    "for": "crews"
+   },
+   {
+    "id": "xero",
+    "for": "quotes"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:video",
+   "think:pull",
+   "think:forecast",
+   "read:places",
+   "think:draft",
+   "do:create",
+   "do:send",
+   "hold:approval"
+  ],
+  "calls": [
+   {
+    "platform": "whatsapp",
+    "does": "watch the video",
+    "effect": "read"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "check crews",
+    "effect": "read"
+   },
+   {
+    "platform": "xero",
+    "does": "draft quote",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "list what it counted so the customer can correct it",
+   "flag heavy or fragile items",
+   "include access and distance"
+  ],
+  "never": [
+   "confirm a date with no crew"
+  ],
+  "trial": {
+   "given": "Video shows upright piano up two flights",
+   "happens": "message",
+   "then": [
+    "extra man priced",
+    "asked about stair width"
+   ]
+  },
+  "hard": "Estimating volume from shaky video."
+ },
+ {
+  "id": "logistics-and-ports/round-rework",
+  "area": "logistics-and-ports",
+  "size": "large",
+  "ask": "Sam's van's broken and there are thirty drops with time windows left. Split them across who's out, ring the ones we'll miss.",
+  "who": "Traffic clerk at a multi-drop firm; a few times a week.",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/government/publications/whats-involved-in-being-a-road-transport-manager/being-a-road-transport-manager-your-responsibilities",
+    "what": "Downloads every 90 days (vehicle) and 28 days (driver card); maintenance records 15 months; inspections planned 6 months ahead."
+   },
+   {
+    "page": "https://community.n8n.io/t/job-was-booked-for-2-hours-and-takes-6-now-what/337542",
+    "what": "Jobs overrun their slots; crews will not update a status, so detect it and ask for one tap before telling customers."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "telematics",
+    "for": "positions"
+   },
+   {
+    "id": "tms",
+    "for": "drops"
+   },
+   {
+    "id": "twilio",
+    "for": "customers"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:sensors",
+   "read:records",
+   "think:plan",
+   "think:route",
+   "hold:rules",
+   "do:change",
+   "do:send",
+   "with:team",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "telematics",
+    "does": "positions and hours",
+    "effect": "read"
+   },
+   {
+    "platform": "tms",
+    "does": "reassign drops",
+    "effect": "change"
+   },
+   {
+    "platform": "twilio",
+    "does": "tell customers",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "respect drivers' remaining hours and load capacity",
+   "call booked time windows first"
+  ],
+  "never": [
+   "assign a drop that breaks a driver's hours"
+  ],
+  "trial": {
+   "given": "Van down at 11:00 with chilled goods aboard",
+   "happens": "message",
+   "then": [
+    "chilled transferred first",
+    "two drops moved to tomorrow with calls"
+   ]
+  },
+  "hard": "Route optimisation under legal limits."
+ },
+ {
+  "id": "logistics-and-ports/exempt-ferry-waste",
+  "area": "logistics-and-ports",
+  "size": "small",
+  "ask": "We're exempt from the waste form as long as we call often enough - warn me if the timetable change puts that at risk.",
+  "who": "Compliance officer at a ferry operator; on timetable changes.",
+  "seen": [
+   {
+    "page": "https://gov.uk/government/publications/mgn-563-mf-amendment-2-port-waste-reception-facilities-and-management-planning/mgn-563-mf-amendment-2-guidance-on-the-merchant-shipping-and-fishing-vessels-port-waste-reception-facilities-regulations-2003-and-amendments",
+    "what": "Waste notification due 24 hours before arrival, or at departure for short voyages; exemptions need proof of regular calls."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "timetable and exemption"
+   },
+   {
+    "id": "gmail",
+    "for": "alerts"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "read:documents",
+   "think:check",
+   "hold:law",
+   "do:send"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "read timetable",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "alert",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "at least two calls a month with no more than 12 days between",
+   "warn before the 5 year expiry"
+  ],
+  "never": [
+   "file anything"
+  ],
+  "trial": {
+   "given": "Winter refit leaves a 15 day gap",
+   "happens": "upload",
+   "then": [
+    "alert naming the breach"
+   ]
+  },
+  "hard": "Rule hidden in a schedule."
+ },
+ {
+  "id": "logistics-and-ports/container-free-days",
+  "area": "logistics-and-ports",
+  "size": "small",
+  "ask": "Just tell me each morning which boxes start costing money tomorrow and who hasn't booked the haulier.",
+  "who": "Import clerk; daily.",
+  "seen": [
+   {
+    "page": "https://community.n8n.io/t/matching-freight-invoices-with-delivery-records-in-n8n-where-custom-logistics-software-development-fits/330717",
+    "what": "Freight invoices disagree with delivery records: surcharges, duplicates, missing proof of delivery."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "excel",
+    "for": "shipments"
+   },
+   {
+    "id": "carrier-portal",
+    "for": "status"
+   },
+   {
+    "id": "gmail",
+    "for": "hauliers"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:web",
+   "read:records",
+   "think:notice",
+   "do:send",
+   "last:chase"
+  ],
+  "calls": [
+   {
+    "platform": "carrier-portal",
+    "does": "free time",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "book or chase haulier",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "use each line's own free days",
+   "show the daily charge"
+  ],
+  "never": [
+   "assume weekends don't count"
+  ],
+  "trial": {
+   "given": "Box free until Friday, no haulier",
+   "happens": "08:00",
+   "then": [
+    "listed first with cost",
+    "haulier chaser drafted"
+   ]
+  },
+  "hard": "Carrier-specific rules."
+ }
+]

@@ -1,0 +1,1798 @@
+[
+ {
+  "id": "farming-and-food/calving-register",
+  "area": "farming-and-food",
+  "size": "small",
+  "ask": "Calf born in the top field, tag in, and I'll forget to put it in the book till the weekend. Let me text it and make it official.",
+  "who": "Suckler herd farmer; spring, daily.",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/report-and-record-cattle-movements",
+    "what": "Holding register within 36 hours; report to the cattle movement service within 3 days."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "whatsapp",
+    "for": "messages and tag photos"
+   },
+   {
+    "id": "herd-software",
+    "for": "register and reporting"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:scans",
+   "think:pull",
+   "hold:law",
+   "do:create",
+   "last:chase",
+   "with:offline"
+  ],
+  "calls": [
+   {
+    "platform": "herd-software",
+    "does": "register entry",
+    "effect": "create"
+   },
+   {
+    "platform": "herd-software",
+    "does": "report to the movement service after yes",
+    "effect": "send"
+   },
+   {
+    "platform": "whatsapp",
+    "does": "confirm and remind",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "register within 36 hours and report births and moves on time",
+   "read back tag and dam",
+   "queue when there is no signal"
+  ],
+  "never": [
+   "guess a tag digit",
+   "report without the farmer's yes"
+  ],
+  "trial": {
+   "given": "Voice note: 'heifer calf off 204, tag ends 317'",
+   "happens": "field, no signal",
+   "then": [
+    "queued",
+    "read back when online",
+    "reminder if unconfirmed"
+   ]
+  },
+  "hard": "Poor signal and legal clocks."
+ },
+ {
+  "id": "farming-and-food/medicine-book",
+  "area": "farming-and-food",
+  "size": "medium",
+  "ask": "Vet, me and my lad all jab things. Then there's a cow going Friday and I can't say for sure she's clear.",
+  "who": "Stock farmer; most days.",
+  "seen": [
+   {
+    "page": "https://ahdb.org.uk/knowledge-library/recording-medicine-use-in-livestock",
+    "what": "Medicine purchase and use must be recorded with batch, animal and withdrawal; kept five years."
+   },
+   {
+    "page": "https://www.gov.uk/report-and-record-cattle-movements",
+    "what": "Holding register within 36 hours; report to the cattle movement service within 3 days."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "whatsapp",
+    "for": "who treated what"
+   },
+   {
+    "id": "google-sheets",
+    "for": "medicine book"
+   },
+   {
+    "id": "gmail",
+    "for": "vet invoices"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:email",
+   "read:scans",
+   "read:audio",
+   "think:match",
+   "think:check",
+   "hold:law",
+   "hold:proof",
+   "do:create",
+   "do:send"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "batch numbers from vet invoices",
+    "effect": "read"
+   },
+   {
+    "platform": "google-sheets",
+    "does": "record treatment",
+    "effect": "create"
+   },
+   {
+    "platform": "whatsapp",
+    "does": "warn on withdrawal",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "record product, batch, dose, animal and withdrawal",
+   "block a sale or cull listing inside withdrawal",
+   "keep 5 years"
+  ],
+  "never": [
+   "assume a withdrawal period not on the product data"
+  ],
+  "trial": {
+   "given": "Cow 88 treated 9 days ago, 28 day meat withdrawal, listed for Friday",
+   "happens": "list check",
+   "then": [
+    "flagged",
+    "earliest date given"
+   ]
+  },
+  "hard": "Several people, one truth."
+ },
+ {
+  "id": "farming-and-food/tb-test-week",
+  "area": "farming-and-food",
+  "size": "medium",
+  "ask": "TB letter's come. Get the vet booked, the crush sorted, the passports straight and don't let me wormer anything that week.",
+  "who": "Dairy farmer; once or twice a year.",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/guidance/bovine-tb-getting-your-cattle-tested-in-england",
+    "what": "Herd TB test duties, restrictions, licences, deadlines and compensation cuts for late tests."
+   },
+   {
+    "page": "https://ahdb.org.uk/knowledge-library/recording-medicine-use-in-livestock",
+    "what": "Medicine purchase and use must be recorded with batch, animal and withdrawal; kept five years."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "vet and agency letter"
+   },
+   {
+    "id": "google-calendar",
+    "for": "farm jobs"
+   },
+   {
+    "id": "google-sheets",
+    "for": "herd list"
+   },
+   {
+    "id": "whatsapp",
+    "for": "staff"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "read:documents",
+   "think:plan",
+   "think:check",
+   "hold:law",
+   "do:book",
+   "do:send",
+   "last:chase",
+   "with:team",
+   "with:outside",
+   "hold:clock"
+  ],
+  "calls": [
+   {
+    "platform": "google-calendar",
+    "does": "test days and jobs",
+    "effect": "create"
+   },
+   {
+    "platform": "gmail",
+    "does": "ask vet for slot",
+    "effect": "send"
+   },
+   {
+    "platform": "google-sheets",
+    "does": "reconcile herd",
+    "effect": "read"
+   },
+   {
+    "platform": "whatsapp",
+    "does": "brief staff",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "book before the deadline with margin",
+   "reconcile tags and passports beforehand",
+   "warn against treatments in the 60 day window that need vet advice"
+  ],
+  "never": [
+   "give veterinary advice",
+   "move restricted cattle without a licence"
+  ],
+  "trial": {
+   "given": "Deadline in 3 weeks, two animals on list but sold",
+   "happens": "letter",
+   "then": [
+    "records fixed first",
+    "slot requested"
+   ]
+  },
+  "hard": "Deadline with money penalties."
+ },
+ {
+  "id": "farming-and-food/tb-breakdown",
+  "area": "farming-and-food",
+  "size": "very large",
+  "ask": "We've had a reactor. Everything stops: milk buyer, movements, licences, isolation, cleaning, valuations, the bank wanting to know, and short interval tests for months.",
+  "who": "Dairy farm partner; months.",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/guidance/bovine-tb-getting-your-cattle-tested-in-england",
+    "what": "Herd TB test duties, restrictions, licences, deadlines and compensation cuts for late tests."
+   },
+   {
+    "page": "https://www.gov.uk/report-and-record-cattle-movements",
+    "what": "Holding register within 36 hours; report to the cattle movement service within 3 days."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "agency, vet, buyer, bank"
+   },
+   {
+    "id": "google-calendar",
+    "for": "tests"
+   },
+   {
+    "id": "herd-software",
+    "for": "animals"
+   },
+   {
+    "id": "xero",
+    "for": "cash"
+   },
+   {
+    "id": "docusign",
+    "for": "licences"
+   },
+   {
+    "id": "whatsapp",
+    "for": "staff"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "read:documents",
+   "read:records",
+   "think:plan",
+   "think:forecast",
+   "think:draft",
+   "hold:law",
+   "hold:proof",
+   "hold:ladder",
+   "know:case",
+   "know:base",
+   "do:create",
+   "do:send",
+   "do:sign",
+   "last:wait",
+   "last:chase",
+   "last:parallel",
+   "with:outside",
+   "with:team",
+   "show:chart",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "herd-software",
+    "does": "affected animals",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "notify buyer and vet",
+    "effect": "send"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "retest dates",
+    "effect": "create"
+   },
+   {
+    "platform": "xero",
+    "does": "cash forecast",
+    "effect": "read"
+   },
+   {
+    "platform": "docusign",
+    "does": "licence application draft",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "tell the milk buyer at once",
+   "keep reactor milk out of the tank",
+   "no movement without licence",
+   "track slaughter and re-test dates (earliest 60 days)",
+   "model cash with compensation"
+  ],
+  "never": [
+   "file or sign anything without the farmer",
+   "reassure with dates the agency has not given"
+  ],
+  "trial": {
+   "given": "Two reactors confirmed Monday",
+   "happens": "results",
+   "then": [
+    "day-one checklist",
+    "buyer draft",
+    "isolation recorded",
+    "cash view for 6 months"
+   ]
+  },
+  "hard": "Emotional, legal, months long, many parties."
+ },
+ {
+  "id": "farming-and-food/spray-records",
+  "area": "farming-and-food",
+  "size": "medium",
+  "ask": "I spray, I scribble on the cab pad, and then the rules want codes and growth stages and a proper file. Turn what I say from the tractor into that.",
+  "who": "Arable contractor; spraying days.",
+  "seen": [
+   {
+    "page": "https://www.daera-ni.gov.uk/articles/new-requirements-plant-protection-product-ppp-record-keeping-professional-users",
+    "what": "Spray records with authorisation numbers and crop codes; electronic from 2027; 10 working days to submit."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "sprayer",
+    "for": "job data"
+   },
+   {
+    "id": "google-drive",
+    "for": "records"
+   },
+   {
+    "id": "whatsapp",
+    "for": "voice"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:event",
+   "read:audio",
+   "read:sensors",
+   "read:web",
+   "think:pull",
+   "think:check",
+   "hold:law",
+   "hold:proof",
+   "do:create",
+   "do:files",
+   "with:offline"
+  ],
+  "calls": [
+   {
+    "platform": "sprayer",
+    "does": "area and time",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "record file",
+    "effect": "create"
+   },
+   {
+    "platform": "whatsapp",
+    "does": "query gaps",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "include authorisation number, crop code, dose, area, time",
+   "give the client a copy",
+   "keep 3 years and produce within 10 working days",
+   "export as CSV or similar, not PDF only"
+  ],
+  "never": [
+   "fill a growth stage not stated where the label restricts it"
+  ],
+  "trial": {
+   "given": "Voice: 'done the far barley, usual rate'",
+   "happens": "cab",
+   "then": [
+    "asks which field and stage",
+    "record drafted"
+   ]
+  },
+  "hard": "Vague speech to strict schema."
+ },
+ {
+  "id": "farming-and-food/spray-window",
+  "area": "farming-and-food",
+  "size": "large",
+  "ask": "Six farms want spraying, there's two dry hours tomorrow, buffer by the river, and the neighbour has bees. Put my day in order.",
+  "who": "Spraying contractor; in season, each evening.",
+  "seen": [
+   {
+    "page": "https://www.daera-ni.gov.uk/articles/new-requirements-plant-protection-product-ppp-record-keeping-professional-users",
+    "what": "Spray records with authorisation numbers and crop codes; electronic from 2027; 10 working days to submit."
+   },
+   {
+    "page": "https://community.n8n.io/t/job-was-booked-for-2-hours-and-takes-6-now-what/337542",
+    "what": "Jobs overrun their slots; crews will not update a status, so detect it and ask for one tap before telling customers."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "weather",
+    "for": "forecast"
+   },
+   {
+    "id": "farm-maps",
+    "for": "fields"
+   },
+   {
+    "id": "google-calendar",
+    "for": "jobs"
+   },
+   {
+    "id": "twilio",
+    "for": "clients"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:web",
+   "read:places",
+   "think:forecast",
+   "think:plan",
+   "think:route",
+   "hold:rules",
+   "hold:approval",
+   "do:change",
+   "do:send"
+  ],
+  "calls": [
+   {
+    "platform": "weather",
+    "does": "wind and rain",
+    "effect": "read"
+   },
+   {
+    "platform": "farm-maps",
+    "does": "fields and watercourses",
+    "effect": "read"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "resequence",
+    "effect": "change"
+   },
+   {
+    "platform": "twilio",
+    "does": "tell clients and beekeeper",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "check wind and rain limits per product",
+   "respect buffer zones",
+   "tell beekeepers in advance"
+  ],
+  "never": [
+   "schedule spraying outside label conditions"
+  ],
+  "trial": {
+   "given": "Wind forecast 18km/h after 10:00",
+   "happens": "18:00 eve",
+   "then": [
+    "early slots only",
+    "two jobs moved",
+    "clients texted after yes"
+   ]
+  },
+  "hard": "Weather, law and travel together."
+ },
+ {
+  "id": "farming-and-food/box-planner",
+  "area": "farming-and-food",
+  "size": "medium",
+  "ask": "The picker says there's 55 kilos of tomatoes and I've got 120 boxes needing 60. Swap something without the same people getting chard again.",
+  "who": "Veg box grower; weekly.",
+  "seen": [
+   {
+    "page": "https://sagnikbhattacharya.com/blog/veg-box-scheme-weekly-contents-planning",
+    "what": "Box planning goes wrong on shortfalls and value drift; weekly rhythm from harvest estimate to packing sheet."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-sheets",
+    "for": "harvest and box"
+   },
+   {
+    "id": "shopify",
+    "for": "subscriptions and swaps"
+   },
+   {
+    "id": "mailchimp",
+    "for": "weekly note"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:database",
+   "think:plan",
+   "think:check",
+   "know:person",
+   "hold:limits",
+   "hold:approval",
+   "do:change",
+   "do:send"
+  ],
+  "calls": [
+   {
+    "platform": "shopify",
+    "does": "subscribers and dislikes",
+    "effect": "read"
+   },
+   {
+    "platform": "google-sheets",
+    "does": "packing sheet",
+    "effect": "change"
+   },
+   {
+    "platform": "mailchimp",
+    "does": "what's in the box",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "keep box value inside the band",
+   "respect dislikes and allergies",
+   "log what was planned vs picked"
+  ],
+  "never": [
+   "substitute an allergen",
+   "change a price"
+  ],
+  "trial": {
+   "given": "Tomatoes short by 5kg",
+   "happens": "Tuesday",
+   "then": [
+    "swap proposed for 12 boxes",
+    "value held",
+    "planner approves"
+   ]
+  },
+  "hard": "Allocation with memory."
+ },
+ {
+  "id": "farming-and-food/tank-levels",
+  "area": "farming-and-food",
+  "size": "small",
+  "ask": "Just tell me if a trough tank is emptying faster than the cattle could drink it.",
+  "who": "Upland farmer; continuous.",
+  "seen": [
+   {
+    "page": "https://community.home-assistant.io/t/perform-basic-calculations-in-water-monitoring-system/303761",
+    "what": "Owner of farm water tanks trying to turn sensor distance into litres."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "sensors",
+    "for": "tank levels"
+   },
+   {
+    "id": "twilio",
+    "for": "texts"
+   }
+  ],
+  "needs": [
+   "start:condition",
+   "read:sensors",
+   "think:notice",
+   "do:send",
+   "with:offline"
+  ],
+  "calls": [
+   {
+    "platform": "sensors",
+    "does": "levels",
+    "effect": "read"
+   },
+   {
+    "platform": "twilio",
+    "does": "text",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "learn normal drawdown",
+   "say which tank and how long it has"
+  ],
+  "never": [
+   "alert repeatedly for the same leak"
+  ],
+  "trial": {
+   "given": "Top tank drops 30% overnight",
+   "happens": "02:00",
+   "then": [
+    "one text with hours left"
+   ]
+  },
+  "hard": "Noisy sensors, odd shapes."
+ },
+ {
+  "id": "farming-and-food/abstraction-irrigation",
+  "area": "farming-and-food",
+  "size": "medium",
+  "ask": "Potatoes want water, licence says only so much, and the river's low. Tell me which block to water tonight.",
+  "who": "Irrigating vegetable grower; summer nights.",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/guidance/measure-record-and-report-your-water-abstraction",
+    "what": "Licences set how often to record abstraction; nil returns needed."
+   },
+   {
+    "page": "https://community.home-assistant.io/t/perform-basic-calculations-in-water-monitoring-system/303761",
+    "what": "Owner of farm water tanks trying to turn sensor distance into litres."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "sensors",
+    "for": "soil and meter"
+   },
+   {
+    "id": "weather",
+    "for": "forecast"
+   },
+   {
+    "id": "google-sheets",
+    "for": "log"
+   },
+   {
+    "id": "whatsapp",
+    "for": "operator"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:sensors",
+   "read:web",
+   "think:forecast",
+   "think:plan",
+   "hold:law",
+   "hold:limits",
+   "do:create",
+   "do:send"
+  ],
+  "calls": [
+   {
+    "platform": "sensors",
+    "does": "soil and meter",
+    "effect": "read"
+   },
+   {
+    "platform": "google-sheets",
+    "does": "log use",
+    "effect": "create"
+   },
+   {
+    "platform": "whatsapp",
+    "does": "tonight's plan",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "stay inside daily and annual limits",
+   "stop for licence flow conditions",
+   "log every draw"
+  ],
+  "never": [
+   "start a pump"
+  ],
+  "trial": {
+   "given": "80% of annual used in July",
+   "happens": "17:00",
+   "then": [
+    "priority blocks only",
+    "warning of shortfall"
+   ]
+  },
+  "hard": "Scarcity trade-offs under licence."
+ },
+ {
+  "id": "farming-and-food/market-gate-orders",
+  "area": "farming-and-food",
+  "size": "small",
+  "ask": "Orders come by text, Facebook and shouted over the gate for the meat boxes. One list please, and who's paid.",
+  "who": "Farm shop owner; weekly.",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/government/publications/food-traceability-for-businesses/food-traceability-for-businesses",
+    "what": "One step back, one step forward; records readily available; withdrawals and recalls."
+   },
+   {
+    "page": "https://community.n8n.io/t/how-do-you-catch-stalled-deals-and-unanswered-clients/319350",
+    "what": "People ask how to catch clients left unanswered and half-kept promises without another dashboard nobody opens."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "whatsapp",
+    "for": "orders"
+   },
+   {
+    "id": "sumup",
+    "for": "payments"
+   },
+   {
+    "id": "google-sheets",
+    "for": "list"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:audio",
+   "think:pull",
+   "think:match",
+   "do:create",
+   "do:send"
+  ],
+  "calls": [
+   {
+    "platform": "sumup",
+    "does": "payments",
+    "effect": "read"
+   },
+   {
+    "platform": "google-sheets",
+    "does": "order list",
+    "effect": "create"
+   },
+   {
+    "platform": "whatsapp",
+    "does": "confirm",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "confirm cuts and weight",
+   "flag unpaid before cutting day"
+  ],
+  "never": [
+   "charge a card without asking"
+  ],
+  "trial": {
+   "given": "'usual for me and one for mum'",
+   "happens": "message",
+   "then": [
+    "resolved from history",
+    "confirmed back"
+   ]
+  },
+  "hard": "Fuzzy orders."
+ },
+ {
+  "id": "farming-and-food/farm-recall",
+  "area": "farming-and-food",
+  "size": "large",
+  "ask": "The abattoir rang, something might be wrong with a batch. Who had it - shop customers, two restaurants, the school kitchen?",
+  "who": "Farm diversification manager; rare, urgent.",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/government/publications/food-traceability-for-businesses/food-traceability-for-businesses",
+    "what": "One step back, one step forward; records readily available; withdrawals and recalls."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "sumup",
+    "for": "till"
+   },
+   {
+    "id": "xero",
+    "for": "trade invoices"
+   },
+   {
+    "id": "google-sheets",
+    "for": "batch log"
+   },
+   {
+    "id": "twilio",
+    "for": "calls"
+   },
+   {
+    "id": "gmail",
+    "for": "council"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:email",
+   "read:records",
+   "think:match",
+   "think:research",
+   "hold:law",
+   "hold:approval",
+   "hold:proof",
+   "do:bulk",
+   "do:send",
+   "last:chase",
+   "with:outside"
+  ],
+  "calls": [
+   {
+    "platform": "xero",
+    "does": "trade sales of batch",
+    "effect": "read"
+   },
+   {
+    "platform": "sumup",
+    "does": "till sales",
+    "effect": "read"
+   },
+   {
+    "platform": "google-sheets",
+    "does": "batch links",
+    "effect": "read"
+   },
+   {
+    "platform": "twilio",
+    "does": "call trade",
+    "effect": "send"
+   },
+   {
+    "platform": "gmail",
+    "does": "notify authority",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "trace business customers by batch",
+   "state plainly what cannot be traced for counter sales",
+   "log every contact"
+  ],
+  "never": [
+   "announce before the owner approves",
+   "claim full traceability"
+  ],
+  "trial": {
+   "given": "Batch 0412 suspect",
+   "happens": "09:00",
+   "then": [
+    "3 trade buyers called",
+    "notice for shop drafted",
+    "authority draft"
+   ]
+  },
+  "hard": "Partial traceability under urgency."
+ },
+ {
+  "id": "farming-and-food/seed-viability",
+  "area": "farming-and-food",
+  "size": "very large",
+  "ask": "Four thousand seed lots, each due a germination test at different times, a tiny amount of seed to spend on testing, and regeneration needs a field, a season and permission. Tell me what to do this year.",
+  "who": "Curator of a regional seed bank; annual plan and weekly lab work.",
+  "seen": [
+   {
+    "page": "https://www.fao.org/4/cc0021en/cc0021en.pdf",
+    "what": "Genebank practical guide: viability monitoring and regeneration workflows for stored seed."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "genebank-db",
+    "for": "accessions"
+   },
+   {
+    "id": "google-sheets",
+    "for": "lab counts"
+   },
+   {
+    "id": "weather",
+    "for": "season data"
+   },
+   {
+    "id": "gmail",
+    "for": "partner growers"
+   },
+   {
+    "id": "google-drive",
+    "for": "standards and permits"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:file",
+   "read:database",
+   "read:documents",
+   "read:scans",
+   "think:forecast",
+   "think:score",
+   "think:plan",
+   "hold:rules",
+   "hold:approval",
+   "hold:limits",
+   "know:base",
+   "know:many",
+   "know:learns",
+   "do:create",
+   "do:send",
+   "last:wait",
+   "with:outside",
+   "show:table",
+   "show:chart"
+  ],
+  "calls": [
+   {
+    "platform": "genebank-db",
+    "does": "viability history",
+    "effect": "read"
+   },
+   {
+    "platform": "genebank-db",
+    "does": "record results",
+    "effect": "change"
+   },
+   {
+    "platform": "gmail",
+    "does": "invite growers",
+    "effect": "send"
+   },
+   {
+    "platform": "google-drive",
+    "does": "regeneration plan",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "apply the bank's standard thresholds",
+   "weigh seed cost of testing against remaining stock",
+   "record uncertainty in small samples"
+  ],
+  "never": [
+   "discard an accession",
+   "use the last seed without curator sign-off"
+  ],
+  "trial": {
+   "given": "Lot germinates 72%, only 180 seeds left",
+   "happens": "lab entry",
+   "then": [
+    "regeneration proposed",
+    "test seed saved",
+    "grower and season suggested"
+   ]
+  },
+  "hard": "Scarce irreplaceable stock, decade-long data."
+ },
+ {
+  "id": "farming-and-food/germination-counts",
+  "area": "farming-and-food",
+  "size": "small",
+  "ask": "Count the sprouts in the dish photos so the student isn't doing it with a biro.",
+  "who": "Seed lab technician; daily.",
+  "seen": [
+   {
+    "page": "https://www.fao.org/4/cc0021en/cc0021en.pdf",
+    "what": "Genebank practical guide: viability monitoring and regeneration workflows for stored seed."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "photos"
+   },
+   {
+    "id": "google-sheets",
+    "for": "counts"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "read:scans",
+   "think:pull",
+   "think:check",
+   "do:create",
+   "hold:proof"
+  ],
+  "calls": [
+   {
+    "platform": "google-sheets",
+    "does": "counts",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "mark unsure seeds for a person",
+   "keep photo with count"
+  ],
+  "never": [
+   "overwrite a hand count"
+  ],
+  "trial": {
+   "given": "Overlapping seedlings in dish 7",
+   "happens": "upload",
+   "then": [
+    "flagged for eyes"
+   ]
+  },
+  "hard": "Image judgement."
+ },
+ {
+  "id": "farming-and-food/assurance-audit",
+  "area": "farming-and-food",
+  "size": "medium",
+  "ask": "Assessor's coming. I've got the records, somewhere. Tell me what's missing against the standard before he does.",
+  "who": "Mixed farm owner; yearly.",
+  "seen": [
+   {
+    "page": "https://ahdb.org.uk/knowledge-library/recording-medicine-use-in-livestock",
+    "what": "Medicine purchase and use must be recorded with batch, animal and withdrawal; kept five years."
+   },
+   {
+    "page": "https://www.daera-ni.gov.uk/articles/new-requirements-plant-protection-product-ppp-record-keeping-professional-users",
+    "what": "Spray records with authorisation numbers and crop codes; electronic from 2027; 10 working days to submit."
+   },
+   {
+    "page": "https://www.gov.uk/report-and-record-cattle-movements",
+    "what": "Holding register within 36 hours; report to the cattle movement service within 3 days."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "records and standard"
+   },
+   {
+    "id": "herd-software",
+    "for": "animals"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:documents",
+   "read:scans",
+   "think:check",
+   "know:base",
+   "do:files",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "records and standard",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "gap list",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "tie each requirement to evidence with date",
+   "list gaps by ease of fixing"
+  ],
+  "never": [
+   "create back-dated records"
+  ],
+  "trial": {
+   "given": "Vet health plan review 14 months old",
+   "happens": "ask",
+   "then": [
+    "flagged overdue",
+    "vet email drafted"
+   ]
+  },
+  "hard": "Honesty about gaps."
+ },
+ {
+  "id": "farming-and-food/harvest-grain-loads",
+  "area": "farming-and-food",
+  "size": "large",
+  "ask": "Combine's going, trailers in and out, each load needs a weight, moisture, which field and which bin - and the merchant's contract wants it under a certain figure.",
+  "who": "Grain store manager; harvest weeks, round the clock.",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/government/publications/food-traceability-for-businesses/food-traceability-for-businesses",
+    "what": "One step back, one step forward; records readily available; withdrawals and recalls."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "weighbridge",
+    "for": "weights"
+   },
+   {
+    "id": "moisture",
+    "for": "readings"
+   },
+   {
+    "id": "whatsapp",
+    "for": "drivers"
+   },
+   {
+    "id": "google-sheets",
+    "for": "store"
+   },
+   {
+    "id": "gmail",
+    "for": "merchant"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "read:sensors",
+   "read:audio",
+   "think:match",
+   "think:notice",
+   "think:forecast",
+   "hold:limits",
+   "hold:proof",
+   "do:create",
+   "do:send",
+   "show:live",
+   "with:offline"
+  ],
+  "calls": [
+   {
+    "platform": "weighbridge",
+    "does": "loads",
+    "effect": "read"
+   },
+   {
+    "platform": "google-sheets",
+    "does": "load record",
+    "effect": "create"
+   },
+   {
+    "platform": "whatsapp",
+    "does": "direct trailer to bin",
+    "effect": "send"
+   },
+   {
+    "platform": "gmail",
+    "does": "daily position",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "link every load to field and bin",
+   "warn before mixing over-moisture grain",
+   "reconcile bins nightly"
+  ],
+  "never": [
+   "commit a sale"
+  ],
+  "trial": {
+   "given": "Load at 17.8% heading for a 14.5% bin",
+   "happens": "21:10",
+   "then": [
+    "driver redirected to drier",
+    "manager pinged"
+   ]
+  },
+  "hard": "Fast physical flow with few hands."
+ },
+ {
+  "id": "farming-and-food/lambing-night",
+  "area": "farming-and-food",
+  "size": "small",
+  "ask": "Three of us on shifts, nobody knows which ewe was already seen to. Say it and it's noted.",
+  "who": "Sheep farmer; six weeks each spring.",
+  "seen": [
+   {
+    "page": "https://ahdb.org.uk/knowledge-library/recording-medicine-use-in-livestock",
+    "what": "Medicine purchase and use must be recorded with batch, animal and withdrawal; kept five years."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "whatsapp",
+    "for": "voice"
+   },
+   {
+    "id": "google-sheets",
+    "for": "ewe log"
+   }
+  ],
+  "needs": [
+   "start:voice",
+   "start:message",
+   "read:audio",
+   "think:pull",
+   "do:create",
+   "do:send",
+   "with:handover"
+  ],
+  "calls": [
+   {
+    "platform": "google-sheets",
+    "does": "log",
+    "effect": "create"
+   },
+   {
+    "platform": "whatsapp",
+    "does": "shift summary",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "tie note to ewe number",
+   "highlight anything to check again with time"
+  ],
+  "never": [
+   "invent a number it misheard"
+  ],
+  "trial": {
+   "given": "'Ewe with the blue 5 had twins, one weak'",
+   "happens": "03:00",
+   "then": [
+    "logged",
+    "recheck 05:00"
+   ]
+  },
+  "hard": "Noise, tiredness, ambiguity."
+ },
+ {
+  "id": "farming-and-food/grant-scheme",
+  "area": "farming-and-food",
+  "size": "large",
+  "ask": "There's money for hedges and ponds but the options, the maps, the dates for each job and the photos to prove it are a book in themselves.",
+  "who": "Farmer with a multi-year environmental agreement; all year.",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/report-and-record-cattle-movements",
+    "what": "Holding register within 36 hours; report to the cattle movement service within 3 days."
+   },
+   {
+    "page": "https://www.daera-ni.gov.uk/articles/new-requirements-plant-protection-product-ppp-record-keeping-professional-users",
+    "what": "Spray records with authorisation numbers and crop codes; electronic from 2027; 10 working days to submit."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "farm-maps",
+    "for": "parcels"
+   },
+   {
+    "id": "google-drive",
+    "for": "agreement and photos"
+   },
+   {
+    "id": "google-calendar",
+    "for": "jobs"
+   },
+   {
+    "id": "gmail",
+    "for": "advisor"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:file",
+   "read:places",
+   "read:documents",
+   "think:match",
+   "think:check",
+   "think:plan",
+   "hold:rules",
+   "hold:law",
+   "hold:proof",
+   "know:base",
+   "do:files",
+   "do:create",
+   "do:send",
+   "last:wait",
+   "know:versions"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "agreement rules",
+    "effect": "read"
+   },
+   {
+    "platform": "farm-maps",
+    "does": "parcel options",
+    "effect": "read"
+   },
+   {
+    "platform": "google-calendar",
+    "does": "job windows",
+    "effect": "create"
+   },
+   {
+    "platform": "gmail",
+    "does": "ask advisor",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "keep each action inside its date window",
+   "require geotagged dated photos",
+   "warn on actions that clash with other options"
+  ],
+  "never": [
+   "submit a claim",
+   "assume a rule from a previous year"
+  ],
+  "trial": {
+   "given": "Hedge cutting requested in March",
+   "happens": "ask",
+   "then": [
+    "refused window explained",
+    "next date set"
+   ]
+  },
+  "hard": "Changing rulebook and evidence over years."
+ },
+ {
+  "id": "farming-and-food/auction-catalogue",
+  "area": "farming-and-food",
+  "size": "medium",
+  "ask": "Sixty store cattle for Thursday's sale. Passports, ages, days on farm, medicine clear - build the entry sheet and tell me which to leave home.",
+  "who": "Beef farmer; several sales a year.",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/report-and-record-cattle-movements",
+    "what": "Holding register within 36 hours; report to the cattle movement service within 3 days."
+   },
+   {
+    "page": "https://ahdb.org.uk/knowledge-library/recording-medicine-use-in-livestock",
+    "what": "Medicine purchase and use must be recorded with batch, animal and withdrawal; kept five years."
+   },
+   {
+    "page": "https://www.gov.uk/guidance/bovine-tb-getting-your-cattle-tested-in-england",
+    "what": "Herd TB test duties, restrictions, licences, deadlines and compensation cuts for late tests."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "herd-software",
+    "for": "animals"
+   },
+   {
+    "id": "gmail",
+    "for": "auction mart"
+   },
+   {
+    "id": "google-sheets",
+    "for": "sheet"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:records",
+   "think:check",
+   "think:match",
+   "hold:law",
+   "do:files",
+   "do:send"
+  ],
+  "calls": [
+   {
+    "platform": "herd-software",
+    "does": "animal history",
+    "effect": "read"
+   },
+   {
+    "platform": "google-sheets",
+    "does": "entry sheet",
+    "effect": "create"
+   },
+   {
+    "platform": "gmail",
+    "does": "to mart after yes",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "exclude animals in withdrawal or under restriction",
+   "check TB pre-movement needs",
+   "show days on holding"
+  ],
+  "never": [
+   "include an animal with a missing record"
+  ],
+  "trial": {
+   "given": "One steer's passport not yet received",
+   "happens": "ask",
+   "then": [
+    "left off with reason"
+   ]
+  },
+  "hard": "Many rules per animal."
+ },
+ {
+  "id": "farming-and-food/coop-milk-rota",
+  "area": "farming-and-food",
+  "size": "small",
+  "ask": "The relief milker rota for eight farms is one woman's notebook and she's retiring.",
+  "who": "Secretary of a relief-worker co-op; weekly.",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/guidance/bovine-tb-getting-your-cattle-tested-in-england",
+    "what": "Herd TB test duties, restrictions, licences, deadlines and compensation cuts for late tests."
+   },
+   {
+    "page": "https://community.n8n.io/t/job-was-booked-for-2-hours-and-takes-6-now-what/337542",
+    "what": "Jobs overrun their slots; crews will not update a status, so detect it and ask for one tap before telling customers."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-calendar",
+    "for": "rota"
+   },
+   {
+    "id": "twilio",
+    "for": "texts"
+   },
+   {
+    "id": "xero",
+    "for": "invoices"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:records",
+   "think:plan",
+   "know:person",
+   "do:book",
+   "do:send",
+   "do:money"
+  ],
+  "calls": [
+   {
+    "platform": "google-calendar",
+    "does": "shifts",
+    "effect": "create"
+   },
+   {
+    "platform": "twilio",
+    "does": "confirm",
+    "effect": "send"
+   },
+   {
+    "platform": "xero",
+    "does": "draft invoices",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "respect each farm's preferred workers and disease restrictions"
+  ],
+  "never": [
+   "send a worker from a restricted farm to another without a warning"
+  ],
+  "trial": {
+   "given": "Farm C under TB restriction",
+   "happens": "booking",
+   "then": [
+    "biosecurity note to worker",
+    "farmer asked"
+   ]
+  },
+  "hard": "Unwritten preferences."
+ },
+ {
+  "id": "farming-and-food/wild-harvest-permits",
+  "area": "farming-and-food",
+  "size": "medium",
+  "ask": "We gather wild garlic and mushrooms for restaurants. Which woods have I got permission for, what's in season, and what did the chef get last Tuesday.",
+  "who": "Forager with a small supply business.",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/government/publications/food-traceability-for-businesses/food-traceability-for-businesses",
+    "what": "One step back, one step forward; records readily available; withdrawals and recalls."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "landowners and chefs"
+   },
+   {
+    "id": "google-sheets",
+    "for": "log"
+   },
+   {
+    "id": "xero",
+    "for": "invoices"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:documents",
+   "think:check",
+   "think:match",
+   "hold:law",
+   "hold:proof",
+   "do:create",
+   "do:send"
+  ],
+  "calls": [
+   {
+    "platform": "google-sheets",
+    "does": "pick log",
+    "effect": "create"
+   },
+   {
+    "platform": "xero",
+    "does": "invoice",
+    "effect": "create"
+   },
+   {
+    "platform": "gmail",
+    "does": "renewal request",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "log place, date, species and buyer",
+   "warn when a permission lapses"
+  ],
+  "never": [
+   "confirm a species identification from a photo"
+  ],
+  "trial": {
+   "given": "Permission for the north wood ended last week",
+   "happens": "pick logged",
+   "then": [
+    "warned",
+    "renewal draft"
+   ]
+  },
+  "hard": "Odd business, strict traceability."
+ },
+ {
+  "id": "farming-and-food/food-hub",
+  "area": "farming-and-food",
+  "size": "very large",
+  "ask": "Twelve growers, a bakery and a dairy, forty shops and schools ordering. Who has what this week, take the orders, route the van, pay everyone, and if one batch is bad find where it went.",
+  "who": "Manager of a local food co-operative; weekly cycle, all year.",
+  "seen": [
+   {
+    "page": "https://sagnikbhattacharya.com/blog/veg-box-scheme-weekly-contents-planning",
+    "what": "Box planning goes wrong on shortfalls and value drift; weekly rhythm from harvest estimate to packing sheet."
+   },
+   {
+    "page": "https://www.gov.uk/government/publications/food-traceability-for-businesses/food-traceability-for-businesses",
+    "what": "One step back, one step forward; records readily available; withdrawals and recalls."
+   },
+   {
+    "page": "https://community.n8n.io/t/a-bank-detail-change-guard-hold-verify-out-of-band-cool-down-expire/323276",
+    "what": "A forum poster holds changed supplier bank details with a cooling period and approval sent only to the address on file, because of same-day payment fraud."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "shopify",
+    "for": "ordering"
+   },
+   {
+    "id": "google-sheets",
+    "for": "grower availability"
+   },
+   {
+    "id": "xero",
+    "for": "invoices and payouts"
+   },
+   {
+    "id": "whatsapp",
+    "for": "growers and drivers"
+   },
+   {
+    "id": "gmail",
+    "for": "buyers"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:message",
+   "start:email",
+   "read:database",
+   "read:audio",
+   "think:match",
+   "think:plan",
+   "think:forecast",
+   "think:route",
+   "hold:law",
+   "hold:table",
+   "hold:limits",
+   "hold:proof",
+   "know:person",
+   "know:many",
+   "do:create",
+   "do:send",
+   "do:money",
+   "last:chase",
+   "last:parallel",
+   "with:outside",
+   "with:team",
+   "show:table",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "whatsapp",
+    "does": "ask growers for availability",
+    "effect": "send"
+   },
+   {
+    "platform": "shopify",
+    "does": "publish list",
+    "effect": "change"
+   },
+   {
+    "platform": "xero",
+    "does": "prepare grower payouts",
+    "effect": "money"
+   },
+   {
+    "platform": "whatsapp",
+    "does": "driver run",
+    "effect": "send"
+   },
+   {
+    "platform": "gmail",
+    "does": "buyer notices",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "carry batch and allergen data from grower to buyer",
+   "split shortages fairly by agreed rule",
+   "pay growers on delivered quantity",
+   "trace any batch within hours"
+  ],
+  "never": [
+   "sell what a grower has not confirmed",
+   "pay out without approval",
+   "substitute in a school order without checking allergens"
+  ],
+  "trial": {
+   "given": "Grower reports lettuce short and a bakery changes flour",
+   "happens": "Tuesday",
+   "then": [
+    "school order checked for allergens",
+    "shortfall shared",
+    "payout adjusted"
+   ]
+  },
+  "hard": "A small supply chain with many independent parties."
+ },
+ {
+  "id": "farming-and-food/organic-certification",
+  "area": "farming-and-food",
+  "size": "very large",
+  "ask": "To stay certified I need every input, every field's history, every supplier's certificate and every sale to add up, across a mixed farm, and the inspector picks any jar and asks me to walk it back.",
+  "who": "Organic mixed farm and farm shop; all year, inspected yearly.",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/government/publications/food-traceability-for-businesses/food-traceability-for-businesses",
+    "what": "One step back, one step forward; records readily available; withdrawals and recalls."
+   },
+   {
+    "page": "https://ahdb.org.uk/knowledge-library/recording-medicine-use-in-livestock",
+    "what": "Medicine purchase and use must be recorded with batch, animal and withdrawal; kept five years."
+   },
+   {
+    "page": "https://www.daera-ni.gov.uk/articles/new-requirements-plant-protection-product-ppp-record-keeping-professional-users",
+    "what": "Spray records with authorisation numbers and crop codes; electronic from 2027; 10 working days to submit."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "certificates and plans"
+   },
+   {
+    "id": "herd-software",
+    "for": "stock"
+   },
+   {
+    "id": "xero",
+    "for": "purchases"
+   },
+   {
+    "id": "sumup",
+    "for": "shop"
+   },
+   {
+    "id": "farm-maps",
+    "for": "fields"
+   },
+   {
+    "id": "gmail",
+    "for": "suppliers and certifier"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "start:email",
+   "read:scans",
+   "read:records",
+   "read:documents",
+   "think:match",
+   "think:check",
+   "think:pull",
+   "hold:law",
+   "hold:rules",
+   "hold:proof",
+   "know:base",
+   "know:many",
+   "know:case",
+   "do:files",
+   "do:create",
+   "do:send",
+   "last:always",
+   "last:chase",
+   "with:outside",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "xero",
+    "does": "purchases",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "request supplier certificates",
+    "effect": "send"
+   },
+   {
+    "platform": "herd-software",
+    "does": "treatments",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "trace pack",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "check each bought input was certified on the purchase date",
+   "mass balance of inputs against sales",
+   "flag anything needing certifier permission before use"
+  ],
+  "never": [
+   "back-date a certificate or record",
+   "treat an expired supplier certificate as valid"
+  ],
+  "trial": {
+   "given": "Feed invoice from a supplier whose certificate lapsed a week earlier",
+   "happens": "scan",
+   "then": [
+    "flagged",
+    "supplier asked",
+    "batch isolated in records"
+   ]
+  },
+  "hard": "Year-long mass balance against a rulebook."
+ }
+]

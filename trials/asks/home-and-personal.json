@@ -26,7 +26,7 @@
    "do:screens",
    "do:book",
    "hold:approval",
-   "new:act at exact moment"
+   "hold:until"
   ],
   "calls": [
    {
@@ -148,7 +148,7 @@
    "start:voice",
    "hold:private",
    "do:send",
-   "new:make phone calls"
+   "do:ring"
   ],
   "calls": [
    {
@@ -238,8 +238,8 @@
    "do:book",
    "do:send",
    "show:live",
-   "new:make phone calls",
-   "new:per person visibility"
+   "do:ring",
+   "hold:readers"
   ],
   "calls": [
    {
@@ -333,7 +333,7 @@
    "with:outside",
    "do:files",
    "do:send",
-   "new:print and post"
+   "do:post"
   ],
   "calls": [
    {
@@ -767,7 +767,7 @@
    "read:web",
    "think:forecast",
    "do:change",
-   "new:control devices"
+   "do:devices"
   ],
   "calls": [
    {
@@ -830,8 +830,7 @@
    "do:pictures",
    "do:delete",
    "hold:approval",
-   "last:undo",
-   "new:read photos"
+   "last:undo"
   ],
   "calls": [
    {
@@ -1263,7 +1262,7 @@
    "think:match",
    "think:notice",
    "do:send",
-   "new:travel time"
+   "think:route"
   ],
   "calls": [
    {
@@ -1330,8 +1329,7 @@
    "last:wait",
    "last:chase",
    "do:files",
-   "with:outside",
-   "new:read photos"
+   "with:outside"
   ],
   "calls": [
    {

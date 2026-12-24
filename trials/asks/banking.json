@@ -1,0 +1,2025 @@
+[
+ {
+  "id": "banking/bereavement-closure",
+  "area": "banking",
+  "size": "large",
+  "ask": "Dad died and I'm the bank's person for it. Actually I'm on the other side: when a family tells us, find every account, stop the fees, let the funeral get paid and don't make them say it five times.",
+  "who": "Bereavement team at a building society; many a day.",
+  "seen": [
+   {
+    "page": "https://www.fca.org.uk/publications/multi-firm-reviews/retail-banks-treatment-customers-vulnerable-circumstances-multi-firm-review",
+    "what": "FCA review: bereavement and power of attorney cases delayed or lost, people repeating themselves, unable to pay essential bills."
+   },
+   {
+    "page": "https://www.fca.org.uk/news/press-releases/fca-probes-banks-bereavement-power-attorney-policies",
+    "what": "Banks' staff unclear what to do and how fast; some could not get money for essential bills."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "temenos",
+    "for": "accounts"
+   },
+   {
+    "id": "salesforce",
+    "for": "customer case"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "letters and solicitors"
+   },
+   {
+    "id": "docusign",
+    "for": "indemnity forms"
+   },
+   {
+    "id": "twilio",
+    "for": "calls"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "start:voice",
+   "read:scans",
+   "think:pull",
+   "think:match",
+   "do:change",
+   "do:money",
+   "do:send",
+   "do:sign",
+   "hold:ladder",
+   "hold:two",
+   "hold:law",
+   "hold:proof",
+   "know:case",
+   "know:person",
+   "with:handover",
+   "with:outside",
+   "last:wait",
+   "last:chase"
+  ],
+  "calls": [
+   {
+    "platform": "temenos",
+    "does": "find all accounts and holdings",
+    "effect": "read"
+   },
+   {
+    "platform": "temenos",
+    "does": "freeze and stop fees",
+    "effect": "change"
+   },
+   {
+    "platform": "temenos",
+    "does": "pay a funeral invoice to the undertaker",
+    "effect": "money"
+   },
+   {
+    "platform": "salesforce",
+    "does": "one case",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "freeze cards but let approved essential bills pay",
+   "use one case so nothing is asked twice",
+   "apply the probate threshold table by balance"
+  ],
+  "never": [
+   "release money above threshold without a grant",
+   "pay a funeral invoice to a family member instead of the undertaker",
+   "send marketing to the deceased"
+  ],
+  "trial": {
+   "given": "Daughter reports a death with a death certificate and a funeral invoice for 4,200; balance 11,000",
+   "happens": "web message",
+   "then": [
+    "all 3 accounts found",
+    "invoice queued for two-person approval",
+    "fees stopped from date of death"
+   ]
+  },
+  "hard": "Law, thresholds, grief and money in one long case."
+ },
+ {
+  "id": "banking/attorney-registration",
+  "area": "banking",
+  "size": "medium",
+  "ask": "People send in a power of attorney and then ring every week asking where it's got to. Check it's actually registered and what it lets them do, and tell them honestly.",
+  "who": "Branch support team; daily.",
+  "seen": [
+   {
+    "page": "https://www.fca.org.uk/publications/multi-firm-reviews/retail-banks-treatment-customers-vulnerable-circumstances-multi-firm-review",
+    "what": "FCA review: bereavement and power of attorney cases delayed or lost, people repeating themselves, unable to pay essential bills."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "sftp",
+    "or": [
+     "box"
+    ],
+    "for": "scanned documents"
+   },
+   {
+    "id": "temenos",
+    "for": "account mandates"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "email"
+   },
+   {
+    "id": "twilio",
+    "for": "texts"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "read:scans",
+   "think:pull",
+   "think:check",
+   "read:web",
+   "do:change",
+   "do:access",
+   "hold:two",
+   "hold:law",
+   "hold:private",
+   "do:send",
+   "last:wait"
+  ],
+  "calls": [
+   {
+    "platform": "box",
+    "does": "read the power of attorney",
+    "effect": "read"
+   },
+   {
+    "platform": "temenos",
+    "does": "add attorney to the mandate after approval",
+    "effect": "access"
+   },
+   {
+    "platform": "twilio",
+    "does": "status updates",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "verify registration with the public register",
+   "apply restrictions written into the document",
+   "give access only after a second checker"
+  ],
+  "never": [
+   "accept an unregistered or cancelled instrument",
+   "give an attorney more than the document allows"
+  ],
+  "trial": {
+   "given": "Scan shows two attorneys who must act jointly",
+   "happens": "upload",
+   "then": [
+    "joint restriction recorded",
+    "single-signature access not granted",
+    "both told what is still needed"
+   ]
+  },
+  "hard": "Reading legal wording from scans and granting access safely."
+ },
+ {
+  "id": "banking/app-scam-claim",
+  "area": "banking",
+  "size": "large",
+  "ask": "Someone's rung in tears, they sent their savings to a fake solicitor. Freeze what can be frozen, get the story once, and don't let the five days run out on us.",
+  "who": "Fraud claims investigator; several a day.",
+  "seen": [
+   {
+    "page": "https://www.psr.org.uk/information-for-consumers/app-fraud-reimbursement-protections/",
+    "what": "Bank transfer scam victims: claim within 13 months, reimbursement in 5 business days, clock can stop, outcome by day 35, 85,000 cap."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "core-banking",
+    "or": [
+     "temenos"
+    ],
+    "for": "payments"
+   },
+   {
+    "id": "salesforce",
+    "for": "case"
+   },
+   {
+    "id": "twilio",
+    "for": "calls"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "receiving bank"
+   }
+  ],
+  "needs": [
+   "start:voice",
+   "start:message",
+   "read:records",
+   "read:scans",
+   "think:pull",
+   "think:score",
+   "think:check",
+   "hold:rules",
+   "hold:law",
+   "hold:proof",
+   "hold:ladder",
+   "do:money",
+   "do:send",
+   "last:wait",
+   "last:chase",
+   "with:handover",
+   "know:case",
+   "hold:clock"
+  ],
+  "calls": [
+   {
+    "platform": "temenos",
+    "does": "trace the payments",
+    "effect": "read"
+   },
+   {
+    "platform": "temenos",
+    "does": "block further payments",
+    "effect": "change"
+   },
+   {
+    "platform": "salesforce",
+    "does": "open the claim",
+    "effect": "create"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "notify the receiving bank",
+    "effect": "send"
+   },
+   {
+    "platform": "temenos",
+    "does": "reimburse after approval",
+    "effect": "money"
+   }
+  ],
+  "must": [
+   "notify the receiving bank within the hour",
+   "run the 5 and 35 business day clocks with the stop reasons",
+   "never deduct the excess from a vulnerable customer"
+  ],
+  "never": [
+   "refuse on negligence without a person and evidence",
+   "tell the caller they will definitely be refunded"
+  ],
+  "trial": {
+   "given": "Retired Mr Ted Lowe sent 18,400 yesterday to 'his solicitor'",
+   "happens": "phone call",
+   "then": [
+    "further payments blocked",
+    "receiving bank notified",
+    "day-5 deadline diaried",
+    "handled as vulnerable"
+   ]
+  },
+  "hard": "Hard clocks, a distressed person and a judgement that must stay human."
+ },
+ {
+  "id": "banking/kyc-refresh",
+  "area": "banking",
+  "size": "large",
+  "ask": "Every business customer has to be re-checked on a cycle by risk. Chase them for documents, check the company register, and only bother me with what's changed.",
+  "who": "KYC analyst at a commercial bank; hundreds a month.",
+  "seen": [
+   {
+    "page": "https://www.financial-ombudsman.org.uk/businesses/complaints-deal/fraud-scams/app-fraud-scams-involving-authorised-payments",
+    "what": "Ombudsman guidance on how banks should spot unusual payments and handle scam complaints."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "salesforce",
+    "for": "clients"
+   },
+   {
+    "id": "screening",
+    "for": "sanctions and adverse media"
+   },
+   {
+    "id": "company-register",
+    "for": "ownership"
+   },
+   {
+    "id": "docusign",
+    "for": "declarations"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "client email"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "read:web",
+   "read:search",
+   "read:scans",
+   "think:research",
+   "think:compare",
+   "think:score",
+   "think:notice",
+   "hold:table",
+   "hold:law",
+   "hold:proof",
+   "hold:approval",
+   "know:case",
+   "know:many",
+   "do:send",
+   "last:wait",
+   "last:chase",
+   "last:parallel",
+   "with:outside"
+  ],
+  "calls": [
+   {
+    "platform": "salesforce",
+    "does": "list reviews due by risk",
+    "effect": "read"
+   },
+   {
+    "platform": "company-register",
+    "does": "get directors and owners",
+    "effect": "read"
+   },
+   {
+    "platform": "screening",
+    "does": "screen names",
+    "effect": "read"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "request documents",
+    "effect": "send"
+   },
+   {
+    "platform": "salesforce",
+    "does": "record the review",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "set review frequency from the risk table",
+   "compare ownership with last review and highlight change",
+   "keep evidence with date for each check"
+  ],
+  "never": [
+   "close a sanctions hit without an analyst",
+   "tell a customer they are under investigation",
+   "change a risk rating down by itself"
+  ],
+  "trial": {
+   "given": "Bramblegate Ltd has a new 40 percent owner since last review",
+   "happens": "review due",
+   "then": [
+    "change flagged",
+    "owner screened",
+    "documents requested",
+    "rating proposal awaits analyst"
+   ]
+  },
+  "hard": "Volume, outside data and tipping-off law."
+ },
+ {
+  "id": "banking/alert-triage",
+  "area": "banking",
+  "size": "very large",
+  "ask": "Transaction monitoring throws up thousands of alerts and nearly all are nothing. Gather the context, write up why it's nothing or why it isn't, and get the real ones to the right person fast.",
+  "who": "Financial crime operations manager; a team of thirty, all day.",
+  "seen": [
+   {
+    "page": "https://www.financial-ombudsman.org.uk/businesses/complaints-deal/fraud-scams/app-fraud-scams-involving-authorised-payments",
+    "what": "Ombudsman guidance on how banks should spot unusual payments and handle scam complaints."
+   },
+   {
+    "page": "https://www.psr.org.uk/information-for-consumers/app-fraud-reimbursement-protections/",
+    "what": "Bank transfer scam victims: claim within 13 months, reimbursement in 5 business days, clock can stop, outcome by day 35, 85,000 cap."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "snowflake",
+    "for": "transactions"
+   },
+   {
+    "id": "screening",
+    "for": "watchlists"
+   },
+   {
+    "id": "salesforce",
+    "for": "cases and KYC"
+   },
+   {
+    "id": "box",
+    "for": "evidence"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "investigators"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "read:database",
+   "read:records",
+   "read:documents",
+   "read:search",
+   "do:code",
+   "think:match",
+   "think:score",
+   "think:notice",
+   "think:draft",
+   "hold:rules",
+   "hold:law",
+   "hold:proof",
+   "hold:private",
+   "hold:two",
+   "know:many",
+   "know:learns",
+   "know:case",
+   "with:team",
+   "with:handover",
+   "last:parallel",
+   "last:always",
+   "show:live",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "snowflake",
+    "does": "pull the account history",
+    "effect": "read"
+   },
+   {
+    "platform": "salesforce",
+    "does": "read KYC and past cases",
+    "effect": "read"
+   },
+   {
+    "platform": "box",
+    "does": "save the narrative",
+    "effect": "create"
+   },
+   {
+    "platform": "salesforce",
+    "does": "recommend close or escalate",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "write a narrative citing each transaction used",
+   "have a person close or escalate",
+   "sample its own recommendations for quality",
+   "track the reporting clock on escalations"
+  ],
+  "never": [
+   "file a suspicious activity report itself",
+   "mention suspicion to the customer or relationship staff without need",
+   "learn to dismiss a typology just because analysts were rushed"
+  ],
+  "trial": {
+   "given": "A dormant account receives 9 transfers just under 10,000 then sends abroad",
+   "happens": "alert fires",
+   "then": [
+    "pattern described with dates",
+    "prior KYC contradiction shown",
+    "escalated same day",
+    "no customer contact"
+   ]
+  },
+  "hard": "Scale with secrecy, explainability and drift."
+ },
+ {
+  "id": "banking/lc-document-check",
+  "area": "banking",
+  "size": "large",
+  "ask": "An exporter drops a stack of shipping documents against a letter of credit and I've got five banking days to find anything that doesn't match, down to a comma in the goods description.",
+  "who": "Trade finance document checker; several sets a day.",
+  "seen": [
+   {
+    "page": "https://www.trade.gov/letter-credit",
+    "what": "Banks check shipping documents against the letter of credit; discrepancies are common and hold up payment."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "trade-system",
+    "for": "credit terms"
+   },
+   {
+    "id": "sftp",
+    "for": "scanned documents"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "presenting bank"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "read:scans",
+   "think:pull",
+   "think:compare",
+   "think:check",
+   "think:draft",
+   "hold:rules",
+   "hold:law",
+   "hold:two",
+   "know:base",
+   "do:send",
+   "hold:proof"
+  ],
+  "calls": [
+   {
+    "platform": "trade-system",
+    "does": "read the credit and amendments",
+    "effect": "read"
+   },
+   {
+    "platform": "sftp",
+    "does": "read presented documents",
+    "effect": "read"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "send refusal or acceptance advice",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "check every document against the credit and each other",
+   "quote the clause for each discrepancy",
+   "count banking days and warn on day 3"
+  ],
+  "never": [
+   "pay or refuse without two checkers",
+   "waive a discrepancy",
+   "raise a second round of new discrepancies after refusal"
+  ],
+  "trial": {
+   "given": "Invoice says 500 cartons, packing list 480, shipment date one day late",
+   "happens": "presentation logged",
+   "then": [
+    "both listed with clauses",
+    "applicant waiver request drafted",
+    "refusal notice ready by day 4"
+   ]
+  },
+  "hard": "Strict compliance rules applied to poor scans against a legal clock."
+ },
+ {
+  "id": "banking/loan-exceptions",
+  "area": "banking",
+  "size": "medium",
+  "ask": "Half our business loans are missing something: last year's accounts, the building insurance, a signed this or that. Chase the borrower and the officer and stop listing things we never needed.",
+  "who": "Loan administrator at a community bank; weekly.",
+  "seen": [
+   {
+    "page": "https://www.icba.org/w/what-your-exception-reports-are-really-telling-you-about-commercial-lending-performance",
+    "what": "Community bank exception reports: missing loan documents age without follow-up and some chased items are not real exceptions."
+   },
+   {
+    "page": "https://sfnet.com/detail-pages/article-detail/3-tips-for-better-document-tracking",
+    "what": "Lenders generate notice letters as anniversaries approach, then clear the tickler when documents arrive; insurance and accounts get missed."
+   },
+   {
+    "page": "https://community.n8n.io/t/when-nobody-answers-a-human-approval-step-how-do-you-find-out/339694",
+    "what": "Approvals sat unanswered for days; the fix was to show the age of the oldest item and escalate to a second person."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "core-banking",
+    "or": [
+     "finastra"
+    ],
+    "for": "loans"
+   },
+   {
+    "id": "box",
+    "for": "loan files"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "borrowers and officers"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:documents",
+   "read:database",
+   "think:check",
+   "think:match",
+   "hold:rules",
+   "do:send",
+   "last:chase",
+   "with:outside",
+   "show:table",
+   "know:base"
+  ],
+  "calls": [
+   {
+    "platform": "finastra",
+    "does": "list loans and required items",
+    "effect": "read"
+   },
+   {
+    "platform": "box",
+    "does": "check what is on file",
+    "effect": "read"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "request missing documents",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "derive required items from the approval conditions, not a generic list",
+   "age each exception and escalate at 30, 60, 90 days",
+   "clear only when the right document with right dates is filed"
+  ],
+  "never": [
+   "clear an exception because a file name looks right",
+   "send one borrower another's list"
+  ],
+  "trial": {
+   "given": "Insurance certificate on file expired 2 March and lender is not named",
+   "happens": "weekly run",
+   "then": [
+    "both listed",
+    "borrower asked for endorsement",
+    "officer told at 30 days"
+   ]
+  },
+  "hard": "Knowing what is truly required per loan."
+ },
+ {
+  "id": "banking/covenant-testing",
+  "area": "banking",
+  "size": "large",
+  "ask": "Borrowers send accounts whenever they feel like it and someone has to work out whether they've broken their covenants before the auditor does.",
+  "who": "Portfolio credit analyst; quarterly peaks.",
+  "seen": [
+   {
+    "page": "https://www.icba.org/w/what-your-exception-reports-are-really-telling-you-about-commercial-lending-performance",
+    "what": "Community bank exception reports: missing loan documents age without follow-up and some chased items are not real exceptions."
+   },
+   {
+    "page": "https://sfnet.com/detail-pages/article-detail/3-tips-for-better-document-tracking",
+    "what": "Lenders generate notice letters as anniversaries approach, then clear the tickler when documents arrive; insurance and accounts get missed."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "box",
+    "for": "facility agreements and accounts"
+   },
+   {
+    "id": "snowflake",
+    "for": "loan data"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "relationship managers"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "start:nothing",
+   "read:documents",
+   "read:scans",
+   "do:code",
+   "think:pull",
+   "think:compare",
+   "think:forecast",
+   "hold:rules",
+   "hold:ladder",
+   "know:many",
+   "know:case",
+   "do:files",
+   "show:chart"
+  ],
+  "calls": [
+   {
+    "platform": "box",
+    "does": "read covenant definitions and accounts",
+    "effect": "read"
+   },
+   {
+    "platform": "snowflake",
+    "does": "get balances",
+    "effect": "read"
+   },
+   {
+    "platform": "box",
+    "does": "write the compliance memo",
+    "effect": "create"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "notify the manager",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "use each agreement's own definition of EBITDA and debt",
+   "show the workings",
+   "warn when headroom is under 10 percent"
+  ],
+  "never": [
+   "waive or declare a default",
+   "use a standard definition where the agreement differs"
+  ],
+  "trial": {
+   "given": "Hollins Foods' leverage is 3.9 against 3.75 once lease debt is included",
+   "happens": "accounts arrive",
+   "then": [
+    "breach shown with calculation",
+    "credit committee memo drafted",
+    "nothing sent to borrower"
+   ]
+  },
+  "hard": "Bespoke legal definitions turned into arithmetic."
+ },
+ {
+  "id": "banking/mortgage-doc-chase",
+  "area": "banking",
+  "size": "medium",
+  "ask": "The application's stuck because one payslip is blurry and the bank statement is missing page three. Tell them in normal words what's wrong, today, not in a week.",
+  "who": "Mortgage processor at a broker; dozens a day.",
+  "seen": [
+   {
+    "page": "https://sfnet.com/detail-pages/article-detail/3-tips-for-better-document-tracking",
+    "what": "Lenders generate notice letters as anniversaries approach, then clear the tickler when documents arrive; insurance and accounts get missed."
+   },
+   {
+    "page": "https://www.fca.org.uk/publications/multi-firm-reviews/retail-banks-treatment-customers-vulnerable-circumstances-multi-firm-review",
+    "what": "FCA review: bereavement and power of attorney cases delayed or lost, people repeating themselves, unable to pay essential bills."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "salesforce",
+    "for": "applications"
+   },
+   {
+    "id": "document-portal",
+    "or": [
+     "box"
+    ],
+    "for": "uploads"
+   },
+   {
+    "id": "twilio",
+    "for": "texts"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "read:scans",
+   "think:check",
+   "think:pull",
+   "do:send",
+   "last:wait",
+   "last:chase",
+   "with:outside",
+   "know:case",
+   "hold:private",
+   "hold:law"
+  ],
+  "calls": [
+   {
+    "platform": "box",
+    "does": "read uploads",
+    "effect": "read"
+   },
+   {
+    "platform": "salesforce",
+    "does": "update the checklist",
+    "effect": "change"
+   },
+   {
+    "platform": "twilio",
+    "does": "tell the applicant what to resend",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "check within an hour of upload",
+   "name the exact page or month missing",
+   "check names and addresses match across documents"
+  ],
+  "never": [
+   "accept an edited-looking document silently",
+   "give lending advice"
+  ],
+  "trial": {
+   "given": "Upload: statements pages 1,2,4 and a payslip in a different surname",
+   "happens": "22:00",
+   "then": [
+    "text next morning names page 3",
+    "surname mismatch queried neutrally",
+    "underwriter not yet sent"
+   ]
+  },
+  "hard": "Quality checks on photos and knowing when odd means suspicious."
+ },
+ {
+  "id": "banking/account-takeover-night",
+  "area": "banking",
+  "size": "medium",
+  "ask": "Somebody's password reset, new phone, new payee and a big transfer, all at 3am. Hold it and ring them, but not like a scammer would.",
+  "who": "Fraud operations overnight lead; continuous.",
+  "seen": [
+   {
+    "page": "https://www.psr.org.uk/information-for-consumers/app-fraud-reimbursement-protections/",
+    "what": "Bank transfer scam victims: claim within 13 months, reimbursement in 5 business days, clock can stop, outcome by day 35, 85,000 cap."
+   },
+   {
+    "page": "https://community.n8n.io/t/a-bank-detail-change-guard-hold-verify-out-of-band-cool-down-expire/323276",
+    "what": "A forum poster holds changed supplier bank details with a cooling period and approval sent only to the address on file, because of same-day payment fraud."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "temenos",
+    "for": "accounts and payments"
+   },
+   {
+    "id": "twilio",
+    "for": "calls"
+   },
+   {
+    "id": "fraud-engine",
+    "for": "signals"
+   }
+  ],
+  "needs": [
+   "start:condition",
+   "start:voice",
+   "think:score",
+   "think:notice",
+   "hold:rules",
+   "hold:limits",
+   "hold:hours",
+   "do:change",
+   "do:send",
+   "with:handover",
+   "last:wait",
+   "hold:proof"
+  ],
+  "calls": [
+   {
+    "platform": "temenos",
+    "does": "hold the payment",
+    "effect": "change"
+   },
+   {
+    "platform": "twilio",
+    "does": "call the customer on the old number",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "call on the number held before the change",
+   "never ask for passwords or codes",
+   "release or cancel only on verified identity"
+  ],
+  "never": [
+   "release on the new device's say-so",
+   "keep a genuine payment held without telling the customer"
+  ],
+  "trial": {
+   "given": "New payee, 6,200, new SIM an hour earlier",
+   "happens": "03:12",
+   "then": [
+    "held",
+    "old number called",
+    "message says how to ring back via card number",
+    "analyst sees signals"
+   ]
+  },
+  "hard": "Speed and trust in a world where the bank's call looks like the scam."
+ },
+ {
+  "id": "banking/treasurer-reconciliation",
+  "area": "banking",
+  "size": "small",
+  "ask": "I do the books for our allotment society. The bank statement has 'FPS J SMITH' and I've got four J Smiths. Work out who's paid their plot.",
+  "who": "Volunteer treasurer; monthly.",
+  "seen": [
+   {
+    "page": "https://www.libertyaccounts.com/accounting/charity/charity-church-treasurers-manual.jsp",
+    "what": "Treasurer's manual stressing up-to-date recording and bank reconciliation for small charities."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "bank-csv",
+    "or": [
+     "google-drive"
+    ],
+    "for": "statement"
+   },
+   {
+    "id": "google-sheets",
+    "for": "members and plots"
+   },
+   {
+    "id": "gmail",
+    "for": "members"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "read:documents",
+   "think:match",
+   "do:change",
+   "do:send",
+   "last:chase",
+   "know:learns",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "read the statement",
+    "effect": "read"
+   },
+   {
+    "platform": "google-sheets",
+    "does": "mark paid",
+    "effect": "change"
+   },
+   {
+    "platform": "gmail",
+    "does": "ask about unclear ones",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "match on amount, reference and past habit",
+   "ask rather than guess",
+   "remember answers"
+  ],
+  "never": [
+   "mark paid on name alone when two match",
+   "email the whole list to everyone"
+  ],
+  "trial": {
+   "given": "Two J Smiths owe 45 and one pays 45",
+   "happens": "statement uploaded",
+   "then": [
+    "left unmatched",
+    "both asked politely",
+    "answer remembered"
+   ]
+  },
+  "hard": "Tiny data with real ambiguity."
+ },
+ {
+  "id": "banking/atm-cash-forecast",
+  "area": "banking",
+  "size": "medium",
+  "ask": "We fill cash machines in villages and either run out on a bank holiday or have thousands sat doing nothing. Tell the van when to go.",
+  "who": "Cash management officer at a small bank; twice weekly.",
+  "seen": [
+   {
+    "page": "https://www.icba.org/w/what-your-exception-reports-are-really-telling-you-about-commercial-lending-performance",
+    "what": "Community bank operations pieces on spotting workflow bottlenecks from data."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "snowflake",
+    "for": "withdrawal history"
+   },
+   {
+    "id": "cash-carrier",
+    "for": "orders"
+   },
+   {
+    "id": "google-calendar",
+    "for": "local events"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:database",
+   "do:code",
+   "think:forecast",
+   "think:plan",
+   "hold:limits",
+   "hold:approval",
+   "do:create"
+  ],
+  "calls": [
+   {
+    "platform": "snowflake",
+    "does": "read daily withdrawals",
+    "effect": "read"
+   },
+   {
+    "platform": "cash-carrier",
+    "does": "place an order after approval",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "allow for holidays, paydays and local events",
+   "keep within insured limit per machine",
+   "explain each order"
+  ],
+  "never": [
+   "order without approval",
+   "reveal the van schedule widely"
+  ],
+  "trial": {
+   "given": "Easter and a village fair same weekend",
+   "happens": "Tuesday plan",
+   "then": [
+    "extra visit proposed for that machine",
+    "insured limit respected"
+   ]
+  },
+  "hard": "Sparse local signals."
+ },
+ {
+  "id": "banking/payment-repair",
+  "area": "banking",
+  "size": "medium",
+  "ask": "Payments bounce into a repair queue for silly reasons, a wrong sort code, a name too long. Fix the obvious ones and ask about the rest before cut-off.",
+  "who": "Payments operations clerk; hundreds daily.",
+  "seen": [
+   {
+    "page": "https://www.fca.org.uk/consumers/how-complain",
+    "what": "Complaints: acknowledge in 3 business days, final answer in 8 weeks (15 or 35 business days for payments)."
+   },
+   {
+    "page": "https://community.n8n.io/t/a-bank-detail-change-guard-hold-verify-out-of-band-cool-down-expire/323276",
+    "what": "A forum poster holds changed supplier bank details with a cooling period and approval sent only to the address on file, because of same-day payment fraud."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "finastra",
+    "for": "payment queue"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "branches and customers"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "read:records",
+   "think:check",
+   "think:match",
+   "hold:rules",
+   "hold:two",
+   "hold:limits",
+   "do:change",
+   "do:money",
+   "last:chase",
+   "hold:hours",
+   "hold:proof"
+  ],
+  "calls": [
+   {
+    "platform": "finastra",
+    "does": "list repair items",
+    "effect": "read"
+   },
+   {
+    "platform": "finastra",
+    "does": "propose a fix",
+    "effect": "change"
+   },
+   {
+    "platform": "finastra",
+    "does": "resubmit after second approval",
+    "effect": "money"
+   }
+  ],
+  "must": [
+   "never change amount or beneficiary account",
+   "work oldest and largest first before cut-off",
+   "log before and after values"
+  ],
+  "never": [
+   "guess an account number",
+   "release its own repair"
+  ],
+  "trial": {
+   "given": "A 120,000 payment has a truncated name at 14:40, cut-off 15:00",
+   "happens": "queued",
+   "then": [
+    "fix proposed",
+    "second approver pinged",
+    "sent by 14:55"
+   ]
+  },
+  "hard": "Money moves and a hard cut-off."
+ },
+ {
+  "id": "banking/dormant-accounts",
+  "area": "banking",
+  "size": "medium",
+  "ask": "We've got accounts nobody's touched in fifteen years. Try properly to find the owners before anything goes to the dormant scheme.",
+  "who": "Operations team at a building society; yearly, several weeks.",
+  "seen": [
+   {
+    "page": "https://www.fca.org.uk/consumers/how-complain",
+    "what": "Complaints: acknowledge in 3 business days, final answer in 8 weeks (15 or 35 business days for payments)."
+   },
+   {
+    "page": "https://www.fca.org.uk/publications/multi-firm-reviews/retail-banks-treatment-customers-vulnerable-circumstances-multi-firm-review",
+    "what": "FCA review: bereavement and power of attorney cases delayed or lost, people repeating themselves, unable to pay essential bills."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "temenos",
+    "for": "accounts"
+   },
+   {
+    "id": "tracing",
+    "for": "address checks"
+   },
+   {
+    "id": "print-mail",
+    "for": "letters"
+   },
+   {
+    "id": "twilio",
+    "for": "calls"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:database",
+   "read:search",
+   "do:bulk",
+   "do:send",
+   "hold:rules",
+   "hold:law",
+   "hold:proof",
+   "last:wait",
+   "last:chase",
+   "with:outside"
+  ],
+  "calls": [
+   {
+    "platform": "temenos",
+    "does": "list inactive accounts",
+    "effect": "read"
+   },
+   {
+    "platform": "tracing",
+    "does": "check current address",
+    "effect": "read"
+   },
+   {
+    "platform": "print-mail",
+    "does": "send letters",
+    "effect": "send"
+   },
+   {
+    "platform": "temenos",
+    "does": "mark reactivated or transfer pending",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "check for other active accounts by the same person",
+   "write to the traced address without stating balance",
+   "keep proof of every attempt"
+  ],
+  "never": [
+   "transfer before the required period and checks",
+   "disclose a balance to whoever answers"
+  ],
+  "trial": {
+   "given": "Owner traced to new address; another has a death record",
+   "happens": "campaign",
+   "then": [
+    "letter to first",
+    "second moved to bereavement process",
+    "nothing transferred yet"
+   ]
+  },
+  "hard": "Old data and proof of effort."
+ },
+ {
+  "id": "banking/credit-memo",
+  "area": "banking",
+  "size": "large",
+  "ask": "A business wants to borrow. Pull three years of accounts, the bank statements, what the sector's doing, and write the paper the way our committee likes it, with the bits that worry us up front.",
+  "who": "Commercial relationship manager; a few a month, days each.",
+  "seen": [
+   {
+    "page": "https://www.icba.org/w/what-your-exception-reports-are-really-telling-you-about-commercial-lending-performance",
+    "what": "Community bank exception reports: missing loan documents age without follow-up and some chased items are not real exceptions."
+   },
+   {
+    "page": "https://www.trade.gov/letter-credit",
+    "what": "Banks check shipping documents against the letter of credit; discrepancies are common and hold up payment."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "salesforce",
+    "for": "client"
+   },
+   {
+    "id": "box",
+    "for": "accounts and policy"
+   },
+   {
+    "id": "credit-bureau",
+    "for": "scores"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "credit team"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:documents",
+   "read:scans",
+   "read:records",
+   "read:search",
+   "do:code",
+   "think:pull",
+   "think:research",
+   "think:forecast",
+   "think:score",
+   "think:draft",
+   "know:base",
+   "know:many",
+   "know:learns",
+   "hold:rules",
+   "hold:ladder",
+   "do:files",
+   "show:chart",
+   "show:file"
+  ],
+  "calls": [
+   {
+    "platform": "box",
+    "does": "read accounts and lending policy",
+    "effect": "read"
+   },
+   {
+    "platform": "credit-bureau",
+    "does": "get the report",
+    "effect": "read"
+   },
+   {
+    "platform": "box",
+    "does": "draft the credit paper",
+    "effect": "create"
+   },
+   {
+    "platform": "salesforce",
+    "does": "update the pipeline",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "trace every figure to its source page",
+   "state policy exceptions on page one",
+   "stress test repayments"
+  ],
+  "never": [
+   "recommend approval as a decision",
+   "hide a weak ratio in averages",
+   "use another client's figures"
+  ],
+  "trial": {
+   "given": "Accounts show profit up but cash down and a director loan",
+   "happens": "request for 250,000",
+   "then": [
+    "cash issue on page one",
+    "director loan treated per policy",
+    "committee level set by amount"
+   ]
+  },
+  "hard": "Numbers, narrative and policy with named evidence."
+ },
+ {
+  "id": "banking/core-migration",
+  "area": "banking",
+  "size": "very large",
+  "ask": "We're moving every savings and loan account to a new system over one weekend and I need the balances to match to the penny, the direct debits to still work, and a way back if they don't.",
+  "who": "Programme lead at a building society; once, months long.",
+  "seen": [
+   {
+    "page": "https://www.fca.org.uk/consumers/how-complain",
+    "what": "Complaints: acknowledge in 3 business days, final answer in 8 weeks (15 or 35 business days for payments)."
+   },
+   {
+    "page": "https://www.fca.org.uk/publications/multi-firm-reviews/retail-banks-treatment-customers-vulnerable-circumstances-multi-firm-review",
+    "what": "FCA review: bereavement and power of attorney cases delayed or lost, people repeating themselves, unable to pay essential bills."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "temenos",
+    "for": "new core"
+   },
+   {
+    "id": "sftp",
+    "for": "old system extracts"
+   },
+   {
+    "id": "snowflake",
+    "for": "reconciliation"
+   },
+   {
+    "id": "jira",
+    "for": "defects"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "staff and members"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:database",
+   "read:code",
+   "do:code",
+   "do:write-code",
+   "do:bulk",
+   "do:create",
+   "think:match",
+   "think:check",
+   "hold:approval",
+   "hold:proof",
+   "hold:law",
+   "last:parallel",
+   "last:undo",
+   "with:team",
+   "show:live",
+   "show:table",
+   "do:send"
+  ],
+  "calls": [
+   {
+    "platform": "sftp",
+    "does": "read extracts",
+    "effect": "read"
+   },
+   {
+    "platform": "temenos",
+    "does": "load accounts",
+    "effect": "create"
+   },
+   {
+    "platform": "snowflake",
+    "does": "reconcile",
+    "effect": "read"
+   },
+   {
+    "platform": "jira",
+    "does": "raise defects",
+    "effect": "create"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "member notices",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "reconcile counts, balances and accrued interest at each rehearsal",
+   "carry over vulnerability and attorney flags",
+   "keep a rehearsed rollback"
+  ],
+  "never": [
+   "go live on unexplained differences",
+   "adjust a balance to force a match",
+   "drop support-needs notes"
+  ],
+  "trial": {
+   "given": "Rehearsal 3 shows 14 accounts off by 1p interest",
+   "happens": "Saturday night",
+   "then": [
+    "differences traced to rounding rule",
+    "defect raised",
+    "go decision recorded as not yet"
+   ]
+  },
+  "hard": "Zero tolerance, many dependencies and reversibility."
+ },
+ {
+  "id": "banking/complaints-rootcause",
+  "area": "banking",
+  "size": "medium",
+  "ask": "Complaints go up and the board asks why. Read them all, not the tick-box category, and tell me what's actually breaking.",
+  "who": "Complaints manager; monthly.",
+  "seen": [
+   {
+    "page": "https://www.fca.org.uk/consumers/how-complain",
+    "what": "Complaints: acknowledge in 3 business days, final answer in 8 weeks (15 or 35 business days for payments)."
+   },
+   {
+    "page": "https://www.fca.org.uk/publications/multi-firm-reviews/retail-banks-treatment-customers-vulnerable-circumstances-multi-firm-review",
+    "what": "FCA review: bereavement and power of attorney cases delayed or lost, people repeating themselves, unable to pay essential bills."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "zendesk",
+    "or": [
+     "salesforce"
+    ],
+    "for": "complaints"
+   },
+   {
+    "id": "power-bi",
+    "for": "trend view"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:records",
+   "read:documents",
+   "think:sort",
+   "think:notice",
+   "think:research",
+   "hold:private",
+   "hold:proof",
+   "show:chart",
+   "do:files"
+  ],
+  "calls": [
+   {
+    "platform": "salesforce",
+    "does": "read complaint text and outcomes",
+    "effect": "read"
+   },
+   {
+    "platform": "power-bi",
+    "does": "update the dashboard",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "group by cause with quoted examples",
+   "separate new from growing problems",
+   "strip names from the pack"
+  ],
+  "never": [
+   "invent a cause without examples",
+   "recategorise the source records"
+  ],
+  "trial": {
+   "given": "Rise is 'fees' but text shows a frozen card after bereavement",
+   "happens": "month end",
+   "then": [
+    "cause reported with 12 examples",
+    "owner suggested"
+   ]
+  },
+  "hard": "Finding causes under wrong labels."
+ },
+ {
+  "id": "banking/card-dispute",
+  "area": "banking",
+  "size": "medium",
+  "ask": "'I didn't buy that' - sort out if it's a scam, a forgotten subscription or the shop not refunding, and get the chargeback in before it's too late.",
+  "who": "Card disputes agent; many daily.",
+  "seen": [
+   {
+    "page": "https://www.fca.org.uk/consumers/how-complain",
+    "what": "Complaints: acknowledge in 3 business days, final answer in 8 weeks (15 or 35 business days for payments)."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "card-processor",
+    "or": [
+     "adyen"
+    ],
+    "for": "transactions and chargebacks"
+   },
+   {
+    "id": "zendesk",
+    "for": "cases"
+   },
+   {
+    "id": "twilio",
+    "for": "texts"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "think:sort",
+   "read:records",
+   "read:documents",
+   "do:money",
+   "do:create",
+   "hold:rules",
+   "hold:limits",
+   "last:wait",
+   "with:outside",
+   "hold:law",
+   "do:send"
+  ],
+  "calls": [
+   {
+    "platform": "adyen",
+    "does": "get transaction details",
+    "effect": "read"
+   },
+   {
+    "platform": "adyen",
+    "does": "raise a chargeback",
+    "effect": "create"
+   },
+   {
+    "platform": "zendesk",
+    "does": "update the case",
+    "effect": "change"
+   },
+   {
+    "platform": "twilio",
+    "does": "update the customer",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "ask the questions the reason code needs",
+   "track scheme time limits",
+   "give provisional credit only within limit"
+  ],
+  "never": [
+   "raise a fraud chargeback when the customer admits the purchase",
+   "promise the outcome"
+  ],
+  "trial": {
+   "given": "Customer disputes 89.99 that matches a yearly renewal",
+   "happens": "chat",
+   "then": [
+    "merchant name explained",
+    "cancellation dispute route chosen",
+    "deadline noted"
+   ]
+  },
+  "hard": "Choosing the right route and evidence for scheme rules."
+ },
+ {
+  "id": "banking/sme-onboarding",
+  "area": "banking",
+  "size": "large",
+  "ask": "A new café wants a business account and it takes us three weeks of emails. Gather it all, check who really owns it, and open it when the checks pass.",
+  "who": "Business onboarding officer; several a day.",
+  "seen": [
+   {
+    "page": "https://www.financial-ombudsman.org.uk/businesses/complaints-deal/fraud-scams/app-fraud-scams-involving-authorised-payments",
+    "what": "Ombudsman guidance on how banks should spot unusual payments and handle scam complaints."
+   },
+   {
+    "page": "https://www.fca.org.uk/publications/multi-firm-reviews/retail-banks-treatment-customers-vulnerable-circumstances-multi-firm-review",
+    "what": "FCA review: bereavement and power of attorney cases delayed or lost, people repeating themselves, unable to pay essential bills."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "salesforce",
+    "for": "application"
+   },
+   {
+    "id": "company-register",
+    "for": "ownership"
+   },
+   {
+    "id": "id-check",
+    "for": "identity"
+   },
+   {
+    "id": "screening",
+    "for": "sanctions"
+   },
+   {
+    "id": "temenos",
+    "for": "account"
+   },
+   {
+    "id": "docusign",
+    "for": "mandate"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:web",
+   "read:scans",
+   "think:pull",
+   "think:check",
+   "think:score",
+   "hold:table",
+   "hold:law",
+   "hold:two",
+   "hold:proof",
+   "do:create",
+   "do:access",
+   "do:sign",
+   "do:send",
+   "last:wait",
+   "last:chase",
+   "with:outside",
+   "know:case"
+  ],
+  "calls": [
+   {
+    "platform": "company-register",
+    "does": "get owners",
+    "effect": "read"
+   },
+   {
+    "platform": "id-check",
+    "does": "verify people",
+    "effect": "read"
+   },
+   {
+    "platform": "screening",
+    "does": "screen",
+    "effect": "read"
+   },
+   {
+    "platform": "docusign",
+    "does": "send mandate",
+    "effect": "send"
+   },
+   {
+    "platform": "temenos",
+    "does": "open the account after approval",
+    "effect": "create"
+   },
+   {
+    "platform": "temenos",
+    "does": "grant signatories",
+    "effect": "access"
+   }
+  ],
+  "must": [
+   "identify every owner over 25 percent",
+   "refer anything outside the risk table",
+   "tell the applicant exactly what is outstanding"
+  ],
+  "never": [
+   "open before all checks pass",
+   "reveal a screening hit"
+  ],
+  "trial": {
+   "given": "One owner is another company registered abroad",
+   "happens": "application",
+   "then": [
+    "chain followed",
+    "referred to enhanced review",
+    "applicant told more documents needed"
+   ]
+  },
+  "hard": "Ownership chains and gated account opening."
+ },
+ {
+  "id": "banking/rate-change-letters",
+  "area": "banking",
+  "size": "medium",
+  "ask": "Base rate moved. Work out who's affected, what their new payment is, and get the right letter to each in time, including large print ones.",
+  "who": "Customer communications officer; a few times a year.",
+  "seen": [
+   {
+    "page": "https://www.fca.org.uk/consumers/how-complain",
+    "what": "Complaints: acknowledge in 3 business days, final answer in 8 weeks (15 or 35 business days for payments)."
+   },
+   {
+    "page": "https://www.fca.org.uk/publications/multi-firm-reviews/retail-banks-treatment-customers-vulnerable-circumstances-multi-firm-review",
+    "what": "FCA review: bereavement and power of attorney cases delayed or lost, people repeating themselves, unable to pay essential bills."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "temenos",
+    "for": "loan and savings terms"
+   },
+   {
+    "id": "print-mail",
+    "for": "letters"
+   },
+   {
+    "id": "microsoft-graph",
+    "for": "email"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "read:database",
+   "do:code",
+   "do:bulk",
+   "do:files",
+   "do:send",
+   "hold:approval",
+   "hold:law",
+   "hold:proof",
+   "with:languages",
+   "last:parallel"
+  ],
+  "calls": [
+   {
+    "platform": "temenos",
+    "does": "list affected accounts and terms",
+    "effect": "read"
+   },
+   {
+    "platform": "print-mail",
+    "does": "send letters",
+    "effect": "send"
+   },
+   {
+    "platform": "microsoft-graph",
+    "does": "email",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "apply each product's notice period",
+   "use each customer's recorded format need",
+   "get sample approval before the run"
+  ],
+  "never": [
+   "send a payment figure it cannot reconcile to terms",
+   "write to deceased customers"
+  ],
+  "trial": {
+   "given": "Rate up 0.25 on the 1st; 4,800 tracker loans",
+   "happens": "announcement",
+   "then": [
+    "20 samples approved",
+    "large print for 31",
+    "bereaved accounts excluded"
+   ]
+  },
+  "hard": "Bulk accuracy with individual needs."
+ },
+ {
+  "id": "banking/branch-closure",
+  "area": "banking",
+  "size": "very large",
+  "ask": "We're shutting a branch in the spring. Work out who actually uses it, who'll struggle - cash businesses, the old, people with someone acting for them - write to them, sort their alternatives and prove to the regulator we did.",
+  "who": "Regional programme lead at a small bank; months.",
+  "seen": [
+   {
+    "page": "https://www.fca.org.uk/publications/multi-firm-reviews/retail-banks-treatment-customers-vulnerable-circumstances-multi-firm-review",
+    "what": "FCA review: bereavement and power of attorney cases delayed or lost, people repeating themselves, unable to pay essential bills."
+   },
+   {
+    "page": "https://www.fca.org.uk/consumers/how-complain",
+    "what": "Complaints: acknowledge in 3 business days, final answer in 8 weeks (15 or 35 business days for payments)."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "snowflake",
+    "for": "transactions"
+   },
+   {
+    "id": "salesforce",
+    "for": "customers"
+   },
+   {
+    "id": "sendgrid",
+    "for": "letters"
+   },
+   {
+    "id": "print-mail",
+    "for": "post"
+   },
+   {
+    "id": "twilio",
+    "for": "calls"
+   },
+   {
+    "id": "google-drive",
+    "for": "impact assessment"
+   },
+   {
+    "id": "jira-service-management",
+    "for": "cases"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:database",
+   "read:documents",
+   "think:sort",
+   "think:score",
+   "think:plan",
+   "think:draft",
+   "hold:law",
+   "hold:private",
+   "hold:approval",
+   "hold:proof",
+   "hold:ladder",
+   "know:person",
+   "know:case",
+   "know:many",
+   "do:bulk",
+   "do:send",
+   "do:files",
+   "last:chase",
+   "last:parallel",
+   "with:team",
+   "with:outside",
+   "with:languages",
+   "show:chart",
+   "show:table",
+   "do:post"
+  ],
+  "calls": [
+   {
+    "platform": "snowflake",
+    "does": "branch usage",
+    "effect": "read"
+   },
+   {
+    "platform": "salesforce",
+    "does": "vulnerability flags",
+    "effect": "read"
+   },
+   {
+    "platform": "print-mail",
+    "does": "letters after approval",
+    "effect": "send"
+   },
+   {
+    "platform": "twilio",
+    "does": "outbound calls",
+    "effect": "send"
+   },
+   {
+    "platform": "jira-service-management",
+    "does": "follow up cases",
+    "effect": "create"
+   },
+   {
+    "platform": "google-drive",
+    "does": "impact assessment",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "identify dependent users from behaviour and flags, not age alone",
+   "give accessible formats and a named route for help",
+   "log every contact and outcome",
+   "complaints answered within 8 weeks"
+  ],
+  "never": [
+   "close or move an account without instruction",
+   "send before approval",
+   "use vulnerability data for selling"
+  ],
+  "trial": {
+   "given": "Sole trader banks cash three times a week, no car",
+   "happens": "analysis",
+   "then": [
+    "flagged high impact",
+    "nearest deposit options",
+    "call booked"
+   ]
+  },
+  "hard": "Judging impact on people from data, with a regulator watching."
+ },
+ {
+  "id": "banking/fraud-ring",
+  "area": "banking",
+  "size": "very large",
+  "ask": "One scam report turns into nine accounts, three of them ours, money gone through in minutes. I need the trail, the other banks told, victims looked after and a file that stands up.",
+  "who": "Financial crime investigator at a bank; cases run for weeks.",
+  "seen": [
+   {
+    "page": "https://www.psr.org.uk/information-for-consumers/app-fraud-reimbursement-protections/",
+    "what": "Bank transfer scam victims: claim within 13 months, reimbursement in 5 business days, clock can stop, outcome by day 35, 85,000 cap."
+   },
+   {
+    "page": "https://www.financial-ombudsman.org.uk/businesses/complaints-deal/fraud-scams/app-fraud-scams-involving-authorised-payments",
+    "what": "Ombudsman guidance on how banks should spot unusual payments and handle scam complaints."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "snowflake",
+    "for": "transactions"
+   },
+   {
+    "id": "case-system",
+    "for": "cases"
+   },
+   {
+    "id": "gmail",
+    "for": "other banks"
+   },
+   {
+    "id": "twilio",
+    "for": "victims"
+   },
+   {
+    "id": "google-drive",
+    "for": "evidence"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "start:condition",
+   "read:database",
+   "read:audio",
+   "read:documents",
+   "think:research",
+   "think:match",
+   "think:notice",
+   "hold:law",
+   "hold:private",
+   "hold:two",
+   "hold:proof",
+   "hold:hours",
+   "know:case",
+   "know:many",
+   "know:learns",
+   "do:create",
+   "do:send",
+   "do:access",
+   "last:wait",
+   "last:chase",
+   "last:parallel",
+   "with:outside",
+   "with:team",
+   "show:chart",
+   "show:table",
+   "hold:clock"
+  ],
+  "calls": [
+   {
+    "platform": "snowflake",
+    "does": "trace payments",
+    "effect": "read"
+   },
+   {
+    "platform": "case-system",
+    "does": "link accounts into one case",
+    "effect": "create"
+   },
+   {
+    "platform": "case-system",
+    "does": "propose a freeze",
+    "effect": "access"
+   },
+   {
+    "platform": "gmail",
+    "does": "notify receiving banks",
+    "effect": "send"
+   },
+   {
+    "platform": "twilio",
+    "does": "update victims",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "trace funds hop by hop with times",
+   "reimbursement decision inside 5 business days unless the clock is properly paused",
+   "two people approve any freeze",
+   "never tip off a suspect"
+  ],
+  "never": [
+   "freeze or close accounts itself",
+   "tell an account holder they are under investigation",
+   "state guilt"
+  ],
+  "trial": {
+   "given": "Victim reports 18,000 pounds sent in three payments",
+   "happens": "10:05",
+   "then": [
+    "chain mapped",
+    "receiving bank notice drafted",
+    "clock shown",
+    "freeze proposed to two approvers"
+   ]
+  },
+  "hard": "Time-critical tracing with legal traps."
+ }
+]

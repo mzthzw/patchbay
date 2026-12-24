@@ -1388,7 +1388,7 @@
    "with:languages",
    "with:handover",
    "show:live",
-   "new:hold:embargo until a time"
+   "hold:until"
   ],
   "calls": [
    {

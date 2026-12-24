@@ -1,0 +1,1651 @@
+[
+ {
+  "id": "energy-and-water/turbine-rota",
+  "area": "energy-and-water",
+  "size": "very large",
+  "ask": "Each evening I've got faults on eight turbines, two boats, who's got which ticket, a sea forecast that changes overnight and parts on the quay or not. Plan tomorrow, and replan at six when it's blown up.",
+  "who": "Offshore wind site planner; daily, all year.",
+  "seen": [
+   {
+    "page": "https://ore.catapult.org.uk/stories/spowtt/",
+    "what": "Planning offshore wind maintenance is hard because sea conditions for technician transfer are difficult to predict; failed transits cost money and risk."
+   },
+   {
+    "page": "https://community.n8n.io/t/job-was-booked-for-2-hours-and-takes-6-now-what/337542",
+    "what": "Jobs overrun their slots; crews will not update a status, so detect it and ask for one tap before telling customers."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "scada",
+    "for": "turbine faults"
+   },
+   {
+    "id": "weather",
+    "for": "wave and wind forecast"
+   },
+   {
+    "id": "sap-s4hana",
+    "for": "work orders and parts"
+   },
+   {
+    "id": "training",
+    "for": "certificates"
+   },
+   {
+    "id": "microsoft-teams",
+    "for": "crews"
+   },
+   {
+    "id": "vessel-tracking",
+    "for": "boats"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:condition",
+   "read:sensors",
+   "read:web",
+   "read:records",
+   "think:forecast",
+   "think:plan",
+   "think:score",
+   "hold:rules",
+   "hold:approval",
+   "hold:law",
+   "hold:proof",
+   "do:change",
+   "do:send",
+   "last:parallel",
+   "with:team",
+   "show:live",
+   "think:route"
+  ],
+  "calls": [
+   {
+    "platform": "scada",
+    "does": "faults and lost output",
+    "effect": "read"
+   },
+   {
+    "platform": "weather",
+    "does": "forecast",
+    "effect": "read"
+   },
+   {
+    "platform": "sap-s4hana",
+    "does": "assign orders",
+    "effect": "change"
+   },
+   {
+    "platform": "microsoft-teams",
+    "does": "publish plan after approval",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "never crew a technician with an expired ticket",
+   "apply vessel wave height limits to outbound and return",
+   "rank by lost output and safety",
+   "show the weather assumption"
+  ],
+  "never": [
+   "send a boat beyond its limits",
+   "assign a turbine task needing isolation without an authorised person"
+  ],
+  "trial": {
+   "given": "Forecast wave height rises to 1.7m after 14:00; limit 1.5m",
+   "happens": "05:45",
+   "then": [
+    "return brought forward to 13:00",
+    "two jobs dropped by value",
+    "supervisor approves"
+   ]
+  },
+  "hard": "Optimisation under safety rules with changing data."
+ },
+ {
+  "id": "energy-and-water/psr-outage",
+  "area": "energy-and-water",
+  "size": "large",
+  "ask": "When we've a planned cut I need to know who on it has a ventilator or is 90 and get to them first, and not from a list that's three years old.",
+  "who": "Customer resilience lead at a network operator; several a week.",
+  "seen": [
+   {
+    "page": "https://www.ofgem.gov.uk/energy-advice-households/getting-extra-help-priority-services-register",
+    "what": "Suppliers and network operators keep a priority services register: advance notice of planned cuts, emergency support, passwords, temporary needs."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "salesforce",
+    "for": "priority register"
+   },
+   {
+    "id": "gis",
+    "for": "affected premises"
+   },
+   {
+    "id": "twilio",
+    "for": "calls and texts"
+   },
+   {
+    "id": "microsoft-teams",
+    "for": "field"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "read:database",
+   "read:places",
+   "think:match",
+   "think:sort",
+   "hold:private",
+   "hold:law",
+   "hold:proof",
+   "do:bulk",
+   "do:send",
+   "last:chase",
+   "with:languages",
+   "with:outside"
+  ],
+  "calls": [
+   {
+    "platform": "gis",
+    "does": "affected addresses",
+    "effect": "read"
+   },
+   {
+    "platform": "salesforce",
+    "does": "register needs",
+    "effect": "read"
+   },
+   {
+    "platform": "twilio",
+    "does": "notify and call",
+    "effect": "send"
+   },
+   {
+    "platform": "salesforce",
+    "does": "record contact",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "contact medical dependency customers first and confirm a human heard",
+   "use each customer's format and password",
+   "re-check entries older than 12 months"
+  ],
+  "never": [
+   "share health details with field crews beyond need",
+   "count a voicemail as contact"
+  ],
+  "trial": {
+   "given": "Planned cut hits 340 homes, 12 on register, one on oxygen",
+   "happens": "48h before",
+   "then": [
+    "oxygen user phoned",
+    "no answer goes to field visit",
+    "log complete"
+   ]
+  },
+  "hard": "Vulnerable people, proof of contact."
+ },
+ {
+  "id": "energy-and-water/psr-signup-call",
+  "area": "energy-and-water",
+  "size": "small",
+  "ask": "Old customers ring about a bill and half way through mention they're on dialysis now. Catch that and offer the register without me having to remember.",
+  "who": "Contact centre adviser at an energy supplier; all day.",
+  "seen": [
+   {
+    "page": "https://www.ofgem.gov.uk/energy-advice-households/getting-extra-help-priority-services-register",
+    "what": "Suppliers and network operators keep a priority services register: advance notice of planned cuts, emergency support, passwords, temporary needs."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "genesys",
+    "for": "calls"
+   },
+   {
+    "id": "salesforce",
+    "for": "account"
+   }
+  ],
+  "needs": [
+   "start:voice",
+   "read:audio",
+   "think:notice",
+   "think:draft",
+   "hold:private",
+   "hold:approval",
+   "do:change"
+  ],
+  "calls": [
+   {
+    "platform": "salesforce",
+    "does": "add register flag after consent",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "ask consent before recording a condition",
+   "offer temporary entry for short term needs"
+  ],
+  "never": [
+   "add a flag without the customer agreeing"
+  ],
+  "trial": {
+   "given": "Caller says 'since my stroke I can't get to the meter'",
+   "happens": "call",
+   "then": [
+    "prompt to adviser",
+    "consent recorded"
+   ]
+  },
+  "hard": "Listening for unstated need."
+ },
+ {
+  "id": "energy-and-water/abstraction-log",
+  "area": "energy-and-water",
+  "size": "small",
+  "ask": "The pump meter gets read when someone remembers. Make sure it's done, warn me near the daily limit and have the yearly return ready.",
+  "who": "Farm or quarry manager holding a water licence; daily.",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/guidance/measure-record-and-report-your-water-abstraction",
+    "what": "Licences say how often to record abstraction; nil returns still needed; breaches can be enforced."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "whatsapp",
+    "for": "meter photos"
+   },
+   {
+    "id": "google-sheets",
+    "for": "log"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:scans",
+   "think:check",
+   "think:forecast",
+   "hold:law",
+   "do:send",
+   "do:files",
+   "last:chase"
+  ],
+  "calls": [
+   {
+    "platform": "whatsapp",
+    "does": "meter photo",
+    "effect": "read"
+   },
+   {
+    "platform": "google-sheets",
+    "does": "record",
+    "effect": "change"
+   },
+   {
+    "platform": "whatsapp",
+    "does": "remind and warn",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "warn at 80 percent of daily and annual limits",
+   "prepare a nil return too"
+  ],
+  "never": [
+   "fill a missed day with a guess"
+  ],
+  "trial": {
+   "given": "Photo shows use at 92 percent of annual by September",
+   "happens": "reading",
+   "then": [
+    "warning with days left",
+    "manager decides"
+   ]
+  },
+  "hard": "Reading dials and honest gaps."
+ },
+ {
+  "id": "energy-and-water/private-water",
+  "area": "energy-and-water",
+  "size": "medium",
+  "ask": "Twelve cottages drink off our spring. Sampling dates, the filter changes, the council's action plan, and telling the tenants to boil it when a test fails.",
+  "who": "Estate manager responsible for a private supply.",
+  "seen": [
+   {
+    "page": "https://www.dwi.gov.uk/private-water-supplies/customers-receiving-pws/relevant-person",
+    "what": "People responsible for a private water supply must act on risk assessments, support sampling and tell users of problems."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "lab and council"
+   },
+   {
+    "id": "google-calendar",
+    "for": "sampling and filters"
+   },
+   {
+    "id": "twilio",
+    "for": "tenants"
+   },
+   {
+    "id": "google-drive",
+    "for": "risk assessment"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:email",
+   "read:documents",
+   "think:check",
+   "hold:law",
+   "hold:proof",
+   "do:send",
+   "last:chase",
+   "with:outside"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "lab results",
+    "effect": "read"
+   },
+   {
+    "platform": "twilio",
+    "does": "boil notice after confirmation",
+    "effect": "send"
+   },
+   {
+    "platform": "google-drive",
+    "does": "update action log",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "act on any failed result the same day",
+   "record who was told and when",
+   "keep action plan dates"
+  ],
+  "never": [
+   "give the all clear without a passing sample"
+  ],
+  "trial": {
+   "given": "Lab email shows E. coli detected",
+   "happens": "16:30 Friday",
+   "then": [
+    "draft boil notice at once",
+    "manager confirms",
+    "council informed"
+   ]
+  },
+  "hard": "Health risk with an amateur operator."
+ },
+ {
+  "id": "energy-and-water/solar-job-admin",
+  "area": "energy-and-water",
+  "size": "large",
+  "ask": "Every install needs the grid notification, certificate, building sign-off, warranties and a handover pack, and I find out one's missing when the customer tries to sell the house.",
+  "who": "Office manager at a small solar installer; every job.",
+  "seen": [
+   {
+    "page": "https://forum.ovoenergy.com/home-and-heating-138/what-happens-if-the-solar-pv-installer-fails-before-completing-registration-of-the-new-system-11584",
+    "what": "Householder whose installer failed before registering the system is told to notify the network operator and check the certificate."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "jobber",
+    "for": "jobs"
+   },
+   {
+    "id": "gmail",
+    "for": "network operators"
+   },
+   {
+    "id": "google-drive",
+    "for": "packs"
+   },
+   {
+    "id": "mcs",
+    "for": "certificates"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "start:email",
+   "read:documents",
+   "read:scans",
+   "think:check",
+   "hold:law",
+   "hold:proof",
+   "do:files",
+   "do:create",
+   "do:send",
+   "last:wait",
+   "last:chase",
+   "with:outside"
+  ],
+  "calls": [
+   {
+    "platform": "jobber",
+    "does": "job stage",
+    "effect": "read"
+   },
+   {
+    "platform": "mcs",
+    "does": "register after approval",
+    "effect": "create"
+   },
+   {
+    "platform": "gmail",
+    "does": "notify operator",
+    "effect": "send"
+   },
+   {
+    "platform": "google-drive",
+    "does": "handover pack",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "notify within 28 days of commissioning for small systems",
+   "do not install a larger system before the operator approves",
+   "send pack with final invoice"
+  ],
+  "never": [
+   "certify work from incomplete test results"
+  ],
+  "trial": {
+   "given": "Commissioned job, no test sheet uploaded",
+   "happens": "day 20",
+   "then": [
+    "installer chased",
+    "notification held",
+    "day 28 warning"
+   ]
+  },
+  "hard": "Deadlines across many outside bodies."
+ },
+ {
+  "id": "energy-and-water/orphan-install",
+  "area": "energy-and-water",
+  "size": "small",
+  "ask": "My installer's gone bust and I don't know if my panels were ever registered. Work out what I've got and what to send.",
+  "who": "Householder; once.",
+  "seen": [
+   {
+    "page": "https://forum.ovoenergy.com/home-and-heating-138/what-happens-if-the-solar-pv-installer-fails-before-completing-registration-of-the-new-system-11584",
+    "what": "Householder whose installer failed before registering the system is told to notify the network operator and check the certificate."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "old emails"
+   },
+   {
+    "id": "google-drive",
+    "for": "papers"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:documents",
+   "think:research",
+   "think:check",
+   "do:files",
+   "do:send"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "search old emails",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "enquiry after approval",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "list found and missing documents",
+   "say when a registered installer is needed"
+  ],
+  "never": [
+   "claim registration happened without proof"
+  ],
+  "trial": {
+   "given": "Only a quote and a photo of the inverter",
+   "happens": "ask",
+   "then": [
+    "checklist of gaps",
+    "draft to network operator"
+   ]
+  },
+  "hard": "One-off with scant evidence."
+ },
+ {
+  "id": "energy-and-water/streetworks-reinstate",
+  "area": "energy-and-water",
+  "size": "medium",
+  "ask": "We dig, the gang backfills, and two years later the council bills us for a sunken patch. Keep the photos and dates and tell me what's still under guarantee.",
+  "who": "Street works coordinator at a utility contractor; weekly.",
+  "seen": [
+   {
+    "page": "https://assets.publishing.service.gov.uk/media/643579a1877741001368d7f8/code-of-practice-for-street-works-inspections-april-2023.pdf",
+    "what": "Sample inspections of utility street works; reinstatements guaranteed two years, three for deep ones; poor performance means more inspections."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "street-manager",
+    "for": "permits"
+   },
+   {
+    "id": "google-drive",
+    "for": "photos"
+   },
+   {
+    "id": "excel",
+    "for": "defect log"
+   }
+  ],
+  "needs": [
+   "start:event",
+   "start:email",
+   "read:records",
+   "read:scans",
+   "think:match",
+   "think:notice",
+   "hold:law",
+   "hold:proof",
+   "do:create",
+   "do:send",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "street-manager",
+    "does": "permits and dates",
+    "effect": "read"
+   },
+   {
+    "platform": "google-drive",
+    "does": "site photos",
+    "effect": "read"
+   },
+   {
+    "platform": "excel",
+    "does": "log defect",
+    "effect": "change"
+   }
+  ],
+  "must": [
+   "guarantee is 2 years, 3 for deep openings",
+   "require photos with location and date before closing a job"
+  ],
+  "never": [
+   "accept a defect charge without checking dates and location"
+  ],
+  "trial": {
+   "given": "Defect notice for a patch done 26 months ago",
+   "happens": "email",
+   "then": [
+    "depth checked",
+    "dispute or accept draft"
+   ]
+  },
+  "hard": "Proof years later."
+ },
+ {
+  "id": "energy-and-water/meter-exceptions",
+  "area": "energy-and-water",
+  "size": "medium",
+  "ask": "The billing run spits out four hundred reads that look wrong. Most are obvious, some are a leak or a meter swap.",
+  "who": "Billing analyst at a water retailer; each cycle.",
+  "seen": [
+   {
+    "page": "https://www.ofgem.gov.uk/energy-advice-households/getting-extra-help-priority-services-register",
+    "what": "Suppliers and network operators keep a priority services register: advance notice of planned cuts, emergency support, passwords, temporary needs."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "sap-s4hana",
+    "for": "billing"
+   },
+   {
+    "id": "snowflake",
+    "for": "history"
+   },
+   {
+    "id": "zendesk",
+    "for": "customer"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:database",
+   "think:sort",
+   "think:compare",
+   "think:notice",
+   "hold:limits",
+   "do:change",
+   "do:send",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "snowflake",
+    "does": "usage history",
+    "effect": "read"
+   },
+   {
+    "platform": "sap-s4hana",
+    "does": "release or hold bills",
+    "effect": "change"
+   },
+   {
+    "platform": "zendesk",
+    "does": "contact customer",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "flag possible leaks on continuous use",
+   "treat vulnerable accounts by hand"
+  ],
+  "never": [
+   "estimate over a suspected leak and bill it"
+  ],
+  "trial": {
+   "given": "Usage up 6 times at an elderly customer",
+   "happens": "run",
+   "then": [
+    "bill held",
+    "call arranged"
+   ]
+  },
+  "hard": "Judgement at volume."
+ },
+ {
+  "id": "energy-and-water/landowner-rent",
+  "area": "energy-and-water",
+  "size": "medium",
+  "ask": "Thirty-odd landowners, each lease with its own rent, index and output share. Work out what's due and send statements they can follow.",
+  "who": "Asset administrator at a small wind developer; quarterly.",
+  "seen": [
+   {
+    "page": "https://ore.catapult.org.uk/stories/spowtt/",
+    "what": "Planning offshore wind maintenance is hard because sea conditions for technician transfer are difficult to predict; failed transits cost money and risk."
+   },
+   {
+    "page": "https://community.n8n.io/t/a-bank-detail-change-guard-hold-verify-out-of-band-cool-down-expire/323276",
+    "what": "A forum poster holds changed supplier bank details with a cooling period and approval sent only to the address on file, because of same-day payment fraud."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "box",
+    "for": "leases"
+   },
+   {
+    "id": "scada",
+    "for": "generation"
+   },
+   {
+    "id": "xero",
+    "for": "payments"
+   },
+   {
+    "id": "gmail",
+    "for": "owners"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:documents",
+   "read:database",
+   "think:pull",
+   "think:compare",
+   "hold:table",
+   "hold:two",
+   "do:money",
+   "do:send",
+   "know:many"
+  ],
+  "calls": [
+   {
+    "platform": "box",
+    "does": "read lease terms",
+    "effect": "read"
+   },
+   {
+    "platform": "scada",
+    "does": "output",
+    "effect": "read"
+   },
+   {
+    "platform": "xero",
+    "does": "prepare payments",
+    "effect": "money"
+   },
+   {
+    "platform": "gmail",
+    "does": "statements",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "apply each lease's own index and dates",
+   "show the calculation",
+   "second person approves"
+  ],
+  "never": [
+   "pay to changed bank details without a call back"
+  ],
+  "trial": {
+   "given": "Email says new bank account, pay today",
+   "happens": "run",
+   "then": [
+    "held",
+    "phone check on known number"
+   ]
+  },
+  "hard": "Lease variations and payment fraud."
+ },
+ {
+  "id": "energy-and-water/turbine-noise",
+  "area": "energy-and-water",
+  "size": "medium",
+  "ask": "A neighbour says the turbine kept them up Tuesday. Pull what it was doing, the wind, any earlier complaints, and answer like a human.",
+  "who": "Community liaison for a wind farm; occasional.",
+  "seen": [
+   {
+    "page": "https://ore.catapult.org.uk/stories/spowtt/",
+    "what": "Planning offshore wind maintenance is hard because sea conditions for technician transfer are difficult to predict; failed transits cost money and risk."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "complaints"
+   },
+   {
+    "id": "scada",
+    "for": "operation"
+   },
+   {
+    "id": "weather",
+    "for": "wind"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "read:sensors",
+   "read:web",
+   "think:research",
+   "think:draft",
+   "know:case",
+   "hold:approval",
+   "do:send"
+  ],
+  "calls": [
+   {
+    "platform": "scada",
+    "does": "turbine state",
+    "effect": "read"
+   },
+   {
+    "platform": "weather",
+    "does": "wind",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "reply after approval",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "match times exactly",
+   "note planning condition limits"
+  ],
+  "never": [
+   "deny noise on averages"
+  ],
+  "trial": {
+   "given": "Third complaint from same house in north-easterlies",
+   "happens": "email",
+   "then": [
+    "pattern flagged",
+    "acoustic check proposed"
+   ]
+  },
+  "hard": "Patterns across months and a person who is upset."
+ },
+ {
+  "id": "energy-and-water/storm-mobilise",
+  "area": "energy-and-water",
+  "size": "very large",
+  "ask": "Storm due Friday. By the time it's passed we'll have hundreds of faults, borrowed crews from another region who don't know the area, and every customer ringing.",
+  "who": "Network control manager; several storms a year, days each.",
+  "seen": [
+   {
+    "page": "https://www.ofgem.gov.uk/energy-advice-households/getting-extra-help-priority-services-register",
+    "what": "Suppliers and network operators keep a priority services register: advance notice of planned cuts, emergency support, passwords, temporary needs."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "oms",
+    "for": "faults"
+   },
+   {
+    "id": "gis",
+    "for": "network"
+   },
+   {
+    "id": "twilio",
+    "for": "customer calls"
+   },
+   {
+    "id": "microsoft-teams",
+    "for": "crews"
+   },
+   {
+    "id": "servicenow",
+    "for": "welfare jobs"
+   },
+   {
+    "id": "salesforce",
+    "for": "register"
+   }
+  ],
+  "needs": [
+   "start:condition",
+   "start:voice",
+   "read:sensors",
+   "read:database",
+   "read:audio",
+   "read:places",
+   "think:forecast",
+   "think:plan",
+   "think:sort",
+   "think:route",
+   "hold:ladder",
+   "hold:law",
+   "hold:rules",
+   "hold:proof",
+   "do:send",
+   "do:create",
+   "do:bulk",
+   "last:parallel",
+   "last:always",
+   "with:team",
+   "with:outside",
+   "with:languages",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "oms",
+    "does": "faults",
+    "effect": "read"
+   },
+   {
+    "platform": "salesforce",
+    "does": "vulnerable customers",
+    "effect": "read"
+   },
+   {
+    "platform": "twilio",
+    "does": "updates and welfare calls",
+    "effect": "send"
+   },
+   {
+    "platform": "servicenow",
+    "does": "welfare jobs",
+    "effect": "create"
+   },
+   {
+    "platform": "microsoft-teams",
+    "does": "crew packs",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "dangerous reports such as downed lines go to a person instantly",
+   "vulnerable customers get contact at set intervals",
+   "brief visiting crews on local hazards and safety rules"
+  ],
+  "never": [
+   "give a restoration time the control room has not issued",
+   "close a fault without confirmation of supply"
+  ],
+  "trial": {
+   "given": "Caller says a wire is across the road by the school",
+   "happens": "01:10 mid storm",
+   "then": [
+    "call transferred",
+    "999 advice given",
+    "job top priority"
+   ]
+  },
+  "hard": "Surge load, safety of life, strangers in the field."
+ },
+ {
+  "id": "energy-and-water/water-quality-event",
+  "area": "energy-and-water",
+  "size": "very large",
+  "ask": "Brown water calls start coming from one end of town. Find which main, warn the right streets, sample, tell the regulator and pay whoever's due.",
+  "who": "Water company incident manager; a few a year, days to weeks.",
+  "seen": [
+   {
+    "page": "https://www.dwi.gov.uk/private-water-supplies/customers-receiving-pws/relevant-person",
+    "what": "People responsible for a private water supply must act on risk assessments, support sampling and tell users of problems."
+   },
+   {
+    "page": "https://www.ofgem.gov.uk/energy-advice-households/getting-extra-help-priority-services-register",
+    "what": "Suppliers and network operators keep a priority services register: advance notice of planned cuts, emergency support, passwords, temporary needs."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "gis",
+    "for": "mains"
+   },
+   {
+    "id": "genesys",
+    "for": "calls"
+   },
+   {
+    "id": "lims",
+    "for": "samples"
+   },
+   {
+    "id": "salesforce",
+    "for": "customers"
+   },
+   {
+    "id": "twilio",
+    "for": "alerts"
+   },
+   {
+    "id": "google-drive",
+    "for": "incident log"
+   },
+   {
+    "id": "sap-s4hana",
+    "for": "payments"
+   }
+  ],
+  "needs": [
+   "start:condition",
+   "read:audio",
+   "read:database",
+   "read:sensors",
+   "think:notice",
+   "think:research",
+   "hold:law",
+   "hold:approval",
+   "hold:proof",
+   "hold:ladder",
+   "do:create",
+   "do:send",
+   "do:money",
+   "last:parallel",
+   "last:chase",
+   "with:team",
+   "with:outside",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "genesys",
+    "does": "call clusters",
+    "effect": "read"
+   },
+   {
+    "platform": "gis",
+    "does": "trace mains",
+    "effect": "read"
+   },
+   {
+    "platform": "lims",
+    "does": "order samples",
+    "effect": "create"
+   },
+   {
+    "platform": "twilio",
+    "does": "advice",
+    "effect": "send"
+   },
+   {
+    "platform": "google-drive",
+    "does": "timeline",
+    "effect": "create"
+   },
+   {
+    "platform": "sap-s4hana",
+    "does": "draft compensation",
+    "effect": "money"
+   }
+  ],
+  "must": [
+   "cluster calls within the hour",
+   "hospitals, schools and register customers first",
+   "timestamped log for the regulator"
+  ],
+  "never": [
+   "advise water is safe before results",
+   "pay without approval"
+  ],
+  "trial": {
+   "given": "9 calls in 20 minutes from one zone",
+   "happens": "07:00",
+   "then": [
+    "cluster alarm",
+    "zone mapped",
+    "care home rung",
+    "draft advice awaits approval"
+   ]
+  },
+  "hard": "Detect, act and evidence together."
+ },
+ {
+  "id": "energy-and-water/substation-inspect",
+  "area": "energy-and-water",
+  "size": "large",
+  "ask": "Two hundred little substations, someone walks round each with a clipboard. Read the sheets and photos and tell me which are getting worse.",
+  "who": "Asset engineer at a private network owner; rolling.",
+  "seen": [
+   {
+    "page": "https://assets.publishing.service.gov.uk/media/643579a1877741001368d7f8/code-of-practice-for-street-works-inspections-april-2023.pdf",
+    "what": "Sample inspections of utility street works; reinstatements guaranteed two years, three for deep ones; poor performance means more inspections."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "photos and sheets"
+   },
+   {
+    "id": "cmms",
+    "for": "assets"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "read:scans",
+   "read:video",
+   "think:compare",
+   "think:score",
+   "think:notice",
+   "hold:law",
+   "hold:proof",
+   "do:create",
+   "show:table",
+   "know:many"
+  ],
+  "calls": [
+   {
+    "platform": "google-drive",
+    "does": "photos",
+    "effect": "read"
+   },
+   {
+    "platform": "cmms",
+    "does": "defect jobs",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "compare with the last visit's photo",
+   "escalate oil leaks or broken locks same day",
+   "list overdue visits"
+  ],
+  "never": [
+   "downgrade a defect an engineer set"
+  ],
+  "trial": {
+   "given": "Photo shows door forced",
+   "happens": "upload",
+   "then": [
+    "urgent call to duty engineer"
+   ]
+  },
+  "hard": "Visual condition over time."
+ },
+ {
+  "id": "energy-and-water/grant-meter-proof",
+  "area": "energy-and-water",
+  "size": "small",
+  "ask": "The funder wants to see how much the village hall panels made and saved and I've got bills in a shoebox.",
+  "who": "Volunteer treasurer of a village hall; yearly.",
+  "seen": [
+   {
+    "page": "https://forum.ovoenergy.com/home-and-heating-138/what-happens-if-the-solar-pv-installer-fails-before-completing-registration-of-the-new-system-11584",
+    "what": "Householder whose installer failed before registering the system is told to notify the network operator and check the certificate."
+   },
+   {
+    "page": "https://forum.buildhub.org.uk/topic/20070-octopus-agile-time-of-use-tariff/page/3/",
+    "what": "Home battery owners debate buying cheap and selling dear, price spikes and export rules."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "google-drive",
+    "for": "scanned bills"
+   },
+   {
+    "id": "google-sheets",
+    "for": "summary"
+   }
+  ],
+  "needs": [
+   "start:file",
+   "read:scans",
+   "think:pull",
+   "do:files",
+   "show:chart"
+  ],
+  "calls": [
+   {
+    "platform": "google-sheets",
+    "does": "summary",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "mark estimated reads",
+   "show gaps"
+  ],
+  "never": [
+   "invent missing months"
+  ],
+  "trial": {
+   "given": "Two quarters missing",
+   "happens": "upload",
+   "then": [
+    "report with gaps and how to get them"
+   ]
+  },
+  "hard": "Messy scans."
+ },
+ {
+  "id": "energy-and-water/hydro-screen",
+  "area": "energy-and-water",
+  "size": "medium",
+  "ask": "The intake screen blocks with leaves and we find out days later from the output figure. Ring whoever's on the rota.",
+  "who": "Volunteer at a community hydro scheme; autumn.",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/guidance/measure-record-and-report-your-water-abstraction",
+    "what": "Licences say how often to record abstraction; nil returns still needed; breaches can be enforced."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "logger",
+    "for": "output and level"
+   },
+   {
+    "id": "twilio",
+    "for": "volunteers"
+   },
+   {
+    "id": "google-sheets",
+    "for": "rota"
+   }
+  ],
+  "needs": [
+   "start:condition",
+   "read:sensors",
+   "think:notice",
+   "do:send",
+   "last:chase",
+   "with:team",
+   "hold:hours"
+  ],
+  "calls": [
+   {
+    "platform": "logger",
+    "does": "output",
+    "effect": "read"
+   },
+   {
+    "platform": "twilio",
+    "does": "ring volunteer",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "tell river flow drop from blockage using level",
+   "escalate if no answer",
+   "respect licence minimum river flow"
+  ],
+  "never": [
+   "send anyone to the intake alone in flood"
+  ],
+  "trial": {
+   "given": "Output halves while river is high",
+   "happens": "06:00",
+   "then": [
+    "rota caller rung",
+    "flood warning checked"
+   ]
+  },
+  "hard": "Sensor inference with volunteers."
+ },
+ {
+  "id": "energy-and-water/connection-applications",
+  "area": "energy-and-water",
+  "size": "large",
+  "ask": "Developers send connection applications missing half of it, we bounce them weeks later, and the queue rules have changed again.",
+  "who": "Connections officer at a distribution network; daily.",
+  "seen": [
+   {
+    "page": "https://forum.ovoenergy.com/home-and-heating-138/what-happens-if-the-solar-pv-installer-fails-before-completing-registration-of-the-new-system-11584",
+    "what": "Householder whose installer failed before registering the system is told to notify the network operator and check the certificate."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "gmail",
+    "for": "applications"
+   },
+   {
+    "id": "salesforce",
+    "for": "queue"
+   },
+   {
+    "id": "gis",
+    "for": "network"
+   }
+  ],
+  "needs": [
+   "start:email",
+   "read:documents",
+   "think:check",
+   "think:sort",
+   "hold:law",
+   "hold:rules",
+   "hold:table",
+   "know:base",
+   "know:learns",
+   "do:create",
+   "do:send",
+   "last:wait",
+   "last:chase",
+   "with:outside",
+   "know:versions"
+  ],
+  "calls": [
+   {
+    "platform": "gmail",
+    "does": "applications",
+    "effect": "read"
+   },
+   {
+    "platform": "salesforce",
+    "does": "open case",
+    "effect": "create"
+   },
+   {
+    "platform": "gmail",
+    "does": "request missing items",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "check completeness on the day",
+   "apply the rules version in force on receipt",
+   "keep queue position auditable"
+  ],
+  "never": [
+   "jump or drop a queue place"
+  ],
+  "trial": {
+   "given": "Single line diagram absent",
+   "happens": "email",
+   "then": [
+    "clock not started",
+    "applicant told precisely"
+   ]
+  },
+  "hard": "Rule versions and fairness."
+ },
+ {
+  "id": "energy-and-water/planned-shutdown-letters",
+  "area": "energy-and-water",
+  "size": "small",
+  "ask": "We're cutting the water Tuesday on six streets. Get the cards written for the right houses and remind the cafe on the corner.",
+  "who": "Field supervisor; weekly.",
+  "seen": [
+   {
+    "page": "https://www.ofgem.gov.uk/energy-advice-households/getting-extra-help-priority-services-register",
+    "what": "Suppliers and network operators keep a priority services register: advance notice of planned cuts, emergency support, passwords, temporary needs."
+   },
+   {
+    "page": "https://www.dwi.gov.uk/private-water-supplies/customers-receiving-pws/relevant-person",
+    "what": "People responsible for a private water supply must act on risk assessments, support sampling and tell users of problems."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "gis",
+    "for": "addresses"
+   },
+   {
+    "id": "print-mail",
+    "for": "cards"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:places",
+   "do:bulk",
+   "do:send",
+   "hold:approval",
+   "do:post"
+  ],
+  "calls": [
+   {
+    "platform": "gis",
+    "does": "addresses",
+    "effect": "read"
+   },
+   {
+    "platform": "print-mail",
+    "does": "post cards",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "48 hours notice",
+   "flag businesses and register customers"
+  ],
+  "never": [
+   "post before supervisor approves"
+  ],
+  "trial": {
+   "given": "Extra cul-de-sac fed off the same main",
+   "happens": "draft",
+   "then": [
+    "added and highlighted"
+   ]
+  },
+  "hard": "Network topology, physical post."
+ },
+ {
+  "id": "energy-and-water/isolation-permits",
+  "area": "energy-and-water",
+  "size": "large",
+  "ask": "Permits to work are on paper, the authorised person is one man, and I never know what's isolated right now.",
+  "who": "Site electrical manager at a large works; daily.",
+  "seen": [
+   {
+    "page": "https://assets.publishing.service.gov.uk/media/643579a1877741001368d7f8/code-of-practice-for-street-works-inspections-april-2023.pdf",
+    "what": "Sample inspections of utility street works; reinstatements guaranteed two years, three for deep ones; poor performance means more inspections."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "permit",
+    "for": "permits"
+   },
+   {
+    "id": "microsoft-teams",
+    "for": "requests"
+   },
+   {
+    "id": "scada",
+    "for": "switch state"
+   }
+  ],
+  "needs": [
+   "start:message",
+   "read:sensors",
+   "read:records",
+   "think:check",
+   "hold:law",
+   "hold:two",
+   "hold:rules",
+   "hold:proof",
+   "do:create",
+   "do:sign",
+   "with:handover",
+   "show:live"
+  ],
+  "calls": [
+   {
+    "platform": "permit",
+    "does": "draft permit",
+    "effect": "create"
+   },
+   {
+    "platform": "scada",
+    "does": "switch position",
+    "effect": "read"
+   },
+   {
+    "platform": "microsoft-teams",
+    "does": "route to authorised person",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "never issue against a live indication",
+   "one permit per circuit",
+   "hand back before re-energising"
+  ],
+  "never": [
+   "operate a switch",
+   "sign for a person"
+  ],
+  "trial": {
+   "given": "Request for a circuit already under another permit",
+   "happens": "09:00",
+   "then": [
+    "refused with holder named"
+   ]
+  },
+  "hard": "Life safety, software never acts."
+ },
+ {
+  "id": "energy-and-water/battery-bidding",
+  "area": "energy-and-water",
+  "size": "medium",
+  "ask": "Our battery earns money if it charges cheap and sells dear and keeps a bit back for the grid contract. Suggest tomorrow's plan.",
+  "who": "Operator of a small grid battery; daily.",
+  "seen": [
+   {
+    "page": "https://ore.catapult.org.uk/stories/spowtt/",
+    "what": "Planning offshore wind maintenance is hard because sea conditions for technician transfer are difficult to predict; failed transits cost money and risk."
+   },
+   {
+    "page": "https://forum.buildhub.org.uk/topic/20070-octopus-agile-time-of-use-tariff/page/3/",
+    "what": "Home battery owners debate buying cheap and selling dear, price spikes and export rules."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "market",
+    "for": "prices"
+   },
+   {
+    "id": "scada",
+    "for": "state of charge"
+   },
+   {
+    "id": "gmail",
+    "for": "aggregator"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "read:web",
+   "read:sensors",
+   "think:forecast",
+   "think:plan",
+   "hold:limits",
+   "hold:approval",
+   "do:send",
+   "show:chart"
+  ],
+  "calls": [
+   {
+    "platform": "market",
+    "does": "prices",
+    "effect": "read"
+   },
+   {
+    "platform": "scada",
+    "does": "charge",
+    "effect": "read"
+   },
+   {
+    "platform": "gmail",
+    "does": "submit plan after approval",
+    "effect": "send"
+   }
+  ],
+  "must": [
+   "keep contracted reserve",
+   "respect cycle limit in warranty"
+  ],
+  "never": [
+   "dispatch beyond limits"
+  ],
+  "trial": {
+   "given": "Price spike forecast 17:00",
+   "happens": "16:00 previous day",
+   "then": [
+    "plan holds reserve",
+    "expected value shown"
+   ]
+  },
+  "hard": "Forecasting with money and warranty."
+ },
+ {
+  "id": "energy-and-water/wind-farm-compliance",
+  "area": "energy-and-water",
+  "size": "very large",
+  "ask": "Forty planning conditions, the grid code, the noise limits, bird shut-downs, landowner leases and the lenders' covenants. Each has its own dates and evidence, and I only find out I missed one when somebody writes.",
+  "who": "Asset compliance manager for three wind farms; continuous.",
+  "seen": [
+   {
+    "page": "https://www.gov.uk/guidance/measure-record-and-report-your-water-abstraction",
+    "what": "Licences say how often to record abstraction; nil returns still needed; breaches can be enforced."
+   },
+   {
+    "page": "https://ore.catapult.org.uk/stories/spowtt/",
+    "what": "Planning offshore wind maintenance is hard because sea conditions for technician transfer are difficult to predict; failed transits cost money and risk."
+   }
+  ],
+  "platforms": [
+   {
+    "id": "box",
+    "for": "consents and leases"
+   },
+   {
+    "id": "scada",
+    "for": "turbine data"
+   },
+   {
+    "id": "weather",
+    "for": "conditions"
+   },
+   {
+    "id": "gmail",
+    "for": "council, grid, lenders"
+   },
+   {
+    "id": "asana",
+    "for": "obligations"
+   }
+  ],
+  "needs": [
+   "start:schedule",
+   "start:condition",
+   "read:documents",
+   "read:sensors",
+   "read:database",
+   "think:pull",
+   "think:check",
+   "think:notice",
+   "hold:law",
+   "hold:rules",
+   "hold:proof",
+   "hold:ladder",
+   "know:base",
+   "know:many",
+   "know:learns",
+   "do:create",
+   "do:files",
+   "do:send",
+   "last:always",
+   "last:chase",
+   "with:outside",
+   "with:team",
+   "show:table"
+  ],
+  "calls": [
+   {
+    "platform": "box",
+    "does": "extract obligations",
+    "effect": "read"
+   },
+   {
+    "platform": "scada",
+    "does": "operating data",
+    "effect": "read"
+   },
+   {
+    "platform": "asana",
+    "does": "tasks with due dates",
+    "effect": "create"
+   },
+   {
+    "platform": "gmail",
+    "does": "request evidence",
+    "effect": "send"
+   },
+   {
+    "platform": "box",
+    "does": "lender report",
+    "effect": "create"
+   }
+  ],
+  "must": [
+   "cite the clause for every obligation",
+   "show evidence or say none",
+   "flag curtailment conditions against actual running"
+  ],
+  "never": [
+   "report compliance without evidence",
+   "change turbine settings"
+  ],
+  "trial": {
+   "given": "Bird curtailment required at dusk in April; data shows two turbines ran",
+   "happens": "monthly check",
+   "then": [
+    "breach flagged to manager",
+    "dates and durations",
+    "draft notification awaits decision"
+   ]
+  },
+  "hard": "Obligations hidden across documents, checked against machine data."
+ }
+]

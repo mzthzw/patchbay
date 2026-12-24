@@ -130,7 +130,7 @@
    "do:create",
    "last:wait",
    "last:chase",
-   "new:print and post"
+   "do:post"
   ],
   "calls": [
    {
@@ -981,7 +981,7 @@
    "with:outside",
    "do:book",
    "do:files",
-   "new:print and post"
+   "do:post"
   ],
   "calls": [
    {
@@ -1485,8 +1485,7 @@
    "think:draft",
    "start:nothing",
    "last:wait",
-   "do:book",
-   "new:read photos"
+   "do:book"
   ],
   "calls": [
    {
@@ -1675,7 +1674,7 @@
    "do:send",
    "do:change",
    "start:nothing",
-   "new:travel time"
+   "think:route"
   ],
   "calls": [
    {
@@ -1782,7 +1781,7 @@
    "do:bulk",
    "do:files",
    "show:live",
-   "new:make phone calls"
+   "do:ring"
   ],
   "calls": [
    {

@@ -162,7 +162,7 @@
    "do:money",
    "hold:approval",
    "last:chase",
-   "new:read photos"
+   "read:scans"
   ],
   "calls": [
    {
@@ -543,8 +543,7 @@
    "do:delete",
    "do:screens",
    "do:bulk",
-   "hold:approval",
-   "new:read photos"
+   "hold:approval"
   ],
   "calls": [
    {
@@ -1489,8 +1488,7 @@
    "think:match",
    "do:create",
    "do:send",
-   "hold:limits",
-   "new:read photos"
+   "hold:limits"
   ],
   "calls": [
    {

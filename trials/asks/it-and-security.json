@@ -204,7 +204,7 @@
    "do:change",
    "do:bulk",
    "hold:approval",
-   "new:do:configure or control a device"
+   "do:devices"
   ],
   "calls": [
    {
@@ -912,7 +912,7 @@
    "do:send",
    "hold:rules",
    "know:base",
-   "new:do:configure or control a device"
+   "do:devices"
   ],
   "calls": [
    {
@@ -983,7 +983,7 @@
    "hold:limits",
    "hold:ladder",
    "know:base",
-   "new:do:configure or control a device"
+   "do:devices"
   ],
   "calls": [
    {
@@ -1156,7 +1156,7 @@
    "with:team",
    "with:outside",
    "show:table",
-   "new:do:submit to a portal"
+   "do:submit"
   ],
   "calls": [
    {
@@ -1730,7 +1730,7 @@
    "with:outside",
    "with:team",
    "show:table",
-   "new:do:configure or control a device"
+   "do:devices"
   ],
   "calls": [
    {
@@ -1852,7 +1852,7 @@
    "last:always",
    "last:undo",
    "show:table",
-   "new:do:configure or control a device"
+   "do:devices"
   ],
   "calls": [
    {

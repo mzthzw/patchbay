@@ -824,7 +824,7 @@
    "with:outside",
    "with:languages",
    "show:table",
-   "new:hold:chain of custody record"
+   "hold:custody"
   ],
   "calls": [
    {
@@ -935,7 +935,7 @@
    "with:team",
    "with:handover",
    "show:table",
-   "new:hold:embargo until a time"
+   "hold:until"
   ],
   "calls": [
    {
@@ -1158,7 +1158,7 @@
    "last:chase",
    "with:outside",
    "with:languages",
-   "new:hold:chain of custody record"
+   "hold:custody"
   ],
   "calls": [
    {

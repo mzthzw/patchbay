@@ -324,8 +324,7 @@
    "think:sort",
    "think:notice",
    "do:create",
-   "show:chart",
-   "new:read photos"
+   "show:chart"
   ],
   "calls": [
    {
@@ -683,7 +682,7 @@
    "last:wait",
    "last:chase",
    "with:outside",
-   "new:print and post"
+   "do:post"
   ],
   "calls": [
    {
@@ -1159,7 +1158,7 @@
    "do:send",
    "do:files",
    "last:chase",
-   "new:make phone calls"
+   "do:ring"
   ],
   "calls": [
    {
