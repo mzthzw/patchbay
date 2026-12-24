@@ -35,7 +35,7 @@ export const SCREENS: Screen[] = [
   { id: "connections", path: "/connections", name: "Connections", place: "connections", main: true, room: "whole", load: () => import("./Connections.tsx") },
   { id: "connection", path: "/connections/:platform", name: "Connection", place: "connections", room: "whole", load: () => import("./Connection.tsx") },
   { id: "settings", path: "/settings", name: "Settings", place: "settings", main: true, room: "whole", load: () => import("./Settings.tsx") },
-  ...(DEV ? [{ id: "kit", path: "/kit", name: "Kit", room: "whole", load: () => import("../ui/Kit.tsx") } satisfies Screen] : []),
+  ...(DEV ? [{ id: "kit", path: "/kit", name: "Kit", room: "whole", load: () => import("../ui/Kit.tsx") } satisfies Screen, { id: "path", path: "/path/:agent", name: "Path", room: "own", load: () => import("../path/PathView.tsx") } satisfies Screen] : []),
 ];
 /** The first page of each main place that is built. */
 export const PLACES = SCREENS.filter((s): s is Screen & { place: Place } => !!s.main);

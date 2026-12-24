@@ -481,7 +481,7 @@ export function path(blueprint: Blueprint, known: Known = {}): Path {
     for (const [i, l] of (g?.limits ?? []).entries()) { const what = listed([...(l.calls ? [many(l.calls, "call")] : []), ...(l.writes ? [many(l.writes, "write")] : [])]); s.holds.push({ id: `guards.limits.${i}`, says: `No more than ${what} a ${l.per}`, short: `${what} a ${l.per}`, does: "limits", open: `guards.limits.${i}` }); }
     if (g?.outside) s.holds.push({ id: "guards.outside", says: g.outside === "hold" ? "A write that uses a value from outside asks a person" : "It is told which values came from outside", short: "values from outside", does: g.outside === "hold" ? "asks" : "tells", open: "guards.outside" });
     if (top.spend) { const one = top.spend, u = one.in === "tokens" ? "tokens" : one.in, all = [...(one.run ? [`${one.run.toLocaleString("en-GB")} ${u} a run`] : []), ...(one.day ? [`${one.day.toLocaleString("en-GB")} ${u} a day`] : []), ...(one.person ? [`${one.person.toLocaleString("en-GB")} ${u} a person a day`] : [])]; if (all.length) s.holds.push({ id: "spend", says: `The model may use ${listed(all)}`, short: all[0]!, does: "limits", open: "spend" }); }
-    for (const { book, rules } of booksOf(top)) for (const { rule, on: ons } of rules) if (ons.some((o) => o.kind === "tool" && flows.some((f) => fits(o.name, f.id)))) met.add(book.name);
+    for (const { book, rules } of booksOf(top)) for (const { on: ons } of rules) if (ons.some((o) => o.kind === "tool" && flows.some((f) => fits(o.name, f.id)))) met.add(book.name);
   }
 
   // ---- what does not hold together

@@ -1,7 +1,7 @@
 // Where everything on a path stands. Fixed work runs left to right, the usual way on one straight line, other ways below it.
 // What a model may choose from hangs from a rail, each on a contact of its own. The same path always gives the same picture,
 // and nothing here knows of a screen: the board, the page and the picture that goes with the agent are all drawn from this.
-import { around, graph, longest, WRONG, type Graph } from "./graph.ts";
+import { around, graph, longest, WRONG } from "./graph.ts";
 import type { Hold, Line, Path, Station } from "./types.ts";
 
 export type Point = [number, number];

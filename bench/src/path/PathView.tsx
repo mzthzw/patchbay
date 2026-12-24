@@ -1,0 +1,36 @@
+// The same drawing standing by itself, in whatever box it is given: a page of its own, a version, a part of another page.
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import "../css/path.css";
+import type { Path } from "../../../src/path/index.ts";
+import { data, open } from "../data/state.ts";
+import { face } from "../lib/measure.ts";
+import { where } from "../lib/route.ts";
+import { Failed, Icon, Tip } from "../ui/index.ts";
+import { logoFor, useLook, usePath } from "./data.ts";
+import { Over } from "./Over.tsx";
+import { Scene } from "./scene.ts";
+import { StationSheet } from "./Station.tsx";
+
+/** Drawn as its box is, and drawn again only while something moves. */
+export function useScene(path: Path | null) {
+  const box = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), scene = useMemo(() => { const s = new Scene(); s.band = 0; s.t.x = s.t.to = 1; s.logo = logoFor(s); return s; }, []), n = face.use((s) => s.n), size = useRef({ w: 0, h: 0 }); useLook(scene);
+  useLayoutEffect(() => { let id = 0, last = 0; const tick = (now: number) => { const dt = last ? Math.min(.034, Math.max(.004, (now - last) / 1000)) : 1 / 60; last = now; id = scene.frame(dt) ? requestAnimationFrame(tick) : 0; if (!id) last = 0; }; scene.wake = () => { if (!id) id = requestAnimationFrame(tick); }; scene.attach(canvas.current); return () => { cancelAnimationFrame(id); scene.wake = () => {}; scene.attach(null); }; }, [scene]);
+  useLayoutEffect(() => { const el = box.current!; const look = () => { const r = { x: 0, y: 0, w: el.clientWidth, h: el.clientHeight }; if (!r.w || size.current.w === r.w && size.current.h === r.h) return; size.current = r; scene.rooms(r, r); }; look(); const seen = new ResizeObserver(look); seen.observe(el); return () => seen.disconnect(); }, [scene]);
+  useLayoutEffect(() => { if (path) scene.setPath(path); }, [path, scene]); useEffect(() => { scene.touch(); }, [n, scene]);
+  return { scene, box, canvas };
+}
+
+export function PathView({ path }: { path: Path }) {
+  const { scene, box, canvas } = useScene(path), [near, setNear] = useState<string | null>(null), [all, setAll] = useState(false);
+  return <div className="path-own">
+    <div className="path-plate" ref={box}><canvas ref={canvas} aria-hidden /><Over scene={scene} path={path} label={`The whole way through ${path.title}`} pressed={(at) => { const id = at.station ?? path.lines.find((l) => l.id === at.line)?.from; if (!id) return; if (at.station && !at.named && scene.has(id)) scene.fold(id); else setNear(id); }} /></div>
+    <div className="path-under"><span className="path-zoom"><Tip says="Further"><button type="button" className="quiet" aria-label="Further" onClick={() => scene.near(1 / 1.5)}><Icon name="minus" /></button></Tip><button type="button" className="path-all" onClick={() => scene.fit()}>All of it</button><Tip says="Nearer"><button type="button" className="quiet" aria-label="Nearer" onClick={() => scene.near(1.5)}><Icon name="plus" /></button></Tip></span><button type="button" className="path-all" aria-pressed={all} onClick={() => { scene.all(!all); setAll(!all); }}>{all ? "Fold it again" : "Unfold everything"}</button></div>
+    <StationSheet path={path} id={near} agent={path.agent} close={() => setNear(null)} go={(id) => { scene.show(id); setNear(id); }} />
+  </div>;
+}
+
+/** An address of its own while the bench is being built: /path/:agent. */
+export default function Page() {
+  const name = where.use((s) => s.route.part.agent ?? ""), bad = data.use((s) => s.agentBad), here = data.use((s) => s.name), { path } = usePath(); useEffect(() => { open(name); }, [name]);
+  return <><h1 className="sr">The way through {path?.title ?? name}</h1>{bad ? <Failed says={bad.says} again={() => open(name)} /> : path && here === name && path.stations.length ? <PathView path={path} /> : null}</>;
+}
