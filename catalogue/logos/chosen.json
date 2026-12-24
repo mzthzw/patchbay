@@ -1,5 +1,7 @@
 {
- "aws": { "set": "svgl", "name": "Amazon Web Services" },
- "gusto": { "set": "simple-icons", "name": "Gusto" },
- "slack": { "colour": "#4A154B" }
+ "aws": {"set": "svgl", "name": "Amazon Web Services"},
+ "gusto": {"set": "simple-icons", "name": "Gusto"},
+ "slack": {"colour": "#4A154B"},
+ "workday": {"url": "https://www.workday.com/content/dam/web/zz/images/logos/workday/workday-logo.svg", "why": "Workday's own logo from its site; no set has it and the site names no icon", "darkUrl": "https://www.workday.com/content/dam/web/zz/images/logos/workday/workday-logo-reversed.svg"},
+ "zoho-crm": {"url": "https://www.zohowebstatic.com/sites/zweb/images/crm/zoho-crm-product-logo.svg", "why": "the product's own logo, named on zoho.com/crm"}
 }

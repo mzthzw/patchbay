@@ -22,9 +22,9 @@ const AGENT = "patchbay";
 const LIMIT = 20 * 1024;
 
 interface Platform { id: string; name: string; vendor?: string; site?: string }
-interface Logo { tile?: true; file: string; dark?: string; colour: string; from: string; licence: string; kind: "vector" | "picture" }
+interface Logo { owner?: true; tile?: true; file: string; dark?: string; colour: string; from: string; licence: string; kind: "vector" | "picture" }
 /** A hand choice: a named entry of a set, an address, nothing at all, or only a colour for whatever is found. */
-interface Choice { set?: string; name?: string; url?: string; licence?: string; colour?: string; skip?: boolean; why?: string }
+interface Choice { set?: string; name?: string; url?: string; darkUrl?: string; licence?: string; colour?: string; skip?: boolean; why?: string }
 
 /** The front ends, hosts and model services, which are not in the catalogue. No site: a kind of channel, not a product. */
 const EXTRAS: Platform[] = [
@@ -56,7 +56,8 @@ function domain(address: string | undefined): string {
 }
 
 /** Sites where many companies keep their brand files, so the address says nothing about who owns the mark. */
-const SHARED = new Set(["github.com", "githubusercontent.com", "wikipedia.org", "wikimedia.org", "figma.com", "brandfetch.com", "worldvectorlogo.com", "npmjs.com"]);
+const SHARED = new Set(["github.com", "githubusercontent.com", "wikipedia.org", "wikimedia.org", "figma.com", "brandfetch.com", "worldvectorlogo.com", "npmjs.com",
+  "gitlab.com", "bitbucket.org", "github.io", "readthedocs.io", "postman.com", "swaggerhub.com"]);
 
 // ---------------------------------------------------------------- the open sets
 
@@ -118,6 +119,14 @@ async function loadSets(): Promise<Entry[]> {
   return entries;
 }
 
+/** Addresses that are one owner's, so that a set's mark for a product is not refused for using another of them. */
+const SAME_OWNER = [
+  ["google.com", "gmail.com", "gstatic.com", "about.google", "withgoogle.com", "youtube.com"],
+  ["microsoft.com", "azure.com", "office.com", "live.com", "outlook.com"],
+  ["atlassian.com", "atlassian.net"], ["zoho.com", "zohowebstatic.com"],
+];
+const sameOwner = (a: string, b: string) => a === b || SAME_OWNER.some((group) => group.includes(a) && group.includes(b));
+
 interface Match { entry: Entry; loose?: string; score: number }
 
 /** The entries that could be this platform, best first. A name alone is trusted only when it is the whole name. */
@@ -134,7 +143,8 @@ function matches(p: Platform, entries: Entry[]): Match[] {
   }
   near.add(norm(`${vendor} ${p.name}`));
   near.delete("");
-  const site = domain(p.site);
+  // A project whose only address is on a code host has no site of its own to compare.
+  const site = SHARED.has(domain(p.site)) ? "" : domain(p.site);
   const found: Match[] = [];
   for (const entry of entries) {
     const names = [entry.name, ...entry.also].map(norm);
@@ -143,7 +153,8 @@ function matches(p: Platform, entries: Entry[]): Match[] {
     if (!hit) continue;
     const theirs = domain(entry.url);
     const known = theirs !== "" && !SHARED.has(theirs) && site !== "";
-    const same = known && theirs === site;
+    // Another of the owner's addresses counts only for the whole name.
+    const same = known && (theirs === site || (whole && sameOwner(theirs, site)));
     // A part of a name ("Teams", "Foundry") is another company's mark unless the address agrees.
     if (!whole && !same) continue;
     const loose = !whole ? `"${entry.name}" for "${p.name}" (${entry.set}, same site)`
@@ -326,10 +337,10 @@ int main(int argc, char **argv) { @autoreleasepool {
     if (a < 128) continue;
     int r = MIN(255, p[0] * 255 / a), g = MIN(255, p[1] * 255 / a), b = MIN(255, p[2] * 255 / a);
     n++;
-    // Under 1.7:1 against #0b0b0c, by the WCAG measure of relative luminance: dark teal at 1.6:1 is already hard to see.
+    // Under 2:1 against #0b0b0c, by the WCAG measure of relative luminance: dark teal at 1.6:1 and dark slate at 1.7:1 are already lost.
     double linear[3], channel[3] = { r / 255.0, g / 255.0, b / 255.0 };
     for (int c = 0; c < 3; c++) linear[c] = channel[c] <= 0.04045 ? channel[c] / 12.92 : pow((channel[c] + 0.055) / 1.055, 2.4);
-    if (0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2] < 0.041) faint++;
+    if (0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2] < 0.057) faint++;
     int lum = (2126 * r + 7152 * g + 722 * b) / 10000;
     sum += lum;
     if (lum < 50) dark++;
@@ -522,7 +533,14 @@ const blackOnly = (m: Made) => m.seen.dark > 0.9 && m.seen.grey > 0.95;
 
 /** The same one-colour black mark in white, for dark pages. Nothing but the colour changes. */
 function whitened(data: string): string {
-  const white = data.replace(/(fill|stroke|stop-color)(="|:)\s*(#000000|#000|black|#1[0-9a-f]{5}|#0[0-9a-f]{5}|currentColor|rgb\(0,\s*0,\s*0\))(?=[";])/gi, "$1$2#fff");
+  const black = (value: string) => {
+    if (/^(black|currentColor|rgb\(0,\s*0,\s*0\))$/i.test(value)) return true;
+    const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(value)?.[1];
+    if (!hex) return false;
+    const [r, g, b] = (hex.length === 3 ? [...hex].map((c) => c + c) : hex.match(/../g)!).map((c) => parseInt(c, 16));
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b! < 60 && Math.max(r!, g!, b!) - Math.min(r!, g!, b!) < 40;
+  };
+  const white = data.replace(/(fill|stroke|stop-color)(="|:)\s*([^";]+)(?=[";])/gi, (all, name, sign, value) => black(value.trim()) ? `${name}${sign}#fff` : all);
   return /^<svg[^>]* fill=/.test(white) ? white : white.replace(/^<svg /, '<svg fill="#fff" ');
 }
 
@@ -622,6 +640,8 @@ async function manifestIcons(html: string, base: string): Promise<string[]> {
 }
 
 async function fromSite(p: Platform): Promise<Fetched> {
+  // The icon of a code host or a shared site is the host's mark, never the mark of a project kept there.
+  if (SHARED.has(domain(p.site)) && norm(p.name) !== domain(p.site).split(".")[0]) throw new Error(`its only address is on ${domain(p.site)}`);
   if (MANY.has(domain(p.site)) && norm(p.name) !== domain(p.site).split(".")[0]) throw new Error(`${domain(p.site)} would show its owner's mark, not this product's`);
   const page = await get(p.site!);
   // A site that sends us to another company is not showing this platform's mark.
@@ -647,6 +667,40 @@ async function fromSite(p: Platform): Promise<Fetched> {
   throw new Error(failed.join(", "));
 }
 
+// ---------------------------------------------------------------- the owner's mark
+
+/**
+ * Where a product has no mark of its own to be found, its owner's mark stands for it: it is that owner's product.
+ * Never the other way round. `site` is for an owner whose short form is on its own site rather than in a set.
+ */
+const OWNERS: Record<string, { set: string; name: string; site?: string; products: string[] }> = {
+  microsoft: { set: "gilbarbara", name: "Microsoft", products: ["microsoft-graph", "microsoft-fabric", "microsoft-purview", "microsoft-sentinel",
+    "microsoft-partner-center", "microsoft-foundry", "bot-framework", "microsoft-advertising", "dynamics-365-business-central", "power-platform-admin", "copilot-studio-direct-line"] },
+  azure: { set: "gilbarbara", name: "Microsoft Azure", products: ["azure-communication-email", "azure-resource-manager"] },
+  google: { set: "gilbarbara", name: "Google", products: ["google-people", "google-vault", "google-merchant", "google-business-profile",
+    "google-cloud-identity", "google-workspace-admin"] },
+  "google-cloud": { set: "gilbarbara", name: "Google Cloud", products: ["vertex-ai"] },
+  oracle: { set: "gilbarbara", name: "Oracle", site: "https://www.oracle.com/", products: ["oracle", "oracle-fusion"] },
+  sap: { set: "gilbarbara", name: "SAP", products: ["sap-business-bydesign"] },
+  zoho: { set: "gilbarbara", name: "Zoho", products: ["zoho-crm", "zoho-desk", "zoho-inventory"] },
+  twilio: { set: "gilbarbara", name: "Twilio", products: ["twilio-flex"] },
+};
+
+async function fromOwner(p: Platform, entries: Entry[]): Promise<Result | undefined> {
+  const owner = Object.values(OWNERS).find((o) => o.products.includes(p.id));
+  if (!owner) return undefined;
+  const entry = entries.find((e) => e.set === owner.set && e.name === owner.name);
+  if (owner.site) {
+    try {
+      const made = await fromSite({ id: p.id, name: owner.name, site: owner.site });
+      return await save(p, made, { from: made.from, licence: "Trade mark of its owner" }, made.dark);
+    } catch { /* the set's mark, below */ }
+  }
+  if (!entry) return undefined;
+  const made = await makeSvg(await readFile(entry.path, "utf8"), p.id);
+  return save(p, made, { from: entry.from, licence: entry.licence });
+}
+
 // ---------------------------------------------------------------- one platform
 
 interface Result { logo?: Logo; loose?: string; look?: string[]; why?: string }
@@ -657,10 +711,17 @@ async function save(p: Platform, made: Made, rest: { from: string; licence: stri
   await writeFile(join(out, file), made.data);
   const colour = (rest.colour || made.seen.colour).toUpperCase();
   const logo: Logo = { file, colour, from: rest.from, licence: rest.licence, kind: made.kind };
-  if (dark && !dark.big) { logo.dark = `${p.id}-dark.${dark.ext}`; await writeFile(join(out, logo.dark), dark.data); }
-  else if (blackOnly(made) && made.ext === "svg" && made.kind === "vector" && whitened(made.data as string) !== made.data) {
-    logo.dark = `${p.id}-dark.svg`;
-    await writeFile(join(out, logo.dark), whitened(made.data as string));
+  // A dark copy is kept only if it does show on a dark page.
+  const shows = async (data: string | Buffer, ext: string) => (await look(data, ext, p.id)).faint <= FAINT;
+  if (dark && !dark.big && await shows(dark.data, dark.ext)) {
+    logo.dark = `${p.id}-dark.${dark.ext}`;
+    await writeFile(join(out, logo.dark), dark.data);
+  } else if (blackOnly(made) && made.ext === "svg" && made.kind === "vector") {
+    const white = whitened(made.data as string);
+    if (white !== made.data && await shows(white, "svg")) {
+      logo.dark = `${p.id}-dark.svg`;
+      await writeFile(join(out, logo.dark), white);
+    }
   }
   if (made.big) look_.push("over 20 KB");
   if (made.ratio > 1.7 || made.ratio < 0.6) look_.push(`${made.ratio.toFixed(1)}:1, may be a wordmark`);
@@ -668,11 +729,23 @@ async function save(p: Platform, made: Made, rest: { from: string; licence: stri
 }
 
 async function one(p: Platform, choice: Choice, entries: Entry[]): Promise<Result> {
+  let result: Result;
+  try { result = await own(p, choice, entries); }
+  catch (e) { result = { why: (e as Error).message }; }
+  if (result.logo || choice.skip) return result;
+  const owners = await fromOwner(p, entries);
+  if (!owners?.logo) return result;
+  owners.logo.owner = true;
+  return owners;
+}
+
+/** The product's own mark. */
+async function own(p: Platform, choice: Choice, entries: Entry[]): Promise<Result> {
   if (choice.skip) return { why: `left out by hand: ${choice.why ?? "chosen.json"}` };
   const tried: string[] = [];
   if (choice.url) {
     const made = await fromAddress(choice.url, p.id);
-    return save(p, made, { from: made.from, licence: choice.licence ?? "Trade mark of its owner", colour: choice.colour }, made.dark);
+    return save(p, made, { from: made.from, licence: choice.licence ?? "Trade mark of its owner", colour: choice.colour }, choice.darkUrl ? await fromAddress(choice.darkUrl, `${p.id}-d`) : made.dark);
   }
   const list: Match[] = choice.set
     ? entries.filter((e) => e.set === choice.set && e.name === choice.name).map((entry) => ({ entry, score: 9 }))
@@ -765,6 +838,14 @@ Sets used:
 - [devicon](https://github.com/devicons/devicon): MIT, Copyright (c) 2015 konpa.
 - [Simple Icons](https://github.com/simple-icons/simple-icons): CC0-1.0; some brands set their own terms, see its DISCLAIMER.md.
 
+Entries marked \`"owner": true\` show the mark of the company whose product it is, because no mark of the product's own
+was found.
+
+Not used: Microsoft's published icon sets (Azure, Dynamics 365, Power Platform, Fabric, Entra). Their terms permit use
+"in architectural diagrams, training materials, or documentation" only, which a list of platforms is not
+(https://learn.microsoft.com/en-us/azure/architecture/icons/). Google Cloud's icon page (https://cloud.google.com/icons)
+states no terms for its downloads, so they are not used either.
+
 Marks marked "Trade mark of its owner" were taken from the owner's own site. A set's licence covers its files, not the
 trade marks in them.
 
@@ -836,6 +917,7 @@ for (const [id, logo] of Object.entries(sorted)) {
 }
 lines("Same mark on more than one platform", [...bytes.values()].filter((ids) => ids.length > 1).map((ids) => ids.join(", ")));
 lines("On a white tile in the dark", tiles);
+lines("The owner's mark, for want of the product's own", [...results].flatMap(([id, r]) => r.logo?.owner ? [id] : []));
 lines("Loose matches, check by eye", [...results].flatMap(([id, r]) => r.loose ? [`${id}: ${r.loose}`] : []));
 lines("Also check", [...results].flatMap(([id, r]) => r.look?.length ? [`${id}: ${r.look.join("; ")}`] : []));
 lines("Without a mark", [...results].flatMap(([id, r]) => r.logo ? [] : [`${id}: ${r.why}`]));

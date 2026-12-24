@@ -13,6 +13,14 @@ Sets used:
 - [devicon](https://github.com/devicons/devicon): MIT, Copyright (c) 2015 konpa.
 - [Simple Icons](https://github.com/simple-icons/simple-icons): CC0-1.0; some brands set their own terms, see its DISCLAIMER.md.
 
+Entries marked `"owner": true` show the mark of the company whose product it is, because no mark of the product's own
+was found.
+
+Not used: Microsoft's published icon sets (Azure, Dynamics 365, Power Platform, Fabric, Entra). Their terms permit use
+"in architectural diagrams, training materials, or documentation" only, which a list of platforms is not
+(https://learn.microsoft.com/en-us/azure/architecture/icons/). Google Cloud's icon page (https://cloud.google.com/icons)
+states no terms for its downloads, so they are not used either.
+
 Marks marked "Trade mark of its owner" were taken from the owner's own site. A set's licence covers its files, not the
 trade marks in them.
 
