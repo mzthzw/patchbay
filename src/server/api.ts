@@ -11,18 +11,18 @@
 import type { Allow, Blueprint, CallUse, FrontId, HostId } from "../blueprint/types.ts";
 import type { Category, Effect } from "../catalogue/types.ts";
 import type { Carry, Out, OutId, Written } from "../exports/types.ts";
-import type { Run } from "../flows/types.ts";
 import type { Attack, Risk, Tried } from "../guards/types.ts";
 import type { Base, Built } from "../knowledge/types.ts";
 import type { LearnEvent } from "../learn/types.ts";
 import type { House, Shown } from "../options/types.ts";
 import type { May } from "../runtime/access.ts";
 import type { Part } from "../runtime/parts.ts";
-import type { Changed, Missed, On, RunFull, RunRow, RunStep, Waiting } from "../runtime/run.ts";
-export type { Changed, Missed, On, RunFull, RunRow, RunStep, Waiting };
-import type { Handed } from "../live/types.ts";
+import type { Changed, On, RunFull, RunRow, RunStep, Waiting } from "../runtime/run.ts";
+import type { Tested } from "../runtime/trial.ts";
+export type { Changed, On, RunFull, RunRow, RunStep, Tested, Waiting };
+import type { Known as PathKnown, Path, taken } from "../path/index.ts";
 import type { Clash } from "../blueprint/versions.ts";
-import type { Connection, ConnectEvent } from "./connect.ts";
+import type { ConnectEvent } from "./connect.ts";
 
 /** 409: both changes, side by side. Where `clash.both` is empty the same patch may be sent again with `clash.now`. */
 export interface Refused { error: string; next?: string[]; clash: Clash }
@@ -33,7 +33,7 @@ export interface Me { id: string; name: string; owner: boolean; /** By agent; "*
 /**
  * GET /api/people. POST /api/people { name, may } gives { person, open }: an address with a key of their own, shown once.
  * PATCH /api/people/:id { may }. DELETE ends it at once, open pages too. Only the owner. What a person tries runs as them:
- * their own conversations, nobody else's sign-ins, and they answer no yes that is asked of another.
+ * their own conversations and nobody else's sign-ins.
  */
 export interface Guest { id: string; name: string; may: Record<string, Right>; since: string; last?: string }
 
@@ -52,7 +52,9 @@ export interface Choice<T> { id: T; name: string; logo: Logo; does: string; need
 
 /** GET /api/agents, POST /api/agents { job }, GET /api/agents/:name, PATCH /api/agents/:name (JSON merge patch on the blueprint; a list of named things may also be patched by name, { tools: { chase: { use: "..." }, old: null } }; send the revision it was made from in If-Match), DELETE moves it to agents/.removed */
 export interface AgentRow { name: string; title: string; job: string; platforms: string[]; fronts: FrontId[]; host: HostId; changed: string; state: State }
-export type State = { step: StepId; problems: number; tests?: { passed: number; of: number }; written?: string };
+export type State = { step: StepId; problems: number; tests?: { passed: number; of: number }; written?: WrittenOut[] };
+/** Where it was written out to, newest first. `changed`: it is no longer as it was then. */
+export interface WrittenOut { to: OutId; path: string; at: string; revision: string; changed: boolean }
 /** "write" is shown as Outputs. */
 export type StepId = "job" | "platforms" | "actions" | "connect" | "knowledge" | "rules" | "guards" | "flow" | "front" | "host" | "try" | "write";
 export interface AgentFull { blueprint: Blueprint; revision: string; problems: Problem[]; state: State; files: { path: string; bytes: number }[]; /** Whether whoever is asking may change it. Absent: they may. */ may?: Right; /** What the blueprint's reach amounts to. */ reach?: { platform: string; calls: Partial<Record<Effect, number>>; scopes: string[] }[] }
@@ -63,50 +65,36 @@ export interface Problem { at: string; /** The file it is in, where that is not 
 export interface Suggestion { id: string; step: StepId; label: string; why: string; patch: unknown; effect?: Effect; calls?: string[] }
 
 /** POST /api/agents/:name/work { say } : hands a piece of work to the coding agent in the terminal. POST …/stop ends it. */
-/** POST /api/agents/:name/say { conversation?, text } | { conversation, approve: string, yes: boolean } : talk to it, against the practice platforms. */
-/** POST /api/agents/:name/test. POST /api/agents/:name/write { to? } */
 
 /** GET /api/rules : { name, title, about, rules: number }[]. GET /api/rules/:book gives RuleBook and its revision. PATCH as for an agent. POST …/check gives Checked. */
 /** GET /api/knowledge : Base & { built?: Built }. POST /api/knowledge/:base/build. POST …/ask { ask, as? } gives { pieces: Piece[], says? }. */
-/** GET /api/agents/:name/runs gives Run[], newest first. */
 
-// ---- Home, and what waits for a person
+// ---- Trying it
 
-/** GET /api/home : everything wired as it is now. The page listens to the events to keep it moving. */
-export interface Home {
-  platforms: { id: string; name: string; logo: Logo; agents: string[]; state: Connection["state"]; to?: "sandbox" | "live"; account?: string }[];
-  agents: (AgentRow & { live: number; last?: RunRow; tests?: { passed: number; of: number; at: string } })[];
-  fronts: { id: FrontId; name: string; logo: Logo; agents: string[] }[];
-  /** One cable: an agent to a platform or a front end, and what goes along it. */
-  wires: { agent: string; platform?: string; front?: FrontId; effects: Partial<Record<Effect, number>> }[];
-  live: RunRow[];
-  needs: Need[];
-  /** The last seven days, all agents together. */
-  week: { runs: number; failed: number; empty: number; missed: number; calls: number; writes: number; tokens: number };
-}
-/** Most pressing first. `open` is the page's own address where it is dealt with: "/a/invoice-chaser/connect". */
-export type Need = { says: string; since: string; open: string; agents: string[] } & (
-  | { kind: "yes"; waiting: string }
-  | { kind: "handed"; handed: string }
-  | { kind: "sign-in"; platform: string }
-  | { kind: "question"; ask: string }
-  | { kind: "failed"; run: string }
-  | { kind: "missed"; missed: Missed }
-  | { kind: "wrong"; problems: number }
-);
+/**
+ * An agent runs here only to be tried while it is being made: said something to, played a test, or one call of it made. Tries
+ * are kept in the agent's own folder, git-ignored, the last hundred.
+ *
+ * GET /api/agents/:name/tries?kind=&limit= gives TryRow[], newest first. GET …/tries/:id gives TryFull. DELETE takes one away. POST …/tries/:id/stop.
+ * POST /api/agents/:name/say { conversation?, text, as?, on?, files? } gives { conversation, run }. `as`: a name from its tests' people.
+ * POST /api/agents/:name/say { conversation, approve, yes, says?, as? } answers what it asked there. 409 with { waiting } when what would be written has changed since.
+ * POST /api/agents/:name/say { conversation, stop: true }.
+ * POST /api/agents/:name/start { start: number, event?, on? } plays work that begins by itself. It gives { conversation, run }, or { says } when there was no reason to start.
+ * POST /api/agents/:name/test { tests?: string[], model?: true } plays its tests, from their scripts or with the real model. The events "ran" and "test" tell how it goes.
+ * POST /api/agents/:name/try { call, with } makes one call on the practice platform and gives Tried1.
+ * `on`: "practice", the usual, or "sandbox" or "live" for a platform signed in to under Connections. On live every write asks, whatever the agent says.
+ */
+export interface TryRow { id: string; kind: "say" | "start" | "test"; says: string; at: string; on: On; /** A test: whether it passed. */ ok?: boolean; state: RunRow["state"]; conversation: string; revision: string; calls: number; writes: number; /** "script" or a model. */ by: string }
+export interface TryFull extends TryRow { runs: RunFull[]; tested?: Tested; /** What it still asks. */ waiting: Waiting[] }
+export interface Tried1 { ms: number; sent: { method: string; url: string; body?: unknown }; status: number; got: unknown; says?: string }
 
-/** GET /api/waiting : what waits for a person, oldest first: a yes that was asked for, and work handed over to somebody. ?agent= and ?kind= narrow it. */
-export type Waits = Waiting | HandedOver;
-/** Work an agent gave to a person (src/live/types.ts), as it stands. Closed ones are left out. */
-export interface HandedOver extends Handed { kind: "handed"; title: string; since: string; /** Who it is meant for: a group or a name. */ to: string; on: "practice" | "sandbox" | "live" }
-/** POST /api/waiting/:id for one of these: { take: true } | { say: string } | { back: string } (a note for the agent, which goes on) | { close: string }. It gives { waiting: HandedOver | null }. 409 when somebody else has taken it. */
-/** POST /api/waiting/:id for a yes: { yes, says?, form? } gives { waiting: null } once it has gone on, or the Waiting as it now stands where a second yes is needed. 409 when what would be written has changed since it was shown. */
+/**
+ * The whole way through it (src/path). GET /api/agents/:name/path?version= gives PathFull. GET …/path/play?test=|try= gives Play.
+ * POST …/path/try { test | say | event, whatIf? } plays it on the practice platforms and gives { run }.
+ */
+export interface PathFull { path: Path; known: PathKnown; taken: ReturnType<typeof taken> }
 
-// ---- Runs
-
-/** GET /api/runs?agent=&state=&platform=&on=&q=&before=&limit= gives { runs: RunRow[], more?: string }. */
-/** GET /api/runs/:id gives RunFull. POST /api/runs/:id/stop. DELETE takes it out of the list and off the disk. */
-/** GET /api/missed gives Missed[]. */
+/** What tries made in a sandbox or a real account. GET /api/agents/:name/made gives Changed[]. POST …/made/undo { ids } gives { waiting: string[] }: each is a write like any other, and asks. */
 
 // ---- Versions
 
@@ -117,14 +105,12 @@ export interface Version {
   /** What changed from the one before, in words: "Refunds over 200 now ask". */
   says: string[];
   problems: number; tests?: { passed: number; of: number };
-  runs: number; changed: number;
   /** Written out as this version. */
   written?: string[];
 }
-/** GET /api/agents/:name/versions/:revision : that version whole, what going back to it would change, and what the versions since have done outside, which going back does not undo. */
-export interface VersionFull extends Version { blueprint: Blueprint; back: { says: string[]; patch: unknown }; since: Changed[] }
+/** GET /api/agents/:name/versions/:revision : that version whole, and what going back to it would change. */
+export interface VersionFull extends Version { blueprint: Blueprint; back: { says: string[]; patch: unknown } }
 /** POST /api/agents/:name/versions/:revision/back gives AgentFull. POST /api/agents/:name/undo takes back the last change. */
-/** GET /api/changed?agent=&version=&run= gives Changed[]. POST /api/changed/undo { ids } gives { waiting: string[] }: each undo is a write like any other, and asks. */
 
 /** GET /api/agents/:name/added gives Added[] (src/live/types.ts): what stands in it that nobody asked for, by whom and why. PATCH { keep?: string[], leaveOut?: string[] } gives { agent: AgentFull, also: string[] }, `also` being what went with it. */
 
@@ -175,8 +161,6 @@ export interface Settings {
   groups: { id: string; about: string; people: number }[];
   models: { through: string; state: "ready" | "not signed in" | "not looked"; says?: string }[];
   workers: Parts["workers"];
-  /** Tokens by agent and month. No prices are kept here: they change. */
-  spend: { month: string; agent: string; model: string; in: number; out: number; cached: number }[];
 }
 
 /** GET /api/agents/:name/guards. PATCH { on: { "<risk>.<guard>": boolean }, accept: { "<risk>": { why } | null } } gives the same. POST …/guards/attack { risks? } runs the attacks and tells them as events. */
@@ -187,7 +171,7 @@ export interface OutPlan { out: Out; carries: Carry[]; options: Shown[]; logins:
 
 /** GET /api/events (server-sent). Every event has a number; a page that reconnects asks for those it missed. */
 export type Event = { n: number; at: number; agent?: string } & (
-  | { type: "changed"; revision: string; by: "page" | "terminal" | "file"; paths: string[] }
+  | { type: "changed"; revision: string; by: Version["by"]; paths: string[] }
   | { type: "work"; run: string; state: "started" | "done" | "failed" | "stopped"; says?: string }
   | { type: "line"; run: string; kind: "say" | "command" | "output" | "file" | "error"; text: string }
   | { type: "say"; conversation: string; id: string; text: string; done: boolean }
@@ -197,12 +181,9 @@ export type Event = { n: number; at: number; agent?: string } & (
   | { type: "wrote"; out?: OutId; path: string; files: { path: string; bytes: number }[]; next: { say: string; command: string }[]; secrets: { name: string; about: string; where: string }[] }
   | { type: "catalogue"; platforms: string[]; state: "pulling" | "ready" | "failed"; done: number; of: number }
   | { type: "built"; base: string; state: "running" | "done" | "failed"; done?: number; of?: number; built?: Built; says?: string }
-  | { type: "run"; run: Run }
   /** A run of any kind began, went on or ended. `step` is the one that changed. */
   | { type: "ran"; run: RunRow; step?: RunStep }
   | { type: "waiting"; waiting: Waiting; state: "asked" | "yes" | "no" | "too late" }
-  | { type: "handed"; handed: HandedOver }
-  | { type: "missed"; missed: Missed }
   | { type: "tried"; tried: Tried }
   /** Something the agent worked out that could be kept. Its patch is applied only when a person says so. */
   | { type: "suggest"; suggestion: Suggestion }

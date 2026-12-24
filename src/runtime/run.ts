@@ -23,7 +23,7 @@ export interface RunRow {
   says: string;
   began: string; ended?: string;
   calls: number; writes: number; asked: number;
-  /** It was handed over to a person: the id in /api/waiting. */
+  /** It was handed over to a person. */
   handed?: string;
   tokens?: { in: number; out: number; cached: number }; model?: string;
   /** The version of the agent it ran on from start to end. */
