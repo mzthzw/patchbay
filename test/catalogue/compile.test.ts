@@ -1,0 +1,109 @@
+import assert from "node:assert/strict";
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { fold, make, ownReadings, place, realOrigin } from "../../tools/compile.ts";
+import { faultsIn, mustFaults } from "../../tools/faults.ts";
+import { kindWords } from "../../tools/record.ts";
+import { fromExtensions, fromSecurity, fromWords, leastFirst } from "../../tools/scopes.ts";
+import { enough, scopesFor } from "../../src/catalogue/scopes.ts";
+import { pack } from "../../src/catalogue/store.ts";
+import { compiled, OPENAPI, platform, reading, source, SWAGGER, WSDL } from "./kit.ts";
+
+test("the same input gives the same bytes", () => {
+  const once = () => { const c = compiled("openapi", OPENAPI); return pack({ shapes: c.shapes, operations: c.operations }).toString("base64"); };
+  assert.equal(once(), once());
+});
+
+test("made-up addresses become blanks, real ones stay", () => {
+  const p = platform({ host: "https://{site}.acorn-crm.com", blanks: [{ name: "site", label: "Your site", example: "oak" }] });
+  assert.equal(realOrigin("https://your-domain.acorn-crm.com", p), "https://{site}.acorn-crm.com");
+  assert.equal(realOrigin("https://<tenantHostname>", p), undefined);
+  assert.equal(realOrigin("https://api.example.com", p), undefined);
+  assert.equal(realOrigin("http://localhost:8080", p), undefined);
+  assert.equal(realOrigin("https://files.acorn-crm.com", p), "https://files.acorn-crm.com");
+  assert.equal(realOrigin("https://api.domain.com.au", p), "https://api.domain.com.au");
+});
+
+test("a server's own path is part of the call; another host is its base", () => {
+  const p = platform(), d = (server: string, path: string) => ({ name: "", protocol: "rest", method: "GET", path, server, summary: "", note: "", params: [] }) as any;
+  assert.deepEqual(place(d("https://api.acorn-crm.com/v4/", "/a"), source("openapi"), p), { path: "/v4/a" });
+  assert.deepEqual(place(d("/v4", "/a"), source("openapi"), p), { path: "/v4/a" });
+  assert.deepEqual(place(d("https://files.acorn-crm.com", "/a"), source("openapi"), p), { path: "/a", base: "https://files.acorn-crm.com" });
+  assert.deepEqual(place(d("https://acorn.com/api", "/a"), source("openapi"), platform({ host: "https://acorn.com/api" })), { path: "/a" });
+});
+
+test("shapes that say the same are kept once, those nothing uses are left out", () => {
+  const shapes: any[] = [{ type: "object", fields: { a: { type: "object", ref: 2 } } }, { type: "object", fields: { a: { type: "object", ref: 3 } } }, { type: "string" }, { type: "string" }, { type: "integer" }];
+  const operations: any[] = [{ body: { type: "object", ref: 1 }, result: { type: "object", ref: 0 } }];
+  const out = fold(shapes, operations);
+  assert.equal(out.length, 2);
+  assert.equal(operations[0].body.ref, operations[0].result.ref);
+  const ring: any[] = [{ type: "object", fields: { me: { type: "object", ref: 0 } } }], one: any[] = [{ body: { type: "object", ref: 0 } }];
+  assert.deepEqual(fold(ring, one), ring);
+});
+
+test("facts only: none of the vendor's sentences are in what is shipped", () => {
+  const doc = structuredClone(OPENAPI) as any;
+  doc.paths["/contacts"].get.description = "A sentence of the vendor's own.";
+  const closed = compiled("openapi", doc, { redistribute: false }), open = compiled("openapi", doc);
+  assert.ok(!JSON.stringify([closed.operations, closed.shapes]).includes("sentence of the vendor"));
+  assert.ok(!JSON.stringify([closed.operations, closed.shapes]).includes("Where to write"));
+  assert.ok(JSON.stringify(open.operations).includes("sentence of the vendor"));
+  assert.deepEqual(closed.ids, open.ids, "ids do not depend on it");
+});
+
+test("one call in two files of the same API is kept once", () => {
+  const list = [source("openapi", { id: "acorn-a", api: "crm" }), source("openapi", { id: "acorn-b", api: "crm" })].map((s) => ({ source: s, reading: reading("openapi", OPENAPI) }));
+  const made = make(platform(), list, "shippable");
+  assert.equal(made.per.get("acorn-a"), 6);
+  assert.equal(made.per.get("acorn-b"), 0);
+  assert.match(made.skipped.get("acorn-b")!.at(-1)!.why, /the same call is in acorn-a/);
+  const apart = make(platform(), list.map((l, i) => ({ ...l, source: { ...l.source, api: `v${i}` } })), "shippable");
+  assert.equal(apart.operations.length, 12, "two APIs may have the same path");
+  assert.equal(new Set(apart.operations.map((o) => o.id)).size, 12);
+});
+
+test("records: the vendor's shapes name them, and one kind has one name", () => {
+  const c = compiled("openapi", OPENAPI);
+  assert.deepEqual([...new Set(c.operations.map((o) => o.record))], ["Contact"]);
+  assert.deepEqual(c.stated, { scopes: 2, kinds: 6, words: 0, records: 1 });
+  assert.deepEqual(kindWords("3 pull-request-simple"), ["pull", "request"]);
+  assert.deepEqual(kindWords("microsoft.graph.driveItem"), ["drive", "item"]);
+  assert.deepEqual(kindWords("ListOrdersResponse"), ["order"]);
+});
+
+test("rights: alternatives, several at once, extensions, prose", () => {
+  assert.deepEqual(fromSecurity([{ oauth: ["b", "a"] }, { oauth: ["c"] }, { key: [] }], new Set(["oauth"])), ["a + b", "c"]);
+  assert.deepEqual(fromExtensions({ "x-required-scopes": ["orders.read"] }), ["orders.read"]);
+  assert.deepEqual(fromWords("Nothing about rights here."), []);
+  assert.equal(leastFirst(["orders.write", "orders.read"], "read", "order")[0], "orders.read");
+  assert.equal(leastFirst(["orders.read", "orders.write"], "create", "order")[0], "orders.write");
+  assert.ok(enough(["a + b", "c"], new Set(["c"])) && !enough(["a + b"], new Set(["a"])));
+  assert.deepEqual(scopesFor([{ scopes: ["a", "b"] }, { scopes: ["b"] }, {}]), ["b"]);
+});
+
+test("the four faults are found if they come back", () => {
+  const c = compiled("openapi", OPENAPI), good = { format: 1 as const, platform: "acorn", shapes: c.shapes, operations: c.operations };
+  assert.deepEqual(faultsIn(good, platform()), []);
+  const broken = structuredClone(good);
+  broken.operations[0]!.params.push({ name: "sys\\_id", in: "query", required: false, type: "string" });
+  broken.operations[1]!.call.base = "https://your-domain.acorn-crm.com";
+  assert.ok(faultsIn(broken, platform()).length >= 2, faultsIn(broken, platform()).join("\n"));
+  assert.deepEqual(mustFaults({ "acorn.x.list": { params: ["q"] } }, () => undefined).length, 1);
+  assert.equal(mustFaults({ "a.b.list": { params: ["q"], lists: { ids: "," } } }, () => ({ id: "a.b.list", params: [{ name: "ids", in: "query", required: false, type: "string[]" }] }) as any).length, 2);
+});
+
+test("files people put in own/<platform>/ are read by what is in them", () => {
+  const dir = mkdtempSync(join(tmpdir(), "patchbay-"));
+  try {
+    mkdirSync(join(dir, "more"));
+    writeFileSync(join(dir, "leave.wsdl"), WSDL);
+    writeFileSync(join(dir, "more/orders.yaml"), SWAGGER);
+    writeFileSync(join(dir, "notes.txt"), "not read");
+    const list = ownReadings(platform(), dir);
+    assert.deepEqual(list.map((l) => [l.source.api, l.source.kind, l.reading.operations.length]), [["leave", "wsdl", 2], ["more-orders", "swagger", 3]]);
+    assert.ok(list.every((l) => !l.source.redistribute));
+  } finally { rmSync(dir, { recursive: true }); }
+});

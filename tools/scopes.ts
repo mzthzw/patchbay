@@ -1,0 +1,77 @@
+// The rights a call needs, as its description states them. Kept as alternatives, any one of which is enough; where one
+// needs several rights at once they are joined with " + ". See src/catalogue/scopes.ts for how to read them.
+import type { Effect } from "../src/catalogue/types.ts";
+import { BOTH } from "../src/catalogue/scopes.ts";
+import { stem, words } from "../src/catalogue/words.ts";
+import { isObject } from "./read/kit.ts";
+
+/** A right looks like "contacts:read", "https://…/auth/drive" or "Mail.Read", not like a word of a sentence. */
+const LIKE = /^(?=.*[a-z])[\w*][\w*.:/~-]*$/i;
+const together = (list: unknown[]) => [...new Set(list.map((s) => String(s).trim()).filter(Boolean))].sort().join(BOTH);
+
+/** From a list of requirements as OpenAPI writes it: any one is enough, and all that is inside one is needed. */
+export function fromSecurity(security: unknown, oauth: Set<string>): string[] {
+  const out = new Set<string>();
+  for (const need of Array.isArray(security) ? security : []) {
+    if (!isObject(need)) continue;
+    const all: unknown[] = [];
+    for (const [name, list] of Object.entries(need)) if (Array.isArray(list)) all.push(...list.filter((s) => typeof s === "string" && (oauth.has(name) ? s.trim() : LIKE.test(s) && /[.:/_-]|^(read|write|admin)$/.test(s) && !/^x-/i.test(s))));
+    if (all.length) out.add(together(all));
+  }
+  return [...out];
+}
+
+/** Keys of the vendors' own under which rights stand beside a call. */
+const KEYS = /^x-[\w.-]*(scopes?|permissions?|privileges?|entitlements?)$/i, NOT = /connect-scope|scope-?(type|level|description)|data-security/i;
+export function fromExtensions(op: Record<string, unknown>): string[] {
+  for (const [key, value] of Object.entries(op)) {
+    if (!KEYS.test(key) || NOT.test(key) || !value) continue;
+    const names = (v: unknown): string[] => (typeof v === "string" ? v.split(/[\s,]+/) : Array.isArray(v) ? v.flatMap((x) => (typeof x === "string" ? [x] : isObject(x) ? names(x.scopes ?? x.permissions ?? x.scope ?? x.permission ?? x.name ?? x.id) : [])) : isObject(v) ? names(v.scopes ?? v.permissions ?? v.required ?? v.name) : []).filter((s) => LIKE.test(s));
+    // [{ scopes: [a, b] }, { scopes: [c] }]
+    if (Array.isArray(value) && value.length && value.every((v) => isObject(v) && Array.isArray(v.scopes ?? v.permissions))) { const out = value.map((v) => together(names(v))).filter(Boolean); if (out.length) return [...new Set(out)]; continue; }
+    const list = names(value);
+    if (list.length) return isObject(value) && /^or$/i.test(String(value.operator ?? value.mode ?? value.type)) ? [...new Set(list)] : [together(list)];
+  }
+  return [];
+}
+
+const SAID = /\b(scopes?|permissions?)\b/i;
+/** From the vendor's prose: "need the `admin:org` or `repo` scope", "Required scope: contacts:read", "<b>Scope:</b> Staffing". */
+export function fromWords(text: unknown): string[] {
+  if (typeof text !== "string" || !SAID.test(text)) return [];
+  const s = text.slice(0, 20_000).replace(/<\/?(b|strong|em|i|p|br|li|ul|a|span)\b[^>]*>/gi, (t) => (/^<\/?(p|br|li|ul)/i.test(t) ? "\n" : "")).replace(/<\/?code>/gi, "`").replace(/\*\*|__/g, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1");
+  // Workday: one area by name, spaces and all.
+  const area = /\bSecured By Domain:/i.test(s) ? /^\s*Scope:\s*([A-Z][^\n<]{2,80}?)\s*$/m.exec(s)?.[1] : undefined;
+  if (area) return [area];
+  for (const line of s.replace(/\s*\n\s*(?=(`|need|scopes?\b))/g, " ").split(/\n+|(?<=[.!?])\s+(?=[A-Z])/)) {
+    if (!SAID.test(line) || line.length > 700) continue;
+    const label = /\b(?:required |needed |oauth ?2?(?:\.0)? |api |token |granular |necessary )*(?:scopes?|permissions?)(?: ?\(s\))?(?: required| needed)?\s*:\s*(.+)$/i.exec(line)?.[1];
+    const told = /\b(need|needs|require|requires|required|must have|must include|with|using|has|have|grant|granted)\b/i.test(line);
+    const quoted = [...(label ?? line).matchAll(/[`"']([^`"'\s]{2,120})[`"']/g)].map((m) => m[1]!).filter((x) => LIKE.test(x));
+    // Without quotes only what can be nothing else: a word with a colon or two dots in it, after "Scope:".
+    const found = quoted.length ? (label || told ? quoted : []) : label ? label.replace(/[.;]\s*$/, "").split(/[\s,|]+/).filter((x) => LIKE.test(x) && /[a-z][:.][a-z]/i.test(x) && !/^https?:\/\/(?!.*auth)/.test(x)) : [];
+    if (!found.length || found.length > 12 || /\b(no|not|without|any) (specific |special |additional )?(scopes?|permissions?)\b/i.test(line)) continue;
+    const list = [...new Set(found)];
+    return list.length === 1 || /\b(or|either|any of|one of)\b/i.test(label ?? line) || /\|/.test(label ?? "") ? list : [together(list)];
+  }
+  return [];
+}
+
+const READ = /^(read|readonly|readbasic|view|viewer|list|get|r|ro|search)$/, WRITE = /^(write|readwrite|rw|edit|editor|modify|create|update|delete|manage|send|post|insert|w|execute|run|publish|upload|change|control)$/, BROAD = /^(admin|administrator|full|root|owner|all|everything|platform|superuser|\*)$/;
+/** Least first: for a read, rights that only read; for a write, rights that write this record before wider ones. */
+export function leastFirst(scopes: string[], effect: Effect, about: string): string[] {
+  if (scopes.length < 2) return scopes;
+  const topic = new Set(words(about).map(stem));
+  const rank = (alternative: string) => {
+    const each = alternative.split(BOTH).map((s) => {
+      const w = words(s.replace(/^https?:\/\/[^/]+/, "").replace(/\*/g, " all ")), last = w.at(-1) === "all" && w.length > 2 ? w.slice(0, -1) : w;
+      const read = last.some((x) => READ.test(x)) && !last.some((x) => WRITE.test(x)), write = last.some((x) => WRITE.test(x)), broad = last.some((x) => BROAD.test(x));
+      const fit = effect === "read" ? (read ? 0 : broad ? 3 : write ? 2 : 1) : read ? 3 : broad ? 2 : write ? 0 : 1;
+      return { fit, off: last.some((x) => topic.has(stem(x))) ? 0 : 1, kept: last.filter((x) => /^(sensitive|highly|private|confidential|restricted)$/.test(x)).length, long: last.length };
+    });
+    const worst = (k: "fit" | "off" | "kept") => Math.max(...each.map((e) => e[k]));
+    return [worst("fit"), worst("off"), worst("kept"), each.length, -Math.min(...each.map((e) => e.long)), alternative.length];
+  };
+  const by = new Map(scopes.map((s) => [s, rank(s)]));
+  return [...scopes].sort((a, b) => { const x = by.get(a)!, y = by.get(b)!; for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return x[i]! - y[i]!; return a < b ? -1 : 1; });
+}

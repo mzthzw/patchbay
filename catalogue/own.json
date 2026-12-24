@@ -1,0 +1,5 @@
+[
+ { "platform": "netsuite", "file": "the description of your own records, custom fields included", "where": "Ask your account for GET /services/rest/record/v1/metadata-catalog with the header Accept: application/swagger+json, for all records or one, and save the answer", "docs": "https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/chapter_1540391670.html" },
+ { "platform": "salesforce", "file": "the Enterprise WSDL, which has your own objects and fields", "where": "In Salesforce open Setup, search for API, and choose Generate Enterprise WSDL" },
+ { "platform": "workday", "file": "the WSDL of each SOAP web service you use", "where": "In Workday open the report Public Web Services, then on a service choose Web Service, View WSDL, and save the page" }
+]

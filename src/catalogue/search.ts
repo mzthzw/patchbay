@@ -1,0 +1,188 @@
+// Ranked search over every call: BM25 across title, record, path, name and note, with word stems, a short list of work
+// words that mean the same, and the platform read out of the sentence. The table is made once by tools/compile.ts.
+import type { Effect } from "./types.ts";
+import type { PlatformFile } from "./store.ts";
+import { stem, words } from "./words.ts";
+
+const EFFECTS: Effect[] = ["read", "create", "change", "delete", "send", "money", "access"];
+const K = 1.2;
+/** Field weights, and how much a long field counts against itself. */
+const FIELDS = { action: [2.2, 0.2], record: [3.2, 0.75], title: [2, 0.5], path: [1.3, 0.6], alias: [0.8, 0.6], note: [0.5, 0.75] } as const;
+const USUAL = { action: 1, record: 1.8, title: 5, path: 5, alias: 4, note: 22 } as const;
+
+/** Words that stand for the same thing at work. The first is what the others are filed under. */
+const SAME: string[][] = [
+  ["supplier", "vendor", "payee", "creditor"], ["employee", "worker", "staff", "teammate", "colleague"], ["bill", "supplier invoice", "vendor bill", "purchase invoice", "vendor invoice"], ["leave", "time off", "absence", "holiday", "vacation", "pto"],
+  ["ticket", "incident", "case", "issue"], ["customer", "client", "account", "company", "debtor", "organization", "organisation", "org"], ["contact", "person", "people"], ["deal", "opportunity"],
+  ["message", "dm", "chat"], ["email", "mail"], ["folder", "directory"], ["file", "document", "attachment"], ["meeting", "event", "appointment"], ["calendar", "schedule"], ["repository", "repo", "project"], ["pull request", "pr", "merge request"],
+  ["job", "requisition", "vacancy", "position", "opening"], ["candidate", "applicant"], ["expense", "expense report", "claim"], ["payment", "pay"], ["payslip", "pay slip", "paystub", "pay stub", "payrun"], ["payroll", "pay run"], ["purchase order", "po"], ["sales order", "so"],
+  ["product", "item", "sku"], ["stock", "inventory"], ["price", "rate"], ["account", "ledger account", "gl account"], ["journal", "journal entry", "gl entry"], ["quote", "estimate", "proposal", "quotation"], ["subscription", "plan"], ["comment", "note", "reply"], ["group", "team"], ["channel", "conversation", "room"],
+  ["knowledge", "article", "kb"], ["field", "property", "attribute", "column"], ["list", "table"], ["report", "statement"], ["salary", "compensation", "pay"], ["department", "supervisory organization", "org unit"], ["timesheet", "time entry", "time block", "hour"], ["task", "todo", "to do", "action item"], ["branch", "ref"], ["workflow", "automation", "flow", "action"], ["photo", "picture", "image", "avatar"], ["phone", "telephone", "mobile"], ["address", "location"], ["bank feed", "bank statement"], ["credit note", "credit memo", "supplier credit"],
+];
+/** What people say for each kind of doing. The first of each is the class. */
+const DO: string[][] = [
+  ["list", "list", "find", "search", "show", "get", "see", "look", "fetch", "read", "view", "query", "retrieve", "check", "which", "what", "who", "browse", "lookup", "describe", "all"],
+  ["create", "create", "add", "new", "make", "raise", "log", "open", "submit", "insert", "register", "enter", "record", "post", "put", "start", "book", "import", "set up", "hire", "write"],
+  ["update", "update", "change", "edit", "modify", "amend", "set", "correct", "rename", "patch", "replace", "move", "adjust", "mark", "put", "transition", "upsert"],
+  ["delete", "delete", "remove", "destroy", "erase", "purge", "clear", "drop"],
+  ["send", "send", "email", "notify", "post", "publish", "message", "reply", "forward", "share", "invite"],
+  ["approve", "approve", "accept", "authorise", "authorize", "sign off", "confirm"], ["reject", "reject", "decline", "deny", "refuse"], ["cancel", "cancel", "void", "stop", "abort", "withdraw", "close"],
+  ["pay", "pay", "transfer", "payout", "settle", "charge"], ["refund", "refund", "return"], ["assign", "assign", "allocate", "give", "attach", "associate", "link"], ["upload", "upload", "attach"], ["download", "download", "export"], ["merge", "merge", "combine"], ["archive", "archive", "close"], ["grant", "grant", "give", "allow"], ["disable", "disable", "suspend", "deactivate", "block", "lock"], ["enable", "enable", "activate", "unlock", "unsuspend"], ["run", "run", "execute", "trigger", "start", "launch", "dispatch"],
+];
+const STOP = new Set("a an the of in on at to for from my our your his her their its this that these those with by and or is are be it me i we you into as using via please can could would should want need up out new some any one".split(" "));
+
+export interface Table {
+  /** Number of documents, and one entry each of the arrays below. */
+  id: string[]; title: string[]; effect: string; platform: number[]; old: number[]; depth: string;
+  platforms: string[];
+  terms: string[];
+  /** Postings: for each term its documents as gaps and a weight, packed and written as base64. */
+  posts: string; at: number[];
+  /** Local table only: hash of the shared one it was made beside. */
+  beside?: string;
+}
+
+const terms = (text: string) => words(text).filter((w) => !STOP.has(w)).map(stem);
+const verbClass = new Map<string, string[]>();
+for (const [name, ...all] of DO) for (const w of all) { const k = words(w).map(stem).join(" "); verbClass.set(k, [...(verbClass.get(k) ?? []), stem(name!)]); }
+
+interface Doc { id: string; title: string; note?: string; record: string; alias?: string; path: string; effect: Effect; platform: string; old: boolean; action?: string }
+const docsOf = (file: PlatformFile): Doc[] => file.operations.map((o) => ({ id: o.id, title: o.title, ...(o.note ? { note: o.note } : {}), record: o.record, ...(o.alias ? { alias: o.alias } : {}), path: o.id.split(".").slice(1, -1).join(" ") + " " + o.call.path, effect: o.effect, platform: file.platform, old: !!o.deprecated }));
+
+/** Everything the search needs, small enough to load at once. */
+export function searchTable(files: Iterable<PlatformFile>): Table {
+  const id: string[] = [], title: string[] = [], platform: number[] = [], old: number[] = [], platforms: string[] = [];
+  let effect = "", depth = "";
+  const posts = new Map<string, [number, number][]>();
+  for (const file of files) {
+    const p = platforms.push(file.platform) - 1;
+    for (const d of docsOf(file)) {
+      const n = id.push(d.id) - 1;
+      title.push(d.title); platform.push(p); if (d.old) old.push(n);
+      effect += EFFECTS.indexOf(d.effect); depth += Math.min(9, d.id.split(".").length - 2);
+      const action = d.id.split(".").at(-1)!.replace(/-(by|in)-.*$/, "");
+      const weigh = new Map<string, number>();
+      const field = (name: keyof typeof FIELDS, list: string[]) => {
+        if (!list.length) return;
+        const [w, b] = FIELDS[name], norm = 1 - b + b * (list.length / USUAL[name]);
+        for (const t of list) weigh.set(t, (weigh.get(t) ?? 0) + w / norm);
+      };
+      field("action", terms(action)); field("record", terms(d.record)); field("title", terms(d.title)); field("path", [...new Set(terms(d.path.replace(/\{[^}]*\}/g, " ")))]); field("alias", d.alias ? [...new Set(terms(d.alias))] : []); field("note", d.note ? terms(d.note) : []);
+      for (const [t, w] of weigh) { let list = posts.get(t); if (!list) posts.set(t, (list = [])); list.push([n, Math.max(1, Math.min(255, Math.round(w * 16)))]); }
+    }
+  }
+  const all = [...posts.keys()].sort((a, b) => (a < b ? -1 : 1));
+  const out: number[] = [], at: number[] = [];
+  for (const t of all) { at.push(out.length); let last = -1; for (const [n, w] of posts.get(t)!) { let gap = n - last; last = n; while (gap > 127) { out.push((gap & 127) | 128); gap >>= 7; } out.push(gap, w); } }
+  return { id, title, effect, platform, old, depth, platforms, terms: all, posts: Buffer.from(out).toString("base64"), at: at.map((x, i) => (i ? x - at[i - 1]! : x)) };
+}
+
+export interface Filter { platforms?: string[]; effects?: Effect[]; limit?: number }
+export interface Hit { id: string; platform: string; effect: Effect; title: string; score: number; deprecated?: true }
+
+export class Search {
+  #t: Table; #posts: Buffer; #start: Uint32Array; #term: Map<string, number>; #old: Set<number>;
+  #names: { words: string[]; platform: number; plain: boolean }[];
+  #same = new Map<string, string[][]>();
+
+  constructor(table: Table, names: Record<string, string> = {}) {
+    this.#t = table;
+    this.#posts = Buffer.from(table.posts, "base64");
+    this.#start = new Uint32Array(table.at.length + 1);
+    let sum = 0;
+    table.at.forEach((x, i) => { sum += x; this.#start[i] = sum; });
+    this.#start[table.at.length] = this.#posts.length;
+    this.#term = new Map(table.terms.map((t, i) => [t, i]));
+    this.#old = new Set(table.old);
+    this.#names = table.platforms.flatMap((id, platform) => {
+      const forms = new Set([words(names[id] ?? id).join(" "), words(id).join(" "), (names[id] ?? id).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "")]);
+      return [...forms].map((f) => ({ words: f.split(" "), platform, plain: PLAIN.has(f) }));
+    }).sort((a, b) => b.words.length - a.words.length);
+    for (const group of SAME) { const all = group.map((g) => words(g).map(stem)); for (const g of all) { const k = g.join(" "); this.#same.set(k, [...(this.#same.get(k) ?? []), ...all.filter((x) => x.join(" ") !== k)]); } }
+  }
+
+  /** Adds up one term over its documents, best way of matching each. */
+  #add(term: string, weight: number, into: Map<number, number>, idf?: number): void {
+    const n = this.#term.get(term);
+    if (n === undefined) return;
+    let i = this.#start[n]!;
+    const end = this.#start[n + 1]!, posts = this.#posts;
+    const rare = idf ?? this.#idf(n);
+    for (let doc = -1; i < end;) {
+      let gap = 0, shift = 0, b = posts[i++]!;
+      while (b > 127) { gap |= (b & 127) << shift; shift += 7; b = posts[i++]!; }
+      doc += gap | (b << shift);
+      const w = posts[i++]! / 16;
+      const s = (weight * rare * (w * (K + 1))) / (w + K);
+      const had = into.get(doc);
+      if (had === undefined || had < s) into.set(doc, s);
+    }
+  }
+  #count(n: number): number { let c = 0; for (let i = this.#start[n]!; i < this.#start[n + 1]!; i++) { while (this.#posts[i]! > 127) i++; i++; c++; } return c; }
+  #idfs = new Map<number, number>();
+  #idf(n: number): number { let v = this.#idfs.get(n); if (v === undefined) { const c = this.#count(n), all = this.#t.id.length; v = Math.log(1 + (all - c + 0.5) / (c + 0.5)); this.#idfs.set(n, v); } return v; }
+
+  find(ask: string, filter: Filter = {}): Hit[] {
+    const t = this.#t;
+    let said = words(ask);
+    let only = filter.platforms ? new Set(filter.platforms.map((p) => t.platforms.indexOf(p)).filter((p) => p >= 0)) : undefined;
+    if (filter.platforms && !only!.size) return [];
+    // "… in Workday": a platform named in the sentence narrows the search, and its name is not searched for.
+    if (!only) {
+      for (const name of this.#names) {
+        const at = said.findIndex((_, i) => name.words.every((w, k) => said[i + k] === w));
+        if (at < 0 || (name.plain && !/^(in|on|from|to|via|with|using|into)$/.test(said[at - 1] ?? "") && said.length > name.words.length + 1 && at + name.words.length !== said.length)) continue;
+        only = new Set([name.platform]);
+        said = [...said.slice(0, at), ...said.slice(at + name.words.length)];
+        while (/^(in|on|from|to|via|with|using|into)$/.test(said.at(-1) ?? "")) said.pop();
+        break;
+      }
+    }
+    // Parts of the sentence: what is done, what it is done to, and by what it is looked up, which counts for less.
+    const parts: { words: string[]; weight: number }[] = [];
+    let weight = 1;
+    let doing: string[] = [];
+    for (let i = 0; i < said.length; i++) {
+      const w = said[i]!;
+      if (/^(by|with|whose|where|using|for|from|to|about|when)$/.test(w) && i > 1) { weight = w === "for" || w === "from" || w === "to" ? 0.6 : 0.35; continue; }
+      if (STOP.has(w)) continue;
+      const s = stem(w);
+      if (i === 0 && verbClass.has(s)) doing = verbClass.get(s)!;
+      const two = said[i + 1] ? `${s} ${stem(said[i + 1]!)}` : "";
+      if (two && this.#same.has(two)) { parts.push({ words: two.split(" "), weight }); i++; } else parts.push({ words: [s], weight });
+    }
+    if (!parts.length) return [];
+
+    const total = new Map<number, number>(), hits = new Map<number, number>();
+    let whole = 0;
+    parts.forEach((part, i) => {
+      const verb = i === 0 && doing.length > 0;
+      const best = new Map<number, number>();
+      const w = part.weight * (verb ? 0.7 : 1);
+      whole += part.weight * (verb ? 0.5 : 1);
+      const several = (list: string[], weight: number) => {
+        if (list.length === 1) { this.#add(list[0]!, weight, best); return; }
+        const each = list.map((x) => { const m = new Map<number, number>(); this.#add(x, weight / Math.sqrt(list.length), m); return m; });
+        for (const [doc, s] of each[0]!) { let sum = s; for (const m of each.slice(1)) { const more = m.get(doc); if (more === undefined) { sum = 0; break; } sum += more; } if (sum > (best.get(doc) ?? 0)) best.set(doc, sum); }
+      };
+      several(part.words, w);
+      if (verb) for (const c of doing) this.#add(c, w * 0.9, best);
+      for (const other of this.#same.get(part.words.join(" ")) ?? []) several(other, w * 0.75);
+      if (part.words.length > 1) for (const one of part.words) this.#add(one, w * 0.4, best);
+      for (const [doc, s] of best) { if (only && !only.has(t.platform[doc]!)) continue; total.set(doc, (total.get(doc) ?? 0) + s); hits.set(doc, (hits.get(doc) ?? 0) + part.weight * (verb ? 0.5 : 1)); }
+    });
+    const effects = filter.effects && new Set(filter.effects.map((e) => String(EFFECTS.indexOf(e))));
+    const ranked: [number, number][] = [];
+    for (const [doc, s] of total) {
+      if (effects && !effects.has(t.effect[doc]!)) continue;
+      const share = hits.get(doc)! / whole;
+      let score = s * share * (1 - 0.04 * Number(t.depth[doc]));
+      if (this.#old.has(doc)) score *= 0.6;
+      ranked.push([doc, score]);
+    }
+    ranked.sort((a, b) => b[1] - a[1] || t.id[a[0]]!.length - t.id[b[0]]!.length || (t.id[a[0]]! < t.id[b[0]]! ? -1 : 1));
+    return ranked.slice(0, filter.limit ?? 10).map(([doc, score]) => ({ id: t.id[doc]!, platform: t.platforms[t.platform[doc]!]!, effect: EFFECTS[Number(t.effect[doc])]!, title: t.title[doc]!, score: Math.round(score * 100) / 100, ...(this.#old.has(doc) ? { deprecated: true as const } : {}) }));
+  }
+}
+/** Platform names that are also everyday words, so a sentence may hold one without meaning the platform. */
+const PLAIN = new Set("remote square box linear notion lever wise front monday sage zoom ramp close copper harvest segment drift help indeed loop make people intercom teams drive calendar mail sheets docs plain pitch float productive workable greenhouse ups tableau sentry snowflake asana buffer canvas chef clear clover compass connect day flow frame gem grain later mode mural oracle outreach outlook personal plaid pulse rally range relay remit render signal slate spot square sprout stream switch tray twist vault wave weave workflow".split(" "));

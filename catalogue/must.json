@@ -1,0 +1,11 @@
+{
+ "servicenow.incident.list": { "params": ["sysparm_query", "sysparm_fields", "sysparm_limit", "sysparm_offset", "sysparm_display_value"], "result": ["result.short_description", "result.sys_id"] },
+ "servicenow.incident.create": { "body": ["short_description"], "result": ["result.sys_id"] },
+ "servicenow.record.list": { "params": ["tableName", "sysparm_query", "sysparm_fields", "sysparm_offset"], "result": ["result"] },
+ "servicenow.record.create": { "params": ["tableName"], "body": [""], "result": ["result"] },
+ "servicenow.record.update": { "params": ["tableName", "sys_id"], "body": [""], "result": ["result"] },
+ "xero.accounting.contacts.list": { "lists": { "IDs": "," } },
+ "xero.accounting.invoices.create": { "body": ["Invoices.LineItems.UnitAmount"] },
+ "github.advisories.list": { "lists": { "cwes": "," } },
+ "slack.chat.post-message": { "body": ["channel", "text"] }
+}

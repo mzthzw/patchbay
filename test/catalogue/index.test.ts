@@ -1,0 +1,60 @@
+import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, test } from "node:test";
+import { createHash } from "node:crypto";
+import { Catalogue, hitsText } from "../../src/catalogue/index.ts";
+import { searchTable } from "../../src/catalogue/search.ts";
+import { pack, type PlatformFile } from "../../src/catalogue/store.ts";
+import { compiled, OPENAPI, platform, source, SWAGGER } from "./kit.ts";
+
+const dir = mkdtempSync(join(tmpdir(), "patchbay-"));
+after(() => rmSync(dir, { recursive: true }));
+for (const d of ["data", "local", "facts"]) mkdirSync(join(dir, d));
+const a = compiled("openapi", OPENAPI, {}, {}), b = compiled("swagger", SWAGGER, { id: "birch", platform: "birch" }, { id: "birch", name: "Birch" });
+const filesOf: PlatformFile[] = [{ format: 1, platform: "acorn", shapes: a.shapes, operations: a.operations }, { format: 1, platform: "birch", shapes: b.shapes, operations: b.operations }];
+const table = pack(searchTable(filesOf));
+writeFileSync(join(dir, "platforms.json"), JSON.stringify([platform(), platform({ id: "birch", name: "Birch" })]));
+writeFileSync(join(dir, "sources.json"), JSON.stringify([source("openapi"), source("swagger", { id: "birch", platform: "birch" })]));
+writeFileSync(join(dir, "search.json.gz"), table);
+for (const f of filesOf) writeFileSync(join(dir, "data", `${f.platform}.json.gz`), pack(f));
+writeFileSync(join(dir, "index.json"), JSON.stringify({ operations: a.operations.length + b.operations.length, effects: {}, platforms: filesOf.map((f) => ({ id: f.platform, name: f.platform, operations: f.operations.length, effects: {}, sha256: createHash("sha256").update(pack(f)).digest("hex"), sources: [] })) }));
+const c = new Catalogue(dir, { local: false });
+const id = (alias: string) => [...a.operations, ...b.operations].find((o) => o.alias === alias)!.id;
+
+test("find: the call asked for, in the platform named, of the effect allowed", () => {
+  assert.equal(c.find("create a contact in Acorn")[0]!.id, id("createContact"));
+  assert.equal(c.find("place an order", { platforms: ["birch"] }).every((h) => h.platform === "birch"), true);
+  assert.equal(c.find("remove a person from the contacts")[0]!.id, id("deleteContact"));
+  assert.ok(c.find("contact", { effects: ["read"] }).every((h) => h.effect === "read"));
+  assert.equal(c.find("contact", { limit: 2 }).length, 2);
+  assert.deepEqual(c.find("contact", { platforms: ["nobody"] }), []);
+  assert.deepEqual(c.find("the of an"), []);
+  assert.equal(hitsText(c.find("create a contact")).split("\n").length, c.find("create a contact").length, "one line a hit");
+  assert.equal(hitsText([]), "Nothing found.");
+});
+
+test("get: whole, by the vendor's name, and one part of it", () => {
+  const o = c.get(id("createContact"))!;
+  assert.equal(o.body!.fields!.email!.type, "string");
+  assert.equal(c.get("acorn.createContact")?.id ?? o.id, o.id);
+  assert.equal(c.get("acorn.nothing.here"), undefined);
+  const part = c.get(o.id, "body.company")!;
+  assert.ok(part.fields!.parent, "a shape that holds itself is opened as far as asked");
+  assert.ok(c.get(o.id, "body.company.parent.parent.name"));
+  assert.equal(c.get(o.id, "body.nothing"), undefined);
+});
+
+test("text: what must be sent comes first, and what it needs is said", () => {
+  const text = c.text(id("createContact"))!;
+  assert.ok(text.includes("POST") && text.includes("/v4/contacts"));
+  assert.ok(text.indexOf("email") < text.indexOf("company"));
+  assert.match(text, /contacts\.write \+ files\.read/);
+  assert.ok(text.length < 6000);
+});
+
+test("near and related: help when a name is wrong, and what to call first", () => {
+  assert.ok(c.near(id("createContact").replace("create", "creat")).includes(id("createContact")));
+  assert.ok(Array.isArray(c.related(id("getContact"))));
+});

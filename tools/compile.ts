@@ -1,0 +1,338 @@
+// Turns the pulled descriptions into the catalogue.
+//   npm run compile                      every platform whose files are here
+//   npm run compile -- --only xero,slack
+//
+// catalogue/data/<platform>.json.gz    shared facts, committed. The same input gives the same bytes.
+// catalogue/local/<platform>.json.gz   yours: the vendor's words where they may not be shipped, and your files in own/<platform>/.
+// catalogue/index.json, skipped.json, search.json.gz
+import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { extname, join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { effectOf } from "./effect.ts";
+import { idOf, name, settle, titleOf, vendorTitle, type Entry } from "./name.ts";
+import { records, type Known } from "./record.ts";
+import { leastFirst } from "./scopes.ts";
+import { CATALOGUE, held, OWN, platforms, RAW, rawFiles, sources } from "./raw.ts";
+import { read, sniff } from "./read/index.ts";
+import type { Draft, Fault, Files, Reading, Stored } from "./read/kit.ts";
+import { pack, unpack, type Kept, type KeptOperation, type PlatformFile } from "../src/catalogue/store.ts";
+import { searchTable } from "../src/catalogue/search.ts";
+import type { Effect, Platform, Source } from "../src/catalogue/types.ts";
+import { kebab, stem, words as wordsOf } from "../src/catalogue/words.ts";
+import { Catalogue } from "../src/catalogue/index.ts";
+import { factFaults, faultsIn, mustFaults, type Must } from "./faults.ts";
+
+export const EFFECTS: Effect[] = ["read", "create", "change", "delete", "send", "money", "access"];
+/** Files over this many bytes are read in a child process, one at a time. */
+const LARGE = 20_000_000;
+const CHILD_MB = 7000;
+
+const sha = (b: string | Uint8Array) => createHash("sha256").update(b).digest("hex");
+const byText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
+const readers = new Map<string, string>();
+/** Hash of the code that reads this kind, so that a kept reading is not used after its reader has changed. */
+function readerHash({ kind, platform }: Source): string {
+  const which = `${platform} ${kind}`;
+  let out = readers.get(which);
+  if (!out) {
+    const dir = join(import.meta.dirname, "read"), own = kind === "swagger" ? "openapi" : kind;
+    const files = readdirSync(dir).filter((f) => ["kit.ts", "shape.ts", "xml.ts", `${own}.ts`, `${platform}.ts`].includes(f)).sort();
+    readers.set(which, (out = sha(files.map((f) => readFileSync(join(dir, f), "utf8")).join("") + ["../src/catalogue/words.ts", "scopes.ts"].map((f) => readFileSync(join(import.meta.dirname, f), "utf8")).join(""))));
+  }
+  return out;
+}
+
+export function reading(source: Source): Reading {
+  const list = held(source.id)!;
+  const size = Math.max(...(list.mains ?? [list.main]).map((m) => statSync(join(RAW, source.id, list.files[m]!)).size));
+  if (size < LARGE) return read(rawFiles(source.id), source);
+  const dir = join(RAW, ".read");
+  mkdirSync(dir, { recursive: true });
+  const key = sha(readerHash(source) + JSON.stringify([source.base, source.root, source.also]) + source.id + source.kind + (source.pulled?.sha256 ?? size)).slice(0, 16);
+  const out = join(dir, `${source.id}.${key}.json`);
+  if (!existsSync(out)) {
+    for (const f of readdirSync(dir)) if (f.startsWith(source.id + ".")) rmSync(join(dir, f));
+    const given = join(dir, `${source.id}.source.json`);
+    writeFileSync(given, JSON.stringify(source));
+    const run = spawnSync(process.execPath, [`--max-old-space-size=${CHILD_MB}`, join(import.meta.dirname, "read/child.ts"), given, out], { stdio: ["ignore", "ignore", "pipe"], encoding: "utf8" });
+    if (run.status !== 0) throw new Error(`reading failed: ${(run.stderr || run.signal || "").trim().split("\n").filter((l) => /Error|memory/.test(l)).slice(0, 2).join(" ").slice(0, 300)}`);
+  }
+  return JSON.parse(readFileSync(out, "utf8"));
+}
+
+/** Words vendors put where the customer's own part of an address goes, and hosts nobody has. */
+const PART = "sub[-_]?domain|domain|company|tenant|instance|store|shop|site|org|organi[sz]ation|workspace|server|host|customer|account|team|client";
+const FOR_SHOW = new RegExp(`^(your[-_]?(own[-_]?)?|my[-_]?(?!account|team|client|host))(${PART})([-_]?(name|id|here))?$|^your[-_][-\\w]+$|^(acme|contoso|x{3,})$`, "i");
+/** These only at the front: "https://instance.service-now.com", but not "https://api.domain.com.au". */
+const FOR_SHOW_FIRST = /^(sub[-_]?domain|domain|company|tenant|instance|customer|organi[sz]ation)([-_]?(name|id|here))?$/i;
+const NOWHERE = /^(https?:\/\/)?([\w.-]+\.)?(example\.(com|org|net|io)|localhost|127\.0\.0\.1|0\.0\.0\.0|swagger\.io|[\w-]+\.(local|internal|test|invalid|example))(:\d+)?$/i;
+/** An address with blanks where the description has made-up ones: "https://your-domain.atlassian.net" is "https://{domain}.atlassian.net". Undefined where it is nobody's address. */
+export function realOrigin(origin: string, platform: Platform): string | undefined {
+  const m = /^([a-z][a-z\d+.-]*:\/\/)?(.*)$/i.exec(origin.replace(/\$?\{\{?([^{}]+)\}\}?/g, "{$1}").replace(/<([^<>]+)>|\[([^[\]]+)\]/g, (_, a, b) => `{${a ?? b}}`))!;
+  if (NOWHERE.test(m[2]!)) return;
+  // Inside a blank nothing is split or changed.
+  const parts = m[2]!.match(/\{[^{}]*\}|[^.{}]+|\./g) ?? [];
+  let out = (m[1] ?? "https://") + parts.map((p, i) => (p === "." || p.startsWith("{") ? p : parts.length > 1 && (FOR_SHOW.test(p) || (!i && parts.length > 3 && FOR_SHOW_FIRST.test(p))) ? `{${kebab(p.replace(/^(your|my|the)[-_]?/i, "")).replace(/-/g, "_")}}` : p)).join("");
+  const blank = [...out.matchAll(/\{([^{}]+)\}/g)].map((b) => b[1]!);
+  // An address that is one blank says only what the platform's own does.
+  if (blank.length === 1 && /^[a-z]+:\/\/\{[^{}]+\}$/i.test(out)) return;
+  if (blank.length === 1 && platform.blanks.length === 1 && !platform.blanks.some((b) => b.name === blank[0])) out = out.replace(/\{[^{}]+\}/, `{${platform.blanks[0]!.name}}`);
+  return out;
+}
+
+const shapeOfHost = (s: string) => s.toLowerCase().replace(/\{[^}]*\}/g, "{}").replace(/\/+$/, "");
+/** Server and path as one path on the platform's host, or on another base where it differs. */
+export function place(d: Draft, source: Source, platform: Platform): { path: string; base?: string } {
+  const server = (source.base ?? d.server ?? "").replace(/\/+$/, "");
+  const m = /^([a-z][a-z\d+.-]*:\/\/[^/]*|\$?\{[^/]+?\}(?=\/|$))?(.*)$/i.exec(server)!;
+  const prefix = m[2] ?? "", origin = m[1] && !/^\$?\{[^/]+\}$/.test(m[1]) ? realOrigin(m[1], platform) : undefined;
+  let path = prefix && !/^https?:/.test(prefix) ? (prefix.startsWith("/") ? prefix : "/" + prefix) + (d.path === "/" ? "" : d.path) : d.path;
+  if (path && !path.startsWith("/")) path = "/" + path;
+  path ||= "/";
+  // The platform's host may go on into a path: https://slack.com/api.
+  const host = /^([a-z]+:\/\/[^/]+)(\/.*?)?\/?$/i.exec(platform.host), start = host?.[2] ?? "";
+  const same = !origin || shapeOfHost(origin) === shapeOfHost(host?.[1] ?? platform.host);
+  if (same && start) { if (path === start || path.startsWith(start + "/")) return { path: path.slice(start.length) || "/" }; if (m[1]) return { path, base: host![1]! }; }
+  return same ? { path } : { path, base: origin! };
+}
+
+const move = (s: Kept, to: (n: number) => number): Kept => ({
+  ...s, ...(s.ref === undefined ? {} : { ref: to(s.ref) }), ...(s.fields ? { fields: Object.fromEntries(Object.entries(s.fields).map(([k, v]) => [k, move(v, to)])) } : {}),
+  ...(s.items ? { items: move(s.items, to) } : {}), ...(s.other ? { other: move(s.other, to) } : {}),
+});
+const moveAll = (operations: KeptOperation[], to: (n: number) => number) => { for (const o of operations) { if (o.body) o.body = move(o.body, to); if (o.result) o.result = move(o.result, to); } };
+const pointers = (s: Kept, out: number[] = []): number[] => { if (s.ref !== undefined) out.push(s.ref); for (const f of Object.values(s.fields ?? {})) pointers(f, out); if (s.items) pointers(s.items, out); if (s.other) pointers(s.other, out); return out; };
+
+/** Keeps one of the shapes that say the same, leaves out those nothing uses, and numbers the rest as they are first met. */
+export function fold(shapes: Kept[], operations: KeptOperation[]): Kept[] {
+  const to = shapes.map((_, i) => i), users: Set<number>[] = shapes.map(() => new Set()), text = new Map<string, number>(), now = [...shapes];
+  shapes.forEach((s, i) => { for (const r of pointers(s)) users[r]!.add(i); });
+  let todo = shapes.map((_, i) => i);
+  while (todo.length) {
+    const again = new Set<number>();
+    for (const i of todo) {
+      if (to[i] !== i) continue;
+      const key = JSON.stringify(now[i]), had = text.get(key);
+      if (had === undefined || had === i || to[had] !== had) { text.set(key, i); continue; }
+      const [keep, drop] = had < i ? [had, i] : [i, had];
+      to[drop] = keep;
+      text.set(key, keep);
+      for (const u of users[drop]!) { if (to[u] === u) again.add(u); users[keep]!.add(u); }
+    }
+    for (const u of again) now[u] = move(now[u]!, (n) => { while (to[n] !== n) n = to[n]!; return n; });
+    todo = [...again].sort((a, b) => a - b);
+  }
+  const end = (n: number) => { while (to[n] !== n) n = to[n]!; return n; };
+  const place = new Map<number, number>(), order: number[] = [];
+  const meet = (list: number[]) => { const next = list.map(end).filter((n) => !place.has(n) && place.set(n, place.size)); for (const n of next) order.push(n); };
+  for (const o of operations) { if (o.body) meet(pointers(o.body)); if (o.result) meet(pointers(o.result)); }
+  for (let i = 0; i < order.length; i++) meet(pointers(now[order[i]!]!));
+  const number = (n: number) => place.get(end(n))!;
+  moveAll(operations, number);
+  return order.map((n) => move(now[n]!, number));
+}
+
+/** How many calls have their rights stated, and how many a record the vendor names somewhere else than in the path. */
+export interface Stated { scopes: number; kinds: number; words: number; records: number }
+interface Made { stated: Stated; operations: KeptOperation[]; shapes: Kept[]; per: Map<string, number>; skipped: Map<string, Fault[]>; clashes: { shared: number; numbered: number } }
+
+/** Whether a note only says the title again: "Creates an invoice" under "Create an invoice". */
+const sameWords = (a: string, b: string) => { const f = (s: string) => wordsOf(s).map(stem).join(" "); return a.length < b.length * 1.4 + 12 && f(a) === f(b); };
+
+/** Drops every word of the vendor's from a shape. */
+function bare(s: Stored): Stored {
+  const { note: _, fields, items, other, ...rest } = s;
+  return { ...rest, ...(fields ? { fields: Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, bare(v)])) } : {}), ...(items ? { items: bare(items) } : {}), ...(other ? { other: bare(other) } : {}) };
+}
+
+/** Readings of one platform put together: named, marked, and with every shape kept once. */
+export function make(platform: Platform, list: { source: Source; reading: Reading }[], words: "shippable" | "all", taken: Iterable<string> = []): Made {
+  const entries: (Entry & { source: Source })[] = [];
+  const skipped = new Map<string, Fault[]>(), per = new Map<string, number>(), first = new Map<string, string>();
+  for (const { source, reading: r } of list) {
+    const left = [...r.skipped];
+    skipped.set(source.id, left);
+    const methods = new Map<string, Set<string>>();
+    for (const d of r.operations) methods.set(d.path, (methods.get(d.path) ?? new Set()).add(d.method));
+    let kept = 0;
+    // Some vendors describe one call in several files of the same API. Where one file has several calls on one address
+    // (a query for each object), the address does not say which call it is.
+    const key = (draft: Draft) => `${source.api ?? source.id} ${draft.method} ${shapeOfHost(source.base ?? draft.server ?? "")}${draft.path.replace(/\{[^{}]*\}/g, "{}")} ${draft.protocol === "rest" ? "" : `${draft.action ?? ""} ${draft.name}`}`;
+    const often = new Map<string, number>();
+    for (const draft of r.operations) often.set(key(draft), (often.get(key(draft)) ?? 0) + 1);
+    for (const draft of r.operations) {
+      const same = key(draft), had = first.get(same);
+      if (had && had !== source.id && often.get(same) === 1) { left.push({ where: `${draft.method} ${draft.path}`, why: `the same call is in ${had}` }); continue; }
+      first.set(same, source.id);
+      kept++;
+      const named = name(draft, source, methods.get(draft.path)!); entries.push({ draft, named, id: idOf(named, source), source });
+    }
+    per.set(source.id, kept);
+  }
+  const clashes = settle(entries, taken);
+  entries.sort((a, b) => byText(a.id, b.id));
+
+  // Shapes: kept once by what they say. A shape used by name is numbered when first met; an unnamed one that comes up again is shared too.
+  const shapes: Kept[] = [];
+  const named = new Map<string, number>(), same = new Map<string, number>();
+  const from = new Map(list.map((l) => [l.source.id, l]));
+  const count = new Map<string, number>();
+  const weigh = (s: Stored) => { if (s.ref !== undefined || (!s.fields && !s.items && !s.other)) return; const text = JSON.stringify(s); if (text.length > 160) count.set(text, (count.get(text) ?? 0) + 1); for (const f of Object.values(s.fields ?? {})) weigh(f); if (s.items) weigh(s.items); if (s.other) weigh(s.other); };
+  const strip = new Map(list.map(({ source }) => [source.id, words === "shippable" && !source.redistribute]));
+  const prepared = entries.map((e) => { const cut = strip.get(e.source.id)! ? bare : (s: Stored) => s; const body = e.draft.body && cut(e.draft.body), result = e.draft.result && cut(e.draft.result); if (body) weigh(body); if (result) weigh(result); return { body, result }; });
+  const keep = (s: Stored, sourceId: string, top = false): Kept => {
+    const { ref, fields, items, other, ...rest } = s;
+    if (ref !== undefined) {
+      const key = `${sourceId}\n${ref}`;
+      let n = named.get(key);
+      if (n === undefined) {
+        n = shapes.push({ type: "object" }) - 1;
+        named.set(key, n);
+        const shared = from.get(sourceId)!.reading.shapes[ref] ?? { type: "any" };
+        shapes[n] = keep(strip.get(sourceId) ? bare(shared) : shared, sourceId, true);
+      }
+      return { ...rest, ref: n };
+    }
+    if (!fields && !items && !other) return rest;
+    const text = top ? "" : JSON.stringify(s);
+    const often = (count.get(text) ?? 0) > 1;
+    if (often) { const n = same.get(`${sourceId}\n${text}`); if (n !== undefined) return { type: rest.type, ref: n }; }
+    const out: Kept = { ...rest, ...(fields ? { fields: Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, keep(v, sourceId)])) } : {}), ...(items ? { items: keep(items, sourceId) } : {}), ...(other ? { other: keep(other, sourceId) } : {}) };
+    if (often) { const n = shapes.push(out) - 1; same.set(`${sourceId}\n${text}`, n); return { type: rest.type, ref: n }; }
+    return out;
+  };
+
+  const kindOf = records(entries, (id) => from.get(id)!.reading.shapes), how: Record<Known, number> = { kind: 0, words: 0, path: 0 };
+  const operations = entries.map((e, i): KeptOperation => {
+    const { draft: d, source } = e;
+    const cut = strip.get(source.id)!;
+    const { record, known } = kindOf.get(e)!;
+    how[known]++;
+    const effect = effectOf(d, e.named, platform.category), rights = d.scopes ?? source.scopes, scopes = rights && (d.ordered ? rights : leastFirst(rights, effect, `${record} ${e.named.nouns.join(" ")}`));
+    const { path, base } = place(d, source, platform);
+    const title = (!cut && vendorTitle(d.summary, e.named, d.method)) || titleOf(e.named, record);
+    const note = cut || !d.note || sameWords(d.note, title) ? undefined : d.note;
+    const alias = d.name && !(cut && source.kind === "postman") ? d.name : undefined;
+    const { body, result } = prepared[i]!;
+    return {
+      id: e.id, source: source.id, ...(alias ? { alias } : {}), title, ...(note ? { note } : {}), record, effect,
+      call: { protocol: d.protocol, method: d.method, path, ...(base ? { base } : {}), ...(d.action ? { action: d.action } : {}), ...(d.element ? { element: d.element } : {}) },
+      params: cut ? d.params.map(({ note: _, example: __, ...p }) => p) : d.params,
+      ...(body ? { body: keep(body, source.id) } : {}), ...(d.media ? { media: d.media } : {}), ...(result ? { result: keep(result, source.id) } : {}),
+      ...(scopes?.length ? { scopes } : {}), ...(d.pages ? { pages: d.pages } : {}), ...(d.deprecated ? { deprecated: true as const } : {}),
+    };
+  });
+  const stated: Stated = { scopes: operations.filter((o) => o.scopes).length, kinds: how.kind, words: how.words, records: new Set(operations.map((o) => o.record)).size };
+  return { stated, operations, shapes: fold(shapes, operations), per, skipped, clashes };
+}
+
+/** Files people put in own/<platform>/ themselves. */
+export function ownReadings(platform: Platform, dir = join(OWN, platform.id)): { source: Source; reading: Reading }[] {
+  if (!existsSync(dir)) return [];
+  const out: { source: Source; reading: Reading }[] = [];
+  for (const file of (readdirSync(dir, { recursive: true }) as string[]).sort(byText)) {
+    const at = join(dir, file);
+    if (!statSync(at).isFile() || ![".json", ".yaml", ".yml", ".wsdl", ".xml", ".edmx", ".graphql", ".gql", ".graphqls"].includes(extname(file).toLowerCase())) continue;
+    const text = readFileSync(at, "utf8");
+    const kind = sniff(text);
+    if (!kind) { console.log(`  own/${platform.id}/${file}: not a kind of description that can be read, left out`); continue; }
+    const api = kebab(file.replace(/\.\w+$/, ""));
+    const source: Source = { id: `${platform.id}-own-${api}`, platform: platform.id, api, name: file, kind, url: pathToFileURL(at).href, docs: platform.site, licence: "yours", redistribute: false };
+    const files: Files = { main: source.url, text: (url) => { try { return url.startsWith(pathToFileURL(dir).href + "/") ? readFileSync(new URL(url), "utf8") : undefined; } catch { return undefined; } } };
+    try { out.push({ source, reading: read(files, source) }); } catch (e) { console.log(`  own/${platform.id}/${file}: ${(e as Error).message}`); }
+  }
+  return out;
+}
+
+export interface IndexEntry { id: string; name: string; operations: number; effects: Record<Effect, number>; stated: Stated; bytes: number; sha256: string; sources: { id: string; name: string; operations: number; skipped: number; redistribute: boolean }[] }
+
+function main() {
+  const at = process.argv.indexOf("--only");
+  const only = at > 0 ? new Set((process.argv[at + 1] ?? "").split(",")) : undefined;
+  const all = platforms(), from = sources();
+  const file = (p: string, where = "data") => join(CATALOGUE, where, `${p}.json.gz`);
+  for (const d of ["data", "local"]) mkdirSync(join(CATALOGUE, d), { recursive: true });
+  const had = existsSync(join(CATALOGUE, "index.json")) ? (JSON.parse(readFileSync(join(CATALOGUE, "index.json"), "utf8")).platforms as IndexEntry[]) : [];
+  const index = new Map(had.filter((h) => all.some((p) => p.id === h.id)).map((h) => [h.id, h]));
+  const faults: Record<string, Record<string, string[]>> = existsSync(join(CATALOGUE, "skipped.json")) ? JSON.parse(readFileSync(join(CATALOGUE, "skipped.json"), "utf8")) : {};
+  let failed = 0;
+  const wrong: string[] = [];
+
+  for (const platform of all) {
+    if (only && !only.has(platform.id)) continue;
+    const mine = from.filter((s) => s.platform === platform.id);
+    const own = ownReadings(platform);
+    const missing = mine.filter((s) => !held(s.id));
+    let list: { source: Source; reading: Reading }[] = [];
+    if (mine.length && !missing.length) {
+      for (const source of mine) {
+        try { list.push({ source, reading: reading(source) }); }
+        catch (e) { failed++; console.log(`  ${source.id}: could not be read: ${(e as Error).message}`); list.push({ source, reading: { operations: [], shapes: {}, skipped: [{ where: source.url, why: (e as Error).message.slice(0, 200) }] } }); }
+      }
+      const made = make(platform, list, "shippable");
+      const data: PlatformFile = { format: 1, platform: platform.id, shapes: made.shapes, operations: made.operations };
+      const bytes = pack(data);
+      writeFileSync(file(platform.id), bytes);
+      wrong.push(...faultsIn(data, platform).map((f) => `${platform.id}: ${f}`));
+      const effects = Object.fromEntries(EFFECTS.map((e) => [e, made.operations.filter((o) => o.effect === e).length])) as Record<Effect, number>;
+      index.set(platform.id, { id: platform.id, name: platform.name, operations: made.operations.length, effects, stated: made.stated, bytes: bytes.length, sha256: sha(bytes), sources: mine.map((s) => ({ id: s.id, name: s.name, operations: made.per.get(s.id) ?? 0, skipped: made.skipped.get(s.id)?.length ?? 0, redistribute: s.redistribute })) });
+      for (const s of mine) {
+        delete faults[s.id];
+        const list = made.skipped.get(s.id) ?? [];
+        if (list.length) { const by: Record<string, string[]> = {}; for (const f of list) (by[f.why] ??= []).push(f.where); faults[s.id] = by; }
+      }
+      console.log(`${platform.id}: ${made.operations.length} calls, ${(bytes.length / 1e6).toFixed(2)} MB, ${made.shapes.length} shapes, ${[...made.skipped.values()].flat().length} skipped, ${made.clashes.shared} ids told apart (${made.clashes.numbered} by number)`);
+    } else if (missing.length && missing.length < mine.length) console.log(`${platform.id}: left as it was, ${missing.length} of ${mine.length} files not pulled: ${missing.slice(0, 5).map((s) => s.id).join(", ")}`);
+
+    // What is only for this machine.
+    const words = list.some((l) => !l.source.redistribute);
+    if (!own.length && !words) { if (list.length || !existsSync(file(platform.id))) rmSync(file(platform.id, "local"), { force: true }); continue; }
+    const beside = existsSync(file(platform.id)) ? sha(readFileSync(file(platform.id))) : "";
+    const base: PlatformFile = list.length ? { format: 1, platform: platform.id, ...pick(make(platform, list, "all")) } : beside ? unpack<PlatformFile>(readFileSync(file(platform.id))) : { format: 1, platform: platform.id, shapes: [], operations: [] };
+    if (own.length) {
+      const extra = make(platform, own, "all", base.operations.map((o) => o.id));
+      const shift = base.shapes.length;
+      for (const s of extra.shapes) base.shapes.push(move(s, (n) => n + shift));
+      moveAll(extra.operations, (n) => n + shift);
+      base.operations.push(...extra.operations);
+      console.log(`${platform.id}: ${extra.operations.length} calls from your own files`);
+    }
+    writeFileSync(file(platform.id, "local"), pack({ ...base, beside }));
+    if (own.length) wrong.push(...faultsIn(base, platform).map((f) => `${platform.id}, with your own files: ${f}`));
+  }
+
+  const order = [...index.values()].sort((a, b) => byText(a.id, b.id));
+  const total = Object.fromEntries(EFFECTS.map((e) => [e, order.reduce((n, p) => n + p.effects[e], 0)]));
+  writeFileSync(join(CATALOGUE, "index.json"), JSON.stringify({ operations: order.reduce((n, p) => n + p.operations, 0), effects: total, platforms: order }, null, 1) + "\n");
+  writeFileSync(join(CATALOGUE, "skipped.json"), JSON.stringify(Object.fromEntries(Object.entries(faults).filter(([id]) => from.some((s) => s.id === id)).sort(([a], [b]) => byText(a, b))), null, 1) + "\n");
+  // One platform in memory at a time.
+  const each = function* <T>(list: T[], open: (t: T) => PlatformFile) { for (const t of list) yield open(t); };
+  const packed = pack(searchTable(each(order, (p) => unpack<PlatformFile>(readFileSync(file(p.id))))));
+  writeFileSync(join(CATALOGUE, "search.json.gz"), packed);
+  // The same with what is only on this machine, so that nothing has to be made again when it is first asked.
+  const hash = sha(packed), locals = readdirSync(join(CATALOGUE, "local")).filter((f) => f !== "search.json.gz" && f.endsWith(".json.gz")).map((f) => f.slice(0, -8));
+  if (locals.length) {
+    const every = [...new Set([...order.map((p) => p.id), ...locals])].sort(byText);
+    const mine = each(every, (id) => {
+      const shared = existsSync(file(id)) ? readFileSync(file(id)) : undefined, own = locals.includes(id) ? unpack<PlatformFile>(readFileSync(file(id, "local"))) : undefined;
+      return own && own.beside === (shared ? sha(shared) : "") ? own : unpack<PlatformFile>(shared!);
+    });
+    writeFileSync(file("search", "local"), pack({ ...searchTable(mine), beside: hash }));
+  }
+  const size = order.reduce((n, p) => n + p.bytes, 0);
+  console.log(`${order.length} platforms, ${order.reduce((n, p) => n + p.operations, 0)} calls, ${(size / 1e6).toFixed(1)} MB of data, ${(packed.length / 1e6).toFixed(1)} MB of search`);
+  // What went wrong once, checked every time. The rules others gathered are listed, not failed: they are mended there or here.
+  const catalogue = new Catalogue(CATALOGUE, { local: false });
+  const must = existsSync(join(CATALOGUE, "must.json")) ? JSON.parse(readFileSync(join(CATALOGUE, "must.json"), "utf8")) as Record<string, Must> : {};
+  wrong.push(...mustFaults(Object.fromEntries(Object.entries(must).filter(([id]) => index.has(id.split(".")[0]!))), (id) => catalogue.get(id)));
+  if (wrong.length) { console.log(`${wrong.length} faults`); for (const w of wrong) console.log(`  ${w}`); process.exitCode = 1; }
+  const unmatched = factFaults(catalogue, join(CATALOGUE, "facts"), only);
+  if (unmatched.length) { console.log(`${unmatched.length} names in catalogue/facts that match no record or call`); for (const u of unmatched) console.log(`  ${u}`); }
+  if (failed) { console.log(`${failed} sources could not be read`); process.exitCode = 1; }
+}
+const pick = (m: Made) => ({ shapes: m.shapes, operations: m.operations });
+
+if (import.meta.main ?? process.argv[1] === import.meta.filename) main();

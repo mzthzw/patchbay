@@ -1,0 +1,8 @@
+node_modules/
+catalogue/raw/
+.env
+*.log
+out/
+.DS_Store
+catalogue/local/
+own/
