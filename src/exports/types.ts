@@ -50,6 +50,8 @@ export interface Carry {
    */
   how: "own" | "code" | "back" | "not";
   part?: string;
+  /** The platform meant, by its id in the catalogue, where one is. */
+  platform?: string;
   /** What changes for people, or what to do instead. Always there with "not", and wherever a call is made with other rights than in the blueprint. */
   so?: string;
 }

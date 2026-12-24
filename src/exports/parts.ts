@@ -5,19 +5,23 @@ import type { Step } from "../blueprint/types.ts";
 import type { Problem } from "../server/api.ts";
 import type { Carry, Login, Out, Whole } from "./types.ts";
 
-export interface Part { at: string; says: string }
+export interface Part { at: string; says: string; /** Its id in the catalogue, not its alias here. */ platform?: string }
 
 const keyOf = (p: { id: string; alias?: string }) => p.alias ?? p.id;
 
 /** Every part, by the name its line in `carries` has. */
 export function partsOf(whole: Whole): Part[] {
-  const b = whole.blueprint, out: Part[] = [], add = (at: string, says: string) => { out.push({ at, says }); };
+  const b = whole.blueprint, out: Part[] = [];
+  const add = (at: string, says: string, platform?: string) => { out.push({ at, says, ...(platform ? { platform } : {}) }); };
+  const idOf = (name: string) => (b.platforms.find((p) => keyOf(p) === name) ?? b.platforms.find((p) => p.id === name))?.id;
+  /** The platform a call id starts with, whether by its own name or its alias. */
+  const home = (call: string) => idOf(call.split(".")[0]!);
   add("instructions", "what it is told"); add("model", `the model, ${b.model.id}`);
-  b.starts.forEach((s, i) => add(`starts.${i}`, `start: ${s.on}`));
-  for (const p of b.platforms) { add(`platforms.${keyOf(p)}`, `sign-in to ${keyOf(p)}`); if (p.as === "person") add(`platforms.${keyOf(p)}.rights`, `each person's own rights in ${keyOf(p)}`); }
-  const steps = (all: Step[], at: string) => { for (const s of all) { add(`${at}.${s.id}`, `step ${s.id}`); if ("each" in s) steps(s.do, `${at}.${s.id}.do`); } };
+  b.starts.forEach((s, i) => add(`starts.${i}`, `start: ${s.on}`, "platform" in s ? idOf(s.platform) : "call" in s ? home(s.call) : undefined));
+  for (const p of b.platforms) { add(`platforms.${keyOf(p)}`, `sign-in to ${keyOf(p)}`, p.id); if (p.as === "person") add(`platforms.${keyOf(p)}.rights`, `each person's own rights in ${keyOf(p)}`, p.id); }
+  const steps = (all: Step[], at: string) => { for (const s of all) { add(`${at}.${s.id}`, `step ${s.id}`, "call" in s ? home(s.call) : undefined); if ("each" in s) steps(s.do, `${at}.${s.id}.do`); } };
   for (const t of b.tools) { add(`tools.${t.name}`, `tool ${t.name}`); steps(t.steps, `tools.${t.name}.steps`); }
-  for (const r of b.reach ?? []) add(`reach.${r.platform}`, `calls it finds by itself in ${r.platform}`);
+  for (const r of b.reach ?? []) add(`reach.${r.platform}`, `calls it finds by itself in ${r.platform}`, idOf(r.platform));
   for (const k of b.knowledge ?? []) add(`knowledge.${k.base}`, `knowledge: ${k.base}`);
   for (const s of Object.keys(b.settings ?? {})) add(`settings.${s}`, `setting ${s}`);
   const flow = (all: FlowStep[], at: string) => {
@@ -29,7 +33,7 @@ export function partsOf(whole: Whole): Part[] {
       if ("steps" in s) flow(s.steps, `${at}.${s.id}.steps`);
     }
   };
-  for (const f of b.flows ?? []) { add(`flows.${f.id}`, `flow ${f.id}`); f.starts.forEach((s, i) => add(`flows.${f.id}.starts.${i}`, `start of ${f.id}: ${s.on}`)); flow(f.steps, `flows.${f.id}.steps`); }
+  for (const f of b.flows ?? []) { add(`flows.${f.id}`, `flow ${f.id}`); f.starts.forEach((s, i) => add(`flows.${f.id}.starts.${i}`, `start of ${f.id}: ${s.on}`, "platform" in s ? idOf(s.platform) : "call" in s ? home(s.call) : undefined)); flow(f.steps, `flows.${f.id}.steps`); }
   for (const m of b.memory ?? []) add(`memory.${m.about}`, `memory of each ${m.about}`);
   for (const [k, v] of Object.entries(b.abilities ?? {})) if (v && !(Array.isArray(v) && !v.length)) add(`abilities.${k}`, `ability: ${k}`);
   for (const m of b.team?.members ?? []) add(`team.${m.agent}`, `team member ${m.agent}`);

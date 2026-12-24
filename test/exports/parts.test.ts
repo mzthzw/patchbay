@@ -24,6 +24,13 @@ test("every part has a name of its own, down to steps inside loops and side by s
   assert.ok(!at.includes("platforms.chat.rights"), "a service login has no person's rights to lose");
 });
 
+test("a part knows its platform by the catalogue's name, also through an alias", () => {
+  const by = new Map(partsOf(whole).map((p) => [p.at, p.platform]));
+  assert.equal(by.get("tools.pay.steps.all.do.put"), "xero");
+  assert.equal(by.get("platforms.chat"), "slack");
+  assert.equal(by.get("tools.pay"), undefined);
+});
+
 test("a part with no line is told", () => {
   assert.deepEqual(unsaid(whole, said(), own), []);
   assert.deepEqual(unsaid(whole, said().filter((c) => c.at !== "tests.pays"), own).map((p) => p.at), ["tests.pays"]);
