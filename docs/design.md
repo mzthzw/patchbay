@@ -167,6 +167,12 @@ A platform is signed in to from the application. Best way first:
    copy button, and the id and secret typed here and kept in the keychain.
 4. A key.
 
+**Whose rights.** The usual is that each person signs in as themselves, so an agent can do in a platform only what that
+person can do there, and the platform's own records show who did it. What is set in Patchbay can only narrow that, never
+widen it. One account for everybody is a choice with a warning: whoever talks to the agent then has that account's
+rights. It is needed for work that starts by itself, with nobody there to sign in, and is kept to those starts where an
+agent has both.
+
 ## Settings
 
 Everything that can be set is described once in `src/options/`: what it changes for people, the usual value and why, what
