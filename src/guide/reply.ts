@@ -7,9 +7,12 @@ import { between } from "../blueprint/versions.ts";
 import type { Blueprint, FrontId } from "../blueprint/types.ts";
 import type { Effect } from "../catalogue/types.ts";
 import { Mistake } from "../cli/types.ts";
+import { said } from "../options/kinds.ts";
+import { doesOf, search, set, shown, stands } from "../options/shown.ts";
 import { idOf, sayCron, VERB } from "./asks.ts";
 import { FRONTS, frontFace, NAMES, platformName } from "./known.ts";
 import { asking, callOf, joined, whole, withCalls, without } from "./lay.ts";
+import { mannersIn } from "./manner.ts";
 import { marks, partsOf } from "./parts.ts";
 import { actionsIn, platformsIn } from "./plan.ts";
 import { limitsIn, read, timesIn } from "./read.ts";
@@ -108,7 +111,7 @@ export function reply(text: string, seen: Seen, here: Here, shelf: Shelf): Reply
     if (/^why\b/i.test(bare) || /\bwhy (is|did|does|do|was|have|are)\b.*\?$/i.test(bare)) return why(bare, cur);
     if (/\b(what('s| is| do i| do you| else)?( still)? (left|next|missing|needs? (doing|deciding))|what (now|next)|what do(es)? (it|you) (still )?need)\b/i.test(bare)) { t.says.push(asks.left ? `${plural(asks.left, "question")} left before it can go to work` : "Nothing is left to decide. Try it, or write it out"); return true; }
     if (/^(what (does|will|can) (it|this)( do| actually do)?|what have (we|you|i) (got|done)( so far)?|where are we|show me what|sum(marise| up))\b/i.test(bare) && named(bare).length === 0) { t.says.push(sums()); return true; }
-    if (/\?$/.test(bare)) return can(bare);
+    if (/\?$/.test(bare) || /^(how|what|which|who|whose|where|does|is|will) /i.test(bare) && !bare.includes(":")) return !/^(who|whose|where|which|how) /i.test(bare) && can(bare) || about_(bare);
     // ---- the guide decides
     if (REST.test(bare)) { const c = decide(at(), shelf, "all", { now }); t.b = patched(t.b, c.patch) as Blueprint; t.done.push(...c.done); if (!c.done.length) t.says.push("Nothing was left that I can settle"); else t.says.push(`${plural(c.done.length, "thing")} settled, each with its reason beside it`); return true; }
     if (DECIDE.test(bare) && cur) { if (!cur.pick) { t.says.push("Only you can answer that one"); return true; } const c = decide(at(), shelf, cur.id, { now }); t.b = patched(t.b, c.patch) as Blueprint; t.done.push(...c.done); t.says.push(`${c.done[0]!.did}. ${cap(cur.pick.why)}`); return true; }
@@ -182,10 +185,21 @@ export function reply(text: string, seen: Seen, here: Here, shelf: Shelf): Reply
     }
     if (!did && /^(also|and|add|let it|it should( also)?|have it|make it)\b/i.test(s)) { const ids = (here_.length ? here_ : b().platforms.map((p) => p.id)).filter(has), a = byWords(s, ids, !/^\W*(also |and |add |let it |it should (also )?)*(read|look|find|get|list|check|see)\b/i.test(s)); if (a) did = edit(`actions.${a.call}`, a.call, asking(withCalls(b(), [{ call: a.call, says: a.says }], shelf, seen.zone), shelf), `Added: ${lead(a.says)} in ${platformName(shelf, a.platform)}`); }
     if (did) return true;
+    // ---- settings
+    const manners = mannersIn(s.replace(/,? please[.!]*$/i, "")); if (manners) { let any = false; for (const [id, v] of manners) any = setting(id, v) || any; if (!any) t.says.push("It is set that way already"); return true; }
     // How it behaves is told to the model as it was said.
     if (!/^(please )?(write|tell|say|read|sing|show|give) (me|us)\b|^(please )?(write|say) (an?|some|something) (poem|story|song|joke|essay|letter|email|post)\b/i.test(s) && /^(please )?(always|be|keep|don'?t|do not|make sure|use|write|speak|talk|reply|answer|sign|address|mention|say|tell|when|if|start|end|treat|offer|refer|it should|they should|it must)\b/i.test(s) && s.split(/\s+/).length > 1) return edit("instructions", s, { ...b(), instructions: line(b().instructions, s) }, `It is told: “${cut(s.replace(/[.!]$/, ""), 80)}”`);
-    return false;
+    return about_(s);
   }
+
+  function about() { return { blueprint: t.b, house: seen.house, does: doesOf(whole(t.b), (c) => shelf.get(c)?.effect) }; }
+  function settings() { return shown(about()); }
+  /** Nothing in it can be read for certain, and there may still be a setting for it. */
+  function about_(s: string): boolean {
+    const near = search(telling(s).filter((w) => w.length > 3 && !/^(what|about|how|who|which|where|whose|does|will|many|much|agent|can|could|would)$/.test(w)).join(" ")).find((o) => settings().some((x) => x.id === o.id)), as = near && settings().find((x) => x.id === near.id); if (!as) return false;
+    const v = stands(as).value; t.says.push(`There is a setting for that: “${as.label}”${v === null || v === undefined ? "" : `, now ${lead(said(as.value, v))}`}. ${as.about}`); t.open = { step: "rules", at: `options.${as.id}` }; return true;
+  }
+  function setting(id: string, value: unknown): boolean { const r = set(about(), id, value); return edit(id, value, r.blueprint, r.did); }
 
   /** True where its calls are not here yet: the command that gets them is handed back. */
   function fetched(id: string): boolean {
@@ -206,10 +220,11 @@ export function reply(text: string, seen: Seen, here: Here, shelf: Shelf): Reply
   }
   /** "Can it refund somebody?" is answered from the catalogue, for the systems it works in. */
   function can(s: string): boolean {
-    const b = whole(t.b), r = read(s, shelf.platforms()), ids = uniq([...named(s), ...b.platforms.map((p) => p.id)]);
+    const b = whole(t.b), r = read(s.replace(/^(can|could|does|will|would) (it|this|the agent) /i, "").replace(/\?$/, ""), shelf.platforms()), ids = uniq([...named(s), ...b.platforms.map((p) => p.id)]);
     if (!/\b(can|could|able|possible|does|will|would|do)\b/i.test(s) || !ids.length) return false;
+    if (/\bworks? (in|with|on)\b/i.test(s) && named(s).length) { const [yes, no] = [named(s).filter((id) => b.platforms.some((p) => p.id === id)), named(s).filter((id) => !b.platforms.some((p) => p.id === id))].map((x) => all(x.map((id) => platformName(shelf, id)))); t.says.push(no ? `Not in ${no} yet. Say “add ${no}” and it does${yes ? `. It works in ${yes} already` : ""}` : `Yes, it works in ${yes}`); return true; }
     const systems = uniq([...r.systems.map((x) => x.id), ...ids.flatMap((id) => NAMES.find((n) => n.id === id)?.systems ?? [])]);
-    const wants = /\b(creat|add|rais|send|enter|chang|updat|book|pay|refund|repl|post|write|draft|make|cancel|move|assign|delet|remov|approv|clos)\w*/i.test(s);
+    const wants = /\b(creat|add|rais|send|enter|chang|updat|book|pay|refund|repl|post|write|draft|make|cancel|move|assign|delet|remov|approv|clos)\w*/i.test(s) || /\b(?:can|could|does|will|would) (?:it|this|the agent|\w+) (?!only |just |also )(?!read|look|find|see|search|show|tell|know|count|list|get|check|open|answer|say|give|work|help|understand|speak|handle|use)[a-z]+/i.test(s);
     const a = actionsIn({ ...r, works: r.works.filter((w) => w.work.when.source !== ".") }, ids.map((id) => ({ id, platform: id, name: id, sure: "said" as const, why: "", systems })), shelf, false).find((x) => (x.effect !== "read") === wants) ?? byWords(s, ids, wants);
     if (!a) { if (!wants && !r.works.length) return false; t.says.push(`I find nothing in ${all(ids.map((id) => platformName(shelf, id)), "or")} that does that. The search on the actions page looks through every call`); t.open = { step: "actions" }; return true; }
     const have = b.tools.some((y) => callOf(y) === a.call), does = lead(a.says);

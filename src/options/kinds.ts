@@ -77,3 +77,15 @@ export function typed(k: Kind, text: string): unknown {
   }
 }
 const split = (s: string) => (/^(none|nothing)$/i.test(s) || !s ? [] : s.split(/\s*[,;]\s*/).filter(Boolean));
+
+/** What may be given, in a few words. */
+export function takes(k: Kind): string {
+  switch (k.is) {
+    case "yes/no": return "yes or no"; case "choice": return `${k.many ? "several of" : "one of"} ${k.of.map((c) => c.id).join(", ")}`;
+    case "number": return `${k.least !== undefined && k.most !== undefined ? `${k.least} to ${k.most}` : "a number"}${k.unit ? ` ${k.unit}` : ""}`;
+    case "time": return 'a time such as "09:30"'; case "span": return `a length of time such as "${k.least ?? "3 days"}"`; case "colour": return 'a colour such as "#1a5fb4"'; case "file": return `a file (${k.types.join(", ")})`;
+    case "list": return `a list${k.of.is === "text" && k.of.like ? `, e.g. "${k.of.like}"` : ""}`; case "map": return `names with a value each, as JSON: {"${k.key}": …}`;
+    case "rows": return `JSON: ${k.single ? "" : "["}{${Object.entries(k.fields).map(([f, d]) => `"${f}": ${takes(d.value)}`).join(", ")}}${k.single ? "" : "]"}`;
+    case "pick": return `${k.many ? "some of the" : "one of the"} ${k.from}`; default: return `words${k.like ? `, e.g. "${k.like.split("\n")[0]}"` : ""}`;
+  }
+}

@@ -13,6 +13,7 @@ import type { Ask, Choice, Plan } from "./types.ts";
 import { forPerson } from "./where.ts";
 import { all, cap, lead, plural, sent, uniq } from "./words.ts";
 import type { Heard1, Waits } from "./workshop.ts";
+import { SettingsView, SettingView, settingItems } from "./settings.ts";
 import { AccessView } from "./access.ts";
 
 export const STEP: Record<StepId, string> = { job: "Job", platforms: "Platforms", actions: "Actions", connect: "Signing in", knowledge: "Knowledge", rules: "Rules", guards: "Guards", flow: "Steps", front: "Front ends", host: "Host", try: "Try it", write: "Outputs" };
@@ -138,6 +139,7 @@ export class App {
       case "D": this.open(new Sure(this, "Decide all that is left? Each choice is listed with its reason, and can be changed.", async () => { await this.took(() => s.decide("all")); this.step = undefined; this.home(); })); return true;
       case "s": this.open(new SettledView(this)); return true;
       case "/": this.open(new FindView(this)); return true;
+      case ",": this.open(new SettingsView(this)); return true;
       case ":": case "c": this.open(new SayView(this)); return true;
       case "w": this.open(new AddedView(this)); return true;
       case "a": this.open(new PickPlatform(this)); return true;
@@ -151,7 +153,7 @@ export class App {
   /** Back to the questions: the next one, or the one named. */
   home(ask?: string) { this.stack = [new AskView(this, ask)]; }
 }
-export const COMMON: [string, string][] = [["b", "back"], ["s", "settled"], ["/", "find"], ["c", "say it"], ["a", "what it may do"], ["t", "try"], ["m", "basic or advanced"], ["q", "leave"]];
+export const COMMON: [string, string][] = [["b", "back"], ["s", "settled"], ["/", "find"], [",", "settings"], ["c", "say it"], ["a", "what it may do"], ["t", "try"], ["m", "basic or advanced"], ["q", "leave"]];
 
 // ---- the first screen
 class StartView implements View {
@@ -224,7 +226,7 @@ export class AskView implements View {
       if (step && at.next) { put(out, `Nothing is left under ${STEP[step]}.`, w, "bold"); const here = at.settled.filter((x) => x.ask.step === step); for (const x of here.slice(0, h - 3)) out.lines.push([["✓ ", "ok"], [x.did], ["  "], [x.why ?? "", "dim"]]); return out; }
       put(out, stops.length ? "Every question is answered, and this stands in the way:" : "It is laid out. Nothing is left to decide.", w, "bold"); out.lines.push([]);
       if (stops.length) for (const p of stops.slice(0, 5)) put(out, `${p.at}: ${p.says}`, w, "warn", 2);
-      else { put(out, `It is kept in agents/${s.name}/agent.yaml.`, w); put(out, "s shows each choice and its reason. w lists what went in without you asking. t tries it.", w, "dim"); }
+      else { put(out, `It is kept in agents/${s.name}/agent.yaml.`, w); put(out, "s shows each choice and its reason. w lists what went in without you asking. Everything else about it is under , (settings). t tries it.", w, "dim"); }
       return out;
     }
     const w_ = s.where(step), beside = w_.also.length; put(out, a.ask, w, "bold", 3);
@@ -274,7 +276,7 @@ export class AskView implements View {
 }
 const labelOf = (a: Ask, v: unknown): string => (typeof v === "boolean" ? (v ? "yes" : "no") : Array.isArray(v) ? (v.length ? (v.length > 3 ? `${v.length} of them` : all(v.map((x) => labelOf(a, x)))) : "none of them") : a.choices?.find((c) => c.id === v)?.label ?? String(v));
 
-const KEYS: Item[] = ([["Enter", "Take the answer it stands on"], ["↑ ↓  j k", "Move"], ["1 to 9", "Go to an answer"], ["Space", "Tick, where more than one may be given"], ["d", "Let it decide this question"], ["D", "Let it decide all that is left"], ["?", "Why it is asked, and what it would pick"], ["b", "Take the last answer back and ask it again"], ["← →", "Another step"], ["s", "What is settled, by whom and why. Any of it can be changed"], ["w", "What went in without you asking: keep it or leave it out"], ["/", "Find a question or a choice by its words"], ["c", "Say in words what to change, or ask"], ["a", "What it may do, down to each action and field"], ["t", "Try it on practice accounts, and run its tests"], ["m", "Basic or advanced"], ["Esc", "Out of a field or a list"], ["q", "Leave. Everything so far is kept"]] as const).map(([k, does]) => ({ id: k, label: k.padEnd(10), about: does }));
+const KEYS: Item[] = ([["Enter", "Take the answer it stands on"], ["↑ ↓  j k", "Move"], ["1 to 9", "Go to an answer"], ["Space", "Tick, where more than one may be given"], ["d", "Let it decide this question"], ["D", "Let it decide all that is left"], ["?", "Why it is asked, and what it would pick"], ["b", "Take the last answer back and ask it again"], ["← →", "Another step"], ["s", "What is settled, by whom and why. Any of it can be changed"], ["w", "What went in without you asking: keep it or leave it out"], ["/", "Find a question, a choice or a setting by its words"], [",", "Every setting, by group"], ["c", "Say in words what to change, or ask"], ["a", "What it may do, down to each action and field"], ["t", "Try it on practice accounts, and run its tests"], ["m", "Basic or advanced"], ["Esc", "Out of a field or a list"], ["q", "Leave. Everything so far is kept"]] as const).map(([k, does]) => ({ id: k, label: k.padEnd(10), about: does }));
 class KeysView implements View {
   full = true; #app: App; #list = new List(structuredClone(KEYS));
   constructor(app: App) { this.#app = app; }
@@ -320,11 +322,11 @@ class AddedView implements View {
 /** Any question, part or setting by its words. */
 class FindView implements View {
   #app: App; #field = new Field(); #all: Item[]; #list = new List([]);
-  constructor(app: App) { this.#app = app; const w = app.s.where(); this.#all = [...(w.next ? [w.next, ...w.also] : []).map((a) => ({ id: a.id, label: a.ask, about: a.why, note: "not settled" })), ...w.settled.map((x) => ({ id: x.ask.id, label: x.ask.ask, about: x.did }))]; this.#list = new List(this.#all); }
+  constructor(app: App) { this.#app = app; const w = app.s.where(); this.#all = [...(w.next ? [w.next, ...w.also] : []).map((a) => ({ id: a.id, label: a.ask, about: a.why, note: "not settled" })), ...w.settled.map((x) => ({ id: x.ask.id, label: x.ask.ask, about: x.did })), ...settingItems(app.s.settings())]; this.#list = new List(this.#all); }
   keys(): [string, string][] { return [["Enter", "open it"], ["↑↓", "move"], ["Esc", "back"]]; }
-  draw(w: number, h: number): Drawn { const f = this.#field.lines(w - 3, 1); return { lines: [[["/ ", "accent"], [f.lines[0]!]], [], ...(this.#list.items.length ? this.#list.draw(w, h - 2) : [[["Nothing has those words.", "dim"]] as Line])], cursor: { row: 0, col: f.col + 2 } }; }
+  draw(w: number, h: number): Drawn { const now = settingItems(this.#app.s.settings()); for (const x of this.#list.items) { const y = now.find((z) => z.id === x.id); if (y) Object.assign(x, y); } const f = this.#field.lines(w - 3, 1); return { lines: [[["/ ", "accent"], [f.lines[0]!]], [], ...(this.#list.items.length ? this.#list.draw(w, h - 2) : [[["Nothing has those words.", "dim"]] as Line])], cursor: { row: 0, col: f.col + 2 } }; }
   key(k: Key) {
-    if (k.name === "escape") { this.#app.shut(); return true; } if (k.name === "enter") { if (this.#list.now) this.#app.home(this.#list.now.id); return true; }
+    if (k.name === "escape") { this.#app.shut(); return true; } if (k.name === "enter") { const id = this.#list.now?.id; if (id?.startsWith("set ")) this.#app.open(new SettingView(this.#app, id.slice(4))); else if (id) this.#app.home(id); return true; }
     if (/^(up|down|page)/.test(k.name)) return this.#list.key(k);
     const did = this.#field.key(k); const words = this.#field.text.toLowerCase().split(/\s+/).filter(Boolean); this.#list = new List(this.#all.filter((x) => words.every((y) => `${x.label} ${x.about} ${x.id}`.toLowerCase().includes(y)))); return did;
   }

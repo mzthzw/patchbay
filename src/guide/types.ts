@@ -182,7 +182,7 @@ export interface Reply {
   patch?: Record<string, unknown>;
   /** The last change is to be taken back. */
   undo?: true;
-  /** A page to bring up, for what only a person does there: signing in, a yes, real accounts, removing. */
+  /** A page to bring up, for what only a person does there: signing in, a yes, real accounts, removing. `at` a part, or a setting as "options.answers.round". */
   open?: { step: StepId; at?: string };
   /** What was typed holds a secret. It is not kept, sent on or shown again; the field for it opens instead. */
   secret?: true;

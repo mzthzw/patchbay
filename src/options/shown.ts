@@ -1,7 +1,7 @@
 // Settings as they stand for one agent, and what changes when one is set.
 import { Mistake } from "../cli/types.ts";
 import { nearest } from "../blueprint/words.ts";
-import type { Blueprint } from "../blueprint/types.ts";
+import type { Blueprint, Step } from "../blueprint/types.ts";
 import { full, holds, ownPlace, usualOf, viewOf } from "./full.ts";
 import { GROUPS, option, options } from "./index.ts";
 import { said, wrong } from "./kinds.ts";
@@ -11,6 +11,12 @@ import type { Group, House, Option, Shown } from "./types.ts";
 
 /** `house` is what the company has said; `does` the effects of the agent's calls. */
 export interface About { blueprint: Blueprint; house?: House | undefined; does?: string[] | undefined }
+
+/** The effects an agent's calls have, for `does`. */
+export function doesOf(b: Blueprint, effect: (call: string) => string | undefined): string[] {
+  const of = (steps: Step[] | undefined): string[] => (steps ?? []).flatMap((s) => ("call" in s ? [effect(s.call) ?? "read"] : "do" in s ? of(s.do) : []));
+  return [...new Set(["read", ...(b.tools ?? []).flatMap((t) => of(t.steps)), ...(b.reach ?? []).flatMap((r) => r.effects ?? [])])];
+}
 
 const NOT_YET = new Set(["handover", "watch"]);
 /** Whether anything holds to it: the model is told, the engine had it before, or code reads it. */

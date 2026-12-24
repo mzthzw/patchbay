@@ -5,6 +5,8 @@ import { between } from "../blueprint/versions.ts";
 import type { Blueprint } from "../blueprint/types.ts";
 import type { StepId } from "../server/api.ts";
 import type { Connection } from "../server/connect.ts";
+import { doesOf, set, shown } from "../options/shown.ts";
+import type { Shown } from "../options/types.ts";
 import { lay, without } from "./lay.ts";
 import { added, keep, partsOf } from "./parts.ts";
 import { plan as planOf } from "./plan.ts";
@@ -93,6 +95,13 @@ export class Session {
     const after = { ...r.blueprint, guide: { ...r.blueprint.guide, ...Object.fromEntries(Object.entries(kept).map(([id, v]) => [id, { ...r.blueprint.guide?.[id], ...v }])) } };
     const p = between(was, after) as Record<string, unknown>; if (Object.keys(p).length) await this.change(p, "added"); return r.also.map(String);
   }
+  // ---- settings
+  /** Every setting that applies, as it stands for this agent. */
+  settings(): Shown[] { return shown(this.#about()); }
+  /** null: back to what the company says, or the usual. */
+  async setting(id: string, value: unknown): Promise<{ did: string; mind?: string }> { const a = this.#about(), r = set(a, id, value), p = between(a.blueprint, r.blueprint) as Record<string, unknown>; if (Object.keys(p).length) await this.change(p); return { did: r.did, ...(r.mind ? { mind: r.mind } : {}) }; }
+  #about() { return { blueprint: this.blueprint, house: this.shop.house?.(), does: doesOf(this.blueprint, (c) => this.shop.shelf.get(c)?.effect) }; }
+
   /** Takes back the last change made here, and nothing anybody else did since. */
   async back(): Promise<{ ask?: string } | undefined> {
     const last = this.#way.pop(); if (!last) return undefined;

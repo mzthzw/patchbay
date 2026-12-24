@@ -2,14 +2,13 @@
 import { openAgent, patchAgent } from "../blueprint/agents.ts";
 import { shelfAt } from "../blueprint/shelf.ts";
 import { between } from "../blueprint/versions.ts";
-import type { Step } from "../blueprint/types.ts";
 import { Mistake, type Arg, type Command, type Here, type Result } from "../cli/types.ts";
 import { GROUPS, options } from "./index.ts";
 import { fact } from "./company.ts";
 import { houseOf, houses, sayFact, setHouse } from "./house.ts";
-import { said, typed } from "./kinds.ts";
-import { find, search, set, shown, stands, used, type About } from "./shown.ts";
-import type { Group, Kind, Shown } from "./types.ts";
+import { said, takes, typed } from "./kinds.ts";
+import { doesOf, find, search, set, shown, stands, used, type About } from "./shown.ts";
+import type { Group, Shown } from "./types.ts";
 
 const AGENT: Arg = { name: "agent", type: "text", place: true, required: true, about: "The agent, as in agents/<name>" };
 const FACT = "Its id, as `patchbay options` gives it, or company.currency, company.zone, company.week, company.hours, company.signs or company.platforms";
@@ -19,19 +18,7 @@ const VALUE: Arg = { name: "value", type: "text", place: true, required: true, a
 function about(root: string, name: string): About {
   const agent = openAgent(root, name), b = agent.sheet.blueprint, shelf = shelfAt(root);
   if (agent.sheet.faults.length) throw new Mistake(`agents/${name}: ${agent.sheet.faults[0]!.says}`, [`patchbay check ${name}`]);
-  const effects = (steps: Step[] | undefined): string[] => (steps ?? []).flatMap((s) => ("call" in s ? [shelf.get(s.call)?.effect ?? "read"] : "do" in s ? effects(s.do) : []));
-  return { blueprint: b, house: houseOf(root), does: [...new Set(["read", ...(b.tools ?? []).flatMap((t) => effects(t.steps)), ...(b.reach ?? []).flatMap((r) => r.effects ?? [])])] };
-}
-/** What may be given, in a few words. */
-export function takes(k: Kind): string {
-  switch (k.is) {
-    case "yes/no": return "yes or no"; case "choice": return `${k.many ? "several of" : "one of"} ${k.of.map((c) => c.id).join(", ")}`;
-    case "number": return `${k.least !== undefined && k.most !== undefined ? `${k.least} to ${k.most}` : "a number"}${k.unit ? ` ${k.unit}` : ""}`;
-    case "time": return 'a time such as "09:30"'; case "span": return `a length of time such as "${k.least ?? "3 days"}"`; case "colour": return 'a colour such as "#1a5fb4"'; case "file": return `a file (${k.types.join(", ")})`;
-    case "list": return `a list${k.of.is === "text" && k.of.like ? `, e.g. "${k.of.like}"` : ""}`; case "map": return `names with a value each, as JSON: {"${k.key}": …}`;
-    case "rows": return `JSON: ${k.single ? "" : "["}{${Object.entries(k.fields).map(([f, d]) => `"${f}": ${takes(d.value)}`).join(", ")}}${k.single ? "" : "]"}`;
-    case "pick": return `${k.many ? "some of the" : "one of the"} ${k.from}`; default: return `words${k.like ? `, e.g. "${k.like.split("\n")[0]}"` : ""}`;
-  }
+  return { blueprint: b, house: houseOf(root), does: doesOf(b, (c) => shelf.get(c)?.effect) };
 }
 const BY = { agent: "set here", company: "from the company", usual: "the usual" };
 const line = (s: Shown) => { const x = stands(s); return `${s.id}  ${s.label}: ${x.value === null ? s.why : said(s.value, x.value)}${x.value === null ? "" : ` (${BY[x.by]}${x.by === "company" && s.house!.fixed ? ", fixed" : ""})`}`; };
