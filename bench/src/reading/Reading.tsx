@@ -13,6 +13,7 @@ import { Failed } from "../ui/Parts.tsx";
 import { Tabs } from "../ui/Tabs.tsx";
 import { dropped, send } from "./bring.ts";
 import { Icon } from "../ui/Icon.tsx";
+import { Both } from "./Both.tsx";
 import { Files } from "./Files.tsx";
 import { Findings, platformOf } from "./Findings.tsx";
 import { undecided, WAYS } from "./links.ts";
@@ -86,6 +87,6 @@ export default function Reading() {
     {one ? <div className="rd-one"><Tabs label="Parts of the reading" value={tab} onChange={(t) => reading.set({ tab: t })} tabs={[{ id: "files", says: "Files", n: at.sources.length }, { id: "page", says: "Page" }, { id: "found", says: "Found", n: at.found.length }]} /><div className="rd-body" ref={body}><div className={cx("rd-pane", tab !== "files" && "rd-hide")} ref={filesBox}><Files scroller={filesBox} /></div><div className={cx("rd-hold", tab !== "page" && "rd-hide")}>{pageBox}</div><div className={cx("rd-hold", tab !== "found" && "rd-hide")}>{foundBox}</div></div></div>
       : <div className={cx("rd-body", three && "rd-three")} ref={body}>{three && <div className="rd-pane" ref={filesBox}><Files scroller={filesBox} /></div>}{pageBox}<Cables />{foundBox}</div>}
     {!three && !one && <Sheet open={files} close={() => reading.set({ files: false })} title="Files"><div className="rd-pane" ref={panel}><Files scroller={panel} /></div></Sheet>}
-    <AnimatePresence>{drag && <m.div className="drop-over" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: .12 }} aria-hidden><b>Drop to read these too</b></m.div>}</AnimatePresence>
+    <Both /><AnimatePresence>{drag && <m.div className="drop-over" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: .12 }} aria-hidden><b>Drop to read these too</b></m.div>}</AnimatePresence>
   </div>;
 }

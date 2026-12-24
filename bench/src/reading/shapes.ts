@@ -2,11 +2,15 @@
 import type { Blueprint } from "../../../src/blueprint/types.ts";
 import type { Effect } from "../../../src/catalogue/types.ts";
 import type { Plan } from "../../../src/guide/types.ts";
-import type { Reading } from "../../../src/learn/types.ts";
+import type { Reading as Kept } from "../../../src/learn/types.ts";
 import type { AgentFull, Logo } from "../../../src/server/api.ts";
-export type { Decide, Found, LearnEvent, Line, OnCase, Open, Opened, Passage, Reading, Source, Strip, Who } from "../../../src/learn/types.ts";
+export type { Decide, Found, LearnEvent, Line, OnCase, Open, Opened, Passage, Source, Strip, Who } from "../../../src/learn/types.ts";
 export type { Logo, Plan };
 
+/** As it is read here: with the version a save is made from. */
+export type Reading = Kept & { revision?: string };
+/** Somebody decided something: told to every page that has it open. */
+export interface Decided { type: "decided"; reading: string; revision: string }
 export interface ReadingRow { name: string; title: string; begun: string; state: Reading["state"]; sources: number; found: number; undecided: number; agent?: string }
 
 /** POST /api/heard { say }: what a sentence already says, with the words it was heard in. Ids are the plan's own: "platforms.xero". */
@@ -23,11 +27,11 @@ export interface Made { agent: AgentFull; plan: Plan }
 // PUT    /api/readings/:name/files/<path>     the bytes of one file; answers its Source. Reading begins by itself.
 // GET    /api/readings/:name                  Reading
 // GET    /api/readings/:name/sources/:id      Opened
-// PATCH  /api/readings/:name                  Decide, answers { found, sources, open } as they now stand
+// PATCH  /api/readings/:name                  Decide, with If-Match; answers { found, sources, open, revision } as they now stand. 409 { error, clash } over a newer one
 // POST   /api/readings/:name/try              { found, case }, answers OnCase
 // POST   /api/readings/:name/agent            Made: an agent begun from what was kept
 // GET    /api/library/jobs?q=&area=&limit=    { jobs: JobRow[], areas: { id, n }[], of }. `like=` a whole sentence in place of `q`: only jobs really near it, none if there are none
 // GET    /api/library/jobs/<id>              JobRow
 // POST   /api/new/automation { name, text }   Brought
 export interface Jobs { jobs: JobRow[]; areas: { id: string; n: number }[]; of: number }
-export interface Stands { found: Reading["found"]; sources: Reading["sources"]; open: Reading["open"] }
+export interface Stands { found: Reading["found"]; sources: Reading["sources"]; open: Reading["open"]; revision?: string }

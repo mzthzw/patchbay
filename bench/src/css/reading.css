@@ -80,3 +80,5 @@
   .rd-bar-top { flex-wrap: wrap; gap: 0 14px; } .rd-page { padding: 0 20px 40px 14px; } .rd-line { grid-template-columns: 42px minmax(0, 1fr); padding-right: 20px; } .rd-n { padding-right: 10px; } .rd-item { grid-template-columns: 54px minmax(0, 1fr); } .rd-turn { grid-template-columns: 54px minmax(0, 1fr); row-gap: 0; } .rd-turn > p { grid-column: 2; } .rd-columns, .rd-cells { grid-template-columns: 14px repeat(var(--cells), minmax(0, 1fr)); font-size: 13px; }
   .rd-side { padding: 0 var(--pad); } .rd-found > .rd-jack { display: none; } .rd-head, .rd-differ, .rd-more, .rd-question { padding-left: 0; } .rd-do .button, .rd-do .quiet, .rd-is { height: 40px; min-width: 40px; } .rd-choice { min-height: 46px; } .rd-tools { flex-wrap: wrap; margin: 0; padding: 6px 0; } .rd-go { margin-left: 0; padding-left: 0; } .rd-more dl > div { grid-template-columns: 96px minmax(0, 1fr); } .rd-go .button { flex: 1; height: 44px; }
 }
+/* Decided by two people at once. */
+.rd-both { display: grid; gap: 22px; } .rd-both h3 { margin-bottom: 8px; font-size: 14px; line-height: 20px; } .rd-both small { white-space: pre-line; overflow-wrap: anywhere; }

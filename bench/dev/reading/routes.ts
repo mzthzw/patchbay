@@ -5,7 +5,8 @@ import { readFileSync } from "node:fs";
 import type { IncomingMessage } from "node:http";
 import { Catalogue, named as meant } from "../../../src/catalogue/index.ts";
 import type { Decide, Found, LearnEvent, Line, OnCase, Reading, Source } from "../../../src/learn/types.ts";
-import type { Heard, Brought, Logo, ReadingRow } from "../../src/reading/shapes.ts";
+import { overlap } from "../../../src/blueprint/versions.ts";
+import type { Heard, Brought, Decided, Logo, ReadingRow } from "../../src/reading/shapes.ts";
 import { calls } from "./calls.ts";
 import { found, open } from "./found.ts";
 import { inWords, type Names } from "../../../src/guide/heard.ts";
@@ -18,11 +19,14 @@ const papers: { source: Source; lines: Line[] }[] = [
   { source: { id: "sheet", file: "refund-desk-short-version.pdf", title: "Refund desk: the short version", kind: "procedure", on: "2026-01-19", state: "waiting", parts: { of: "pages", n: 1 } }, lines: sheet },
 ];
 const firm = [...papers, ...calls], texts = new Map(firm.map((x) => [x.source.id, x.lines]));
-interface Held extends Reading { own: Map<string, Line[]>; doneAt?: number; busy?: boolean }
-const start = (name: string, title: string, asked?: string): Held => ({ patchbay: 1, name, title, begun: new Date().toISOString(), ...(asked ? { asked } : {}), state: "waiting", sources: [], cases: [], found: [], open: [], reader: { by: "api", name: "Stand-in" }, used: [], own: new Map() });
+/** `log`: who changed what at which version. `met`: in the reading made for trying it, what somebody else has already decided a moment before. */
+interface Held extends Reading { rev: number; log: { rev: number; what: Decide }[]; met?: Set<string>; own: Map<string, Line[]>; doneAt?: number; busy?: boolean }
+const start = (name: string, title: string, asked?: string): Held => ({ patchbay: 1, name, title, begun: new Date().toISOString(), ...(asked ? { asked } : {}), state: "waiting", sources: [], cases: [], found: [], open: [], reader: { by: "api", name: "Stand-in" }, used: [], rev: 1, log: [], own: new Map() });
 const read = (s: Source): Source => ({ ...s, state: "read" });
 const all = new Map<string, Held>();
 all.set("refund-desk", { ...start("refund-desk", "Refund desk"), begun: "2026-12-24T09:12:00.000Z", state: "done", sources: firm.map((x) => read(x.source)), cases: calls.map((c) => c.made), found: structuredClone(found), open: structuredClone(open) });
+// Every first decision here meets somebody else's: one time on the same finding, the next on another.
+all.set("refund-desk-two", { ...all.get("refund-desk")!, name: "refund-desk-two", found: structuredClone(found), open: structuredClone(open), log: [], met: new Set() });
 all.set("refund-desk-live", start("refund-desk-live", "Refund desk"));
 
 type Tell = (e: LearnEvent) => void;
@@ -38,7 +42,7 @@ async function run(r: Held, tell: Tell) {
   const put = (id: string, s: Partial<Source>) => { const i = r.sources.findIndex((x) => x.id === id); r.sources[i] = { ...r.sources[i]!, ...s }; tell({ type: "source", reading: name, source: r.sources[i]! }); };
   const find = async (last: boolean) => { for (const f of found) { const now = sofar(f, got, last); if (!now) continue; const was = r.found.findIndex((x) => x.id === f.id), key = JSON.stringify([now.count, now.tested, now.stands, now.done.length]); if (said.get(f.id) === key) continue; const fresh = !said.has(f.id); said.set(f.id, key); const mine = was < 0 ? undefined : r.found[was]; const next = mine?.decided ? { ...now, says: mine.says, gives: mine.gives, decided: mine.decided } : now; if (was < 0) r.found.push(next); else r.found[was] = next; tell({ type: "found", reading: name, found: next }); if (fresh) await wait(380); } };
   tell({ type: "learn", reading: name, part: "reading", state: "running", done: 0, of });
-  for (const [i, x] of firm.entries()) { const s = x.source; put(s.id, { state: "reading" }); await wait(i < 2 ? 1500 : 240); put(s.id, { state: "read" }); got.add(s.id); const c = calls.find((c) => c.source.id === s.id); if (c) { r.cases.push(c.made); tell({ type: "case", reading: name, case: c.made }); } tell({ type: "learn", reading: name, part: "reading", state: "running", done: i + 1, of }); if (i < 4 || i % 5 === 0) await find(false); }
+  for (const [i, x] of firm.entries()) { const s = x.source; put(s.id, { state: "reading" }); await wait(i < 2 ? 1500 : 240); put(s.id, { state: "read" }); got.add(s.id); const c = calls.find((c) => c.source.id === s.id); if (c) { r.cases.push(c.made); tell({ type: "case", reading: name, case: c.made }); } r.rev++; tell({ type: "learn", reading: name, part: "reading", state: "running", done: i + 1, of }); if (i < 4 || i % 5 === 0) await find(false); }
   tell({ type: "learn", reading: name, part: "reading", state: "done", done: of, of }); tell({ type: "learn", reading: name, part: "testing", state: "running", says: "Trying each rule on 8 calls that were kept back" }); await wait(2200); await find(true); tell({ type: "learn", reading: name, part: "testing", state: "done" });
   r.open = structuredClone(open); r.state = "done"; r.busy = false; r.doneAt = Date.now(); tell({ type: "learn", reading: name, part: "tests", state: "done" });
 }
@@ -81,12 +85,15 @@ export async function reading({ req, path, q, method, send, tell: raw, shelf }: 
   if (path.startsWith("/api/library/jobs/")) { const j = job(path.slice(18)); return j ? yes(j) : yes({ error: "No such job in the library" }, 404); }
   if (path === "/api/new/automation") { const b = json(), got = automation(String(b.name), String(b.text), shelf()); return typeof got === "string" ? yes({ error: got }, 400) : yes(got); }
   if (path === "/api/readings") {
-    if (method === "GET") return yes([...all.values()].filter((r) => r.name !== "refund-desk-live").map((r): ReadingRow => ({ name: r.name, title: r.title, begun: r.begun, state: r.state, sources: r.sources.length, found: r.found.length, undecided: r.found.filter((f) => !f.decided).length, ...(r.agent ? { agent: r.agent } : {}) })));
+    if (method === "GET") return yes([...all.values()].filter((r) => !/-(live|two)$/.test(r.name)).map((r): ReadingRow => ({ name: r.name, title: r.title, begun: r.begun, state: r.state, sources: r.sources.length, found: r.found.length, undecided: r.found.filter((f) => !f.decided).length, ...(r.agent ? { agent: r.agent } : {}) })));
     const b = json(), title = String(b.title || "New agent"); let name = plain(title) || "reading", n = 2; while (all.has(name)) name = `${plain(title)}-${n++}`; const r = start(name, title, b.asked); all.set(name, r); return yes(show(r), 201);
   }
   const [, , , name = "", verb, ...rest] = path.split("/"), r = all.get(name); if (!r) return yes({ error: `Nothing is being read under the name ${name}` }, 404);
   if (!verb && method === "GET") { if (name === "refund-desk-live" && !r.busy && (!r.doneAt || Date.now() - r.doneAt > 60e3)) { all.set(name, start(name, r.title)); void wait(700).then(() => run(all.get(name)!, tell)); return yes(show(all.get(name)!)); } return yes(show(r)); }
-  if (!verb && method === "PATCH") { decide(r, json() as Decide); return yes({ found: r.found, sources: r.sources, open: r.open }); }
+  if (!verb && method === "PATCH") {
+    const what = json() as Decide, from = req.headers["if-match"]; if (!from) return yes({ error: "Say in If-Match which version this was made from." }, 428); if (r.met) other(r, what, tell);
+    if (Number(from) !== r.rev) { const theirs = r.log.filter((x) => x.rev > Number(from)).reduce<Decide>((a, x) => ({ ...a, ...x.what, found: { ...a.found, ...x.what.found }, sources: { ...a.sources, ...x.what.sources }, open: { ...a.open, ...x.what.open } }), {}), both = overlap(what, theirs).filter((p) => p.includes(".") || p === "title"); return yes({ error: "This was changed since.", clash: { sent: from, now: String(r.rev), yours: { says: [], patch: what }, theirs: { says: [], patch: theirs, by: "page" }, both } }, 409); }
+    change(r, what, tell); return yes({ found: r.found, sources: r.sources, open: r.open, revision: String(r.rev) }); }
   if (verb === "sources") { const lines = r.own.get(rest[0]!) ?? texts.get(rest[0]!); await wait(60); return lines ? yes({ source: rest[0], lines }) : yes({ error: "No such file in this reading" }, 404); }
   if (verb === "files" && method === "PUT") { const file = rest.join("/"), id = `own-${r.own.size + 1}`, text = whole.subarray(0, 200_000).toString(), ok = !text.includes("\u0000"); const lines: Line[] = ok ? text.split(/\n+/).filter((l) => l.trim()).slice(0, 4000).map((words, i) => ({ at: `line ${i + 1}`, kind: "text", words })) : [{ at: "", kind: "text", words: "The stand-in reads plain text only." }]; r.own.set(id, lines); const s: Source = { id, file, title: file.split("/").pop()!.replace(/\.\w+$/, ""), kind: "other", state: "read", parts: { of: "rows", n: lines.length } }; r.sources.push(s); if (r.own.size === 1) void wait(900).then(() => run(r, tell)); return yes(s, 201); }
   if (verb === "try") { const b = json(), got = tryOn(r, b.found, b.case); await wait(120); return got ? yes(got) : yes({ error: "No such call in this reading" }, 404); }
@@ -96,4 +103,7 @@ export async function reading({ req, path, q, method, send, tell: raw, shelf }: 
   }
   return yes({ error: "No such address" }, 404);
 }
-const show = ({ own: _, doneAt: __, busy: ___, ...r }: Held): Reading => r;
+const show = ({ own: _, doneAt: __, busy: ___, log: ____, met: _____, rev, ...r }: Held) => ({ ...r, revision: String(rev) });
+const change = (r: Held, what: Decide, tell: Tell) => { decide(r, what); r.log.push({ rev: ++r.rev, what }); (tell as unknown as (e: Decided) => void)({ type: "decided", reading: r.name, revision: String(r.rev) }); };
+/** Somebody else, a moment before: the other way about, on the same finding or on the next. */
+function other(r: Held, what: Decide, tell: Tell) { const id = Object.keys(what.found ?? {}).find((x) => !r.met!.has(x)); if (!id) return; const same = r.met!.size % 2 === 0; r.met!.add(id); const on = same ? id : r.found.find((f) => !f.decided && f.id !== id)?.id; if (on) change(r, { found: { [on]: what.found![id]?.is === "left out" ? { is: "kept" } : { is: "left out", why: "We stopped doing this in the spring" } } }, tell); }
