@@ -40,6 +40,8 @@ export class Practice {
     for (const [key, list] of Object.entries(w.given ?? {})) { const [p, kind] = this.#split(key); p.give(kind, list); }
   }
 
+  /** Given records that no call here reads or writes: "hubspot.Contract". */
+  strays(given: Record<string, unknown[]> = {}): string[] { return Object.keys(given).filter((key) => { const [p, kind] = this.#split(key); return p.strays([kind]).length > 0; }); }
   get platforms(): string[] { return [...this.#on.keys()]; }
   /** By alias or id. */
   on(name: string): PracticePlatform {

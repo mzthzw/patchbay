@@ -78,3 +78,15 @@ test("trouble: a dropped line, a server that is away, an answer that is lost", a
   await assert.rejects(send(), /fetch failed/); assert.equal((await send()).status, 201);
   assert.equal(p.records("ledger.Payment").length, before + 1, "the repeat made nothing twice");
 });
+
+test("one word for two records: the plain name goes to the one most calls work on, and the other gets what fits", async () => {
+  const text = { type: "string" } as const, rec = { type: "object" as const, fields: { id: text, properties: { type: "object" as const, other: text } } }, step = { type: "object" as const, fields: { id: text, stepOrder: text, enrolled: text } };
+  const o = (id: string, source: string, method: string, path: string, effect: "read" | "create", result: unknown, more = {}) => ({ id: `ledger.${id}`, source, title: id, record: "contact", effect, call: { method, path }, params: [], result, ...more }) as unknown as World["operations"][number];
+  const p = new Practice({ uses: [{ id: "ledger" }], platforms: [ledger], operations: [
+    o("steps.list", "sequences", "GET", "/sequence-contacts", "read", { type: "object", fields: { contacts: { type: "array", items: step } } }),
+    o("contacts.list", "crm", "GET", "/contacts", "read", { type: "object", fields: { contacts: { type: "array", items: rec } } }), o("contacts.create", "crm", "POST", "/contacts", "create", rec, { body: rec }),
+  ], given: { "ledger.Contact": [{ properties: { firstname: "Ivo", agreed: "may pay by 30 June" } }], "ledger.Moonbeam": [{ glow: 1 }] } });
+  const op = p.on("ledger"), got = JSON.parse((await op.send({ method: "GET", url: "https://northwind.ledger.example/v1/contacts", headers: H }, o("contacts.list", "crm", "GET", "/contacts", "read", { type: "object", fields: { contacts: { type: "array", items: rec } } }))).body);
+  assert.equal(got.contacts.length, 1); assert.equal(got.contacts[0].properties.agreed, "may pay by 30 June");
+  assert.deepEqual(p.strays({ "ledger.Contact": [], "ledger.Moonbeam": [] }), ["ledger.Moonbeam"]);
+});

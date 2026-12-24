@@ -40,7 +40,7 @@ export function build(op: Operation, platform: Platform, given: Record<string, u
   const host = hostOf(op, platform).replace(/\{([^{}]+)\}/g, (_, name: string) => {
     const v = known(name);
     if (empty(v)) throw new WireError(`${platform.name} needs its ${platform.blanks.find((b) => b.name === name)?.label.toLowerCase() ?? `"${name}"`}`);
-    if (!/^[\w.-]+$/.test(text(v))) throw new WireError(`"${name}" cannot be ${JSON.stringify(v)}: it is part of an address`);
+    if (!/^[\w.-]+(:\d{1,5})?$/.test(text(v))) throw new WireError(`"${name}" cannot be ${JSON.stringify(v)}: it is part of an address`);
     return text(v);
   });
   const url = new URL(host + fill(op.call.path));
@@ -60,7 +60,7 @@ export function build(op: Operation, platform: Platform, given: Record<string, u
   const media = op.media ?? "application/json";
   if (/x-www-form-urlencoded/.test(media)) { const q = new URLSearchParams(op.call.action && op.call.protocol === "rpc" ? { Action: op.call.action } : {}); if (isObject(placed.body)) for (const [k, v] of Object.entries(placed.body)) brackets(q, k, v); return { ...wire, headers: { ...headers, "Content-Type": "application/x-www-form-urlencoded" }, body: q.toString() }; }
   if (/^multipart/.test(media)) { const { type, body } = multipart(placed.body); return { ...wire, headers: { ...headers, "Content-Type": type }, body }; }
-  if (/json|^\*|^text\/json/.test(media)) return { ...wire, headers: { ...headers, "Content-Type": media.startsWith("*") ? "application/json" : media }, body: JSON.stringify(placed.body) };
+  if (/json|^\*|\/\*$/.test(media)) return { ...wire, headers: { ...headers, "Content-Type": /\*$/.test(media) ? "application/json" : media }, body: JSON.stringify(placed.body) };
   if (/xml/.test(media)) return { ...wire, headers: { ...headers, Accept: media, "Content-Type": media }, body: xmlOf(op.record.replace(/\s+/g, ""), placed.body, op.body) };
   const file = isFile(placed.body) ? placed.body : isObject(placed.body) && isFile(placed.body.file) ? placed.body.file : undefined;
   return { ...wire, headers: { ...headers, "Content-Type": file?.type ?? media }, body: file ? file.data : text(placed.body) };

@@ -103,8 +103,22 @@ export class Kinds {
       this.uses.set(op.id, { kind, ...(sends ? { sends } : {}), ...(gives ? { gives } : {}) });
       if (gives?.shape.type === "any" || (gives && gives.shape.type === "object" && !gives.shape.fields)) kind.open ||= !Object.keys(kind.fields).length;
     }
+    this.#plain();
     for (const kind of this.all.values()) this.#settle(kind);
   }
+
+  /** Where one word is several records, the plain name goes to the one our notes describe, or else the one most calls work on. */
+  #plain() {
+    const used = new Map<Kind, number>(); for (const u of this.uses.values()) used.set(u.kind, (used.get(u.kind) ?? 0) + 1);
+    for (const key of [...this.all.keys()].filter((k) => k.includes("@"))) {
+      const base = key.split("@")[0]!, now = this.all.get(base), it = this.all.get(key); if (!now || !it) continue;
+      const known = notesFor(this.#platform).kinds?.[base]?.fields, like = (k: Kind) => (known ? Object.keys(known).filter((f) => Object.hasOwn(k.fields, f)).length * 1000 : 0) + (used.get(k) ?? 0);
+      if (like(it) <= like(now)) continue;
+      now.key = `${base}@${now.source}`; it.key = base; this.all.delete(key); this.all.set(base, it); this.all.set(now.key, now);
+    }
+  }
+  /** The other records that go by the same word. */
+  twins(kind: Kind): Kind[] { const base = kind.key.split("@")[0]!; return [...this.all.values()].filter((k) => k !== kind && k.key.split("@")[0] === base); }
 
   #settle(kind: Kind) {
     const known = notesFor(this.#platform).kinds?.[kind.key];

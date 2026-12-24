@@ -74,7 +74,7 @@ export async function practiceWorld(made: Made, given: Pick<Test, "given" | "tod
     const p = owner(id)[0]!.calls.platform(id)!, blanks = new Set(owner(id).flatMap((m) => m.calls.calls(id).flatMap((o) => blanksOf(m.calls.get(o.id)!, p))));
     return [id, { where: Object.fromEntries([...blanks].map((n) => [n, p.blanks.find((x) => x.name === n)?.example.replace(/^https?:\/\//, "") ?? "practice"])), always: (owner(id)[0]!.calls.facts(id)?.always ?? []).filter((a) => a.in !== "path").map((a) => ({ in: a.in, name: a.name, value: "1" })) }] as const;
   }));
-  const notes: string[] = [], set = new Map<Made, Record<string, unknown>>();
+  const notes = practice.strays(given.given).map((n) => `The test gives ${n}, and none of the agent's calls works on that, so nothing will read it.`), set = new Map<Made, Record<string, unknown>>();
   // A setting nobody has filled in yet takes the first thing its own call finds, as somebody setting it up might.
   const fillIn = async (m: Made, w: World): Promise<World> => {
     if (!set.has(m)) {
@@ -90,7 +90,7 @@ export async function practiceWorld(made: Made, given: Pick<Test, "given" | "tod
   };
   const world = async (m: Made): Promise<World> => fillIn(m, settle({
     blueprint: m.blueprint, version: m.version, on: "practice", calls: m.calls, model, store, clock,
-    logins: { get: async (use, whose) => { const p = m.calls.platform(use.id), who = typeof whose === "object" ? whose.person : undefined, token = tokenFor(who); const auth = p?.auth.find((a) => a.kind === use.auth) ?? p?.auth[0]; return { ...(auth ? { auth } : {}), credential: { token, user: "practice", secret: token }, base: bases.get(use.id)!, as: who ? all.find((x) => x.id === who)?.email ?? who : "practice" }; }, secrets: () => [] },
+    logins: { get: async (use, whose) => { const p = m.calls.platform(use.id), who = typeof whose === "object" ? whose.person : undefined, token = tokenFor(who); const auth = p?.auth.find((a) => a.kind === use.auth) ?? p?.auth[0]; return { ...(auth ? { auth } : {}), credential: { token, user: auth?.kind === "signed" ? token : "practice", secret: token }, base: bases.get(use.id)!, as: who ? all.find((x) => x.id === who)?.email ?? who : "practice" }; }, secrets: () => [] },
     line: (p) => practice.transport(p),
     ...(m.knowledge ? { knowledge: m.knowledge } : {}), ...(m.outside ? { outside: m.outside } : {}), ...(m.house ? { house: m.house } : {}), ...(m.told ? { told: m.told } : {}), ...(m.code ? { code: m.code } : {}),
     team: async (name) => { const t = name === made.blueprint.name ? made : team.get(name); return t && world(t); },

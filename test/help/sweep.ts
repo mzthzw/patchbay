@@ -20,7 +20,7 @@ export async function sweep(platform: Platform, operations: Operation[], facts?:
     if (op.effect === "delete" && p.records(p.kinds.uses.get(op.id)!.kind).length < 6) p.reset();
     try {
       const given = ask(op, p);
-      const wire = signed(build(op, platform, given, { where, always: (facts?.always ?? []).filter((a) => a.in !== "path").map((a) => ({ in: a.in, name: a.name, value: "1" })) }), platform.auth[0], { token: TOKEN, user: "a", secret: TOKEN });
+      const wire = signed(build(op, platform, given, { where, always: (facts?.always ?? []).filter((a) => a.in !== "path").map((a) => ({ in: a.in, name: a.name, value: "1" })) }), platform.auth[0], { token: TOKEN, user: TOKEN, secret: TOKEN });
       const reply = await p.send(wire, op);
       const got = answer(op, reply, facts?.errors?.reason);
       if (!got.ok) { out.refused.push({ id: op.id, says: `${got.status} ${got.says} | ${JSON.stringify(given).slice(0, 200)}` }); continue; }
@@ -37,7 +37,7 @@ export async function sweep(platform: Platform, operations: Operation[], facts?:
 export function ask(op: Operation, p: PracticePlatform): Record<string, unknown> {
   const use = p.kinds.uses.get(op.id)!;
   const out: Record<string, unknown> = {};
-  const named = op.params.find((x) => NAMES_KIND.test(x.name) && x.in === "path" && !op.call.path.endsWith(`{${x.name}}`));
+  const named = op.params.find((x) => NAMES_KIND.test(x.name) && x.in === "path" && !x.choices && !op.call.path.endsWith(`{${x.name}}`));
   const kind = named ? p.kinds.get("Account") ?? p.kinds.get("incident") ?? use.kind : use.kind;
   if (named) out[named.name] = kind.name;
   const parts = op.call.path.split("/"), blanks = parts.flatMap((s) => [...s.matchAll(/\{\+?([^{}]+)\}/g)].map((m) => m[1]!));
@@ -45,6 +45,7 @@ export function ask(op: Operation, p: PracticePlatform): Record<string, unknown>
   for (const name of blanks) {
     const x = op.params.find((q) => q.in === "path" && q.name === name);
     if (!x || name in out) continue;
+    if (/^(format|ext|extension)$/i.test(name) && op.call.path.includes(`}{${name}}`)) { out[name] = ".json"; continue; }
     const i = parts.findIndex((s) => s.includes(`{${name}}`) || s.includes(`{+${name}}`));
     const before = parts.slice(0, i).reverse().find((s) => s && !s.includes("{") && !/^v?\d/.test(s)) ?? "";
     const word = loose(name).replace(/(uniqid|ids?|uuid|guid|gid|sid|key|number|slug)$/, "");
@@ -80,7 +81,7 @@ function body(s: Shape, p: PracticePlatform, own: Kind, name = ""): unknown {
 function sample(name: string, s: Shape): unknown {
   if (s.choices?.length) return s.choices[0];
   if (s.type === "array") return [sample(name, s.items ?? { type: "string" })];
-  if (s.type === "object") return {};
+  if (s.type === "object") return { [s.fields ? Object.keys(s.fields)[0] ?? "x" : "x"]: "northwind" };
   if (s.type === "integer" || s.type === "number") return 1;
   if (s.type === "boolean") return true;
   if (s.format === "date") return "2026-06-01";

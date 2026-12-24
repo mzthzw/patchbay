@@ -2,12 +2,12 @@
 // invented ones that agree with each other, answers in the platform's own shapes, and refuses what the platform would refuse.
 import type { Facts } from "../catalogue/facts.ts";
 import type { Operation, Param, Platform, Shape } from "../catalogue/types.ts";
-import { isObject, misplaced, paramShape, type Placed } from "../runtime/calls.ts";
+import { isObject, misplaced, paramShape, type Misfit, type Placed } from "../runtime/calls.ts";
 import { breaks } from "../runtime/facts.ts";
 import { matches } from "../runtime/rules.ts";
 import { fromXml, soapBody, toXml } from "../runtime/soap.ts";
 import { addDays, compare, empty, isDate, same, text } from "../runtime/values.ts";
-import type { Reply, Wire } from "../runtime/wire.ts";
+import { hostOf, type Reply, type Wire } from "../runtime/wire.ts";
 import { BeyondPractice, FilterError, order as inOrder, orders, readFilter, readSearch, type Filter, type Now } from "./filter.ts";
 import { COMPANIES, Kinds, loose, NAMES_KIND, one, PEOPLE, singular, type Kind, type Spot } from "./kinds.ts";
 import { notesFor } from "./notes.ts";
@@ -105,6 +105,8 @@ export class PracticePlatform {
   /** Puts records of one kind in place of the invented ones. What is not said is filled in believably. */
   give(name: string, list: unknown[]): Rec[] {
     const kind = this.kinds.get(name) ?? this.kinds.add(name);
+    // The same word may be another record in another of the vendor's services. It gets them too where it has all that was said.
+    for (const k of this.kinds.twins(kind)) if (!name.includes("@") && list.every((x) => isObject(x) && Object.keys(x).every((f) => f in k.fields))) this.give(k.key, list);
     if (!this.#given.has(kind)) { this.#given.add(kind); this.#records.set(kind, []); }
     const records = this.#records.get(kind)!;
     const out: Rec[] = [];
@@ -118,6 +120,13 @@ export class PracticePlatform {
       out.push(rec);
     }
     return out;
+  }
+
+  /** Names given for records that none of the calls here works on. */
+  strays(names: string[]): string[] {
+    if ([...this.#ops.values()].some((o) => o.params.some((p) => NAMES_KIND.test(p.name)) || o.params.some((p) => WHERE.test(p.name)) || Object.keys(o.body?.fields ?? {}).some((f) => WHERE.test(f)))) return [];
+    const worked = new Set([...this.kinds.uses.values()].map((u) => u.kind));
+    return names.filter((n) => { const k = this.kinds.get(n); return !k || !worked.has(k); });
   }
 
   /** "Invoice INV-0042": a kind, and an id, number, name or address. */
@@ -209,6 +218,8 @@ export class PracticePlatform {
     if (!word || word === own.key && !object && !tailed) return undefined;
     if (object) {
       const inner = Object.keys(object).map(loose);
+      // Fields the customer names themselves ({ properties: { ... } }) are the record's own, whatever they are called.
+      if (s.type === "object" && s.other && !inner.includes("id")) return undefined;
       if (inner.length > 25 && !this.kinds.get(word)) return undefined;
       if (!inner.some((k) => k === "id" || k === word + "id" || k === "name" || k === "displayname" || k === "email" || k === "@descriptor" || k === "descriptor" || k === "value" || k === "guid" || k === "sysid")) return undefined;
     } else if (s.type === "object" || s.type === "array" && s.items?.type === "object") return undefined;
@@ -472,13 +483,20 @@ export class PracticePlatform {
     const url = new URL(wire.url);
     if (wire.method !== op.call.method) throw new Refusal(405, "wrong_method", `${op.call.method} is meant, not ${wire.method}`);
     // The last part of the address is the call's; what comes before it is the customer's own.
-    const [route, fixed] = op.call.path.split("?");
+    const [route, fixed] = op.call.path.split("#")[0]!.split("?");
     const names: string[] = [];
-    const pattern = route!.split(/(\{\+?[^{}]+\})/).map((part) => { const m = /^\{(\+?)([^{}]+)\}$/.exec(part); if (!m) return part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); names.push(m[2]!); return m[1] ? "(.+)" : "([^/?]+?)"; }).join("");
+    // An ending of its own: "/contacts/{id}{format}" with ".json".
+    const pattern = route!.replace(/(\})(\{(?:format|ext|extension)\})/i, (_, a: string, b: string) => `${a}\0${b}`).split(/(\{\+?[^{}]+\})/).map((part, i, all) => { const m = /^\{(\+?)([^{}]+)\}$/.exec(part); if (!m) return part.replace("\0", "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); names.push(m[2]!); return m[1] ? "(.+)" : /^(format|ext|extension)$/i.test(m[2]!) && all[i - 1] === "\0" ? "(\\.\\w+)" : "([^/?]+?)"; }).join("");
     const hit = new RegExp(`${pattern.replace(/\/+$/, "")}/?$`).exec(url.pathname);
     if (!hit) throw new Refusal(404, "no_such_address", `${url.pathname} is not an address of ${this.platform.name}`);
     names.forEach((n, i) => { const v = decodeURIComponent(hit[i + 1]!); if (/^\{.*\}$/.test(v)) throw new Refusal(400, "blank_in_address", `{${n}} was never filled in`, n); const p = op.params.find((x) => x.name === n && x.in === "path"); placed.path[n] = p ? typed(v, p) : v; });
-    for (const [k] of new URLSearchParams(fixed ?? "")) url.searchParams.delete(k);
+    // "?limit={number}": a blank in what follows the address.
+    for (const [k, v] of new URLSearchParams(fixed ?? "")) {
+      const n = /^\{\+?([^{}]+)\}$/.exec(v)?.[1], got = url.searchParams.get(k), p = n && op.params.find((x) => x.name === n && x.in === "path"); if (p && got !== null) placed.path[n] = typed(got, p);
+      if (!op.params.some((x) => x.in === "query" && x.name === k)) url.searchParams.delete(k);
+    }
+    // And one in the part before it, which is the customer's own.
+    const before = hostOf(op, this.platform); for (const p of op.params) if (p.in === "path" && placed.path[p.name] === undefined && before.includes(`{${p.name}}`)) placed.path[p.name] = "given";
     for (const name of new Set(url.searchParams.keys())) {
       const p = op.params.find((x) => x.in === "query" && (x.name === name || x.name === name.replace(/\[\]$/, "")));
       const all = url.searchParams.getAll(name);
@@ -490,8 +508,9 @@ export class PracticePlatform {
       const media = Object.entries(wire.headers).find(([k]) => k.toLowerCase() === "content-type")?.[1] ?? "";
       if (op.call.protocol === "soap") placed.body = soapBody(op, wire.body);
       else if (op.call.protocol === "graphql") placed.body = graphqlArgs(op, wire.body);
-      else if (/form-urlencoded/.test(media)) placed.body = unform(new URLSearchParams(wire.body), op.body);
+      else if (/form-urlencoded/.test(media)) { const q = new URLSearchParams(wire.body); if (op.call.protocol === "rpc" && q.get("Action") === op.call.action) q.delete("Action"); placed.body = unform(q, op.body); }
       else if (/json|^$/.test(media)) { try { placed.body = JSON.parse(wire.body); } catch { throw new Refusal(400, "bad_json", "The body is not JSON"); } }
+      else if (op.body?.type === "string") placed.body = wire.body;
       else if (/xml/.test(media)) placed.body = fromXml(wire.body, op.body);
       else placed.body = { file: wire.body.length };
     }
@@ -499,9 +518,16 @@ export class PracticePlatform {
     return placed;
   }
 
+  /** Where two of a vendor's descriptions differ: a number in one and text in another for the same id, or a version of its own. */
+  #pardoned(op: Operation, placed: Placed, m: Misfit): boolean {
+    const p = m.at.length === 1 ? op.params.find((x) => x.name === m.at[0]) : undefined; if (!p) return false;
+    if (p.in === "header" && m.why === "choice") return !!this.#facts?.always?.some((a) => a.in === "header" && a.name.toLowerCase() === p.name.toLowerCase());
+    if (p.in !== "path" || m.why !== "type") return false;
+    const v = text(placed.path[p.name]); return v === "given" || [...this.#records.values()].some((list) => list.some((r) => r.id === v));
+  }
   #check(op: Operation, placed: Placed, entry: Entry) {
     const multipart = /^multipart|octet/.test(op.media ?? "");
-    const off = misplaced(op, multipart ? { ...placed, body: undefined } : placed).filter((m) => !(multipart && !op.params.some((p) => p.name === m.at[0])));
+    const off = misplaced(op, multipart ? { ...placed, body: undefined } : placed).filter((m) => !(multipart && !op.params.some((p) => p.name === m.at[0])) && !this.#pardoned(op, placed, m));
     if (off.length) throw new Refusal(400, off[0]!.why === "missing" ? "missing_field" : "bad_value", off.slice(0, 5).map((m) => m.says + (m.why === "choice" && m.among ? ` (${m.among.slice(0, 8).join(", ")})` : "")).join("; "), off[0]!.at.join("."));
     for (const p of op.params) if (p.in === "header" && p.required && placed.header[p.name] === undefined && !/^(authorization|accept|content-type)$/i.test(p.name)) throw new Refusal(400, "missing_header", `The header ${p.name} is needed`, p.name);
     void entry;
@@ -594,7 +620,7 @@ export class PracticePlatform {
 
   /** Which value in the request names the record itself, and which name what it hangs from. */
   #places(op: Operation, placed: Placed, kind: Kind, action: string): { target?: { name: string; value: unknown }; parents: { thing: string; name: string; value: string }[]; used: Set<string> } {
-    const parts = op.call.path.split("?")[0]!.split("/").filter(Boolean);
+    const parts = op.call.path.split(/[?#]/)[0]!.replace(/(\})\{(?:format|ext|extension)\}/i, "$1").split("/").filter(Boolean);
     const blanks: { name: string; thing: string; last: boolean }[] = [];
     parts.forEach((part, i) => { for (const m of part.matchAll(/\{\+?([^{}]+)\}/g)) { const before = /^([\w.-]+)\(/.exec(part)?.[1] ?? parts.slice(0, i).reverse().find((s) => !s.includes("{") && !/^v?\d/.test(s)) ?? ""; const word = singular(loose(m[1]!).replace(/(uniqid|ids?|uuid|guid|gid|sid|key|number|slug)$/, "")); blanks.push({ name: m[1]!, thing: word && !/^(or|api)?$/.test(word) ? word : one(before), last: i === parts.length - 1 }); } });
     const used = new Set<string>(), parents: { thing: string; name: string; value: string }[] = [];
