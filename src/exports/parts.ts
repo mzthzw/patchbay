@@ -1,0 +1,70 @@
+// Everything in a blueprint an output has to account for, and the check that it did. An exporter cannot leave a part out, or
+// make calls with somebody else's rights, without this saying so.
+import type { FlowStep } from "../flows/types.ts";
+import type { Step } from "../blueprint/types.ts";
+import type { Problem } from "../server/api.ts";
+import type { Carry, Login, Out, Whole } from "./types.ts";
+
+export interface Part { at: string; says: string }
+
+const keyOf = (p: { id: string; alias?: string }) => p.alias ?? p.id;
+
+/** Every part, by the name its line in `carries` has. */
+export function partsOf(whole: Whole): Part[] {
+  const b = whole.blueprint, out: Part[] = [], add = (at: string, says: string) => { out.push({ at, says }); };
+  add("instructions", "what it is told"); add("model", `the model, ${b.model.id}`);
+  b.starts.forEach((s, i) => add(`starts.${i}`, `start: ${s.on}`));
+  for (const p of b.platforms) { add(`platforms.${keyOf(p)}`, `sign-in to ${keyOf(p)}`); if (p.as === "person") add(`platforms.${keyOf(p)}.rights`, `each person's own rights in ${keyOf(p)}`); }
+  const steps = (all: Step[], at: string) => { for (const s of all) { add(`${at}.${s.id}`, `step ${s.id}`); if ("each" in s) steps(s.do, `${at}.${s.id}.do`); } };
+  for (const t of b.tools) { add(`tools.${t.name}`, `tool ${t.name}`); steps(t.steps, `tools.${t.name}.steps`); }
+  for (const r of b.reach ?? []) add(`reach.${r.platform}`, `calls it finds by itself in ${r.platform}`);
+  for (const k of b.knowledge ?? []) add(`knowledge.${k.base}`, `knowledge: ${k.base}`);
+  for (const s of Object.keys(b.settings ?? {})) add(`settings.${s}`, `setting ${s}`);
+  const flow = (all: FlowStep[], at: string) => {
+    for (const s of all) {
+      add(`${at}.${s.id}`, `flow step ${s.id}`);
+      if (s.undo) steps(s.undo, `${at}.${s.id}.undo`);
+      if ("do" in s) steps(s.do, `${at}.${s.id}.do`);
+      if ("together" in s) s.together.forEach((x) => flow(x, `${at}.${s.id}.together`));
+      if ("steps" in s) flow(s.steps, `${at}.${s.id}.steps`);
+    }
+  };
+  for (const f of b.flows ?? []) { add(`flows.${f.id}`, `flow ${f.id}`); f.starts.forEach((s, i) => add(`flows.${f.id}.starts.${i}`, `start of ${f.id}: ${s.on}`)); flow(f.steps, `flows.${f.id}.steps`); }
+  for (const m of b.memory ?? []) add(`memory.${m.about}`, `memory of each ${m.about}`);
+  for (const [k, v] of Object.entries(b.abilities ?? {})) if (v && !(Array.isArray(v) && !v.length)) add(`abilities.${k}`, `ability: ${k}`);
+  for (const m of b.team?.members ?? []) add(`team.${m.agent}`, `team member ${m.agent}`);
+  add("rules.ask", "asking before it writes");
+  if (b.rules.approver) add("rules.approver", "who says yes");
+  if (b.rules.never?.length) add("rules.never", "what it may never do");
+  if (b.rules.spend) add("rules.spend", "the daily limit");
+  if (b.rules.hide?.length) add("rules.hide", "details kept out of logs");
+  for (const book of whole.books) for (const r of book.rules) add(`rules.books.${book.name}.${r.id}`, `rule ${r.id}`);
+  for (const f of b.fronts) add(`fronts.${f.id}`, `where people meet it: ${f.id}`);
+  for (const t of b.tests) add(`tests.${t.name}`, `test: ${t.name}`);
+  return out;
+}
+
+const stop = (at: string, says: string): Problem => ({ at, step: "write", level: "stop", says });
+
+/** What an output left unsaid. An empty list is the least any exporter must reach. */
+export function unsaid(whole: Whole, carries: Carry[], out: Pick<Out, "name" | "each">, logins?: Login[]): Problem[] {
+  const by = new Map(carries.map((c) => [c.at, c])), problems: Problem[] = [];
+  for (const p of partsOf(whole)) if (!by.has(p.at)) problems.push(stop(p.at, `nothing says how ${p.says} is carried to ${out.name}`));
+  for (const c of carries) if (c.how === "not" && !c.so?.trim()) problems.push(stop(c.at, `it cannot be done in ${out.name}, and nothing says what to do instead`));
+  for (const use of whole.blueprint.platforms) {
+    if (use.as !== "person") continue;
+    const name = keyOf(use), at = `platforms.${name}.rights`, line = by.get(at);
+    const shared = (logins ?? []).some((l) => l.platform === name && l.whose === "one for all");
+    if (!line) continue;
+    if (line.how !== "not" && out.each.how === "not") problems.push(stop(at, `${out.name} makes every call with one login, and the line for ${name} does not say so`));
+    // One login beside each person's own is right for starts with nobody there, and still has to be said.
+    if ((line.how === "not" || shared) && !line.so?.trim()) problems.push(stop(at, `calls to ${name} are made with one login for all, and nothing says whose rights that gives people`));
+  }
+  return problems;
+}
+
+/** The line for a platform people sign in to as themselves, in a target that has only one login for all. */
+export const oneForAll = (name: string, title: string, target: string): Carry => ({
+  at: `platforms.${name}.rights`, says: `${target} makes every ${title} call with one stored login`, how: "not",
+  so: `Whoever talks to the agent can do in ${title} what that one account can do, and ${title} records the account and not the person. Give the account the fewest rights that will do, or write the output with the small service, which keeps each person's own sign-in.`,
+});
