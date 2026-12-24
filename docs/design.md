@@ -181,7 +181,7 @@ Ink and paper, and three cable colours. Each belongs to one part of the applicat
 | Part | Light | Dark |
 | --- | --- | --- |
 | Agents | `#E5482D` vermilion | `#FF6A4D` |
-| Library | `#C98A00` marigold | `#F2B632` |
+| Library | `#BF8200` marigold | `#F2B632` |
 | Connections | `#2B59E0` ultramarine | `#7A9BFF` |
 
 They appear only as something small and round or thin: the socket before a name on the home page, the dot under the page
