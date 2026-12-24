@@ -10,7 +10,7 @@ import { at, STEPS, where } from "../lib/route.ts";
 import { face, fold, width } from "../lib/measure.ts";
 import { cx, many } from "../lib/words.ts";
 import { Link } from "../ui/Link.tsx";
-import { Mark } from "../ui/Mark.tsx";
+import { fetchFirst, Mark } from "../ui/Mark.tsx";
 import { SOCKET, TOP, plan, type Words } from "./plan.ts";
 import type { Piece, Side } from "./engine.ts";
 import { PathFoot, PathGround, PlatePath, useFace } from "../path/PlatePath.tsx";
@@ -41,6 +41,8 @@ export function Board() {
     return sketch ? all.map((i) => ({ ...i, note: sketch.notes ? sketch.notes[i.key] ?? "" : "", loose: sketch.loose.includes(i.key) })) : all;
   }, [b, sketch, parts, platforms, name, talk.calls, callOf]);
 
+  const dark = ui.use((s) => s.ground) === "dark"; useEffect(() => fetchFirst(items.map((i) => dark && i.logo?.dark || i.logo?.file)), [items, dark]);
+
   // Pieces on their way out stay until they have gone.
   const [, again] = useReducer((n: number) => n + 1, 0); const before = useRef<Item[]>([]), leaving = useRef(new Map<string, Item>());
   for (const i of before.current) if (!items.some((x) => x.key === i.key)) leaving.current.set(i.key, i); for (const i of items) leaving.current.delete(i.key); before.current = items;
@@ -60,7 +62,7 @@ export function Board() {
   const socket = useCallback((side: Side, i: number) => side === "under" ? { x: p.agent.w / 2, y: p.agent.h - 15 * k } : { x: side === "left" ? SOCKET * k : p.agent.w - SOCKET * k, y: TOP * k + i * p.pitch }, [p]);
   useLayoutEffect(() => {
     if (!size.w || !b) return; engine.size(k); const pieces: Piece[] = [];
-    for (const [list, spots, w] of [[left, p.left, p.strip.w], [right, p.right, p.front.w], [under, [p.host], p.host.w]] as const) list.forEach((i, k) => pieces.push({ id: i.key, ...spots[k]!, ...inside(i.side, w, i.side === "under" ? 62 * k : p.strip.h, k, p.small), side: i.side, colour: i.logo?.colour ?? PLAIN, slot: plugOf(i) ?? socket(i.side, k), seat: k, loose: !!i.loose }));
+    for (const [list, spots, w] of [[left, p.left, p.strip.w], [right, p.right, p.front.w], [under, [p.host], p.host.w]] as const) list.forEach((i, n) => pieces.push({ id: i.key, ...spots[n]!, ...inside(i.side, w, i.side === "under" ? 62 * k : p.strip.h, k, p.small), side: i.side, colour: i.logo?.colour ?? PLAIN, slot: plugOf(i) ?? socket(i.side, n), seat: n, loose: !!i.loose }));
     engine.sync(p.agent, pieces);
   }, [items, p, size.w, b, socket, stood]);
   useEffect(() => { if (!hidden) engine.fit(); }, [hidden]);

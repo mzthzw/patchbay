@@ -29,11 +29,11 @@ export function Choices<T extends string>({ value, onChange, options, label, loo
 }
 /** What lies under the chosen one. It slides over from where it was, and bends to a new place on the way. */
 function Under({ at, n }: { at: number; n: number }) {
-  const el = useRef<HTMLSpanElement>(null), x = useRef(spring(0)), w = useRef(spring(0)), frame = useRef(0), first = useRef(true);
+  const el = useRef<HTMLSpanElement>(null), x = useRef(spring(0)), w = useRef(spring(0)), frame = useRef(0), was = useRef(-1);
   useLayoutEffect(() => {
     const me = el.current!, row = me.parentElement!, draw = () => { me.style.transform = `translateX(${x.current.x.toFixed(2)}px)`; me.style.width = `${w.current.to}px`; me.style.opacity = at < 0 ? "0" : "1"; };
     const look = (jump: boolean) => { const on = row.querySelectorAll<HTMLElement>('[role="radio"]')[at]; if (!on) return draw(); x.current.to = on.offsetLeft; w.current.to = on.offsetWidth; cancelAnimationFrame(frame.current); if (jump || calm()) { x.current.x = x.current.to; x.current.v = 0; return draw(); } let last = 0; const go = (t: number) => { const dt = last ? Math.min(.034, (t - last) / 1000) : 1 / 60; last = t; const more = advance(x.current, dt, 30, .86); draw(); if (more) frame.current = requestAnimationFrame(go); }; frame.current = requestAnimationFrame(go); };
-    look(first.current); first.current = false; let once = false; const size = new ResizeObserver(() => { if (once) look(true); once = true; }); size.observe(row); return () => { size.disconnect(); cancelAnimationFrame(frame.current); };
+    look(was.current < 0); was.current = at; let once = false; const size = new ResizeObserver(() => { if (once) look(true); once = true; }); size.observe(row); return () => { size.disconnect(); cancelAnimationFrame(frame.current); };
   }, [at, n]);
   return <span ref={el} className="segment-under" aria-hidden />;
 }

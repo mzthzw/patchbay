@@ -20,6 +20,7 @@ export const chaser: Blueprint = {
     { name: "move_due_date", use: "Give a customer a later date to pay by.", input: { invoice: { type: "text", about: "Invoice", required: true }, due: { type: "date", about: "New date", required: true } }, steps: [{ id: "moved", call: "xero.accounting.invoices.change", with: { id: "input.invoice", due: "input.due" } }] },
   ],
   rules: { ask: { read: "never", create: "always", change: "always", send: "always", money: "always", delete: "always", access: "always" }, approver: "person", never: ["xero.accounting.invoices.void"], hide: ["phone"] },
+  knowledge: [{ base: "credit-policy", when: "Before promising a date, a payment plan or a discount" }],
   fronts: [{ id: "teams" }, { id: "email", options: { address: "accounts@tarnbrook.example" } }],
   host: { id: "azure-container-apps", region: "uksouth" },
   tests: [

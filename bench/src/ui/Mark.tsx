@@ -4,10 +4,15 @@ import { ui } from "../data/ui.ts";
 import { cx } from "../lib/words.ts";
 import { face, lines, width } from "../lib/measure.ts";
 
+/** Files seen before: they show at once. */
+const here = new Set<string>();
+/** Asks for marks before any other, as soon as they are known. */
+export function fetchFirst(files: (string | undefined)[]) { for (const f of files) if (f && !here.has(f) && !asked.has(f)) { asked.add(f); const i = new Image(); i.fetchPriority = "high"; i.src = `/logos/${encodeURIComponent(f)}`; } }
+const asked = new Set<string>();
 /** A platform's own mark, untouched. Without one: its name in the same square, or an empty jack where the name is already beside it. */
 export const Mark = memo(function Mark({ logo, name, size = 28, beside }: { logo: Logo | undefined; name: string; size?: number | string; beside?: boolean }) {
-  const dark = ui.use((s) => s.ground) === "dark"; face.use((s) => s.n); const [bad, setBad] = useState(""); const file = logo && (dark && logo.dark ? logo.dark : logo.file), box = { width: size, height: size };
-  if (file && bad !== file) return <span className={cx("mark", dark && logo?.tile && "mark-tile")} style={box}><img src={`/logos/${encodeURIComponent(file)}`} alt="" decoding="async" draggable={false} onError={() => setBad(file)} /></span>;
+  const dark = ui.use((s) => s.ground) === "dark"; face.use((s) => s.n); const [bad, setBad] = useState(""), [got, setGot] = useState(""); const file = logo && (dark && logo.dark ? logo.dark : logo.file), box = { width: size, height: size };
+  if (file && bad !== file) return <span className={cx("mark", dark && logo?.tile && "mark-tile", got !== file && !here.has(file) && "mark-wait")} style={box}><img src={`/logos/${encodeURIComponent(file)}`} alt="" decoding="async" draggable={false} fetchPriority={asked.has(file) ? "high" : "low"} ref={(i) => { if (i?.complete && i.naturalWidth && !here.has(file)) { here.add(file); setGot(file); } }} onLoad={() => { here.add(file); setGot(file); }} onError={() => setBad(file)} /></span>;
   if (beside || typeof size === "string") return <span className="mark mark-none" aria-hidden style={box}><span /></span>;
   const two = lines(name), most = Math.max(...two.map((l) => width(l, 700))); return <span className="mark mark-name" aria-hidden style={{ ...box, fontSize: Math.floor(Math.min(size * .36, (size - 1) / most) * 10) / 10 }}>{two.map((l, i) => <span key={i}>{l}</span>)}</span>;
 });

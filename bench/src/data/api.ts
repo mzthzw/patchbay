@@ -10,7 +10,7 @@ export interface Settled { agent: AgentFull; where: Where; did: string[] }
 export type Mark = Logo & { tile?: boolean };
 
 export class Refused extends Error { status: number; constructor(status: number, says: string) { super(says); this.status = status; } }
-async function ask<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+export async function ask<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   let res: Response;
   try { res = await fetch(`/api${path}`, { method, ...(body === undefined ? {} : { body: JSON.stringify(body), headers: { "content-type": "application/json" } }), ...(signal ? { signal } : {}) }); }
   catch (e) { if (signal?.aborted) throw e; throw new Refused(0, "The server on this machine is not answering."); }
@@ -19,6 +19,8 @@ async function ask<T>(method: string, path: string, body?: unknown, signal?: Abo
   return data as T;
 }
 const e = encodeURIComponent; const q = (o: Record<string, string | number | undefined>) => new URLSearchParams(Object.entries(o).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)])).toString();
+/** The guide speaks in the words of the side that is open. */
+const level = () => /^\/a\/[^/]+\/basic(\/|$)/.test(location.pathname) ? "basic" : "advanced";
 export const api = {
   platforms: () => ask<PlatformRow[]>("GET", "/platforms"),
   parts: () => ask<Parts>("GET", "/parts"),
@@ -34,8 +36,8 @@ export const api = {
   plan: (name: string) => ask<Plan>("GET", `/agents/${e(name)}/plan`),
   /** Puts the plan into the agent, less what was taken off. */
   lay: (name: string, without: string[]) => ask<Settled>("POST", `/agents/${e(name)}/plan`, { without }),
-  where: (name: string, step?: string) => ask<Where>("GET", `/agents/${e(name)}/guide${step ? `?step=${step}` : ""}`),
-  answer: (name: string, body: { ask: string; value: unknown } | { ask: string; decide: true }) => ask<Settled>("POST", `/agents/${e(name)}/guide`, body),
+  where: (name: string, step?: string) => ask<Where>("GET", `/agents/${e(name)}/guide?${q({ step, level: level() })}`),
+  answer: (name: string, body: { ask: string; value: unknown } | { ask: string; decide: true }) => ask<Settled>("POST", `/agents/${e(name)}/guide`, { ...body, level: level() }),
   suggest: (name: string, step: StepId) => ask<Suggestion[]>("POST", `/agents/${e(name)}/suggest`, { step }),
   work: (name: string, say: string, worker?: string) => ask<{ run?: string }>("POST", `/agents/${e(name)}/work`, { say, ...(worker ? { worker } : {}) }),
   stop: (name: string) => ask<unknown>("POST", `/agents/${e(name)}/stop`),

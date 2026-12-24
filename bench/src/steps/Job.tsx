@@ -55,7 +55,7 @@ export default function Job() {
       <SavedText says="Name" value={b.title} save={(title) => { if (title.trim()) change({ title: title.trim() }); }} />
       <SavedArea says="How it should work" rows={6} value={b.instructions} save={(instructions) => change({ instructions })} placeholder="What it checks first, how it writes, what it leaves to a person" />
     </div>
-    <section className="sec"><h2>What sets it going</h2>
+    <section className="sec" id="starts" data-share="part:starts"><h2>What sets it going</h2>
       <ul className="rows starts">{b.starts.map((s, i) => <li key={`${s.on}-${i}`} className="start"><StartLine s={s} set={(n) => set(i, n)} /><button type="button" className="quiet" aria-label={`Remove: ${KINDS.find((k) => k.on === s.on)?.says}`} onClick={() => set(i, null)}><Icon name="close" size={14} /></button></li>)}</ul>
       <p className="add-one"><Menu label="Add a start" className="button button-2" align="start" items={left.map((k) => ({ says: k.says, act: () => change({ starts: [...b.starts, k.make()] }) }))}><Icon name="plus" />Add</Menu></p>
     </section>

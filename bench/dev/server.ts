@@ -15,8 +15,10 @@ import { basic } from "./basic/routes.ts";
 import { callsOf, count } from "./calls.ts";
 import { access, call as callOf, counts, docsOf, found, made, shelf, tried } from "./shelf.ts";
 import { answer as settle, patchOf, plan, where, type Settled } from "./guide.ts";
+import { knowledge } from "./knowledge.ts";
 import { LIST } from "./platforms.ts";
 import { paths } from "./path/routes.ts";
+import { PEOPLE } from "./app/world.ts";
 import { reading } from "./reading/routes.ts";
 import { talking } from "./talk/routes.ts";
 import { ahead, chaser, files, history, look, next, others, parts, secrets, suggest } from "./session.ts";
@@ -137,6 +139,7 @@ async function answer(req: IncomingMessage, res: ServerResponse) {
   if (slow) await wait(slow);
   if (chat(req, res)) return;
   if (await reading({ req, path, q, method, send, tell, shelf: list })) return;
+  if (await bases.answer(path, method, async () => { let raw = ""; for await (const part of req) raw += part; return raw ? JSON.parse(raw) : {}; }, async () => { const all: Buffer[] = []; for await (const part of req) all.push(part as Buffer); return Buffer.concat(all); }, send)) return;
   // A file comes as its own bytes, and is kept only for as long as this runs.
   const up = method === "PUT" && path.match(/^\/api\/agents\/([^/]+)\/files\/(.+)$/); if (up) { const all: Buffer[] = []; for await (const part of req) all.push(part as Buffer); const file = Buffer.concat(all); return send({ path: `files/${decodeURIComponent(up[2]!)}`, bytes: file.length }); }
   let raw = ""; if (method !== "GET") for await (const part of req) raw += part; const body = raw ? JSON.parse(raw) as any : {};
@@ -180,4 +183,5 @@ history.forEach(([kind, text], i) => tell({ type: "line", agent: "invoice-chaser
 tell({ type: "work", agent: "invoice-chaser", run: "run-0", state: "done", says: "5 of 5 tests pass." }, T0 - 4 * 60e3);
 void work("invoice-chaser", "Close payment links once an invoice is paid", ahead, 4);
 const chat = talking({ agents, shelf: () => shelf(one), changed: (agent, revision) => tell({ type: "changed", agent, revision, by: "terminal", paths: ["chat"] }) });
+const bases = knowledge({ tell: tell as never, people: PEOPLE });
 createServer((req, res) => { answer(req, res).catch((e: unknown) => { if (!res.headersSent) res.writeHead(500, { "content-type": "application/json" }); res.end(JSON.stringify({ error: String(e) })); }); }).listen(Number(args.port), "127.0.0.1", () => console.log(`stand-in on http://127.0.0.1:${args.port}, ${list().length} platforms, ${list().filter((p) => marks()[p.id]).length} with marks`));

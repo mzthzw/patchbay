@@ -7,7 +7,7 @@
 
 .plate { color: var(--plate-ink); border-radius: 6px; } .plate-ground { position: absolute; left: 0; top: 0; width: 100%; height: 100%; contain: strict; background: var(--plate); border-radius: 6px; box-shadow: inset 0 0 0 1px var(--plate-edge); transition: box-shadow var(--quick); } .plate[data-open] .plate-ground { contain: layout size style; box-shadow: inset 0 0 0 1px var(--plate-edge), 0 0 0 2px var(--ground), 0 0 0 4px var(--ink); }
 .socket { position: absolute; margin: calc(var(--j) / -2) 0 0 calc(var(--j) / -2); box-shadow: inset 0 0 0 1.5px var(--ring); }
-.plate-words { position: absolute; inset: calc(22px * var(--k)) calc(38px * var(--k)) calc(34px * var(--k)); display: flex; flex-direction: column; overflow: hidden; } .plate-words h2 { font-size: calc(18px * var(--k)); line-height: 1.2; letter-spacing: -.015em; }
+.plate-words { position: absolute; inset: calc(22px * var(--k)) calc(38px * var(--k)) calc(46px * var(--k)); display: flex; flex-direction: column; overflow: hidden; } .plate-words h2 { font-size: calc(18px * var(--k)); line-height: 1.2; letter-spacing: -.015em; }
 .plate-words p { margin-top: .6em; color: var(--plate-2); font-size: calc(12.5px * var(--k)); line-height: 1.4; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 7; overflow: hidden; } .plate-words small { margin-top: auto; padding-top: 8px; font-size: calc(12px * var(--k)); line-height: 1.35; color: var(--plate-ink); }
 
 .piece { display: flex; align-items: center; } .piece .jack { position: absolute; top: calc(50% - var(--j) / 2); transition: opacity 160ms ease; } .piece-left .jack { right: 0; } .piece-right .jack { left: 0; }

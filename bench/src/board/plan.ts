@@ -11,7 +11,7 @@ export function plan(w: number, h: number, platforms: number, fronts: number, wo
   const one = small ? { l: Math.max(66, words.left + 6), r: Math.max(66, words.right + 6), a: 128 } : { l: 28 + 10 + words.left + 34, r: 28 + 10 + words.right + 34, a: 196 };
   const cable = small ? 26 : between(56, w * .068, 120), row = small ? 62 : words.tall ? 58 : 46;
   const k = small ? 1 : between(.8, Math.min((w - 2 * edge - 2 * cable) / (one.l + one.r + one.a), (h - 32) / 420, (h - 24) / ((Math.max(platforms, fronts) + 1) * row)), MOST);
-  const sw = one.l * k, fw = one.r * k, free = w - 2 * edge - sw - fw, aw = Math.min(free - 2 * (small ? 22 : 40), between(one.a * k, free - 2 * cable, (small ? 170 : 300) * k));
+  const sw = one.l * k, fw = one.r * k, free = w - 2 * edge - sw - fw, aw = Math.min(free - 2 * (small ? 22 : 40), between(one.a * k, free - 2 * cable, (small ? 260 : 300) * k));
   const under = (small ? 52 : between(58, h * .105, 96) * Math.min(1, k)) + 62 * k, ah = between(200, Math.min(h - 40 - under, h * (small ? .46 : .6)), 400 * k), pitch = (ah - TOP * 2 * k) / (slots - 1);
   const from = edge + sw, x = Math.round(from + (free - aw) / 2), y = Math.round(Math.max(14, (h - ah - under) / 2)), middle = y + ah / 2, tall = row * k;
   const column = (n: number, at: number) => { const all = n + 1, gap = Math.min(tall * (small ? 1.35 : 1.62), Math.max(tall * .6, (h - 20) / all)), top = between(8, middle - all * gap / 2, Math.max(8, h - all * gap - 6)); return Array.from({ length: all }, (_, i) => ({ x: Math.round(at), y: Math.round(top + i * gap + (gap - tall) / 2) })); };

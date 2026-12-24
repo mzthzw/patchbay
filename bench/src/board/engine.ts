@@ -8,7 +8,10 @@ export type Side = "left" | "right" | "under";
 export interface Piece { id: string; x: number; y: number; /** Its jack, from its top left corner. */ jack: { x: number; y: number }; side: Side; colour: string; /** The middle of its logo, which it grows and shrinks about. */ pivot: { x: number; y: number }; /** The agent's jack it goes to. */ slot: { x: number; y: number }; /** Which jack that is, counted from the top. */ seat: number; dashed?: boolean; /** Its plug hangs just short of the jack: offered, not in use. */ loose?: boolean }
 interface Body { id: string; el: HTMLElement | null; x: Spring; y: Spring; s: Spring; o: Spring; /** Drawn in: its jack beside its logo, its words away. */ shut: Spring; going: boolean; landed: boolean; drawn?: boolean; pivot: { x: number; y: number } }
 /** Where another drawing puts a plug on the plate this frame, the way it leaves, and how much of it shows. */
-interface Led extends Pin { shown: number; vx: number; vy: number; turn: number }
+interface Led extends Pin { shown: number; /** How much the cable hangs, in place of its own. */ slack?: number; vx: number; vy: number; turn: number }
+/** A piece placed by another drawing. `jack`: where its jack stands, from its corner, and the way the cable leaves it. */
+interface Spot { turn: number; jack?: Jack | undefined }
+export interface Jack { x: number; y: number; dx: number; dy: number }
 interface Pulse { id: string; at: Spring; back: boolean; stay: boolean; dull: boolean }
 interface Cable { id: string; side: Side; paint: Paint; colour: string; rope: Rope; slack: number; jack: { x: number; y: number }; slot: { x: number; y: number }; seat: number; loose: boolean; ex: Spring; ey: Spring; state: "waiting" | "in" | "held" | "falling"; held: "a" | "b" | null; o: Spring; dim: Spring; pulses: Pulse[]; dashed: boolean; from?: Pin }
 export interface Held { id: string; end: "a" | "b"; fresh: boolean }
@@ -16,6 +19,8 @@ export interface Held { id: string; end: "a" | "b"; fresh: boolean }
 const FACE: Record<Side, { a: [number, number]; b: [number, number] }> = { left: { a: [1, 0], b: [-1, 0] }, right: { a: [-1, 0], b: [1, 0] }, under: { a: [0, -1], b: [0, 1] } };
 const hash = (s: string) => { let h = 7; for (const c of s) h = Math.imul(h, 31) + c.charCodeAt(0) | 0; return (h >>> 0) / 4294967296; };
 const PLUG = 15, LOGO = 28;
+/** Half as wide as a jack. */
+const JACK = 9;
 /** From the middle of a logo to its jack, drawn in: 10 between their edges. */
 const BESIDE = 33;
 /** How far short of its jack a loose plug hangs. */
@@ -67,7 +72,7 @@ export class Engine {
         if (c.colour !== p.colour) { c.colour = p.colour; c.paint = paint(p.colour, this.ground); }
         if (c.state === "in" && c.seat !== p.seat && !this.calm) { c.ex.x += c.slot.x - p.slot.x; c.ey.x += c.slot.y - p.slot.y; }
         if (c.state === "held" && c.from) { delete c.from; c.state = "in"; c.held = null; }
-        c.jack = p.jack; c.slot = p.slot; c.seat = p.seat; c.dashed = !!p.dashed; this.aim(c, !!p.loose); c.rope.still = 0; if (this.calm) { c.ex.x = c.ex.to; c.ey.x = c.ey.to; } if (this.calm) c.rope = hang(this.a(c), this.b(c), c.slack, 1, this.stub);
+        c.jack = p.jack; c.slot = p.slot; c.seat = p.seat; c.dashed = !!p.dashed; this.aim(c, !!p.loose); c.rope.still = 0; if (this.calm) { c.ex.x = c.ex.to; c.ey.x = c.ey.to; } if (this.calm) c.rope = hang(this.a(c), this.b(c), this.slackOf(c), 1, this.stub);
       }
     }
     for (const b of this.bodies.values()) if (!want.has(b.id) && !b.going) { b.going = true; b.o.to = 0; const home = this.births.get(b.id); this.births.delete(b.id); if (home && !this.calm) { b.x.to = home.x - this.ox - b.pivot.x; b.y.to = home.y - this.oy - b.pivot.y; b.s.to = home.s; if (b.el) b.el.dataset.flying = ""; } else b.x.to = b.x.x + (this.cables.get(b.id)?.side === "right" ? 24 : this.cables.get(b.id)?.side === "left" ? -24 : 0); const c = this.cables.get(b.id); if (c) this.drop(c); if (this.calm) { b.o.x = 0; } }
@@ -82,22 +87,23 @@ export class Engine {
   // first in every one, so the plate, its plugs and the pieces are never a frame apart. Whatever it stops saying goes back
   // to its own spring from where it stands, at the speed it had.
   private first: ((dt: number) => boolean) | null = null; private turn = 0; private now = 1 / 60;
-  private plate = { x: 0, y: 0, w: 0, h: 0, turn: -1 }; private plugs = new Map<string, Led>(); private spots = new Map<string, { x: number; y: number; turn: number }>(); private base: HTMLElement | null = null;
+  private plate = { x: 0, y: 0, w: 0, h: 0, turn: -1 }; private plugs = new Map<string, Led>(); private spots = new Map<string, Spot>(); private base: HTMLElement | null = null;
   /** Called first in every frame, with the seconds since the last. True while it is still moving. */
   lead(fn: ((dt: number) => boolean) | null) { this.first = fn; this.touch(); }
   /** The plate this frame, on the board. */
   plateAt(x: number, y: number, w: number, h: number) { const p = this.plate, on = p.turn >= this.turn - 1; this.set(this.agent.x, x, on); this.set(this.agent.y, y, on); if (this.base && (p.w !== w || p.h !== h || !on)) { this.base.style.width = `${w}px`; this.base.style.height = `${h}px`; } p.x = x; p.y = y; p.w = w; p.h = h; p.turn = this.turn; }
   /** This frame's end of a piece's cable, on the plate. */
-  plugAt(key: string, x: number, y: number, dx: number, dy: number, shown = 1) { const p = this.plugs.get(key); if (p) { const on = p.turn === this.turn - 1; p.vx = on ? (x - p.x) / this.now : 0; p.vy = on ? (y - p.y) / this.now : 0; p.x = x; p.y = y; p.dx = dx; p.dy = dy; p.shown = shown; p.turn = this.turn; } else this.plugs.set(key, { x, y, dx, dy, shown, vx: 0, vy: 0, turn: this.turn }); }
-  /** This frame's place of a piece, on the board. `shut`, 0 to 1, draws it in to its logo and its jack. */
-  pieceAt(key: string, x: number, y: number, shut = 0) { const b = this.bodies.get(key); if (!b || b.going) return; const s = this.spots.get(key), on = s?.turn === this.turn - 1; this.set(b.x, x, on); this.set(b.y, y, on); this.set(b.shut, shut, on); if (s) s.turn = this.turn; else this.spots.set(key, { x, y, turn: this.turn }); this.place(b); }
+  plugAt(key: string, x: number, y: number, dx: number, dy: number, shown = 1, slack?: number) { const p = this.plugs.get(key); if (p) { const on = p.turn === this.turn - 1; p.vx = on ? (x - p.x) / this.now : 0; p.vy = on ? (y - p.y) / this.now : 0; p.x = x; p.y = y; p.dx = dx; p.dy = dy; p.shown = shown; if (slack === undefined) delete p.slack; else p.slack = slack; p.turn = this.turn; } else this.plugs.set(key, { x, y, dx, dy, shown, ...(slack === undefined ? {} : { slack }), vx: 0, vy: 0, turn: this.turn }); }
+  private slackOf(c: Cable) { return this.plugs.get(c.id)?.slack ?? c.slack; }
+  /** This frame's place of a piece, on the board. `shut`, 0 to 1, draws it in to its logo and its jack. `jack`: where its jack is this frame, from its corner, and the way its cable leaves. */
+  pieceAt(key: string, x: number, y: number, shut = 0, jack?: Jack) { const b = this.bodies.get(key); if (!b || b.going) return; const s = this.spots.get(key), on = s?.turn === this.turn - 1; this.set(b.x, x, on); this.set(b.y, y, on); this.set(b.shut, shut, on); if (s) { s.turn = this.turn; s.jack = jack; } else this.spots.set(key, { turn: this.turn, jack }); this.place(b); }
   private set(s: Spring, x: number, on: boolean) { s.v = on ? (x - s.x) / this.now : 0; s.x = x; }
   /** The plate's own ground, which grows with it. */
   plateGround(el: HTMLElement | null) { this.base = el; }
   private led(dt: number) {
     this.turn++; this.now = dt; const more = this.first?.(dt) ?? false; if (this.plate.turn === this.turn) this.agentAt(this.agentEl); else if (this.plate.turn > 0) { this.plate.turn = -1; if (this.base) this.base.style.width = this.base.style.height = ""; }
     for (const [key, p] of this.plugs) if (p.turn !== this.turn) { this.plugs.delete(key); const c = this.cables.get(key); if (c && c.state === "in") { c.ex.x += p.x - c.slot.x; c.ey.x += p.y - c.slot.y; c.ex.v += p.vx; c.ey.v += p.vy; } }
-    for (const [key, s] of this.spots) if (s.turn !== this.turn) this.spots.delete(key);
+    for (const [key, s] of this.spots) if (s.turn !== this.turn) { this.spots.delete(key); const b = s.jack && this.bodies.get(key); if (b) this.place(b); }
     return more;
   }
 
@@ -128,11 +134,11 @@ export class Engine {
   }
 
   /** Where a piece's jack is, from its corner: beside its logo when it is drawn in. */
-  private jackOf(b: Body, c: Cable) { const s = b.shut.x, { x, y } = c.jack; if (!s) return c.jack; const to = c.side === "under" ? b.pivot.x : b.pivot.x + (c.side === "left" ? BESIDE : -BESIDE) * this.k; return { x: x + (to - x) * s, y }; }
-  private a(c: Cable): Pin { if (c.from) return c.from; const b = this.bodies.get(c.id), [dx, dy] = FACE[c.side].a; if (!b) return { x: 0, y: 0, dx, dy }; const s = b.s.x, j = this.jackOf(b, c); return { x: b.x.x + b.pivot.x + (j.x - b.pivot.x) * s, y: b.y.x + b.pivot.y + (j.y - b.pivot.y) * s, dx, dy }; }
+  private jackOf(b: Body, c: Cable) { const told = this.spots.get(b.id)?.jack; if (told) return told; const s = b.shut.x, { x, y } = c.jack; if (!s) return c.jack; const to = c.side === "under" ? b.pivot.x : b.pivot.x + (c.side === "left" ? BESIDE : -BESIDE) * this.k; return { x: x + (to - x) * s, y }; }
+  private a(c: Cable): Pin { if (c.from) return c.from; const b = this.bodies.get(c.id), told = this.spots.get(c.id)?.jack, [dx, dy] = told ? [told.dx, told.dy] : FACE[c.side].a; if (!b) return { x: 0, y: 0, dx, dy }; const s = b.s.x, j = this.jackOf(b, c); return { x: b.x.x + b.pivot.x + (j.x - b.pivot.x) * s, y: b.y.x + b.pivot.y + (j.y - b.pivot.y) * s, dx, dy }; }
   private b(c: Cable, flat = false): Pin { const led = this.plugs.get(c.id); if (led) return { x: this.agent.x.x + led.x + (flat ? 0 : c.ex.x), y: this.agent.y.x + led.y + (flat ? 0 : c.ey.x), dx: led.dx, dy: led.dy, ...(c.loose && !flat ? { loose: true } : {}) }; const [dx, dy] = FACE[c.side].b; return { x: this.agent.x.x + c.slot.x + (flat ? 0 : c.ex.x), y: this.agent.y.x + c.slot.y + (flat ? 0 : c.ey.x), dx, dy, ...(c.loose && !flat ? { loose: true } : {}) }; }
-  private place(b: Body) { if (!b.el) return; b.el.style.transform = `translate3d(${b.x.x.toFixed(2)}px,${b.y.x.toFixed(2)}px,0)${b.s.x === 1 ? "" : ` scale(${b.s.x.toFixed(4)})`}`; b.el.style.opacity = b.o.x >= 1 ? "" : String(Math.max(0, b.o.x)); if (b.shut.x || b.drawn) this.shutIn(b); }
-  private shutIn(b: Body) { const c = this.cables.get(b.id), jack = b.el!.querySelector<HTMLElement>(".jack"), words = b.el!.querySelector<HTMLElement>(".piece-words"), s = b.shut.x; b.drawn = s !== 0; if (jack) jack.style.transform = s && c ? `translate3d(${(this.jackOf(b, c).x - c.jack.x).toFixed(2)}px,0,0)` : ""; if (words) { words.style.transition = s ? "none" : ""; words.style.opacity = s ? String(Math.min(1, Math.max(0, 1 - s))) : ""; } }
+  private place(b: Body) { if (!b.el) return; b.el.style.transform = `translate3d(${b.x.x.toFixed(2)}px,${b.y.x.toFixed(2)}px,0)${b.s.x === 1 ? "" : ` scale(${b.s.x.toFixed(4)})`}`; b.el.style.opacity = b.o.x >= 1 ? "" : String(Math.max(0, b.o.x)); if (b.shut.x || b.drawn || this.spots.get(b.id)?.jack) this.shutIn(b); }
+  private shutIn(b: Body) { const c = this.cables.get(b.id), jack = b.el!.querySelector<HTMLElement>(".jack"), words = b.el!.querySelector<HTMLElement>(".piece-words"), s = b.shut.x, told = !!this.spots.get(b.id)?.jack, at = c && this.jackOf(b, c); b.drawn = s !== 0 || told; if (jack) jack.style.transform = b.drawn && c && at ? `translate3d(${(at.x - c.jack.x).toFixed(2)}px,${(at.y - c.jack.y).toFixed(2)}px,0)` : ""; if (words) { words.style.transition = s ? "none" : ""; words.style.opacity = s ? String(Math.min(1, Math.max(0, 1 - s))) : ""; } }
   touch() { this.dirty = true; if (!this.frame && this.pen) { this.last = 0; this.frame = requestAnimationFrame(this.tick); } }
 
   private tick = (now: number) => {
@@ -150,8 +156,8 @@ export class Engine {
       if (c.state === "falling" && c.o.x < .03) { this.cables.delete(c.id); busy = true; continue; }
       const hand: Pin = { x: this.hx, y: this.hy, dx: 0, dy: 0, loose: true }, body = this.bodies.get(c.id);
       const a = c.held === "a" ? hand : c.state === "falling" && !body ? null : this.a(c), b = c.held === "b" ? hand : c.state === "falling" ? null : this.b(c);
-      if (a && b) c.rope.goal = goal(a, b, c.slack, this.stub); const r = c.rope, moved = (a && (Math.abs(r.x[0]! - a.x) > .01 || Math.abs(r.y[0]! - a.y) > .01)) || (b && (Math.abs(r.x[N - 1]! - b.x) > .01 || Math.abs(r.y[N - 1]! - b.y) > .01));
-      if (this.calm && a && b) { if (moved) c.rope = hang(a, b, c.slack, 1, this.stub); }
+      if (a && b) c.rope.goal = goal(a, b, this.slackOf(c), this.stub); const r = c.rope, moved = (a && (Math.abs(r.x[0]! - a.x) > .01 || Math.abs(r.y[0]! - a.y) > .01)) || (b && (Math.abs(r.x[N - 1]! - b.x) > .01 || Math.abs(r.y[N - 1]! - b.y) > .01));
+      if (this.calm && a && b) { if (moved) c.rope = hang(a, b, this.slackOf(c), 1, this.stub); }
       else if (moved || m || r.still < 16) { step(r, dt, a, b); if (r.still < 16 || moved) m = true; }
       for (const p of c.pulses) if (advance(p.at, dt, p.back ? 13 : 14, 1, .004)) m = true; else if (p.back && p.at.x <= .004) { p.at.to = 1; p.back = false; m = true; }
       const over = (p: Pulse) => !p.stay && !p.back && Math.abs(p.at.x - p.at.to) < .015; if (c.pulses.some(over)) { c.pulses = c.pulses.filter((p) => !over(p)); m = true; }
@@ -167,7 +173,7 @@ export class Engine {
     pen.setTransform(d, 0, 0, d, this.ox * d, this.oy * d); pen.lineJoin = pen.lineCap = "round"; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     const one = (c: Cable) => { if (c.state === "waiting") return; this.cable(pen, c); for (let i = 0; i < N; i++) { const x = c.rope.x[i]!, y = c.rope.y[i]!; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } };
     let top: Cable | null = null; for (const c of this.cables.values()) if (c.id === this.lit || c.held) top = c; else one(c); if (top) one(top);
-    this.drawn = x1 < x0 ? null : [Math.floor(x0 + this.ox - 14), Math.floor(y0 + this.oy - 14), Math.ceil(x1 + this.ox + 14), Math.ceil(y1 + this.oy + 14)];
+    this.drawn = x1 < x0 ? null : [Math.floor(x0 + this.ox - 18), Math.floor(y0 + this.oy - 18), Math.ceil(x1 + this.ox + 18), Math.ceil(y1 + this.oy + 18)];
   }
 
   private cable(pen: CanvasRenderingContext2D, c: Cable) {
@@ -181,8 +187,10 @@ export class Engine {
     if (c.pulses.length) this.beads(pen, c, tone(p.body), tone(p.edge));
   }
   private plug(pen: CanvasRenderingContext2D, x: number, y: number, dx: number, dy: number, fill: string, edge: string) {
-    const k = Math.sqrt(this.k); pen.save(); pen.translate(x, y); pen.rotate(Math.atan2(dy, dx)); pen.scale(k, k); pen.fillStyle = fill; pen.strokeStyle = edge; pen.lineWidth = 1; pen.beginPath(); pen.roundRect(-4.5, -5.5, PLUG + 3.5, 11, 2.5); pen.fill(); pen.stroke();
-    pen.beginPath(); for (const at of [6, 9, 12]) { pen.moveTo(at, -3.2); pen.lineTo(at, 3.2); } pen.stroke(); pen.restore();
+    const k = Math.sqrt(this.k); pen.save(); pen.translate(x, y); pen.fillStyle = fill; pen.strokeStyle = edge; pen.lineWidth = 1;
+    // Its head is as wide as a jack and stands on the middle of it, so a plug that is in covers its jack.
+    pen.rotate(Math.atan2(dy, dx)); pen.save(); pen.scale(k, k); pen.beginPath(); pen.roundRect(0, -5.5, PLUG + 3.5, 11, 2.5); pen.fill(); pen.stroke(); pen.restore(); pen.beginPath(); pen.arc(0, 0, JACK * this.k, 0, 7); pen.fill(); pen.stroke(); pen.scale(k, k);
+    pen.beginPath(); for (const at of [11, 13.5, 16]) { pen.moveTo(at, -3.2); pen.lineTo(at, 3.2); } pen.stroke(); pen.restore();
   }
   /** A call: a swelling that runs along the cable. */
   private beads(pen: CanvasRenderingContext2D, c: Cable, body: string, edge: string) {

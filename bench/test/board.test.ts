@@ -49,3 +49,9 @@ test("another drawing leads the plate, a plug and a piece, and each goes back fr
   let shut = 1; const jack0 = at().jack[0]!; e.lead(() => { if (shut) e.pieceAt("one", all[0]!.x, all[0]!.y, shut); return false; }); frames(3); assert.ok(Math.abs(at().jack[0]! - (all[0]!.x + all[0]!.pivot.x + 33)) < .06, `${at().jack[0]}`);
   shut = 0; e.touch(); frames(1); assert.ok(at().jack[0]! < jack0 - 10, "comes back by its own spring"); frames(600); assert.ok(Math.abs(at().jack[0]! - jack0) < .06); e.lead(null);
 });
+test("another drawing says where a jack is and how much its cable hangs", () => {
+  const { e, frames } = run(); const x = piece("p0", 0); e.sync(p.agent, [x]); frames(600); const low = () => Math.max(...e.ends("p0")!.y);
+  let on = true; e.lead(() => { if (on) { e.pieceAt("p0", 40, 20, 0, { x: 30, y: 60, dx: 0, dy: 1 }); e.plugAt("p0", 10, 200, 0, -1, 1, 2); } return false; }); frames(600);
+  assert.ok(e.ends("p0")!.asleep); assert.ok(Math.hypot(e.ends("p0")!.a[0]! - 70, e.ends("p0")!.a[1]! - 80) < .6); const tight = low(); assert.ok(tight <= p.agent.y + 200 + 4, String(tight));
+  on = false; e.touch(); frames(600); assert.ok(Math.hypot(e.ends("p0")!.a[0]! - home(x).a[0]!, e.ends("p0")!.a[1]! - home(x).a[1]!) < .6);
+});
