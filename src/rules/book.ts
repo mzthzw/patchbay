@@ -1,0 +1,143 @@
+// Rule books made ready to use: every condition read and compiled once, so that hundreds of them take no time per call.
+import { CalendarError, dayOf, isDate, working } from "./days.ts";
+import { LanguageError, parse, print, walk, type Node } from "./language.ts";
+import { readOn, watches, type On, type Place } from "./place.ts";
+import { asCell, lookUp, ready as readyTable, type CellFault, type ReadyTable } from "./tables.ts";
+import type { Fact, FactRead, Rule, RuleBook, Table } from "./types.ts";
+import { compile, say, Unclear, unclear, type Cx, type Env, type Fn } from "./work.ts";
+
+export interface ReadyRule {
+  rule: Rule; book: ReadyBook;
+  /** Lower comes first and cannot be loosened by what comes after: 0 for the lead's own books. */
+  layer: number;
+  on: On[];
+  when?: Fn; tree?: Node;
+  held: "code" | "read";
+  /** The value worked out for `need.that`, `limit.of`, `set.to` or `ask.not`. */
+  also?: Fn; alsoTree?: Node;
+}
+export interface ReadyBook { book: RuleBook; env: Env; /** By id: the version that holds now, or the last there is. */ tables: Map<string, ReadyTable>; /** Every version of each. */ versions: Map<string, ReadyTable[]>; /** Whose day the rules are taken as of. */ day?: Fn; rules: ReadyRule[]; words: Map<string, Node>; at: Map<string, { on: On[]; run: Fn }[]>; reads: Map<string, { on: On[]; read: FactRead }[]> }
+/** Something in a book that cannot be read. `at` is its place: ["rules", "PAY-04", "when"]. */
+export interface Fault { at: string[]; says: string; pointed?: string }
+
+export const heldBy = (r: Rule): "code" | "read" => r.held ?? (!r.when && r.on !== undefined && [r.on].flat().every((o) => o === "answer") && (r.then?.do === "stop" || r.then?.do === "ask") ? "read" : "code");
+export const formula = (v: unknown): string | undefined => (typeof v === "string" && /^\s*=(?!=)/.test(v) ? v.replace(/^\s*=/, "") : undefined);
+
+/** Reads a whole book. What cannot be read is told in `faults`, and at run time stops any call it is about. */
+export function ready(book: RuleBook, layer = 0): { ready: ReadyBook; faults: Fault[] } {
+  const faults: Fault[] = [];
+  const fault = (at: string[], e: unknown) => { faults.push(e instanceof LanguageError ? { at, says: e.says, pointed: e.message.slice(e.says.length + 1) } : { at, says: (e as Error).message }); };
+  const names = Object.keys(book.words ?? {}).map((w) => w.toLowerCase());
+  const read = (at: string[], source: unknown): Node | undefined => {
+    if (typeof source !== "string") { fault(at, new Error(`expected a condition in text, not ${JSON.stringify(source)}`)); return undefined; }
+    try { return parse(source, names); } catch (e) { fault(at, e); return undefined; }
+  };
+
+  const words = new Map<string, Node>();
+  for (const [w, source] of Object.entries(book.words ?? {})) { const n = read(["words", w], source); if (n) words.set(w.toLowerCase(), n); }
+  for (const w of words.keys()) {
+    const trail: string[] = [];
+    const round = (x: string): boolean => { if (trail.includes(x)) return true; trail.push(x); let hit = false; const n = words.get(x); if (n) walk(n, (y) => { if (y.k === "word" && !hit) hit = round(y.word); }); trail.pop(); return hit; };
+    if (round(w)) { fault(["words", w], new Error(`"${w}" is explained by itself`)); }
+  }
+
+  let days = working();
+  try { days = working(book.calendar); } catch (e) { fault(["calendar"], e instanceof CalendarError ? e : (e as Error)); }
+
+  const tables = new Map<string, ReadyTable>(), versions = new Map<string, ReadyTable[]>(), columns = new Map<Table, Fn[]>();
+  for (const t of book.tables ?? []) {
+    try {
+      const r = readyTable(t);
+      tables.set(t.id, r.ready);
+      versions.set(t.id, [...(versions.get(t.id) ?? []), r.ready]);
+      for (const f of r.faults) faults.push(cellFault(t.id, f));
+    } catch (e) { fault(["tables", t.id], e); }
+  }
+  const env: Env = {
+    facts: Object.assign(Object.create(null) as Record<string, Fact>, book.facts), words, currency: book.currency, rates: book.rates, days,
+    look(id, given, cx) { const v = look(out, id, given, cx); return "rows" in v ? v.got : v.why; },
+  };
+  const at: ReadyBook["at"] = new Map(), reads: ReadyBook["reads"] = new Map();
+  const out: ReadyBook = { book, env, tables, versions, rules: [], words, at, reads };
+  if (book.day !== undefined) { const n = read(["day"], book.day); out.day = n ? compile(n, env) : () => new Unclear("unknown", "the day whose rules hold cannot be read"); }
+  for (const t of book.tables ?? []) columns.set(t, t.in.map((c) => { const n = read(["tables", t.id, "in", c.name], c.is ?? pathText(c.name)); return n ? compile(n, env) : () => new Unclear("unknown", `the column ${c.name} cannot be read`); }));
+  columnsOf.set(out, columns);
+
+  // Facts found in the call's own fields. Their expressions see the call and not the other facts, so none can go round in a ring.
+  const bare: Env = { ...env, facts: Object.create(null) as Record<string, Fact>, words: new Map() };
+  for (const [name, f] of Object.entries(book.facts ?? {})) {
+    if (f.at !== undefined) at.set(name, Object.entries(typeof f.at === "string" ? { "*": f.at } : f.at).flatMap(([on, source]) => { try { return [{ on: on.split(/\s*,\s*/).map(readOn), run: compile(parse(source), bare) }]; } catch (e) { fault(["facts", name, "at", ...(typeof f.at === "string" ? [] : [on])], e); return []; } }));
+    if (f.read) reads.set(name, (typeof f.read.call === "string" ? [["*", f.read as FactRead] as const] : Object.entries(f.read as Record<string, FactRead>)).map(([on, r]) => ({ on: on.split(/\s*,\s*/).map(readOn), read: r })));
+  }
+
+  for (const rule of book.rules ?? []) {
+    const one: ReadyRule = { rule, book: out, layer, on: [rule.on].flat().filter((o) => typeof o === "string").map(readOn), held: heldBy(rule) };
+    const stuck = (why: string): Fn => () => new Unclear("unknown", why);
+    if (rule.when !== undefined) { const n = read(["rules", rule.id, "when"], rule.when); if (n) { one.tree = n; one.when = compile(n, env); } else one.when = stuck("its condition cannot be read"); }
+    const t = rule.then, part = t?.do === "need" ? ["that", t.that] : t?.do === "limit" && t.of !== "calls" ? ["of", t.of] : t?.do === "set" ? ["to", formula(t.to)] : t?.do === "ask" ? ["not", t.not] : t?.do === "only" ? ["where", t.where] : undefined;
+    if (part && part[1] !== undefined) { const n = read(["rules", rule.id, "then", part[0] as string], part[1]); if (n) { one.alsoTree = n; one.also = compile(n, env); } else one.also = stuck(`its "${part[0]}" cannot be read`); }
+    out.rules.push(one);
+  }
+  return { ready: out, faults };
+}
+const cellFault = (table: string, f: CellFault): Fault => { const [says, ...rest] = f.says.split("\n"); return { at: ["tables", table, "rows", String(f.row + 1), f.column], says: says!, ...(rest.length ? { pointed: rest.join("\n") } : {}) }; };
+/** A fact's name as an expression: "supplier.new" and "po number" alike. */
+const pathText = (name: string) => (/^[\p{L}_$][\p{L}\p{N}_$.-]*$/u.test(name) ? name : `sent[${JSON.stringify(name)}]`);
+
+const columnsOf = new WeakMap<ReadyBook, Map<Table, Fn[]>>();
+/** The day whose rules hold for this case, worked out once. */
+export function asOf(b: ReadyBook, cx: Cx): string | Unclear {
+  if (!b.day) return cx.case.today;
+  if (cx.case.as === undefined || (unclear(cx.case.as) && cx.case.as.kind === "unread")) {
+    const saw = cx.saw, v = b.day(cx);
+    cx.saw = saw;
+    cx.case.as = unclear(v) ? new Unclear(v.kind, `the day whose rules hold is not known: ${v.why}`, v.name) : isDate(v) ? dayOf(v, b.env.days.zone) : new Unclear("kind", `the day whose rules hold comes to ${say(v)}, which is not a date`);
+  }
+  return cx.case.as;
+}
+/** Finds the rows for this case. */
+export function look(b: ReadyBook, id: string, given: Record<string, unknown>, cx: Cx): { rows: number[]; got: unknown } | { why: Unclear } {
+  const all = b.versions.get(id);
+  let t = all?.[0];
+  if (all && (all.length > 1 || t!.table.starts || t!.table.ends)) {
+    const day = asOf(b, cx);
+    if (unclear(day)) return { why: day };
+    t = all.find((x) => (!x.table.starts || day >= x.table.starts) && (!x.table.ends || day <= x.table.ends));
+    if (!t) return { why: new Unclear("unknown", `no version of the table "${id}" holds on ${day}`, id) };
+  }
+  const columns = t && columnsOf.get(b)!.get(t.table);
+  if (!t || !columns) return { why: new Unclear("unknown", `there is no table "${id}"`, id) };
+  const values: (number | string)[] = [];
+  for (const [i, c] of t.table.in.entries()) {
+    const v = Object.hasOwn(given, c.name) ? given[c.name] : columns[i]!(cx);
+    if (unclear(v)) return { why: v };
+    const cell = asCell(c, v, b.env.days.zone);
+    if (unclear(cell)) return { why: cell };
+    values.push(cell);
+  }
+  return lookUp(t, values);
+}
+
+/** How a fact is found for one call: its `at` for that call, else a field of its own name; else the read that gives it. */
+export function finder(b: ReadyBook, place: Place): (name: string, cx: Cx) => unknown {
+  const chosen = new Map<string, Fn | undefined>();
+  return (name, cx) => {
+    if (!chosen.has(name)) chosen.set(name, b.at.get(name)?.find((x) => x.on.some((o) => (o.kind === "any" ? true : watches(o, place))))?.run);
+    const run = chosen.get(name);
+    if (run) {
+      const frame = cx.frame, saw = cx.saw;
+      cx.frame = undefined; cx.saw = undefined;
+      const v = run(cx);
+      cx.frame = frame; cx.saw = saw;
+      if (!(unclear(v) && v.kind === "missing")) return v;
+    }
+    let v: unknown = cx.case.fields;
+    if (Object.hasOwn(cx.case.fields, name)) v = cx.case.fields[name];
+    else for (const p of name.split(".")) { v = typeof v === "object" && v !== null && !Array.isArray(v) && Object.hasOwn(v, p) ? (v as Record<string, unknown>)[p] : undefined; if (v === undefined) break; }
+    if (v !== undefined && v !== null && v !== "") return v;
+    if (readFor(b, name, place)) return new Unclear("unread", `${name} has not been read yet`, name);
+    return new Unclear("missing", `${name} is not there`, name);
+  };
+}
+export const readFor = (b: ReadyBook, name: string, place: Place): FactRead | undefined => b.reads.get(name)?.find((x) => x.on.some((o) => o.kind === "any" || watches(o, place)))?.read;
+export { print };
