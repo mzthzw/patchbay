@@ -8,6 +8,7 @@ import { useParam, where } from "../lib/route.ts";
 import type { Blueprint } from "../data/api.ts";
 import type { Plan } from "../board/plan.ts";
 import { Icon, Tip } from "../ui/index.ts";
+import { Against, Compare, useAgainst } from "./Against.tsx";
 import { logoFor, useLook, usePath } from "./data.ts";
 import { faceOf, type Face } from "./face.ts";
 import { Dock, DOCK } from "./Dock.tsx";
@@ -39,15 +40,15 @@ if (typeof window !== "undefined") {
 export const useOpen = () => { const [v, set] = useParam("path"); return [v === "open", (on: boolean) => set(on ? "open" : undefined, on ? "push" : "replace")] as const; };
 
 export function PlatePath({ stood, plan: p, agent }: { stood: Stood; plan: Plan; agent: string }) {
-  const canvas = useRef<HTMLCanvasElement>(null), box = useRef<HTMLDivElement>(null), opener = useRef<HTMLButtonElement>(null), [open, setOpen] = useOpen(), drawer = ui.use((s) => s.drawer), tall = ui.use((s) => s.tall), wide = ui.use((s) => s.wide), [near, setNear] = useState<string | null>(null), { path, face, items } = stood, letters = type.use((s) => s.n); useLook(plate); useEffect(() => { plate.again(); }, [letters]);
+  const canvas = useRef<HTMLCanvasElement>(null), box = useRef<HTMLDivElement>(null), opener = useRef<HTMLButtonElement>(null), [open, setOpen] = useOpen(), drawer = ui.use((s) => s.drawer), tall = ui.use((s) => s.tall), wide = ui.use((s) => s.wide), [near, setNear] = useState<string | null>(null), { path, face, items } = stood, two = useAgainst(path, open), shows = two.both?.path ?? path, letters = type.use((s) => s.n); useLook(plate); useEffect(() => { plate.again(); }, [letters]);
   useLayoutEffect(() => { plate.attach(canvas.current); plate.logo = logoFor(plate); baseAt(box.current?.closest(".plate")?.querySelector<HTMLElement>(".plate-ground") ?? null); const off = lead(); return () => { off(); plate.attach(null); plate.solid = false; baseAt(null); }; }, []);
   // Where it opens to: from edge to edge under the bars, with the pieces in a row above it and the controls below.
   const layer = () => box.current?.closest<HTMLElement>(".board-layer"), [to, setTo] = useState({ x: 0, y: 0, w: 800, h: 500, left: 0, all: 800 });
   useLayoutEffect(() => { const el = layer(), bay = el?.closest<HTMLElement>(".bay"); if (!el || !bay) return; const look = () => { const a = el.getBoundingClientRect(), b = bay.getBoundingClientRect(); if (!b.width) return; const edge = b.width < 700 ? 8 : 18, y = ROW + HEAD(p.k), foot = BAR + (drawer ? drawerHeight(tall) : 0) + Math.max(62 * p.k, 56) + LOW + 8 + (b.width < 700 ? 44 : 0) /* there the controls have a row under the pieces */; setTo((was) => { const now = { x: b.left - a.left + edge, y, w: b.width - 2 * edge, h: Math.max(220, b.height - y - foot), left: b.left - a.left, all: b.width }; return Object.entries(now).every(([k, v]) => was[k as keyof typeof was] === v) ? was : now; }); }; look(); const seen = new ResizeObserver(look); seen.observe(bay); return () => seen.disconnect(); }, [p, drawer, tall, wide]);
-  useLayoutEffect(() => { plate.dock = DOCK.rest; plate.setPath(path); plate.setFace(face); plate.rooms({ x: p.agent.x, y: p.agent.y, w: p.agent.w, h: p.agent.h }, to); place(items, p.k); }, [path, face, items, p, to]);
+  useLayoutEffect(() => { plate.dock = DOCK.rest; plate.over = two.both; plate.setPath(shows); plate.setFace(face); plate.rooms({ x: p.agent.x, y: p.agent.y, w: p.agent.w, h: p.agent.h }, to); place(items, p.k); }, [shows, face, items, p, to]);
   const was = useRef(open), ever = useRef(false), shown = useRef(false); ever.current ||= open;
   useLayoutEffect(() => {
-    if (open && plate.t.x < .02) plate.fit(true); plate.t.to = open ? 1 : 0; if (!was.current && open || was.current && !open) { /* on its way */ } else plate.t.x = plate.t.to; plate.touch(); const page = document.querySelector<HTMLElement>("[data-page]"), l = layer(); l?.toggleAttribute("data-path", open); page?.toggleAttribute("inert", open); if (was.current && !open) opener.current?.focus({ preventScroll: true }); was.current = open; if (!open) { setNear(null); plate.hot = plate.line = plate.ring = null; }
+    if (open && plate.t.x < .02) plate.fit(true); plate.t.to = open ? 1 : 0; if (!was.current && open || was.current && !open) { /* on its way */ } else plate.t.x = plate.t.to; plate.touch(); const page = document.querySelector<HTMLElement>("[data-page]"), l = layer(); l?.toggleAttribute("data-path", open); page?.toggleAttribute("inert", open); if (was.current && !open) { opener.current?.focus({ preventScroll: true }); two.stop(); } was.current = open; if (!open) { setNear(null); plate.hot = plate.line = plate.ring = null; }
     return () => { page?.removeAttribute("inert"); l?.removeAttribute("data-path"); };
   }, [open]);
   const tab = ui.use((s) => s.tab), small = useSmall(); useEffect(() => { if (open && small && tab !== "board") setOpen(false); }, [tab]);
@@ -57,23 +58,24 @@ export function PlatePath({ stood, plan: p, agent }: { stood: Stood; plan: Plan;
   // What is played goes over the cables as well: out to a platform and back, in from the front, and the answer away.
   const calls = useMemo(() => { const of = new Map(items.map((i) => [i.as ?? i.key, i.key])), front = items.find((i) => i.side === "right")?.key; return (b: Beat, how: "in" | "out", s: Station | undefined) => { const key = s?.platform && of.get(s.platform); if (key && s.kind !== "ask") engine.pulse(key, "play", how === "in" ? "out" : b.state === "failed" ? "fail" : b.state === "refused" ? "no" : "back"); else if (front && how === "out" && s?.kind === "start" && s.on === "message") engine.pulse(front, "play", "in"); else if (front && how === "in" && s?.kind === "answer") engine.pulse(front, "play", "away"); }; }, [items]);
   const host = items.find((i) => i.side === "under");
-  const pressed = (at: { station?: string; named?: true; line?: string }) => { const id = at.station ?? at.line; if (!id) return; if (at.line && plate.tried?.never.includes(at.line)) return setWay(at.line); if (at.station && !at.named && plate.has(id)) plate.fold(id); else setNear(id); };
+  const pressed = (at: { station?: string; named?: true; line?: string }) => { const id = at.station ?? at.line; if (!id || two.press(id)) return; if (at.line && plate.tried?.never.includes(at.line)) return setWay(at.line); if (at.station && !at.named && plate.has(id)) plate.fold(id); else setNear(id); };
   return <div ref={box} className="path" data-open={open || undefined}>
     <canvas ref={canvas} aria-hidden />
-    {open ? <div className="path-hand" style={{ top: plate.band, width: to.w, height: to.h - plate.band }}><Over scene={plate} path={path} label={`The whole way through ${path.title}`} pressed={pressed} order={(id) => orderOf(sheet, path, id)} out={() => setOpen(false)} first={!was.current} /></div>
+    {open ? <div className="path-hand" style={{ top: plate.band, width: to.w, height: to.h - plate.band }}><Over scene={plate} path={shows} label={`The whole way through ${path.title}`} pressed={pressed} order={two.rev ? undefined : (id) => orderOf(sheet, path, id)} out={() => setOpen(false)} first={!was.current} /></div>
       : <button ref={opener} type="button" className="path-opener" aria-label={`Open the whole way through ${path.title}. ${path.short.map((id) => path.stations.find((s) => s.id === id)?.title).join(", then ")}`} onClick={() => setOpen(true)}><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden><path d="M9.500 3H13v3.500M13 3 9.200 6.800M6.500 13H3V9.500M3 13l3.800-3.800" /></svg></button>}
-    {shown.current && <div className="path-low" style={{ width: to.w, height: to.h }}><Dock scene={plate} path={path} blueprint={sheet} on={open} small={small || to.w < 760} reached={calls} line={way} jack={host ? host.w / 2 + 30 * p.k : 0} /></div>}
-    <StationSheet path={path} blueprint={sheet} id={near} agent={agent} close={() => setNear(null)} go={(id) => { plate.show(id); setNear(id); }} />
+    {shown.current && <div className="path-low" style={{ width: to.w, height: to.h }}><Dock scene={plate} path={path} blueprint={sheet} on={open && !two.rev} small={small || to.w < 760} reached={calls} line={way} jack={host ? host.w / 2 + 30 * p.k : 0} /><Against two={two} scene={plate} on={open} small={small || to.w < 760} jack={host ? host.w / 2 + 30 * p.k : 0} /></div>}
+    <StationSheet path={shows} blueprint={sheet} id={near} agent={agent} close={() => setNear(null)} go={(id) => { plate.show(id); setNear(id); }} />
   </div>;
 }
 
 /** Under the open panel: the ground it lies on, and what one does with it. Both are there while the panel is on its way. */
 export function PathGround({ agent }: { agent: string }) { const [open] = useOpen(); return <div className="path-ground" data-on={open && !!agent || undefined} aria-hidden />; }
 export function PathFoot({ low }: { low: number }) {
-  const [open, setOpen] = useOpen(), [all, setAll] = useState(false), small = useSmall(); useEffect(() => { if (!open) setAll(false); }, [open]);
+  const [open, setOpen] = useOpen(), [all, setAll] = useState(false), small = useSmall(), agent = data.use((s) => s.name), [against] = useParam("against"); useEffect(() => { if (!open) setAll(false); }, [open]);
   return <div className="path-foot" data-on={open || undefined} inert={!open} style={{ bottom: low + (small ? 6 : 12) }}>
     <button type="button" className="button" onClick={() => setOpen(false)}><Icon name="left" />{small ? "Back" : "Back to the panel"}</button>
-    <span className="path-zoom"><Tip says="Further"><button type="button" className="quiet" aria-label="Further" onClick={() => plate.near(1 / 1.5)}><Icon name="minus" /></button></Tip><button type="button" className="path-all" onClick={() => plate.see()}>All of it</button><Tip says="Nearer"><button type="button" className="quiet" aria-label="Nearer" onClick={() => plate.near(1.5)}><Icon name="plus" /></button></Tip></span>
+    <span className="path-zoom">{!small && <Tip says="Further"><button type="button" className="quiet" aria-label="Further" onClick={() => plate.near(1 / 1.5)}><Icon name="minus" /></button></Tip>}<button type="button" className="path-all" onClick={() => plate.see()}>All of it</button>{!small && <Tip says="Nearer"><button type="button" className="quiet" aria-label="Nearer" onClick={() => plate.near(1.5)}><Icon name="plus" /></button></Tip>}</span>
     <button type="button" className="path-all" aria-pressed={all} onClick={() => { plate.all(!all); setAll(!all); }}>{all ? small ? "Fold" : "Fold it again" : small ? "Unfold" : "Unfold everything"}</button>
+    {open && agent && !against && <Compare agent={agent} />}
   </div>;
 }

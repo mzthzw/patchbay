@@ -8,7 +8,7 @@ export interface Letters { n: number; plain: number[]; bold: number[]; other: nu
 /** What is unfolded, in what room. `flat`: no air for its height. `room`: arranged as it was, only laid out again. */
 export interface Room { open: string[]; w: number; h: number; flat: boolean; room?: Fit }
 export interface Laid { room: Room; fit: Fit; plan: Layout }
-export type Job = { do: "hello" } | { do: "letters"; letters: Letters } | { do: "make"; id: number; as: number; blueprint: Blueprint; known: Known; /** `agent`: only for what was unfolded in it; else as it is at first. */ rooms: Room[] } | { do: "lay"; id: number; as: number; room: Room };
+export type Job = { do: "hello" } | { do: "letters"; letters: Letters } | { do: "make"; id: number; as: number; blueprint: Blueprint; known: Known; /** `agent`: only for what was unfolded in it; else as it is at first. */ rooms: Room[] } | { do: "take"; as: number; path: Path } | { do: "lay"; id: number; as: number; room: Room };
 export type Answer = { id: number; path?: Path; laid?: Laid[]; /** The letters it was arranged by. */ n?: number; bad?: string };
 export type Measure = NonNullable<Fit["measure"]>;
 
@@ -21,11 +21,12 @@ export const adds = (l: Letters, px: number): Measure => (s, bold) => { const al
 /** The other side of the wall. */
 export function works(px: number): (j: Job) => Answer | undefined {
   const paths = new Map<number, Path>(); let measure: Measure | undefined, n = -1;
+  const put = (as: number, p: Path) => { paths.set(as, p); if (paths.size > 14) paths.delete(paths.keys().next().value!); };
   return (j) => {
-    if (j.do === "hello") return { id: 0 }; if (j.do === "letters") { measure = adds(j.letters, px); n = j.letters.n; return undefined; }
+    if (j.do === "hello") return { id: 0 }; if (j.do === "letters") { measure = adds(j.letters, px); n = j.letters.n; return undefined; } if (j.do === "take") { put(j.as, j.path); return undefined; }
     try {
       if (j.do === "lay") { const p = paths.get(j.as); return p ? { id: j.id, n, laid: [lays(p, j.room, measure)] } : { id: j.id, bad: "gone" }; }
-      const p = path(j.blueprint, j.known), first = [...unfolded(p)]; paths.set(j.as, p); if (paths.size > 14) paths.delete(paths.keys().next().value!);
+      const p = path(j.blueprint, j.known), first = [...unfolded(p)]; put(j.as, p);
       return { id: j.id, n, path: p, laid: j.rooms.map((r) => lays(p, r.open.length ? r : { ...r, open: first }, measure)) };
     } catch (e) { return { id: j.id, bad: e instanceof Error ? e.message : String(e) }; }
   };
@@ -36,6 +37,7 @@ export interface Port { post(j: Job): void; /** Set by the desk. */ got: (a: Ans
 export class Desk {
   /** It has answered once. Starting one takes far longer than any path does, so until then the page does not wait for it. */ up = false; readonly begun: Promise<void>; private n = 0; private lanes = new Map<string, { last: number; out: number; next: (() => void) | null }>(); private done = new Map<number, { lane: string; then: (a: Answer) => void }>(); private port: Port;
   constructor(port: Port) { this.port = port; let begun = () => {}; this.begun = new Promise((go) => { begun = go; }); port.got = (a) => { this.up = true; begun(); this.got(a); }; port.post({ do: "hello" }); }
+  /** Made on the page: from now on it can be arranged here as well. */ take(as: number, path: Path) { this.port.post({ do: "take", as, path }); }
   letters(letters: Letters) { this.port.post({ do: "letters", letters }); }
   ask(lane: string, job: { do: "make"; as: number; blueprint: Blueprint; known: Known; rooms: Room[] } | { do: "lay"; as: number; room: Room }, then: (a: Answer) => void) {
     const id = ++this.n, l = this.lanes.get(lane) ?? { last: 0, out: 0, next: null }; this.lanes.set(lane, l); l.last = id;

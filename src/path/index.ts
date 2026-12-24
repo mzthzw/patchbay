@@ -4,6 +4,7 @@ export { path, strongest, kindOf } from "./make.ts";
 export { play, planned, taken, testFor, whatIf } from "./play.ts";
 export { usually, shorten } from "./usual.ts";
 export { change } from "./change.ts";
+export { both, counted, type Both, type Mark } from "./both.ts";
 export { loose, sound } from "./check.ts";
 export { knownFrom } from "./known.ts";
 export { print, tell, told, type Told } from "./tell.ts";

@@ -39,3 +39,8 @@ test("one question at a time for each matter", () => {
 test("a worker that fails leaves nothing undone", () => {
   const got = asks({ ...large(30), title: "Without help" }); broken = true; flush(); assert.equal(got[0]?.title, "Without help"); const s = new Scene(); s.attach(canvas()); s.rooms(SHUT, WIDE); s.setPath(got[0]!); assert.ok(s.plan!.w);
 });
+test("two versions over each other are arranged beside the page, and what is folded says that something in it is different", async () => {
+  const { both } = await import("../../src/path/index.ts"), { made } = await import("../src/path/data.ts"), a = CASES.map((c) => path(c.b, {})).find((p) => p.stations.some((x) => x.in && !unfolded(p).has(x.in)))!, inner = a.stations.find((x) => x.in && !unfolded(a).has(x.in))!; broken = false; flush();
+  const z = { ...a, revision: "2", stations: a.stations.map((x) => x.id === inner.id ? { ...x, title: "Called something else" } : x) }, two = both(a, z); assert.deepEqual(two.order, [inner.id]); jobs = []; made(two.path); flush();
+  const s = new Scene(); s.attach(canvas()); s.t.x = s.t.to = 1; s.rooms(WIDE, WIDE); s.over = two; s.setPath(two.path); flush(); assert.ok(s.plan!.w); const news = (s as unknown as { news: Map<string, string> }).news; assert.equal(news.get(inner.in!), "changed"); for (let i = 0; i < 5; i++) s.frame(1 / 60); s.reveal([inner.id]); flush(); assert.equal(news === (s as unknown as { news: Map<string, string> }).news, false); assert.ok(!(s as unknown as { news: Map<string, string> }).news.has(inner.in!), "once it is unfolded only the place itself");
+});

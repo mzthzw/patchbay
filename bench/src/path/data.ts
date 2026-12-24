@@ -41,6 +41,12 @@ export function want(b: Blueprint, known: Known, then: (p: Path | null) => void)
   failed.add(self); const as = nextNumber(), rooms = [...showing].map((s) => s.need(s.path?.agent === b.name ? s.open : [])); if (!rooms.length) rooms.push({ open: [], w: 0, h: 0, flat: false });
   d.ask(`make ${b.name}`, { do: "make", as, blueprint: b, known, rooms }, (a) => { if (a.path) { numbered(a.path, as); for (const l of a.laid ?? []) keep(a.path, l, a.n); put(b, known, a.path); } end(a.path ?? null); }); return off;
 }
+/** An earlier version, made beside the page. It takes the place of nothing. */
+export function older(b: Blueprint, known: Known): Promise<Path | null> {
+  const had = found(b, known), d = desk(); if (had || !d?.up) return Promise.resolve(had ?? make(b, known)); return new Promise((go) => { const self = () => { failed.delete(self); go(make(b, known)); }, as = nextNumber(); failed.add(self); d.ask(`older ${as}`, { do: "make", as, blueprint: b, known, rooms: [] }, (a) => { failed.delete(self); if (a.path) { numbered(a.path, as); put(b, known, a.path); } go(a.path ?? null); }); });
+}
+/** Made here out of others: arranged beside the page like any. */
+export function made(p: Path): Path { const d = desk(); if (d?.up) { const as = nextNumber(); d.take(as, p); numbered(p, as); } return p; }
 /** The path of a blueprint once it is made. Until then the one before it, of the same agent. */
 export function useMade(b: Blueprint | null, known: Known): Path | null {
   const [, again] = useReducer((n: number) => n + 1, 0), last = useRef<{ name: string; path: Path } | null>(null), p = b ? found(b, known) : undefined; useLayoutEffect(() => b && !p ? want(b, known, again) : undefined, [b, known, p]);
