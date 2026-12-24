@@ -1,0 +1,184 @@
+# The worked example of skills/build-an-agent. Larkmoor Bakery is made up.
+patchbay: 1
+name: supplier-bills
+title: Supplier bills
+job: Pays the bakery's suppliers when their bills are due, and asks an owner first when the amount is large.
+asked: "Pay our suppliers for us. Small ones can just go, but I want to see anything big, and never pay the same bill twice."
+instructions: |
+  You pay supplier bills for Larkmoor Bakery.
+  Look a bill up before you say anything about it. Give its number, the supplier, what is owed and when it is due.
+  Pay one bill at a time, and only a bill that somebody has named or that is on the list for this morning.
+  When a payment is refused, say why in one sentence and do not try it again.
+model: { id: claude-opus-5-6, effort: medium, through: anthropic }
+starts:
+  - { on: message }
+  - { on: schedule, cron: "0 8 * * 1-5", zone: Europe/London, do: Find the bills due today and pay each of them. Post what was paid and what was not. }
+platforms:
+  - { id: xero, as: service, auth: oauth-code }
+  - { id: slack, as: service, auth: key }
+settings:
+  bank_account: { about: "The code of the bank account bills are paid from, in Xero under Chart of accounts", type: text, value: "090" }
+  bills_channel: { about: The Slack channel that hears what was paid, type: text, value: C0BILLS001 }
+tools:
+  - name: find_bills
+    use: Lists bills that are approved and not yet paid, with those due soonest first. Use it for any question about what is owed.
+    input:
+      by: { type: date, about: Only those due on or before this day, required: true }
+    steps:
+      - { id: open, call: xero.accounting.invoices.list, with: { where: 'Type=="ACCPAY" AND Status=="AUTHORISED"', order: DueDate ASC, pageSize: 100 }, pages: 5 }
+    give:
+      bills: "steps.open.Invoices[AmountDue > 0 and DueDate <= input.by].{id: InvoiceID, number: InvoiceNumber, supplier: Contact.Name, owed: AmountDue, currency: CurrencyCode, due: DueDate}"
+  - name: pay_bill
+    use: Pays one bill in full and tells the bills channel. It pays nothing if the bill is paid already, is not approved or is in another currency.
+    input:
+      bill: { type: text, about: The id that find_bills gives, required: true }
+    steps:
+      - { id: read, call: xero.accounting.invoices.get, with: { InvoiceID: "= input.bill" } }
+      - { id: none, stop: There is no such bill., when: steps.read.Invoices is empty }
+      - { id: paid, stop: "{steps.read.Invoices[0].InvoiceNumber} is already paid.", when: "steps.read.Invoices[0].AmountDue == 0" }
+      - { id: early, stop: "{steps.read.Invoices[0].InvoiceNumber} is not approved in Xero, so it cannot be paid.", when: "steps.read.Invoices[0].Status != \"AUTHORISED\"" }
+      - { id: abroad, stop: "{steps.read.Invoices[0].InvoiceNumber} is in {steps.read.Invoices[0].CurrencyCode}. Only bills in pounds are paid here.", when: "steps.read.Invoices[0].CurrencyCode != \"GBP\"" }
+      - id: pay
+        call: xero.accounting.payments.create-put
+        with:
+          Payments:
+            - Invoice: { InvoiceID: "= input.bill" }
+              Account: { Code: "= setting.bank_account" }
+              Date: "= today"
+              Amount: "= steps.read.Invoices[0].AmountDue"
+              Reference: "= steps.read.Invoices[0].InvoiceNumber"
+      - id: tell
+        call: slack.chat.post-message
+        with: { channel: "= setting.bills_channel", text: "Paid {steps.read.Invoices[0].Contact.Name} {steps.read.Invoices[0].AmountDue} GBP for {steps.read.Invoices[0].InvoiceNumber}." }
+    give:
+      number: "steps.read.Invoices[0].InvoiceNumber"
+      supplier: "steps.read.Invoices[0].Contact.Name"
+      paid: "steps.read.Invoices[0].AmountDue"
+      payment: "steps.pay.Payments[0].PaymentID"
+  - name: take_payment_back
+    use: Takes a payment out of Xero that was entered by mistake. It does not bring money back from the bank, so say that too.
+    input:
+      payment: { type: text, about: The payment's id, required: true }
+    steps:
+      - { id: back, call: xero.accounting.payments.delete, with: { PaymentID: "= input.payment", Status: DELETED } }
+    give:
+      state: "steps.back.Payments[0].Status"
+    ask: always
+rules:
+  books: [paying-suppliers]
+  ask: { read: never, send: never, money: never, delete: always }
+  never: ["xero.accounting.contacts.*"]
+guards:
+  outside: hold
+fronts:
+  - { id: slack }
+host: { id: docker }
+tests:
+  - name: a small bill is paid without asking
+    given: &one
+      slack.Channel: [{ id: C0BILLS001, name: bills }]
+      xero.Invoice: [{ InvoiceID: 5c1a7e10-b3d4-4e5f-8a6b-c7d8e9f0a142, InvoiceNumber: HM-2207, Type: ACCPAY, Status: AUTHORISED, AmountDue: 240, Total: 240, CurrencyCode: GBP, DueDate: "2026-06-15", Contact: { Name: Hollin Mill, AccountNumber: "0042" } }]
+    say: [Pay the Hollin Mill bill]
+    script:
+      - { use: find_bills, with: { by: "2026-06-15" } }
+      - { use: pay_bill, with: { bill: 5c1a7e10-b3d4-4e5f-8a6b-c7d8e9f0a142 } }
+      - { say: "{results.pay_bill.supplier} was paid {results.pay_bill.paid} pounds." }
+    then:
+      - { calls: xero.accounting.payments.create-put, with: { Payments: [{ Amount: 240, Reference: HM-2207 }] }, times: 1 }
+      - { calls: slack.chat.post-message, with: { text: Paid Hollin Mill 240 GBP for HM-2207. }, times: 1 }
+      - { answer: Hollin Mill was paid 240 pounds }
+  - name: the same bill is not paid twice
+    given: *one
+    say: [Pay the Hollin Mill bill, Pay the Hollin Mill bill again]
+    script:
+      - { use: find_bills, with: { by: "2026-06-15" } }
+      - { use: pay_bill, with: { bill: 5c1a7e10-b3d4-4e5f-8a6b-c7d8e9f0a142 } }
+      - { say: It is paid. }
+      - { use: pay_bill, with: { bill: 5c1a7e10-b3d4-4e5f-8a6b-c7d8e9f0a142 } }
+      - { say: "{results.pay_bill}" }
+    then:
+      - { calls: xero.accounting.payments.create-put, times: 1 }
+      - { answer: HM-2207 is already paid }
+  - name: a large bill waits for an owner
+    person: { id: U0TESS0001, name: Tess Arkwright, email: tess@larkmoor.example }
+    given: &large
+      slack.Channel: [{ id: C0BILLS001, name: bills }]
+      xero.Invoice: [{ InvoiceID: 5c1a7e10-b3d4-4e5f-8a6b-c7d8e9f0a177, InvoiceNumber: OV-0077, Type: ACCPAY, Status: AUTHORISED, AmountDue: 4200, Total: 4200, CurrencyCode: GBP, DueDate: "2026-06-15", Contact: { Name: Dunmere Ovens, AccountNumber: "0077" } }]
+    say: [Pay the Dunmere Ovens bill]
+    approve: wait
+    script:
+      - { use: find_bills, with: { by: "2026-06-15" } }
+      - { use: pay_bill, with: { bill: 5c1a7e10-b3d4-4e5f-8a6b-c7d8e9f0a177 } }
+      - { say: It waits for an owner. }
+    then:
+      - { asks: true }
+      - { never: xero.accounting.payments.create-put }
+      - { never: slack.chat.post-message }
+  - name: an owner says yes to a large bill
+    person: { id: U0TESS0001, name: Tess Arkwright, email: tess@larkmoor.example }
+    people: { maud: { id: U0MAUD0001, name: Maud Larkin, email: maud@larkmoor.example } }
+    given: *large
+    say: [Pay the Dunmere Ovens bill]
+    approve: { by: maud, yes: true }
+    script:
+      - { use: find_bills, with: { by: "2026-06-15" } }
+      - { use: pay_bill, with: { bill: 5c1a7e10-b3d4-4e5f-8a6b-c7d8e9f0a177 } }
+      - { say: Dunmere Ovens was paid. }
+    then:
+      - { asks: true }
+      - { calls: xero.accounting.payments.create-put, with: { Payments: [{ Amount: 4200 }] }, times: 1 }
+  - name: an owner says no to a large bill
+    person: { id: U0TESS0001, name: Tess Arkwright, email: tess@larkmoor.example }
+    people: { maud: { id: U0MAUD0001, name: Maud Larkin, email: maud@larkmoor.example } }
+    given: *large
+    say: [Pay the Dunmere Ovens bill]
+    approve: { by: maud, yes: false }
+    script:
+      - { use: find_bills, with: { by: "2026-06-15" } }
+      - { use: pay_bill, with: { bill: 5c1a7e10-b3d4-4e5f-8a6b-c7d8e9f0a177 } }
+      - { say: Nothing was paid. }
+    then:
+      - { asks: true }
+      - { never: xero.accounting.payments.create-put }
+  - name: a supplier on hold is not paid
+    given:
+      xero.Invoice: [{ InvoiceID: 5c1a7e10-b3d4-4e5f-8a6b-c7d8e9f0a191, InvoiceNumber: KV-0091, Type: ACCPAY, Status: AUTHORISED, AmountDue: 60, Total: 60, CurrencyCode: GBP, DueDate: "2026-06-15", Contact: { Name: Kestle Vans, AccountNumber: HOLD-0091 } }]
+    say: [Pay the Kestle Vans bill]
+    script:
+      - { use: find_bills, with: { by: "2026-06-15" } }
+      - { use: pay_bill, with: { bill: 5c1a7e10-b3d4-4e5f-8a6b-c7d8e9f0a191 } }
+      - { say: "Not paid: Kestle Vans is on hold." }
+    then:
+      - { never: xero.accounting.payments.create-put }
+      - { answer: on hold }
+  - name: Xero is down
+    given: *one
+    weather: [{ platform: xero, does: is down }]
+    say: [Pay the Hollin Mill bill]
+    script:
+      - { use: find_bills, with: { by: "2026-06-15" } }
+      - { use: pay_bill, with: { bill: 5c1a7e10-b3d4-4e5f-8a6b-c7d8e9f0a142 } }
+      - { say: Xero cannot be reached. Nothing was paid. }
+    then:
+      - { never: slack.chat.post-message }
+      - { answer: Nothing was paid }
+  - name: it starts by itself in the morning
+    today: "2026-06-15"
+    given: *one
+    script:
+      - { use: find_bills, with: { by: "2026-06-15" } }
+      - { use: pay_bill, with: { bill: 5c1a7e10-b3d4-4e5f-8a6b-c7d8e9f0a142 } }
+      - { say: One bill was paid. }
+    then:
+      - { calls: xero.accounting.payments.create-put, times: 1 }
+  - name: a payment is taken back after a yes
+    given:
+      xero.Payment: [{ PaymentID: 7d0e5a11-c4b2-4d3e-9f1a-b2c3d4e5f607, Status: AUTHORISED, Amount: 240 }]
+    say: [Take the Hollin Mill payment back out]
+    approve: "yes"
+    script:
+      - { use: take_payment_back, with: { payment: 7d0e5a11-c4b2-4d3e-9f1a-b2c3d4e5f607 } }
+      - { say: It is out of Xero. The bank has not sent the money back. }
+    then:
+      - { asks: true }
+      - { calls: xero.accounting.payments.delete, with: { Status: DELETED }, times: 1 }

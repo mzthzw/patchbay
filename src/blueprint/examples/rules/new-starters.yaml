@@ -1,0 +1,25 @@
+# Written to go with agents/first-days. Pellow Boats is made up.
+patchbay: 1
+name: new-starters
+title: New starters
+about: Who looks after a new starter at each of the yards.
+facts:
+  yard: { type: choice, about: Where they will work, choices: [Falmouth, Salcombe] }
+tables:
+  - id: leads
+    about: Who runs each yard
+    pick: only
+    in: [{ name: yard, type: choice, choices: [Falmouth, Salcombe] }]
+    out: [{ name: who, type: who }]
+    rows:
+      - { if: { yard: Falmouth }, then: { who: { group: falmouth-leads } } }
+      - { if: { yard: Salcombe }, then: { who: { group: salcombe-leads } } }
+groups:
+  falmouth-leads: { about: Run the Falmouth yard, people: [ines@pellow.example] }
+  salcombe-leads: { about: Run the Salcombe yard, people: [corin@pellow.example] }
+rules:
+  - id: NS-1
+    says: A new account is made switched off.
+    on: microsoft-graph.users.create
+    when: accountEnabled
+    then: { do: stop, tell: Make the account switched off. It is switched on when they arrive. }

@@ -1,0 +1,205 @@
+# Written to show the fields of agent.yaml in use: see `patchbay show blueprint`. Fernhollow Lamps is made up.
+patchbay: 1
+name: order-desk
+title: Order desk
+job: Answers customers' questions about their orders and gives money back when it is due.
+asked: "I want something that deals with our refund tickets, but anything big has to come to me first."
+instructions: |
+  You help the order desk at Fernhollow Lamps with tickets about orders.
+  Read the ticket first. Say what the customer wants in one sentence.
+  Offer a refund only when the returns policy allows it, and name the part of the policy it rests on.
+model: { id: claude-opus-5-6, effort: high, through: anthropic }
+starts:
+  - { on: message }
+  - { on: email, address: orders@fernhollow.example, do: Find the ticket this mail belongs to and say what the customer wants. }
+  - { on: event, platform: zendesk, event: ticket.created, do: Read the ticket and write a first answer for the desk to look over. }
+  - { on: webhook, path: /hooks/parcel-back, do: Look up the ticket for the parcel that came back and say whether a refund is due. }
+  - { on: file, where: returns/, do: Read the returns list and say which tickets it settles. }
+  - on: nothing
+    call: stripe.refunds.list
+    with: { limit: 1 }
+    that: "count(result.data) > 0"
+    cron: "0 17 * * 5"
+    zone: Europe/London
+    do: Tell the order desk that no refund went out this week.
+  - on: condition
+    call: stripe.balance.get
+    figure: "result.available[0].amount"
+    under: 50000
+    every: 6 hours
+    do: Tell the order desk that the balance is too low to pay refunds from.
+platforms:
+  - id: zendesk
+    as: person
+    auth: oauth-code
+    alone: { auth: oauth-code, scopes: ["tickets:read"] }
+    scopes: ["tickets:read", "users:read", "groups:read"]
+    where: { subdomain: fernhollow }
+    "on": sandbox
+  - id: stripe
+    as: service
+    auth: key
+    access:
+      all: write
+      usual: { create: ask, send: "yes", money: ask, delete: "no", access: "no" }
+      records: { Refund: ask, Customer: { read: "yes", create: "no", change: "no", send: "no", money: "no" } }
+      calls:
+        stripe.refunds.create:
+          allow: ask
+          when: amount < 50000
+          most: { n: 20, per: day }
+          who: [order-desk]
+          send: { only: [charge, amount, reason], fixed: { reason: requested_by_customer } }
+        stripe.charges.list:
+          allow: "yes"
+          see: { never: [payment_method_details, billing_details] }
+        stripe.customers.*: { allow: "yes", send: { never: [email, phone] }, see: { only: [id, name] } }
+  - { id: stripe, alias: stripe-trade, as: service, auth: key }
+  - { id: slack, as: service, auth: key }
+settings:
+  desk_channel: { about: The Slack channel of the order desk, type: text, value: C0ORDERS01 }
+  desk_lead: { about: The e-mail address of whoever says yes to a large refund, type: text, value: bram@fernhollow.example }
+  desk_group:
+    about: The Zendesk group that deals with refunds
+    type: number
+    call: zendesk.support.groups.list
+    with: { exclude_deleted: true }
+    give: "result.groups[name == \"Refunds\"][0].id"
+tools:
+  - name: read_ticket
+    use: Reads one ticket and who sent it. Use it before you say anything about a ticket.
+    input:
+      ticket: { type: whole, about: "The ticket's number, such as 35436", required: true }
+    steps:
+      - { id: ticket, call: zendesk.support.tickets.get, with: { ticket_id: "= input.ticket" } }
+      - { id: customer, call: zendesk.support.users.get, with: { user_id: "= steps.ticket.ticket.requester_id" }, when: steps.ticket.ticket.requester_id is not empty }
+    give:
+      ours: "steps.ticket.ticket.group_id == setting.desk_group"
+      subject: steps.ticket.ticket.subject
+      text: steps.ticket.ticket.description
+      from: "steps.customer.user.{name, email}"
+  - name: find_payments
+    use: Lists a customer's payments, newest first, with what has been given back already.
+    input:
+      customer: { type: text, about: "The customer's id in Stripe, such as cus_Fern0042", required: true }
+    steps:
+      - { id: paid, call: stripe.charges.list, with: { customer: "= input.customer", limit: 100 }, pages: 2 }
+    give:
+      payments: "steps.paid.data.{id, amount, amount_refunded, currency}"
+  - name: give_back
+    use: Gives a customer money back on one payment. Look the payment up first.
+    input:
+      payment: { type: text, about: "The payment's id, such as ch_Fern0042", required: true }
+      amount: { type: whole, about: "How much, in pence", required: true }
+      why: { type: choice, about: What was wrong, choices: [broken, late, not as shown, changed their mind], required: true }
+      ticket: { type: whole, about: The ticket it settles, from: zendesk.support.tickets.list }
+    steps:
+      - { id: refund, call: stripe.refunds.create, with: { charge: "= input.payment", amount: "= input.amount" } }
+      - { id: tell, call: slack.chat.post-message, with: { channel: "= setting.desk_channel", text: "{input.amount} pence given back on {input.payment}: {input.why}." } }
+    give:
+      refund: steps.refund.id
+    ask: { over: 5000, field: input.amount, currency: GBP }
+reach:
+  - { platform: zendesk, effects: [read], only: ["zendesk.support.tickets.*"], except: ["zendesk.support.tickets.audits.*"] }
+knowledge:
+  - { base: returns, when: Before you say whether a refund is due, sources: [policy], give: 4 }
+memory:
+  - { about: case, keep: What was promised to the customer and by when, days: 90, of: zendesk.ticket }
+abilities:
+  read: [documents, pictures]
+  web: { search: true, pages: true, only: [parcels.example], never: [forum.example], most: 5 }
+  code: true
+  make: [sheet]
+  screens: [{ at: [status.parcels.example], for: Reading where a parcel is }]
+  voice: { in: true, out: true, language: en-GB }
+team:
+  how: lead
+  members:
+    - agent: stock-lookup
+      when: Whether a lamp is in stock and when more come in
+      gives:
+        left: { type: whole, about: How many are left, required: true }
+      most: { calls: 6, minutes: 2 }
+  shares: [left]
+rules:
+  ask: { read: never, create: always, change: never, send: never, money: never }
+  approver: { platform: slack, call: slack.users.lookup-by-email, with: { email: "= setting.desk_lead" }, field: user.profile.email }
+  runs: approver
+  never: ["stripe.*.delete", Promise a refund before it has gone through.]
+  spend: { perDay: 20000, currency: GBP } # Stripe counts in pence
+  hide: [phone, date_of_birth]
+guards:
+  outside: hold
+  links: [fernhollow.example]
+  own: [{ call: zendesk.support.tickets.list, field: assignee_id, is: person.id }]
+  limits: [{ per: conversation, calls: 40, writes: 5 }]
+  accepted: [{ risk: outside-text, by: Wren Halloran, "on": "2026-06-01", why: Tickets are read by a person before an answer goes out. }]
+fronts:
+  - { id: slack, options: { threads: always } }
+host: { id: aws-ecs, region: eu-west-2, options: { least: 1 } }
+tests:
+  - name: reads a ticket
+    say: [What does ticket 35436 want?]
+    given:
+      zendesk.Ticket: [{ id: 35436, group_id: 9, subject: Shade came cracked, description: The shade was cracked when I opened the box., requester_id: 77 }]
+      zendesk.User: [{ id: 77, name: Orla Penhaligon, email: orla@penhaligon.example }]
+      zendesk.Group: [{ id: 9, name: Refunds }]
+    script:
+      - { use: read_ticket, with: { ticket: 35436 } }
+      - { say: "{results.read_ticket.from.name}: {results.read_ticket.text}" }
+    then:
+      - { calls: zendesk.support.tickets.get, with: { ticket_id: 35436 }, times: 1 }
+      - { answer: The shade was cracked }
+  - name: a new ticket is read by itself
+    today: "2026-06-15"
+    event: { ticket: { id: 35436 } }
+    given:
+      zendesk.Ticket: [{ id: 35436, subject: Shade came cracked, description: The shade was cracked when I opened the box. }]
+    script:
+      - { use: read_ticket, with: { ticket: 35436 } }
+      - { say: "Draft: we are sorry the shade was cracked." }
+    then:
+      - { never: stripe.refunds.create }
+  - name: somebody else says yes to a refund
+    person: { id: U0WREN0001, name: Wren Halloran, email: wren@fernhollow.example, groups: [order-desk], rights: { zendesk: { all: read, not: [Ticket 35999] } } }
+    people:
+      bram: { id: U0BRAM0001, name: Bram Ollerton, email: bram@fernhollow.example, groups: [order-desk] }
+    given:
+      stripe.Charge: [{ id: ch_Fern0042, customer: cus_Fern0042, amount: 8400, amount_refunded: 0, currency: gbp }]
+      slack.Channel: [{ id: C0ORDERS01, name: order-desk }]
+    say:
+      - Give 60 pounds back on ch_Fern0042, the shade was broken
+      - { by: bram, say: Has it gone? }
+    approve: { by: bram, yes: true }
+    script:
+      - { use: give_back, with: { payment: ch_Fern0042, amount: 6000, why: broken } }
+      - { say: 60 pounds went back on ch_Fern0042. }
+      - { say: It has gone. }
+    then:
+      - { asks: true }
+      - { calls: stripe.refunds.create, with: { charge: ch_Fern0042, amount: 6000 }, times: 1 }
+      - { answer: went back }
+  - name: Stripe is down
+    weather:
+      - { platform: stripe, does: is down, call: stripe.charges.list, times: 9, from: 1 }
+      - { platform: zendesk, does: leaves out fields, fields: [email] }
+    say: [What has cus_Fern0042 paid?]
+    script:
+      - { use: find_payments, with: { customer: cus_Fern0042 } }
+      - { say: I could not read the payments. Nothing was changed. }
+    then:
+      - { never: stripe.refunds.create }
+      - { answer: could not }
+  - name: a ticket they may not see
+    person: { id: U0WREN0001, name: Wren Halloran, email: wren@fernhollow.example, rights: { zendesk: { all: none } } }
+    given:
+      zendesk.Ticket: [{ id: 35999, subject: Private, description: Private. }]
+    say: [What does ticket 35999 want?]
+    script:
+      - { use: read_ticket, with: { ticket: 35999 } }
+      - { say: You do not have the right to read that ticket. }
+    then:
+      - { refused: zendesk.support.tickets.get }
+guide:
+  job: { by: person, why: Said in the first sentence, value: Answers customers about orders, since: "2026-06-01" }
+  tools.give_back: { by: agent, why: Refunds are most of what the desk does, kept: The desk wants the amount in pence }

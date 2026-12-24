@@ -1,0 +1,189 @@
+# Written to show what a flow can hold: see `patchbay show blueprint flows`. Pellow Boats is made up.
+patchbay: 1
+name: first-days
+title: First days
+job: Gets everything ready for a new starter by their first day, and chases whoever is late.
+instructions: Start the flow for a new starter when somebody gives a name and a first day. Say where each one stands when asked.
+model: { id: claude-opus-5-6, through: anthropic }
+starts:
+  - { on: message }
+  - { on: agent }
+platforms:
+  - { id: microsoft-graph, as: person, auth: oauth-code, alone: { auth: oauth-client } }
+  - { id: jira, as: service, auth: basic }
+  - { id: slack, as: service, auth: key }
+settings:
+  yard_channel: { about: The Slack channel both yards read, type: text, value: C0YARD0001 }
+tools:
+  - name: find_account
+    use: Finds the account of somebody who works here by their e-mail address.
+    input:
+      email: { type: text, about: Their e-mail address, required: true }
+    steps:
+      - { id: user, call: microsoft-graph.users.get, with: { user-id: "= input.email" } }
+    give:
+      name: steps.user.displayName
+knowledge:
+  - { base: yard-safety, when: Before you write a list of training }
+flows:
+  - id: new_starter
+    title: Get ready for a new starter
+    about: Makes the account, orders the laptop and asks the yard what else is needed, all by the first day.
+    starts:
+      - { on: message }
+      - { on: event, platform: jira, event: issue.created, do: Get ready for the person the ticket names., input: { name: = event.issue.fields.summary, first_day: = event.issue.fields.duedate, yard: Falmouth } }
+      - { on: webhook, path: /hooks/new-starter, do: Get ready for them., input: { name: = event.name, first_day: = event.start, yard: = event.yard } }
+    input:
+      name: { type: text, about: Their full name, required: true }
+      first_day: { type: date, about: Their first day, required: true }
+      yard: { type: choice, about: Where they will work, choices: [Falmouth, Salcombe], required: true }
+    one: input.name
+    calendar: { zone: Europe/London, week: mon-fri, hours: "08:00-17:00", off: ["2026-08-31"] }
+    dates:
+      start: { about: Their first day, is: input.first_day }
+    clocks:
+      answer:
+        about: Time the yard has to answer
+        lasts: 5 working days
+        from: today
+        warn: { before: [1 working day], who: { group: people-team } }
+        out: { tell: { group: people-team } }
+      laptop:
+        about: Time IT has to send the laptop
+        lasts: 10 working days
+        out: { go: chase }
+      whole:
+        about: Time for all of it
+        lasts: 60 days
+        out: { stop: It took more than 60 days. }
+    most: { days: 90, calls: 60, spend: { amount: 50, currency: GBP } }
+    stuck: { group: people-team }
+    steps:
+      - { id: begin, title: Start counting the whole time, clock: whole, set: start }
+      - id: account
+        title: Make the account, switched off
+        do:
+          - { id: user, call: microsoft-graph.users.create, with: { accountEnabled: false, displayName: "= input.name", mailNickname: "= lower(input.name)", employeeHireDate: "{dates.start}T00:00:00Z" } }
+        again: { times: 3, wait: 10 minutes }
+        moved:
+          - { id: day, call: microsoft-graph.users.update, with: { user-id: "= steps.account.user.id", employeeHireDate: "{dates.start}T00:00:00Z" } }
+        undo:
+          - { id: remove, call: microsoft-graph.users.update, with: { user-id: "= steps.account.user.id", accountEnabled: false } }
+      - { id: count, title: Start counting the yard's time, clock: answer, set: start }
+      - id: needs
+        title: Ask the yard what they need
+        ask: "{input.name} starts on {dates.start}. What will they need on the first day?"
+        who: { group: falmouth-leads }
+        form:
+          tools: { type: text, about: Tools and clothing, required: true }
+          boat: { type: yes/no, about: Whether they will take a boat out, required: true }
+        remind: [2 working days, 4 working days]
+        within: 5 working days
+        late: { ask: { group: people-team } }
+        "no": { stop: The yard does not expect them. }
+        pauses: [laptop]
+      - { id: counted, title: Stop counting the yard's time, clock: answer, set: stop }
+      - id: size
+        title: Do they go out on the water?
+        choose:
+          - { when: steps.needs.boat, go: list }
+        else: ready
+      - id: list
+        title: Write the list of safety training
+        think: Write a short list of the safety training somebody needs before they take a boat out.
+        tools: [find_account]
+        bases: [yard-safety]
+        gives:
+          list: { type: text, about: The list, required: true }
+        then: ready
+      - id: ready
+        title: Get the rest ready
+        need: all
+        together:
+          - - { id: allow, title: Start counting IT's time, clock: laptop, set: start }
+            - { id: order, title: Order the laptop, do: [{ id: ticket, call: jira.issue.create, with: { fields: { project: { key: IT }, issuetype: { name: Task }, summary: "Laptop for {input.name}", duedate: = dates.start } } }] }
+            - id: sent
+              title: Wait until it is sent
+              wait: { event: jira.issue.updated, that: event.issue.key == steps.order.ticket.key, within: 8 working days, late: { go: came } }
+              pauses: [answer]
+            - { id: came, title: Stop counting IT's time, clock: laptop, set: stop }
+            - id: got
+              title: The laptop reaches the yard
+              hand: "\"laptop for \" + input.name"
+              to: { group: yard-office }
+              from: "\"IT\""
+              say: "The laptop for {input.name} should be with you. Do you have it?"
+              form: { serial: { type: text, about: The number underneath, required: true } }
+              remind: [1 working day]
+              within: 3 working days
+              late: { go: chased }
+              "no": { go: chased }
+            - { id: chased, title: Say so in the ticket, do: [{ id: note, call: jira.issue.update, with: { issueIdOrKey: = steps.order.ticket.key, fields: { labels: [laptop-late] } } }], when: steps.got.serial is empty }
+          - - { id: near, title: Wait until a week before, wait: { until: dates.start - 5 working days } }
+            - id: hello
+              title: Tell the team
+              do: [{ id: post, call: slack.chat.post-message, with: { channel: = setting.yard_channel, text: "{input.name} starts on {dates.start}." } }]
+      - { id: settle, title: Give it a week, wait: { for: 7 days } }
+      - { id: rounds, title: Book the first visits, run: first_visits, with: { name: = input.name, yards: [Falmouth, Salcombe] }, ends: true }
+      - { id: chase, title: End here, stop: Everything that could be done is done. }
+  - id: first_visits
+    title: Book the first visits
+    about: Tells each yard that somebody is coming to see it.
+    starts: []
+    input:
+      name: { type: text, about: Who is coming, required: true }
+      yards: { type: list, about: The yards to visit, required: true }
+    stuck: { platform: slack, call: slack.users.lookup-by-email, with: { email: people@pellow.example }, field: user.profile.email }
+    steps:
+      - id: each_yard
+        title: Tell each yard
+        each: input.yards
+        at: 2
+        most: 10
+        steps:
+          - { id: tell, title: Tell the yard, do: [{ id: post, call: slack.chat.post-message, with: { channel: = setting.yard_channel, text: "{input.name} would like to visit {item}." } }] }
+rules:
+  books: [new-starters]
+  ask: { read: never, create: never, change: never, send: never, access: always }
+fronts:
+  - { id: teams }
+host: { id: azure-container-apps, region: uksouth }
+tests:
+  - name: ready by the first day
+    today: "2026-06-15"
+    person: { id: U0INES0001, name: Ines Pellow, email: ines@pellow.example, groups: [falmouth-leads] }
+    people:
+      corin: { id: U0CORIN001, name: Corin Pellow, email: corin@pellow.example, groups: [falmouth-leads, yard-office] }
+    say: [Morwenna Tate starts in Falmouth on 13 July]
+    script:
+      - { platform: jira, does: is slow, times: 1 }
+      - { use: new_starter, with: { name: Morwenna Tate, first_day: "2026-07-13", yard: Falmouth } }
+      - { say: It is under way. }
+      - { platform: jira, does: is well }
+      - { say: That is all of it. }
+      - { give: { list: Life jackets and the radio } }
+    later:
+      - { after: 3 working days }
+      - { answers: needs, by: corin, yes: true, form: { tools: Oilskins, boat: true } }
+      - { moves: start, to: "2026-07-20" }
+      - { event: jira.issue.updated, body: { issue: { key: "2041" } } }
+      - { answers: got, by: corin, yes: true, form: { serial: PB-0042 } }
+      - { until: "2026-08-03" }
+    then:
+      - { run: new_starter, is: stopped, says: Everything that could be done }
+      - { calls: microsoft-graph.users.update, with: { employeeHireDate: "2026-07-20T00:00:00Z" }, times: 1 }
+      - { record: jira.Issue 2041, is: { fields: { duedate: "2026-07-13" } } }
+  - name: says hello a week before and no sooner
+    today: "2026-06-15"
+    person: { id: U0INES0001, name: Ines Pellow, email: ines@pellow.example, groups: [falmouth-leads] }
+    say: [Morwenna Tate starts in Falmouth on 13 July]
+    script:
+      - { use: new_starter, with: { name: Morwenna Tate, first_day: "2026-07-13", yard: Falmouth } }
+      - { say: It is under way. }
+    later:
+      - { answers: needs, yes: true, form: { tools: Oilskins, boat: false } }
+      - { after: 1 day }
+    then:
+      - { run: new_starter, is: waiting, at: near }
+      - { calls: jira.issue.create, times: 1 }
+      - { never: slack.chat.post-message }

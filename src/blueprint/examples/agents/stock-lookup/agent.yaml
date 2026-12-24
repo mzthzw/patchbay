@@ -1,0 +1,57 @@
+# Written to show the fields of agent.yaml in use: see `patchbay show blueprint`. Fernhollow Lamps is made up.
+patchbay: 1
+name: stock-lookup
+title: Stock lookup
+job: Says how many of a lamp are left.
+instructions: Look the lamp up by its name. Say how many are left, and nothing about price.
+model: { id: claude-opus-5-6, through: anthropic }
+starts:
+  - { on: agent, from: [order-desk] }
+platforms:
+  - { id: shopify, as: service, auth: key }
+tools:
+  - name: find_lamp
+    use: Finds a lamp by its name and gives how many are left.
+    input:
+      name: { type: text, about: "The lamp's name, such as Brindle", required: true }
+    steps:
+      - { id: lamps, call: shopify.admin.products.list, with: { query: "title:{input.name}", first: 5 } }
+    give:
+      lamps: steps.lamps
+  - name: compare_lamps
+    use: Finds several lamps at once and says which has most left. Use it when a customer would take any of them.
+    input:
+      names: { type: list, about: "The lamps' names, such as Brindle and Tansy", required: true }
+    steps:
+      - id: each
+        each: input.names
+        most: 10
+        do:
+          - { id: lamps, call: shopify.admin.products.list, with: { query: "title:{item}", first: 1 } }
+      - { id: best, code: code/most-left.ts }
+    give:
+      most: steps.best.title
+      left: steps.best.left
+rules:
+  ask: { read: never }
+fronts:
+  - { id: api }
+host: { id: docker }
+tests:
+  - name: looks a lamp up
+    say: [How many Brindle lamps are left?]
+    script:
+      - { use: find_lamp, with: { name: Brindle } }
+      - { say: None were found. }
+    then:
+      - { calls: shopify.admin.products.list, times: 1 }
+  - name: finds the lamp with most left
+    given:
+      shopify.Product: [{ title: Brindle, totalInventory: 3 }, { title: Tansy, totalInventory: 11 }]
+    say: [Which of Brindle and Tansy have you most of?]
+    script:
+      - { use: compare_lamps, with: { names: [Brindle, Tansy] } }
+      - { say: "{results.compare_lamps.most}: {results.compare_lamps.left}" }
+    then:
+      - { calls: shopify.admin.products.list, times: 2 }
+      - { answer: "Tansy: 11" }

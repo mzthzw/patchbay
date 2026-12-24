@@ -1,0 +1,8 @@
+patchbay: 1
+name: returns
+title: Returns policy
+about: When Fernhollow Lamps gives money back, and when it sends another lamp.
+sources:
+  - { id: policy, from: folder, path: files }
+tests:
+  - { ask: Is a broken lamp paid back?, finds: [paid back in full] }

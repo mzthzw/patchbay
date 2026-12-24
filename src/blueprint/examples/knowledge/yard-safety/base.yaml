@@ -1,0 +1,8 @@
+patchbay: 1
+name: yard-safety
+title: Safety in the yard
+about: The training somebody at Pellow Boats needs before they do a job.
+sources:
+  - { id: rules, from: folder, path: files }
+tests:
+  - { ask: What do I need before I take a boat out?, finds: [life jacket training] }

@@ -1,0 +1,38 @@
+# Written to show a team that passes a conversation on: see `patchbay show blueprint team`. Fernhollow Lamps is made up.
+patchbay: 1
+name: front-desk
+title: Front desk
+job: Hears what a customer wants and passes them to whoever deals with it.
+instructions: Find out whether this is about an order. If it is, look for their ticket and pass them on to the order desk.
+model: { id: claude-opus-5-6, through: anthropic }
+starts:
+  - { on: message }
+platforms:
+  - { id: zendesk, as: service, auth: basic }
+tools:
+  - name: find_ticket
+    use: Finds the newest ticket of a customer by their e-mail address.
+    input:
+      email: { type: text, about: Their e-mail address, required: true }
+    steps:
+      - { id: found, call: zendesk.support.search, with: { query: "type:ticket requester:{input.email}", sort_by: created_at, sort_order: desc } }
+    give:
+      ticket: "first(steps.found.results).id"
+team:
+  how: pass
+  members:
+    - { agent: order-desk, when: Anything about an order they have made, most: { calls: 10, minutes: 5 } }
+  shares: [ticket]
+  passes: 3
+rules:
+  ask: { read: never }
+fronts:
+  - { id: web }
+host: { id: docker }
+tests:
+  - name: asks before it passes anything on
+    say: [Hello]
+    script:
+      - { say: "Is it about an order, or about a lamp you would like?" }
+    then:
+      - { answer: about an order }

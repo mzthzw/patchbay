@@ -1,0 +1,31 @@
+# Written to go with agents/supplier-bills. Larkmoor Bakery is made up.
+patchbay: 1
+name: paying-suppliers
+title: Paying suppliers
+about: Which bills may be paid, and who has to agree to it first.
+currency: GBP
+calendar: { zone: Europe/London, week: mon-fri, hours: "08:00-17:00", off: ["2026-08-31", "2026-12-25", "2026-12-28"] }
+groups:
+  owners: { about: The two people who own the bakery, people: [maud@larkmoor.example, felix@larkmoor.example] }
+facts:
+  amount: { type: number, about: "What is being paid, in pounds", at: "Payments[0].Amount" }
+  bill.on_hold:
+    type: yes/no
+    about: The supplier is on hold, which shows as HOLD at the start of their account number
+    read: { call: xero.accounting.invoices.get, with: { InvoiceID: "= Payments[0].Invoice.InvoiceID" }, give: "Invoices[0].Contact.AccountNumber like \"HOLD*\"" }
+    else: false
+rules:
+  - id: PAY-1
+    says: A supplier on hold is not paid.
+    on: xero.accounting.payments.create-put
+    when: bill.on_hold
+    then: { do: stop, tell: This supplier is on hold. }
+  - id: PAY-2
+    says: More than 1,000 pounds needs a yes from an owner other than the one who asked. After a working day the other owner is asked, and after two it is dropped.
+    on: xero.accounting.payments.create-put
+    when: amount > 1000
+    then: { do: ask, who: { group: owners }, not: person.email, within: 2 working days, late: { do: stop } }
+  - id: PAY-3
+    says: No more than 10,000 pounds goes out in a day.
+    on: xero.accounting.payments.create-put
+    then: { do: limit, most: 10000, of: amount, per: day }
