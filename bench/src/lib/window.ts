@@ -13,7 +13,7 @@ export function useWindow(scroller: RefObject<HTMLElement | null>, holder: RefOb
   const t = useMemo(() => tops(n, size), [n, size]), [seen, setSeen] = useState<[number, number]>([0, Math.min(n, 24)]), off = useRef(0), now = useRef(t); now.current = t;
   useLayoutEffect(() => {
     const box = scroller.current, me = holder.current; if (!on || !box || !me) return; let had: [number, number] = [-1, -1];
-    const look = (sync: boolean) => { const next = range(now.current, box.scrollTop - off.current, box.clientHeight || 600); if (next[0] === had[0] && next[1] === had[1]) return; had = next; if (sync) flushSync(() => setSeen(next)); else setSeen(next); };
+    const look = (sync: boolean) => { const next = range(now.current, box.scrollTop - off.current, box.clientHeight || 600); if (next[0] === had[0] && next[1] === had[1]) return; had = next; const same = (was: [number, number]) => was[0] === next[0] && was[1] === next[1] ? was : next; if (sync) flushSync(() => setSeen(same)); else setSeen(same); };
     const measure = () => { off.current = me === box ? 0 : me.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop; look(false); }; measure();
     const scrolled = () => look(true), size = new ResizeObserver(measure); box.addEventListener("scroll", scrolled, { passive: true }); size.observe(box); return () => { box.removeEventListener("scroll", scrolled); size.disconnect(); };
   }, [scroller, holder, t, on]);

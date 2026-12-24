@@ -1,8 +1,11 @@
-import type { Blueprint } from "../../../src/blueprint/types.ts";
-import type { AgentFull, AgentRow, Hit, Logo, Parts, PlatformRow, StepId, Suggestion } from "../../../src/server/api.ts";
+import type { Blueprint, Tool } from "../../../src/blueprint/types.ts";
+import type { AccessCall, AccessRecord, AccessTree, AgentFull, AgentRow, Hit, Logo, Parts, PlatformRow, StepId, Suggestion } from "../../../src/server/api.ts";
 import type { Plan, Where } from "../../../src/guide/types.ts";
 import type { Operation } from "../../../src/catalogue/types.ts";
-export type { AgentFull, AgentRow, Blueprint, Hit, Logo, Operation, Parts, PlatformRow, StepId, Suggestion };
+export type { AccessRecord, AccessTree, AgentFull, AgentRow, Blueprint, Hit, Logo, Operation, Parts, PlatformRow, StepId, Suggestion };
+/** One call under a kind of record. The method and address are asked for in the contract; without them its id is shown. */
+export type OneCall = AccessCall & { method?: string; path?: string; record?: string };
+export interface Tried { ms: number; status: number; sent: { method: string; url: string; body?: unknown }; got: unknown }
 export interface Settled { agent: AgentFull; where: Where; did: string[] }
 export type Mark = Logo & { tile?: boolean };
 
@@ -20,7 +23,9 @@ export const api = {
   platforms: () => ask<PlatformRow[]>("GET", "/platforms"),
   parts: () => ask<Parts>("GET", "/parts"),
   find: (o: { q: string; platforms?: string; effects?: string; limit?: number }, signal?: AbortSignal) => ask<Hit[]>("GET", `/find?${q(o)}`, undefined, signal),
-  call: (id: string, signal?: AbortSignal) => ask<Operation>("GET", `/calls/${e(id)}`, undefined, signal),
+  call: (id: string, signal?: AbortSignal) => ask<Operation & { docs?: string }>("GET", `/calls/${e(id)}`, undefined, signal),
+  access: (name: string, platform: string, signal?: AbortSignal) => ask<AccessTree>("GET", `/agents/${e(name)}/access/${e(platform)}`, undefined, signal),
+  accessCalls: (name: string, platform: string, want: { record?: string; q?: string }, signal?: AbortSignal) => ask<OneCall[]>("GET", `/agents/${e(name)}/access/${e(platform)}?${q(want)}`, undefined, signal),
   agents: () => ask<AgentRow[]>("GET", "/agents"),
   create: (job: string) => ask<AgentFull>("POST", "/agents", { job }),
   agent: (name: string) => ask<AgentFull>("GET", `/agents/${e(name)}`),
@@ -38,6 +43,10 @@ export const api = {
   test: (name: string) => ask<unknown>("POST", `/agents/${e(name)}/test`),
   write: (name: string, to?: string) => ask<unknown>("POST", `/agents/${e(name)}/write`, to ? { to } : {}),
   // Not in the contract yet.
+  /** An action made from one call, not put into the agent. */
+  tool: (name: string, call: string) => ask<Tool>("POST", `/agents/${e(name)}/tool`, { call }),
+  /** One call, made against the practice platform. */
+  tryCall: (name: string, call: string, given: Record<string, unknown>) => ask<Tried>("POST", `/agents/${e(name)}/try`, { call, with: given }),
   file: (name: string, path: string, signal?: AbortSignal) => ask<{ text: string }>("GET", `/agents/${e(name)}/files/${path.split("/").map(e).join("/")}`, undefined, signal),
   /** A file as its own bytes. The answer says where it is kept. */
   put: async (name: string, path: string, file: Blob) => { let res: Response; try { res = await fetch(`/api/agents/${e(name)}/files/${path.split("/").map(e).join("/")}`, { method: "PUT", body: file, headers: { "content-type": "application/octet-stream" } }); } catch { throw new Refused(0, "The server on this machine is not answering."); } const got = await res.json().catch(() => ({})) as { path?: string; error?: string }; if (!res.ok) throw new Refused(res.status, got.error ?? `${path} could not be saved.`); return { path: got.path ?? path }; },

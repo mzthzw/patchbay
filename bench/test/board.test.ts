@@ -45,4 +45,7 @@ test("another drawing leads the plate, a plug and a piece, and each goes back fr
   assert.ok(Math.abs(e.ends("two")!.b[0]! - (other[0]! - 100)) < .06, "a plug nobody leads rides with the plate"); assert.ok(e.ends("one")!.asleep, "asleep when the drawing is still");
   // Let go: the first frame is near where it was, the last is home.
   const was = at(); going = false; e.lead(null); frames(1); assert.ok(Math.hypot(at().plug[0]! - was.plug[0]!, at().plug[1]! - was.plug[1]!) < 12, `${was.plug} to ${at().plug}`); frames(600); for (const k of ["plug", "jack"] as const) for (const i of [0, 1] as const) assert.ok(Math.abs(at()[k][i]! - rest[k][i]!) < .06, `${k}: ${at()[k]} for ${rest[k]}`);
+  // Drawn in, the cable's end is beside the logo; not said, it springs back out.
+  let shut = 1; const jack0 = at().jack[0]!; e.lead(() => { if (shut) e.pieceAt("one", all[0]!.x, all[0]!.y, shut); return false; }); frames(3); assert.ok(Math.abs(at().jack[0]! - (all[0]!.x + all[0]!.pivot.x + 33)) < .06, `${at().jack[0]}`);
+  shut = 0; e.touch(); frames(1); assert.ok(at().jack[0]! < jack0 - 10, "comes back by its own spring"); frames(600); assert.ok(Math.abs(at().jack[0]! - jack0) < .06); e.lead(null);
 });

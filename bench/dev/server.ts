@@ -12,7 +12,7 @@ import type { AgentFull, AgentRow, Event, Logo, Part, Parts, PlatformRow, StepId
 import type { Category, Operation } from "../../src/catalogue/types.ts";
 import { app } from "./app/routes.ts";
 import { callsOf, count } from "./calls.ts";
-import { access, call as callOf, counts, docsOf, found, tried } from "./shelf.ts";
+import { access, call as callOf, counts, docsOf, found, made, tried } from "./shelf.ts";
 import { answer as settle, patchOf, plan, where, type Settled } from "./guide.ts";
 import { LIST } from "./platforms.ts";
 import { reading } from "./reading/routes.ts";
@@ -146,13 +146,14 @@ async function answer(req: IncomingMessage, res: ServerResponse) {
     const title = job.replace(/[^\w\s]/g, "").split(/\s+/).slice(0, 3).join(" "); let name = title.toLowerCase().replaceAll(" ", "-") || "agent"; while (agents.has(name)) name += "-2";
     agents.set(name, { blueprint: { ...structuredClone(chaser), name, title: title[0]!.toUpperCase() + title.slice(1), job, instructions: "", platforms: [], tools: [], fronts: [], host: { id: "local" }, tests: [], starts: [{ on: "message" }], rules: { ask: {} } }, revision: 1, changed: Date.now() }); tell({ type: "changed", agent: name, revision: "1", by: "page", paths: ["job"] }); return send(full(agents.get(name)!), 201);
   }
-  const m = path.match(/^\/api\/agents\/([^/]+)(?:\/(suggest|work|stop|say|test|write|files|plan|guide|access|try)(?:\/(.+))?)?$/); if (!m) return send({ error: "No such address" }, 404);
+  const m = path.match(/^\/api\/agents\/([^/]+)(?:\/(suggest|work|stop|say|test|write|files|plan|guide|access|try|tool)(?:\/(.+))?)?$/); if (!m) return send({ error: "No such address" }, 404);
   const [, name = "", verb, rest] = m, held = agents.get(name); if (!held) return send({ error: `No agent named ${name}` }, 404);
   if (!verb) { if (method === "GET") return send(full(held)); if (method === "PATCH") return send(full(change(name, body, "page"))); if (method === "DELETE") { agents.delete(name); tell({ type: "changed", agent: name, revision: "0", by: "page", paths: [] }); return send({ removed: name }); } }
   if (verb === "files") { const text = files(held.blueprint)[rest ?? ""]; return text === undefined ? send({ error: "No such file" }, 404) : send({ path: rest, text }); }
   if (verb === "plan") { if (method === "GET") { await wait(500); return send(plan(held.blueprint)); } change(name, patchOf(plan(held.blueprint), body.without ?? []), "page"); return send({ agent: full(held), where: where(held.blueprint, kept_(name)), did: [] }); }
   if (verb === "guide") { if (method === "GET") return send(where(held.blueprint, kept_(name), q.get("step") ?? undefined)); const done = settle(held.blueprint, kept_(name), body); if (typeof done === "string") return send({ error: done }, 404); if (Object.keys(done.patch).length) change(name, done.patch, "page"); return send({ agent: full(held), where: where(held.blueprint, kept_(name)), did: done.did }); }
   if (verb === "access") { try { return send(access(one, held.blueprint, rest ?? "", { ...(q.has("record") ? { record: q.get("record")! } : {}), ...(q.has("q") ? { q: q.get("q")! } : {}) })); } catch (e) { return send({ error: (e as Error).message }, 404); } }
+  if (verb === "tool") { const tool = made(one, held.blueprint, String(body.call ?? "")); return tool ? send(tool) : send({ error: `No call named ${body.call}` }, 404); }
   if (verb === "try") { try { const got = await tried(one, String(body.call ?? ""), body.with ?? {}); return got ? send(got) : send({ error: `No call named ${body.call}` }, 404); } catch (e) { return send({ error: (e as Error).message }, 400); } }
   if (verb === "suggest") { await wait(260); return send(suggest(held.blueprint, body.step as StepId)); }
   if (verb === "work") return send({ run: await work(name, body.say, running.has(name) ? [] : ahead) });

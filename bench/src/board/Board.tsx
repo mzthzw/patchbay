@@ -1,9 +1,11 @@
 import { type CSSProperties, useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type KeyboardEvent, type PointerEvent as RPointer, type ReactNode } from "react";
 import type { Logo } from "../../../src/server/api.ts";
 import { addPlatform, removeFront, removePlatform, usesOf } from "../data/edit.ts";
+import { telling, useCalls } from "../data/calls.ts";
 import { guide, putPiece } from "../data/guide.ts";
 import { data, live, platform, useTalk } from "../data/state.ts";
 import { drawerHeight, engine, ui, useSmall } from "../data/ui.ts";
+import { stance, STANCE_SHORT } from "../lib/access.ts";
 import { at, STEPS, where } from "../lib/route.ts";
 import { face, fold, width } from "../lib/measure.ts";
 import { cx, many } from "../lib/words.ts";
@@ -26,16 +28,17 @@ export function Board() {
   const talk = useTalk(), small = useSmall(), drawer = ui.use((s) => s.drawer), tall = ui.use((s) => s.tall), tab = ui.use((s) => s.tab), [size, setSize] = useState({ w: 0, h: 0 }); const box = useRef<HTMLElement>(null), plate = useRef<HTMLDivElement>(null), layer = useRef<HTMLDivElement>(null);
   const b = sketch?.blueprint ?? agent?.blueprint; const ready = (id: string) => !!name && STEPS.some((s) => s.id === id);
 
+  const real = sketch ? undefined : agent?.blueprint, told = useMemo(() => telling(real), [real?.tools, real?.platforms]), callOf = useCalls(real, told);
   const items = useMemo<Item[]>(() => {
     if (!b) return []; const asks = new Set(talk.calls.filter((c) => c.state === "asking").map((c) => c.platform));
     const host = parts?.hosts.find((h) => h.id === b.host?.id);
     const all: Item[] = [
-      ...b.platforms.map((p): Item => { const known = platform(p.id), n = usesOf(b, p.id); return { key: p.id, id: p.id, side: "left", name: known?.name ?? p.id, logo: known?.logo, note: asks.has(p.id) ? "Waiting for a yes" : n ? many(n, "action") : "No actions", to: ready("actions") ? at(name, "actions" as never, { platform: p.id }) : name ? at(name, "platforms") : "" }; }),
+      ...b.platforms.map((p): Item => { const known = platform(p.id), n = usesOf(b, p.id), is = stance(b, p, (c) => callOf(c)?.effect); return { key: p.id, id: p.id, side: "left", name: known?.name ?? p.id, logo: known?.logo, note: asks.has(p.id) ? "Waiting for a yes" : !n && !b.reach?.some((r) => r.platform === (p.alias ?? p.id)) ? "No actions" : is ? STANCE_SHORT[is] : many(n, "action"), to: ready("actions") ? at(name, "actions" as never, { platform: p.id }) : name ? at(name, "platforms") : "" }; }),
       ...b.fronts.map((f): Item => { const c = parts?.fronts.find((x) => x.id === f.id); return { key: `front:${f.id}`, id: f.id, side: "right", name: c?.name ?? f.id, logo: c?.logo, note: "", to: ready("front") ? at(name, "front" as never, { show: f.id }) : "" }; }),
       ...(b.host?.id ? [{ key: `host:${b.host.id}`, id: b.host.id, side: "under" as const, name: host?.name ?? b.host.id, logo: host?.logo, note: b.host.region ?? "", to: ready("host") ? at(name, "host" as never) : "" }] : []),
     ];
     return sketch ? all.map((i) => ({ ...i, note: sketch.notes ? sketch.notes[i.key] ?? "" : "", loose: sketch.loose.includes(i.key) })) : all;
-  }, [b, sketch, parts, platforms, name, talk.calls]);
+  }, [b, sketch, parts, platforms, name, talk.calls, callOf]);
 
   // Pieces on their way out stay until they have gone.
   const [, again] = useReducer((n: number) => n + 1, 0); const before = useRef<Item[]>([]), leaving = useRef(new Map<string, Item>());

@@ -14,10 +14,10 @@ export interface Wrote { path: string; files: { path: string; bytes: number }[];
 export interface Talk { conversation: string; said: Said[]; calls: Call[]; tests: Record<string, { state: "running" | "passed" | "failed"; says?: string }>; wrote: Wrote | null; lines: Line[]; run: Run | null }
 export interface Notice { id: number; says: string; undo?: () => void; bad?: boolean }
 export interface Sketch { blueprint: AgentFull["blueprint"]; /** Pieces whose plugs hang loose. */ loose: string[]; notes?: Record<string, string> }
-interface State { platforms: PlatformRow[] | null; platformsBad: string; parts: Parts | null; agents: AgentRow[] | null; agentsBad: string; name: string; agent: AgentFull | null; /** Shown on the board in place of the agent: a plan not taken on yet, or what is known of an agent still being read. */ sketch: Sketch | null; agentBad: { status: number; says: string } | null; saving: number; link: "joining" | "up" | "down"; talks: Record<string, Talk>; notice: Notice | null; /** Platforms chosen before the agent had a name. */ picked: AgentFull["blueprint"]["platforms"] }
+interface State { platforms: PlatformRow[] | null; platformsBad: string; parts: Parts | null; agents: AgentRow[] | null; agentsBad: string; name: string; agent: AgentFull | null; /** Shown on the board in place of the agent: a plan not taken on yet, or what is known of an agent still being read. */ sketch: Sketch | null; agentBad: { status: number; says: string } | null; saving: number; link: "joining" | "up" | "down"; talks: Record<string, Talk>; notice: Notice | null; /** Platforms chosen before the agent had a name. */ picked: AgentFull["blueprint"]["platforms"]; /** Changes made here to the agent on show, the last one last, each with what puts it back. */ made: { says: string; back: Record<string, unknown> }[] }
 
 const NONE: Talk = { conversation: "", said: [], calls: [], tests: {}, wrote: null, lines: [], run: null };
-export const data = store<State>({ platforms: null, platformsBad: "", parts: null, agents: null, agentsBad: "", name: "", agent: null, sketch: null, agentBad: null, saving: 0, link: "joining", talks: {}, notice: null, picked: [] });
+export const data = store<State>({ platforms: null, platformsBad: "", parts: null, agents: null, agentsBad: "", name: "", agent: null, sketch: null, agentBad: null, saving: 0, link: "joining", talks: {}, notice: null, picked: [], made: [] });
 export const useTalk = () => data.use((s) => s.talks[s.name] ?? NONE);
 let byId: { from: PlatformRow[] | null; map: Map<string, PlatformRow> } = { from: null, map: new Map() };
 export const platform = (id: string) => { const from = data.get().platforms; if (byId.from !== from) byId = { from, map: new Map(from?.map((p) => [p.id, p])) }; return byId.map.get(id); };
@@ -33,7 +33,7 @@ export const loadParts = () => api.parts().then((parts) => data.set({ parts }), 
 export const loadAgents = () => api.agents().then((agents) => data.set((s) => ({ agents: keepSame(s.agents, agents), agentsBad: "" })), (e) => data.set({ agentsBad: words(e) }));
 /** What the board shows before an agent has a name of its own. Nothing of it is sent until it is started. */
 const draft = (): AgentFull => ({ revision: "", problems: [], files: [], state: { step: "job", problems: 0 }, blueprint: { patchbay: 1, name: "", title: "New agent", job: "", instructions: "", model: { id: "", through: "anthropic" }, starts: [], platforms: [], tools: [], rules: { ask: {} }, fronts: [], host: { id: "" as "local" }, tests: [] } });
-export function open(name: string) { if (data.get().name === name && (data.get().agent || !data.get().agentBad) && (name || data.get().agent)) return; data.set({ name, agent: name ? null : draft(), sketch: name ? known(name) : null, agentBad: null }); if (name) void refresh(); }
+export function open(name: string) { if (data.get().name === name && (data.get().agent || !data.get().agentBad) && (name || data.get().agent)) return; data.set({ name, agent: name ? null : draft(), sketch: name ? known(name) : null, agentBad: null, made: [] }); if (name) void refresh(); }
 /** What the list of agents already says of one, so the board has it at once. */
 function known(name: string): Sketch | null { const a = data.get().agents?.find((x) => x.name === name); return a ? { blueprint: { ...draft().blueprint, name, title: a.title, job: a.job, platforms: a.platforms.map((id) => ({ id, as: "service", auth: "" })), fronts: a.fronts.map((id) => ({ id })), host: { id: a.host } }, loose: [] } : null; }
 export async function refresh() {
@@ -44,10 +44,16 @@ export async function refresh() {
 
 // Changes. Shown at once, sent in order, put back if the server says no.
 let line: Promise<unknown> = Promise.resolve();
-export function change(patch: Record<string, unknown>, says?: string): void {
-  const { agent, name } = data.get(); if (!agent) return; const back = reverse(agent.blueprint, patch) as Record<string, unknown>;
+/** `says` shows what was done, with a way back. `keeps`: it is told in the list of what can be undone and nowhere else. */
+export function change(patch: Record<string, unknown>, says?: string, keeps?: string): void {
+  const { agent } = data.get(); if (!agent) return; const it = { says: says ?? keeps ?? "The last change", back: reverse(agent.blueprint, patch) as Record<string, unknown> };
+  data.set((s) => ({ made: [...s.made.slice(-99), it] })); if (says) notice(says, { undo: () => { undo(it); quiet(); } }); send(patch);
+}
+/** Puts back the last change, or the one given where nothing came after it on the same part. */
+export function undo(it = data.get().made.at(-1)): void { if (!it) return; data.set((s) => ({ made: s.made.filter((x) => x !== it) })); send(it.back); }
+function send(patch: Record<string, unknown>): void {
+  const { agent, name } = data.get(); if (!agent) return;
   data.set((s) => ({ agent: { ...agent, blueprint: merge(agent.blueprint, patch) }, saving: s.saving + (name ? 1 : 0) }));
-  if (says) notice(says, { undo: () => { change(back); quiet(); } });
   if (!name) return;
   line = line.then(() => api.patch(name, patch)).then((full) => { data.set((s) => ({ saving: s.saving - 1, ...(s.saving === 1 && s.name === name ? { agent: keepSame(s.agent, full) } : {}) })); void loadAgents(); }, (e) => { data.set((s) => ({ saving: s.saving - 1 })); notice(`Not saved. ${words(e)}`, { bad: true }); void refresh(); });
 }

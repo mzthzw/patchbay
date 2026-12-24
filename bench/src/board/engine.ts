@@ -6,7 +6,7 @@ import { goal, hang, N, step, type Pin, type Rope } from "./rope.ts";
 
 export type Side = "left" | "right" | "under";
 export interface Piece { id: string; x: number; y: number; /** Its jack, from its top left corner. */ jack: { x: number; y: number }; side: Side; colour: string; /** The middle of its logo, which it grows and shrinks about. */ pivot: { x: number; y: number }; /** The agent's jack it goes to. */ slot: { x: number; y: number }; /** Which jack that is, counted from the top. */ seat: number; dashed?: boolean; /** Its plug hangs just short of the jack: offered, not in use. */ loose?: boolean }
-interface Body { id: string; el: HTMLElement | null; x: Spring; y: Spring; s: Spring; o: Spring; going: boolean; landed: boolean; pivot: { x: number; y: number } }
+interface Body { id: string; el: HTMLElement | null; x: Spring; y: Spring; s: Spring; o: Spring; /** Drawn in: its jack beside its logo, its words away. */ shut: Spring; going: boolean; landed: boolean; drawn?: boolean; pivot: { x: number; y: number } }
 /** Where another drawing puts a plug on the plate this frame, the way it leaves, and how much of it shows. */
 interface Led extends Pin { shown: number; vx: number; vy: number; turn: number }
 interface Pulse { id: string; at: Spring; back: boolean; stay: boolean; dull: boolean }
@@ -16,6 +16,8 @@ export interface Held { id: string; end: "a" | "b"; fresh: boolean }
 const FACE: Record<Side, { a: [number, number]; b: [number, number] }> = { left: { a: [1, 0], b: [-1, 0] }, right: { a: [-1, 0], b: [1, 0] }, under: { a: [0, -1], b: [0, 1] } };
 const hash = (s: string) => { let h = 7; for (const c of s) h = Math.imul(h, 31) + c.charCodeAt(0) | 0; return (h >>> 0) / 4294967296; };
 const PLUG = 15, LOGO = 28;
+/** From the middle of a logo to its jack, drawn in: 10 between their edges. */
+const BESIDE = 33;
 /** How far short of its jack a loose plug hangs. */
 const SHORT = 48, DROP = 15;
 
@@ -52,10 +54,10 @@ export class Engine {
       let b = this.bodies.get(p.id); const born = this.births.get(p.id); this.births.delete(p.id);
       if (!b) {
         const from = born && !this.calm ? { x: born.x - this.ox - p.pivot.x, y: born.y - this.oy - p.pivot.y, s: born.s } : { x: p.x, y: p.y, s: 1 };
-        b = { id: p.id, el: this.els.get(p.id) ?? null, x: spring(from.x), y: spring(from.y), s: spring(from.s), o: spring(first || this.calm || born ? 1 : 0), going: false, landed: !born || this.calm, pivot: p.pivot }; b.s.to = 1; b.o.to = 1; this.bodies.set(p.id, b);
+        b = { id: p.id, el: this.els.get(p.id) ?? null, x: spring(from.x), y: spring(from.y), s: spring(from.s), o: spring(first || this.calm || born ? 1 : 0), shut: spring(0), going: false, landed: !born || this.calm, pivot: p.pivot }; b.s.to = 1; b.o.to = 1; this.bodies.set(p.id, b);
         if (b.el && !b.landed) b.el.dataset.flying = "";
       }
-      b.going = false; b.pivot = p.pivot; b.x.to = p.x; b.y.to = p.y; b.o.to = 1; b.s.to = 1; if (this.calm) { b.x.x = p.x; b.y.x = p.y; b.o.x = b.s.x = 1; } this.place(b);
+      b.going = false; b.pivot = p.pivot; b.x.to = p.x; b.y.to = p.y; b.o.to = 1; b.s.to = 1; if (this.calm) { b.x.x = p.x; b.y.x = p.y; b.o.x = b.s.x = 1; if (!this.spots.has(b.id)) b.shut.x = 0; } this.place(b);
       let c = this.cables.get(p.id); if (c?.state === "falling") { this.cables.delete(p.id); c = undefined; }
       if (!c) {
         const slack = 26 + hash(p.id) * 34; c = { id: p.id, side: p.side, colour: p.colour, paint: paint(p.colour, this.ground), rope: null as unknown as Rope, slack: p.side === "under" ? -3 : slack, jack: p.jack, slot: p.slot, seat: p.seat, loose: false, ex: spring(0), ey: spring(0), state: first || this.calm ? "in" : "waiting", held: null, o: spring(1), dim: spring(1), pulses: [], dashed: !!p.dashed };
@@ -87,8 +89,8 @@ export class Engine {
   plateAt(x: number, y: number, w: number, h: number) { const p = this.plate, on = p.turn >= this.turn - 1; this.set(this.agent.x, x, on); this.set(this.agent.y, y, on); if (this.base && (p.w !== w || p.h !== h || !on)) { this.base.style.width = `${w}px`; this.base.style.height = `${h}px`; } p.x = x; p.y = y; p.w = w; p.h = h; p.turn = this.turn; }
   /** This frame's end of a piece's cable, on the plate. */
   plugAt(key: string, x: number, y: number, dx: number, dy: number, shown = 1) { const p = this.plugs.get(key); if (p) { const on = p.turn === this.turn - 1; p.vx = on ? (x - p.x) / this.now : 0; p.vy = on ? (y - p.y) / this.now : 0; p.x = x; p.y = y; p.dx = dx; p.dy = dy; p.shown = shown; p.turn = this.turn; } else this.plugs.set(key, { x, y, dx, dy, shown, vx: 0, vy: 0, turn: this.turn }); }
-  /** This frame's place of a piece, on the board. */
-  pieceAt(key: string, x: number, y: number) { const b = this.bodies.get(key); if (!b || b.going) return; const s = this.spots.get(key), on = s?.turn === this.turn - 1; this.set(b.x, x, on); this.set(b.y, y, on); if (s) s.turn = this.turn; else this.spots.set(key, { x, y, turn: this.turn }); this.place(b); }
+  /** This frame's place of a piece, on the board. `shut`, 0 to 1, draws it in to its logo and its jack. */
+  pieceAt(key: string, x: number, y: number, shut = 0) { const b = this.bodies.get(key); if (!b || b.going) return; const s = this.spots.get(key), on = s?.turn === this.turn - 1; this.set(b.x, x, on); this.set(b.y, y, on); this.set(b.shut, shut, on); if (s) s.turn = this.turn; else this.spots.set(key, { x, y, turn: this.turn }); this.place(b); }
   private set(s: Spring, x: number, on: boolean) { s.v = on ? (x - s.x) / this.now : 0; s.x = x; }
   /** The plate's own ground, which grows with it. */
   plateGround(el: HTMLElement | null) { this.base = el; }
@@ -125,16 +127,19 @@ export class Engine {
     this.touch();
   }
 
-  private a(c: Cable): Pin { if (c.from) return c.from; const b = this.bodies.get(c.id), [dx, dy] = FACE[c.side].a; if (!b) return { x: 0, y: 0, dx, dy }; const s = b.s.x; return { x: b.x.x + b.pivot.x + (c.jack.x - b.pivot.x) * s, y: b.y.x + b.pivot.y + (c.jack.y - b.pivot.y) * s, dx, dy }; }
+  /** Where a piece's jack is, from its corner: beside its logo when it is drawn in. */
+  private jackOf(b: Body, c: Cable) { const s = b.shut.x, { x, y } = c.jack; if (!s) return c.jack; const to = c.side === "under" ? b.pivot.x : b.pivot.x + (c.side === "left" ? BESIDE : -BESIDE) * this.k; return { x: x + (to - x) * s, y }; }
+  private a(c: Cable): Pin { if (c.from) return c.from; const b = this.bodies.get(c.id), [dx, dy] = FACE[c.side].a; if (!b) return { x: 0, y: 0, dx, dy }; const s = b.s.x, j = this.jackOf(b, c); return { x: b.x.x + b.pivot.x + (j.x - b.pivot.x) * s, y: b.y.x + b.pivot.y + (j.y - b.pivot.y) * s, dx, dy }; }
   private b(c: Cable, flat = false): Pin { const led = this.plugs.get(c.id); if (led) return { x: this.agent.x.x + led.x + (flat ? 0 : c.ex.x), y: this.agent.y.x + led.y + (flat ? 0 : c.ey.x), dx: led.dx, dy: led.dy, ...(c.loose && !flat ? { loose: true } : {}) }; const [dx, dy] = FACE[c.side].b; return { x: this.agent.x.x + c.slot.x + (flat ? 0 : c.ex.x), y: this.agent.y.x + c.slot.y + (flat ? 0 : c.ey.x), dx, dy, ...(c.loose && !flat ? { loose: true } : {}) }; }
-  private place(b: Body) { if (!b.el) return; b.el.style.transform = `translate3d(${b.x.x.toFixed(2)}px,${b.y.x.toFixed(2)}px,0)${b.s.x === 1 ? "" : ` scale(${b.s.x.toFixed(4)})`}`; b.el.style.opacity = b.o.x >= 1 ? "" : String(Math.max(0, b.o.x)); }
+  private place(b: Body) { if (!b.el) return; b.el.style.transform = `translate3d(${b.x.x.toFixed(2)}px,${b.y.x.toFixed(2)}px,0)${b.s.x === 1 ? "" : ` scale(${b.s.x.toFixed(4)})`}`; b.el.style.opacity = b.o.x >= 1 ? "" : String(Math.max(0, b.o.x)); if (b.shut.x || b.drawn) this.shutIn(b); }
+  private shutIn(b: Body) { const c = this.cables.get(b.id), jack = b.el!.querySelector<HTMLElement>(".jack"), words = b.el!.querySelector<HTMLElement>(".piece-words"), s = b.shut.x; b.drawn = s !== 0; if (jack) jack.style.transform = s && c ? `translate3d(${(this.jackOf(b, c).x - c.jack.x).toFixed(2)}px,0,0)` : ""; if (words) { words.style.transition = s ? "none" : ""; words.style.opacity = s ? String(Math.min(1, Math.max(0, 1 - s))) : ""; } }
   touch() { this.dirty = true; if (!this.frame && this.pen) { this.last = 0; this.frame = requestAnimationFrame(this.tick); } }
 
   private tick = (now: number) => {
     const t0 = performance.now(), dt = this.last ? Math.min(.034, Math.max(.004, (now - this.last) / 1000)) : 1 / 60; this.last = now; let busy = this.led(dt);
     if (this.plate.turn !== this.turn) { const x = advance(this.agent.x, dt), y = advance(this.agent.y, dt); if (x || y) { busy = true; this.agentAt(this.agentEl); } }
     for (const b of this.bodies.values()) {
-      const w = b.landed && !b.going ? 17 : 13.5; let m = false; if (!this.spots.has(b.id)) { m = advance(b.x, dt, w, .86); m = advance(b.y, dt, w, .86) || m; } m = advance(b.s, dt, w, .95, .002) || m; m = advance(b.o, dt, 20, 1, .01) || m;
+      const w = b.landed && !b.going ? 17 : 13.5; let m = false; if (!this.spots.has(b.id)) { m = advance(b.x, dt, w, .86); m = advance(b.y, dt, w, .86) || m; m = advance(b.shut, dt, w, .95, .002) || m; } m = advance(b.s, dt, w, .95, .002) || m; m = advance(b.o, dt, 20, 1, .01) || m;
       if (m) { busy = true; this.place(b); }
       if (!b.landed && Math.hypot(b.x.x - b.x.to, b.y.x - b.y.to) < 40) { b.landed = true; if (b.el) delete b.el.dataset.flying; }
       if (b.going && b.o.x < .02) { this.bodies.delete(b.id); this.gone(b.id); busy = true; }

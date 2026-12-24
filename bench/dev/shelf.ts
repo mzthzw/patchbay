@@ -3,8 +3,9 @@
 import { Catalogue } from "../../src/catalogue/index.ts";
 import { accessCalls, accessTree, makers } from "../../src/blueprint/access.ts";
 import type { Shelf } from "../../src/blueprint/shelf.ts";
-import type { Blueprint, Step } from "../../src/blueprint/types.ts";
+import type { Blueprint, Step, Tool } from "../../src/blueprint/types.ts";
 import type { Category, Effect, Operation } from "../../src/catalogue/types.ts";
+import { settleTool, toolFor } from "../../src/guide/tools.ts";
 import { Practice, TOKEN } from "../../src/practice/index.ts";
 import { build } from "../../src/runtime/wire.ts";
 import type { Hit } from "../../src/server/api.ts";
@@ -37,8 +38,10 @@ export const found = (one: (id: string) => Known | undefined, b: Blueprint | und
 
 const by = (b: Blueprint) => { const m = new Map<string, Set<string>>(); for (const [tool, id] of callsIn(b)) m.set(tool, (m.get(tool) ?? new Set()).add(id)); return makers(m); };
 export function access(one: (id: string) => Known | undefined, b: Blueprint, platform: string, want: { record?: string; q?: string }) {
-  const s = shelf(one, b), o = { by: by(b) }; return want.record === undefined && want.q === undefined ? accessTree(b, s, platform, o) : accessCalls(b, s, platform, { ...want, limit: 400 }, o);
+  const s = shelf(one, b), o = { by: by(b) }, use = b.platforms.find((p) => (p.alias ?? p.id) === platform)?.id ?? platform, ops = want.record === undefined && want.q === undefined ? undefined : new Map(s.calls(use).map((c) => [c.id, c])); return want.record === undefined && want.q === undefined ? accessTree(b, s, platform, o) : accessCalls(b, s, platform, { ...want, limit: 400 }, o).map((c) => { const op = ops?.get(c.id); return { ...c, ...(op ? { method: op.call.method, path: op.call.path, record: op.record } : {}) }; });
 }
+/** An action that makes one call, as the guide would write it. */
+export function made(one: (id: string) => Known | undefined, b: Blueprint, id: string): Tool | undefined { const op = call(one, id), use = b.platforms.find((p) => p.id === id.split(".")[0]) ?? { id: id.split(".")[0]!, as: "service" as const, auth: "" }; if (!op) return undefined; const s = shelf(one, b), tool = toolFor(op, s, { taken: b.tools.map((t) => t.name) }); try { return settleTool(tool, use, s); } catch { return tool; } }
 
 /** One call, made against a practice platform that knows the calls on the same kind of record. */
 export async function tried(one: (id: string) => Known | undefined, id: string, given: Record<string, unknown>) {
