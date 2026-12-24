@@ -25,7 +25,7 @@ export function app(w: World) {
   });
 
   const house: House = { patchbay: 1, name: "tarnbrook", title: "Tarnbrook Joinery", set: { "people.zone": "Europe/London", "money.currency": "GBP" }, fixed: [] };
-  const settings = (): Settings => ({ house, options: [], people: PEOPLE, groups: [...new Set(PEOPLE.flatMap((p) => p.groups))].map((id) => ({ id, about: "", people: PEOPLE.filter((p) => p.groups.includes(id)).length })), models: [{ through: "anthropic", state: "ready", says: "Signed in as this machine" }, { through: "bedrock", state: "not looked" }, { through: "foundry", state: "not signed in" }], workers: w.workers(), spend: [] });
+  const settings = (): Settings => ({ house, options: [], people: PEOPLE, groups: [...new Set(PEOPLE.flatMap((p) => p.groups))].map((id) => ({ id, about: "", people: PEOPLE.filter((p) => p.groups.includes(id)).length })), models: [{ through: "anthropic", state: "ready", says: "Signed in as this machine" }, { through: "bedrock", state: "not looked" }, { through: "foundry", state: "not signed in" }], workers: w.workers() });
   const users = (id: string) => [...w.agents.values()].filter((h) => h.blueprint.platforms.some((p) => p.id === id)).map((h) => h.blueprint.name);
   const connections = (): Connection[] => none ? [] : SIGNED.map((c) => ({ ...c, agents: users(c.platform), needs: [], ways: [], checked: new Date(T0 - 2 * HOUR).toISOString() }));
   const library = (): Library => ({ ...w.shelf(), jobs: jobsOf(), bases: [], books: [], flows: [] });

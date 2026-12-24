@@ -7,9 +7,16 @@
     <title>Patchbay</title>
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="preload" href="/fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="manifest" href="/app.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/apple.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f0f0f" media="(prefers-color-scheme: dark)" />
+    <meta name="application-name" content="Patchbay" />
+    <link rel="stylesheet" href="/start.css" />
     <script src="/ground.js"></script>
   </head>
   <body>
+    <div id="start" aria-hidden="true"><svg viewBox="0 0 32 32"><circle class="start-socket" cx="7.5" cy="9" r="2.7" /><circle cx="7.5" cy="9" r="4.6" /><g class="start-mark"><path d="M7.5 13.6c0 17 17 17 17 0" /><circle class="start-one" cx="7.5" cy="9" r="4.6" /><circle class="start-two" cx="24.5" cy="9" r="4.6" /></g></svg></div>
     <div id="page"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

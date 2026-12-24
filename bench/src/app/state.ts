@@ -1,7 +1,7 @@
 // What the screens outside one agent know, fed by the server's answers and its events.
 import type { Library } from "../../../src/server/api.ts";
 import type { Connection } from "../../../src/server/connect.ts";
-import { live } from "../data/state.ts";
+import { data, live } from "../data/state.ts";
 import { keepSame } from "../lib/patch.ts";
 import { store } from "../lib/store.ts";
 import { from } from "./api.ts";
@@ -16,7 +16,9 @@ export const loadShelf = () => from.library().then((at) => shelf.set((s) => ({ a
 /** What is signed in to. */
 export const joined = store<{ all: Connection[] | null; bad: string }>({ all: null, bad: "" });
 export const loadJoined = () => from.connections().then((all) => joined.set((s) => ({ all: keepSame(s.all, all), bad: "" })), (e) => joined.set({ bad: words(e) }));
-export const loadHome = () => Promise.all([loadJoined(), shelf.get().at ? undefined : loadShelf()]).then(() => {});
+let wanted = false; export const loadHome = () => (wanted = true, Promise.all([loadJoined(), shelf.get().at ? undefined : loadShelf()]).then(() => {}));
 fetching.set("home", () => void loadHome()); fetching.set("connections", () => void loadJoined());
 
 live((e) => { if (e.type === "connection" && joined.get().all) void loadJoined(); if (e.type === "catalogue" && e.state === "ready" && shelf.get().at) void loadShelf(); });
+// What could not be read while the server was away is asked for again when it is back.
+let link = data.get().link; data.on(() => { const now = data.get().link; if (now === link) return; const back = link === "down" && now === "up"; link = now; if (back && wanted) void loadHome(); });

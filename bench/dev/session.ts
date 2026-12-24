@@ -104,7 +104,7 @@ export function look(b: Blueprint, written?: string, tests?: { passed: number; o
   if (tests && tests.passed < tests.of) add("try", "stop", "tests", `${tests.of - tests.passed} of ${tests.of} tests fail.`);
   if (!tests && b.tests.length) add("try", "note", "tests", "The tests have not run since the last change.");
   const step = (["job", "platforms", "actions", "rules", "front", "host", "try", "write"] as StepId[]).find((s) => list.some((p) => p.step === s)) ?? "write";
-  return { step, problems: list.length, ...(tests ? { tests } : {}), ...(written ? { written } : {}), list };
+  return { step, problems: list.length, ...(tests ? { tests } : {}), ...(written ? { written: [{ to: "project", path: written, at: new Date(Date.now() - 52 * 3600e3).toISOString(), revision: "1", changed: written.length % 2 === 0 }] } : {}), list };
 }
 
 export function suggest(b: Blueprint, step: StepId): Suggestion[] {

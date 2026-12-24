@@ -4,7 +4,7 @@ import type { AgentRow } from "../../src/server/api.ts";
 import type { Connection } from "../../src/server/connect.ts";
 import { unfinished, ways } from "../src/app/ways.ts";
 
-const agent = (name: string, changed: string, written?: string): AgentRow => ({ name, title: name, job: "", platforms: [], fronts: [], host: "local", changed, state: { step: "job", problems: 0, ...(written ? { written } : {}) } });
+const agent = (name: string, changed: string, written?: string): AgentRow => ({ name, title: name, job: "", platforms: [], fronts: [], host: "local", changed, state: { step: "job", problems: 0, ...(written ? { written: [{ to: "project", path: written, at: changed, revision: "1", changed: false }] } : {}) } });
 const joined = (platform: string, state: Connection["state"], whose: Connection["whose"] = "person"): Connection => ({ platform, state, whose, agents: [], needs: [], ways: [] });
 const nameOf = (id: string) => ({ docusign: "DocuSign", xero: "Xero" })[id] ?? id, none = { agents: null, library: null, connections: null, nameOf };
 const said = (k: Partial<Parameters<typeof ways>[0]>) => ways({ ...none, ...k }).map((w) => w.says);

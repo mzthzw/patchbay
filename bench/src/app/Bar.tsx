@@ -16,20 +16,32 @@ import { PLACES } from "./screens.ts";
 import { chat, side, turnSide } from "./side.ts";
 
 const MAC = typeof navigator !== "undefined" && /mac/i.test(navigator.platform);
-const Sign = () => <svg width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" aria-hidden><circle cx="7.5" cy="9" r="4.6" /><circle cx="24.5" cy="9" r="4.6" /><path d="M7.5 13.6c0 17 17 17 17 0" /></svg>;
+const Sign = () => <svg width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="3.2" aria-hidden><path d="M7.5 13.6c0 17 17 17 17 0" /><circle cx="7.5" cy="9" r="4.6" stroke="var(--agents)" /><circle cx="24.5" cy="9" r="4.6" stroke="var(--connections)" /></svg>;
 
 export function Bar({ route }: { route: Route }) {
   const ground = ui.use((s) => s.ground), small = useSmall(), talks = side.use((s) => s.open), place = route.screen?.place, title = data.use((s) => !route.agent ? "" : s.name === route.agent && s.agent ? s.agent.blueprint.title : s.agents?.find((a) => a.name === route.agent)?.title ?? ""), dark = ground === "dark";
+  useEffect(() => { for (const m of document.querySelectorAll<HTMLMetaElement>("meta[name=theme-color]")) m.content = dark ? "#0f0f0f" : "#ffffff"; }, [dark]);
   const main = PLACES.filter((p) => p.place !== "home"); const link = (p: typeof PLACES[number]) => <Link key={p.id} to={p.path} className="place" aria-current={place === p.place ? "page" : undefined}>{p.name}</Link>;
   return <header className="top">
     <Link to="/" className="brand" aria-label="Patchbay, home"><Sign />{!small && <span>Patchbay</span>}</Link>
     {small ? <button type="button" className="where" onClick={() => open("menu")} aria-haspopup="dialog"><b>{title || route.screen?.name || "Places"}</b><Icon name="down" /></button>
-      : <nav className="places" aria-label="Places">{main.map(link)}</nav>}
+      : <nav className="places" aria-label="Places">{main.map(link)}<Dot at={place ?? ""} /></nav>}
     <button type="button" className={small ? "quiet" : "seek"} aria-label="Search" aria-haspopup="dialog" aria-keyshortcuts={MAC ? "Meta+K" : "Control+K"} onClick={() => open("")}><Icon name="search" />{!small && <><span>Search</span><kbd>{MAC ? "⌘K" : "Ctrl K"}</kbd></>}</button>
     {chat.load && <button type="button" className="quiet" aria-label="Chat" title={`Chat, ${MAC ? "⌘J" : "Ctrl J"}`} aria-expanded={talks} aria-keyshortcuts={MAC ? "Meta+J" : "Control+J"} onClick={turnSide}><Icon name="chat" /></button>}
     <Link to="/new" className={small ? "quiet" : "button button-2 new"} aria-label="New agent" aria-current={route.view === "new" ? "page" : undefined}><Icon name="plus" />{!small && "New agent"}</Link>
     {!small && <button type="button" className="quiet" aria-label={dark ? "Light ground" : "Dark ground"} title={dark ? "Light ground" : "Dark ground"} onClick={() => setGround(dark ? "light" : "dark")}><Icon name={dark ? "sun" : "moon"} /></button>}
   </header>;
+}
+
+/** Under the name of the open part, in its colour. It slides to the next. */
+function Dot({ at }: { at: string }) {
+  const el = useRef<HTMLSpanElement>(null), x = useRef(spring(-1)), frame = useRef(0), n = face.use((s) => s.n);
+  useLayoutEffect(() => {
+    const me = el.current!, row = me.parentElement!, s = x.current, draw = () => { me.style.transform = `translateX(${s.x.toFixed(2)}px)`; };
+    const look = (jump: boolean) => { const on = row.querySelector<HTMLElement>("[aria-current]"); if (!on) { s.x = -1; s.v = 0; return; } s.to = on.offsetLeft + on.offsetWidth / 2; if (jump || s.x < 0 || matchMedia("(prefers-reduced-motion: reduce)").matches) { s.x = s.to; s.v = 0; draw(); return; } let last = 0; cancelAnimationFrame(frame.current); const go = (t: number) => { const dt = last ? Math.min(.034, (t - last) / 1000) : 1 / 60; last = t; const more = advance(s, dt, 24, .84); draw(); if (more) frame.current = requestAnimationFrame(go); }; frame.current = requestAnimationFrame(go); };
+    look(false); let first = true; const seen = new ResizeObserver(() => { if (first) first = false; else look(true); }); seen.observe(row); return () => { seen.disconnect(); cancelAnimationFrame(frame.current); };
+  }, [at, n]);
+  return <span ref={el} className="place-dot" data-at={PLACES.some((p) => p.place !== "home" && p.place === at) ? at : ""} aria-hidden />;
 }
 
 /** The steps of one agent. Each has a jack: open while something is left to do there, filled when nothing is. */

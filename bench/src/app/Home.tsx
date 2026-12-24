@@ -14,7 +14,7 @@ import { unfinished, ways } from "./ways.ts";
 export default function Home() {
   const agents = data.use((s) => s.agents), bad = data.use((s) => s.agentsBad), connections = joined.use((s) => s.all), library = shelf.use((s) => s.at); data.use((s) => s.platforms); useEffect(() => { void loadHome(); }, []);
   return <div className="hub"><Ask /><Carry />
-    {bad && !agents ? <Failed says={bad} again={() => { void loadAgents(); void loadHome(); }} /> : <nav aria-label="Where to go"><ul className="hub-ways">{ways({ agents, library, connections, nameOf }).map((w) => <li key={w.id} data-way={w.id}><Link to={w.to} className="hub-name"><b>{w.name}</b><span className={cx("hub-says", w.loud && "hub-loud", w.says && "hub-in")}>{w.says}</span></Link>{w.act && <Link to={w.act.to} className="button hub-act">{w.act.says}</Link>}</li>)}</ul></nav>}
+    {bad && !agents ? <Failed says={bad} again={() => { void loadAgents(); void loadHome(); }} /> : <nav aria-label="Where to go"><ul className="hub-ways">{ways({ agents, library, connections, nameOf }).map((w) => <li key={w.id} data-way={w.id}><Link to={w.to} className="hub-name"><b><i className="jack" aria-hidden />{w.name}</b><span className={cx("hub-says", w.loud && "hub-loud", w.says && "hub-in")}>{w.says}</span></Link>{w.act && <Link to={w.act.to} className="button hub-act">{w.act.says}</Link>}</li>)}</ul></nav>}
   </div>;
 }
 /** Goes on to New agent with the words in it. With none it goes there all the same. */
