@@ -26,6 +26,13 @@ const ASKS = new URL("../../../trials/asks/", import.meta.url), ROOT = fileURLTo
 const NAMES = new Map<string, string>([...LIST, ...((d: { platforms?: { id: string; name: string }[] } | { id: string; name: string }[]) => Array.isArray(d) ? d : d.platforms ?? [])(JSON.parse(readFileSync(new URL("../../../catalogue/platforms.json", import.meta.url), "utf8")))].map((p) => [p.id, p.name]));
 const jobsOf = () => jobs ||= readdirSync(ASKS).filter((f) => f.endsWith(".json")).reduce((n, f) => { const d = JSON.parse(readFileSync(new URL(f, ASKS), "utf8")) as unknown[] | { asks?: unknown[] }; return n + (Array.isArray(d) ? d : d.asks ?? []).length; }, 0);
 
+/** What a few platforms tell of. For the others there is no list, and the page lets it be typed. */
+const EVENTS: Record<string, [id: string, says: string, record: string][]> = {
+  shopify: [["orders/create", "An order is placed", "order"], ["orders/paid", "An order is paid", "order"], ["orders/fulfilled", "An order is fulfilled", "order"], ["orders/cancelled", "An order is cancelled", "order"], ["refunds/create", "A refund is made", "refund"], ["products/update", "A product is changed", "product"], ["customers/create", "A customer is added", "customer"]],
+  docusign: [["envelope.sent", "An envelope is sent", "envelope"], ["envelope.completed", "Everybody has signed an envelope", "envelope"], ["envelope.declined", "Somebody declines to sign", "envelope"], ["envelope.voided", "An envelope is withdrawn", "envelope"]],
+  xero: [["invoice.created", "An invoice is made", "invoice"], ["invoice.updated", "An invoice is changed", "invoice"], ["contact.created", "A contact is added", "contact"], ["contact.updated", "A contact is changed", "contact"]],
+};
+
 export function app(w: World) {
   const T0 = Date.now(), none = process.env.PATCHBAY_COMPANY === "none"; if (none) w.agents.clear();
   else company(w.chaser, Number(process.env.PATCHBAY_COMPANY ?? 2)).forEach((b, i) => {
@@ -57,6 +64,7 @@ export function app(w: World) {
     if (path === "/api/me") { send({ id: ME.id, name: ME.name, owner: true, may: { "*": "change" } }); return true; }
     if (path === "/api/library") { send(library()); return true; }
     const p = path.match(/^\/api\/platforms\/([^/]+)\/calls$/); if (p) { if (NAMES.has(p[1]!)) send(calls(p[1]!, q)); else send({ error: `No platform called ${p[1]}` }, 404); return true; }
+    const ev = path.match(/^\/api\/platforms\/([^/]+)\/events$/); if (ev) { if (NAMES.has(ev[1]!)) send((EVENTS[ev[1]!] ?? []).map(([id, says, record]) => ({ id, says, record }))); else send({ error: `No platform called ${ev[1]}` }, 404); return true; }
     const r = path.match(/^\/api\/rules(?:\/([^/]+))?$/); if (r && method === "GET") { if (!r[1]) { send(library().books); return true; } const b = openBook(ROOT, r[1]); if (b?.book) send(b.book); else send({ error: `No rule book called ${r[1]}` }, 404); return true; }
     if (back(path, method, send)) return true;
     return path.startsWith("/api/connections") && signed.answer(path, q, method, body, send);

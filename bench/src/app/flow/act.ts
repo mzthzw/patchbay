@@ -1,6 +1,7 @@
 // Changes to a flow. Each reads the flow as it is at that moment, so two quick ones never write over each other.
 import type { Flow, FlowStep } from "../../../../src/flows/types.ts";
 import { change, data } from "../../data/state.ts";
+import { diff } from "../../lib/patch.ts";
 import { openStep, shutAll } from "./open.ts";
 import { add, find, fresh, freshFlow, listOf, move, patchFor, swap, take, type ListId } from "./shape.ts";
 
@@ -12,6 +13,8 @@ function edit(id: string, make: (f: Flow) => FlowStep[], keeps: string, says?: s
 
 export const setStep = (flow: string, id: string, make: (s: FlowStep) => object, keeps: string) => edit(flow, (f) => { const r = find(f.steps, id); return r ? swap(f.steps, id, clean({ ...r.s, ...make(r.s) } as FlowStep)) : f.steps; }, `${title(now(flow)!, id)}, ${keeps}`);
 export const setFlow = (flow: string, more: Record<string, unknown>, keeps: string) => { const f = now(flow); if (f) change({ flows: { [flow]: more } }, undefined, `${f.title}: ${keeps}`); };
+/** Changes what is true of the whole flow. Only what is different is sent, so that nothing of an old choice stays behind. */
+export const keepFlow = (flow: string, make: (f: Flow) => Flow, keeps: string) => { const f = now(flow), more = f && diff(f, make(f)) as Record<string, unknown>; if (more && Object.keys(more).length) setFlow(flow, more, keeps); };
 export const moveStep = (flow: string, id: string, by: number) => { const f = now(flow); if (f) edit(flow, () => move(f.steps, id, by), `${title(f, id)} moved ${by < 0 ? "up" : "down"}`); };
 export function takeStep(flow: string, id: string) { const f = now(flow); if (!f) return; const t = title(f, id); shutAll(flow); edit(flow, () => take(f.steps, id), `${t} taken out`, `${t} was taken out`); }
 /** Puts a step in and opens it. */

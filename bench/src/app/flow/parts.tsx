@@ -1,18 +1,16 @@
 // The controls a step's form is made of: text and conditions that may name what is known by then, where to go on, who.
-import { createContext, useContext, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Field, Step, Tool } from "../../../../src/blueprint/types.ts";
-import type { Flow, FlowStep, Late } from "../../../../src/flows/types.ts";
-import type { Who } from "../../../../src/rules/types.ts";
+import type { Flow, FlowStep } from "../../../../src/flows/types.ts";
 import { api, type Blueprint } from "../../data/api.ts";
 import type { useCalls } from "../../data/calls.ts";
 import { data, notice } from "../../data/state.ts";
 import { Found, StepLine, TYPES } from "../../steps/Actions.tsx";
-import { Check, Combo, Icon, Label, Menu, Pick, SavedLine, Search, useSaved, type Option } from "../../ui/index.ts";
-import { house } from "../state.ts";
+import { Check, Icon, Label, Menu, Pick, SavedLine, Search, useSaved, type Option } from "../../ui/index.ts";
 import { Value as Control } from "../Value.tsx";
 import type { Fault } from "./faults.ts";
 import { listOf, type Row } from "./shape.ts";
-import { condition, human, upper, whoWords, type Value } from "./tells.ts";
+import { condition, human, upper, type Value } from "./tells.ts";
 
 export interface Here { b: Blueprint; f: Flow; row: Row | null; values: Value[]; faults: Fault[]; callOf: ReturnType<typeof useCalls> }
 export const At = createContext<Here>(null as never);
@@ -38,32 +36,19 @@ export function Go({ says, id, value, save, next }: { says: string; id: string; 
   return <Label says={says} id={id}>{(p) => <Pick {...p} value={value ?? (next ? "." : null)} placeholder="Choose a step" options={[...lost, ...options]} onChange={(v) => save(v === "." ? undefined : v)} />}</Label>;
 }
 
-const ME = "The person asking";
-/** The person asking, a group by its name, or whoever something names, which is kept as it was written. */
-export function Whom({ says, id, value, save, note }: { says: string; id: string; value: Who; save: (w: Who) => void; note?: ReactNode }) {
-  const groups = house.use((s) => s.at?.groups), options = useMemo((): Option[] => [{ id: ME, says: ME }, ...(groups ?? []).map((g) => ({ id: g.id, says: g.id, note: g.about || undefined }))], [groups]), plain = value === "person" || (typeof value === "object" && "group" in value);
-  if (!plain) return <div className="label"><b>{says}</b><p className="st-kept"><span>{upper(whoWords(value))}</span><button type="button" className="text" onClick={() => save("person")}>Choose somebody else</button></p></div>;
-  return <Label says={says} id={id} note={note}>{(p) => <Combo {...p} value={value === "person" ? ME : (value as { group: string }).group} options={options} placeholder="Name a group" onChange={(v) => { const t = v.trim(); if (t) save(t === ME ? "person" : { group: t }); }} />}</Label>;
-}
-
 export const Span = ({ says, id, value, save }: { says: string; id: string; value: string; save: (v: string) => void }) => <Control kind={{ is: "span" }} id={id} label={says} value={value} onChange={(v) => save(String(v))} />;
 /** A time that may be left out. */
 export const MaySpan = ({ says, id, value, save, first = "2 working days" }: { says: string; id: string; value: string | undefined; save: (v: string | undefined) => void; first?: string }) => <div className="st-may"><Check on={value !== undefined} set={(on) => save(on ? first : undefined)} says={says} label={says} id={value === undefined ? id : `${id}-on`} />{value !== undefined && <Span says="At most" id={id} value={value} save={save} />}</div>;
 
-type How = "none" | "go" | "ask" | "stop";
-/** What happens where there is no answer, or it is a no. */
-export function Else({ says, id, value, save, none, asks, stops }: { says: string; id: string; value: Late | undefined; save: (v: Late | undefined) => void; none: string; asks?: boolean; stops: string }) {
-  const { f, row } = useContext(At), how: How = !value ? "none" : "go" in value ? "go" : "ask" in value ? "ask" : "stop", list = row ? listOf(f.steps, row.list) ?? [] : f.steps;
-  const options: { id: How; says: string }[] = [{ id: "none", says: none }, { id: "go", says: "Go to another step" }, ...(asks ? [{ id: "ask" as const, says: "Ask somebody else as well" }] : []), { id: "stop", says: "End, and say why" }];
-  return <div className="st-else"><Label says={says} id={id}>{(p) => <Pick {...p} value={how} options={options} onChange={(h) => save(h === "none" ? undefined : h === "go" ? { go: list.find((s) => s.id !== row?.s.id)?.id ?? "end" } : h === "ask" ? { ask: "person" } : { stop: stops })} />}</Label>
-    {value && ("go" in value ? <Go says="Which step" id={`${id}-go`} value={value.go} save={(go) => { if (go) save({ go }); }} /> : "ask" in value ? <Whom says="Who else" id={`${id}-who`} value={value.ask} save={(ask) => save({ ask })} /> : <Said says="What it says" id={`${id}-stop`} value={value.stop} save={(stop) => save({ stop })} />)}</div>;
-}
+export const Part = ({ says, note, children }: { says: string; note?: string; children: ReactNode }) => { const id = useId(); return <section className="st-part" aria-labelledby={id}><h3 id={id}>{says}</h3>{note && <p className="note">{note}</p>}{children}</section>; };
+/** Lengths of time, one after another. `one`: the last cannot be taken out. */
+export const Spans = ({ id, all, save, first, again, add, fresh, one }: { id: string; all: string[]; save: (next: string[]) => void; first: string; again: string; add: string; fresh: string; one?: boolean }) => <>{all.map((r, i) => <div key={i} className="st-line"><Span id={`${id}-${i}`} says={i ? again : first} value={r} save={(v) => save(all.with(i, v))} />{(!one || all.length > 1) && <button type="button" className="quiet" aria-label={`Take out number ${i + 1}`} onClick={() => save(all.toSpliced(i, 1))}><Icon name="close" size={14} /></button>}</div>)}<p><button type="button" id={id} className={all.length ? "text" : "button button-2"} onClick={() => save([...all, fresh])}>{add}</button></p></>;
 
 /** Named answers: what a form asks, or what a step gives back. */
 export function Answers({ fields, save, what, none, id }: { id: string; fields: Record<string, Field>; save: (next: Record<string, Field>, keeps: string) => void; /** "Another thing it gives back" */ what: string; none: string }) {
   const [more, setMore] = useState(""), all = Object.entries(fields), name = more.trim().toLowerCase().replace(/[^a-z\d]+/g, "_").replace(/^[_\d]+|_+$/g, ""), taken = !!name && !!fields[name];
   const put = (k: string, more: Partial<Record<keyof Field, unknown>>, keeps: string) => save({ ...fields, [k]: Object.fromEntries(Object.entries({ ...fields[k], ...more }).filter(([, v]) => v !== undefined)) as unknown as Field }, keeps);
-  return <>{all.length > 0 && <ul className="rows inputs st-inputs">{all.map(([k, x]) => <li key={k}><code>{k}</code><SavedLine label={`What ${human(k)} is`} placeholder="What it is" value={x.about} save={(about) => put(k, { about }, `what ${human(k)} is`)} /><Pick label={`Kind of ${human(k)}`} value={x.type} options={TYPES} onChange={(type) => put(k, { type, choices: type === "choice" ? x.choices ?? [] : undefined }, `the kind of ${human(k)}`)} /><Check on={!!x.required} set={(on) => put(k, { required: on || undefined }, `${human(k)} ${on ? "is" : "is not"} needed`)} label={`${human(k)} is needed`} says="Needed" /><button type="button" className="quiet" aria-label={`Take out ${human(k)}`} onClick={() => { const { [k]: _, ...rest } = fields; save(rest, `${human(k)} taken out`); }}><Icon name="close" size={14} /></button>
+  return <>{all.length > 0 && <ul className="rows inputs st-inputs">{all.map(([k, x]) => <li key={k}><SavedLine label={`What ${human(k)} is`} placeholder="What it is" value={x.about} save={(about) => put(k, { about }, `what ${human(k)} is`)} /><Pick label={`Kind of ${human(k)}`} value={x.type} options={TYPES} onChange={(type) => put(k, { type, choices: type === "choice" ? x.choices ?? [] : undefined }, `the kind of ${human(k)}`)} /><Check on={!!x.required} set={(on) => put(k, { required: on || undefined }, `${human(k)} ${on ? "is" : "is not"} needed`)} label={`${human(k)} is needed`} says="Needed" /><button type="button" className="quiet" aria-label={`Take out ${human(k)}`} onClick={() => { const { [k]: _, ...rest } = fields; save(rest, `${human(k)} taken out`); }}><Icon name="close" size={14} /></button>
     {x.type === "choice" && <SavedLine className="inputs-few" label={`Choices for ${human(k)}`} placeholder="Choices, with commas between" value={x.choices?.join(", ") ?? ""} save={(v) => put(k, { choices: v.split(",").map((c) => c.trim()).filter(Boolean) }, `the choices for ${human(k)}`)} />}</li>)}</ul>}
     <form className="input-add" onSubmit={(e) => { e.preventDefault(); if (!name || taken) return; save({ ...fields, [name]: { type: "text", about: upper(more.trim()), required: true } }, `${human(name)} added`); setMore(""); }}><input id={id} className="field" aria-label={what} placeholder={all.length ? what : none} value={more} autoComplete="off" aria-invalid={taken || undefined} onChange={(e) => setMore(e.target.value)} /><button type="submit" className="button button-2">Add</button></form>{taken && <p className="note note-bad" role="alert">{human(name)} is there already.</p>}</>;
 }
