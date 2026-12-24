@@ -1,0 +1,260 @@
+{
+ "platform": "ramp",
+ "read": "2026-12-24",
+ "before": [
+  {
+   "id": "admin",
+   "says": "Creating a developer app needs admin access to the Ramp account.",
+   "who": "admin",
+   "at": "https://app.ramp.com/settings/ramp-developer",
+   "from": "https://docs.ramp.com/llms-guides/getting-started.txt"
+  },
+  {
+   "id": "app",
+   "says": "Create an app in the Developer Console and choose its client type, which cannot be changed later.",
+   "who": "admin",
+   "at": "https://app.ramp.com/settings/ramp-developer",
+   "from": "https://docs.ramp.com/llms-guides/authorization.txt"
+  },
+  {
+   "id": "scopes",
+   "says": "Turn on the scopes the agent needs; a client-credentials token asked for without scope has none.",
+   "who": "you",
+   "from": "https://docs.ramp.com/llms-guides/authorization.txt"
+  },
+  {
+   "id": "plan",
+   "says": "Some calls also need a Ramp plan feature and return 403 without it.",
+   "who": "you",
+   "from": "https://docs.ramp.com/llms-guides/authorization.txt"
+  },
+  {
+   "id": "sandbox-app",
+   "says": "The sandbox needs its own app; keys only work where they were made.",
+   "who": "you",
+   "only": "sandbox",
+   "from": "https://docs.ramp.com/llms-guides/authorization.txt"
+  }
+ ],
+ "ways": [
+  {
+   "auth": "oauth-client",
+   "name": "Client Credentials",
+   "as": "service",
+   "fields": [
+    {
+     "name": "client_id",
+     "label": "Client ID",
+     "secret": false,
+     "find": "The app in the Ramp Developer Console"
+    },
+    {
+     "name": "client_secret",
+     "label": "Client secret",
+     "secret": true,
+     "find": "The app in the Ramp Developer Console"
+    }
+   ],
+   "make": "https://app.ramp.com/settings/ramp-developer",
+   "lasts": "Access token 10 days; no refresh token, ask again.",
+   "from": "https://docs.ramp.com/llms-guides/authorization.txt"
+  },
+  {
+   "auth": "oauth-code",
+   "name": "Authorization Code",
+   "as": "person",
+   "back": "http-localhost",
+   "fields": [
+    {
+     "name": "client_id",
+     "label": "Client ID",
+     "secret": false,
+     "find": "The app in the Ramp Developer Console"
+    },
+    {
+     "name": "client_secret",
+     "label": "Client secret",
+     "secret": true,
+     "find": "The app in the Ramp Developer Console"
+    }
+   ],
+   "make": "https://app.ramp.com/settings/ramp-developer",
+   "lasts": "Access token 1 hour by default; refresh token grant must be enabled.",
+   "from": "https://docs.ramp.com/llms-guides/authorization.txt"
+  }
+ ],
+ "sandbox": {
+  "name": "Ramp sandbox",
+  "get": "https://support.ramp.com/accessing-the-developer-api",
+  "free": true,
+  "host": "https://demo-api.ramp.com",
+  "differs": "Separate app and keys; sign-in page is on demo.ramp.com.",
+  "from": "https://docs.ramp.com/llms-guides/getting-started.txt"
+ },
+ "hello": {
+  "method": "GET",
+  "base": "https://api.ramp.com",
+  "path": "/developer/v1/business",
+  "name": "Read the business this token reaches",
+  "from": "https://docs.ramp.com/openapi/developer-api.json"
+ },
+ "limits": [
+  {
+   "says": "200 calls per 10 seconds from one IP address; going over can block for 60 seconds.",
+   "perMinute": 1200,
+   "wait": "Retry-After",
+   "from": "https://docs.ramp.com/llms-guides/rate-limiting.txt"
+  },
+  {
+   "says": "A list page holds at most 100 items.",
+   "from": "https://docs.ramp.com/llms-guides/rate-limiting.txt"
+  }
+ ],
+ "holds": [
+  {
+   "on": "Bill",
+   "needs": [
+    "vendor_id",
+    "entity_id",
+    "invoice_currency",
+    "invoice_number",
+    "issued_at",
+    "due_at"
+   ],
+   "says": "A new bill needs vendor, entity, currency, invoice number, issue date and due date.",
+   "from": "https://docs.ramp.com/openapi/developer-api.json"
+  },
+  {
+   "on": "Bill",
+   "after": "Vendor",
+   "says": "A bill's vendor must already exist, with its contact, unless the vendor's default contact is used.",
+   "from": "https://docs.ramp.com/openapi/developer-api.json"
+  },
+  {
+   "on": "Bill",
+   "says": "The vendor contact must belong to the chosen vendor.",
+   "from": "https://docs.ramp.com/openapi/developer-api.json"
+  },
+  {
+   "on": "Bill",
+   "field": "invoice_number",
+   "most": 84,
+   "says": "Invoice number is at most 84 characters.",
+   "from": "https://docs.ramp.com/openapi/developer-api.json"
+  },
+  {
+   "on": "Bill",
+   "field": "memo",
+   "most": 1000,
+   "says": "Memo is at most 1000 characters.",
+   "from": "https://docs.ramp.com/openapi/developer-api.json"
+  },
+  {
+   "on": "Bill",
+   "field": "vendor_memo",
+   "most": 400,
+   "says": "Vendor memo is at most 400 characters.",
+   "from": "https://docs.ramp.com/openapi/developer-api.json"
+  },
+  {
+   "on": "Bill",
+   "effect": "money",
+   "says": "A bill created by the API skips approval and arrives already approved; use a draft bill if someone should review it.",
+   "from": "https://docs.ramp.com/llms-guides/bill-pay.txt"
+  },
+  {
+   "on": "Bill",
+   "says": "The API cannot approve a bill; approval happens inside Ramp.",
+   "from": "https://docs.ramp.com/llms-guides/bill-pay.txt"
+  },
+  {
+   "on": "Bill",
+   "effect": "change",
+   "says": "Only approved bills can be updated.",
+   "from": "https://docs.ramp.com/openapi/developer-api.json"
+  },
+  {
+   "on": "Bill",
+   "effect": "delete",
+   "says": "Deleting cancels payments in flight and ends any one-time card; paid bills and batch-paid bills cannot be deleted.",
+   "from": "https://docs.ramp.com/openapi/developer-api.json"
+  },
+  {
+   "on": "Bill",
+   "says": "One payment cannot cover several bills through the API.",
+   "from": "https://docs.ramp.com/llms-guides/bill-pay.txt"
+  },
+  {
+   "on": "Bill attachment",
+   "says": "Only one INVOICE attachment per bill; add other documents as FILE.",
+   "from": "https://docs.ramp.com/llms-guides/bill-pay.txt"
+  },
+  {
+   "on": "User",
+   "needs": [
+    "email",
+    "first_name",
+    "last_name",
+    "role",
+    "idempotency_key"
+   ],
+   "says": "An invite needs email, first and last name, role and an idempotency key, and runs as a background task.",
+   "from": "https://docs.ramp.com/openapi/developer-api.json"
+  },
+  {
+   "on": "User",
+   "says": "The person must accept the invite before they are onboarded; Owner cannot be given by invite.",
+   "from": "https://docs.ramp.com/openapi/developer-api.json"
+  },
+  {
+   "on": "Purchase order",
+   "needs": [
+    "currency",
+    "entity_id",
+    "line_items",
+    "three_way_match_enabled"
+   ],
+   "says": "A purchase order needs currency, entity, line items and the three-way match choice.",
+   "from": "https://docs.ramp.com/openapi/developer-api.json"
+  },
+  {
+   "on": "Vendor",
+   "effect": "create",
+   "says": "Vendors created by the API are approved at once, without the usual approval policy.",
+   "from": "https://docs.ramp.com/openapi/developer-api.json"
+  },
+  {
+   "on": "Fund",
+   "needs": [
+    "user_id"
+   ],
+   "says": "Creating a fund needs the user it is for.",
+   "from": "https://docs.ramp.com/openapi/developer-api.json"
+  }
+ ],
+ "errors": {
+  "shape": "own",
+  "reason": "error_v2.message",
+  "example": {
+   "error_v2": {
+    "error_code": "DEVELOPER_7100",
+    "error_id": "1a2b3c4d",
+    "message": "These scopes are not allowed for this token: bills:write",
+    "notes": null,
+    "additional_info": {}
+   }
+  },
+  "from": "https://docs.ramp.com/openapi/developer-api.json"
+ },
+ "repeat": {
+  "field": "idempotency_key",
+  "says": "User invites take an idempotency key; creating a bill does not document one, so check before retrying.",
+  "from": "https://docs.ramp.com/llms-guides.txt"
+ },
+ "events": {
+  "how": "webhook",
+  "signed": "X-Ramp-Signature (HMAC-SHA256 of raw body)",
+  "says": "Public https only, answer in 10 seconds; confirm the challenge through the verify call before events flow.",
+  "from": "https://docs.ramp.com/llms-guides/webhooks.txt"
+ }
+}

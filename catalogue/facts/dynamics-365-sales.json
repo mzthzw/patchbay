@@ -1,0 +1,223 @@
+{
+ "platform": "dynamics-365-sales",
+ "read": "2026-12-24",
+ "before": [
+  {
+   "id": "licence",
+   "says": "A Microsoft work account and a Dynamics 365 Sales environment (paid or trial).",
+   "who": "you",
+   "from": "https://learn.microsoft.com/en-us/dynamics365/sales/sign-up-for-sales-trial"
+  },
+  {
+   "id": "app",
+   "says": "Register an app in Microsoft Entra ID and add the delegated permission to access Dynamics 365 as organization users.",
+   "who": "you",
+   "from": "https://learn.microsoft.com/en-us/power-apps/developer/data-platform/authenticate-oauth"
+  },
+  {
+   "id": "appuser",
+   "says": "For unattended access: an administrator of Entra and the environment grants consent, creates an application user for the app and gives it a security role.",
+   "who": "admin",
+   "only": "live",
+   "at": "https://admin.powerplatform.microsoft.com/",
+   "from": "https://learn.microsoft.com/en-us/power-apps/developer/data-platform/use-single-tenant-server-server-authentication"
+  }
+ ],
+ "ways": [
+  {
+   "auth": "oauth-code",
+   "name": "Sign in with Microsoft Entra ID",
+   "as": "person",
+   "back": "http-localhost",
+   "fields": [
+    {
+     "name": "environment_url",
+     "label": "Web API endpoint",
+     "secret": false,
+     "find": "Power Apps > Settings > Developer resources.",
+     "example": "https://yourorg.api.crm.dynamics.com"
+    },
+    {
+     "name": "tenant_id",
+     "label": "Directory (tenant) ID",
+     "secret": false,
+     "find": "The app registration's Overview page."
+    },
+    {
+     "name": "client_id",
+     "label": "Application (client) ID",
+     "secret": false,
+     "find": "The app registration's Overview page."
+    },
+    {
+     "name": "client_secret",
+     "label": "Client secret",
+     "secret": true,
+     "find": "Certificates & secrets; shown only once."
+    }
+   ],
+   "make": "https://entra.microsoft.com/",
+   "lasts": "Access token about 1 hour.",
+   "from": "https://learn.microsoft.com/en-us/entra/identity-platform/reply-url"
+  },
+  {
+   "auth": "oauth-client",
+   "name": "Server-to-server with an application user",
+   "as": "service",
+   "fields": [
+    {
+     "name": "environment_url",
+     "label": "Web API endpoint",
+     "secret": false,
+     "find": "Power Apps > Settings > Developer resources.",
+     "example": "https://yourorg.api.crm.dynamics.com"
+    },
+    {
+     "name": "tenant_id",
+     "label": "Directory (tenant) ID",
+     "secret": false,
+     "find": "The app registration's Overview page."
+    },
+    {
+     "name": "client_id",
+     "label": "Application (client) ID",
+     "secret": false,
+     "find": "The app registration's Overview page."
+    },
+    {
+     "name": "client_secret",
+     "label": "Client secret",
+     "secret": true,
+     "find": "Certificates & secrets; shown only once."
+    }
+   ],
+   "make": "https://entra.microsoft.com/",
+   "lasts": "Secret expires on the date you choose.",
+   "from": "https://learn.microsoft.com/en-us/power-apps/developer/data-platform/use-single-tenant-server-server-authentication"
+  }
+ ],
+ "sandbox": {
+  "name": "Dynamics 365 Sales trial",
+  "get": "https://learn.microsoft.com/en-us/dynamics365/sales/sign-up-for-sales-trial",
+  "free": true,
+  "differs": "Ends after 30 days; comes with sample data; sign-up may ask for card details.",
+  "from": "https://learn.microsoft.com/en-us/dynamics365/sales/sign-up-for-sales-trial"
+ },
+ "always": [
+  {
+   "in": "header",
+   "name": "OData-Version",
+   "value": "4.0",
+   "from": "https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/compose-http-requests-handle-errors"
+  },
+  {
+   "in": "header",
+   "name": "OData-MaxVersion",
+   "value": "4.0",
+   "from": "https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/compose-http-requests-handle-errors"
+  },
+  {
+   "in": "header",
+   "name": "Accept",
+   "value": "application/json",
+   "from": "https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/compose-http-requests-handle-errors"
+  }
+ ],
+ "hello": {
+  "method": "GET",
+  "path": "/api/data/v9.2/WhoAmI",
+  "name": "UserId",
+  "from": "https://learn.microsoft.com/en-us/power-apps/developer/data-platform/authenticate-oauth"
+ },
+ "limits": [
+  {
+   "says": "Per user and web server, over 5 minutes: 6,000 requests, 20 minutes of running time, and 52 at once; 429 says how long to wait.",
+   "atOnce": 52,
+   "wait": "Retry-After",
+   "from": "https://learn.microsoft.com/en-us/power-apps/developer/data-platform/api-limits"
+  }
+ ],
+ "holds": [
+  {
+   "on": "opportunity",
+   "effect": "create",
+   "says": "An opportunity belongs to an account or a contact, which must exist first.",
+   "from": "https://learn.microsoft.com/en-us/dynamics365/sales/developer/create-opportunity"
+  },
+  {
+   "on": "opportunity product",
+   "effect": "create",
+   "says": "Catalog products need a product, price list and unit set up first; a write-in product needs a description, price and quantity instead.",
+   "from": "https://learn.microsoft.com/en-us/dynamics365/sales/developer/create-opportunity"
+  },
+  {
+   "on": "lead",
+   "field": "statecode",
+   "says": "A lead is open, qualified or disqualified; an opportunity comes from a qualified one.",
+   "from": "https://learn.microsoft.com/en-us/dynamics365/sales/developer/create-opportunity"
+  },
+  {
+   "on": "opportunity",
+   "effect": "change",
+   "says": "Close the opportunity's quotes before closing it as won or lost.",
+   "from": "https://learn.microsoft.com/en-us/dynamics365/sales/close-opportunity-won-lost-sales"
+  },
+  {
+   "on": "quote",
+   "effect": "change",
+   "says": "An active quote is read-only; to change it, revise it, which starts a new draft.",
+   "from": "https://learn.microsoft.com/en-us/dynamics365/sales/sales-transactions"
+  },
+  {
+   "on": "invoice",
+   "effect": "change",
+   "says": "Unless prices are locked, open orders and invoices follow later changes to catalog prices.",
+   "from": "https://learn.microsoft.com/en-us/dynamics365/sales/sales-transactions"
+  },
+  {
+   "on": "record",
+   "effect": "create",
+   "says": "Link to an existing record with the navigation property name plus @odata.bind, not a plain id field.",
+   "from": "https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/create-entity-web-api"
+  },
+  {
+   "on": "record",
+   "effect": "create",
+   "says": "A create returns 204 with the new id in the OData-EntityId header unless Prefer: return=representation is sent.",
+   "from": "https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/create-entity-web-api"
+  },
+  {
+   "on": "record",
+   "effect": "create",
+   "says": "Duplicate detection is off for API creates unless MSCRM.SuppressDuplicateDetection is sent as false.",
+   "from": "https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/create-entity-web-api"
+  },
+  {
+   "on": "record",
+   "effect": "change",
+   "says": "PATCH creates the record if it does not exist; send If-Match: * to update only.",
+   "from": "https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/compose-http-requests-handle-errors"
+  }
+ ],
+ "errors": {
+  "shape": "own",
+  "reason": "error.message",
+  "example": {
+   "error": {
+    "code": "0x80040265",
+    "message": "The record could not be saved."
+   }
+  },
+  "from": "https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/compose-http-requests-handle-errors"
+ },
+ "repeat": {
+  "header": "If-None-Match",
+  "says": "A PATCH to a chosen id with If-None-Match: * creates once and cannot overwrite on retry.",
+  "from": "https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/compose-http-requests-handle-errors"
+ },
+ "events": {
+  "how": "webhook",
+  "says": "Webhooks registered in Dataverse, secured with a header or query-string key you set; no signature.",
+  "from": "https://learn.microsoft.com/en-us/power-apps/developer/data-platform/use-webhooks"
+ }
+}

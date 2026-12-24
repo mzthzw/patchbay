@@ -1,0 +1,145 @@
+{
+ "platform": "zoom",
+ "read": "2026-12-24",
+ "before": [
+  {
+   "id": "role",
+   "says": "Your Zoom role needs permission to view and edit Server-to-Server OAuth apps, and for each scope added.",
+   "who": "admin",
+   "at": "https://marketplace.zoom.us",
+   "from": "https://developers.zoom.us/docs/internal-apps/create/"
+  },
+  {
+   "id": "activate",
+   "says": "Fill in the app information, add scopes and activate the app; no token is issued before that.",
+   "who": "you",
+   "at": "https://marketplace.zoom.us",
+   "from": "https://developers.zoom.us/docs/internal-apps/create/"
+  }
+ ],
+ "ways": [
+  {
+   "auth": "oauth-client",
+   "name": "Server-to-Server OAuth",
+   "as": "service",
+   "fields": [
+    {
+     "name": "account_id",
+     "label": "Account ID",
+     "secret": false,
+     "find": "App credentials page"
+    },
+    {
+     "name": "client_id",
+     "label": "Client ID",
+     "secret": false,
+     "find": "App credentials page"
+    },
+    {
+     "name": "client_secret",
+     "label": "Client Secret",
+     "secret": true,
+     "find": "App credentials page"
+    }
+   ],
+   "make": "https://marketplace.zoom.us",
+   "lasts": "Token 1 hour, no refresh token; ask again",
+   "from": "https://developers.zoom.us/docs/internal-apps/s2s-oauth/"
+  },
+  {
+   "auth": "oauth-code",
+   "name": "General (OAuth) app",
+   "as": "person",
+   "back": "http-localhost",
+   "fields": [
+    {
+     "name": "client_id",
+     "label": "Client ID",
+     "secret": false,
+     "find": "App credentials page"
+    },
+    {
+     "name": "client_secret",
+     "label": "Client Secret",
+     "secret": true,
+     "find": "App credentials page"
+    }
+   ],
+   "make": "https://marketplace.zoom.us",
+   "lasts": "Localhost is for development only; add the address to the allow list too",
+   "from": "https://developers.zoom.us/docs/build-flow/basic-info/oauth-info/"
+  }
+ ],
+ "limits": [
+  {
+   "says": "Per-second limits by plan and call weight: Free 4, 2 or 1; Pro 30, 20 or 10 for light, medium, heavy.",
+   "from": "https://developers.zoom.us/docs/api/rate-limits/"
+  },
+  {
+   "says": "Meeting create and update: 100 a day per host on Free, 300 on paid.",
+   "from": "https://developers.zoom.us/docs/api/rate-limits/"
+  }
+ ],
+ "holds": [
+  {
+   "on": "user",
+   "effect": "read",
+   "says": "A Server-to-Server app must give a userId or email, not me.",
+   "from": "https://developers.zoom.us/docs/api/using-zoom-apis/"
+  },
+  {
+   "on": "user",
+   "effect": "read",
+   "says": "A user-level OAuth app must use me as the userId, or gets an invalid token error.",
+   "from": "https://developers.zoom.us/docs/api/using-zoom-apis/"
+  },
+  {
+   "on": "meeting",
+   "effect": "read",
+   "says": "A meeting UUID that starts with / or contains // must be URL encoded twice.",
+   "from": "https://developers.zoom.us/docs/api/using-zoom-apis/"
+  },
+  {
+   "on": "meeting",
+   "effect": "create",
+   "says": "Creating and updating meetings is capped per host per day (100 Free, 300 paid).",
+   "from": "https://developers.zoom.us/docs/api/rate-limits/"
+  },
+  {
+   "on": "webinar",
+   "effect": "create",
+   "says": "Webinar create and update is capped at 100 a day per user.",
+   "from": "https://developers.zoom.us/docs/api/rate-limits/"
+  },
+  {
+   "on": "registrant",
+   "effect": "create",
+   "says": "The same registrant can be registered for one meeting at most 3 times a day.",
+   "from": "https://developers.zoom.us/docs/api/rate-limits/"
+  },
+  {
+   "on": "registrant",
+   "effect": "change",
+   "says": "One registrant's status can be changed at most 10 times a day.",
+   "from": "https://developers.zoom.us/docs/api/rate-limits/"
+  },
+  {
+   "on": "token",
+   "effect": "access",
+   "says": "Deactivating the app stops its existing tokens at once.",
+   "from": "https://developers.zoom.us/docs/internal-apps/create/"
+  },
+  {
+   "on": "scope",
+   "effect": "access",
+   "says": "Admin scopes need an admin role, and may be removed if the owner's role changes.",
+   "from": "https://developers.zoom.us/docs/internal-apps/create/"
+  }
+ ],
+ "events": {
+  "how": "webhook",
+  "signed": "x-zm-signature (HMAC SHA-256 of v0:timestamp:body with the secret token)",
+  "says": "Answer a URL validation challenge and every event within 3 seconds; revalidated every 72 hours.",
+  "from": "https://developers.zoom.us/docs/api/webhooks/"
+ }
+}

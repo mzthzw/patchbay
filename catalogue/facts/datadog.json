@@ -1,0 +1,177 @@
+{
+ "platform": "datadog",
+ "read": "2026-12-24",
+ "before": [
+  {
+   "id": "account",
+   "says": "A Datadog account; there is a 14-day free trial.",
+   "who": "you",
+   "from": "https://datadoghq.com/trial"
+  },
+  {
+   "id": "site",
+   "says": "Know which Datadog site the account is on; the API address differs per site.",
+   "who": "you",
+   "from": "https://docs.datadoghq.com/getting_started/site/"
+  },
+  {
+   "id": "permission",
+   "says": "Making tokens or your own application keys needs the user_app_keys permission.",
+   "who": "admin",
+   "from": "https://docs.datadoghq.com/account_management/personal-access-tokens/"
+  }
+ ],
+ "ways": [
+  {
+   "auth": "key",
+   "name": "Personal access token",
+   "as": "person",
+   "fields": [
+    {
+     "name": "token",
+     "label": "Access token",
+     "secret": true,
+     "find": "Personal Settings, Access Tokens, New Access Token; pick scopes. Sent as a Bearer token."
+    }
+   ],
+   "make": "https://app.datadoghq.com/personal-settings/access-tokens",
+   "lasts": "24 hours to one year, chosen at creation.",
+   "from": "https://docs.datadoghq.com/account_management/personal-access-tokens/"
+  },
+  {
+   "auth": "key",
+   "name": "API key and application key",
+   "as": "service",
+   "fields": [
+    {
+     "name": "api_key",
+     "label": "API key",
+     "secret": true,
+     "find": "Organization Settings, API keys; sent as DD-API-KEY"
+    },
+    {
+     "name": "app_key",
+     "label": "Application key",
+     "secret": true,
+     "find": "Organization Settings, Application Keys; sent as DD-APPLICATION-KEY, needed to read"
+    }
+   ],
+   "make": "https://docs.datadoghq.com/account_management/api-app-keys/",
+   "from": "https://docs.datadoghq.com/account_management/api-app-keys/"
+  }
+ ],
+ "hello": {
+  "method": "GET",
+  "base": "https://api.datadoghq.com",
+  "path": "/api/v2/current_user",
+  "name": "Show the token's user and organisation (access token)",
+  "from": "https://docs.datadoghq.com/api/latest/users/get-current-user/"
+ },
+ "limits": [
+  {
+   "says": "Limits differ per endpoint; over one returns 429. Read the X-RateLimit headers.",
+   "wait": "X-RateLimit-Reset",
+   "from": "https://docs.datadoghq.com/api/latest/rate-limits/"
+  }
+ ],
+ "holds": [
+  {
+   "on": "event",
+   "needs": [
+    "data.attributes.category",
+    "data.attributes.title"
+   ],
+   "says": "A posted event needs a category and a title.",
+   "from": "https://docs.datadoghq.com/api/latest/events/post-an-event/"
+  },
+  {
+   "on": "event",
+   "field": "data.attributes.category",
+   "choices": [
+    "change",
+    "alert"
+   ],
+   "says": "Category is change or alert.",
+   "from": "https://docs.datadoghq.com/api/latest/events/post-an-event/"
+  },
+  {
+   "on": "event",
+   "field": "data.attributes.title",
+   "most": 500,
+   "says": "Title is at most 500 characters.",
+   "from": "https://docs.datadoghq.com/api/latest/events/post-an-event/"
+  },
+  {
+   "on": "event",
+   "effect": "create",
+   "says": "A timestamp older than 18 hours is refused.",
+   "from": "https://docs.datadoghq.com/api/latest/events/post-an-event/"
+  },
+  {
+   "on": "event",
+   "effect": "create",
+   "says": "Events go to the event-management-intake host of your site, not the api host.",
+   "from": "https://docs.datadoghq.com/api/latest/events/post-an-event/"
+  },
+  {
+   "on": "metric",
+   "effect": "create",
+   "says": "Points older than 1 hour or more than 10 minutes ahead are refused.",
+   "from": "https://docs.datadoghq.com/api/latest/metrics/submit-metrics/"
+  },
+  {
+   "on": "metric",
+   "effect": "create",
+   "says": "A v2 payload is at most 500 KB.",
+   "from": "https://docs.datadoghq.com/api/latest/metrics/submit-metrics/"
+  },
+  {
+   "on": "monitor",
+   "effect": "delete",
+   "says": "Deleting a monitor used by an SLO or composite monitor needs force.",
+   "from": "https://docs.datadoghq.com/api/latest/monitors/delete-a-monitor/"
+  },
+  {
+   "on": "incident",
+   "needs": [
+    "data.attributes.title",
+    "data.attributes.customer_impacted"
+   ],
+   "says": "A new incident needs a title and customer_impacted; the call is in public beta.",
+   "from": "https://docs.datadoghq.com/api/latest/incidents/create-an-incident/"
+  },
+  {
+   "on": "incident",
+   "needs": [
+    "data.attributes.customer_impact_scope"
+   ],
+   "when": "customer_impacted is true",
+   "says": "If customers are affected, say how.",
+   "from": "https://docs.datadoghq.com/api/latest/incidents/create-an-incident/"
+  },
+  {
+   "on": "downtime",
+   "needs": [
+    "data.attributes.scope",
+    "data.attributes.monitor_identifier"
+   ],
+   "says": "A downtime needs a scope and a monitor identifier.",
+   "from": "https://docs.datadoghq.com/api/latest/downtimes/schedule-a-downtime/"
+  }
+ ],
+ "errors": {
+  "shape": "own",
+  "reason": "errors",
+  "example": {
+   "errors": [
+    "Forbidden"
+   ]
+  },
+  "from": "https://docs.datadoghq.com/api/latest/authentication/validate-api-key/"
+ },
+ "events": {
+  "how": "webhook",
+  "says": "Add @webhook-name to a monitor message; times out at 15 seconds, retries on 5XX.",
+  "from": "https://docs.datadoghq.com/integrations/webhooks/"
+ }
+}

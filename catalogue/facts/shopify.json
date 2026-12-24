@@ -1,0 +1,44 @@
+{
+ "platform": "shopify",
+ "read": "2026-12-24",
+ "before": [
+  {"id": "app", "says": "Create an app in the Dev Dashboard, choose its access scopes on an app version, and release it.", "who": "you", "from": "https://shopify.dev/docs/apps/build/dev-dashboard/get-api-access-tokens"},
+  {"id": "install", "says": "Install the app on the store; the token request fails until it is installed.", "who": "you", "from": "https://shopify.dev/docs/apps/build/dev-dashboard/get-api-access-tokens"},
+  {"id": "same-org", "says": "For the simple key exchange, app and store must be in the same Shopify organisation; other merchants' stores need a sign-in flow.", "who": "you", "from": "https://shopify.dev/docs/apps/build/dev-dashboard/get-api-access-tokens"},
+  {"id": "customer-data", "says": "Request protected customer data access in the Dev Dashboard; custom apps are granted at once, public apps are reviewed.", "who": "you", "from": "https://shopify.dev/docs/apps/launch/protected-customer-data"},
+  {"id": "old-orders", "says": "Add read_all_orders to reach orders older than 60 days; apps under a Partner organisation must request it.", "who": "you", "from": "https://shopify.dev/docs/api/usage/access-scopes"}
+ ],
+ "ways": [
+  {"auth": "oauth-client", "name": "Client credentials grant (Dev Dashboard app)", "as": "service", "make": "https://shopify.dev/docs/apps/build/dev-dashboard/get-api-access-tokens", "lasts": "Token lasts 24 hours; ask for a new one.",
+   "fields": [
+    {"name": "shop", "label": "Store subdomain", "secret": false, "find": "The part before .myshopify.com", "example": "quillstone-goods"},
+    {"name": "client_id", "label": "Client ID", "secret": false, "find": "Dev Dashboard, your app, Settings"},
+    {"name": "client_secret", "label": "Client secret", "secret": true, "find": "Dev Dashboard, your app, Settings"}
+   ],
+   "from": "https://shopify.dev/docs/apps/build/dev-dashboard/get-api-access-tokens"}
+ ],
+ "sandbox": {"name": "Dev store", "get": "https://shopify.dev/docs/apps/build/dev-dashboard/development-stores", "free": true, "differs": "Password protected, no real transactions, and at most 5 new orders a minute.", "from": "https://shopify.dev/docs/apps/build/dev-dashboard/development-stores"},
+ "always": [
+  {"in": "header", "name": "X-Shopify-Access-Token", "value": "the token from the exchange, not the client secret", "from": "https://shopify.dev/docs/apps/build/dev-dashboard/get-api-access-tokens"}
+ ],
+ "hello": {"method": "GET", "base": "https://{shop}.myshopify.com", "path": "/admin/api/2026-10/shop.json", "name": "Read the shop", "from": "https://shopify.dev/docs/api/admin-rest"},
+ "limits": [
+  {"says": "REST: bucket of 40 refilling 2 a second per app and store, higher on Plus.", "perMinute": 120, "wait": "Retry-After", "from": "https://shopify.dev/docs/api/admin-rest"},
+  {"says": "GraphQL is limited by query cost; a single query over 1,000 points is refused.", "from": "https://shopify.dev/docs/api/admin-graphql/latest"}
+ ],
+ "holds": [
+  {"on": "Order", "effect": "read", "says": "Without read_all_orders only orders from the last 60 days are visible.", "from": "https://shopify.dev/docs/api/usage/access-scopes"},
+  {"on": "Order", "field": "cancel_reason", "choices": ["customer", "fraud", "inventory", "declined", "other"], "says": "Cancelling uses one of these reasons.", "from": "https://shopify.dev/docs/api/admin-rest/latest/resources/order"},
+  {"on": "Order", "effect": "change", "says": "Little can be changed after creation; line items and quantities need the GraphQL Admin API.", "from": "https://shopify.dev/docs/api/admin-rest/latest/resources/order"},
+  {"on": "Order", "effect": "create", "says": "By default a created order claims no stock and sends no receipt.", "from": "https://shopify.dev/docs/api/admin-rest/latest/resources/order"},
+  {"on": "Order", "says": "Shipping and billing addresses are ignored unless both first_name and last_name are given.", "from": "https://shopify.dev/docs/api/admin-rest/latest/resources/order"},
+  {"on": "Customer", "effect": "read", "says": "Customer fields return null with an error until protected customer data access is granted.", "from": "https://shopify.dev/docs/apps/launch/protected-customer-data"},
+  {"on": "any input list", "says": "An input array takes at most 250 items.", "from": "https://shopify.dev/docs/api/usage/limits"},
+  {"on": "any list", "says": "Paging and counts stop at 25,000 objects.", "from": "https://shopify.dev/docs/api/usage/limits"},
+  {"on": "any mutation", "says": "A 200 reply can still fail: check top-level errors and userErrors, and check whether the change was saved before retrying.", "from": "https://shopify.dev/docs/api/admin-graphql/latest"},
+  {"on": "REST Admin API", "says": "REST is legacy since October 2024; new public apps must use GraphQL.", "from": "https://shopify.dev/docs/api/admin-rest"}
+ ],
+ "errors": {"shape": "own", "reason": "errors", "example": {"errors": [{"message": "Throttled", "extensions": {"code": "THROTTLED"}}]}, "from": "https://shopify.dev/docs/api/admin-graphql/latest"},
+ "repeat": {"field": "idempotencyKey", "says": "Some mutations take a key, as an input or the @idempotent directive; payment capture and billing require one.", "from": "https://shopify.dev/docs/api/usage/idempotent-requests"},
+ "events": {"how": "webhook", "signed": "X-Shopify-Hmac-Sha256, base64 HMAC-SHA256 of the raw body with the client secret", "says": "Answer within 5 seconds; 8 retries over 4 hours, then an API-made subscription is deleted; dedupe on X-Shopify-Webhook-Id.", "from": "https://shopify.dev/docs/apps/build/webhooks/subscribe/https"}
+}

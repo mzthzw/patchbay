@@ -1,0 +1,181 @@
+{
+ "platform": "zoho-crm",
+ "read": "2026-12-24",
+ "before": [
+  {
+   "id": "client",
+   "says": "Register a client in the Zoho API console; a Self Client needs no web address.",
+   "who": "you",
+   "at": "https://api-console.zoho.com/",
+   "from": "https://www.zoho.com/crm/developer/docs/api/v8/register-client.html"
+  },
+  {
+   "id": "region",
+   "says": "Accounts are held in regions (.com, .eu, .in, .com.au, .jp, .com.cn, .ca); sign in and call the API on your own region's domain.",
+   "who": "you",
+   "from": "https://www.zoho.com/crm/developer/docs/api/v8/multi-dc.html"
+  }
+ ],
+ "ways": [
+  {
+   "auth": "oauth-code",
+   "name": "Self Client",
+   "as": "person",
+   "back": "paste",
+   "fields": [
+    {
+     "name": "client_id",
+     "label": "Client ID",
+     "secret": false,
+     "find": "API console, the client's Client Secret tab."
+    },
+    {
+     "name": "client_secret",
+     "label": "Client Secret",
+     "secret": true,
+     "find": "API console, the client's Client Secret tab."
+    },
+    {
+     "name": "code",
+     "label": "Generate Code",
+     "secret": true,
+     "find": "Self Client's Generate Code tab: enter scopes, copy the code and use it at once; it works once and expires in minutes."
+    }
+   ],
+   "make": "https://api-console.zoho.com/",
+   "lasts": "Access token 1 hour, renewed with a refresh token.",
+   "from": "https://www.zoho.com/accounts/protocol/oauth/self-client/authorization-code-flow.html"
+  }
+ ],
+ "sandbox": {
+  "name": "Developer Edition",
+  "get": "https://www.zoho.com/crm/developer/developer-edition.html",
+  "free": true,
+  "differs": "A separate practice organisation with feature limits; its tokens and API domain are its own.",
+  "from": "https://www.zoho.com/crm/developer/developer-edition.html"
+ },
+ "always": [
+  {
+   "in": "header",
+   "name": "Authorization",
+   "value": "Zoho-oauthtoken <access token>",
+   "from": "https://www.zoho.com/crm/developer/docs/api/v8/get-org-data.html"
+  }
+ ],
+ "hello": {
+  "method": "GET",
+  "path": "/crm/v8/org",
+  "name": "company_name",
+  "from": "https://www.zoho.com/crm/developer/docs/api/v8/get-org-data.html"
+ },
+ "limits": [
+  {
+   "says": "Daily credits per 24 hours: 5,000 on Free; from 50,000 on paid editions, rising with user licences. Calls at once: 5 to 25 by edition.",
+   "atOnce": 5,
+   "from": "https://www.zoho.com/crm/developer/docs/api/v8/api-limits.html"
+  }
+ ],
+ "holds": [
+  {
+   "on": "Lead",
+   "needs": [
+    "Last_Name"
+   ],
+   "says": "A lead needs a last name.",
+   "from": "https://www.zoho.com/crm/developer/docs/api/v8/insert-records.html"
+  },
+  {
+   "on": "Contact",
+   "needs": [
+    "Last_Name"
+   ],
+   "says": "A contact needs a last name.",
+   "from": "https://www.zoho.com/crm/developer/docs/api/v8/insert-records.html"
+  },
+  {
+   "on": "Account",
+   "needs": [
+    "Account_Name"
+   ],
+   "says": "An account needs a name.",
+   "from": "https://www.zoho.com/crm/developer/docs/api/v8/insert-records.html"
+  },
+  {
+   "on": "Deal",
+   "needs": [
+    "Deal_Name",
+    "Stage"
+   ],
+   "says": "A deal needs a name and a stage, plus Pipeline when pipelines are switched on.",
+   "from": "https://www.zoho.com/crm/developer/docs/api/v8/insert-records.html"
+  },
+  {
+   "on": "Task",
+   "needs": [
+    "Subject"
+   ],
+   "says": "A task needs a subject.",
+   "from": "https://www.zoho.com/crm/developer/docs/api/v8/insert-records.html"
+  },
+  {
+   "on": "Call",
+   "needs": [
+    "Subject",
+    "Call_Type",
+    "Call_Start_Time",
+    "Call_Duration"
+   ],
+   "says": "A call needs subject, type, start time and duration.",
+   "from": "https://www.zoho.com/crm/developer/docs/api/v8/insert-records.html"
+  },
+  {
+   "on": "Invoice",
+   "needs": [
+    "Subject",
+    "Invoiced_Items"
+   ],
+   "says": "An invoice needs a subject and line items.",
+   "from": "https://www.zoho.com/crm/developer/docs/api/v8/insert-records.html"
+  },
+  {
+   "on": "record",
+   "effect": "create",
+   "says": "At most 100 records per create or update call; unique fields are checked on every insert and repeats are refused as DUPLICATE_DATA.",
+   "from": "https://www.zoho.com/crm/developer/docs/api/v8/insert-records.html"
+  },
+  {
+   "on": "record",
+   "effect": "create",
+   "says": "Workflows run on records added by API unless trigger is sent as an empty list.",
+   "from": "https://www.zoho.com/crm/developer/docs/api/v8/insert-records.html"
+  },
+  {
+   "on": "record",
+   "effect": "change",
+   "says": "A partly failed batch answers 207 with one result per record in order, so check every one.",
+   "from": "https://www.zoho.com/crm/developer/docs/api/v8/update-records.html"
+  },
+  {
+   "on": "record",
+   "effect": "change",
+   "says": "Records still waiting for approval cannot be updated.",
+   "from": "https://www.zoho.com/crm/developer/docs/api/v8/update-records.html"
+  },
+  {
+   "on": "record list",
+   "effect": "read",
+   "says": "Listing records needs the fields parameter, gives at most 200 a page, and past 2,000 needs page_token.",
+   "from": "https://www.zoho.com/crm/developer/docs/api/v8/get-records.html"
+  },
+  {
+   "on": "Lead",
+   "effect": "change",
+   "says": "A lead converts once; a deal made during conversion needs Deal_Name, Closing_Date, Pipeline and Stage.",
+   "from": "https://www.zoho.com/crm/developer/docs/api/v8/convert-lead.html"
+  }
+ ],
+ "repeat": {
+  "says": "Unique fields are checked on insert, so a repeat with the same unique value is refused; without one a retry can duplicate.",
+  "from": "https://www.zoho.com/crm/developer/docs/api/v8/insert-records.html"
+ }
+}

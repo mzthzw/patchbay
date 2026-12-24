@@ -1,0 +1,141 @@
+{
+ "platform": "oracle-fusion",
+ "read": "2026-12-24",
+ "before": [
+  {
+   "id": "user",
+   "says": "Have a service user with the security roles for the resources and methods you will use.",
+   "who": "admin",
+   "from": "https://docs.oracle.com/en/cloud/saas/financials/25d/farfa/Quick_Start.html"
+  },
+  {
+   "id": "optin",
+   "says": "Some resources or fields need their feature to be opted in first.",
+   "who": "admin",
+   "from": "https://docs.oracle.com/en/cloud/saas/financials/25d/farfa/Quick_Start.html"
+  },
+  {
+   "id": "url",
+   "says": "Find your own server address; it is in the welcome email sent to the Oracle Cloud administrator.",
+   "who": "admin",
+   "from": "https://docs.oracle.com/en/cloud/saas/financials/25d/farfa/URL_Paths_for_REST_Services.html"
+  }
+ ],
+ "ways": [
+  {
+   "auth": "basic",
+   "name": "User name and password",
+   "as": "service",
+   "make": "https://docs.oracle.com/en/cloud/saas/financials/25d/farfa/Quick_Start.html",
+   "fields": [
+    {
+     "name": "server",
+     "label": "REST Server URL",
+     "secret": false,
+     "find": "Welcome email from Oracle Cloud",
+     "example": "https://servername.fa.us2.oraclecloud.com"
+    },
+    {
+     "name": "username",
+     "label": "User name",
+     "secret": false,
+     "find": "A service user your administrator sets up"
+    },
+    {
+     "name": "password",
+     "label": "Password",
+     "secret": true,
+     "find": "A service user your administrator sets up"
+    }
+   ],
+   "from": "https://docs.oracle.com/en/cloud/saas/financials/25d/farfa/Quick_Start.html"
+  }
+ ],
+ "hello": {
+  "method": "GET",
+  "path": "/fscmRestApi/resources/11.13.18.05/invoices?limit=1",
+  "name": "Read one payables invoice",
+  "from": "https://docs.oracle.com/en/cloud/saas/financials/25d/farfa/URL_Paths_for_REST_Services.html"
+ },
+ "holds": [
+  {
+   "on": "invoices",
+   "needs": [
+    "InvoiceNumber",
+    "InvoiceAmount",
+    "InvoiceCurrency",
+    "BusinessUnit",
+    "Supplier",
+    "SupplierSite"
+   ],
+   "when": "creating",
+   "says": "A payables invoice needs a number, amount, currency, business unit, supplier and supplier site.",
+   "from": "https://docs.oracle.com/en/cloud/saas/financials/25d/farfa/op-invoices-post.html"
+  },
+  {
+   "on": "invoices",
+   "effect": "change",
+   "says": "The business unit cannot be changed after the invoice is created.",
+   "from": "https://docs.oracle.com/en/cloud/saas/financials/25d/farfa/op-invoices-post.html"
+  },
+  {
+   "on": "invoices",
+   "effect": "change",
+   "says": "The supplier and supplier site cannot be changed after the invoice is created.",
+   "from": "https://docs.oracle.com/en/cloud/saas/financials/25d/farfa/op-invoices-invoicesuniqid-patch.html"
+  },
+  {
+   "on": "invoices",
+   "field": "InvoiceNumber",
+   "most": 50,
+   "says": "Invoice numbers are at most 50 characters.",
+   "from": "https://docs.oracle.com/en/cloud/saas/financials/25d/farfa/op-invoices-post.html"
+  },
+  {
+   "on": "invoices",
+   "says": "A new invoice starts as Not Validated; creating it does not validate it.",
+   "from": "https://docs.oracle.com/en/cloud/saas/financials/25d/farfa/op-invoices-post.html"
+  },
+  {
+   "on": "invoices",
+   "says": "A non-functional-currency invoice needs conversion rate details, typed or defaulted.",
+   "from": "https://docs.oracle.com/en/cloud/saas/financials/25d/farfa/op-invoices-post.html"
+  },
+  {
+   "on": "invoices",
+   "effect": "change",
+   "says": "With Upsert-Mode true the service may update a record instead of creating one; date-effective resources do not support it.",
+   "from": "https://docs.oracle.com/en/cloud/saas/financials/25d/farfa/op-invoices-post.html"
+  },
+  {
+   "on": "receivablesInvoices",
+   "needs": [
+    "InstallmentId",
+    "InstallmentDueDate",
+    "OriginalAmount"
+   ],
+   "when": "sending installments",
+   "says": "Each installment needs its id, due date and original amount.",
+   "from": "https://docs.oracle.com/en/cloud/saas/financials/25d/farfa/op-receivablesinvoices-post.html"
+  },
+  {
+   "on": "payablesPayments",
+   "needs": [
+    "PaymentNumber",
+    "PaymentDate",
+    "PaymentMethodCode",
+    "PaymentCurrency",
+    "BusinessUnit"
+   ],
+   "when": "creating",
+   "says": "A payment needs a number, date, method, currency and business unit.",
+   "from": "https://docs.oracle.com/en/cloud/saas/financials/25d/farfa/op-payablespayments-post.html"
+  },
+  {
+   "on": "payablesPayments",
+   "effect": "money",
+   "says": "Each invoice paid needs its invoice id, number, installment and amount.",
+   "from": "https://docs.oracle.com/en/cloud/saas/financials/25d/farfa/op-payablespayments-post.html"
+  }
+ ]
+}

@@ -1,0 +1,172 @@
+{
+ "platform": "gmail",
+ "read": "2026-12-24",
+ "before": [
+  {
+   "id": "client",
+   "says": "Create a Google Cloud project, turn on the API and make an OAuth client or service account.",
+   "who": "you",
+   "at": "https://console.cloud.google.com/auth/clients",
+   "from": "https://developers.google.com/workspace/guides/create-credentials"
+  },
+  {
+   "id": "consent",
+   "says": "Set up the OAuth consent screen; if it is External, add your own address as a test user.",
+   "who": "you",
+   "from": "https://developers.google.com/workspace/guides/configure-oauth-consent"
+  },
+  {
+   "id": "verification",
+   "says": "Public apps using Gmail read or compose scopes need Google's restricted-scope verification, plus a security assessment if the data reaches a server.",
+   "who": "vendor",
+   "only": "others",
+   "from": "https://developers.google.com/workspace/gmail/api/auth/scopes"
+  },
+  {
+   "id": "delegation",
+   "says": "Only for a service account acting as staff: a super administrator authorises its client id and scopes; up to 24 hours to take effect.",
+   "who": "admin",
+   "from": "https://developers.google.com/identity/protocols/oauth2/service-account"
+  }
+ ],
+ "ways": [
+  {
+   "auth": "oauth-code",
+   "name": "OAuth client ID (web application)",
+   "as": "person",
+   "back": "http-localhost",
+   "fields": [
+    {
+     "name": "client_id",
+     "label": "Client ID",
+     "secret": false,
+     "find": "Google Cloud console, Google Auth platform, Clients"
+    },
+    {
+     "name": "client_secret",
+     "label": "Client secret",
+     "secret": true,
+     "find": "The downloaded client JSON"
+    }
+   ],
+   "make": "https://console.cloud.google.com/auth/clients",
+   "lasts": "While an External app is in Testing, the refresh token dies after 7 days",
+   "from": "https://developers.google.com/identity/protocols/oauth2/web-server"
+  },
+  {
+   "auth": "jwt",
+   "name": "Service account with domain-wide delegation",
+   "as": "service",
+   "fields": [
+    {
+     "name": "client_email",
+     "label": "client_email",
+     "secret": false,
+     "find": "The service account's JSON key"
+    },
+    {
+     "name": "private_key",
+     "label": "private_key",
+     "secret": true,
+     "find": "The JSON key, downloadable only once"
+    },
+    {
+     "name": "subject",
+     "label": "sub (user to act as)",
+     "secret": false,
+     "find": "An address in your Workspace domain"
+    }
+   ],
+   "make": "https://console.cloud.google.com/iam-admin/serviceaccounts",
+   "from": "https://developers.google.com/identity/protocols/oauth2/service-account"
+  }
+ ],
+ "hello": {
+  "method": "GET",
+  "path": "/gmail/v1/users/me/profile",
+  "base": "https://gmail.googleapis.com",
+  "name": "Your address and message count",
+  "from": "https://developers.google.com/workspace/gmail/api/reference/rest/v1/users/getProfile"
+ },
+ "limits": [
+  {
+   "says": "6,000 quota units a minute per user and 1,200,000 per project; a send costs 100, a full get 60, a list 5.",
+   "from": "https://developers.google.com/workspace/gmail/api/reference/quota"
+  }
+ ],
+ "holds": [
+  {
+   "on": "message",
+   "needs": [
+    "raw"
+   ],
+   "says": "A message is sent as a whole RFC 2822 email, base64url encoded, in raw.",
+   "from": "https://developers.google.com/workspace/gmail/api/guides/sending"
+  },
+  {
+   "on": "message",
+   "effect": "send",
+   "says": "To stay in a thread, give threadId, set In-Reply-To and References, and keep the Subject the same.",
+   "from": "https://developers.google.com/workspace/gmail/api/guides/threads"
+  },
+  {
+   "on": "draft",
+   "effect": "send",
+   "says": "A draft is sent with drafts.send, not messages.send.",
+   "from": "https://developers.google.com/workspace/gmail/api/guides/sending"
+  },
+  {
+   "on": "message",
+   "effect": "delete",
+   "says": "messages.delete removes mail for good and needs the full mail.google.com scope; use trash instead.",
+   "from": "https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.messages/delete"
+  },
+  {
+   "on": "message",
+   "effect": "read",
+   "says": "Read, compose and modify scopes are restricted; send alone is only sensitive.",
+   "from": "https://developers.google.com/workspace/gmail/api/auth/scopes"
+  },
+  {
+   "on": "watch",
+   "effect": "read",
+   "says": "Push notices go through Cloud Pub/Sub, and the watch must be renewed at least every 7 days.",
+   "from": "https://developers.google.com/workspace/gmail/api/guides/push"
+  },
+  {
+   "on": "message",
+   "effect": "send",
+   "says": "Too many sends, too much data or too many calls at once answers 429 for that user.",
+   "from": "https://developers.google.com/workspace/gmail/api/guides/handle-errors"
+  },
+  {
+   "on": "token",
+   "effect": "access",
+   "says": "A refresh token can stop working at any time (7 days in Testing, 6 months unused, access revoked); plan to sign in again.",
+   "from": "https://developers.google.com/identity/protocols/oauth2"
+  }
+ ],
+ "errors": {
+  "shape": "own",
+  "reason": "error.errors[0].reason",
+  "example": {
+   "error": {
+    "code": 401,
+    "message": "Invalid Credentials",
+    "errors": [
+     {
+      "domain": "global",
+      "reason": "authError",
+      "message": "Invalid Credentials"
+     }
+    ]
+   }
+  },
+  "from": "https://developers.google.com/workspace/gmail/api/guides/handle-errors"
+ },
+ "events": {
+  "how": "webhook",
+  "says": "Gmail publishes to a Cloud Pub/Sub topic you own (push or pull).",
+  "from": "https://developers.google.com/workspace/gmail/api/guides/push"
+ }
+}

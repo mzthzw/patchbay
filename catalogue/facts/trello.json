@@ -1,0 +1,155 @@
+{
+  "platform": "trello",
+  "read": "2026-12-24",
+  "before": [
+    {
+      "id": "power-up",
+      "says": "An API key exists only for a Power-Up, so create one first.",
+      "who": "you",
+      "at": "https://trello.com/apps/admin",
+      "from": "https://developer.atlassian.com/cloud/trello/guides/rest-api/api-introduction/"
+    },
+    {
+      "id": "origins",
+      "says": "For a sign-in that returns to your app, add its address to the key's allowed origins (http://localhost:3000 works).",
+      "who": "you",
+      "only": "others",
+      "from": "https://developer.atlassian.com/cloud/trello/guides/rest-api/authorization/"
+    }
+  ],
+  "ways": [
+    {
+      "auth": "key",
+      "name": "API key and token",
+      "as": "person",
+      "fields": [
+        {
+          "name": "key",
+          "label": "API Key",
+          "secret": false,
+          "find": "Power-Up admin, Trello Auth tab, Generate a new API Key"
+        },
+        {
+          "name": "token",
+          "label": "Token",
+          "secret": true,
+          "find": "The Token link beside the key, then Allow"
+        }
+      ],
+      "make": "https://trello.com/apps/admin",
+      "lasts": "1 hour, 1 day, 30 days or never, chosen at authorisation",
+      "from": "https://developer.atlassian.com/cloud/trello/guides/rest-api/api-introduction/"
+    }
+  ],
+  "hello": {
+    "method": "GET",
+    "path": "/members/me",
+    "base": "https://api.trello.com/1",
+    "name": "Get the member who owns the token",
+    "from": "https://developer.atlassian.com/cloud/trello/guides/rest-api/api-introduction/"
+  },
+  "limits": [
+    {
+      "says": "100 requests per 10 seconds per token, 300 per 10 seconds per key.",
+      "from": "https://developer.atlassian.com/cloud/trello/guides/rest-api/rate-limits/"
+    },
+    {
+      "says": "/1/members/ paths allow 100 requests per 900 seconds.",
+      "from": "https://developer.atlassian.com/cloud/trello/guides/rest-api/rate-limits/"
+    }
+  ],
+  "holds": [
+    {
+      "on": "Card",
+      "needs": [
+        "idList"
+      ],
+      "says": "A card needs the id of the list it goes in.",
+      "from": "https://developer.atlassian.com/cloud/trello/swagger.v3.json"
+    },
+    {
+      "on": "Card",
+      "after": "List lookup",
+      "says": "Boards and lists must be looked up first to get the list id.",
+      "from": "https://developer.atlassian.com/cloud/trello/guides/rest-api/api-introduction/"
+    },
+    {
+      "on": "List",
+      "needs": [
+        "name",
+        "idBoard"
+      ],
+      "says": "A list needs a name and the long board id.",
+      "from": "https://developer.atlassian.com/cloud/trello/swagger.v3.json"
+    },
+    {
+      "on": "Board",
+      "field": "name",
+      "most": 16384,
+      "says": "A board name is 1 to 16,384 characters.",
+      "from": "https://developer.atlassian.com/cloud/trello/swagger.v3.json"
+    },
+    {
+      "on": "Card",
+      "field": "desc",
+      "most": 16384,
+      "says": "A card description is at most 16,384 characters.",
+      "from": "https://developer.atlassian.com/cloud/trello/guides/rest-api/object-definitions/"
+    },
+    {
+      "on": "Card",
+      "effect": "delete",
+      "says": "Archive a card by setting closed to true; a deleted card cannot be restored.",
+      "from": "https://support.atlassian.com/trello/docs/archiving-and-deleting-cards/"
+    },
+    {
+      "on": "Card",
+      "effect": "create",
+      "says": "A board holds about 5,000 open cards.",
+      "from": "https://developer.atlassian.com/cloud/trello/guides/rest-api/limits/"
+    },
+    {
+      "on": "Card",
+      "effect": "create",
+      "says": "A card holds about 950 attachments and 475 checklists.",
+      "from": "https://developer.atlassian.com/cloud/trello/guides/rest-api/limits/"
+    },
+    {
+      "on": "Attachment",
+      "effect": "create",
+      "says": "An attached url must start with http:// or https://; the name is at most 256 characters.",
+      "from": "https://developer.atlassian.com/cloud/trello/swagger.v3.json"
+    },
+    {
+      "on": "Checklist",
+      "needs": [
+        "idCard"
+      ],
+      "says": "A checklist needs the card's id.",
+      "from": "https://developer.atlassian.com/cloud/trello/swagger.v3.json"
+    },
+    {
+      "on": "Comment",
+      "needs": [
+        "text"
+      ],
+      "says": "A comment needs its text.",
+      "from": "https://developer.atlassian.com/cloud/trello/swagger.v3.json"
+    }
+  ],
+  "errors": {
+    "shape": "own",
+    "reason": "message",
+    "example": {
+      "error": "API_TOKEN_LIMIT_EXCEEDED",
+      "message": "Rate limit exceeded"
+    },
+    "from": "https://developer.atlassian.com/cloud/trello/guides/rest-api/rate-limits/"
+  },
+  "events": {
+    "how": "webhook",
+    "signed": "X-Trello-Webhook",
+    "says": "The address must answer a HEAD request with 200; retried 3 times.",
+    "from": "https://developer.atlassian.com/cloud/trello/guides/rest-api/webhooks/"
+  }
+}

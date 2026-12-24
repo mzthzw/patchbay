@@ -1,0 +1,186 @@
+{
+ "platform": "woocommerce",
+ "read": "2026-12-24",
+ "before": [
+  {
+   "id": "version",
+   "says": "Needs WooCommerce 3.5+ and WordPress 4.4+.",
+   "who": "admin",
+   "from": "https://woocommerce.github.io/woocommerce-rest-api-docs/"
+  },
+  {
+   "id": "permalinks",
+   "says": "Turn on pretty permalinks in Settings, Permalinks; the default ones do not work.",
+   "who": "admin",
+   "from": "https://woocommerce.github.io/woocommerce-rest-api-docs/"
+  },
+  {
+   "id": "key",
+   "says": "Generate a REST API key for a WordPress user with Read, Write or Read/Write access; it gets that user's permissions.",
+   "who": "admin",
+   "from": "https://woocommerce.github.io/woocommerce-rest-api-docs/"
+  }
+ ],
+ "ways": [
+  {
+   "auth": "basic",
+   "name": "REST API key over HTTPS",
+   "as": "service",
+   "make": "https://woocommerce.github.io/woocommerce-rest-api-docs/",
+   "lasts": "Until revoked; stops working if its user is deleted.",
+   "fields": [
+    {
+     "name": "store",
+     "label": "Store URL",
+     "secret": false,
+     "find": "The shop's address",
+     "example": "https://shop.example.com"
+    },
+    {
+     "name": "username",
+     "label": "Consumer Key",
+     "secret": true,
+     "find": "WooCommerce, Settings, Advanced, REST API, Add Key",
+     "pattern": "^ck_"
+    },
+    {
+     "name": "password",
+     "label": "Consumer Secret",
+     "secret": true,
+     "find": "Shown when the key is generated",
+     "pattern": "^cs_"
+    }
+   ],
+   "from": "https://woocommerce.github.io/woocommerce-rest-api-docs/"
+  },
+  {
+   "auth": "signed",
+   "name": "OAuth 1.0a one-legged (plain HTTP stores)",
+   "as": "service",
+   "make": "https://woocommerce.github.io/woocommerce-rest-api-docs/",
+   "fields": [
+    {
+     "name": "store",
+     "label": "Store URL",
+     "secret": false,
+     "find": "The shop's address",
+     "example": "https://shop.example.com"
+    },
+    {
+     "name": "username",
+     "label": "Consumer Key",
+     "secret": true,
+     "find": "WooCommerce, Settings, Advanced, REST API, Add Key",
+     "pattern": "^ck_"
+    },
+    {
+     "name": "password",
+     "label": "Consumer Secret",
+     "secret": true,
+     "find": "Shown when the key is generated",
+     "pattern": "^cs_"
+    }
+   ],
+   "from": "https://woocommerce.github.io/woocommerce-rest-api-docs/"
+  }
+ ],
+ "hello": {
+  "method": "GET",
+  "path": "/wp-json/wc/v3/system_status",
+  "name": "Read the store's system status",
+  "from": "https://woocommerce.github.io/woocommerce-rest-api-docs/"
+ },
+ "holds": [
+  {
+   "on": "order",
+   "field": "status",
+   "choices": [
+    "pending",
+    "processing",
+    "on-hold",
+    "completed",
+    "cancelled",
+    "refunded",
+    "failed",
+    "trash"
+   ],
+   "says": "Status is one of these; a new order is pending unless set.",
+   "from": "https://woocommerce.github.io/woocommerce-rest-api-docs/"
+  },
+  {
+   "on": "order",
+   "effect": "change",
+   "says": "set_paid moves the order to processing and reduces stock.",
+   "from": "https://woocommerce.github.io/woocommerce-rest-api-docs/"
+  },
+  {
+   "on": "order",
+   "effect": "create",
+   "says": "created_via can be set only at creation.",
+   "from": "https://woocommerce.github.io/woocommerce-rest-api-docs/"
+  },
+  {
+   "on": "refund",
+   "effect": "money",
+   "says": "By default api_refund sends real money back through the payment gateway; set it false to only record.",
+   "from": "https://woocommerce.github.io/woocommerce-rest-api-docs/"
+  },
+  {
+   "on": "refund",
+   "effect": "money",
+   "says": "Refunded items are restocked unless api_restock is false.",
+   "from": "https://woocommerce.github.io/woocommerce-rest-api-docs/"
+  },
+  {
+   "on": "refund",
+   "effect": "money",
+   "says": "A given amount overrides the line item totals.",
+   "from": "https://woocommerce.github.io/woocommerce-rest-api-docs/"
+  },
+  {
+   "on": "refund",
+   "effect": "money",
+   "says": "compute_totals needs WooCommerce 11.1.0; older stores ignore it and can record a 0.00 refund.",
+   "from": "https://woocommerce.github.io/woocommerce-rest-api-docs/"
+  },
+  {
+   "on": "customer",
+   "effect": "delete",
+   "says": "Customers cannot be trashed; deletion needs force=true and is permanent.",
+   "from": "https://woocommerce.github.io/woocommerce-rest-api-docs/"
+  },
+  {
+   "on": "batch",
+   "says": "A batch creates, updates or deletes at most 100 objects by default.",
+   "from": "https://woocommerce.github.io/woocommerce-rest-api-docs/"
+  },
+  {
+   "on": "list",
+   "says": "Lists return 10 items a page unless per_page is set.",
+   "from": "https://woocommerce.github.io/woocommerce-rest-api-docs/"
+  },
+  {
+   "on": "webhook",
+   "says": "A webhook is disabled after 5 failed deliveries in a row and must be re-enabled.",
+   "from": "https://woocommerce.github.io/woocommerce-rest-api-docs/"
+  }
+ ],
+ "errors": {
+  "shape": "own",
+  "reason": "message",
+  "example": {
+   "code": "woocommerce_rest_invalid_id",
+   "message": "Invalid ID.",
+   "data": {
+    "status": 400
+   }
+  },
+  "from": "https://woocommerce.github.io/woocommerce-rest-api-docs/"
+ },
+ "events": {
+  "how": "webhook",
+  "signed": "X-WC-Webhook-Signature, base64 HMAC-SHA256 of the payload with the webhook secret",
+  "says": "Delivered in the background by WordPress cron.",
+  "from": "https://woocommerce.github.io/woocommerce-rest-api-docs/"
+ }
+}

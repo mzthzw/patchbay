@@ -1,0 +1,209 @@
+{
+ "platform": "square",
+ "read": "2026-12-24",
+ "before": [
+  {
+   "id": "app",
+   "says": "Create an application in the Developer Console; it has separate Sandbox and Production tokens.",
+   "who": "you",
+   "from": "https://developer.squareup.com/docs/build-basics/access-tokens"
+  },
+  {
+   "id": "payments-on",
+   "says": "The seller account must be set up to accept payments before automatic-payment invoices can be published.",
+   "who": "you",
+   "only": "live",
+   "from": "https://developer.squareup.com/docs/invoices-api/overview"
+  }
+ ],
+ "ways": [
+  {
+   "auth": "key",
+   "name": "Personal access token",
+   "as": "service",
+   "make": "https://developer.squareup.com/apps",
+   "fields": [
+    {
+     "name": "token",
+     "label": "Access token",
+     "secret": true,
+     "find": "Developer Console, your app, Credentials; choose Sandbox or Production, then Show"
+    }
+   ],
+   "from": "https://developer.squareup.com/docs/build-basics/access-tokens"
+  },
+  {
+   "auth": "oauth-code",
+   "name": "OAuth code flow",
+   "as": "person",
+   "back": "https-only",
+   "make": "https://developer.squareup.com/apps",
+   "lasts": "Access token 30 days; code-flow refresh token lasts until revoked.",
+   "fields": [
+    {
+     "name": "client_id",
+     "label": "Application ID",
+     "secret": false,
+     "find": "Developer Console, your app, OAuth page"
+    },
+    {
+     "name": "client_secret",
+     "label": "Application secret",
+     "secret": true,
+     "find": "Developer Console, your app, OAuth page"
+    }
+   ],
+   "from": "https://developer.squareup.com/docs/oauth-api/create-urls-for-square-authorization"
+  }
+ ],
+ "sandbox": {
+  "name": "Square Sandbox",
+  "get": "https://developer.squareup.com/docs/devtools/sandbox/overview",
+  "free": true,
+  "host": "https://connect.squareupsandbox.com",
+  "differs": "Test payment values only; its dashboard has a subset of features.",
+  "from": "https://developer.squareup.com/docs/devtools/sandbox/overview"
+ },
+ "always": [
+  {
+   "in": "header",
+   "name": "Square-Version",
+   "value": "optional API version date; without it the app's pinned default is used",
+   "from": "https://developer.squareup.com/docs/build-basics/versioning-overview"
+  }
+ ],
+ "hello": {
+  "method": "GET",
+  "base": "https://connect.squareup.com",
+  "path": "/v2/merchants/me",
+  "name": "Read the merchant this token reaches",
+  "from": "https://github.com/square/connect-api-specification"
+ },
+ "limits": [
+  {
+   "says": "No published numbers; bursts get 429 RATE_LIMITED, retry with growing delays and jitter.",
+   "from": "https://developer.squareup.com/docs/build-basics/general-considerations/handling-errors"
+  }
+ ],
+ "holds": [
+  {
+   "on": "invoice",
+   "after": "order",
+   "says": "An invoice is made for an order created with the Orders API, which must be OPEN.",
+   "from": "https://developer.squareup.com/docs/invoices-api/create-publish-invoices"
+  },
+  {
+   "on": "invoice",
+   "after": "customer",
+   "says": "The recipient's customer profile needs an email address or phone number (email if delivered by email or auto-charged).",
+   "from": "https://developer.squareup.com/docs/invoices-api/create-publish-invoices"
+  },
+  {
+   "on": "invoice",
+   "effect": "create",
+   "says": "Invoices can only be made for order locations in the US or Canada per the create guide; check availability for others.",
+   "from": "https://developer.squareup.com/docs/invoices-api/create-publish-invoices"
+  },
+  {
+   "on": "invoice",
+   "after": "publish",
+   "says": "Create makes a DRAFT; nothing happens until it is published, with its current version.",
+   "from": "https://developer.squareup.com/docs/invoices-api/create-publish-invoices"
+  },
+  {
+   "on": "invoice",
+   "needs": [
+    "due_date",
+    "request_type"
+   ],
+   "says": "Each payment request needs due_date and request_type.",
+   "from": "https://developer.squareup.com/docs/invoices-api/create-publish-invoices"
+  },
+  {
+   "on": "invoice",
+   "effect": "delete",
+   "says": "Only drafts can be deleted; drafts and paid, refunded, canceled or failed invoices cannot be canceled.",
+   "from": "https://github.com/square/connect-api-specification"
+  },
+  {
+   "on": "invoice",
+   "effect": "change",
+   "says": "order_id and location_id cannot be changed; updates need the current version.",
+   "from": "https://github.com/square/connect-api-specification"
+  },
+  {
+   "on": "invoice",
+   "field": "invoice_number",
+   "most": 191,
+   "says": "Invoice number is unique within a location.",
+   "from": "https://github.com/square/connect-api-specification"
+  },
+  {
+   "on": "payment",
+   "needs": [
+    "source_id",
+    "idempotency_key"
+   ],
+   "says": "A payment needs source_id and an idempotency_key.",
+   "from": "https://github.com/square/connect-api-specification"
+  },
+  {
+   "on": "payment",
+   "effect": "money",
+   "says": "Amounts are in the smallest unit of the currency, so USD is in cents.",
+   "from": "https://github.com/square/connect-api-specification"
+  },
+  {
+   "on": "payment",
+   "effect": "money",
+   "says": "With order_id, amount_money must equal the order total; otherwise use PayOrder for several payments.",
+   "from": "https://developer.squareup.com/docs/payments-api/take-payments"
+  },
+  {
+   "on": "refund",
+   "effect": "money",
+   "says": "Only COMPLETED payments, within a year, up to what was collected, and at most 20 refunds a payment.",
+   "from": "https://developer.squareup.com/docs/payments-api/refund-payments"
+  },
+  {
+   "on": "refund",
+   "needs": [
+    "idempotency_key",
+    "amount_money"
+   ],
+   "says": "A refund needs idempotency_key and amount_money.",
+   "from": "https://github.com/square/connect-api-specification"
+  },
+  {
+   "on": "customer",
+   "effect": "create",
+   "says": "Give at least one of given_name, family_name, company_name, email_address or phone_number.",
+   "from": "https://github.com/square/connect-api-specification"
+  }
+ ],
+ "errors": {
+  "shape": "own",
+  "reason": "errors[].detail",
+  "example": {
+   "errors": [
+    {
+     "category": "INVALID_REQUEST_ERROR",
+     "code": "NOT_FOUND",
+     "detail": "Invented example: no such record."
+    }
+   ]
+  },
+  "from": "https://developer.squareup.com/docs/build-basics/general-considerations/handling-errors"
+ },
+ "repeat": {
+  "field": "idempotency_key",
+  "says": "Same key returns the first result; a changed request with a used key errors. Payment and refund keys are up to 45 characters.",
+  "from": "https://developer.squareup.com/docs/build-basics/common-api-patterns/idempotency"
+ },
+ "events": {
+  "how": "webhook",
+  "signed": "x-square-hmacsha256-signature, HMAC-SHA-256 with the subscription's signature key",
+  "says": "HTTPS required; retried for up to 24 hours.",
+  "from": "https://developer.squareup.com/docs/webhooks/overview"
+ }
+}

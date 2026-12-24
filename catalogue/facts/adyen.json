@@ -1,0 +1,211 @@
+{
+ "platform": "adyen",
+ "read": "2026-12-24",
+ "before": [
+  {
+   "id": "test-account",
+   "says": "Create a free test account; it does not promise you can process live payments.",
+   "who": "you",
+   "only": "sandbox",
+   "at": "https://docs.adyen.com/set-up-adyen-payments",
+   "from": "https://docs.adyen.com/set-up-adyen-payments"
+  },
+  {
+   "id": "live-account",
+   "says": "Check eligibility, apply through Adyen, sign the contract and, for cards, the data security attestation.",
+   "who": "vendor",
+   "only": "live",
+   "from": "https://docs.adyen.com/set-up-adyen-payments"
+  },
+  {
+   "id": "roles",
+   "says": "The API credential needs the roles for each API used; managing credentials needs the Manage API credentials role.",
+   "who": "admin",
+   "from": "https://docs.adyen.com/development-resources/api-credentials"
+  },
+  {
+   "id": "live-prefix",
+   "says": "Live calls go to your own URL prefix, shown under Developers, API URLs; live keys are separate.",
+   "who": "you",
+   "only": "live",
+   "from": "https://docs.adyen.com/development-resources/live-endpoints"
+  }
+ ],
+ "ways": [
+  {
+   "auth": "key",
+   "name": "API key",
+   "as": "service",
+   "make": "https://docs.adyen.com/development-resources/api-credentials",
+   "fields": [
+    {
+     "name": "key",
+     "label": "API key",
+     "secret": true,
+     "find": "Customer Area, Developers, API credentials"
+    },
+    {
+     "name": "merchantAccount",
+     "label": "Merchant account",
+     "secret": false,
+     "find": "Customer Area account name",
+     "example": "QuillstoneGoodsECOM"
+    }
+   ],
+   "from": "https://docs.adyen.com/development-resources/api-authentication"
+  },
+  {
+   "auth": "basic",
+   "name": "Basic authentication",
+   "as": "service",
+   "make": "https://docs.adyen.com/development-resources/api-credentials",
+   "fields": [
+    {
+     "name": "username",
+     "label": "Username",
+     "secret": false,
+     "find": "API credential, format ws_...@Company.YourAccount",
+     "example": "ws_000000@Company.QuillstoneGoods"
+    },
+    {
+     "name": "password",
+     "label": "Password",
+     "secret": true,
+     "find": "Generated on the API credential"
+    }
+   ],
+   "from": "https://docs.adyen.com/development-resources/api-authentication"
+  }
+ ],
+ "sandbox": {
+  "name": "Test account",
+  "get": "https://docs.adyen.com/set-up-adyen-payments",
+  "free": true,
+  "host": "https://checkout-test.adyen.com",
+  "differs": "Test payment details only; settings are not copied to live.",
+  "from": "https://docs.adyen.com/set-up-adyen-payments"
+ },
+ "always": [
+  {
+   "in": "header",
+   "name": "x-API-key",
+   "value": "your API key",
+   "from": "https://docs.adyen.com/development-resources/api-authentication"
+  }
+ ],
+ "hello": {
+  "method": "GET",
+  "base": "https://management-test.adyen.com/v3",
+  "path": "/me",
+  "name": "Show the API credential in use (needs a Management API role)",
+  "from": "https://docs.adyen.com/api-explorer/Management/3/get/me"
+ },
+ "limits": [
+  {
+   "says": "Too many requests get 429; retry with exponential backoff and jitter. Request bodies under 10 MB.",
+   "from": "https://docs.adyen.com/development-resources/response-handling"
+  }
+ ],
+ "holds": [
+  {
+   "on": "payment",
+   "needs": [
+    "amount",
+    "merchantAccount",
+    "paymentMethod",
+    "reference",
+    "returnUrl"
+   ],
+   "says": "A payment needs amount, merchantAccount, paymentMethod, reference and returnUrl.",
+   "from": "https://github.com/Adyen/adyen-openapi"
+  },
+  {
+   "on": "payment",
+   "effect": "money",
+   "says": "A 200 can still be a refusal: read resultCode and refusalReason.",
+   "from": "https://docs.adyen.com/development-resources/response-handling"
+  },
+  {
+   "on": "amount",
+   "effect": "money",
+   "says": "Values are in minor units, by the currency's number of decimals.",
+   "from": "https://docs.adyen.com/development-resources/currency-codes"
+  },
+  {
+   "on": "capture",
+   "effect": "money",
+   "says": "Capture at most the authorised amount; on a single partial capture the rest is cancelled.",
+   "from": "https://docs.adyen.com/online-payments/capture"
+  },
+  {
+   "on": "capture",
+   "effect": "money",
+   "says": "Some methods such as iDEAL capture at once and cannot be captured separately.",
+   "from": "https://docs.adyen.com/online-payments/capture"
+  },
+  {
+   "on": "capture",
+   "effect": "money",
+   "says": "A 200 on capture only means received; the outcome comes in a webhook.",
+   "from": "https://docs.adyen.com/development-resources/response-handling"
+  },
+  {
+   "on": "refund",
+   "after": "capture",
+   "says": "Only captured payments can be refunded; cancel an uncaptured one.",
+   "from": "https://docs.adyen.com/online-payments/refund"
+  },
+  {
+   "on": "refund",
+   "effect": "money",
+   "says": "Partial refunds together cannot exceed the captured amount, in the authorisation's currency.",
+   "from": "https://docs.adyen.com/online-payments/refund"
+  },
+  {
+   "on": "cancel",
+   "effect": "money",
+   "says": "A captured payment can no longer be cancelled.",
+   "from": "https://docs.adyen.com/online-payments/cancel"
+  },
+  {
+   "on": "capture",
+   "needs": [
+    "amount",
+    "merchantAccount"
+   ],
+   "says": "A capture needs amount and merchantAccount; your reference is at most 80 characters.",
+   "from": "https://github.com/Adyen/adyen-openapi"
+  },
+  {
+   "on": "refund",
+   "needs": [
+    "amount",
+    "merchantAccount"
+   ],
+   "says": "A refund needs amount and merchantAccount.",
+   "from": "https://github.com/Adyen/adyen-openapi"
+  }
+ ],
+ "errors": {
+  "shape": "own",
+  "reason": "message",
+  "example": {
+   "status": 422,
+   "errorCode": "101",
+   "message": "Invalid card number",
+   "errorType": "validation"
+  },
+  "from": "https://docs.adyen.com/development-resources/error-codes"
+ },
+ "repeat": {
+  "header": "idempotency-key",
+  "says": "For POST requests, up to 64 characters.",
+  "from": "https://docs.adyen.com/development-resources/api-idempotency"
+ },
+ "events": {
+  "how": "webhook",
+  "signed": "Optional HMAC signature (hmacSignature), one key per endpoint; also basic auth or OAuth",
+  "says": "Answer with a 2xx; failures are queued and retried for up to 30 days.",
+  "from": "https://docs.adyen.com/development-resources/webhooks/troubleshoot"
+ }
+}

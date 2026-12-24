@@ -1,0 +1,191 @@
+{
+ "platform": "google-bigquery",
+ "read": "2026-12-24",
+ "before": [
+  {
+   "id": "project",
+   "says": "A Google Cloud project with the BigQuery API enabled.",
+   "who": "you",
+   "at": "https://developers.google.com/identity/protocols/oauth2/web-server",
+   "from": "https://developers.google.com/identity/protocols/oauth2/web-server"
+  },
+  {
+   "id": "iam",
+   "says": "The signed-in identity needs permission to create jobs in the project (bigquery.jobs.create).",
+   "who": "admin",
+   "from": "https://docs.cloud.google.com/bigquery/docs/reference/rest/v2/jobs/query"
+  },
+  {
+   "id": "client",
+   "says": "For sign-in, create an OAuth client with your redirect address.",
+   "who": "you",
+   "from": "https://developers.google.com/identity/protocols/oauth2/web-server"
+  },
+  {
+   "id": "billing",
+   "says": "DML and streaming need a billing account; without one they fail.",
+   "who": "admin",
+   "only": "write",
+   "from": "https://docs.cloud.google.com/bigquery/docs/sandbox"
+  }
+ ],
+ "ways": [
+  {
+   "auth": "oauth-code",
+   "name": "OAuth web server flow",
+   "as": "person",
+   "back": "http-localhost",
+   "fields": [
+    {
+     "name": "client_id",
+     "label": "Client ID",
+     "secret": false,
+     "find": "Google Cloud console, your OAuth client"
+    },
+    {
+     "name": "client_secret",
+     "label": "Client secret",
+     "secret": true,
+     "find": "Google Cloud console, your OAuth client"
+    }
+   ],
+   "make": "https://developers.google.com/identity/protocols/oauth2/web-server",
+   "lasts": "While the consent screen is in Testing with external users, refresh tokens expire after 7 days. Ask for access_type=offline.",
+   "from": "https://developers.google.com/identity/protocols/oauth2/web-server"
+  },
+  {
+   "auth": "jwt",
+   "name": "Service account key",
+   "as": "service",
+   "fields": [
+    {
+     "name": "key",
+     "label": "Service account key (JSON)",
+     "secret": true,
+     "find": "Made on the service account in the console"
+    }
+   ],
+   "make": "https://developers.google.com/identity/protocols/oauth2",
+   "from": "https://developers.google.com/identity/protocols/oauth2"
+  }
+ ],
+ "sandbox": {
+  "name": "BigQuery sandbox",
+  "get": "https://docs.cloud.google.com/bigquery/docs/sandbox",
+  "free": true,
+  "differs": "No DML or streaming; tables expire after 60 days; 10 GiB storage and 1 TiB of queries a month.",
+  "from": "https://docs.cloud.google.com/bigquery/docs/sandbox"
+ },
+ "always": [
+  {
+   "in": "path",
+   "name": "projectId",
+   "value": "the Google Cloud project id",
+   "from": "https://docs.cloud.google.com/bigquery/docs/reference/rest/v2/jobs/query"
+  }
+ ],
+ "hello": {
+  "method": "GET",
+  "base": "https://bigquery.googleapis.com",
+  "path": "/bigquery/v2/projects",
+  "name": "List the projects this sign-in reaches",
+  "from": "https://docs.cloud.google.com/bigquery/docs/reference/rest/v2/projects/list"
+ },
+ "limits": [
+  {
+   "says": "Each table allows 25 DML or insert statements every 10 seconds, and 1,500 load, copy or overwrite changes a day.",
+   "from": "https://docs.cloud.google.com/bigquery/quotas"
+  }
+ ],
+ "holds": [
+  {
+   "on": "query",
+   "needs": [
+    "query"
+   ],
+   "says": "A query request needs the SQL.",
+   "from": "https://docs.cloud.google.com/bigquery/docs/reference/rest/v2/jobs/query"
+  },
+  {
+   "on": "query",
+   "needs": [
+    "useLegacySql"
+   ],
+   "says": "Legacy SQL is the default; set useLegacySql false for GoogleSQL.",
+   "from": "https://docs.cloud.google.com/bigquery/docs/reference/rest/v2/jobs/query"
+  },
+  {
+   "on": "query",
+   "effect": "read",
+   "says": "If jobComplete is false, poll getQueryResults for the rows.",
+   "from": "https://docs.cloud.google.com/bigquery/docs/reference/rest/v2/jobs/query"
+  },
+  {
+   "on": "query",
+   "effect": "money",
+   "says": "maximumBytesBilled makes an over-large query fail without charge.",
+   "from": "https://docs.cloud.google.com/bigquery/docs/reference/rest/v2/jobs/query"
+  },
+  {
+   "on": "row",
+   "effect": "change",
+   "says": "UPDATE and DELETE must have a WHERE clause.",
+   "from": "https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/dml-syntax"
+  },
+  {
+   "on": "row",
+   "effect": "change",
+   "says": "Each target row may match only one source row in UPDATE or MERGE.",
+   "from": "https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/dml-syntax"
+  },
+  {
+   "on": "dataset",
+   "field": "datasetReference.datasetId",
+   "pattern": "^[A-Za-z0-9_]+$",
+   "most": 1024,
+   "says": "Names use only letters, numbers and underscores.",
+   "from": "https://docs.cloud.google.com/bigquery/docs/datasets"
+  },
+  {
+   "on": "dataset",
+   "effect": "create",
+   "says": "Its location is fixed at creation.",
+   "from": "https://docs.cloud.google.com/bigquery/docs/datasets"
+  },
+  {
+   "on": "table",
+   "effect": "change",
+   "says": "New columns must be nullable or repeated; a column can only be relaxed from required to nullable.",
+   "from": "https://docs.cloud.google.com/bigquery/docs/managing-table-schemas"
+  },
+  {
+   "on": "row",
+   "effect": "create",
+   "says": "Streaming inserts need billing; insertId removes duplicates only on a best-effort basis for about a minute.",
+   "from": "https://docs.cloud.google.com/bigquery/docs/streaming-data-into-bigquery"
+  }
+ ],
+ "errors": {
+  "shape": "own",
+  "reason": "error.message",
+  "example": {
+   "error": {
+    "code": 404,
+    "message": "Not found: Dataset sample-project:sales",
+    "errors": [
+     {
+      "domain": "global",
+      "reason": "notFound",
+      "message": "Not found: Dataset sample-project:sales"
+     }
+    ]
+   }
+  },
+  "from": "https://docs.cloud.google.com/bigquery/docs/errors"
+ },
+ "repeat": {
+  "field": "requestId",
+  "says": "jobs.query ignores a repeat with the same requestId for 15 minutes.",
+  "from": "https://docs.cloud.google.com/bigquery/docs/reference/rest/v2/jobs/query"
+ }
+}

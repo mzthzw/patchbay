@@ -1,0 +1,157 @@
+{
+ "platform": "google-drive",
+ "read": "2026-12-24",
+ "before": [
+  {
+   "id": "client",
+   "says": "Create a Google Cloud project, turn on the API and make an OAuth client or service account.",
+   "who": "you",
+   "at": "https://console.cloud.google.com/auth/clients",
+   "from": "https://developers.google.com/workspace/guides/create-credentials"
+  },
+  {
+   "id": "consent",
+   "says": "Set up the OAuth consent screen; if it is External, add your own address as a test user.",
+   "who": "you",
+   "from": "https://developers.google.com/workspace/guides/configure-oauth-consent"
+  },
+  {
+   "id": "verification",
+   "says": "Public apps using the broad drive scopes need restricted-scope verification; drive.file avoids it.",
+   "who": "vendor",
+   "only": "others",
+   "from": "https://developers.google.com/workspace/drive/api/guides/api-specific-auth"
+  },
+  {
+   "id": "delegation",
+   "says": "Only for a service account acting as staff: a super administrator authorises its client id and scopes; up to 24 hours to take effect.",
+   "who": "admin",
+   "from": "https://developers.google.com/identity/protocols/oauth2/service-account"
+  }
+ ],
+ "ways": [
+  {
+   "auth": "oauth-code",
+   "name": "OAuth client ID (web application)",
+   "as": "person",
+   "back": "http-localhost",
+   "fields": [
+    {
+     "name": "client_id",
+     "label": "Client ID",
+     "secret": false,
+     "find": "Google Cloud console, Google Auth platform, Clients"
+    },
+    {
+     "name": "client_secret",
+     "label": "Client secret",
+     "secret": true,
+     "find": "The downloaded client JSON"
+    }
+   ],
+   "make": "https://console.cloud.google.com/auth/clients",
+   "lasts": "While an External app is in Testing, the refresh token dies after 7 days",
+   "from": "https://developers.google.com/identity/protocols/oauth2/web-server"
+  },
+  {
+   "auth": "jwt",
+   "name": "Service account with domain-wide delegation",
+   "as": "service",
+   "fields": [
+    {
+     "name": "client_email",
+     "label": "client_email",
+     "secret": false,
+     "find": "The service account's JSON key"
+    },
+    {
+     "name": "private_key",
+     "label": "private_key",
+     "secret": true,
+     "find": "The JSON key, downloadable only once"
+    },
+    {
+     "name": "subject",
+     "label": "sub (user to act as)",
+     "secret": false,
+     "find": "An address in your Workspace domain"
+    }
+   ],
+   "make": "https://console.cloud.google.com/iam-admin/serviceaccounts",
+   "from": "https://developers.google.com/identity/protocols/oauth2/service-account"
+  }
+ ],
+ "hello": {
+  "method": "GET",
+  "path": "/drive/v3/about?fields=user,storageQuota",
+  "base": "https://www.googleapis.com",
+  "name": "Whose Drive this is",
+  "from": "https://developers.google.com/workspace/drive/api/reference/rest/v3/about/get"
+ },
+ "limits": [
+  {
+   "says": "325,000 quota units a minute per user and 1,000,000 per project; a write costs 50. Answers 403 or 429 when over.",
+   "from": "https://developers.google.com/workspace/drive/api/guides/limits"
+  },
+  {
+   "says": "A user can upload or copy 750 GB a day.",
+   "from": "https://developers.google.com/workspace/drive/api/guides/limits"
+  }
+ ],
+ "holds": [
+  {
+   "on": "file",
+   "effect": "create",
+   "says": "Simple and multipart uploads are for 5 MB or less; larger files use a resumable upload in multiples of 256 KB.",
+   "from": "https://developers.google.com/workspace/drive/api/guides/manage-uploads"
+  },
+  {
+   "on": "file",
+   "effect": "read",
+   "says": "Google Docs, Sheets and Slides are exported, not downloaded, and an export is at most 10 MB.",
+   "from": "https://developers.google.com/workspace/drive/api/guides/manage-downloads"
+  },
+  {
+   "on": "file",
+   "effect": "read",
+   "says": "Shared drive files are left out unless supportsAllDrives=true, and for lists includeItemsFromAllDrives=true.",
+   "from": "https://developers.google.com/workspace/drive/api/guides/enable-shareddrives"
+  },
+  {
+   "on": "file",
+   "effect": "delete",
+   "says": "Delete skips the bin and cannot be undone; trash is restorable for 30 days.",
+   "from": "https://developers.google.com/workspace/drive/api/guides/delete"
+  },
+  {
+   "on": "file",
+   "effect": "delete",
+   "says": "In My Drive only the owner can bin a file.",
+   "from": "https://developers.google.com/workspace/drive/api/guides/delete"
+  },
+  {
+   "on": "permission",
+   "effect": "access",
+   "says": "Change one file's sharing one call at a time; concurrent changes overwrite each other.",
+   "from": "https://developers.google.com/workspace/drive/api/guides/manage-sharing"
+  },
+  {
+   "on": "file",
+   "effect": "read",
+   "says": "drive.file is the narrow scope; drive and drive.readonly are restricted.",
+   "from": "https://developers.google.com/workspace/drive/api/guides/api-specific-auth"
+  },
+  {
+   "on": "file",
+   "effect": "create",
+   "says": "The about call fails without a fields parameter.",
+   "from": "https://developers.google.com/workspace/drive/api/reference/rest/v3/about/get"
+  },
+  {
+   "on": "token",
+   "effect": "access",
+   "says": "A refresh token can stop working at any time (7 days in Testing, 6 months unused, access revoked); plan to sign in again.",
+   "from": "https://developers.google.com/identity/protocols/oauth2"
+  }
+ ]
+}

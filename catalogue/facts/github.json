@@ -1,0 +1,240 @@
+{
+ "platform": "github",
+ "read": "2026-12-24",
+ "before": [
+  {
+   "id": "email",
+   "says": "Verify the account's email address before making a token.",
+   "who": "you",
+   "from": "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens"
+  },
+  {
+   "id": "org-approval",
+   "says": "If the organisation requires approval, an owner must approve the token; until then it reads public data only.",
+   "who": "admin",
+   "only": "others",
+   "from": "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens"
+  },
+  {
+   "id": "oauth-app",
+   "says": "For sign-in, register an OAuth app under your account or organisation with a callback address.",
+   "who": "you",
+   "only": "others",
+   "at": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app",
+   "from": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app"
+  }
+ ],
+ "ways": [
+  {
+   "auth": "key",
+   "name": "Fine-grained personal access token",
+   "as": "person",
+   "fields": [
+    {
+     "name": "token",
+     "label": "Token",
+     "secret": true,
+     "find": "Settings, Developer settings, Personal access tokens, Fine-grained tokens, Generate new token"
+    }
+   ],
+   "make": "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens",
+   "lasts": "Until the expiry you choose; an organisation can cap it.",
+   "from": "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens"
+  },
+  {
+   "auth": "oauth-code",
+   "name": "OAuth app",
+   "as": "person",
+   "back": "http-localhost",
+   "fields": [
+    {
+     "name": "client_id",
+     "label": "Client ID",
+     "secret": false,
+     "find": "Your OAuth app's page"
+    },
+    {
+     "name": "client_secret",
+     "label": "Client secret",
+     "secret": true,
+     "find": "Your OAuth app's page"
+    }
+   ],
+   "make": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app",
+   "lasts": "Expiring tokens: 8 hours, refresh token 6 months unused. New apps from 5 January 2027 only get expiring tokens.",
+   "from": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps"
+  }
+ ],
+ "always": [
+  {
+   "in": "header",
+   "name": "User-Agent",
+   "value": "your app's name; requests without it are rejected",
+   "from": "https://docs.github.com/en/rest/using-the-rest-api/getting-started-with-the-rest-api"
+  },
+  {
+   "in": "header",
+   "name": "Accept",
+   "value": "application/vnd.github+json",
+   "from": "https://docs.github.com/en/rest/using-the-rest-api/getting-started-with-the-rest-api"
+  },
+  {
+   "in": "header",
+   "name": "X-GitHub-Api-Version",
+   "value": "2022-11-28",
+   "from": "https://docs.github.com/en/rest/using-the-rest-api/getting-started-with-the-rest-api"
+  }
+ ],
+ "hello": {
+  "method": "GET",
+  "base": "https://api.github.com",
+  "path": "/user",
+  "name": "Show the account that owns the token",
+  "from": "https://docs.github.com/en/rest/users/users"
+ },
+ "limits": [
+  {
+   "says": "5,000 calls an hour for a signed-in user; on 403 or 429 wait for retry-after or x-ratelimit-reset.",
+   "wait": "retry-after",
+   "from": "https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api"
+  },
+  {
+   "says": "100 calls at once across REST and GraphQL.",
+   "atOnce": 100,
+   "from": "https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api"
+  },
+  {
+   "says": "About 80 content-creating calls a minute and 500 an hour.",
+   "perMinute": 80,
+   "from": "https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api"
+  }
+ ],
+ "holds": [
+  {
+   "on": "pull request",
+   "needs": [
+    "head",
+    "base"
+   ],
+   "says": "A new pull request needs a head and a base branch.",
+   "from": "https://docs.github.com/en/rest/pulls/pulls"
+  },
+  {
+   "on": "pull request",
+   "needs": [
+    "title"
+   ],
+   "when": "issue is not given",
+   "says": "It needs a title unless it is made from an existing issue.",
+   "from": "https://docs.github.com/en/rest/pulls/pulls"
+  },
+  {
+   "on": "pull request",
+   "effect": "create",
+   "says": "The base must be an existing branch of the same repository, and you need write access to the head branch.",
+   "from": "https://docs.github.com/en/rest/pulls/pulls"
+  },
+  {
+   "on": "pull request",
+   "effect": "change",
+   "says": "Merging fails with 405 if it cannot be merged, or 409 if the sha given is no longer the head.",
+   "from": "https://docs.github.com/en/rest/pulls/pulls"
+  },
+  {
+   "on": "review",
+   "needs": [
+    "body"
+   ],
+   "when": "event is REQUEST_CHANGES or COMMENT",
+   "says": "A review asking for changes or commenting needs a body.",
+   "from": "https://docs.github.com/en/rest/pulls/reviews"
+  },
+  {
+   "on": "review",
+   "effect": "delete",
+   "says": "A submitted review cannot be deleted; only a pending one can.",
+   "from": "https://docs.github.com/en/rest/pulls/reviews"
+  },
+  {
+   "on": "issue",
+   "needs": [
+    "title"
+   ],
+   "says": "A new issue needs a title.",
+   "from": "https://docs.github.com/en/rest/issues/issues"
+  },
+  {
+   "on": "issue",
+   "field": "state",
+   "choices": [
+    "open",
+    "closed"
+   ],
+   "says": "State is open or closed.",
+   "from": "https://docs.github.com/en/rest/issues/issues"
+  },
+  {
+   "on": "issue",
+   "effect": "change",
+   "says": "Without push access, labels, assignees and milestone are dropped silently.",
+   "from": "https://docs.github.com/en/rest/issues/issues"
+  },
+  {
+   "on": "issue",
+   "effect": "read",
+   "says": "Issue lists include pull requests; tell them apart by the pull_request key.",
+   "from": "https://docs.github.com/en/rest/issues/issues"
+  },
+  {
+   "on": "issue",
+   "effect": "create",
+   "says": "Creating an issue where issues are switched off returns 410.",
+   "from": "https://docs.github.com/en/rest/issues/issues"
+  },
+  {
+   "on": "file",
+   "needs": [
+    "message",
+    "content"
+   ],
+   "says": "Writing a file needs a commit message and base64 content.",
+   "from": "https://docs.github.com/en/rest/repos/contents"
+  },
+  {
+   "on": "file",
+   "needs": [
+    "sha"
+   ],
+   "when": "the file already exists",
+   "says": "Replacing an existing file needs its current sha; write one file at a time or calls conflict.",
+   "from": "https://docs.github.com/en/rest/repos/contents"
+  },
+  {
+   "on": "repository",
+   "effect": "read",
+   "says": "A private repository you cannot reach answers 404, not 403.",
+   "from": "https://docs.github.com/en/rest/using-the-rest-api/troubleshooting-the-rest-api"
+  }
+ ],
+ "errors": {
+  "shape": "own",
+  "reason": "message",
+  "example": {
+   "message": "Validation Failed",
+   "errors": [
+    {
+     "resource": "Issue",
+     "field": "title",
+     "code": "missing_field"
+    }
+   ]
+  },
+  "from": "https://docs.github.com/en/rest/using-the-rest-api/troubleshooting-the-rest-api"
+ },
+ "events": {
+  "how": "webhook",
+  "signed": "X-Hub-Signature-256 (HMAC-SHA256)",
+  "says": "Check the signature against your webhook secret.",
+  "from": "https://docs.github.com/en/webhooks/using-webhooks/validating-webhook-deliveries"
+ }
+}

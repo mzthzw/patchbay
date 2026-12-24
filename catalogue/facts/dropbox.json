@@ -1,0 +1,156 @@
+{
+ "platform": "dropbox",
+ "read": "2026-12-24",
+ "before": [
+  {
+   "id": "app",
+   "says": "Create an app in the console, choosing App folder or Full Dropbox access.",
+   "who": "you",
+   "at": "https://www.dropbox.com/developers/console/apps",
+   "from": "https://docs.dropboxapi.com/dropbox-api/docs/developer-resources/developer-guide"
+  },
+  {
+   "id": "scopes",
+   "says": "Tick the scopes on the Permissions tab before making tokens; later changes do not alter existing tokens.",
+   "who": "you",
+   "from": "https://docs.dropboxapi.com/dropbox-api/docs/developer-resources/developer-guide"
+  },
+  {
+   "id": "production",
+   "says": "A new app links only your account until you add users; production approval is needed beyond development limits.",
+   "who": "vendor",
+   "only": "others",
+   "from": "https://docs.dropboxapi.com/dropbox-api/docs/developer-resources/developer-guide"
+  }
+ ],
+ "ways": [
+  {
+   "auth": "key",
+   "name": "Generated access token",
+   "as": "person",
+   "fields": [
+    {
+     "name": "token",
+     "label": "Generated access token",
+     "secret": true,
+     "find": "App settings, OAuth 2, Generate access token"
+    }
+   ],
+   "make": "https://www.dropbox.com/developers/console/apps",
+   "lasts": "Short-lived; make a new one when it returns 401.",
+   "from": "https://docs.dropboxapi.com/dropbox-api/docs/oauth"
+  },
+  {
+   "auth": "oauth-code",
+   "name": "OAuth code flow (PKCE)",
+   "as": "person",
+   "back": "paste",
+   "fields": [
+    {
+     "name": "client_id",
+     "label": "App key",
+     "secret": false,
+     "find": "App settings"
+    },
+    {
+     "name": "client_secret",
+     "label": "App secret",
+     "secret": true,
+     "find": "App settings"
+    }
+   ],
+   "make": "https://www.dropbox.com/developers/console/apps",
+   "lasts": "Short-lived access token; token_access_type=offline gives a refresh token. With no redirect_uri the code is shown to copy.",
+   "from": "https://docs.dropboxapi.com/dropbox-api/docs/oauth"
+  }
+ ],
+ "hello": {
+  "method": "POST",
+  "base": "https://api.dropboxapi.com",
+  "path": "/2/users/get_current_account",
+  "name": "Show the linked account (send no body)",
+  "from": "https://github.com/dropbox/dropbox-api-spec/blob/main/users.stone"
+ },
+ "limits": [
+  {
+   "says": "429 means wait the seconds in Retry-After, including when too many writes hit one Dropbox.",
+   "wait": "Retry-After",
+   "from": "https://docs.dropboxapi.com/dropbox-api/api-reference/user-endpoints/files/upload"
+  }
+ ],
+ "holds": [
+  {
+   "on": "file",
+   "needs": [
+    "path"
+   ],
+   "says": "An upload needs a path.",
+   "from": "https://docs.dropboxapi.com/dropbox-api/api-reference/user-endpoints/files/upload"
+  },
+  {
+   "on": "file",
+   "effect": "create",
+   "says": "A single upload is at most 150 MiB; larger files use an upload session.",
+   "from": "https://docs.dropboxapi.com/dropbox-api/api-reference/user-endpoints/files/upload"
+  },
+  {
+   "on": "file",
+   "field": "mode",
+   "choices": [
+    "add",
+    "overwrite",
+    "update"
+   ],
+   "says": "Mode add does not overwrite; update needs the current rev.",
+   "from": "https://docs.dropboxapi.com/dropbox-api/api-reference/user-endpoints/files/upload"
+  },
+  {
+   "on": "file",
+   "effect": "create",
+   "says": "Upload and download go to content.dropboxapi.com with arguments in the Dropbox-API-Arg header.",
+   "from": "https://docs.dropboxapi.com/dropbox-api/docs/technical-reference/request-response-formats"
+  },
+  {
+   "on": "folder",
+   "effect": "delete",
+   "says": "Deleting a folder deletes everything in it.",
+   "from": "https://docs.dropboxapi.com/dropbox-api/api-reference/user-endpoints/files/delete-v-2"
+  },
+  {
+   "on": "folder",
+   "effect": "change",
+   "says": "A folder cannot be moved into itself.",
+   "from": "https://docs.dropboxapi.com/dropbox-api/api-reference/user-endpoints/files/move-v-2"
+  },
+  {
+   "on": "file",
+   "effect": "change",
+   "says": "A move that only changes letter case is not supported.",
+   "from": "https://docs.dropboxapi.com/dropbox-api/api-reference/user-endpoints/files/move-v-2"
+  },
+  {
+   "on": "folder",
+   "effect": "change",
+   "says": "One move handles at most 10,000 files and folders.",
+   "from": "https://docs.dropboxapi.com/dropbox-api/api-reference/user-endpoints/files/move-v-2"
+  },
+  {
+   "on": "folder",
+   "effect": "read",
+   "says": "When has_more is true, continue with the cursor.",
+   "from": "https://docs.dropboxapi.com/dropbox-api/api-reference/user-endpoints/files/list-folder"
+  },
+  {
+   "on": "shared folder",
+   "effect": "change",
+   "says": "Shared folders cannot be copied or nested inside each other.",
+   "from": "https://docs.dropboxapi.com/dropbox-api/api-reference/user-endpoints/files/move-v-2"
+  }
+ ],
+ "events": {
+  "how": "webhook",
+  "signed": "X-Dropbox-Signature (HMAC-SHA256 with app secret)",
+  "says": "Echo the GET challenge; answer within 10 seconds; fetch changes with list_folder/continue.",
+  "from": "https://docs.dropboxapi.com/dropbox-api/docs/webhooks"
+ }
+}

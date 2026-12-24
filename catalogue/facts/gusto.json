@@ -1,0 +1,159 @@
+{
+  "platform": "gusto",
+  "read": "2026-12-24",
+  "before": [
+    {
+      "id": "partner",
+      "says": "The API is for App Integration and Embedded Payroll partners; a business connecting only its own account is pointed to Gusto's CLI or MCP server",
+      "who": "you",
+      "from": "https://docs.gusto.com/app-integrations/docs/introduction"
+    },
+    {
+      "id": "developer",
+      "says": "Create a Developer Portal account and organization; the first keys work only in the demo environment (api.gusto-demo.com)",
+      "who": "you",
+      "only": "sandbox",
+      "from": "https://docs.gusto.com/app-integrations/docs/introduction"
+    },
+    {
+      "id": "approval",
+      "says": "Production keys need an approved Production Pre-Approval, a security review and a QA review; approval is not guaranteed",
+      "who": "vendor",
+      "only": "live",
+      "from": "https://docs.gusto.com/app-integrations/docs/introduction"
+    }
+  ],
+  "ways": [
+    {
+      "auth": "oauth-code",
+      "name": "OAuth 2.0 application",
+      "as": "person",
+      "fields": [
+        {
+          "name": "client_id",
+          "label": "Client ID",
+          "secret": false,
+          "find": "Developer Portal, Applications"
+        },
+        {
+          "name": "client_secret",
+          "label": "Client Secret",
+          "secret": true,
+          "find": "Developer Portal, Applications"
+        }
+      ],
+      "back": "paste",
+      "make": "https://docs.gusto.com/app-integrations/docs/oauth2",
+      "lasts": "Access token 2 hours; refresh token works once; one company per token",
+      "from": "https://docs.gusto.com/app-integrations/docs/oauth2"
+    }
+  ],
+  "always": [
+    {
+      "in": "header",
+      "name": "X-Gusto-API-Version",
+      "value": "a date version such as 2026-12-01; without it the app's minimum version applies",
+      "from": "https://docs.gusto.com/app-integrations/reference/get-v1-token-info"
+    }
+  ],
+  "hello": {
+    "method": "GET",
+    "path": "/v1/token_info",
+    "base": "https://api.gusto.com",
+    "name": "The company and person the token belongs to",
+    "from": "https://docs.gusto.com/app-integrations/reference/get-v1-token-info"
+  },
+  "limits": [
+    {
+      "says": "200 a minute for each app and user",
+      "perMinute": 200,
+      "wait": "Retry-After",
+      "from": "https://docs.gusto.com/embedded-payroll/docs/api-fundamentals"
+    }
+  ],
+  "holds": [
+    {
+      "on": "Record",
+      "needs": [
+        "version"
+      ],
+      "effect": "change",
+      "says": "Every update must send the version last read; a stale one is refused with 409",
+      "from": "https://docs.gusto.com/embedded-payroll/docs/api-fundamentals"
+    },
+    {
+      "on": "Payroll",
+      "effect": "money",
+      "says": "Only an unprocessed payroll can be updated; one processed or being processed is refused",
+      "from": "https://docs.gusto.com/app-integrations/reference/put-v1-companies-company_id-payrolls"
+    },
+    {
+      "on": "Payroll",
+      "effect": "change",
+      "says": "One update carries at most 100 employee compensations; items left out are not removed",
+      "from": "https://docs.gusto.com/app-integrations/reference/put-v1-companies-company_id-payrolls"
+    },
+    {
+      "on": "Payroll",
+      "effect": "money",
+      "says": "Standard payroll must be submitted four business days before check date, by 4 PM Pacific",
+      "from": "https://docs.gusto.com/embedded-payroll/docs/payroll-fundamentals"
+    },
+    {
+      "on": "Employee termination",
+      "needs": [
+        "effective_date"
+      ],
+      "effect": "delete",
+      "says": "Needs the effective date (last day worked)",
+      "from": "https://docs.gusto.com/app-integrations/reference/post-v1-employees-employee_id-terminations"
+    },
+    {
+      "on": "Employee termination",
+      "effect": "create",
+      "says": "An employee can have only one termination",
+      "from": "https://docs.gusto.com/app-integrations/reference/post-v1-employees-employee_id-terminations"
+    },
+    {
+      "on": "Employee termination",
+      "effect": "delete",
+      "says": "It cannot be cancelled once it has a termination payroll",
+      "from": "https://docs.gusto.com/app-integrations/reference/post-v1-employees-employee_id-terminations"
+    },
+    {
+      "on": "Time sheet",
+      "effect": "create",
+      "says": "Shifts for one worker cannot overlap; a batch holds at most 500",
+      "from": "https://docs.gusto.com/app-integrations/reference/post-companies-company_uuid-time_tracking-time_sheets"
+    },
+    {
+      "on": "Access token",
+      "effect": "access",
+      "says": "A user with several companies authorises each separately",
+      "from": "https://docs.gusto.com/app-integrations/docs/oauth2"
+    }
+  ],
+  "errors": {
+    "shape": "own",
+    "reason": "errors[].message",
+    "example": {
+      "errors": [
+        {
+          "error_key": "first_name",
+          "category": "invalid_attribute_value",
+          "message": "First name is required"
+        }
+      ]
+    },
+    "from": "https://docs.gusto.com/embedded-payroll/docs/errors"
+  },
+  "repeat": {
+    "says": "Creates accept an idempotency key: a new one per action, reused only to retry the same payload; time sheet batches require one",
+    "from": "https://docs.gusto.com/embedded-payroll/docs/api-fundamentals"
+  },
+  "events": {
+    "how": "webhook",
+    "says": "HTTPS only; confirm the subscription with the verification token; answer 2xx within 10 seconds; up to 16 retries over 3 days",
+    "from": "https://docs.gusto.com/app-integrations/docs/webhooks"
+  }
+}

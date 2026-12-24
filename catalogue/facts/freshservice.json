@@ -1,0 +1,168 @@
+{
+ "platform": "freshservice",
+ "read": "2026-12-24",
+ "before": [
+  {
+   "id": "account",
+   "says": "A Freshservice account reached on its own domain over https; a custom web address does not work.",
+   "who": "you",
+   "from": "https://api.freshservice.com/"
+  },
+  {
+   "id": "key",
+   "says": "An agent's API key; the agent's role decides what it can do.",
+   "who": "you",
+   "from": "https://api.freshservice.com/"
+  }
+ ],
+ "ways": [
+  {
+   "auth": "basic",
+   "name": "API key",
+   "as": "person",
+   "fields": [
+    {
+     "name": "domain",
+     "label": "Helpdesk domain",
+     "secret": false,
+     "find": "Your Freshservice address, such as name.freshservice.com",
+     "example": "northwind.freshservice.com"
+    },
+    {
+     "name": "username",
+     "label": "API key",
+     "secret": true,
+     "find": "Profile settings, below the change password section"
+    },
+    {
+     "name": "password",
+     "label": "Password",
+     "secret": false,
+     "find": "Any placeholder, such as X",
+     "example": "X"
+    }
+   ],
+   "make": "https://api.freshservice.com/",
+   "from": "https://api.freshservice.com/"
+  }
+ ],
+ "sandbox": {
+  "name": "Sandbox",
+  "get": "https://support.freshservice.com/support/solutions/articles/50000000576-is-sandbox-available-in-my-plan-",
+  "free": false,
+  "differs": "Enterprise plan only",
+  "from": "https://support.freshservice.com/support/solutions/articles/50000000576-is-sandbox-available-in-my-plan-"
+ },
+ "limits": [
+  {
+   "says": "Per minute: Starter 100, Growth 200, Pro 400, Enterprise 500; single endpoints have lower limits.",
+   "perMinute": 100,
+   "wait": "Retry-After",
+   "from": "https://api.freshservice.com/"
+  }
+ ],
+ "holds": [
+  {
+   "on": "ticket",
+   "needs": [
+    "subject",
+    "description",
+    "status",
+    "priority"
+   ],
+   "when": "creating",
+   "says": "A new ticket needs subject, description, status and priority.",
+   "from": "https://api.freshservice.com/"
+  },
+  {
+   "on": "ticket",
+   "effect": "create",
+   "says": "Name the requester by email, requester_id or phone.",
+   "from": "https://api.freshservice.com/"
+  },
+  {
+   "on": "ticket",
+   "needs": [
+    "name"
+   ],
+   "when": "phone is the only requester detail",
+   "says": "With only a phone number, a name is needed.",
+   "from": "https://api.freshservice.com/"
+  },
+  {
+   "on": "ticket",
+   "field": "status",
+   "says": "Status is a number: 2 open, 3 pending, 4 resolved, 5 closed, plus custom ones.",
+   "from": "https://api.freshservice.com/"
+  },
+  {
+   "on": "ticket",
+   "effect": "create",
+   "says": "Give workspace_id when the ticket belongs outside the primary workspace.",
+   "from": "https://api.freshservice.com/"
+  },
+  {
+   "on": "ticket",
+   "effect": "create",
+   "says": "Attachments on creation total at most 40 MB and need multipart form data.",
+   "from": "https://api.freshservice.com/"
+  },
+  {
+   "on": "ticket",
+   "effect": "change",
+   "says": "An update fails while fields the admin made mandatory are empty.",
+   "from": "https://support.freshservice.com/support/solutions/articles/50000005639-why-am-i-unable-to-update-the-ticket-properties-in-freshservice-"
+  },
+  {
+   "on": "time entry",
+   "needs": [
+    "agent_id"
+   ],
+   "when": "creating",
+   "says": "A time entry needs an agent.",
+   "from": "https://api.freshservice.com/"
+  },
+  {
+   "on": "time entry",
+   "effect": "change",
+   "says": "time_spent is needed unless the timer is running, and cannot be changed while it runs.",
+   "from": "https://api.freshservice.com/"
+  },
+  {
+   "on": "service request",
+   "needs": [
+    "email"
+   ],
+   "when": "placing",
+   "says": "Send email and every required form field; a null email means the key's own user.",
+   "from": "https://api.freshservice.com/"
+  },
+  {
+   "on": "requested item",
+   "effect": "change",
+   "says": "Cancelling an item needs remarks, and resolved or closed requests refuse most changes.",
+   "from": "https://api.freshservice.com/"
+  },
+  {
+   "on": "task",
+   "effect": "delete",
+   "says": "A deleted task cannot be recovered.",
+   "from": "https://api.freshservice.com/"
+  }
+ ],
+ "errors": {
+  "shape": "own",
+  "reason": "message",
+  "example": {
+   "code": "missing_field",
+   "field": "subject",
+   "message": "It should be a/an String"
+  },
+  "from": "https://api.freshservice.com/"
+ },
+ "events": {
+  "how": "webhook",
+  "says": "A workflow calls your address; failed calls are retried up to 4 times, with a cap of 1000 calls an hour.",
+  "from": "https://support.freshservice.com/support/solutions/articles/157143-using-webhooks-with-the-workflow-automator"
+ }
+}

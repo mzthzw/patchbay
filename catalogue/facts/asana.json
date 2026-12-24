@@ -1,0 +1,175 @@
+{
+  "platform": "asana",
+  "read": "2026-12-24",
+  "before": [
+    {
+      "id": "account",
+      "says": "An Asana account; a personal access token is made by yourself. Enterprise+ admins can restrict tokens.",
+      "who": "you",
+      "from": "https://developers.asana.com/docs/personal-access-token.md"
+    },
+    {
+      "id": "sandbox-request",
+      "says": "A developer sandbox is requested by form, for third-party integration builders and Starter or higher customers; lasts at most a year.",
+      "who": "vendor",
+      "only": "sandbox",
+      "takes": "up to a week",
+      "from": "https://developers.asana.com/docs/developer-sandbox.md"
+    },
+    {
+      "id": "premium",
+      "says": "Custom fields and task search need a paid plan; search answers 402 without one.",
+      "who": "admin",
+      "from": "https://raw.githubusercontent.com/Asana/openapi/master/defs/asana_oas.yaml"
+    }
+  ],
+  "ways": [
+    {
+      "auth": "key",
+      "name": "Personal access token",
+      "as": "person",
+      "fields": [
+        {
+          "name": "token",
+          "label": "Personal access token",
+          "secret": true,
+          "find": "Developer console, My apps; give it a description"
+        }
+      ],
+      "make": "https://app.asana.com/0/my-apps",
+      "lasts": "Does not expire until deauthorized",
+      "from": "https://developers.asana.com/docs/personal-access-token.md"
+    },
+    {
+      "auth": "oauth-code",
+      "name": "OAuth app",
+      "as": "person",
+      "fields": [
+        {
+          "name": "clientId",
+          "label": "Client ID",
+          "secret": false,
+          "find": "Developer console, your app"
+        },
+        {
+          "name": "clientSecret",
+          "label": "Client secret",
+          "secret": true,
+          "find": "Developer console, your app, OAuth tab"
+        }
+      ],
+      "make": "https://app.asana.com/0/my-apps",
+      "back": "paste",
+      "lasts": "Access token 1 hour; refresh token while authorized",
+      "from": "https://developers.asana.com/docs/oauth.md"
+    }
+  ],
+  "hello": {
+    "method": "GET",
+    "path": "/users/me?opt_fields=name,workspaces.name",
+    "base": "https://app.asana.com/api/1.0",
+    "name": "Get the signed-in user and their workspaces",
+    "from": "https://developers.asana.com/reference/getuser.md"
+  },
+  "limits": [
+    {
+      "says": "150 requests a minute on free domains, 1,500 on paid; rejected requests still count.",
+      "perMinute": 150,
+      "wait": "Retry-After",
+      "from": "https://developers.asana.com/docs/rate-limits.md"
+    },
+    {
+      "says": "At most 50 reads and 15 writes in flight at once.",
+      "atOnce": 15,
+      "from": "https://developers.asana.com/docs/rate-limits.md"
+    },
+    {
+      "says": "Search is limited to 60 requests a minute.",
+      "from": "https://developers.asana.com/docs/rate-limits.md"
+    }
+  ],
+  "holds": [
+    {
+      "on": "Task",
+      "effect": "create",
+      "says": "A new task needs a workspace, projects or a parent; the workspace cannot be changed afterwards.",
+      "from": "https://developers.asana.com/reference/createtask.md"
+    },
+    {
+      "on": "Task",
+      "says": "Send due_on or due_at, never both.",
+      "from": "https://developers.asana.com/reference/createtask.md"
+    },
+    {
+      "on": "Task",
+      "says": "Setting start_on needs due_on or due_at in the same request; start_at needs due_at. Milestones have no start date.",
+      "from": "https://developers.asana.com/reference/createtask.md"
+    },
+    {
+      "on": "Task",
+      "effect": "change",
+      "says": "After creation, projects and followers change only through addProject, removeProject, addFollowers and removeFollowers; parent through setParent.",
+      "from": "https://developers.asana.com/reference/createtask.md"
+    },
+    {
+      "on": "Task",
+      "after": "Custom field lookup",
+      "says": "Custom field values are keyed by the field's gid, so look the fields up first.",
+      "from": "https://developers.asana.com/reference/createtask.md"
+    },
+    {
+      "on": "Task",
+      "effect": "change",
+      "says": "A task can be in at most 20 projects.",
+      "from": "https://raw.githubusercontent.com/Asana/openapi/master/defs/asana_oas.yaml"
+    },
+    {
+      "on": "Task",
+      "effect": "change",
+      "says": "A task has at most 30 dependencies and dependents combined.",
+      "from": "https://raw.githubusercontent.com/Asana/openapi/master/defs/asana_oas.yaml"
+    },
+    {
+      "on": "Task",
+      "effect": "delete",
+      "says": "A deleted task goes to the deleter's trash and can be recovered for 30 days only.",
+      "from": "https://raw.githubusercontent.com/Asana/openapi/master/defs/asana_oas.yaml"
+    },
+    {
+      "on": "Project",
+      "effect": "create",
+      "says": "A project's workspace cannot be changed after creation.",
+      "from": "https://raw.githubusercontent.com/Asana/openapi/master/defs/asana_oas.yaml"
+    },
+    {
+      "on": "Attachment",
+      "effect": "create",
+      "says": "A file upload is limited to 100 MB and sent as multipart form data.",
+      "from": "https://raw.githubusercontent.com/Asana/openapi/master/defs/asana_oas.yaml"
+    },
+    {
+      "on": "Webhook",
+      "effect": "create",
+      "says": "Webhooks on a workspace, team, portfolio or goal must give filters; task events do not reach them.",
+      "from": "https://developers.asana.com/docs/webhooks-guide.md"
+    }
+  ],
+  "errors": {
+    "shape": "own",
+    "reason": "errors[0].message",
+    "example": {
+      "errors": [
+        {
+          "message": "workspace: Missing input"
+        }
+      ]
+    },
+    "from": "https://developers.asana.com/docs/errors.md"
+  },
+  "events": {
+    "how": "webhook",
+    "signed": "X-Hook-Signature",
+    "says": "Your address must be publicly reachable and echo X-Hook-Secret in the handshake.",
+    "from": "https://developers.asana.com/docs/webhooks-guide.md"
+  }
+}

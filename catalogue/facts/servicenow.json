@@ -1,0 +1,199 @@
+{
+ "platform": "servicenow",
+ "read": "2026-12-24",
+ "before": [
+  {
+   "id": "oauth-integration",
+   "says": "An inbound OAuth client credential integration, made in Machine Identity Console under Inbound integrations; needs oauth_admin, mi_admin or admin.",
+   "who": "admin",
+   "from": "https://raw.githubusercontent.com/ServiceNow/ServiceNowDocs/brazil/markdown/platform-security/authentication/configure-an-oauth-client-credential-grant.md"
+  },
+  {
+   "id": "app-user",
+   "says": "An OAuth application user for the integration to act as; its roles decide what it can reach.",
+   "who": "admin",
+   "from": "https://raw.githubusercontent.com/ServiceNow/ServiceNowDocs/brazil/markdown/platform-security/authentication/configure-an-oauth-client-credential-grant.md"
+  },
+  {
+   "id": "cc-property",
+   "says": "On the older inbound experience, client credentials is off until the property glide.oauth.inbound.client.credential.grant_type.enabled is created.",
+   "who": "admin",
+   "from": "https://raw.githubusercontent.com/ServiceNow/ServiceNowDocs/brazil/markdown/platform-security/authentication/client-credentials.md"
+  }
+ ],
+ "ways": [
+  {
+   "auth": "oauth-client",
+   "name": "OAuth client credential grant",
+   "as": "service",
+   "fields": [
+    {
+     "name": "instance",
+     "label": "Instance name",
+     "secret": false,
+     "find": "The first part of your address, before .service-now.com",
+     "example": "dev12345"
+    },
+    {
+     "name": "client_id",
+     "label": "Client ID",
+     "secret": false,
+     "find": "On the integration record in Machine Identity Console"
+    },
+    {
+     "name": "client_secret",
+     "label": "Client Secret",
+     "secret": true,
+     "find": "On the same record"
+    }
+   ],
+   "make": "https://raw.githubusercontent.com/ServiceNow/ServiceNowDocs/brazil/markdown/platform-security/authentication/configure-an-oauth-client-credential-grant.md",
+   "from": "https://raw.githubusercontent.com/ServiceNow/ServiceNowDocs/brazil/markdown/platform-security/authentication/client-credentials-grant-workflow.md"
+  },
+  {
+   "auth": "basic",
+   "name": "Basic authentication (legacy)",
+   "as": "person",
+   "fields": [
+    {
+     "name": "instance",
+     "label": "Instance name",
+     "secret": false,
+     "find": "The first part of your address, before .service-now.com",
+     "example": "dev12345"
+    },
+    {
+     "name": "username",
+     "label": "User name",
+     "secret": false,
+     "find": "A user on the instance"
+    },
+    {
+     "name": "password",
+     "label": "Password",
+     "secret": true,
+     "find": "That user's password"
+    }
+   ],
+   "make": "https://raw.githubusercontent.com/ServiceNow/ServiceNowDocs/brazil/markdown/platform-security/authentication/basic-authentication.md",
+   "lasts": "Being prepared for deprecation",
+   "from": "https://raw.githubusercontent.com/ServiceNow/ServiceNowDocs/brazil/markdown/platform-security/authentication/basic-authentication.md"
+  },
+  {
+   "auth": "key",
+   "name": "REST API key (x-sn-apikey)",
+   "as": "service",
+   "fields": [
+    {
+     "name": "instance",
+     "label": "Instance name",
+     "secret": false,
+     "find": "The first part of your address, before .service-now.com",
+     "example": "dev12345"
+    },
+    {
+     "name": "key",
+     "label": "REST API Key",
+     "secret": true,
+     "find": "System Web Services > API Access Policies > REST API Key, once the API Key and HMAC Authentication plugin and an authentication profile are set up"
+    }
+   ],
+   "make": "https://raw.githubusercontent.com/ServiceNow/ServiceNowDocs/brazil/markdown/platform-security/authentication/configure-api-key.md",
+   "from": "https://raw.githubusercontent.com/ServiceNow/ServiceNowDocs/brazil/markdown/platform-security/authentication/configure-api-key.md"
+  }
+ ],
+ "always": [
+  {
+   "in": "header",
+   "name": "Accept",
+   "value": "application/json",
+   "from": "https://raw.githubusercontent.com/ServiceNow/ServiceNowDocs/brazil/markdown/api-reference/rest-api-explorer/c_RESTAPI.md"
+  },
+  {
+   "in": "header",
+   "name": "Content-Type",
+   "value": "application/json on POST, PUT, PATCH and DELETE",
+   "from": "https://raw.githubusercontent.com/ServiceNow/ServiceNowDocs/brazil/markdown/api-reference/rest-api-explorer/c_RESTAPI.md"
+  }
+ ],
+ "limits": [
+  {
+   "says": "No fixed figure: each instance sets its own hourly limits per user, role or everyone.",
+   "from": "https://raw.githubusercontent.com/ServiceNow/ServiceNowDocs/brazil/markdown/api-reference/rest-api-explorer/inbound-REST-API-rate-limiting.md"
+  }
+ ],
+ "holds": [
+  {
+   "on": "incident",
+   "says": "On Hold with reason Awaiting Caller needs a comment in Additional comments.",
+   "field": "state",
+   "from": "https://raw.githubusercontent.com/ServiceNow/ServiceNowDocs/brazil/markdown/it-service-management/incident-management/c_IncidentManagementStateModel.md"
+  },
+  {
+   "on": "incident",
+   "effect": "change",
+   "says": "A caller's update on an on-hold incident moves it back to In Progress.",
+   "from": "https://raw.githubusercontent.com/ServiceNow/ServiceNowDocs/brazil/markdown/it-service-management/incident-management/c_IncidentManagementStateModel.md"
+  },
+  {
+   "on": "incident",
+   "effect": "change",
+   "says": "Resolving fills in Resolution code and Resolution notes.",
+   "from": "https://raw.githubusercontent.com/ServiceNow/ServiceNowDocs/brazil/markdown/it-service-management/incident-management/resolve-and-close-an-incident.md"
+  },
+  {
+   "on": "incident",
+   "effect": "access",
+   "says": "Closing needs the itil_admin or admin role; resolving needs less.",
+   "from": "https://raw.githubusercontent.com/ServiceNow/ServiceNowDocs/brazil/markdown/it-service-management/incident-management/resolve-and-close-an-incident.md"
+  },
+  {
+   "on": "incident",
+   "effect": "change",
+   "says": "Reopening a resolved incident puts it back to In Progress.",
+   "from": "https://raw.githubusercontent.com/ServiceNow/ServiceNowDocs/brazil/markdown/it-service-management/incident-management/reopening-incident.md"
+  },
+  {
+   "on": "incident",
+   "effect": "change",
+   "says": "Resolved incidents can be closed automatically after a set number of days.",
+   "from": "https://raw.githubusercontent.com/ServiceNow/ServiceNowDocs/brazil/markdown/it-service-management/incident-management/configure-incident-auto-close.md"
+  },
+  {
+   "on": "change request",
+   "effect": "change",
+   "says": "States run New -5, Assess -4, Authorize -3, Scheduled -2, Implement -1, Review 0, then Closed 3; Canceled is separate.",
+   "from": "https://raw.githubusercontent.com/ServiceNow/ServiceNowDocs/brazil/markdown/it-service-management/change-management/c_ChangeStateModel.md"
+  },
+  {
+   "on": "change request",
+   "effect": "change",
+   "says": "A change in Review cannot be cancelled.",
+   "from": "https://raw.githubusercontent.com/ServiceNow/ServiceNowDocs/brazil/markdown/it-service-management/change-management/c_ChangeStateModel.md"
+  },
+  {
+   "on": "record",
+   "effect": "change",
+   "says": "403 can come from access rules, business rules or data policies, so a write the description allows may be refused.",
+   "from": "https://raw.githubusercontent.com/ServiceNow/ServiceNowDocs/brazil/markdown/api-reference/rest-api-explorer/r_RESTAPIHTTPResponseCodes.md"
+  },
+  {
+   "on": "record",
+   "effect": "read",
+   "says": "A reference field's stored value is a sys_id; send sysparm_display_value=true to read names.",
+   "from": "https://raw.githubusercontent.com/ServiceNow/ServiceNowDocs/brazil/markdown/api-reference/rest-apis/c_TableAPI.md"
+  },
+  {
+   "on": "record",
+   "effect": "read",
+   "says": "The list limit is applied before access checks, so a page can come back short or empty; default limit is 10000.",
+   "from": "https://raw.githubusercontent.com/ServiceNow/ServiceNowDocs/brazil/markdown/api-reference/rest-apis/c_TableAPI.md"
+  },
+  {
+   "on": "record",
+   "effect": "create",
+   "says": "The Table API inserts one record per call.",
+   "from": "https://raw.githubusercontent.com/ServiceNow/ServiceNowDocs/brazil/markdown/api-reference/rest-apis/c_TableAPI.md"
+  }
+ ]
+}

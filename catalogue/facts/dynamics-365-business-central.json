@@ -1,0 +1,162 @@
+{
+ "platform": "dynamics-365-business-central",
+ "read": "2026-12-24",
+ "before": [
+  {
+   "id": "tenant",
+   "says": "Have a Business Central online environment; its APIs are on by default.",
+   "who": "admin",
+   "from": "https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/api-reference/v2.0/enabling-apis-for-dynamics-nav"
+  },
+  {
+   "id": "app",
+   "says": "Register an application in Microsoft Entra and grant it API.ReadWrite.All on Dynamics 365 Business Central, with admin consent.",
+   "who": "admin",
+   "at": "https://entra.microsoft.com/",
+   "from": "https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/administration/automation-apis-using-s2s-authentication"
+  },
+  {
+   "id": "bcapp",
+   "says": "Add the application inside Business Central and give it permission sets.",
+   "who": "admin",
+   "from": "https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/administration/automation-apis-using-s2s-authentication"
+  }
+ ],
+ "ways": [
+  {
+   "auth": "oauth-client",
+   "name": "Service-to-service authentication",
+   "as": "service",
+   "make": "https://entra.microsoft.com/",
+   "fields": [
+    {
+     "name": "tenant",
+     "label": "Directory (tenant) ID",
+     "secret": false,
+     "find": "Entra admin center, the app's overview"
+    },
+    {
+     "name": "client_id",
+     "label": "Application (client) ID",
+     "secret": false,
+     "find": "Entra admin center, the app's overview"
+    },
+    {
+     "name": "client_secret",
+     "label": "Client secret",
+     "secret": true,
+     "find": "Entra admin center, Certificates & secrets"
+    }
+   ],
+   "from": "https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/administration/automation-apis-using-s2s-authentication"
+  }
+ ],
+ "sandbox": {
+  "name": "Sandbox environment",
+  "get": "https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/administration/environment-types",
+  "free": true,
+  "differs": "Three sandboxes come with each production environment at no extra charge; its rate limit is half of production.",
+  "from": "https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/administration/environment-types"
+ },
+ "always": [
+  {
+   "in": "path",
+   "name": "environment",
+   "value": "environment name, in /v2.0/{environment}/api/v2.0",
+   "from": "https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/api-reference/v2.0/endpoints-apis-for-dynamics"
+  },
+  {
+   "in": "path",
+   "name": "companyId",
+   "value": "id from GET companies, in companies({id})/...",
+   "from": "https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/api-reference/v2.0/api/dynamics_company_get"
+  },
+  {
+   "in": "header",
+   "name": "If-Match",
+   "value": "the record's current eTag, on PATCH and DELETE",
+   "from": "https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/api-reference/v2.0/api/dynamics_salesinvoice_update"
+  }
+ ],
+ "hello": {
+  "method": "GET",
+  "base": "https://api.businesscentral.dynamics.com/v2.0/{environment}/api/v2.0",
+  "path": "/companies",
+  "name": "List the companies and their names",
+  "from": "https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/api-reference/v2.0/api/dynamics_company_get"
+ },
+ "limits": [
+  {
+   "says": "Requests a minute: 600 in production and 300 in sandbox, counted per user; 429 when over.",
+   "perMinute": 300,
+   "from": "https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/administration/operational-limits-online"
+  },
+  {
+   "says": "A request may run at most 10 minutes; queued requests can end in 503.",
+   "from": "https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/api-reference/v2.0/dynamics-rate-limits"
+  }
+ ],
+ "holds": [
+  {
+   "on": "salesInvoice",
+   "says": "An update needs If-Match with the current eTag; a stale one changes nothing.",
+   "from": "https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/api-reference/v2.0/api/dynamics_salesinvoice_update"
+  },
+  {
+   "on": "salesInvoice",
+   "effect": "delete",
+   "says": "A delete also needs If-Match with the current eTag.",
+   "from": "https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/api-reference/v2.0/api/dynamics_salesinvoice_delete"
+  },
+  {
+   "on": "salesInvoice",
+   "effect": "money",
+   "says": "A created invoice is posted with the separate action Microsoft.NAV.post; postAndSend posts and sends.",
+   "from": "https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/api-reference/v2.0/resources/dynamics_salesinvoice"
+  },
+  {
+   "on": "salesInvoice",
+   "effect": "change",
+   "says": "A posted invoice is withdrawn with the cancel action; cancelAndSend also sends it.",
+   "from": "https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/api-reference/v2.0/resources/dynamics_salesinvoice"
+  },
+  {
+   "on": "salesInvoice",
+   "says": "Status is one of Draft, In Review, Open, Paid, Canceled or Corrective, or blank.",
+   "from": "https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/api-reference/v2.0/resources/dynamics_salesinvoice"
+  },
+  {
+   "on": "salesInvoice",
+   "says": "Amounts and totals such as the tax-inclusive total are read-only.",
+   "from": "https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/api-reference/v2.0/resources/dynamics_salesinvoice"
+  },
+  {
+   "on": "purchaseInvoice",
+   "effect": "money",
+   "says": "A purchase invoice is posted with the separate action Microsoft.NAV.post.",
+   "from": "https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/api-reference/v2.0/resources/dynamics_purchaseinvoice"
+  },
+  {
+   "on": "salesInvoice",
+   "effect": "send",
+   "says": "Sending is its own action, apart from creating the invoice.",
+   "from": "https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/api-reference/v2.0/resources/dynamics_salesinvoice"
+  },
+  {
+   "on": "subscription",
+   "says": "A webhook subscription expires after three days unless renewed.",
+   "from": "https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/api-reference/v2.0/dynamics-subscriptions"
+  },
+  {
+   "on": "subscription",
+   "says": "Creating or renewing a subscription requires the receiver to echo validationToken with a 200.",
+   "from": "https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/api-reference/v2.0/dynamics-subscriptions"
+  }
+ ],
+ "events": {
+  "how": "webhook",
+  "signed": "clientState: optional shared value sent back in each notification",
+  "says": "Register with POST subscriptions; renew within three days.",
+  "from": "https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/api-reference/v2.0/dynamics-subscriptions"
+ }
+}

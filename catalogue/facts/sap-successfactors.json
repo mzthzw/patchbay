@@ -1,0 +1,173 @@
+{
+  "platform": "sap-successfactors",
+  "read": "2026-12-24",
+  "before": [
+    {
+      "id": "api-server",
+      "says": "Find your company's API server for its data center; use the domain name, not an IP address",
+      "who": "you",
+      "from": "https://help.sap.com/doc/a7c08a422cc14e1eaaffee83610a981d/2611/en-US/SF_HCM_OData_API_DEV.pdf"
+    },
+    {
+      "id": "oauth-right",
+      "says": "Permission Manage Integration Tools, Manage OAuth2 Client Applications",
+      "who": "admin",
+      "from": "https://help.sap.com/doc/a7c08a422cc14e1eaaffee83610a981d/2611/en-US/SF_HCM_OData_API_DEV.pdf"
+    },
+    {
+      "id": "register",
+      "says": "Register a client application under API Center, OAuth Configuration for OData, with an X.509 certificate; this gives the API key",
+      "who": "admin",
+      "from": "https://help.sap.com/doc/a7c08a422cc14e1eaaffee83610a981d/2611/en-US/SF_HCM_OData_API_DEV.pdf"
+    },
+    {
+      "id": "api-user",
+      "says": "An API user with role-based permissions for each entity used",
+      "who": "admin",
+      "from": "https://help.sap.com/doc/a7c08a422cc14e1eaaffee83610a981d/2611/en-US/SF_HCM_OData_API_DEV.pdf"
+    },
+    {
+      "id": "ip",
+      "says": "Any IP restrictions on the instance or user must allow the caller",
+      "who": "admin",
+      "from": "https://help.sap.com/doc/a7c08a422cc14e1eaaffee83610a981d/2611/en-US/SF_HCM_OData_API_DEV.pdf"
+    }
+  ],
+  "ways": [
+    {
+      "auth": "jwt",
+      "name": "OAuth 2.0 with SAML bearer assertion",
+      "as": "service",
+      "fields": [
+        {
+          "name": "api_server",
+          "label": "API Server",
+          "secret": false,
+          "find": "The list of API servers for your data center",
+          "example": "api17.sapsf.com"
+        },
+        {
+          "name": "company_id",
+          "label": "company_id",
+          "secret": false,
+          "find": "Your company ID"
+        },
+        {
+          "name": "client_id",
+          "label": "API Key",
+          "secret": false,
+          "find": "Shown after registering the OAuth client application"
+        },
+        {
+          "name": "user_id",
+          "label": "User ID",
+          "secret": false,
+          "find": "The API user the assertion names"
+        },
+        {
+          "name": "private_key",
+          "label": "Private key of the X.509 certificate",
+          "secret": true,
+          "find": "Kept from when the certificate was made"
+        }
+      ],
+      "make": "https://help.sap.com/doc/a7c08a422cc14e1eaaffee83610a981d/2611/en-US/SF_HCM_OData_API_DEV.pdf",
+      "lasts": "Access token 24 hours",
+      "from": "https://help.sap.com/doc/a7c08a422cc14e1eaaffee83610a981d/2611/en-US/SF_HCM_OData_API_DEV.pdf"
+    }
+  ],
+  "hello": {
+    "method": "GET",
+    "path": "/odata/v2/User?$top=1&$format=json",
+    "base": "https://{apiServer}",
+    "name": "Read one user in the instance",
+    "from": "https://help.sap.com/doc/a7c08a422cc14e1eaaffee83610a981d/2611/en-US/SF_HCM_OData_API_DEV.pdf"
+  },
+  "limits": [
+    {
+      "says": "600 a minute across the tenant (soft mode when read)",
+      "perMinute": 600,
+      "from": "https://help.sap.com/doc/a7c08a422cc14e1eaaffee83610a981d/2611/en-US/SF_HCM_OData_API_DEV.pdf"
+    },
+    {
+      "says": "upsert, $batch and $metadata: 25 a minute each (soft mode when read)",
+      "perMinute": 25,
+      "wait": "Retry-After",
+      "from": "https://help.sap.com/doc/a7c08a422cc14e1eaaffee83610a981d/2611/en-US/SF_HCM_OData_API_DEV.pdf"
+    }
+  ],
+  "holds": [
+    {
+      "on": "Employee",
+      "effect": "create",
+      "says": "A new hire is upserted in order: PerPerson, EmpEmployment, EmpJob, PerPersonal, plus a user account through the SCIM Users API",
+      "from": "https://help.sap.com/doc/a7c08a422cc14e1eaaffee83610a981d/2611/en-US/SF_HCM_OData_API_DEV.pdf"
+    },
+    {
+      "on": "EmpEmployment",
+      "after": "PerPerson",
+      "says": "Its PerPerson must exist first",
+      "from": "https://help.sap.com/doc/a7c08a422cc14e1eaaffee83610a981d/2611/en-US/SF_HCM_OData_API_DEV.pdf"
+    },
+    {
+      "on": "EmpJob",
+      "after": "EmpEmployment",
+      "says": "Its EmpEmployment must exist first",
+      "from": "https://help.sap.com/doc/a7c08a422cc14e1eaaffee83610a981d/2611/en-US/SF_HCM_OData_API_DEV.pdf"
+    },
+    {
+      "on": "PerPersonal",
+      "after": "EmpJob",
+      "says": "Upserted after EmpJob",
+      "from": "https://help.sap.com/doc/a7c08a422cc14e1eaaffee83610a981d/2611/en-US/SF_HCM_OData_API_DEV.pdf"
+    },
+    {
+      "on": "Upsert",
+      "effect": "change",
+      "says": "One payload holds at most 1000 records",
+      "from": "https://help.sap.com/doc/a7c08a422cc14e1eaaffee83610a981d/2611/en-US/SF_HCM_OData_API_DEV.pdf"
+    },
+    {
+      "on": "Upsert",
+      "effect": "delete",
+      "says": "purgeType=full deletes every time slice not included; the default is incremental",
+      "from": "https://help.sap.com/doc/a7c08a422cc14e1eaaffee83610a981d/2611/en-US/SF_HCM_OData_API_DEV.pdf"
+    },
+    {
+      "on": "EmpEmploymentTermination",
+      "effect": "delete",
+      "says": "Creating one ends employment and adds a job record starting the day after the end date",
+      "from": "https://help.sap.com/doc/a7c08a422cc14e1eaaffee83610a981d/2611/en-US/SF_HCM_OData_API_DEV.pdf"
+    },
+    {
+      "on": "User",
+      "effect": "delete",
+      "says": "A user cannot be hard-deleted through the User entity",
+      "from": "https://help.sap.com/doc/a7c08a422cc14e1eaaffee83610a981d/2611/en-US/SF_HCM_OData_API_DEV.pdf"
+    },
+    {
+      "on": "Employee",
+      "effect": "change",
+      "says": "Do not edit while an HRIS sync job runs: it can overwrite fields",
+      "from": "https://help.sap.com/doc/a7c08a422cc14e1eaaffee83610a981d/2611/en-US/SF_HCM_OData_API_DEV.pdf"
+    }
+  ],
+  "errors": {
+    "shape": "own",
+    "reason": "error.message.value",
+    "example": {
+      "error": {
+        "code": "COE_GENERAL_SERVER_FAILURE",
+        "message": {
+          "lang": "en-US",
+          "value": "Key property (User/userId) doesn't match the key in the __metadata uri"
+        }
+      }
+    },
+    "from": "https://help.sap.com/doc/a7c08a422cc14e1eaaffee83610a981d/2611/en-US/SF_HCM_OData_API_DEV.pdf"
+  },
+  "repeat": {
+    "says": "Upsert inserts or updates by the record's keys, so sending the same records again does not add duplicates",
+    "from": "https://help.sap.com/doc/a7c08a422cc14e1eaaffee83610a981d/2611/en-US/SF_HCM_OData_API_DEV.pdf"
+  }
+}

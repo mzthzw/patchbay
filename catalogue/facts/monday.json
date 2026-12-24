@@ -1,0 +1,205 @@
+{
+  "platform": "monday",
+  "read": "2026-12-24",
+  "before": [
+    {
+      "id": "user-type",
+      "says": "Admins and members can make their own API token. Viewers, unconfirmed and student users cannot use the API; guests have no key.",
+      "who": "you",
+      "from": "https://developer.monday.com/api-reference/docs/basics.md"
+    },
+    {
+      "id": "app",
+      "says": "For a sign-in, create an app, add its scopes and redirect URLs under OAuth & Permissions.",
+      "who": "you",
+      "only": "others",
+      "from": "https://developer.monday.com/apps/docs/oauth.md"
+    }
+  ],
+  "ways": [
+    {
+      "auth": "key",
+      "name": "Personal API token",
+      "as": "person",
+      "fields": [
+        {
+          "name": "token",
+          "label": "API token",
+          "secret": true,
+          "find": "Profile picture, Developers, API token, Show"
+        }
+      ],
+      "make": "https://monday.com",
+      "lasts": "Until regenerated",
+      "from": "https://developer.monday.com/api-reference/docs/authentication.md"
+    },
+    {
+      "auth": "oauth-code",
+      "name": "App with OAuth 2.1",
+      "as": "person",
+      "fields": [
+        {
+          "name": "clientId",
+          "label": "client_id",
+          "secret": false,
+          "find": "Developer Center, app's General settings"
+        },
+        {
+          "name": "clientSecret",
+          "label": "client_secret",
+          "secret": true,
+          "find": "Developer Center, app's General settings"
+        }
+      ],
+      "make": "https://monday.com",
+      "back": "http-localhost",
+      "lasts": "Access tokens expire and are refreshed",
+      "from": "https://developer.monday.com/apps/docs/oauth.md"
+    }
+  ],
+  "sandbox": {
+    "name": "Developer account",
+    "get": "https://developer.monday.com/api-reference/docs/developer-sandbox",
+    "free": true,
+    "differs": "Up to 10 seats and 1,000 items per product; not for production.",
+    "from": "https://developer.monday.com/api-reference/docs/developer-sandbox.md"
+  },
+  "always": [
+    {
+      "in": "header",
+      "name": "API-Version",
+      "value": "2026-10",
+      "from": "https://developer.monday.com/api-reference/docs/api-versioning.md"
+    }
+  ],
+  "hello": {
+    "method": "POST",
+    "path": "/v2",
+    "base": "https://api.monday.com",
+    "call": "query { me { name account { id } } }",
+    "name": "Ask who the token belongs to",
+    "from": "https://developer.monday.com/api-reference/reference/me.md"
+  },
+  "limits": [
+    {
+      "says": "1,000 queries a minute (Pro 2,500, Enterprise 5,000), with a separate complexity budget.",
+      "perMinute": 1000,
+      "wait": "Retry-After",
+      "from": "https://developer.monday.com/api-reference/docs/rate-limits.md"
+    },
+    {
+      "says": "Daily calls by plan: Free 200, Standard or Basic 1,000, Pro 10,000, Enterprise 25,000.",
+      "perDay": 200,
+      "from": "https://developer.monday.com/api-reference/docs/rate-limits.md"
+    },
+    {
+      "says": "40 requests at once (Pro 100, Enterprise 250).",
+      "atOnce": 40,
+      "from": "https://developer.monday.com/api-reference/docs/rate-limits.md"
+    },
+    {
+      "says": "Creating or duplicating a board is limited to 40 a minute.",
+      "from": "https://developer.monday.com/api-reference/docs/rate-limits.md"
+    }
+  ],
+  "holds": [
+    {
+      "on": "item",
+      "needs": [
+        "board_id",
+        "item_name"
+      ],
+      "says": "Creating an item needs a board id and a name.",
+      "from": "https://developer.monday.com/api-reference/reference/items.md"
+    },
+    {
+      "on": "item",
+      "after": "board columns lookup",
+      "says": "Column values are a JSON string keyed by column id, so read the board's columns first.",
+      "from": "https://developer.monday.com/api-reference/docs/change-column-values.md"
+    },
+    {
+      "on": "item",
+      "says": "A status label that does not exist is refused unless create_labels_if_missing is true.",
+      "from": "https://developer.monday.com/api-reference/reference/status.md"
+    },
+    {
+      "on": "item",
+      "says": "Formula, mirror, progress, creation log, last updated and item id columns are read-only.",
+      "from": "https://developer.monday.com/api-reference/reference/column-types-reference.md"
+    },
+    {
+      "on": "item",
+      "field": "ids",
+      "most": 100,
+      "says": "Reading items by id takes at most 100 ids; page through a board with items_page.",
+      "from": "https://developer.monday.com/api-reference/reference/items.md"
+    },
+    {
+      "on": "item",
+      "effect": "create",
+      "says": "A board holds at most 10,000 items.",
+      "from": "https://developer.monday.com/api-reference/docs/error-handling.md"
+    },
+    {
+      "on": "item",
+      "effect": "change",
+      "says": "Moving to another board with a columns mapping must map every column; an unmapped target drops the data.",
+      "from": "https://developer.monday.com/api-reference/reference/items.md"
+    },
+    {
+      "on": "item",
+      "effect": "delete",
+      "says": "Deleting or archiving an item takes its subitems with it.",
+      "from": "https://developer.monday.com/api-reference/reference/items.md"
+    },
+    {
+      "on": "board",
+      "needs": [
+        "board_name",
+        "board_kind"
+      ],
+      "says": "Creating a board needs a name and a kind.",
+      "from": "https://developer.monday.com/api-reference/reference/boards.md"
+    },
+    {
+      "on": "group",
+      "effect": "delete",
+      "says": "The last group of a board cannot be deleted or archived.",
+      "from": "https://developer.monday.com/api-reference/docs/error-handling.md"
+    },
+    {
+      "on": "board",
+      "says": "Errors often come back with HTTP 200: check the errors array every time.",
+      "from": "https://developer.monday.com/api-reference/docs/error-handling.md"
+    }
+  ],
+  "errors": {
+    "shape": "own",
+    "reason": "errors[0].message",
+    "example": {
+      "data": [],
+      "errors": [
+        {
+          "message": "Item name is too long",
+          "extensions": {
+            "code": "ItemNameTooLongException",
+            "status_code": 200
+          }
+        }
+      ]
+    },
+    "from": "https://developer.monday.com/api-reference/docs/error-handling.md"
+  },
+  "repeat": {
+    "header": "Idempotency-Key",
+    "says": "On mutations; a successful answer is replayed for 30 minutes.",
+    "from": "https://developer.monday.com/api-reference/docs/idempotency.md"
+  },
+  "events": {
+    "how": "webhook",
+    "signed": "Authorization",
+    "says": "The address must echo a challenge. Signed with a JWT only when made with an app token; retried for 30 minutes.",
+    "from": "https://developer.monday.com/api-reference/reference/webhooks.md"
+  }
+}

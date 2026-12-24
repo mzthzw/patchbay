@@ -1,0 +1,199 @@
+{
+ "platform": "brex",
+ "read": "2026-12-24",
+ "before": [
+  {
+   "id": "admin",
+   "says": "Only an account admin or card admin can make a user token.",
+   "who": "admin",
+   "at": "https://dashboard.brex.com",
+   "from": "https://developer.brex.com/guides/authentication.md"
+  },
+  {
+   "id": "agreement",
+   "says": "The company must accept the developer API agreement before a token can be made.",
+   "who": "admin",
+   "at": "https://dashboard.brex.com",
+   "from": "https://developer.brex.com/guides/authentication.md"
+  },
+  {
+   "id": "token",
+   "says": "Under Developer > Settings create a token, pick its scopes and copy it at once; it is shown only once.",
+   "who": "admin",
+   "at": "https://dashboard.brex.com",
+   "from": "https://developer.brex.com/guides/authentication.md"
+  },
+  {
+   "id": "partner",
+   "says": "Signing other companies in needs partner credentials from Brex developer support; not self-service.",
+   "who": "vendor",
+   "only": "others",
+   "from": "https://developer.brex.com/guides/partner_authentication"
+  }
+ ],
+ "ways": [
+  {
+   "auth": "key",
+   "name": "User token",
+   "as": "person",
+   "fields": [
+    {
+     "name": "token",
+     "label": "User token",
+     "secret": true,
+     "find": "Dashboard, Developer > Settings > Create Token"
+    }
+   ],
+   "make": "https://dashboard.brex.com",
+   "lasts": "Expires after 90 days without a call, or when its user is deactivated.",
+   "from": "https://developer.brex.com/guides/authentication.md"
+  },
+  {
+   "auth": "oauth-code",
+   "name": "Partner authentication (OAuth)",
+   "as": "person",
+   "back": "paste",
+   "fields": [
+    {
+     "name": "client_id",
+     "label": "Client ID",
+     "secret": false,
+     "find": "Sent by Brex developer support"
+    },
+    {
+     "name": "client_secret",
+     "label": "Client secret",
+     "secret": true,
+     "find": "Sent by Brex developer support"
+    }
+   ],
+   "make": "https://developer.brex.com/guides/partner_authentication",
+   "lasts": "Access token 1 hour; refresh token 90 days, replaced on each use; ask for offline_access.",
+   "from": "https://developer.brex.com/guides/partner_authentication"
+  }
+ ],
+ "hello": {
+  "method": "GET",
+  "base": "https://api.brex.com",
+  "path": "/v2/users/me",
+  "name": "Read the user behind the token",
+  "from": "https://developer.brex.com/guides/quickstart"
+ },
+ "limits": [
+  {
+   "says": "1,000 calls a minute for each client and Brex account.",
+   "perMinute": 1000,
+   "from": "https://developer.brex.com/guides/rate_limits"
+  },
+  {
+   "says": "In 24 hours at most 1,000 transfers, 100 international wires and 5,000 new cards.",
+   "from": "https://developer.brex.com/guides/rate_limits"
+  }
+ ],
+ "holds": [
+  {
+   "on": "Transfer",
+   "needs": [
+    "counterparty",
+    "amount",
+    "description",
+    "external_memo",
+    "originating_account"
+   ],
+   "says": "A transfer needs counterparty, amount, description, external memo and originating account.",
+   "from": "https://developer.brex.com/openapi/payments_api/transfers/createtransfer"
+  },
+  {
+   "on": "Transfer",
+   "after": "Vendor",
+   "says": "The vendor and its payment instrument must exist before money can be sent to it.",
+   "from": "https://developer.brex.com/openapi/payments_api/transfers/createtransfer"
+  },
+  {
+   "on": "Transfer",
+   "effect": "money",
+   "says": "Amounts are whole cents and only USD is supported.",
+   "from": "https://developer.brex.com/openapi/payments_api/transfers/createtransfer"
+  },
+  {
+   "on": "Transfer",
+   "field": "external_memo",
+   "most": 90,
+   "says": "External memo: at most 90 characters for ACH and wire, 40 for cheques.",
+   "from": "https://developer.brex.com/openapi/payments_api/transfers/createtransfer"
+  },
+  {
+   "on": "Transfer",
+   "effect": "money",
+   "says": "With approval_type MANUAL a cash admin must approve before funds move; status stays PENDING_APPROVAL.",
+   "from": "https://developer.brex.com/openapi/payments_api/transfers/createtransfer"
+  },
+  {
+   "on": "Vendor",
+   "needs": [
+    "company_name"
+   ],
+   "says": "A vendor needs a company name that no other vendor has.",
+   "from": "https://developer.brex.com/openapi/payments_api/vendors/createvendor"
+  },
+  {
+   "on": "Vendor",
+   "effect": "change",
+   "says": "One payment account per type; sending a new one of the same type overwrites the old.",
+   "from": "https://developer.brex.com/openapi/payments_api/vendors/createvendor"
+  },
+  {
+   "on": "Vendor",
+   "says": "Payment addresses must be in the US and not a PO box or forwarding address.",
+   "from": "https://developer.brex.com/openapi/payments_api/vendors/createvendor"
+  },
+  {
+   "on": "Card",
+   "needs": [
+    "owner",
+    "card_name",
+    "card_type",
+    "limit_type"
+   ],
+   "says": "A new card needs owner, name, card type and limit type.",
+   "from": "https://developer.brex.com/openapi/team_api/cards/createcard"
+  },
+  {
+   "on": "Card",
+   "needs": [
+    "spend_controls"
+   ],
+   "when": "limit_type is CARD",
+   "says": "Spend controls are required when limit_type is CARD and must be null when it is USER.",
+   "from": "https://developer.brex.com/openapi/team_api/cards/createcard"
+  },
+  {
+   "on": "Card",
+   "says": "A physical card needs a US mailing address; a user can have 10 active physical cards at most.",
+   "from": "https://developer.brex.com/openapi/team_api/cards/createcard"
+  },
+  {
+   "on": "User",
+   "effect": "access",
+   "says": "An invited user with no role_name becomes an employee.",
+   "from": "https://developer.brex.com/openapi/team_api.md"
+  },
+  {
+   "on": "Department",
+   "effect": "delete",
+   "says": "Departments, locations and titles cannot be deleted while users are assigned to them.",
+   "from": "https://developer.brex.com/openapi/team_api.md"
+  }
+ ],
+ "repeat": {
+  "header": "Idempotency-Key",
+  "says": "Required on transfers, cards and vendors; recommended on other writes, not used on reads or deletes.",
+  "from": "https://developer.brex.com/docs/idempotency"
+ },
+ "events": {
+  "how": "webhook",
+  "signed": "Webhook-Signature (HMAC-SHA256 of id.timestamp.body)",
+  "says": "One endpoint per client; secrets come from GET /v1/webhooks/secrets, two during rotation.",
+  "from": "https://developer.brex.com/guides/webhooks.md"
+ }
+}

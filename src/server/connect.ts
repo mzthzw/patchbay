@@ -22,7 +22,7 @@ export interface Connection {
   saved?: { name: string; at: string }[];
   needs: (Need & { done: "yes" | "no" | "ask"; /** How it was proved, when the server could. */ by?: string })[];
   ways: Way[];
-  sandbox?: { name: string; get: string; free: boolean };
+  sandbox?: { name: string; get: string; free: boolean | "not stated" };
   /** To type at the vendor when making the app. */
   type?: { redirect?: string; scopes: string[] };
 }

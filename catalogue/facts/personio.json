@@ -1,0 +1,184 @@
+{
+  "platform": "personio",
+  "read": "2026-12-24",
+  "before": [
+    {
+      "id": "account",
+      "says": "A Personio account with API access rights for your user",
+      "who": "admin",
+      "from": "https://developer.personio.de/docs/getting-started-with-the-personio-api"
+    },
+    {
+      "id": "credential",
+      "says": "Create a custom integration under Marketplace, Connected integrations, to get a client ID and secret",
+      "who": "admin",
+      "from": "https://developer.personio.de/docs/getting-started-with-the-personio-api"
+    },
+    {
+      "id": "scopes",
+      "says": "Give the credential the endpoints and scopes it needs, such as personio:persons:read or write",
+      "who": "admin",
+      "from": "https://developer.personio.de/reference/post_v2-persons"
+    },
+    {
+      "id": "attributes",
+      "says": "Grant each employee attribute it may read; others are not returned (v1 employee reads)",
+      "who": "admin",
+      "from": "https://developer.personio.de/docs/getting-started-with-the-personio-api"
+    }
+  ],
+  "ways": [
+    {
+      "auth": "oauth-client",
+      "name": "API credentials",
+      "as": "service",
+      "fields": [
+        {
+          "name": "client_id",
+          "label": "Client ID",
+          "secret": false,
+          "find": "Your account's API Credentials page"
+        },
+        {
+          "name": "client_secret",
+          "label": "Client Secret",
+          "secret": true,
+          "find": "Same page"
+        }
+      ],
+      "make": "https://developer.personio.de/reference/authentication",
+      "lasts": "Token lasts 24 hours",
+      "from": "https://developer.personio.de/reference/authentication"
+    }
+  ],
+  "always": [
+    {
+      "in": "header",
+      "name": "X-Personio-App-ID",
+      "value": "your app name in UPPER_SNAKE_CASE (recommended, not enforced)",
+      "from": "https://developer.personio.de/reference/include-our-headers-in-your-requests"
+    }
+  ],
+  "hello": {
+    "method": "GET",
+    "path": "/v2/persons?limit=1",
+    "base": "https://api.personio.de",
+    "name": "Read one person in the account",
+    "from": "https://developer.personio.de/reference/get_v2-persons"
+  },
+  "limits": [
+    {
+      "says": "Token endpoint: 150 a minute, then 1 a second for 60 seconds",
+      "perMinute": 150,
+      "from": "https://developer.personio.de/reference/authentication"
+    },
+    {
+      "says": "From 13 January 2027 compensation reads are limited to 5 a second per company and endpoint",
+      "from": "https://developer.personio.de/changelog/rate-limits-on-the-compensations-api-v2"
+    }
+  ],
+  "holds": [
+    {
+      "on": "Person",
+      "needs": [
+        "first_name",
+        "last_name"
+      ],
+      "effect": "create",
+      "says": "Creating needs first and last name",
+      "from": "https://developer.personio.de/reference/post_v2-persons"
+    },
+    {
+      "on": "Person",
+      "effect": "create",
+      "says": "Email must be unique among employees",
+      "from": "https://developer.personio.de/reference/post_v2-persons"
+    },
+    {
+      "on": "Person",
+      "field": "status",
+      "choices": [
+        "ACTIVE",
+        "INACTIVE",
+        "ONBOARDING",
+        "LEAVE"
+      ],
+      "says": "Status takes only these values",
+      "from": "https://developer.personio.de/reference/post_v2-persons"
+    },
+    {
+      "on": "Person",
+      "effect": "change",
+      "says": "Cost center weights must total exactly 100",
+      "from": "https://developer.personio.de/reference/post_v2-persons"
+    },
+    {
+      "on": "Person",
+      "says": "Set probation_period_length or probation_end_date, not both",
+      "from": "https://developer.personio.de/reference/post_v2-persons"
+    },
+    {
+      "on": "Absence period",
+      "needs": [
+        "person.id",
+        "starts_from.date_time",
+        "absence_type.id"
+      ],
+      "effect": "create",
+      "says": "Needs person, start and absence type",
+      "from": "https://developer.personio.de/reference/post_v2-absence-periods"
+    },
+    {
+      "on": "Absence period",
+      "effect": "create",
+      "says": "Times are local, with no Z or offset",
+      "from": "https://developer.personio.de/reference/post_v2-absence-periods"
+    },
+    {
+      "on": "Absence period",
+      "effect": "create",
+      "says": "One that overlaps an existing absence is refused (409); an end before the start is 422",
+      "from": "https://developer.personio.de/reference/post_v2-absence-periods"
+    },
+    {
+      "on": "Absence period",
+      "effect": "change",
+      "says": "skip_approval=true bypasses the approval it would otherwise need",
+      "from": "https://developer.personio.de/reference/post_v2-absence-periods"
+    },
+    {
+      "on": "Attendance period",
+      "effect": "create",
+      "says": "Send either start (and end) or duration with attribution_date, never both; at most 24 hours",
+      "from": "https://developer.personio.de/reference/post_v2-attendance-periods"
+    },
+    {
+      "on": "Attendance period",
+      "effect": "create",
+      "says": "A break cannot carry a project or be on a day with no work period; projects must be ACTIVE",
+      "from": "https://developer.personio.de/reference/post_v2-attendance-periods"
+    }
+  ],
+  "errors": {
+    "shape": "problem",
+    "reason": "errors[].detail",
+    "example": {
+      "personio_trace_id": "a1b2c3-d4e5f6",
+      "timestamp": "2026-03-02T09:15:00+00:00",
+      "errors": [
+        {
+          "title": "Bad request",
+          "detail": "Provided request parameters are invalid.",
+          "type": "https://developer.personio.de/reference/errors#common.bad_request"
+        }
+      ]
+    },
+    "from": "https://developer.personio.de/reference/get_v2-persons"
+  },
+  "events": {
+    "how": "webhook",
+    "signed": "HMAC-SHA256 of {timestamp}.{raw body} with the webhook's signing secret",
+    "says": "HTTPS only; answer 2xx within 3 seconds; retried for up to 3 days, 6 attempts; redirects not followed",
+    "from": "https://developer.personio.de/reference/webhooks"
+  }
+}

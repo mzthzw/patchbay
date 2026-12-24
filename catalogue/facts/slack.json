@@ -1,0 +1,170 @@
+{
+ "platform": "slack",
+ "read": "2026-12-24",
+ "before": [
+  {
+   "id": "app",
+   "says": "Create a Slack app in your workspace, give it the bot scopes it needs and install it.",
+   "who": "you",
+   "at": "https://api.slack.com/apps",
+   "from": "https://docs.slack.dev/authentication/installing-with-oauth"
+  },
+  {
+   "id": "approval",
+   "says": "If the workspace has app approval on, an owner or app manager must approve the install.",
+   "who": "admin",
+   "from": "https://slack.com/help/articles/222386767-Manage-app-approval-for-your-workspace"
+  },
+  {
+   "id": "membership",
+   "says": "Add the bot to each private channel it posts in; public ones need it too unless it has chat:write.public.",
+   "who": "you",
+   "only": "write",
+   "from": "https://docs.slack.dev/reference/methods/chat.postMessage"
+  }
+ ],
+ "ways": [
+  {
+   "auth": "key",
+   "name": "Bot User OAuth Token from your own app",
+   "as": "service",
+   "fields": [
+    {
+     "name": "token",
+     "label": "Bot User OAuth Token",
+     "secret": true,
+     "find": "App settings, OAuth & Permissions, after installing to the workspace"
+    }
+   ],
+   "make": "https://api.slack.com/apps",
+   "lasts": "Does not expire unless revoked or token rotation is switched on",
+   "from": "https://docs.slack.dev/authentication/installing-with-oauth"
+  },
+  {
+   "auth": "oauth-code",
+   "name": "Install with OAuth",
+   "as": "service",
+   "back": "https-only",
+   "fields": [
+    {
+     "name": "client_id",
+     "label": "Client ID",
+     "secret": false,
+     "find": "App settings, Basic Information"
+    },
+    {
+     "name": "client_secret",
+     "label": "Client Secret",
+     "secret": true,
+     "find": "App settings, Basic Information"
+    }
+   ],
+   "make": "https://api.slack.com/apps",
+   "lasts": "Tokens do not expire unless rotation is on; localhost counts only with PKCE, which cannot ask for bot scopes",
+   "from": "https://docs.slack.dev/authentication/using-pkce/"
+  }
+ ],
+ "sandbox": {
+  "name": "Developer Program sandbox",
+  "get": "https://docs.slack.dev/tools/developer-sandboxes",
+  "free": true,
+  "differs": "Separate Enterprise-style org; up to 8 members, Free-plan message and file policies, archived after a month idle on the basic tier",
+  "from": "https://docs.slack.dev/tools/developer-sandboxes"
+ },
+ "hello": {
+  "method": "POST",
+  "path": "/auth.test",
+  "base": "https://slack.com/api",
+  "name": "Who am I: returns the workspace and bot user",
+  "from": "https://docs.slack.dev/reference/methods/auth.test"
+ },
+ "limits": [
+  {
+   "says": "Each method has a tier per workspace, from about 1 to 100+ calls a minute; a 429 says how long to wait.",
+   "wait": "Retry-After",
+   "from": "https://docs.slack.dev/apis/web-api/rate-limits"
+  },
+  {
+   "says": "Posting is about one message a second in each channel.",
+   "perMinute": 60,
+   "from": "https://docs.slack.dev/apis/web-api/rate-limits"
+  },
+  {
+   "says": "Apps distributed outside their own workspace and not in the Marketplace get 1 history or replies call a minute, 15 messages each.",
+   "from": "https://docs.slack.dev/apis/web-api/rate-limits"
+  }
+ ],
+ "holds": [
+  {
+   "on": "message",
+   "after": "channel membership",
+   "says": "The bot cannot post to a private channel or group message it is not in.",
+   "from": "https://docs.slack.dev/reference/methods/chat.postMessage"
+  },
+  {
+   "on": "message",
+   "effect": "send",
+   "says": "Posting to a public channel without joining it needs the chat:write.public scope.",
+   "from": "https://docs.slack.dev/reference/methods/chat.postMessage"
+  },
+  {
+   "on": "message",
+   "field": "text",
+   "most": 40000,
+   "says": "Text over 40,000 characters is cut off; aim for 4,000.",
+   "from": "https://docs.slack.dev/reference/methods/chat.postMessage"
+  },
+  {
+   "on": "message",
+   "field": "markdown_text",
+   "most": 12000,
+   "says": "markdown_text holds at most 12,000 characters.",
+   "from": "https://docs.slack.dev/reference/methods/chat.postMessage"
+  },
+  {
+   "on": "message",
+   "effect": "send",
+   "says": "A message can carry at most 100 attachments.",
+   "from": "https://docs.slack.dev/reference/methods/chat.postMessage"
+  },
+  {
+   "on": "message",
+   "effect": "change",
+   "says": "Only the author can edit a message; a bot can edit only what it posted, and ephemeral messages cannot be edited.",
+   "from": "https://docs.slack.dev/reference/methods/chat.update"
+  },
+  {
+   "on": "message",
+   "effect": "change",
+   "says": "A workspace setting can close the edit window, after which updates are refused.",
+   "from": "https://docs.slack.dev/reference/methods/chat.update"
+  },
+  {
+   "on": "message",
+   "effect": "read",
+   "says": "A bot reads history only of conversations it is a member of.",
+   "from": "https://docs.slack.dev/reference/methods/conversations.history"
+  },
+  {
+   "on": "file",
+   "effect": "create",
+   "says": "files.upload is retired; use files.getUploadURLExternal then files.completeUploadExternal.",
+   "from": "https://docs.slack.dev/reference/methods/files.upload"
+  }
+ ],
+ "errors": {
+  "shape": "own",
+  "reason": "error",
+  "example": {
+   "ok": false,
+   "error": "not_in_channel"
+  },
+  "from": "https://docs.slack.dev/reference/methods/chat.postMessage"
+ },
+ "events": {
+  "how": "webhook",
+  "signed": "X-Slack-Signature (HMAC SHA-256 of v0:timestamp:body with the signing secret)",
+  "says": "Events API posts to your address; answer within 3 seconds or it retries up to 3 times. Socket Mode is the alternative to a public address.",
+  "from": "https://docs.slack.dev/apis/events-api/"
+ }
+}

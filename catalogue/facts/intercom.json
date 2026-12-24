@@ -1,0 +1,183 @@
+{
+ "platform": "intercom",
+ "read": "2026-12-24",
+ "before": [
+  {
+   "id": "workspace",
+   "says": "A workspace; development workspaces are free but only in the US region.",
+   "who": "you",
+   "at": "https://developers.intercom.com/docs/build-an-integration/getting-started",
+   "from": "https://developers.intercom.com/docs/build-an-integration/getting-started"
+  },
+  {
+   "id": "app",
+   "says": "An app in the Developer Hub; its access token is under Configure > Authentication.",
+   "who": "you",
+   "from": "https://developers.intercom.com/docs/build-an-integration/learn-more/authentication"
+  },
+  {
+   "id": "public-oauth",
+   "says": "To reach other companies' workspaces you must use OAuth, not their tokens.",
+   "who": "you",
+   "only": "others",
+   "from": "https://developers.intercom.com/docs/build-an-integration/learn-more/authentication"
+  }
+ ],
+ "ways": [
+  {
+   "auth": "key",
+   "name": "Access token (private app)",
+   "as": "person",
+   "fields": [
+    {
+     "name": "token",
+     "label": "Access Token",
+     "secret": true,
+     "find": "Developer Hub > your app > Configure > Authentication"
+    }
+   ],
+   "make": "https://developers.intercom.com/docs/build-an-integration/learn-more/authentication",
+   "from": "https://developers.intercom.com/docs/build-an-integration/learn-more/authentication"
+  },
+  {
+   "auth": "oauth-code",
+   "name": "OAuth",
+   "as": "person",
+   "fields": [
+    {
+     "name": "client_id",
+     "label": "Client ID",
+     "secret": false,
+     "find": "Basic Information page of the app"
+    },
+    {
+     "name": "client_secret",
+     "label": "Client Secret",
+     "secret": true,
+     "find": "Basic Information page of the app"
+    }
+   ],
+   "back": "https-only",
+   "make": "https://developers.intercom.com/docs/build-an-integration/learn-more/authentication/setting-up-oauth",
+   "from": "https://developers.intercom.com/docs/build-an-integration/learn-more/authentication/setting-up-oauth"
+  }
+ ],
+ "sandbox": {
+  "name": "Development workspace",
+  "get": "https://developers.intercom.com/docs/build-an-integration/getting-started",
+  "free": true,
+  "differs": "US only, no outbound email or push, at most 20 users and leads",
+  "from": "https://developers.intercom.com/docs/build-an-integration/getting-started"
+ },
+ "always": [
+  {
+   "in": "header",
+   "name": "Intercom-Version",
+   "value": "a version number such as 2.14; without it the app's own setting applies",
+   "from": "https://www.intercom.com/help/en/articles/9071694-intercom-developer-faqs"
+  }
+ ],
+ "hello": {
+  "method": "GET",
+  "path": "/me",
+  "base": "https://api.intercom.io",
+  "name": "Current admin and workspace (EU and Australia have their own hosts)",
+  "from": "https://developers.intercom.com/docs/build-an-integration/learn-more/rest-apis"
+ },
+ "limits": [
+  {
+   "says": "10000 a minute per app or per workspace's private apps, 25000 per workspace, counted in 10 second windows.",
+   "perMinute": 10000,
+   "wait": "X-RateLimit-Reset",
+   "from": "https://developers.intercom.com/docs/references/rest-api/errors/rate-limiting"
+  }
+ ],
+ "holds": [
+  {
+   "on": "workspace",
+   "effect": "access",
+   "says": "Use the host for the workspace's region: api.intercom.io, api.eu.intercom.io or api.au.intercom.io.",
+   "from": "https://developers.intercom.com/docs/build-an-integration/learn-more/rest-apis"
+  },
+  {
+   "on": "contact",
+   "effect": "read",
+   "says": "A contact just created may take minutes to appear in search.",
+   "from": "https://raw.githubusercontent.com/intercom/Intercom-OpenAPI/main/descriptions/2.14/api.intercom.io.yaml"
+  },
+  {
+   "on": "contact",
+   "effect": "delete",
+   "says": "A merge works from a lead into a user, and removes the lead for good.",
+   "from": "https://raw.githubusercontent.com/intercom/Intercom-OpenAPI/main/descriptions/2.14/api.intercom.io.yaml"
+  },
+  {
+   "on": "company",
+   "effect": "create",
+   "says": "A company shows only once it has a user, and company_id cannot be changed.",
+   "from": "https://raw.githubusercontent.com/intercom/Intercom-OpenAPI/main/descriptions/2.14/api.intercom.io.yaml"
+  },
+  {
+   "on": "company",
+   "effect": "change",
+   "says": "Creating with an existing company_id updates that company.",
+   "from": "https://raw.githubusercontent.com/intercom/Intercom-OpenAPI/main/descriptions/2.14/api.intercom.io.yaml"
+  },
+  {
+   "on": "company",
+   "effect": "delete",
+   "says": "Deleting a company detaches its contacts permanently.",
+   "from": "https://raw.githubusercontent.com/intercom/Intercom-OpenAPI/main/descriptions/2.14/api.intercom.io.yaml"
+  },
+  {
+   "on": "message",
+   "effect": "send",
+   "says": "A message must come from an admin; with a contact as from, it opens a contact conversation instead.",
+   "from": "https://raw.githubusercontent.com/intercom/Intercom-OpenAPI/main/descriptions/2.14/api.intercom.io.yaml"
+  },
+  {
+   "on": "message",
+   "effect": "send",
+   "says": "A new contact may not be messageable at once; a 404 can follow straight after creating them.",
+   "from": "https://raw.githubusercontent.com/intercom/Intercom-OpenAPI/main/descriptions/2.14/api.intercom.io.yaml"
+  },
+  {
+   "on": "conversation",
+   "effect": "send",
+   "says": "Bot replies to inbound email are not sent to the customer by default.",
+   "from": "https://raw.githubusercontent.com/intercom/Intercom-OpenAPI/main/descriptions/2.14/api.intercom.io.yaml"
+  },
+  {
+   "on": "ticket",
+   "effect": "delete",
+   "says": "Deleting a ticket is permanent.",
+   "from": "https://raw.githubusercontent.com/intercom/Intercom-OpenAPI/main/descriptions/2.14/api.intercom.io.yaml"
+  },
+  {
+   "on": "conversation",
+   "effect": "delete",
+   "says": "A deleted conversation cannot be recovered through the API.",
+   "from": "https://raw.githubusercontent.com/intercom/Intercom-OpenAPI/main/descriptions/2.14/api.intercom.io.yaml"
+  }
+ ],
+ "errors": {
+  "shape": "own",
+  "reason": "errors[].message",
+  "example": {
+   "type": "error.list",
+   "request_id": "req-0001",
+   "errors": [
+    {
+     "code": "not_found",
+     "message": "No such contact"
+    }
+   ]
+  },
+  "from": "https://developers.intercom.com/docs/references/rest-api/errors/error-objects"
+ },
+ "events": {
+  "how": "webhook",
+  "says": "Answer 200 within 5 seconds or it is sent again, so expect duplicates.",
+  "from": "https://developers.intercom.com/docs/webhooks/webhook-notifications"
+ }
+}

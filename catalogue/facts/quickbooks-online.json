@@ -1,0 +1,185 @@
+{
+ "platform": "quickbooks-online",
+ "read": "2026-12-24",
+ "before": [
+  {
+   "id": "account",
+   "says": "Create an Intuit developer account; a sandbox company comes with it.",
+   "who": "you",
+   "from": "https://developer.intuit.com/app/developer/qbo/docs/develop/sandboxes/manage-your-sandboxes"
+  },
+  {
+   "id": "app",
+   "says": "Create an app with the accounting scope and add the redirect address; copy the development client id and secret.",
+   "who": "you",
+   "from": "https://developer.intuit.com/app/developer/qbo/docs/get-started/get-client-id-and-client-secret"
+  },
+  {
+   "id": "production",
+   "says": "Production keys appear only after the Production Key questionnaire is submitted and approved, even for a private app.",
+   "who": "vendor",
+   "only": "live",
+   "from": "https://developer.intuit.com/app/developer/qbo/docs/get-started/get-client-id-and-client-secret"
+  }
+ ],
+ "ways": [
+  {
+   "auth": "oauth-code",
+   "name": "OAuth 2.0",
+   "as": "person",
+   "back": "http-localhost",
+   "make": "https://developer.intuit.com/app/developer/qbo/docs/get-started/get-client-id-and-client-secret",
+   "lasts": "Access token 1 hour; refresh token about 101 days in the vendor's sample. Localhost works for sandbox only; production needs https.",
+   "fields": [
+    {
+     "name": "client_id",
+     "label": "Client ID",
+     "secret": false,
+     "find": "App, Keys and credentials, Development, Show credentials"
+    },
+    {
+     "name": "client_secret",
+     "label": "Client secret",
+     "secret": true,
+     "find": "App, Keys and credentials, Development, Show credentials"
+    }
+   ],
+   "from": "https://developer.intuit.com/app/developer/qbo/docs/develop/authentication-and-authorization/set-redirect-uri"
+  }
+ ],
+ "sandbox": {
+  "name": "Sandbox company",
+  "get": "https://developer.intuit.com/app/developer/qbo/docs/develop/sandboxes/manage-your-sandboxes",
+  "free": true,
+  "host": "https://sandbox-quickbooks.api.intuit.com",
+  "differs": "Region-specific sample data, its own keys, for testing only.",
+  "from": "https://developer.intuit.com/app/developer/qbo/docs/develop/sandboxes/manage-your-sandboxes"
+ },
+ "always": [
+  {
+   "in": "path",
+   "name": "realmId",
+   "value": "company id returned on the sign-in redirect, used as /v3/company/{realmId}",
+   "from": "https://developer.intuit.com/app/developer/qbo/docs/develop/authentication-and-authorization/oauth-2.0"
+  },
+  {
+   "in": "query",
+   "name": "minorversion",
+   "value": "75 (the default; lower numbers are ignored)",
+   "from": "https://developer.intuit.com/app/developer/qbo/docs/learn/explore-the-quickbooks-online-api/minor-versions"
+  }
+ ],
+ "hello": {
+  "method": "GET",
+  "path": "/v3/company/{realmId}/companyinfo/{realmId}",
+  "base": "https://sandbox-quickbooks.api.intuit.com",
+  "name": "Read the company's name",
+  "from": "https://developer.intuit.com/app/developer/qbo/docs/get-started/start-developing-your-app"
+ },
+ "limits": [
+  {
+   "says": "500 requests a minute per company, 10 a second per company and app; wait 60 seconds after a 429.",
+   "perMinute": 500,
+   "from": "https://developer.intuit.com/app/developer/qbo/docs/learn/limits-and-throttles"
+  },
+  {
+   "says": "Batch calls: 40 a minute per company and app, about 30 items in each.",
+   "from": "https://developer.intuit.com/app/developer/qbo/docs/learn/limits-and-throttles"
+  }
+ ],
+ "holds": [
+  {
+   "on": "Invoice",
+   "needs": [
+    "CustomerRef",
+    "Line"
+   ],
+   "says": "An invoice needs a customer and at least one line.",
+   "from": "https://developer.intuit.com/app/developer/qbo/docs/workflows/create-an-invoice"
+  },
+  {
+   "on": "Invoice",
+   "after": "Customer",
+   "says": "The customer and the item sold must already exist; their ids go in the invoice.",
+   "from": "https://developer.intuit.com/app/developer/qbo/docs/workflows/create-an-invoice"
+  },
+  {
+   "on": "Invoice",
+   "needs": [
+    "Id",
+    "SyncToken"
+   ],
+   "when": "updating or deleting",
+   "says": "Before an update or delete, read the record again and send its latest SyncToken; an old one is refused.",
+   "from": "https://developer.intuit.com/app/developer/qbo/docs/develop/troubleshooting/handling-common-errors"
+  },
+  {
+   "on": "Payment",
+   "needs": [
+    "TotalAmt"
+   ],
+   "says": "A payment needs a total amount.",
+   "from": "https://developer.intuit.com/app/developer/qbo/docs/develop/troubleshooting/handling-common-errors"
+  },
+  {
+   "on": "BillPayment",
+   "needs": [
+    "TotalAmt"
+   ],
+   "says": "A bill payment needs a total amount.",
+   "from": "https://developer.intuit.com/app/developer/qbo/docs/develop/troubleshooting/handling-common-errors"
+  },
+  {
+   "on": "Invoice",
+   "says": "With custom numbering on, a repeated DocNumber can be refused; check the company's preference first.",
+   "from": "https://developer.intuit.com/app/developer/qbo/docs/develop/troubleshooting/handling-common-errors"
+  },
+  {
+   "on": "Invoice",
+   "effect": "change",
+   "says": "Records dated in a closed accounting period cannot be changed through the API.",
+   "from": "https://developer.intuit.com/app/developer/qbo/docs/develop/troubleshooting/handling-common-errors"
+  },
+  {
+   "on": "Invoice",
+   "says": "An inactive customer, vendor or account cannot be referenced.",
+   "from": "https://developer.intuit.com/app/developer/qbo/docs/develop/troubleshooting/handling-common-errors"
+  },
+  {
+   "on": "Customer",
+   "effect": "delete",
+   "says": "Customers and vendors are not deleted, only made inactive; deleted transactions are gone for good.",
+   "from": "https://developer.intuit.com/app/developer/qbo/docs/develop/troubleshooting/handling-common-errors"
+  },
+  {
+   "on": "TimeActivity",
+   "says": "Do not set BillableStatus to HasBeenBilled; linking it to an invoice does that.",
+   "from": "https://developer.intuit.com/app/developer/qbo/docs/develop/troubleshooting/handling-common-errors"
+  }
+ ],
+ "errors": {
+  "shape": "own",
+  "reason": "Fault.Error[].Detail",
+  "example": {
+   "Fault": {
+    "Error": [
+     {
+      "Message": "Duplicate Document Number Error",
+      "Detail": "This number has already been used.",
+      "code": "6140",
+      "element": ""
+     }
+    ],
+    "type": "ValidationFault"
+   },
+   "time": "2026-01-15T09:00:00.000-08:00"
+  },
+  "from": "https://developer.intuit.com/app/developer/qbo/docs/develop/troubleshooting/handling-common-errors"
+ },
+ "events": {
+  "how": "webhook",
+  "signed": "intuit-signature: base64 HMAC-SHA256 of the body with the verifier token",
+  "says": "Webhooks report changes; change data capture is for catching up.",
+  "from": "https://developer.intuit.com/app/developer/qbo/docs/develop/webhooks/configure-webhooks"
+ }
+}

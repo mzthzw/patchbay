@@ -1,0 +1,218 @@
+{
+ "platform": "box",
+ "read": "2026-12-24",
+ "before": [
+  {
+   "id": "app",
+   "says": "Create an app in the Developer Console.",
+   "who": "you",
+   "at": "https://developer.box.com/guides/authentication/tokens/developer-tokens/",
+   "from": "https://developer.box.com/guides/authentication/tokens/developer-tokens/"
+  },
+  {
+   "id": "mfa",
+   "says": "Turn on multi-factor sign-in before Box shows the client secret.",
+   "who": "you",
+   "from": "https://developer.box.com/guides/authentication/client-credentials/client-credentials-setup/"
+  },
+  {
+   "id": "authorize",
+   "says": "In a paid company, an admin must authorise a client-credentials app; free developer accounts do this automatically.",
+   "who": "admin",
+   "only": "live",
+   "from": "https://developer.box.com/guides/authentication/client-credentials/client-credentials-setup/"
+  }
+ ],
+ "ways": [
+  {
+   "auth": "key",
+   "name": "Developer token",
+   "as": "person",
+   "fields": [
+    {
+     "name": "token",
+     "label": "Developer Token",
+     "secret": true,
+     "find": "Configuration tab, Generate Developer Token"
+    }
+   ],
+   "make": "https://developer.box.com/guides/authentication/tokens/developer-tokens/",
+   "lasts": "60 minutes; cannot be refreshed.",
+   "from": "https://developer.box.com/guides/authentication/tokens/developer-tokens/"
+  },
+  {
+   "auth": "oauth-code",
+   "name": "OAuth 2.0",
+   "as": "person",
+   "back": "http-localhost",
+   "fields": [
+    {
+     "name": "client_id",
+     "label": "Client ID",
+     "secret": false,
+     "find": "Developer Console, app, Configuration tab"
+    },
+    {
+     "name": "client_secret",
+     "label": "Client Secret",
+     "secret": true,
+     "find": "Configuration tab"
+    }
+   ],
+   "make": "https://developer.box.com/guides/authentication/oauth2/oauth2-setup/",
+   "lasts": "Refresh token is single use and lasts 60 days.",
+   "from": "https://developer.box.com/guides/authentication/oauth2/oauth2-setup/"
+  },
+  {
+   "auth": "oauth-client",
+   "name": "Client Credentials Grant",
+   "as": "service",
+   "fields": [
+    {
+     "name": "client_id",
+     "label": "Client ID",
+     "secret": false,
+     "find": "Developer Console, app, Configuration tab"
+    },
+    {
+     "name": "client_secret",
+     "label": "Client Secret",
+     "secret": true,
+     "find": "Configuration tab"
+    },
+    {
+     "name": "enterprise_id",
+     "label": "Enterprise ID",
+     "secret": false,
+     "find": "Sent as box_subject_id with box_subject_type=enterprise"
+    }
+   ],
+   "make": "https://developer.box.com/guides/authentication/client-credentials/client-credentials-setup/",
+   "from": "https://developer.box.com/guides/authentication/client-credentials/client-credentials-setup/"
+  }
+ ],
+ "sandbox": {
+  "name": "Free developer account",
+  "get": "https://account.box.com/signup/developer",
+  "free": true,
+  "differs": "10 GB storage, 250 MB a file, no admin console; some calls need a paid plan. Paid companies can also make sandboxes.",
+  "from": "https://developer.box.com/guides/getting-started/free-developer-plan"
+ },
+ "hello": {
+  "method": "GET",
+  "base": "https://api.box.com",
+  "path": "/2.0/users/me",
+  "name": "Show the signed-in account",
+  "from": "https://developer.box.com/reference/get-users-me/"
+ },
+ "limits": [
+  {
+   "says": "1,000 calls a minute for a user.",
+   "perMinute": 1000,
+   "wait": "retry-after",
+   "from": "https://developer.box.com/guides/api-calls/permissions-and-errors/rate-limits/"
+  },
+  {
+   "says": "240 uploads a minute for a user; search 6 a second.",
+   "from": "https://developer.box.com/guides/api-calls/permissions-and-errors/rate-limits/"
+  }
+ ],
+ "holds": [
+  {
+   "on": "folder",
+   "needs": [
+    "name",
+    "parent.id"
+   ],
+   "says": "A new folder needs a name and a parent id; the root is 0.",
+   "from": "https://developer.box.com/reference/post-folders/"
+  },
+  {
+   "on": "folder",
+   "field": "name",
+   "most": 255,
+   "pattern": "^[^/\\\\]*[^/\\\\ ]$",
+   "says": "Names are 1 to 255 characters, without slashes or a trailing space.",
+   "from": "https://developer.box.com/reference/post-folders/"
+  },
+  {
+   "on": "folder",
+   "effect": "create",
+   "says": "Names are unique in a folder ignoring case; a clash returns 409.",
+   "from": "https://developer.box.com/reference/post-folders/"
+  },
+  {
+   "on": "file",
+   "effect": "create",
+   "says": "The attributes part must come before the file part in an upload.",
+   "from": "https://developer.box.com/reference/post-files-content/"
+  },
+  {
+   "on": "file",
+   "effect": "create",
+   "says": "Files over 50 MB should use chunked upload.",
+   "from": "https://developer.box.com/reference/post-files-content/"
+  },
+  {
+   "on": "folder",
+   "effect": "delete",
+   "says": "Deleting a non-empty folder needs recursive=true.",
+   "from": "https://developer.box.com/reference/delete-folders-id/"
+  },
+  {
+   "on": "collaboration",
+   "needs": [
+    "item",
+    "accessible_by",
+    "role"
+   ],
+   "says": "It needs an item, who gets access and a role.",
+   "from": "https://developer.box.com/reference/post-collaborations/"
+  },
+  {
+   "on": "collaboration",
+   "field": "role",
+   "choices": [
+    "editor",
+    "viewer",
+    "previewer",
+    "uploader",
+    "previewer uploader",
+    "viewer uploader",
+    "co-owner"
+   ],
+   "says": "Role is one of the listed values; owner cannot be requested.",
+   "from": "https://developer.box.com/reference/post-collaborations/"
+  },
+  {
+   "on": "app",
+   "effect": "access",
+   "says": "A client-credentials app sees only its own service account's content unless given enterprise access.",
+   "from": "https://developer.box.com/guides/authentication/client-credentials/client-credentials-setup/"
+  },
+  {
+   "on": "folder",
+   "effect": "change",
+   "says": "A locked folder returns 409 operation_blocked_temporary; retry later.",
+   "from": "https://developer.box.com/reference/post-folders/"
+  }
+ ],
+ "errors": {
+  "shape": "own",
+  "reason": "message",
+  "example": {
+   "type": "error",
+   "status": 409,
+   "code": "item_name_in_use",
+   "message": "Item with the same name already exists",
+   "request_id": "abc123example"
+  },
+  "from": "https://developer.box.com/reference/post-folders/"
+ },
+ "events": {
+  "how": "webhook",
+  "signed": "BOX-SIGNATURE-PRIMARY and SECONDARY (HMAC-SHA256)",
+  "says": "Sign body then delivery timestamp; reject deliveries older than ten minutes.",
+  "from": "https://developer.box.com/guides/webhooks/v2/signatures-v2"
+ }
+}

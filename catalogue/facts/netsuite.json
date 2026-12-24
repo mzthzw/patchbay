@@ -1,0 +1,185 @@
+{
+ "platform": "netsuite",
+ "read": "2026-12-24",
+ "before": [
+  {
+   "id": "role",
+   "says": "Give the user a role with the OAuth 2.0 permissions, including Log in using OAuth 2.0 Access Tokens and access to REST web services.",
+   "who": "admin",
+   "from": "https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_157771510070.html"
+  },
+  {
+   "id": "integration",
+   "says": "Create an integration record with the grant type, the REST web services scope and, for a sign-in, an https redirect address.",
+   "who": "admin",
+   "from": "https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_157771733782.html"
+  },
+  {
+   "id": "certificate",
+   "says": "For machine-to-machine access, upload a certificate on the OAuth 2.0 Client Credentials setup page.",
+   "who": "admin",
+   "only": "others",
+   "from": "https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_162730264820.html"
+  }
+ ],
+ "ways": [
+  {
+   "auth": "jwt",
+   "name": "OAuth 2.0 client credentials (M2M)",
+   "as": "service",
+   "make": "https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_157771733782.html",
+   "fields": [
+    {
+     "name": "account",
+     "label": "Account ID",
+     "secret": false,
+     "find": "The account-specific domain name",
+     "example": "1234567-sb1"
+    },
+    {
+     "name": "client_id",
+     "label": "Client ID",
+     "secret": false,
+     "find": "Shown when the integration record is saved"
+    },
+    {
+     "name": "certificate_id",
+     "label": "Certificate ID",
+     "secret": false,
+     "find": "OAuth 2.0 Client Credentials (M2M) Setup page"
+    },
+    {
+     "name": "private_key",
+     "label": "Private key",
+     "secret": true,
+     "find": "The key that pairs with the uploaded certificate"
+    }
+   ],
+   "from": "https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_162730264820.html"
+  },
+  {
+   "auth": "oauth-code",
+   "name": "OAuth 2.0 authorisation code grant",
+   "as": "person",
+   "back": "https-only",
+   "make": "https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_157771733782.html",
+   "lasts": "Access token 60 minutes; refresh token 7 days, or shorter for public clients.",
+   "fields": [
+    {
+     "name": "account",
+     "label": "Account ID",
+     "secret": false,
+     "find": "The account-specific domain name",
+     "example": "1234567-sb1"
+    },
+    {
+     "name": "client_id",
+     "label": "Client ID",
+     "secret": false,
+     "find": "Shown when the integration record is saved"
+    },
+    {
+     "name": "client_secret",
+     "label": "Client Secret",
+     "secret": true,
+     "find": "Shown when the integration record is saved"
+    }
+   ],
+   "from": "https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_158081952044.html"
+  }
+ ],
+ "hello": {
+  "method": "GET",
+  "path": "/services/rest/record/v1/metadata-catalog",
+  "name": "List the record types this role can see",
+  "from": "https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_1540810174.html"
+ },
+ "always": [
+  {
+   "in": "header",
+   "name": "Authorization",
+   "value": "Bearer access token, sent to the account's own domain",
+   "from": "https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_1546938065.html"
+  }
+ ],
+ "limits": [
+  {
+   "says": "Calls running at once are limited for the whole account, shared by web services and RESTlets; a refused call is a 429 to retry.",
+   "from": "https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_1500275531.html"
+  }
+ ],
+ "holds": [
+  {
+   "on": "record",
+   "effect": "create",
+   "says": "A create must carry at least every mandatory field of the record type.",
+   "from": "https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_1545141395.html"
+  },
+  {
+   "on": "record",
+   "says": "Fields left out of a create are empty or take their defaults; internal id is read-only.",
+   "from": "https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_1545141395.html"
+  },
+  {
+   "on": "record",
+   "effect": "change",
+   "says": "A PATCH changes only the fields sent; omitted ones stay as they are.",
+   "from": "https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_1545142173.html"
+  },
+  {
+   "on": "record",
+   "says": "Upsert uses PUT with an external id (eid:) in the address and only on records that have external ids.",
+   "from": "https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_156335203191.html"
+  },
+  {
+   "on": "sublist",
+   "says": "New lines on a keyed sublist update matching lines; on a non-keyed sublist they are appended.",
+   "from": "https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_1545142420.html"
+  },
+  {
+   "on": "sublist",
+   "effect": "change",
+   "says": "A PATCH appends to non-keyed lines rather than replacing them.",
+   "from": "https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_1545295601.html"
+  },
+  {
+   "on": "sublist",
+   "effect": "delete",
+   "says": "With replace=, unmatched lines are removed, and all lines on a non-keyed sublist.",
+   "from": "https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_1545297048.html"
+  },
+  {
+   "on": "record",
+   "effect": "read",
+   "says": "Sublists and subrecords come back only as links unless expandSubResources=true.",
+   "from": "https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_1545141947.html"
+  },
+  {
+   "on": "record",
+   "says": "Subrecords cannot be updated, and records cannot be created in bulk.",
+   "from": "https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_1545141395.html"
+  }
+ ],
+ "errors": {
+  "shape": "problem",
+  "reason": "o:errorDetails[].detail",
+  "example": {
+   "type": "https://www.w3.org/Protocols/rfc2616/rfc2616-sec10.html",
+   "title": "Bad Request",
+   "status": 400,
+   "o:errorDetails": [
+    {
+     "detail": "You have entered an Invalid Field Value 9999 for the following field: item",
+     "o:errorCode": "INVALID_CONTENT",
+     "o:errorPath": "item.items[0].item"
+    }
+   ]
+  },
+  "from": "https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_156570709583.html"
+ },
+ "repeat": {
+  "header": "X-NetSuite-idempotency-key",
+  "says": "Shown with Prefer: respond-async; a repeat is refused with IDEMPOTENCY_ERROR.",
+  "from": "https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/subsect_164494900632.html"
+ }
+}

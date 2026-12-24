@@ -1,0 +1,158 @@
+{
+ "platform": "google-chat",
+ "read": "2026-12-24",
+ "before": [
+  {
+   "id": "workspace",
+   "says": "A Business or Enterprise Google Workspace account with Chat.",
+   "who": "you",
+   "from": "https://developers.google.com/workspace/chat/configure-chat-api"
+  },
+  {
+   "id": "app",
+   "says": "Turn on the Chat API and configure a Chat app (needed for any write and for app sign-in).",
+   "who": "you",
+   "only": "write",
+   "from": "https://developers.google.com/workspace/chat/configure-chat-api"
+  },
+  {
+   "id": "admin-approval",
+   "says": "One-time administrator approval for the chat.app scopes (create spaces, manage members, list messages as the app).",
+   "who": "admin",
+   "from": "https://developers.google.com/workspace/chat/authenticate-authorize"
+  },
+  {
+   "id": "member",
+   "says": "Add the app, or the signed-in person, to the space.",
+   "who": "you",
+   "only": "write",
+   "from": "https://developers.google.com/workspace/chat/create-messages"
+  }
+ ],
+ "ways": [
+  {
+   "auth": "jwt",
+   "name": "App authentication (service account)",
+   "as": "service",
+   "fields": [
+    {
+     "name": "client_email",
+     "label": "client_email",
+     "secret": false,
+     "find": "The service account's JSON key"
+    },
+    {
+     "name": "private_key",
+     "label": "private_key",
+     "secret": true,
+     "find": "The JSON key, downloadable only once"
+    }
+   ],
+   "make": "https://console.cloud.google.com/iam-admin/serviceaccounts",
+   "from": "https://developers.google.com/workspace/chat/authenticate-authorize"
+  },
+  {
+   "auth": "oauth-code",
+   "name": "OAuth client ID (web application)",
+   "as": "person",
+   "back": "http-localhost",
+   "fields": [
+    {
+     "name": "client_id",
+     "label": "Client ID",
+     "secret": false,
+     "find": "Google Cloud console, Google Auth platform, Clients"
+    },
+    {
+     "name": "client_secret",
+     "label": "Client secret",
+     "secret": true,
+     "find": "The downloaded client JSON"
+    }
+   ],
+   "make": "https://console.cloud.google.com/auth/clients",
+   "lasts": "While an External app is in Testing, the refresh token dies after 7 days",
+   "from": "https://developers.google.com/identity/protocols/oauth2/web-server"
+  }
+ ],
+ "hello": {
+  "method": "GET",
+  "path": "/v1/spaces",
+  "base": "https://chat.googleapis.com",
+  "name": "Spaces you or the app belong to",
+  "from": "https://developers.google.com/workspace/chat/api/reference/rest/v1/spaces/list"
+ },
+ "limits": [
+  {
+   "says": "3,000 message writes a minute per project.",
+   "perMinute": 3000,
+   "from": "https://developers.google.com/workspace/chat/limits"
+  },
+  {
+   "says": "One message write a second in each space, shared by all apps there.",
+   "from": "https://developers.google.com/workspace/chat/limits"
+  }
+ ],
+ "holds": [
+  {
+   "on": "message",
+   "effect": "send",
+   "says": "The sender, app or person, must already be in the space.",
+   "from": "https://developers.google.com/workspace/chat/create-messages"
+  },
+  {
+   "on": "message",
+   "effect": "send",
+   "says": "A message with its cards is at most 32,000 bytes; split longer ones.",
+   "from": "https://developers.google.com/workspace/chat/create-messages"
+  },
+  {
+   "on": "message",
+   "field": "messageId",
+   "pattern": "^client-[a-z0-9-]{1,56}$",
+   "says": "Your own message id starts client-, uses lowercase, digits and hyphens, is at most 63 long and unique in the space.",
+   "from": "https://developers.google.com/workspace/chat/create-messages"
+  },
+  {
+   "on": "message",
+   "effect": "change",
+   "says": "As a person only the text can be updated; as the app, text and cards, naming them in updateMask.",
+   "from": "https://developers.google.com/workspace/chat/update-messages"
+  },
+  {
+   "on": "space",
+   "effect": "create",
+   "says": "Creating, changing or deleting spaces as the app needs administrator approval.",
+   "from": "https://developers.google.com/workspace/chat/authenticate-authorize"
+  },
+  {
+   "on": "membership",
+   "effect": "access",
+   "says": "Adding or removing members as the app needs administrator approval.",
+   "from": "https://developers.google.com/workspace/chat/authenticate-authorize"
+  },
+  {
+   "on": "message",
+   "effect": "read",
+   "says": "Listing messages as the app needs administrator approval.",
+   "from": "https://developers.google.com/workspace/chat/authenticate-authorize"
+  },
+  {
+   "on": "attachment",
+   "effect": "create",
+   "says": "Uploading files works only as a signed-in person, not as the app.",
+   "from": "https://developers.google.com/workspace/chat/authenticate-authorize"
+  },
+  {
+   "on": "space",
+   "effect": "read",
+   "says": "Group chats and direct messages are not listed until a first message is sent.",
+   "from": "https://developers.google.com/workspace/chat/api/reference/rest/v1/spaces/list"
+  }
+ ],
+ "repeat": {
+  "field": "messageId",
+  "says": "A custom message id cannot be reused in a space.",
+  "from": "https://developers.google.com/workspace/chat/create-messages"
+ }
+}

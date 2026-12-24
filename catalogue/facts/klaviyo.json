@@ -1,0 +1,181 @@
+{
+ "platform": "klaviyo",
+ "read": "2026-12-24",
+ "before": [
+  {
+   "id": "role",
+   "says": "Only an Owner, Admin or Manager can manage API keys.",
+   "who": "admin",
+   "from": "https://developers.klaviyo.com/en/docs/authenticate_"
+  },
+  {
+   "id": "key",
+   "says": "Create a private key and choose its scopes; it is shown once and its scopes cannot be changed later.",
+   "who": "admin",
+   "from": "https://developers.klaviyo.com/en/docs/authenticate_"
+  },
+  {
+   "id": "test",
+   "says": "For a test copy, create a new account from your profile settings and confirm it by email.",
+   "who": "you",
+   "only": "sandbox",
+   "from": "https://developers.klaviyo.com/en/docs/create_a_test_account"
+  }
+ ],
+ "ways": [
+  {
+   "auth": "key",
+   "name": "Private API key",
+   "as": "service",
+   "fields": [
+    {
+     "name": "api_key",
+     "label": "Private API key",
+     "secret": true,
+     "find": "Account settings, API keys",
+     "pattern": "^pk_"
+    }
+   ],
+   "make": "https://www.klaviyo.com/settings/account/api-keys",
+   "from": "https://developers.klaviyo.com/en/docs/authenticate_"
+  }
+ ],
+ "sandbox": {
+  "name": "Test account",
+  "get": "https://developers.klaviyo.com/en/docs/create_a_test_account",
+  "free": true,
+  "differs": "An ordinary account labelled test, on the free plan; same production environment, so sends are real.",
+  "from": "https://developers.klaviyo.com/en/docs/create_a_test_account"
+ },
+ "always": [
+  {
+   "in": "header",
+   "name": "Authorization",
+   "value": "Klaviyo-API-Key followed by the private key",
+   "from": "https://developers.klaviyo.com/en/docs/authenticate_"
+  },
+  {
+   "in": "header",
+   "name": "revision",
+   "value": "API date version, such as 2026-10-15",
+   "from": "https://developers.klaviyo.com/en/docs/authenticate_"
+  }
+ ],
+ "hello": {
+  "method": "GET",
+  "base": "https://a.klaviyo.com",
+  "path": "/api/accounts",
+  "name": "Read the account behind the key",
+  "from": "https://github.com/klaviyo/openapi/blob/main/openapi/stable.json"
+ },
+ "limits": [
+  {
+   "says": "Per endpoint, a one-second burst and a one-minute window, from 1/s and 15/min up to 350/s and 3,500/min.",
+   "wait": "Retry-After",
+   "from": "https://developers.klaviyo.com/en/docs/rate_limits_and_error_handling"
+  },
+  {
+   "says": "Payloads at most 5 MB.",
+   "from": "https://developers.klaviyo.com/en/docs/rate_limits_and_error_handling"
+  }
+ ],
+ "holds": [
+  {
+   "on": "List",
+   "needs": [
+    "data.attributes.name"
+   ],
+   "says": "A list needs a name.",
+   "from": "https://github.com/klaviyo/openapi/blob/main/openapi/stable.json"
+  },
+  {
+   "on": "List",
+   "effect": "create",
+   "says": "At most 150 new lists a day.",
+   "from": "https://github.com/klaviyo/openapi/blob/main/openapi/stable.json"
+  },
+  {
+   "on": "Event",
+   "needs": [
+    "data.attributes.properties",
+    "data.attributes.metric",
+    "data.attributes.profile"
+   ],
+   "says": "An event needs properties, a metric and a profile.",
+   "from": "https://github.com/klaviyo/openapi/blob/main/openapi/stable.json"
+  },
+  {
+   "on": "Event",
+   "says": "The profile needs an identifier such as id, email or phone number, and the metric a name; acceptance does not mean processing has finished.",
+   "from": "https://github.com/klaviyo/openapi/blob/main/openapi/stable.json"
+  },
+  {
+   "on": "Profile subscription",
+   "says": "At most 1,000 profiles in one subscribe call.",
+   "from": "https://github.com/klaviyo/openapi/blob/main/openapi/stable.json"
+  },
+  {
+   "on": "Profile subscription",
+   "effect": "change",
+   "says": "Subscribing removes unsubscribe, spam-report and suppression marks from those profiles.",
+   "from": "https://github.com/klaviyo/openapi/blob/main/openapi/stable.json"
+  },
+  {
+   "on": "Profile subscription",
+   "needs": [
+    "consented_at"
+   ],
+   "when": "historical_import is true",
+   "says": "Historical import skips double opt-in and needs a consented_at in the past.",
+   "from": "https://github.com/klaviyo/openapi/blob/main/openapi/stable.json"
+  },
+  {
+   "on": "Campaign",
+   "effect": "send",
+   "says": "Sending is asynchronous; the send job can only cancel for good or return the campaign to draft.",
+   "from": "https://github.com/klaviyo/openapi/blob/main/openapi/stable.json"
+  },
+  {
+   "on": "Profile",
+   "effect": "delete",
+   "says": "A data-privacy deletion takes one identifier only and removes every matching profile.",
+   "from": "https://github.com/klaviyo/openapi/blob/main/openapi/stable.json"
+  },
+  {
+   "on": "Template",
+   "says": "No more than 1,000 templates can be created through the API.",
+   "from": "https://github.com/klaviyo/openapi/blob/main/openapi/stable.json"
+  },
+  {
+   "on": "Profile",
+   "says": "A profile body is at most 100 KB.",
+   "from": "https://github.com/klaviyo/openapi/blob/main/openapi/stable.json"
+  }
+ ],
+ "errors": {
+  "shape": "own",
+  "reason": "errors[].detail",
+  "example": {
+   "errors": [
+    {
+     "id": "a1b2c3",
+     "status": 400,
+     "code": "invalid",
+     "title": "Invalid input.",
+     "detail": "Invalid email address",
+     "source": {
+      "pointer": "/data/attributes/email"
+     },
+     "meta": {}
+    }
+   ]
+  },
+  "from": "https://developers.klaviyo.com/en/docs/rate_limits_and_error_handling"
+ },
+ "events": {
+  "how": "webhook",
+  "signed": "Klaviyo-Signature (HMAC-SHA256 of body and timestamp)",
+  "says": "Webhooks API is only for Advanced KDP customers and app partners; answer within 5 seconds.",
+  "from": "https://developers.klaviyo.com/en/docs/working_with_system_webhooks"
+ }
+}

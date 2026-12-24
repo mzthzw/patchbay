@@ -1,0 +1,150 @@
+{
+ "platform": "jira",
+ "read": "2026-12-24",
+ "before": [
+  {
+   "id": "token",
+   "says": "An Atlassian account with access to the site; a new API token expires within a year.",
+   "who": "you",
+   "from": "https://support.atlassian.com/atlassian-account/docs/manage-api-tokens-for-your-atlassian-account/"
+  },
+  {
+   "id": "share",
+   "says": "An OAuth app is private until sharing is turned on; unapproved apps show users a warning until Atlassian reviews them.",
+   "who": "you",
+   "only": "others",
+   "from": "https://developer.atlassian.com/cloud/jira/platform/oauth-2-3lo-apps/"
+  }
+ ],
+ "ways": [
+  {
+   "auth": "basic",
+   "name": "API token with your account email",
+   "as": "person",
+   "fields": [
+    {
+     "name": "site",
+     "label": "Site address",
+     "secret": false,
+     "find": "Your Jira address",
+     "example": "https://northwind.atlassian.net"
+    },
+    {
+     "name": "username",
+     "label": "Email",
+     "secret": false,
+     "find": "The Atlassian account email",
+     "example": "agent@northwind.example"
+    },
+    {
+     "name": "password",
+     "label": "API token",
+     "secret": true,
+     "find": "id.atlassian.com > Security > API tokens > Create API token; choose one without scopes to use the site address"
+    }
+   ],
+   "make": "https://id.atlassian.com/manage-profile/security/api-tokens",
+   "lasts": "One year by default, 1 to 365 days",
+   "from": "https://support.atlassian.com/atlassian-account/docs/manage-api-tokens-for-your-atlassian-account/"
+  }
+ ],
+ "sandbox": {
+  "name": "Free developer site",
+  "get": "https://developer.atlassian.com/cloud/jira/platform/getting-started",
+  "free": true,
+  "differs": "Few users: 5 for Jira, 1 agent for Service Management; development and testing only",
+  "from": "https://developer.atlassian.com/platform/marketplace/getting-started/"
+ },
+ "hello": {
+  "method": "GET",
+  "path": "/rest/api/3/myself",
+  "name": "Current user",
+  "from": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json"
+ },
+ "limits": [
+  {
+   "says": "Hourly points quota shared by the app, and at most 20 writes in 2 seconds or 100 in 30 on one issue.",
+   "wait": "Retry-After",
+   "from": "https://developer.atlassian.com/cloud/jira/platform/rate-limiting/"
+  }
+ ],
+ "holds": [
+  {
+   "on": "issue",
+   "effect": "create",
+   "says": "Only fields on the project's create screen can be set; read create metadata first.",
+   "from": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json"
+  },
+  {
+   "on": "issue",
+   "effect": "create",
+   "says": "Description, environment and multi-line custom fields take Atlassian Document Format, not plain text.",
+   "from": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json"
+  },
+  {
+   "on": "issue",
+   "effect": "create",
+   "says": "A subtask needs a subtask issue type and a parent.",
+   "from": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json"
+  },
+  {
+   "on": "issue",
+   "effect": "change",
+   "says": "Editing cannot change status; use a transition.",
+   "from": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json"
+  },
+  {
+   "on": "issue",
+   "effect": "delete",
+   "says": "An issue with subtasks cannot be deleted unless deleteSubtasks is set.",
+   "from": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json"
+  },
+  {
+   "on": "issue",
+   "effect": "create",
+   "says": "At most 50 issues in one bulk create.",
+   "from": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json"
+  },
+  {
+   "on": "comment",
+   "effect": "create",
+   "says": "A comment body is Atlassian Document Format.",
+   "from": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json"
+  },
+  {
+   "on": "attachment",
+   "effect": "create",
+   "says": "Uploads need header X-Atlassian-Token: no-check and a form part named file.",
+   "from": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json"
+  },
+  {
+   "on": "worklog",
+   "effect": "create",
+   "says": "Logging work fails when time tracking is off.",
+   "from": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json"
+  },
+  {
+   "on": "issue",
+   "effect": "read",
+   "says": "New or changed issues may not show in search at once.",
+   "from": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json"
+  }
+ ],
+ "errors": {
+  "shape": "own",
+  "reason": "errorMessages",
+  "example": {
+   "errorMessages": [],
+   "errors": {
+    "summary": "You must specify a summary of the issue."
+   }
+  },
+  "from": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json"
+ },
+ "events": {
+  "how": "webhook",
+  "signed": "X-Hub-Signature",
+  "says": "Needs a public https address on an allowed port; app webhooks expire after 30 days unless refreshed.",
+  "from": "https://developer.atlassian.com/cloud/jira/platform/webhooks/"
+ }
+}

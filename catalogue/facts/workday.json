@@ -1,0 +1,168 @@
+{
+  "platform": "workday",
+  "read": "2026-12-24",
+  "before": [
+    {
+      "id": "test-tenant",
+      "says": "Use an Implementation or Sandbox tenant, not production; a Sandbox is typically a copy of production data",
+      "who": "admin",
+      "only": "sandbox",
+      "from": "https://doc.workday.com/workday-education/en-us/course-manuals/hcm-core-for-administrators/workday-tenants-and-tools.html"
+    },
+    {
+      "id": "isu",
+      "says": "Have an integration system user whose security groups allow the data and business processes the agent uses",
+      "who": "admin",
+      "from": "https://doc.workday.com/admin-guide/en-us/workday-data-cloud/data-out/workday-data-lake/register-api-client-for-data-lake--refresh-token-g.html"
+    },
+    {
+      "id": "api-client",
+      "says": "Register an API client for integrations, choose its functional areas, then generate a refresh token for the integration system user",
+      "who": "admin",
+      "from": "https://doc.workday.com/admin-guide/en-us/workday-data-cloud/data-out/workday-data-lake/register-api-client-for-data-lake--refresh-token-g.html"
+    },
+    {
+      "id": "bp-security",
+      "says": "To start a business process by web service, its security policy must allow that action and the change must be activated",
+      "who": "admin",
+      "only": "write",
+      "from": "https://developer.workday.com/documentation/GUID-c0a6c1da-8339-473a-bdb1-f326f07b05e7/RequestLeaveofAbsence"
+    }
+  ],
+  "ways": [
+    {
+      "auth": "oauth-client",
+      "name": "API client for integrations (refresh token)",
+      "as": "service",
+      "fields": [
+        {
+          "name": "host",
+          "label": "Tenant hostname",
+          "secret": false,
+          "find": "The host your tenant's API calls go to"
+        },
+        {
+          "name": "tenant",
+          "label": "Tenant",
+          "secret": false,
+          "find": "The tenant name that ends the API path"
+        },
+        {
+          "name": "client_id",
+          "label": "Client ID",
+          "secret": false,
+          "find": "Shown after Register API Client for Integrations"
+        },
+        {
+          "name": "client_secret",
+          "label": "Client Secret",
+          "secret": true,
+          "find": "Shown with the Client ID; save it then"
+        },
+        {
+          "name": "refresh_token",
+          "label": "Refresh Token",
+          "secret": true,
+          "find": "API client's related actions, API Client, Manage Refresh Tokens for Integrations"
+        }
+      ],
+      "make": "https://doc.workday.com/admin-guide/en-us/workday-data-cloud/data-out/workday-data-lake/register-api-client-for-data-lake--refresh-token-g.html",
+      "lasts": "Non-expiring if that box is ticked at registration",
+      "from": "https://doc.workday.com/admin-guide/en-us/workday-data-cloud/data-out/workday-data-lake/register-api-client-for-data-lake--refresh-token-g.html"
+    },
+    {
+      "auth": "oauth-code",
+      "name": "API client on the Developer Site",
+      "as": "person",
+      "fields": [
+        {
+          "name": "client_id",
+          "label": "Client ID",
+          "secret": false,
+          "find": "The API client on the Developer Site"
+        },
+        {
+          "name": "client_secret",
+          "label": "Client Secret",
+          "secret": true,
+          "find": "The API client on the Developer Site"
+        }
+      ],
+      "back": "https-only",
+      "make": "https://developer.workday.com/documentation/zwx1518028675482/CreateYourAPIClient",
+      "lasts": "The refresh timeout runs from the first sign-in and renewals do not extend it",
+      "from": "https://developer.workday.com/documentation/zwx1518028675482/CreateYourAPIClient"
+    }
+  ],
+  "always": [
+    {
+      "in": "path",
+      "name": "tenant",
+      "value": "the tenant name, after service and version: /api/{service}/{version}/{tenant}",
+      "from": "https://developer.workday.com/documentation/GUID-85810465-bcfb-4fdf-a26d-55eaff3968a8-enHYPHENus/WorkdayRESTAPIFundamentals"
+    }
+  ],
+  "hello": {
+    "method": "GET",
+    "path": "/{tenant}/workers?limit=1",
+    "base": "https://{tenantHostname}/api/staffing/v7",
+    "name": "Read one worker from the tenant",
+    "from": "https://developer.workday.com/documentation/GUID-85810465-bcfb-4fdf-a26d-55eaff3968a8-enHYPHENus/WorkdayRESTAPIFundamentals"
+  },
+  "limits": [
+    {
+      "says": "No fixed figure published: returns 429 under heavy tenant load or many invalid requests; back off exponentially",
+      "from": "https://developer.workday.com/documentation/dan1370797408285/ReferenceIntegrationsEIBandWebServiceLimits"
+    }
+  ],
+  "holds": [
+    {
+      "on": "Collection",
+      "field": "limit",
+      "most": 100,
+      "effect": "read",
+      "says": "A list returns 20 by default and at most 100; page with limit and offset",
+      "from": "https://developer.workday.com/documentation/GUID-85810465-bcfb-4fdf-a26d-55eaff3968a8-enHYPHENus/WorkdayRESTAPIFundamentals"
+    },
+    {
+      "on": "Leave of Absence",
+      "says": "Entered through the web service, dates are YYYY-MM-DD",
+      "from": "https://developer.workday.com/documentation/GUID-c0a6c1da-8339-473a-bdb1-f326f07b05e7/RequestLeaveofAbsence"
+    },
+    {
+      "on": "Leave of Absence",
+      "effect": "change",
+      "says": "A correction needs the existing request's ID, the Correction flag and a comment",
+      "from": "https://developer.workday.com/documentation/GUID-c0a6c1da-8339-473a-bdb1-f326f07b05e7/RequestLeaveofAbsence"
+    },
+    {
+      "on": "Leave of Absence",
+      "effect": "delete",
+      "says": "Events cannot be deleted; they are removed by mass cancel (in progress) or mass rescind (complete) and loaded again",
+      "from": "https://developer.workday.com/documentation/GUID-c0a6c1da-8339-473a-bdb1-f326f07b05e7/RequestLeaveofAbsence"
+    },
+    {
+      "on": "Leave of Absence",
+      "effect": "change",
+      "says": "Auto_Complete in the web service skips approvals, reviews, to-dos and notifications; corrections still notify",
+      "from": "https://developer.workday.com/documentation/GUID-c0a6c1da-8339-473a-bdb1-f326f07b05e7/RequestLeaveofAbsence"
+    },
+    {
+      "on": "Business process",
+      "says": "A write fails as not authorized unless the business process security policy allows the web service action",
+      "from": "https://developer.workday.com/documentation/GUID-c0a6c1da-8339-473a-bdb1-f326f07b05e7/RequestLeaveofAbsence"
+    },
+    {
+      "on": "Resource",
+      "effect": "read",
+      "says": "Reading a subresource also needs permission on its parent; 404 can mean no permission",
+      "from": "https://developer.workday.com/documentation/GUID-6f06b090-c7b5-47cc-b929-d2a1f1116eef-enHYPHENus/ReferenceRESTAPIErrorMessages"
+    },
+    {
+      "on": "Refresh token",
+      "effect": "access",
+      "says": "It belongs to the user who authorised it; renaming or deactivating that user breaks the connection",
+      "from": "https://developer.workday.com/documentation/cqa1553122177664/RequestaNewAccessTokenwithaRefreshToken"
+    }
+  ]
+}

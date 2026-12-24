@@ -1,0 +1,201 @@
+{
+ "platform": "xero",
+ "read": "2026-12-24",
+ "before": [
+  {
+   "id": "app",
+   "says": "Register an app in the Xero developer portal and set its redirect address; this gives the client id and secret.",
+   "who": "you",
+   "from": "https://developer.xero.com/documentation/guides/oauth2/auth-flow/"
+  },
+  {
+   "id": "demo",
+   "says": "Use the Demo company for testing; it can be reset from My Xero.",
+   "who": "you",
+   "only": "sandbox",
+   "from": "https://developer.xero.com/documentation/development-accounts/"
+  },
+  {
+   "id": "scopes",
+   "says": "Apps created from 2 March 2026 must ask for the new granular scopes; add offline_access to stay signed in.",
+   "who": "you",
+   "from": "https://developer.xero.com/faq/granular-scopes"
+  }
+ ],
+ "ways": [
+  {
+   "auth": "oauth-code",
+   "name": "Standard authorisation code flow",
+   "as": "person",
+   "back": "http-localhost",
+   "make": "https://developer.xero.com/documentation/guides/oauth2/auth-flow/",
+   "lasts": "Access token 30 minutes; refresh token expires after 60 days unused and is replaced on each use.",
+   "fields": [
+    {
+     "name": "client_id",
+     "label": "Client id",
+     "secret": false,
+     "find": "Your app's Configuration page"
+    },
+    {
+     "name": "client_secret",
+     "label": "Client secret",
+     "secret": true,
+     "find": "Your app's Configuration page"
+    }
+   ],
+   "from": "https://developer.xero.com/documentation/guides/oauth2/auth-flow/"
+  }
+ ],
+ "sandbox": {
+  "name": "Demo company",
+  "get": "https://developer.xero.com/documentation/development-accounts/",
+  "free": true,
+  "differs": "Resets 28 days after creation; reconnect the app after any reset.",
+  "from": "https://developer.xero.com/documentation/development-accounts/"
+ },
+ "always": [
+  {
+   "in": "header",
+   "name": "Xero-tenant-id",
+   "value": "tenantId from GET https://api.xero.com/connections",
+   "from": "https://developer.xero.com/documentation/guides/oauth2/tenants/"
+  }
+ ],
+ "hello": {
+  "method": "GET",
+  "base": "https://api.xero.com",
+  "path": "/connections",
+  "name": "List the organisations this sign-in reaches",
+  "from": "https://developer.xero.com/documentation/guides/oauth2/tenants/"
+ },
+ "limits": [
+  {
+   "says": "60 calls a minute for each organisation.",
+   "perMinute": 60,
+   "wait": "Retry-After",
+   "from": "https://developer.xero.com/documentation/guides/oauth2/limits/"
+  },
+  {
+   "says": "5 calls at once for each organisation.",
+   "atOnce": 5,
+   "from": "https://developer.xero.com/documentation/guides/oauth2/limits/"
+  },
+  {
+   "says": "Daily limit per organisation: 1,000 on the free tier, 5,000 on higher tiers.",
+   "perDay": 1000,
+   "wait": "Retry-After",
+   "from": "https://developer.xero.com/documentation/guides/oauth2/limits/"
+  }
+ ],
+ "holds": [
+  {
+   "on": "Invoice",
+   "needs": [
+    "Type",
+    "Contact",
+    "LineItems"
+   ],
+   "says": "An invoice needs a contact and at least one line to be complete.",
+   "from": "https://developer.xero.com/documentation/api/accounting/invoices"
+  },
+  {
+   "on": "Invoice",
+   "says": "Refer to an existing contact by ContactID alone.",
+   "from": "https://developer.xero.com/documentation/api/accounting/invoices"
+  },
+  {
+   "on": "Invoice",
+   "field": "Status",
+   "moves": {
+    "DRAFT": [
+     "SUBMITTED",
+     "AUTHORISED",
+     "DELETED"
+    ],
+    "SUBMITTED": [
+     "AUTHORISED",
+     "DELETED"
+    ],
+    "AUTHORISED": [
+     "VOIDED",
+     "PAID"
+    ]
+   },
+   "says": "Draft or submitted invoices can be approved or deleted; an approved one can only be voided, not deleted.",
+   "from": "https://developer.xero.com/documentation/api/accounting/invoices"
+  },
+  {
+   "on": "Invoice",
+   "effect": "delete",
+   "says": "An approved invoice with payments applied cannot be voided.",
+   "from": "https://developer.xero.com/documentation/api/accounting/invoices"
+  },
+  {
+   "on": "Payment",
+   "after": "Invoice",
+   "says": "A payment can only be applied to an approved (AUTHORISED) invoice.",
+   "from": "https://developer.xero.com/documentation/api/accounting/payments"
+  },
+  {
+   "on": "Invoice",
+   "says": "Sales invoice numbers are unique and generated if left out; bill numbers need not be unique.",
+   "from": "https://developer.xero.com/documentation/api/accounting/invoices"
+  },
+  {
+   "on": "Invoice",
+   "effect": "send",
+   "says": "Emailing invoices has its own daily cap: 1,000 for paying organisations, 20 for trials.",
+   "from": "https://developer.xero.com/documentation/api/accounting/invoices"
+  },
+  {
+   "on": "Contact",
+   "field": "Name",
+   "most": 255,
+   "says": "Contact name is at most 255 characters.",
+   "from": "https://developer.xero.com/documentation/api/accounting/contacts"
+  },
+  {
+   "on": "Contact",
+   "field": "Name",
+   "pattern": "^(?!\\s)(?!.*\\s{2})[^<>]*(?<!\\s)$",
+   "says": "Contact name may not hold angle brackets, leading or trailing spaces or repeated spaces.",
+   "from": "https://developer.xero.com/documentation/api/accounting/contacts"
+  },
+  {
+   "on": "CreditNote",
+   "says": "A credit note must be approved before it can be allocated, and creating and allocating are two separate calls.",
+   "from": "https://developer.xero.com/documentation/api/accounting/creditnotes"
+  }
+ ],
+ "errors": {
+  "shape": "own",
+  "reason": "Elements[].ValidationErrors[].Message",
+  "example": {
+   "ErrorNumber": 10,
+   "Type": "ValidationException",
+   "Message": "A validation exception occurred",
+   "Elements": [
+    {
+     "ValidationErrors": [
+      {
+       "Message": "Email address must be valid"
+      }
+     ]
+    }
+   ]
+  },
+  "from": "https://developer.xero.com/documentation/api/accounting/responsecodes"
+ },
+ "repeat": {
+  "header": "Idempotency-Key",
+  "says": "Up to 128 characters on POST, PUT and PATCH; reusing a key for a different request is refused.",
+  "from": "https://developer.xero.com/documentation/guides/idempotent-requests/idempotency/"
+ },
+ "events": {
+  "how": "webhook",
+  "signed": "x-xero-signature: base64 HMAC-SHA256 of the body with the webhook key",
+  "says": "The receiver must answer 2xx to good signatures and 401 to bad ones to be accepted.",
+  "from": "https://developer.xero.com/documentation/guides/webhooks/overview/"
+ }
+}

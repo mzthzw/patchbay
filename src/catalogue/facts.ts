@@ -11,7 +11,7 @@ export interface Facts {
   /** Ways in, best for a first test first. */
   ways: Way[];
   /** A copy that is safe to write to. Absent: the vendor offers none. */
-  sandbox?: { name: string; get: string; free: boolean; host?: string; /** What differs from the real one. */ differs?: string; from: string };
+  sandbox?: { name: string; get: string; free: boolean | "not stated"; host?: string; /** What differs from the real one. */ differs?: string; from: string };
   /** Sent with every call, though not every description says so: { name: "Xero-Tenant-Id", value: "id from GET /connections" }. */
   always?: { in: "header" | "query" | "path"; name: string; value: string; from: string }[];
   /** A plain read that proves a connection works and names the account it reached. */
@@ -44,8 +44,8 @@ export interface Way {
   name: string;
   as: "person" | "service";
   fields: { name: string; /** The vendor's own label. */ label: string; secret: boolean; find: string; example?: string; pattern?: string }[];
-  /** oauth-code: whether a sign-in can come back to this machine. */
-  back?: "http-localhost" | "https-only" | "device" | "paste";
+  /** oauth-code: whether a sign-in can come back to this machine. "unknown": the vendor does not say, so the page tries it and says so. */
+  back?: "http-localhost" | "https-only" | "device" | "paste" | "unknown";
   /** Page where the app or key is made. */
   make: string;
   lasts?: string;

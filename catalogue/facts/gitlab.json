@@ -1,0 +1,180 @@
+{
+ "platform": "gitlab",
+ "read": "2026-12-24",
+ "before": [
+  {
+   "id": "account",
+   "says": "A GitLab account with a role on the projects the agent works in.",
+   "who": "you",
+   "from": "https://docs.gitlab.com/user/profile/personal_access_tokens/"
+  },
+  {
+   "id": "oauth-app",
+   "says": "For sign-in, add an application (user or group) with a redirect address and scopes.",
+   "who": "you",
+   "only": "others",
+   "from": "https://docs.gitlab.com/integration/oauth_provider/"
+  }
+ ],
+ "ways": [
+  {
+   "auth": "key",
+   "name": "Personal access token",
+   "as": "person",
+   "fields": [
+    {
+     "name": "token",
+     "label": "Personal access token",
+     "secret": true,
+     "find": "Edit profile, Access, Personal access tokens; api scope to write, read_api to read. Shown once."
+    }
+   ],
+   "make": "https://docs.gitlab.com/user/profile/personal_access_tokens/",
+   "lasts": "365 days by default; expires at midnight UTC.",
+   "from": "https://docs.gitlab.com/user/profile/personal_access_tokens/"
+  },
+  {
+   "auth": "oauth-code",
+   "name": "OAuth application (PKCE)",
+   "as": "person",
+   "back": "http-localhost",
+   "fields": [
+    {
+     "name": "client_id",
+     "label": "Application ID",
+     "secret": false,
+     "find": "Your application's page"
+    },
+    {
+     "name": "client_secret",
+     "label": "Secret",
+     "secret": true,
+     "find": "Your application's page"
+    }
+   ],
+   "make": "https://docs.gitlab.com/integration/oauth_provider/",
+   "lasts": "Access token 2 hours; refreshing replaces both tokens.",
+   "from": "https://docs.gitlab.com/api/oauth2/"
+  }
+ ],
+ "hello": {
+  "method": "GET",
+  "base": "https://gitlab.com/api/v4",
+  "path": "/user",
+  "name": "Show the signed-in user",
+  "from": "https://docs.gitlab.com/api/users/"
+ },
+ "limits": [
+  {
+   "says": "GitLab.com Free: 100 API calls a minute for a user, 5,000 an hour.",
+   "perMinute": 100,
+   "wait": "Retry-After",
+   "from": "https://docs.gitlab.com/user/gitlab_com/rate_limits/"
+  },
+  {
+   "says": "Premium 1,250 and Ultimate 2,000 calls a minute.",
+   "from": "https://docs.gitlab.com/user/gitlab_com/rate_limits/"
+  }
+ ],
+ "holds": [
+  {
+   "on": "merge request",
+   "needs": [
+    "source_branch",
+    "target_branch",
+    "title"
+   ],
+   "says": "It needs a source branch, a target branch and a title.",
+   "from": "https://docs.gitlab.com/api/merge_requests/"
+  },
+  {
+   "on": "merge request",
+   "field": "state_event",
+   "choices": [
+    "close",
+    "reopen"
+   ],
+   "says": "Change state with state_event, close or reopen.",
+   "from": "https://docs.gitlab.com/api/merge_requests/"
+  },
+  {
+   "on": "merge request",
+   "effect": "change",
+   "says": "Merging fails: 405 cannot be merged, 409 sha out of date, 422 merge failed.",
+   "from": "https://docs.gitlab.com/api/merge_requests/"
+  },
+  {
+   "on": "merge request",
+   "effect": "change",
+   "says": "Some groups require the head sha when merging.",
+   "from": "https://docs.gitlab.com/api/merge_requests/"
+  },
+  {
+   "on": "issue",
+   "needs": [
+    "title"
+   ],
+   "says": "A new issue needs a title.",
+   "from": "https://docs.gitlab.com/api/issues/"
+  },
+  {
+   "on": "issue",
+   "field": "state_event",
+   "choices": [
+    "close",
+    "reopen"
+   ],
+   "says": "State is changed only by an update, using state_event close or reopen.",
+   "from": "https://docs.gitlab.com/api/issues/"
+  },
+  {
+   "on": "issue",
+   "field": "due_date",
+   "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+   "says": "Due date is YYYY-MM-DD.",
+   "from": "https://docs.gitlab.com/api/issues/"
+  },
+  {
+   "on": "issue",
+   "effect": "change",
+   "says": "Weight needs Premium or Ultimate.",
+   "from": "https://docs.gitlab.com/api/issues/"
+  },
+  {
+   "on": "issue",
+   "effect": "read",
+   "says": "Address an issue within a project by iid, not the global id.",
+   "from": "https://docs.gitlab.com/api/rest/"
+  },
+  {
+   "on": "project",
+   "effect": "read",
+   "says": "A namespace path used as an id must be URL-encoded (/ becomes %2F).",
+   "from": "https://docs.gitlab.com/api/rest/"
+  },
+  {
+   "on": "file",
+   "needs": [
+    "branch",
+    "commit_message",
+    "content"
+   ],
+   "says": "Creating or updating a file needs branch, commit message and content.",
+   "from": "https://docs.gitlab.com/api/repository_files/"
+  }
+ ],
+ "errors": {
+  "shape": "own",
+  "reason": "message",
+  "example": {
+   "message": "404 Project Not Found"
+  },
+  "from": "https://docs.gitlab.com/api/rest/"
+ },
+ "events": {
+  "how": "webhook",
+  "signed": "webhook-signature (HMAC-SHA256, signing token)",
+  "says": "Deduplicate on webhook-id; four failures in a row pause a hook.",
+  "from": "https://docs.gitlab.com/user/project/integrations/webhooks/"
+ }
+}

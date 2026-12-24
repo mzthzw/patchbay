@@ -1,0 +1,149 @@
+{
+ "platform": "greenhouse",
+ "read": "2026-12-24",
+ "before": [
+  {
+   "id": "perm",
+   "says": "Making API credentials needs the permission to manage all of the organisation's API credentials.",
+   "who": "admin",
+   "from": "https://support.greenhouse.io/hc/en-us/articles/5888163769883-Create-Harvest-API-credentials-for-an-integration"
+  },
+  {
+   "id": "scopes",
+   "says": "Give the credential the permissions the agent needs; list calls need a Site Admin's authority.",
+   "who": "admin",
+   "from": "https://harvestdocs.greenhouse.io/docs/authentication"
+  },
+  {
+   "id": "isu",
+   "says": "Use the integration service user rather than a person, or the connection breaks when that person is deactivated.",
+   "who": "admin",
+   "only": "live",
+   "from": "https://support.greenhouse.io/hc/en-us/articles/5888163769883-Create-Harvest-API-credentials-for-an-integration"
+  }
+ ],
+ "ways": [
+  {
+   "auth": "oauth-client",
+   "name": "Harvest V3 (OAuth) client credentials",
+   "as": "service",
+   "fields": [
+    {
+     "name": "client_id",
+     "label": "Client ID",
+     "secret": false,
+     "find": "Configure > Dev Center > API Credential Management."
+    },
+    {
+     "name": "client_secret",
+     "label": "Client Secret",
+     "secret": true,
+     "find": "Shown once when the credential is created."
+    }
+   ],
+   "make": "https://support.greenhouse.io/hc/en-us/articles/5888163769883-Create-Harvest-API-credentials-for-an-integration",
+   "lasts": "The token says how long it lasts; ask again on 401.",
+   "from": "https://harvestdocs.greenhouse.io/docs/authentication"
+  }
+ ],
+ "sandbox": {
+  "name": "Greenhouse sandbox",
+  "get": "https://support.greenhouse.io/hc/en-us/articles/16904526959899-Sandbox-overview",
+  "free": false,
+  "differs": "On the Pro tier or as an add-on; separate logins; a sync from production overwrites jobs and candidates.",
+  "from": "https://support.greenhouse.io/hc/en-us/articles/17053185557787-Use-a-sandbox"
+ },
+ "hello": {
+  "method": "GET",
+  "path": "/v3/jobs",
+  "base": "https://harvest.greenhouse.io",
+  "name": "name",
+  "from": "https://harvestdocs.greenhouse.io/reference/get_v3-jobs.md"
+ },
+ "limits": [
+  {
+   "says": "A cap per 30-second window, given in X-RateLimit-Limit; 429 carries Retry-After.",
+   "wait": "Retry-After",
+   "from": "https://harvestdocs.greenhouse.io/docs/api-rate-limiting.md"
+  }
+ ],
+ "holds": [
+  {
+   "on": "candidate",
+   "needs": [
+    "first_name",
+    "last_name"
+   ],
+   "says": "A candidate needs first and last name; with no application given they become a prospect.",
+   "from": "https://harvestdocs.greenhouse.io/reference/post_v3-candidates.md"
+  },
+  {
+   "on": "candidate",
+   "effect": "delete",
+   "says": "Deleting a candidate removes applications, files and notes for good; anonymise instead to keep hiring records.",
+   "from": "https://harvestdocs.greenhouse.io/reference/delete_v3-candidates-id.md"
+  },
+  {
+   "on": "application",
+   "needs": [
+    "rejection_reason_id"
+   ],
+   "when": "rejecting",
+   "says": "Rejecting needs a reason id from the rejection reasons list.",
+   "from": "https://harvestdocs.greenhouse.io/reference/post_v3-applications-id-reject.md"
+  },
+  {
+   "on": "application",
+   "effect": "send",
+   "says": "Rejecting emails the candidate only if rejection_email is included, and then at once unless a send time is set; a survey email may still be scheduled.",
+   "from": "https://harvestdocs.greenhouse.io/reference/post_v3-applications-id-reject.md"
+  },
+  {
+   "on": "application",
+   "needs": [
+    "from_stage_id"
+   ],
+   "when": "moving stage",
+   "says": "A move must name the stage the application is on now.",
+   "from": "https://harvestdocs.greenhouse.io/reference/post_v3-applications-id-move.md"
+  },
+  {
+   "on": "application",
+   "effect": "change",
+   "says": "Moving to another job deletes unfinished take-home tests and interviews.",
+   "from": "https://harvestdocs.greenhouse.io/reference/post_v3-applications-id-move.md"
+  },
+  {
+   "on": "application",
+   "effect": "change",
+   "says": "Hiring cannot be undone by API; it fills an opening and can close the job.",
+   "from": "https://harvestdocs.greenhouse.io/reference/post_v3-applications-id-hire.md"
+  },
+  {
+   "on": "offer",
+   "needs": [
+    "application_id"
+   ],
+   "says": "An offer belongs to an existing application; start date and opening can also be required by the organisation's settings.",
+   "from": "https://harvestdocs.greenhouse.io/reference/post_v3-offers.md"
+  },
+  {
+   "on": "offer",
+   "effect": "change",
+   "says": "Posting an offer where one exists updates or versions it, and left-out start date and opening are cleared.",
+   "from": "https://harvestdocs.greenhouse.io/reference/post_v3-offers.md"
+  },
+  {
+   "on": "list",
+   "effect": "read",
+   "says": "Follow the Link header for the next page; with a cursor, send no other parameter. At most 500 a page.",
+   "from": "https://harvestdocs.greenhouse.io/docs/pagination.md"
+  }
+ ],
+ "events": {
+  "how": "webhook",
+  "signed": "Signature header: algorithm name then an HMAC SHA-256 of the body with your secret key.",
+  "says": "Webhooks need an https address and are retried after failure.",
+  "from": "https://support.greenhouse.io/hc/en-us/articles/360005574531-Create-a-webhook"
+ }
+}

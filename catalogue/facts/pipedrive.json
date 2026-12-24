@@ -1,0 +1,131 @@
+{
+ "platform": "pipedrive",
+ "read": "2026-12-24",
+ "before": [
+  {
+   "id": "api",
+   "says": "API access must be enabled for your user; if no API tab shows under Personal preferences, a company setting has to allow it.",
+   "who": "admin",
+   "from": "https://pipedrive.readme.io/docs/how-to-find-the-api-token"
+  }
+ ],
+ "ways": [
+  {
+   "auth": "key",
+   "name": "API token",
+   "as": "person",
+   "fields": [
+    {
+     "name": "token",
+     "label": "API token",
+     "secret": true,
+     "find": "Company settings > Personal preferences > API. One per user per company."
+    }
+   ],
+   "make": "https://app.pipedrive.com/settings/api",
+   "from": "https://pipedrive.readme.io/docs/how-to-find-the-api-token"
+  }
+ ],
+ "sandbox": {
+  "name": "Developer sandbox account",
+  "get": "https://pipedrive.readme.io/docs/developer-sandbox-account",
+  "free": true,
+  "differs": "Works like a normal company, 5 seats by default, deleted if no app activity.",
+  "from": "https://pipedrive.readme.io/docs/developer-sandbox-account"
+ },
+ "hello": {
+  "method": "GET",
+  "path": "/api/v1/users/me",
+  "name": "company name",
+  "from": "https://developers.pipedrive.com/docs/api/v1/Users#getCurrentUser"
+ },
+ "limits": [
+  {
+   "says": "Burst per 2 seconds with an API token: 20 to 120 by plan; search 10.",
+   "from": "https://pipedrive.readme.io/docs/core-api-concepts-rate-limiting"
+  },
+  {
+   "says": "Each company has a daily token budget set by plan and seats; lists and searches cost more. 429 when spent, and repeated 429s can bring a 403.",
+   "from": "https://pipedrive.readme.io/docs/core-api-concepts-rate-limiting"
+  }
+ ],
+ "holds": [
+  {
+   "on": "deal",
+   "effect": "create",
+   "says": "A deal must always be linked to a person or an organization.",
+   "from": "https://pipedrive.readme.io/docs/core-api-concepts-about-pipedrive-api"
+  },
+  {
+   "on": "lead",
+   "effect": "create",
+   "says": "A lead needs a title and must be linked to a person or an organization.",
+   "from": "https://support.pipedrive.com/en/article/leads-inbox"
+  },
+  {
+   "on": "person",
+   "effect": "create",
+   "says": "Send either name, or both first_name and last_name; contacts go in emails and phones lists, with at most one primary each.",
+   "from": "https://pipedrive.readme.io/docs/pipedrive-api-v2-migration-guide"
+  },
+  {
+   "on": "activity",
+   "effect": "change",
+   "says": "person_id on an activity cannot be written; set the person as the primary entry in participants.",
+   "from": "https://pipedrive.readme.io/docs/pipedrive-api-v2-migration-guide"
+  },
+  {
+   "on": "deal",
+   "field": "status",
+   "choices": [
+    "open",
+    "won",
+    "lost",
+    "deleted"
+   ],
+   "says": "Deal status is open, won, lost or deleted.",
+   "from": "https://pipedrive.readme.io/docs/pipedrive-api-v2-migration-guide"
+  },
+  {
+   "on": "deal",
+   "effect": "delete",
+   "says": "A deleted deal can be restored for 30 days, then it is gone for good.",
+   "from": "https://support.pipedrive.com/en/article/how-can-i-restore-deleted-deals"
+  },
+  {
+   "on": "deal",
+   "effect": "change",
+   "says": "Version 2 updates use PATCH, and number fields such as value must be numbers, not text.",
+   "from": "https://pipedrive.readme.io/docs/pipedrive-api-v2-migration-guide"
+  },
+  {
+   "on": "activity",
+   "effect": "create",
+   "says": "Date and time values use RFC 3339; date-only fields such as due_date use YYYY-MM-DD.",
+   "from": "https://pipedrive.readme.io/docs/pipedrive-api-v2-migration-guide"
+  },
+  {
+   "on": "custom field",
+   "effect": "change",
+   "says": "Custom field keys are 40-character codes that differ per account; read the field list first, and in version 2 send them under custom_fields with option ids as numbers.",
+   "from": "https://pipedrive.readme.io/docs/core-api-concepts-custom-fields"
+  }
+ ],
+ "errors": {
+  "shape": "own",
+  "reason": "error",
+  "example": {
+   "success": false,
+   "error": "Invalid API token provided.",
+   "error_info": "See the authentication details.",
+   "data": null,
+   "additional_data": null
+  },
+  "from": "https://pipedrive.readme.io/docs/core-api-concepts-responses"
+ },
+ "events": {
+  "how": "webhook",
+  "says": "Webhooks are protected only by a basic-auth username and password you set; failed deliveries are retried 3 times and a webhook with no success for 3 days is removed.",
+  "from": "https://pipedrive.readme.io/docs/guide-for-webhooks-v2"
+ }
+}

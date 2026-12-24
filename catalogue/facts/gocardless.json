@@ -1,0 +1,189 @@
+{
+ "platform": "gocardless",
+ "read": "2026-12-24",
+ "before": [
+  {
+   "id": "account",
+   "says": "Make a free sandbox account; live is a separate account with its own tokens.",
+   "who": "you",
+   "at": "https://manage-sandbox.gocardless.com/",
+   "from": "https://docs.gocardless.com/docs/getting-started/set-up"
+  },
+  {
+   "id": "token",
+   "says": "Under Developers, create an access token with Read-Write access.",
+   "who": "you",
+   "from": "https://docs.gocardless.com/docs/getting-started/set-up"
+  },
+  {
+   "id": "payment-pages",
+   "says": "Live creation of customers, bank accounts and mandates directly needs approved payment pages; otherwise use Billing Requests.",
+   "who": "vendor",
+   "only": "live",
+   "from": "https://docs.gocardless.com/docs/api-reference/restrictions"
+  },
+  {
+   "id": "refunds",
+   "says": "Switch on refunds in the Dashboard; they are off by default.",
+   "who": "admin",
+   "only": "write",
+   "from": "https://docs.gocardless.com/openapi-schema-public.json"
+  }
+ ],
+ "ways": [
+  {
+   "auth": "key",
+   "name": "Access token",
+   "as": "service",
+   "make": "https://manage-sandbox.gocardless.com/developers",
+   "fields": [
+    {
+     "name": "token",
+     "label": "Access token",
+     "secret": true,
+     "find": "Dashboard, Developers, Create access token"
+    }
+   ],
+   "from": "https://docs.gocardless.com/docs/getting-started/set-up"
+  }
+ ],
+ "sandbox": {
+  "name": "Sandbox",
+  "get": "https://manage-sandbox.gocardless.com/",
+  "free": true,
+  "host": "https://api-sandbox.gocardless.com",
+  "differs": "No real money; customer emails go only to your organisation's or disposable addresses; do not use real bank details.",
+  "from": "https://docs.gocardless.com/docs/developer-resources/testing-and-sandbox"
+ },
+ "always": [
+  {
+   "in": "header",
+   "name": "GoCardless-Version",
+   "value": "2015-07-06",
+   "from": "https://docs.gocardless.com/docs/api-reference/making-requests"
+  }
+ ],
+ "hello": {
+  "method": "GET",
+  "base": "https://api.gocardless.com",
+  "path": "/creditors",
+  "name": "List creditors, which names the business",
+  "from": "https://docs.gocardless.com/openapi-schema-public.json"
+ },
+ "limits": [
+  {
+   "says": "1,600 requests a minute; 429 rate_limit_exceeded is safe to retry.",
+   "perMinute": 1600,
+   "wait": "ratelimit-reset",
+   "from": "https://docs.gocardless.com/docs/api-reference/limits"
+  }
+ ],
+ "holds": [
+  {
+   "on": "payment",
+   "needs": [
+    "amount",
+    "currency",
+    "links.mandate"
+   ],
+   "says": "A payment needs amount, currency and a mandate.",
+   "from": "https://docs.gocardless.com/openapi-schema-public.json"
+  },
+  {
+   "on": "payment",
+   "after": "mandate",
+   "says": "The mandate must exist first and not be cancelled or failed.",
+   "from": "https://docs.gocardless.com/openapi-schema-public.json"
+  },
+  {
+   "on": "payment",
+   "effect": "change",
+   "says": "Only metadata can be updated.",
+   "from": "https://docs.gocardless.com/openapi-schema-public.json"
+  },
+  {
+   "on": "payment",
+   "effect": "change",
+   "says": "Cancel works only while pending_submission.",
+   "from": "https://docs.gocardless.com/openapi-schema-public.json"
+  },
+  {
+   "on": "payment",
+   "effect": "money",
+   "says": "Retry only a failed payment whose mandate is active.",
+   "from": "https://docs.gocardless.com/openapi-schema-public.json"
+  },
+  {
+   "on": "payment",
+   "effect": "money",
+   "says": "Bacs references are up to 10 characters; SEPA 140.",
+   "from": "https://docs.gocardless.com/openapi-schema-public.json"
+  },
+  {
+   "on": "mandate",
+   "effect": "change",
+   "says": "Cancelling also cancels its cancellable payments; only metadata can be updated.",
+   "from": "https://docs.gocardless.com/openapi-schema-public.json"
+  },
+  {
+   "on": "mandate",
+   "effect": "create",
+   "says": "Creating a mandate directly is restricted without approved payment pages.",
+   "from": "https://docs.gocardless.com/docs/api-reference/restrictions"
+  },
+  {
+   "on": "customer",
+   "effect": "delete",
+   "says": "Removing a customer cannot be reversed.",
+   "from": "https://docs.gocardless.com/openapi-schema-public.json"
+  },
+  {
+   "on": "refund",
+   "effect": "money",
+   "says": "A refund is allowed only 7 calendar days after the charge date, unless GoCardless turns that off.",
+   "from": "https://docs.gocardless.com/openapi-schema-public.json"
+  },
+  {
+   "on": "refund",
+   "effect": "money",
+   "says": "total_amount_confirmation must match the total refunded on the payment.",
+   "from": "https://docs.gocardless.com/openapi-schema-public.json"
+  },
+  {
+   "on": "refund",
+   "effect": "money",
+   "says": "The creditor needs enough available refund balance.",
+   "from": "https://docs.gocardless.com/openapi-schema-public.json"
+  }
+ ],
+ "errors": {
+  "shape": "own",
+  "reason": "error.errors[].message",
+  "example": {
+   "error": {
+    "type": "validation_failed",
+    "message": "Validation failed",
+    "code": 422,
+    "errors": [
+     {
+      "field": "amount",
+      "message": "is not a number",
+      "request_pointer": "/payments/amount"
+     }
+    ]
+   }
+  },
+  "from": "https://docs.gocardless.com/docs/api-reference/responses-and-errors"
+ },
+ "repeat": {
+  "header": "Idempotency-Key",
+  "says": "Up to 128 characters, kept at least 30 days; a repeat returns 409 idempotent_creation_conflict with the existing id.",
+  "from": "https://docs.gocardless.com/docs/api-reference/limits"
+ },
+ "events": {
+  "how": "webhook",
+  "signed": "Webhook-Signature header, HMAC with the endpoint secret",
+  "says": "HTTPS endpoint; answer within 10 seconds; events can arrive more than once.",
+  "from": "https://docs.gocardless.com/docs/getting-started/stay-up-to-date-with-webhooks"
+ }
+}

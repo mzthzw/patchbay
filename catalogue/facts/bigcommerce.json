@@ -1,0 +1,178 @@
+{
+ "platform": "bigcommerce",
+ "read": "2026-12-24",
+ "before": [
+  {
+   "id": "store",
+   "says": "Have a store; a free trial store can be used for testing.",
+   "who": "you",
+   "at": "https://docs.bigcommerce.com/developer/docs/overview/quick-start",
+   "from": "https://docs.bigcommerce.com/developer/docs/overview/quick-start"
+  },
+  {
+   "id": "account",
+   "says": "Create a store-level API account in Settings and choose its OAuth scopes; you need the rights to manage API accounts, and scopes cannot be changed later.",
+   "who": "admin",
+   "from": "https://support.bigcommerce.com/articles/Public/Store-API-Accounts"
+  }
+ ],
+ "ways": [
+  {
+   "auth": "key",
+   "name": "Store-level API account",
+   "as": "service",
+   "make": "https://support.bigcommerce.com/articles/Public/Store-API-Accounts",
+   "lasts": "The access token does not expire on time.",
+   "fields": [
+    {
+     "name": "store_hash",
+     "label": "Store hash",
+     "secret": false,
+     "find": "In the API path shown with the account",
+     "example": "a1b2c3d4"
+    },
+    {
+     "name": "token",
+     "label": "Access token",
+     "secret": true,
+     "find": "Shown once when the API account is created"
+    }
+   ],
+   "from": "https://docs.bigcommerce.com/developer/docs/overview/api-fundamentals/api-accounts"
+  }
+ ],
+ "sandbox": {
+  "name": "Trial store",
+  "get": "https://docs.bigcommerce.com/developer/docs/overview/quick-start",
+  "free": true,
+  "differs": "A separate store from the real one.",
+  "from": "https://docs.bigcommerce.com/developer/docs/overview/quick-start"
+ },
+ "always": [
+  {
+   "in": "header",
+   "name": "X-Auth-Token",
+   "value": "the access token",
+   "from": "https://docs.bigcommerce.com/developer/docs/overview/api-fundamentals/api-accounts"
+  },
+  {
+   "in": "path",
+   "name": "store_hash",
+   "value": "https://api.bigcommerce.com/stores/{store_hash}/...",
+   "from": "https://docs.bigcommerce.com/developer/api-reference/rest/overview"
+  },
+  {
+   "in": "header",
+   "name": "Accept",
+   "value": "application/json",
+   "from": "https://docs.bigcommerce.com/developer/api-reference/rest/overview"
+  },
+  {
+   "in": "header",
+   "name": "Content-Type",
+   "value": "application/json on requests with a body",
+   "from": "https://docs.bigcommerce.com/developer/api-reference/rest/overview"
+  }
+ ],
+ "hello": {
+  "method": "GET",
+  "base": "https://api.bigcommerce.com/stores/{store_hash}",
+  "path": "/v2/store",
+  "name": "Read store information",
+  "from": "https://docs.bigcommerce.com/openapi/management/store-information.v2.yaml"
+ },
+ "limits": [
+  {
+   "says": "Quota per 30 seconds depends on the plan (150 on Growth and Core, 450 on Scale); 429 when exceeded.",
+   "perMinute": 300,
+   "wait": "X-Rate-Limit-Time-Reset-Ms",
+   "from": "https://docs.bigcommerce.com/developer/docs/overview/api-fundamentals/rate-limits"
+  }
+ ],
+ "holds": [
+  {
+   "on": "order",
+   "effect": "create",
+   "says": "status_id is 1 if not given.",
+   "from": "https://docs.bigcommerce.com/developer/docs/admin/checkout-and-cart/orders/overview"
+  },
+  {
+   "on": "order",
+   "effect": "create",
+   "says": "A product with no price is priced by BigCommerce from price lists and currency rules.",
+   "from": "https://docs.bigcommerce.com/developer/docs/admin/checkout-and-cart/orders/overview"
+  },
+  {
+   "on": "order",
+   "effect": "delete",
+   "says": "Deleting orders archives them; delete on the collection archives all orders.",
+   "from": "https://docs.bigcommerce.com/developer/api-reference/rest/admin/management/orders/delete-orders"
+  },
+  {
+   "on": "shipment",
+   "effect": "delete",
+   "says": "Deleting a shipment does not move the order out of shipped status.",
+   "from": "https://docs.bigcommerce.com/developer/docs/admin/checkout-and-cart/orders/overview"
+  },
+  {
+   "on": "refund",
+   "effect": "money",
+   "says": "The order must have been paid, and a gateway must support refunds and have settled the payment.",
+   "from": "https://docs.bigcommerce.com/developer/docs/admin/checkout-and-cart/orders/refunds"
+  },
+  {
+   "on": "refund",
+   "effect": "money",
+   "says": "Refunding by API does not return items to inventory.",
+   "from": "https://docs.bigcommerce.com/developer/docs/admin/checkout-and-cart/orders/refunds"
+  },
+  {
+   "on": "customer",
+   "needs": [
+    "email",
+    "first_name",
+    "last_name"
+   ],
+   "says": "Each new customer needs email, first_name and last_name.",
+   "from": "https://docs.bigcommerce.com/developer/api-reference/rest/admin/management/customers/v3/create-customers"
+  },
+  {
+   "on": "customer",
+   "says": "Customer email must be unique.",
+   "from": "https://docs.bigcommerce.com/developer/api-reference/rest/admin/management/customers/v3/create-customers"
+  },
+  {
+   "on": "customer",
+   "effect": "create",
+   "says": "At most 10 customers per create call.",
+   "from": "https://docs.bigcommerce.com/developer/api-reference/rest/admin/management/customers/v3/create-customers"
+  },
+  {
+   "on": "webhook",
+   "says": "Destination must be HTTPS on port 443.",
+   "from": "https://docs.bigcommerce.com/developer/docs/integrations/webhooks/overview"
+  },
+  {
+   "on": "webhook",
+   "says": "A subscription is deactivated after 90 days of inactivity.",
+   "from": "https://docs.bigcommerce.com/developer/docs/integrations/webhooks/overview"
+  }
+ ],
+ "errors": {
+  "shape": "own",
+  "reason": "title",
+  "example": {
+   "status": 422,
+   "title": "The request could not be processed. Invented example.",
+   "errors": {
+    "email": "invalid"
+   }
+  },
+  "from": "https://docs.bigcommerce.com/developer/api-reference/rest/overview"
+ },
+ "events": {
+  "how": "webhook",
+  "says": "Answer 200; failures are retried at growing intervals, a domain failing too often is paused, and duplicates can occur.",
+  "from": "https://docs.bigcommerce.com/developer/docs/integrations/webhooks/overview"
+ }
+}

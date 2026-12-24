@@ -1,0 +1,158 @@
+{
+ "platform": "freshdesk",
+ "read": "2026-12-24",
+ "before": [
+  {
+   "id": "plan",
+   "says": "A plan with API access: Growth or higher, or a trial. The free plan is allowed 0 calls.",
+   "who": "you",
+   "at": "https://www.freshworks.com/freshdesk/pricing/",
+   "from": "https://support.freshdesk.com/support/solutions/articles/225439-what-are-the-rate-limits-for-the-api-calls-to-freshdesk-"
+  },
+  {
+   "id": "domain",
+   "says": "Use your freshdesk.com address over https; a custom web address does not work for the API.",
+   "who": "you",
+   "from": "https://developers.freshdesk.com/api/"
+  }
+ ],
+ "ways": [
+  {
+   "auth": "basic",
+   "name": "API key",
+   "as": "person",
+   "fields": [
+    {
+     "name": "domain",
+     "label": "Domain",
+     "secret": false,
+     "find": "The first part of your helpdesk address, before .freshdesk.com",
+     "example": "northwind-help"
+    },
+    {
+     "name": "username",
+     "label": "API key",
+     "secret": true,
+     "find": "Profile picture > Profile settings > View API key"
+    },
+    {
+     "name": "password",
+     "label": "Password",
+     "secret": false,
+     "find": "Any placeholder, such as X",
+     "example": "X"
+    }
+   ],
+   "make": "https://support.freshdesk.com/support/solutions/articles/215517-how-to-find-your-api-key",
+   "from": "https://developers.freshdesk.com/api/"
+  }
+ ],
+ "limits": [
+  {
+   "says": "Growth 100 a minute, Pro 400, Enterprise 700, trial 50, for the whole account; ticket and list calls have lower sub-limits. Invalid requests count.",
+   "perMinute": 100,
+   "wait": "Retry-After",
+   "from": "https://support.freshdesk.com/support/solutions/articles/225439-what-are-the-rate-limits-for-the-api-calls-to-freshdesk-"
+  }
+ ],
+ "holds": [
+  {
+   "on": "ticket",
+   "effect": "create",
+   "says": "Name the requester by one of requester_id, email, phone, facebook_id, twitter_id or unique_external_id.",
+   "from": "https://developers.freshdesk.com/api/"
+  },
+  {
+   "on": "ticket",
+   "needs": [
+    "name"
+   ],
+   "when": "phone is given without email",
+   "says": "A new requester known only by phone needs a name.",
+   "from": "https://developers.freshdesk.com/api/"
+  },
+  {
+   "on": "ticket",
+   "field": "status",
+   "says": "Status is a number: 2 open, 3 pending, 4 resolved, 5 closed, plus any the account added.",
+   "from": "https://developers.freshdesk.com/api/"
+  },
+  {
+   "on": "ticket",
+   "field": "priority",
+   "choices": [
+    "1",
+    "2",
+    "3",
+    "4"
+   ],
+   "says": "Priority is 1 low to 4 urgent.",
+   "from": "https://developers.freshdesk.com/api/"
+  },
+  {
+   "on": "ticket",
+   "effect": "send",
+   "says": "An outbound email ticket needs subject, email and email_config_id, is created closed, and its subject and description cannot be changed.",
+   "from": "https://developers.freshdesk.com/api/"
+  },
+  {
+   "on": "ticket",
+   "effect": "create",
+   "says": "All attachments on one ticket together cannot pass 20 MB, replies and notes included.",
+   "from": "https://developers.freshdesk.com/api/"
+  },
+  {
+   "on": "ticket",
+   "effect": "change",
+   "says": "An admin can make fields required before a ticket is closed.",
+   "from": "https://support.freshdesk.com/support/solutions/articles/50000010094-understand-and-customize-ticket-fields"
+  },
+  {
+   "on": "ticket",
+   "effect": "read",
+   "says": "Closed tickets untouched for 120 days are archived and need the archive endpoints.",
+   "from": "https://developers.freshdesk.com/api/"
+  },
+  {
+   "on": "ticket",
+   "effect": "read",
+   "says": "Search returns 30 a page, at most 10 pages, and leaves out archived tickets.",
+   "from": "https://developers.freshdesk.com/api/"
+  },
+  {
+   "on": "contact",
+   "needs": [
+    "email"
+   ],
+   "when": "creating",
+   "says": "The docs treat email as required for a new contact.",
+   "from": "https://developers.freshdesk.com/api/"
+  },
+  {
+   "on": "contact",
+   "effect": "create",
+   "says": "An email already in use is refused with 409; look the contact up first.",
+   "from": "https://developers.freshdesk.com/api/"
+  }
+ ],
+ "errors": {
+  "shape": "own",
+  "reason": "errors[].message",
+  "example": {
+   "description": "Validation failed",
+   "errors": [
+    {
+     "field": "name",
+     "message": "Mandatory attribute missing",
+     "code": "missing_field"
+    }
+   ]
+  },
+  "from": "https://developers.freshdesk.com/api/"
+ },
+ "events": {
+  "how": "webhook",
+  "says": "Set up as an automation rule that calls your address.",
+  "from": "https://support.freshdesk.com/support/solutions/articles/132589-using-webhooks-in-automation-rules"
+ }
+}

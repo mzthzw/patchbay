@@ -1,0 +1,198 @@
+{
+ "platform": "microsoft-graph",
+ "read": "2026-12-24",
+ "before": [
+  {
+   "id": "tenant",
+   "says": "A Microsoft 365 work or school tenant with a licence for the service you touch (mailbox, Teams, SharePoint).",
+   "who": "you",
+   "from": "https://learn.microsoft.com/en-us/graph/errors"
+  },
+  {
+   "id": "register",
+   "says": "Register an app in Microsoft Entra and note its ids.",
+   "who": "you",
+   "at": "https://entra.microsoft.com",
+   "from": "https://learn.microsoft.com/en-us/graph/auth-v2-service"
+  },
+  {
+   "id": "consent",
+   "says": "An administrator grants consent for application permissions, and again whenever they change.",
+   "who": "admin",
+   "from": "https://learn.microsoft.com/en-us/graph/auth-v2-service"
+  }
+ ],
+ "ways": [
+  {
+   "auth": "oauth-client",
+   "name": "App-only access (client credentials)",
+   "as": "service",
+   "fields": [
+    {
+     "name": "tenant_id",
+     "label": "Directory (tenant) ID",
+     "secret": false,
+     "find": "App registration overview"
+    },
+    {
+     "name": "client_id",
+     "label": "Application (client) ID",
+     "secret": false,
+     "find": "App registration overview"
+    },
+    {
+     "name": "client_secret",
+     "label": "Client secret value",
+     "secret": true,
+     "find": "Certificates & secrets; shown only once"
+    }
+   ],
+   "make": "https://entra.microsoft.com",
+   "lasts": "Token about 1 hour; secret at most 24 months",
+   "from": "https://learn.microsoft.com/en-us/graph/auth-v2-service"
+  },
+  {
+   "auth": "oauth-code",
+   "name": "Sign in as a person (delegated access)",
+   "as": "person",
+   "back": "http-localhost",
+   "fields": [
+    {
+     "name": "tenant_id",
+     "label": "Directory (tenant) ID",
+     "secret": false,
+     "find": "App registration overview"
+    },
+    {
+     "name": "client_id",
+     "label": "Application (client) ID",
+     "secret": false,
+     "find": "App registration overview"
+    },
+    {
+     "name": "client_secret",
+     "label": "Client secret value",
+     "secret": true,
+     "find": "Certificates & secrets; shown only once"
+    }
+   ],
+   "make": "https://entra.microsoft.com",
+   "from": "https://learn.microsoft.com/en-us/entra/identity-platform/reply-url"
+  }
+ ],
+ "hello": {
+  "method": "GET",
+  "path": "/organization",
+  "base": "https://graph.microsoft.com/v1.0",
+  "name": "Organisation name and verified domains",
+  "from": "https://learn.microsoft.com/en-us/graph/api/organization-list?view=graph-rest-1.0"
+ },
+ "limits": [
+  {
+   "says": "Overall cap of 130,000 requests per 10 seconds per app; a 429 says how long to wait.",
+   "wait": "Retry-After",
+   "from": "https://learn.microsoft.com/en-us/graph/throttling-limits"
+  },
+  {
+   "says": "Outlook: 10,000 requests per 10 minutes and 4 at once for each app and mailbox.",
+   "atOnce": 4,
+   "from": "https://learn.microsoft.com/en-us/graph/throttling-limits"
+  },
+  {
+   "says": "Teams: posting is about 1 message a second in each channel or chat.",
+   "from": "https://learn.microsoft.com/en-us/graph/throttling-limits"
+  }
+ ],
+ "holds": [
+  {
+   "on": "chatMessage",
+   "effect": "send",
+   "says": "An app without a signed-in user cannot post Teams messages (only for migration); sending needs delegated access.",
+   "from": "https://learn.microsoft.com/en-us/graph/api/chatmessage-post?view=graph-rest-1.0"
+  },
+  {
+   "on": "message",
+   "effect": "send",
+   "says": "sendMail answers 202: accepted, not yet delivered, and returns no message id.",
+   "from": "https://learn.microsoft.com/en-us/graph/api/user-sendmail?view=graph-rest-1.0"
+  },
+  {
+   "on": "message",
+   "effect": "read",
+   "says": "Outlook ids change when an item moves folder unless every request sends Prefer: IdType=\"ImmutableId\".",
+   "from": "https://learn.microsoft.com/en-us/graph/outlook-immutable-id"
+  },
+  {
+   "on": "user",
+   "needs": [
+    "accountEnabled",
+    "displayName",
+    "mailNickname",
+    "userPrincipalName",
+    "passwordProfile"
+   ],
+   "says": "A new user needs these five.",
+   "from": "https://learn.microsoft.com/en-us/graph/api/user-post-users?view=graph-rest-1.0"
+  },
+  {
+   "on": "user",
+   "effect": "create",
+   "says": "userPrincipalName must use a domain verified in the tenant and cannot contain accented characters.",
+   "from": "https://learn.microsoft.com/en-us/graph/api/user-post-users?view=graph-rest-1.0"
+  },
+  {
+   "on": "user",
+   "effect": "read",
+   "says": "Filters such as ne or endsWith need the header ConsistencyLevel: eventual, and $count=true unless using $search.",
+   "from": "https://learn.microsoft.com/en-us/graph/aad-advanced-queries"
+  },
+  {
+   "on": "driveItem",
+   "effect": "create",
+   "says": "A single upload call takes up to 250 MB; larger files need an upload session.",
+   "from": "https://learn.microsoft.com/en-us/graph/api/driveitem-put-content?view=graph-rest-1.0"
+  },
+  {
+   "on": "driveItem",
+   "effect": "change",
+   "says": "An app-only token cannot replace a file protected by a sensitivity label.",
+   "from": "https://learn.microsoft.com/en-us/graph/api/driveitem-put-content?view=graph-rest-1.0"
+  },
+  {
+   "on": "listItem",
+   "effect": "change",
+   "says": "Send if-match with the eTag to avoid overwriting someone's change; a stale one gets 412.",
+   "from": "https://learn.microsoft.com/en-us/graph/api/listitem-update?view=graph-rest-1.0"
+  },
+  {
+   "on": "subscription",
+   "needs": [
+    "clientState"
+   ],
+   "says": "Change notification subscriptions need clientState to check where messages come from.",
+   "from": "https://learn.microsoft.com/en-us/graph/change-notifications-delivery-webhooks"
+  }
+ ],
+ "errors": {
+  "shape": "own",
+  "reason": "error.code",
+  "example": {
+   "error": {
+    "code": "badRequest",
+    "message": "The request could not be processed.",
+    "innerError": {
+     "code": "invalidRange",
+     "request-id": "0000",
+     "date": "2026-01-01T00:00:00"
+    }
+   }
+  },
+  "from": "https://learn.microsoft.com/en-us/graph/errors"
+ },
+ "events": {
+  "how": "webhook",
+  "signed": "clientState value echoed in each notification",
+  "says": "Needs a public https address that echoes a validation token within 10 seconds and answers notices within 3; subscriptions expire and must be renewed.",
+  "from": "https://learn.microsoft.com/en-us/graph/change-notifications-delivery-webhooks"
+ }
+}

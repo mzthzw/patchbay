@@ -1,0 +1,204 @@
+{
+  "platform": "notion",
+  "read": "2026-12-24",
+  "before": [
+    {
+      "id": "token-right",
+      "says": "To make a personal access token you must be allowed to: owners only on Free and, by default, on Business; all members on Plus; guests never.",
+      "who": "you",
+      "from": "https://developers.notion.com/guides/get-started/personal-access-tokens.md"
+    },
+    {
+      "id": "owner",
+      "says": "An internal connection can only be made by a Workspace Owner.",
+      "who": "admin",
+      "only": "live",
+      "at": "https://app.notion.com/developers/connections",
+      "from": "https://developers.notion.com/guides/connections-and-tokens/internal-connections.md"
+    },
+    {
+      "id": "share",
+      "says": "An internal connection sees no page until pages or databases are added to it (Content access tab, or Connections on the page).",
+      "who": "you",
+      "only": "live",
+      "from": "https://developers.notion.com/guides/connections-and-tokens/internal-connections.md"
+    },
+    {
+      "id": "capabilities",
+      "says": "Turn on the capabilities the agent needs (read, insert, update content; comments; user information). A missing one returns 403.",
+      "who": "you",
+      "from": "https://developers.notion.com/reference/capabilities.md"
+    }
+  ],
+  "ways": [
+    {
+      "auth": "key",
+      "name": "Personal access token",
+      "as": "person",
+      "fields": [
+        {
+          "name": "token",
+          "label": "Personal access token",
+          "secret": true,
+          "find": "Developer portal, Personal access tokens, New token; shown once"
+        }
+      ],
+      "make": "https://www.notion.so/developers/tokens",
+      "lasts": "7 days to 1 year, chosen when made; 1 year by default",
+      "from": "https://developers.notion.com/guides/get-started/personal-access-tokens.md"
+    },
+    {
+      "auth": "key",
+      "name": "Internal connection",
+      "as": "service",
+      "fields": [
+        {
+          "name": "token",
+          "label": "API token",
+          "secret": true,
+          "find": "Developer portal, the connection's Configuration tab"
+        }
+      ],
+      "make": "https://app.notion.com/developers/connections",
+      "lasts": "Static until refreshed",
+      "from": "https://developers.notion.com/guides/connections-and-tokens/internal-connections.md"
+    }
+  ],
+  "always": [
+    {
+      "in": "header",
+      "name": "Notion-Version",
+      "value": "2026-12-01",
+      "from": "https://developers.notion.com/reference/versioning.md"
+    }
+  ],
+  "hello": {
+    "method": "GET",
+    "path": "/v1/users/me",
+    "base": "https://api.notion.com",
+    "name": "Retrieve the token's user; a bot user carries bot.workspace_name",
+    "from": "https://developers.notion.com/reference/get-self.md"
+  },
+  "limits": [
+    {
+      "says": "180 requests a minute per connection; 600 on Business and Enterprise. The workspace also has a shared budget.",
+      "perMinute": 180,
+      "wait": "Retry-After",
+      "from": "https://developers.notion.com/reference/request-limits.md"
+    },
+    {
+      "says": "Querying a data source has its own limit of about 3 a second; 529 means overloaded and is retried like 429.",
+      "from": "https://developers.notion.com/reference/request-limits.md"
+    }
+  ],
+  "holds": [
+    {
+      "on": "Page",
+      "field": "content",
+      "most": 2000,
+      "says": "Text content in rich text is at most 2,000 characters.",
+      "from": "https://developers.notion.com/reference/request-limits.md"
+    },
+    {
+      "on": "Page",
+      "field": "url",
+      "most": 2000,
+      "says": "A URL is at most 2,000 characters.",
+      "from": "https://developers.notion.com/reference/request-limits.md"
+    },
+    {
+      "on": "Page",
+      "field": "email",
+      "most": 200,
+      "says": "An email value is at most 200 characters.",
+      "from": "https://developers.notion.com/reference/request-limits.md"
+    },
+    {
+      "on": "Page",
+      "field": "phone_number",
+      "most": 200,
+      "says": "A phone number is at most 200 characters.",
+      "from": "https://developers.notion.com/reference/request-limits.md"
+    },
+    {
+      "on": "Block",
+      "field": "children",
+      "most": 100,
+      "says": "A request takes at most 100 children blocks.",
+      "from": "https://developers.notion.com/reference/request-limits.md"
+    },
+    {
+      "on": "Page",
+      "effect": "create",
+      "says": "An internal connection must give a parent page or data source; only public connections and personal tokens can create at workspace level.",
+      "from": "https://developers.notion.com/reference/post-page.md"
+    },
+    {
+      "on": "Page",
+      "after": "Database data source lookup",
+      "says": "To add a row, look up the database first and use a data_source_id from it as the parent, not the database_id.",
+      "from": "https://developers.notion.com/guides/get-started/upgrade-guide-2025-09-03.md"
+    },
+    {
+      "on": "Page",
+      "effect": "create",
+      "says": "Property names or ids must match the data source's schema; under a plain page only title is allowed.",
+      "from": "https://developers.notion.com/reference/post-page.md"
+    },
+    {
+      "on": "Page",
+      "says": "Formula, rollup, id, created and last-edited values are set by Notion and cannot be written.",
+      "from": "https://developers.notion.com/reference/post-page.md"
+    },
+    {
+      "on": "Page",
+      "effect": "change",
+      "says": "An update replaces a whole array value such as relation or multi-select; send the existing entries too.",
+      "from": "https://developers.notion.com/reference/patch-page.md"
+    },
+    {
+      "on": "Page",
+      "effect": "change",
+      "says": "A trashed or archived page cannot be updated, and a page's parent cannot be changed.",
+      "from": "https://developers.notion.com/reference/patch-page.md"
+    },
+    {
+      "on": "Page",
+      "effect": "create",
+      "says": "children cannot be sent together with a template; the template is applied after the page is returned.",
+      "from": "https://developers.notion.com/reference/post-page.md"
+    },
+    {
+      "on": "Comment",
+      "effect": "create",
+      "says": "Give exactly one of parent.page_id, parent.block_id or discussion_id; the API cannot start a comment on selected text.",
+      "from": "https://developers.notion.com/reference/create-a-comment.md"
+    },
+    {
+      "on": "Comment",
+      "effect": "create",
+      "says": "Creating comments needs the insert comments capability, which is off by default.",
+      "from": "https://developers.notion.com/reference/create-a-comment.md"
+    }
+  ],
+  "errors": {
+    "shape": "own",
+    "reason": "message",
+    "example": {
+      "code": "validation_error",
+      "message": "body failed validation",
+      "request_id": "4f1c2a9e-0000-4000-8000-000000000000"
+    },
+    "from": "https://developers.notion.com/reference/status-codes.md"
+  },
+  "repeat": {
+    "says": "No idempotency key is documented; after a 503 on a write, read the object before retrying.",
+    "from": "https://developers.notion.com/reference/request-limits.md"
+  },
+  "events": {
+    "how": "webhook",
+    "signed": "X-Notion-Signature",
+    "says": "Set up in the connection's Webhooks tab; needs a public https address and a pasted verification token. Localhost cannot receive.",
+    "from": "https://developers.notion.com/reference/webhooks.md"
+  }
+}

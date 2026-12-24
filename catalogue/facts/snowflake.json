@@ -1,0 +1,226 @@
+{
+ "platform": "snowflake",
+ "read": "2026-12-24",
+ "before": [
+  {
+   "id": "network-policy",
+   "says": "A token only works if the user is under a network policy (service agent users excepted).",
+   "who": "admin",
+   "from": "https://docs.snowflake.com/en/user-guide/programmatic-access-tokens"
+  },
+  {
+   "id": "role",
+   "says": "A service user's token must be restricted to one role.",
+   "who": "admin",
+   "from": "https://docs.snowflake.com/en/user-guide/programmatic-access-tokens"
+  },
+  {
+   "id": "warehouse",
+   "says": "The user needs a default warehouse and role, or each request must name them (names are case-sensitive).",
+   "who": "you",
+   "from": "https://docs.snowflake.com/en/developer-guide/sql-api/submitting-requests"
+  },
+  {
+   "id": "oauth-integration",
+   "says": "For sign-in, create an OAuth security integration (ACCOUNTADMIN or CREATE INTEGRATION).",
+   "who": "admin",
+   "only": "others",
+   "from": "https://docs.snowflake.com/en/user-guide/oauth-custom"
+  }
+ ],
+ "ways": [
+  {
+   "auth": "key",
+   "name": "Programmatic access token",
+   "as": "person",
+   "fields": [
+    {
+     "name": "account",
+     "label": "Account identifier",
+     "secret": false,
+     "find": "Part of your account address before .snowflakecomputing.com",
+     "example": "myorg-myaccount"
+    },
+    {
+     "name": "token",
+     "label": "Token secret",
+     "secret": true,
+     "find": "Snowsight: Governance & security, Users & roles, your user, Generate new token. Shown once."
+    }
+   ],
+   "make": "https://docs.snowflake.com/en/user-guide/programmatic-access-tokens",
+   "lasts": "15 days by default, up to 365.",
+   "from": "https://docs.snowflake.com/en/user-guide/programmatic-access-tokens"
+  },
+  {
+   "auth": "jwt",
+   "name": "Key-pair authentication",
+   "as": "service",
+   "fields": [
+    {
+     "name": "account",
+     "label": "Account identifier",
+     "secret": false,
+     "find": "Part of your account address before .snowflakecomputing.com",
+     "example": "myorg-myaccount"
+    },
+    {
+     "name": "user",
+     "label": "User name",
+     "secret": false,
+     "find": "The user that holds the public key"
+    },
+    {
+     "name": "private_key",
+     "label": "Private key",
+     "secret": true,
+     "find": "The key pair you generate; assign the public key to the user"
+    }
+   ],
+   "make": "https://docs.snowflake.com/en/developer-guide/sql-api/authenticating",
+   "lasts": "Each signed token works for at most one hour.",
+   "from": "https://docs.snowflake.com/en/developer-guide/sql-api/authenticating"
+  },
+  {
+   "auth": "oauth-code",
+   "name": "Snowflake OAuth (custom client)",
+   "as": "person",
+   "back": "https-only",
+   "fields": [
+    {
+     "name": "account",
+     "label": "Account identifier",
+     "secret": false,
+     "find": "Part of your account address before .snowflakecomputing.com",
+     "example": "myorg-myaccount"
+    },
+    {
+     "name": "client_id",
+     "label": "Client ID",
+     "secret": false,
+     "find": "From the security integration"
+    },
+    {
+     "name": "client_secret",
+     "label": "Client secret",
+     "secret": true,
+     "find": "From the security integration"
+    }
+   ],
+   "make": "https://docs.snowflake.com/en/user-guide/oauth-custom",
+   "lasts": "Access token 10 minutes by default. Plain http redirects need an admin setting.",
+   "from": "https://docs.snowflake.com/en/user-guide/oauth-custom"
+  }
+ ],
+ "sandbox": {
+  "name": "Trial account",
+  "get": "https://docs.snowflake.com/en/user-guide/admin-trial-account",
+  "free": true,
+  "differs": "30 days or until the free balance is used; no external network access or hybrid tables.",
+  "from": "https://docs.snowflake.com/en/user-guide/admin-trial-account"
+ },
+ "always": [
+  {
+   "in": "header",
+   "name": "User-Agent",
+   "value": "your app name and version",
+   "from": "https://docs.snowflake.com/en/developer-guide/sql-api/submitting-requests"
+  }
+ ],
+ "hello": {
+  "method": "POST",
+  "path": "/api/v2/statements",
+  "call": "SELECT CURRENT_ACCOUNT(), CURRENT_USER()",
+  "name": "Run a query naming the account and user",
+  "from": "https://docs.snowflake.com/en/developer-guide/sql-api/submitting-requests"
+ },
+ "limits": [
+  {
+   "says": "Too many requests at once returns 429; retry with backoff.",
+   "from": "https://docs.snowflake.com/en/developer-guide/sql-api/submitting-requests"
+  }
+ ],
+ "holds": [
+  {
+   "on": "statement",
+   "needs": [
+    "statement"
+   ],
+   "says": "A request needs the SQL in statement.",
+   "from": "https://docs.snowflake.com/en/developer-guide/sql-api/submitting-requests"
+  },
+  {
+   "on": "statement",
+   "needs": [
+    "parameters.MULTI_STATEMENT_COUNT"
+   ],
+   "when": "statement holds more than one SQL statement",
+   "says": "Several statements need MULTI_STATEMENT_COUNT equal to their number, or 0.",
+   "from": "https://docs.snowflake.com/en/developer-guide/sql-api/submitting-multiple-statements"
+  },
+  {
+   "on": "statement",
+   "effect": "change",
+   "says": "Bind variables do not work with several statements.",
+   "from": "https://docs.snowflake.com/en/developer-guide/sql-api/submitting-requests"
+  },
+  {
+   "on": "statement",
+   "effect": "change",
+   "says": "PUT and GET file commands are not supported.",
+   "from": "https://docs.snowflake.com/en/developer-guide/sql-api/intro"
+  },
+  {
+   "on": "statement",
+   "effect": "change",
+   "says": "Transactions, USE and ALTER SESSION work only inside a multi-statement request.",
+   "from": "https://docs.snowflake.com/en/developer-guide/sql-api/intro"
+  },
+  {
+   "on": "result",
+   "effect": "read",
+   "says": "A statement over 45 seconds returns 202; poll its status address until 200.",
+   "from": "https://docs.snowflake.com/en/developer-guide/sql-api/handling-responses"
+  },
+  {
+   "on": "result",
+   "effect": "read",
+   "says": "Every value comes back as a string; dates are days since 1970.",
+   "from": "https://docs.snowflake.com/en/developer-guide/sql-api/handling-responses"
+  },
+  {
+   "on": "result",
+   "effect": "read",
+   "says": "Large results come in partitions fetched one at a time.",
+   "from": "https://docs.snowflake.com/en/developer-guide/sql-api/handling-responses"
+  },
+  {
+   "on": "table",
+   "effect": "create",
+   "says": "Primary, unique and foreign keys are not enforced on standard tables; check for duplicates yourself.",
+   "from": "https://docs.snowflake.com/en/sql-reference/constraints-overview"
+  },
+  {
+   "on": "account",
+   "effect": "read",
+   "says": "The API address contains your account identifier.",
+   "from": "https://docs.snowflake.com/en/developer-guide/sql-api/about-endpoints"
+  }
+ ],
+ "errors": {
+  "shape": "own",
+  "reason": "message",
+  "example": {
+   "code": "100037",
+   "message": "Numeric value 'abc' is not recognized",
+   "sqlState": "22018",
+   "statementHandle": "01example-handle"
+  },
+  "from": "https://docs.snowflake.com/en/developer-guide/sql-api/submitting-requests"
+ },
+ "repeat": {
+  "field": "requestId",
+  "says": "Send a UUID as requestId; resend with retry=true and a finished statement is not run again.",
+  "from": "https://docs.snowflake.com/en/developer-guide/sql-api/submitting-requests"
+ }
+}

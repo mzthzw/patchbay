@@ -1,0 +1,191 @@
+{
+ "platform": "google-calendar",
+ "read": "2026-12-24",
+ "before": [
+  {
+   "id": "client",
+   "says": "Create a Google Cloud project, turn on the API and make an OAuth client or service account.",
+   "who": "you",
+   "at": "https://console.cloud.google.com/auth/clients",
+   "from": "https://developers.google.com/workspace/guides/create-credentials"
+  },
+  {
+   "id": "consent",
+   "says": "Set up the OAuth consent screen; if it is External, add your own address as a test user.",
+   "who": "you",
+   "from": "https://developers.google.com/workspace/guides/configure-oauth-consent"
+  },
+  {
+   "id": "delegation",
+   "says": "Only for a service account acting as staff: a super administrator authorises its client id and scopes; up to 24 hours to take effect.",
+   "who": "admin",
+   "from": "https://developers.google.com/identity/protocols/oauth2/service-account"
+  }
+ ],
+ "ways": [
+  {
+   "auth": "oauth-code",
+   "name": "OAuth client ID (web application)",
+   "as": "person",
+   "back": "http-localhost",
+   "fields": [
+    {
+     "name": "client_id",
+     "label": "Client ID",
+     "secret": false,
+     "find": "Google Cloud console, Google Auth platform, Clients"
+    },
+    {
+     "name": "client_secret",
+     "label": "Client secret",
+     "secret": true,
+     "find": "The downloaded client JSON"
+    }
+   ],
+   "make": "https://console.cloud.google.com/auth/clients",
+   "lasts": "While an External app is in Testing, the refresh token dies after 7 days",
+   "from": "https://developers.google.com/identity/protocols/oauth2/web-server"
+  },
+  {
+   "auth": "jwt",
+   "name": "Service account with domain-wide delegation",
+   "as": "service",
+   "fields": [
+    {
+     "name": "client_email",
+     "label": "client_email",
+     "secret": false,
+     "find": "The service account's JSON key"
+    },
+    {
+     "name": "private_key",
+     "label": "private_key",
+     "secret": true,
+     "find": "The JSON key, downloadable only once"
+    },
+    {
+     "name": "subject",
+     "label": "sub (user to act as)",
+     "secret": false,
+     "find": "An address in your Workspace domain"
+    }
+   ],
+   "make": "https://console.cloud.google.com/iam-admin/serviceaccounts",
+   "from": "https://developers.google.com/identity/protocols/oauth2/service-account"
+  }
+ ],
+ "hello": {
+  "method": "GET",
+  "path": "/calendar/v3/calendars/primary",
+  "base": "https://www.googleapis.com",
+  "name": "Your main calendar's name and time zone",
+  "from": "https://developers.google.com/workspace/calendar/api/v3/reference/calendars/get"
+ },
+ "limits": [
+  {
+   "says": "600 requests a minute per user and 10,000 per project; answers 403 or 429 when over.",
+   "perMinute": 600,
+   "from": "https://developers.google.com/workspace/calendar/api/guides/quota"
+  }
+ ],
+ "holds": [
+  {
+   "on": "event",
+   "needs": [
+    "start",
+    "end"
+   ],
+   "says": "Every event needs a start and an end.",
+   "from": "https://developers.google.com/workspace/calendar/api/v3/reference/events/insert"
+  },
+  {
+   "on": "event",
+   "effect": "create",
+   "says": "A dateTime needs a UTC offset or a timeZone; repeating events need timeZone on start and end.",
+   "from": "https://developers.google.com/workspace/calendar/api/v3/reference/events/insert"
+  },
+  {
+   "on": "event",
+   "effect": "create",
+   "says": "All-day events use date on both ends, timed ones dateTime; never mix.",
+   "from": "https://developers.google.com/workspace/calendar/api/concepts/events-calendars"
+  },
+  {
+   "on": "event",
+   "field": "id",
+   "pattern": "^[a-v0-9]{5,1024}$",
+   "says": "Your own event id uses only a to v and digits, 5 or more, unique in the calendar.",
+   "from": "https://developers.google.com/workspace/calendar/api/v3/reference/events/insert"
+  },
+  {
+   "on": "event",
+   "field": "sendUpdates",
+   "choices": [
+    "all",
+    "externalOnly",
+    "none"
+   ],
+   "says": "sendUpdates decides who is told; the default tells only guests outside Google Calendar.",
+   "from": "https://developers.google.com/workspace/calendar/api/v3/reference/events/insert"
+  },
+  {
+   "on": "event",
+   "effect": "create",
+   "says": "A Meet link is only made or kept when conferenceDataVersion=1.",
+   "from": "https://developers.google.com/workspace/calendar/api/v3/reference/events/insert"
+  },
+  {
+   "on": "event",
+   "effect": "change",
+   "says": "Sending If-Match with an old etag gets 412; read again and reapply.",
+   "from": "https://developers.google.com/workspace/calendar/api/guides/errors"
+  },
+  {
+   "on": "event",
+   "effect": "read",
+   "says": "An expired sync token gets 410; drop it and sync from scratch.",
+   "from": "https://developers.google.com/workspace/calendar/api/guides/errors"
+  },
+  {
+   "on": "event",
+   "effect": "create",
+   "says": "Quick repeated writes to one calendar can be limited even within quota.",
+   "from": "https://developers.google.com/workspace/calendar/api/guides/quota"
+  },
+  {
+   "on": "token",
+   "effect": "access",
+   "says": "A refresh token can stop working at any time (7 days in Testing, 6 months unused, access revoked); plan to sign in again.",
+   "from": "https://developers.google.com/identity/protocols/oauth2"
+  }
+ ],
+ "errors": {
+  "shape": "own",
+  "reason": "error.errors[0].reason",
+  "example": {
+   "error": {
+    "code": 409,
+    "message": "The requested identifier already exists.",
+    "errors": [
+     {
+      "domain": "global",
+      "reason": "duplicate",
+      "message": "The requested identifier already exists."
+     }
+    ]
+   }
+  },
+  "from": "https://developers.google.com/workspace/calendar/api/guides/errors"
+ },
+ "repeat": {
+  "field": "id",
+  "says": "Set your own event id: a second create with it answers 409, though clashes may not always be caught at once.",
+  "from": "https://developers.google.com/workspace/calendar/api/v3/reference/events/insert"
+ },
+ "events": {
+  "how": "webhook",
+  "signed": "X-Goog-Channel-Token echoes your token",
+  "says": "Needs https with a trusted certificate; the notice has no body and channels expire without renewing.",
+  "from": "https://developers.google.com/workspace/calendar/api/guides/push"
+ }
+}

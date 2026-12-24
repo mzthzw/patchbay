@@ -1,0 +1,194 @@
+{
+ "platform": "pagerduty",
+ "read": "2026-12-24",
+ "before": [
+  {
+   "id": "key-rights",
+   "says": "An account-wide key is made by an Admin or Account Owner; a personal key needs Advanced Permissions.",
+   "who": "admin",
+   "from": "https://docs.pagerduty.com/account-admin/api-access-keys"
+  },
+  {
+   "id": "oauth-app",
+   "says": "For OAuth, register an app, add OAuth functionality, pick scopes and at least one redirect URL.",
+   "who": "you",
+   "from": "https://docs.pagerduty.com/developer/oauth-functionality"
+  }
+ ],
+ "ways": [
+  {
+   "auth": "key",
+   "name": "REST API key",
+   "as": "service",
+   "fields": [
+    {
+     "name": "key",
+     "label": "API Key",
+     "secret": true,
+     "find": "Integrations > Developer Tools > API Access Keys > Create New API Key"
+    }
+   ],
+   "make": "https://docs.pagerduty.com/account-admin/api-access-keys",
+   "lasts": "Until disabled or deleted",
+   "from": "https://docs.pagerduty.com/account-admin/api-access-keys"
+  },
+  {
+   "auth": "oauth-code",
+   "name": "Scoped OAuth without a secret (PKCE); redirect to 127.0.0.1, not localhost",
+   "as": "person",
+   "fields": [
+    {
+     "name": "client_id",
+     "label": "Client ID",
+     "secret": false,
+     "find": "On the app's OAuth functionality"
+    }
+   ],
+   "back": "http-localhost",
+   "make": "https://docs.pagerduty.com/developer/oauth-functionality",
+   "from": "https://docs.pagerduty.com/developer/oauth-functionality"
+  },
+  {
+   "auth": "oauth-client",
+   "name": "Scoped OAuth app token",
+   "as": "service",
+   "fields": [
+    {
+     "name": "client_id",
+     "label": "Client ID",
+     "secret": false,
+     "find": "On the app's OAuth functionality"
+    },
+    {
+     "name": "client_secret",
+     "label": "Client Secret",
+     "secret": true,
+     "find": "Shown for a confidential client"
+    },
+    {
+     "name": "subdomain",
+     "label": "Subdomain",
+     "secret": false,
+     "find": "Your PagerDuty address, used in the as_account scope",
+     "example": "northwind"
+    }
+   ],
+   "make": "https://docs.pagerduty.com/developer/oauth-functionality",
+   "lasts": "Request a new one when it expires; works only on the account that made the app",
+   "from": "https://docs.pagerduty.com/developer/oauth-functionality"
+  }
+ ],
+ "always": [
+  {
+   "in": "header",
+   "name": "Accept",
+   "value": "application/vnd.pagerduty+json;version=2",
+   "from": "https://docs.pagerduty.com/developer/incident-creation-api"
+  },
+  {
+   "in": "header",
+   "name": "From",
+   "value": "email of a user on the account; needed when creating incidents",
+   "from": "https://docs.pagerduty.com/developer/incident-creation-api"
+  }
+ ],
+ "hello": {
+  "method": "GET",
+  "path": "/users/me",
+  "base": "https://api.pagerduty.com",
+  "name": "Current user (user key or OAuth only)",
+  "from": "https://raw.githubusercontent.com/PagerDuty/api-schema/main/reference/REST/openapiv3.json"
+ },
+ "limits": [
+  {
+   "says": "960 requests a minute per key, user or app; some endpoints are lower.",
+   "perMinute": 960,
+   "wait": "ratelimit-reset",
+   "from": "https://docs.pagerduty.com/developer/rest-api-rate-limits"
+  }
+ ],
+ "holds": [
+  {
+   "on": "incident",
+   "needs": [
+    "incident.type",
+    "incident.title",
+    "incident.service"
+   ],
+   "when": "creating",
+   "says": "A new incident needs type, title and service.",
+   "from": "https://docs.pagerduty.com/developer/incident-creation-api"
+  },
+  {
+   "on": "incident",
+   "effect": "create",
+   "says": "A second create with the same incident_key on a service with an open one is refused with 400.",
+   "from": "https://docs.pagerduty.com/developer/incident-creation-api"
+  },
+  {
+   "on": "incident",
+   "effect": "create",
+   "says": "Give assignments or escalation_policy, never both.",
+   "from": "https://docs.pagerduty.com/developer/incident-creation-api"
+  },
+  {
+   "on": "incident",
+   "effect": "change",
+   "says": "Only incidents with alerts, or made by hand in the web app, can be merged, and the target must be open.",
+   "from": "https://raw.githubusercontent.com/PagerDuty/api-schema/main/reference/REST/openapiv3.json"
+  },
+  {
+   "on": "incident",
+   "effect": "create",
+   "says": "At most 2000 notes on one incident.",
+   "from": "https://raw.githubusercontent.com/PagerDuty/api-schema/main/reference/REST/openapiv3.json"
+  },
+  {
+   "on": "incident",
+   "effect": "change",
+   "says": "One bulk update takes at most 250 incidents.",
+   "from": "https://raw.githubusercontent.com/PagerDuty/api-schema/main/reference/REST/openapiv3.json"
+  },
+  {
+   "on": "user",
+   "effect": "delete",
+   "says": "Removing a user with assigned incidents is refused unless the plan and account allow offboarding.",
+   "from": "https://raw.githubusercontent.com/PagerDuty/api-schema/main/reference/REST/openapiv3.json"
+  },
+  {
+   "on": "service",
+   "effect": "create",
+   "says": "A new service is created active; change its status in a second call.",
+   "from": "https://raw.githubusercontent.com/PagerDuty/api-schema/main/reference/REST/openapiv3.json"
+  },
+  {
+   "on": "escalation policy",
+   "effect": "delete",
+   "says": "An escalation policy in use by a service cannot be deleted, and a new one needs at least one rule.",
+   "from": "https://raw.githubusercontent.com/PagerDuty/api-schema/main/reference/REST/openapiv3.json"
+  },
+  {
+   "on": "maintenance window",
+   "effect": "delete",
+   "says": "A finished maintenance window cannot be deleted; an ongoing one is ended.",
+   "from": "https://raw.githubusercontent.com/PagerDuty/api-schema/main/reference/REST/openapiv3.json"
+  }
+ ],
+ "errors": {
+  "shape": "own",
+  "reason": "error.message",
+  "example": {
+   "error": {
+    "message": "Rate Limit Exceeded",
+    "code": 2020
+   }
+  },
+  "from": "https://docs.pagerduty.com/developer/rest-api-rate-limits"
+ },
+ "events": {
+  "how": "webhook",
+  "signed": "X-PagerDuty-Signature",
+  "says": "v1 is HMAC-SHA256 of the raw body in hex; the header may hold several.",
+  "from": "https://docs.pagerduty.com/developer/verifying-webhook-signatures"
+ }
+}

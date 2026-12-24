@@ -1,0 +1,166 @@
+{
+ "platform": "ashby",
+ "read": "2026-12-24",
+ "before": [
+  {
+   "id": "key",
+   "says": "Only an Organization Admin can create an API key, on the Foundations, Legacy Plus, Plus or Enterprise plan.",
+   "who": "admin",
+   "from": "https://docs.ashbyhq.com/how-do-i-generate-an-api-key"
+  },
+  {
+   "id": "perms",
+   "says": "Give the key read and write per module; a missing one answers missing_endpoint_permission. Confidential jobs, private fields and acting for a user are separate switches.",
+   "who": "admin",
+   "from": "https://developers.ashbyhq.com/docs/authentication"
+  }
+ ],
+ "ways": [
+  {
+   "auth": "basic",
+   "name": "API key",
+   "as": "service",
+   "fields": [
+    {
+     "name": "api_key",
+     "label": "API key",
+     "secret": true,
+     "find": "Admin > Integrations > API Credentials > New; shown once. Sent as the basic-auth username with an empty password."
+    }
+   ],
+   "make": "https://docs.ashbyhq.com/how-do-i-generate-an-api-key",
+   "from": "https://developers.ashbyhq.com/docs/authentication"
+  }
+ ],
+ "always": [
+  {
+   "in": "header",
+   "name": "Accept",
+   "value": "application/json; version=1",
+   "from": "https://developers.ashbyhq.com/docs/authentication"
+  }
+ ],
+ "hello": {
+  "method": "POST",
+  "path": "/apiKey.info",
+  "base": "https://api.ashbyhq.com",
+  "name": "title",
+  "from": "https://developers.ashbyhq.com/reference/apikeyinfo.md"
+ },
+ "limits": [
+  {
+   "says": "1,000 calls a minute per key; some report endpoints are far lower.",
+   "perMinute": 1000,
+   "from": "https://docs.ashbyhq.com/how-do-i-generate-an-api-key"
+  }
+ ],
+ "holds": [
+  {
+   "on": "candidate",
+   "needs": [
+    "name"
+   ],
+   "says": "A candidate needs a full name.",
+   "from": "https://developers.ashbyhq.com/reference/candidatecreate.md"
+  },
+  {
+   "on": "application",
+   "needs": [
+    "candidateId",
+    "jobId"
+   ],
+   "says": "An application needs an existing candidate and job.",
+   "from": "https://developers.ashbyhq.com/reference/applicationcreate.md"
+  },
+  {
+   "on": "application",
+   "effect": "create",
+   "says": "With no stage given it lands in the first Lead stage of the default interview plan.",
+   "from": "https://developers.ashbyhq.com/reference/applicationcreate.md"
+  },
+  {
+   "on": "application",
+   "needs": [
+    "applicationId",
+    "interviewStageId"
+   ],
+   "when": "changing stage",
+   "says": "A stage change needs the application and the stage id.",
+   "from": "https://developers.ashbyhq.com/reference/applicationchangestage.md"
+  },
+  {
+   "on": "application",
+   "needs": [
+    "archiveReasonId"
+   ],
+   "when": "moving to an Archived stage",
+   "says": "Moving to an archived stage needs an archive reason.",
+   "from": "https://developers.ashbyhq.com/reference/applicationchangestage.md"
+  },
+  {
+   "on": "application",
+   "effect": "change",
+   "says": "The organisation's own rules apply, such as an offer or opening before hiring; the error says what is missing.",
+   "from": "https://developers.ashbyhq.com/reference/applicationchangestage.md"
+  },
+  {
+   "on": "offer",
+   "needs": [
+    "offerProcessId",
+    "offerFormId",
+    "offerForm"
+   ],
+   "says": "Start an offer process and an offer form first, then create the offer with their ids.",
+   "from": "https://developers.ashbyhq.com/reference/offercreate.md"
+  },
+  {
+   "on": "interview schedule",
+   "needs": [
+    "applicationId",
+    "interviewEvents"
+   ],
+   "says": "A schedule needs an application and its interview events.",
+   "from": "https://developers.ashbyhq.com/reference/interviewschedulecreate.md"
+  },
+  {
+   "on": "note",
+   "needs": [
+    "candidateId",
+    "note"
+   ],
+   "says": "A note goes on a candidate; subscribers are told only if sendNotifications is true.",
+   "from": "https://developers.ashbyhq.com/reference/candidatecreatenote.md"
+  },
+  {
+   "on": "response",
+   "effect": "read",
+   "says": "A failure still answers HTTP 200; check success is true.",
+   "from": "https://developers.ashbyhq.com/reference/responses.md"
+  },
+  {
+   "on": "list",
+   "effect": "read",
+   "says": "Send back nextCursor until moreDataAvailable is false.",
+   "from": "https://developers.ashbyhq.com/reference/pagination.md"
+  }
+ ],
+ "errors": {
+  "shape": "own",
+  "reason": "errorInfo.message",
+  "example": {
+   "success": false,
+   "errorInfo": {
+    "code": "application_not_found",
+    "message": "Application not found",
+    "requestId": "01AAAAAAAAAAAAAAAAAAAAAAAA"
+   }
+  },
+  "from": "https://developers.ashbyhq.com/reference/responses.md"
+ },
+ "events": {
+  "how": "webhook",
+  "signed": "Ashby-Signature: sha256= then the HMAC SHA-256 hex of the raw body with your secret token.",
+  "says": "Webhooks are set up in Ashby with a secret token.",
+  "from": "https://developers.ashbyhq.com/docs/authenticating-webhooks"
+ }
+}

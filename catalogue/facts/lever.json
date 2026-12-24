@@ -1,0 +1,130 @@
+{
+ "platform": "lever",
+ "read": "2026-12-24",
+ "before": [
+  {
+   "id": "key",
+   "says": "Create an API key in Lever Settings; grant confidential data access then if needed, as it cannot be added later.",
+   "who": "admin",
+   "from": "https://hire.lever.co/developer/documentation"
+  },
+  {
+   "id": "sandbox",
+   "says": "A sandbox is given only to approved integration partners, after an application; it uses OAuth, not API keys.",
+   "who": "vendor",
+   "only": "sandbox",
+   "at": "https://www.lever.co/partnershipinterest",
+   "from": "https://hire.lever.co/developer/partner"
+  },
+  {
+   "id": "req",
+   "says": "Writing requisitions needs a Super Admin to switch on API management in the Requisitions settings.",
+   "who": "admin",
+   "only": "write",
+   "from": "https://hire.lever.co/developer/documentation"
+  }
+ ],
+ "ways": [
+  {
+   "auth": "basic",
+   "name": "API key",
+   "as": "service",
+   "fields": [
+    {
+     "name": "api_key",
+     "label": "API key",
+     "secret": true,
+     "find": "Settings > Integrations and API > API Credentials; sent as the basic-auth username with a blank password."
+    }
+   ],
+   "make": "https://hire.lever.co/developer/documentation",
+   "from": "https://hire.lever.co/developer/documentation"
+  }
+ ],
+ "hello": {
+  "method": "GET",
+  "path": "/v1/users",
+  "base": "https://api.lever.co",
+  "name": "name",
+  "from": "https://hire.lever.co/developer/documentation"
+ },
+ "limits": [
+  {
+   "says": "About 10 calls a second per key, bursts to 20; 429 means back off.",
+   "perMinute": 600,
+   "atOnce": 20,
+   "from": "https://hire.lever.co/developer/documentation"
+  }
+ ],
+ "holds": [
+  {
+   "on": "opportunity",
+   "effect": "create",
+   "says": "Creating an opportunity needs perform_as, the id of the user it is done for.",
+   "from": "https://hire.lever.co/developer/documentation"
+  },
+  {
+   "on": "opportunity",
+   "effect": "create",
+   "says": "With an email address, Lever links to the matching existing contact, whose details win over the new ones.",
+   "from": "https://hire.lever.co/developer/documentation"
+  },
+  {
+   "on": "opportunity",
+   "effect": "create",
+   "says": "A confidential opportunity needs a confidential job posting.",
+   "from": "https://hire.lever.co/developer/documentation"
+  },
+  {
+   "on": "opportunity",
+   "effect": "change",
+   "says": "Archiving takes a reason id; sending a null reason on an archived one reopens it.",
+   "from": "https://hire.lever.co/developer/documentation"
+  },
+  {
+   "on": "opportunity",
+   "effect": "change",
+   "says": "Hiring against a requisition fails if it is closed, if several applications are active, or if an extended offer is unsigned.",
+   "from": "https://hire.lever.co/developer/documentation"
+  },
+  {
+   "on": "interview",
+   "effect": "change",
+   "says": "Only interviews on panels managed outside Lever can be created, changed or deleted by API.",
+   "from": "https://hire.lever.co/developer/documentation"
+  },
+  {
+   "on": "note",
+   "effect": "delete",
+   "says": "Only notes made by API can be deleted by API.",
+   "from": "https://hire.lever.co/developer/documentation"
+  },
+  {
+   "on": "requisition",
+   "effect": "change",
+   "says": "A PUT replaces the whole requisition, so send every field or it is cleared.",
+   "from": "https://hire.lever.co/developer/documentation"
+  },
+  {
+   "on": "list",
+   "effect": "read",
+   "says": "Lists give 100 by default; while hasNext is true send next back as offset.",
+   "from": "https://hire.lever.co/developer/documentation"
+  }
+ ],
+ "errors": {
+  "shape": "own",
+  "reason": "message",
+  "example": {
+   "code": "ResourceNotFound",
+   "message": "stage 00000000-0000-0000-0000-000000000000 was not found"
+  },
+  "from": "https://hire.lever.co/developer/documentation"
+ },
+ "events": {
+  "how": "webhook",
+  "signed": "A signature field in the body: HMAC SHA-256 hex with your signing token.",
+  "says": "A Super Admin sets up webhooks in integration settings; addresses must be https.",
+  "from": "https://hire.lever.co/developer/documentation"
+ }
+}

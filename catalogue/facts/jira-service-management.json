@@ -1,0 +1,135 @@
+{
+ "platform": "jira-service-management",
+ "read": "2026-12-24",
+ "before": [
+  {
+   "id": "token",
+   "says": "An Atlassian account with access to the site; a new API token expires within a year.",
+   "who": "you",
+   "from": "https://support.atlassian.com/atlassian-account/docs/manage-api-tokens-for-your-atlassian-account/"
+  },
+  {
+   "id": "agent",
+   "says": "A service project, and an account with the right role in it; adding customers needs Jira administrator.",
+   "who": "admin",
+   "from": "https://developer.atlassian.com/cloud/jira/service-desk/swagger.v3.json"
+  }
+ ],
+ "ways": [
+  {
+   "auth": "basic",
+   "name": "API token with your account email",
+   "as": "person",
+   "fields": [
+    {
+     "name": "site",
+     "label": "Site address",
+     "secret": false,
+     "find": "Your Jira address",
+     "example": "https://northwind.atlassian.net"
+    },
+    {
+     "name": "username",
+     "label": "Email",
+     "secret": false,
+     "find": "The Atlassian account email",
+     "example": "agent@northwind.example"
+    },
+    {
+     "name": "password",
+     "label": "API token",
+     "secret": true,
+     "find": "id.atlassian.com > Security > API tokens > Create API token; choose one without scopes to use the site address"
+    }
+   ],
+   "make": "https://id.atlassian.com/manage-profile/security/api-tokens",
+   "lasts": "One year by default, 1 to 365 days",
+   "from": "https://support.atlassian.com/atlassian-account/docs/manage-api-tokens-for-your-atlassian-account/"
+  }
+ ],
+ "sandbox": {
+  "name": "Free developer site",
+  "get": "https://developer.atlassian.com/cloud/jira/platform/getting-started",
+  "free": true,
+  "differs": "Few users: 5 for Jira, 1 agent for Service Management; development and testing only",
+  "from": "https://developer.atlassian.com/platform/marketplace/getting-started/"
+ },
+ "hello": {
+  "method": "GET",
+  "path": "/rest/servicedeskapi/servicedesk",
+  "name": "Service desks you can see",
+  "from": "https://developer.atlassian.com/cloud/jira/service-desk/swagger.v3.json"
+ },
+ "holds": [
+  {
+   "on": "request",
+   "needs": [
+    "serviceDeskId",
+    "requestTypeId"
+   ],
+   "when": "creating",
+   "says": "A request needs a service desk and a request type.",
+   "from": "https://developer.atlassian.com/cloud/jira/service-desk/swagger.v3.json"
+  },
+  {
+   "on": "request",
+   "effect": "create",
+   "says": "Each request type has its own required fields; read the request type's fields before creating.",
+   "from": "https://developer.atlassian.com/cloud/jira/service-desk/swagger.v3.json"
+  },
+  {
+   "on": "request",
+   "effect": "access",
+   "says": "Customers cannot raise on behalf of others or add participants.",
+   "from": "https://developer.atlassian.com/cloud/jira/service-desk/swagger.v3.json"
+  },
+  {
+   "on": "comment",
+   "effect": "send",
+   "says": "Set public: true shows the customer the comment, false keeps it internal.",
+   "from": "https://developer.atlassian.com/cloud/jira/service-desk/swagger.v3.json"
+  },
+  {
+   "on": "transition",
+   "effect": "change",
+   "says": "The customer transition endpoint offers only customer transitions and needs Transition Issues permission.",
+   "from": "https://developer.atlassian.com/cloud/jira/service-desk/swagger.v3.json"
+  },
+  {
+   "on": "approval",
+   "effect": "change",
+   "says": "Only a person assigned to an approval can approve or decline it.",
+   "from": "https://developer.atlassian.com/cloud/jira/service-desk/swagger.v3.json"
+  },
+  {
+   "on": "attachment",
+   "effect": "create",
+   "says": "Upload a temporary file first, with X-Atlassian-Token: no-check, then attach it to the request.",
+   "from": "https://developer.atlassian.com/cloud/jira/service-desk/swagger.v3.json"
+  },
+  {
+   "on": "api",
+   "effect": "access",
+   "says": "Experimental methods answer 412 without header X-ExperimentalApi: opt-in.",
+   "from": "https://developer.atlassian.com/cloud/jira/service-desk/rest/intro/"
+  },
+  {
+   "on": "customer",
+   "effect": "create",
+   "says": "Adding a customer needs Jira administrator; then add them to the service desk.",
+   "from": "https://developer.atlassian.com/cloud/jira/service-desk/swagger.v3.json"
+  }
+ ],
+ "errors": {
+  "shape": "own",
+  "reason": "errorMessage",
+  "example": {
+   "errorMessage": "Request type not found",
+   "i18nErrorMessage": {
+    "i18nKey": "sd.request.type.not.found",
+    "parameters": []
+   }
+  },
+  "from": "https://developer.atlassian.com/cloud/jira/service-desk/rest/intro/"
+ }
+}

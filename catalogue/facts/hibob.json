@@ -1,0 +1,179 @@
+{
+  "platform": "hibob",
+  "read": "2026-12-24",
+  "before": [
+    {
+      "id": "service-user",
+      "says": "Create an API service user and copy its ID and token; the token is shown once",
+      "who": "admin",
+      "from": "https://apidocs.hibob.com/docs/api-service-users"
+    },
+    {
+      "id": "permissions",
+      "says": "Put it in a permission group: a new service user can do nothing. Grant features, field categories and which people",
+      "who": "admin",
+      "from": "https://apidocs.hibob.com/docs/api-service-users"
+    },
+    {
+      "id": "sandbox-bought",
+      "says": "A sandbox exists only if your company bought it, with its own service user",
+      "who": "admin",
+      "only": "sandbox",
+      "from": "https://apidocs.hibob.com/reference/testing"
+    }
+  ],
+  "ways": [
+    {
+      "auth": "basic",
+      "name": "API service user",
+      "as": "service",
+      "fields": [
+        {
+          "name": "service_user_id",
+          "label": "ID",
+          "secret": false,
+          "find": "Service Users in Bob"
+        },
+        {
+          "name": "service_user_token",
+          "label": "Token",
+          "secret": true,
+          "find": "Shown once when the service user is created"
+        }
+      ],
+      "make": "https://apidocs.hibob.com/docs/api-service-users",
+      "from": "https://apidocs.hibob.com/docs/api-service-users"
+    }
+  ],
+  "sandbox": {
+    "name": "Sandbox",
+    "get": "https://apidocs.hibob.com/reference/testing",
+    "free": false,
+    "host": "api.sandbox.hibob.com",
+    "differs": "Separate environment and server",
+    "from": "https://apidocs.hibob.com/reference/testing"
+  },
+  "hello": {
+    "method": "GET",
+    "path": "/company/people/fields",
+    "base": "https://api.hibob.com/v1",
+    "name": "List the company's employee fields",
+    "from": "https://apidocs.hibob.com/reference/get_company-people-fields"
+  },
+  "limits": [
+    {
+      "says": "Per endpoint; people search is 50 a minute. 429 with X-RateLimit-Reset (Unix time)",
+      "perMinute": 50,
+      "wait": "X-RateLimit-Reset",
+      "from": "https://apidocs.hibob.com/reference/rate-limiting"
+    },
+    {
+      "says": "More than 50 401s or 403s within 10 seconds blocks you for 5 minutes; do not retry them",
+      "from": "https://apidocs.hibob.com/reference/rate-limiting"
+    }
+  ],
+  "holds": [
+    {
+      "on": "Employee",
+      "needs": [
+        "email",
+        "firstName",
+        "surname",
+        "work.site",
+        "work.startDate"
+      ],
+      "effect": "create",
+      "says": "Creating needs email, first name, surname, and work site and start date",
+      "from": "https://apidocs.hibob.com/reference/post_people"
+    },
+    {
+      "on": "Employee",
+      "effect": "create",
+      "says": "Email must be unique in the company; site, department and title must match list values",
+      "from": "https://apidocs.hibob.com/reference/post_people"
+    },
+    {
+      "on": "Employee",
+      "field": "firstName",
+      "most": 50,
+      "says": "A first name is at most 50 characters",
+      "from": "https://apidocs.hibob.com/reference/post_people"
+    },
+    {
+      "on": "Employee",
+      "effect": "read",
+      "says": "After a write, a read may be stale for up to 20 seconds",
+      "from": "https://apidocs.hibob.com/reference/post_people"
+    },
+    {
+      "on": "Employee",
+      "effect": "read",
+      "says": "Search filters only root.id or root.email with equals; fields you may not see are silently left out",
+      "from": "https://apidocs.hibob.com/reference/post_people-search"
+    },
+    {
+      "on": "Employee",
+      "effect": "read",
+      "says": "Search returns only employed people unless showInactive is true and the permission group allows leavers",
+      "from": "https://apidocs.hibob.com/reference/post_people-search"
+    },
+    {
+      "on": "Work entry",
+      "needs": [
+        "effectiveDate"
+      ],
+      "effect": "create",
+      "says": "Needs an effective date and a site or siteId, and must not clash with an entry on that date",
+      "from": "https://apidocs.hibob.com/reference/post_people-id-work"
+    },
+    {
+      "on": "Salary entry",
+      "needs": [
+        "base",
+        "payPeriod"
+      ],
+      "effect": "money",
+      "says": "Needs base value and currency and a pay period; no second entry on the same effective date",
+      "from": "https://apidocs.hibob.com/reference/post_people-id-salaries"
+    },
+    {
+      "on": "Time off request",
+      "effect": "change",
+      "says": "Skipping manager approval is for admins and creates it already approved",
+      "from": "https://apidocs.hibob.com/reference/post_timeoff-employees-id-requests"
+    },
+    {
+      "on": "Time off request",
+      "effect": "create",
+      "says": "The fields required depend on requestRangeType; an hours request starts and ends on one day",
+      "from": "https://apidocs.hibob.com/reference/post_timeoff-employees-id-requests"
+    },
+    {
+      "on": "Employee",
+      "needs": [
+        "terminationDate"
+      ],
+      "effect": "delete",
+      "says": "Terminating needs a termination date and sets the status on that date",
+      "from": "https://apidocs.hibob.com/reference/post_employees-identifier-terminate"
+    }
+  ],
+  "errors": {
+    "shape": "own",
+    "reason": "error",
+    "example": {
+      "key": "exception.attendance.project.notfound",
+      "error": "project not found",
+      "args": [
+        "100234"
+      ]
+    },
+    "from": "https://apidocs.hibob.com/reference/error-handling"
+  },
+  "events": {
+    "how": "webhook",
+    "signed": "Bob-Signature: Base64 HMAC SHA-512 of the body with the webhook secret",
+    "says": "Needs a public address; answer 200 within 10 seconds; retried for up to 3 days, then deactivated",
+    "from": "https://apidocs.hibob.com/reference/getting-started-webhooks"
+  }
+}

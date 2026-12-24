@@ -1,0 +1,159 @@
+{
+  "platform": "airtable",
+  "read": "2026-12-24",
+  "before": [
+    {
+      "id": "email",
+      "says": "Verify your email address before making a token.",
+      "who": "you",
+      "from": "https://support.airtable.com/articles/9934989703-creating-personal-access-tokens"
+    },
+    {
+      "id": "scopes",
+      "says": "Give the token its scopes and the bases it may reach; it can never do more than you can.",
+      "who": "you",
+      "at": "https://airtable.com/create/tokens",
+      "from": "https://support.airtable.com/articles/9934989703-creating-personal-access-tokens"
+    },
+    {
+      "id": "admin-block",
+      "says": "An organisation admin can block API access to its bases; then only allow-listed users' tokens work.",
+      "who": "admin",
+      "from": "https://support.airtable.com/articles/9934989703-creating-personal-access-tokens"
+    }
+  ],
+  "ways": [
+    {
+      "auth": "key",
+      "name": "Personal access token",
+      "as": "person",
+      "fields": [
+        {
+          "name": "token",
+          "label": "Personal access token",
+          "secret": true,
+          "find": "Builder hub, Create token, add scopes and bases"
+        }
+      ],
+      "make": "https://airtable.com/create/tokens",
+      "lasts": "30 days by default; 7 to 90 days, a date, or none",
+      "from": "https://support.airtable.com/articles/9934989703-creating-personal-access-tokens"
+    },
+    {
+      "auth": "oauth-code",
+      "name": "OAuth integration",
+      "as": "person",
+      "fields": [
+        {
+          "name": "clientId",
+          "label": "Client ID",
+          "secret": false,
+          "find": "The OAuth integration's settings"
+        },
+        {
+          "name": "clientSecret",
+          "label": "Client secret",
+          "secret": true,
+          "find": "The OAuth integration's settings, if it has one"
+        }
+      ],
+      "make": "https://airtable.com/create/oauth",
+      "back": "http-localhost",
+      "lasts": "Access 60 minutes; refresh 60 days, rotated",
+      "from": "https://airtable.com/developers/web/api/oauth-reference"
+    }
+  ],
+  "hello": {
+    "method": "GET",
+    "path": "/v0/meta/whoami",
+    "base": "https://api.airtable.com",
+    "name": "Get the token's user id",
+    "from": "https://airtable.com/developers/web/api/get-user-id-scopes"
+  },
+  "limits": [
+    {
+      "says": "5 requests a second per base and 50 a second per user's tokens; after 429 wait 30 seconds.",
+      "from": "https://airtable.com/developers/web/api/rate-limits"
+    },
+    {
+      "says": "Free allows 1,000 calls a month per workspace, Team 100,000; schema calls count too.",
+      "from": "https://support.airtable.com/articles/7735693959-managing-api-call-limits-in-airtable"
+    }
+  ],
+  "holds": [
+    {
+      "on": "Record",
+      "field": "records",
+      "most": 10,
+      "says": "At most 10 records per create or update request.",
+      "from": "https://support.airtable.com/articles/2111090641-airtable-api-common-troubleshooting"
+    },
+    {
+      "on": "Record",
+      "says": "Formula, lookup, rollup, count, autonumber, button and created or modified fields cannot be written.",
+      "from": "https://airtable.com/developers/web/api/field-model"
+    },
+    {
+      "on": "Record",
+      "says": "A select value must match an existing option unless typecast is true, which then creates it.",
+      "from": "https://airtable.com/developers/web/api/field-model"
+    },
+    {
+      "on": "Record",
+      "effect": "change",
+      "says": "Updating a multiple select replaces the whole list; include the current choices.",
+      "from": "https://airtable.com/developers/web/api/field-model"
+    },
+    {
+      "on": "Record",
+      "after": "Linked record lookup",
+      "says": "A linked record is written as record ids, so look the linked records up first.",
+      "from": "https://airtable.com/developers/web/api/field-model"
+    },
+    {
+      "on": "Record",
+      "effect": "change",
+      "says": "PUT clears every field you do not send; use PATCH to change some.",
+      "from": "https://airtable.com/developers/web/api/update-multiple-records"
+    },
+    {
+      "on": "Record",
+      "effect": "change",
+      "says": "An upsert matches on one to three non-computed fields and fails if more than one record matches.",
+      "from": "https://airtable.com/developers/web/api/update-multiple-records"
+    },
+    {
+      "on": "Attachment",
+      "effect": "create",
+      "says": "An attachment url must serve the file publicly with no sign-in; a 200 does not prove it was saved.",
+      "from": "https://support.airtable.com/articles/2111090641-airtable-api-common-troubleshooting"
+    },
+    {
+      "on": "Webhook",
+      "effect": "create",
+      "says": "Webhooks expire after 7 days unless refreshed or their payloads are listed.",
+      "from": "https://airtable.com/developers/web/api/webhooks-overview"
+    }
+  ],
+  "errors": {
+    "shape": "own",
+    "reason": "error.type",
+    "example": {
+      "error": {
+        "type": "INVALID_PERMISSIONS_OR_MODEL_NOT_FOUND"
+      }
+    },
+    "from": "https://airtable.com/developers/web/api/errors"
+  },
+  "repeat": {
+    "field": "performUpsert",
+    "says": "An upsert on your own key field avoids creating a duplicate.",
+    "from": "https://airtable.com/developers/web/api/update-multiple-records"
+  },
+  "events": {
+    "how": "webhook",
+    "signed": "X-Airtable-Content-MAC",
+    "says": "A ping only says something changed; fetch the payloads. Answer 200 or 204 within 25 seconds.",
+    "from": "https://airtable.com/developers/web/api/webhooks-overview"
+  }
+}

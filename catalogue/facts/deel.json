@@ -1,0 +1,182 @@
+{
+  "platform": "deel",
+  "read": "2026-12-24",
+  "before": [
+    {
+      "id": "cdd",
+      "says": "Your organization needs a completed Customer Due Diligence check before new tokens or apps; a 403 means ask your Deel representative",
+      "who": "vendor",
+      "from": "https://developer.deel.com/api/stable/authentication"
+    },
+    {
+      "id": "right",
+      "says": "The token creator needs Developer Center access",
+      "who": "admin",
+      "from": "https://developer.deel.com/api/stable/authentication"
+    },
+    {
+      "id": "sandbox-account",
+      "says": "Create a sandbox from Developer, API Sandbox, and make a separate token inside it",
+      "who": "you",
+      "only": "sandbox",
+      "from": "https://developer.deel.com/api/quickstart"
+    }
+  ],
+  "ways": [
+    {
+      "auth": "key",
+      "name": "Organization token",
+      "as": "service",
+      "fields": [
+        {
+          "name": "token",
+          "label": "API token",
+          "secret": true,
+          "find": "All Settings, Services, Developer, Tokens, Create token; shown once. Choose scopes then: they cannot be edited"
+        }
+      ],
+      "make": "https://developer.deel.com/api/stable/authentication",
+      "lasts": "90 days by default",
+      "from": "https://developer.deel.com/api/stable/authentication"
+    },
+    {
+      "auth": "oauth-code",
+      "name": "OAuth app",
+      "as": "person",
+      "fields": [
+        {
+          "name": "client_id",
+          "label": "Client ID",
+          "secret": false,
+          "find": "Developer, Apps, after Create app"
+        },
+        {
+          "name": "client_secret",
+          "label": "Client Secret",
+          "secret": true,
+          "find": "Shown once when the app is created"
+        }
+      ],
+      "back": "http-localhost",
+      "make": "https://developer.deel.com/api/oauth",
+      "lasts": "Access 30 days; refresh 90 days, single use",
+      "from": "https://developer.deel.com/api/oauth"
+    }
+  ],
+  "hello": {
+    "method": "GET",
+    "path": "/organizations",
+    "base": "https://api.letsdeel.com/rest",
+    "name": "Organization id and name",
+    "from": "https://developer.deel.com/api/quickstart"
+  },
+  "limits": [
+    {
+      "says": "5 a second for the whole organization, shared by all tokens; no limit headers",
+      "from": "https://developer.deel.com/api/rate-limits"
+    }
+  ],
+  "holds": [
+    {
+      "on": "Timesheet",
+      "effect": "create",
+      "says": "Only time-based contracts take timesheets, not fixed or milestone ones",
+      "from": "https://developer.deel.com/api/contractors/timesheets"
+    },
+    {
+      "on": "Timesheet",
+      "field": "status",
+      "moves": {
+        "pending": [
+          "approved",
+          "rejected"
+        ],
+        "approved": [
+          "paid"
+        ]
+      },
+      "says": "Only a pending timesheet can be edited; approved or paid ones are locked",
+      "from": "https://developer.deel.com/api/contractors/timesheets"
+    },
+    {
+      "on": "Invoice adjustment",
+      "needs": [
+        "type"
+      ],
+      "effect": "money",
+      "says": "Needs a type",
+      "from": "https://developer.deel.com/api/contractors/invoice-adjustments"
+    },
+    {
+      "on": "Invoice adjustment",
+      "field": "status",
+      "moves": {
+        "pending": [
+          "approved",
+          "declined"
+        ],
+        "approved": [
+          "paid"
+        ]
+      },
+      "says": "Only a pending one can be changed or deleted",
+      "from": "https://developer.deel.com/api/contractors/invoice-adjustments"
+    },
+    {
+      "on": "Time off",
+      "needs": [
+        "start_date",
+        "end_date",
+        "recipient_profile_id"
+      ],
+      "effect": "create",
+      "says": "Needs start date, end date and the recipient's HRIS profile id",
+      "from": "https://developer.deel.com/api/reference/endpoints/time-off/create-time-off-request"
+    },
+    {
+      "on": "Time off",
+      "effect": "create",
+      "says": "Also needs time_off_type_id or policy_id",
+      "from": "https://developer.deel.com/api/reference/endpoints/time-off/create-time-off-request"
+    },
+    {
+      "on": "Time off",
+      "effect": "create",
+      "says": "It is created APPROVED unless you send status REQUESTED",
+      "from": "https://developer.deel.com/api/reference/endpoints/time-off/create-time-off-request"
+    },
+    {
+      "on": "Time off",
+      "effect": "change",
+      "says": "Only REQUESTED time off can be reviewed, and a rejection cannot be undone through the API",
+      "from": "https://developer.deel.com/api/reference/endpoints/time-off/review-time-off-request"
+    },
+    {
+      "on": "API token",
+      "effect": "access",
+      "says": "Sandbox and production tokens are separate",
+      "from": "https://developer.deel.com/api/stable/sandbox"
+    }
+  ],
+  "errors": {
+    "shape": "own",
+    "reason": "message",
+    "example": {
+      "error": "Rate limit exceeded",
+      "status": 429,
+      "message": "Too many requests. Please wait before retrying."
+    },
+    "from": "https://developer.deel.com/api/rate-limits"
+  },
+  "repeat": {
+    "header": "Idempotency-Key",
+    "says": "POST and PATCH only; a UUID up to 64 characters; successful answers are replayed for 24 hours",
+    "from": "https://developer.deel.com/api/idempotency"
+  },
+  "events": {
+    "how": "webhook",
+    "signed": "x-deel-signature: HMAC-SHA256 of \"POST\" plus the raw body with the webhook's signing key",
+    "says": "Fail after 5 seconds; up to 9 retries over about 32 hours; dedupe on meta.tracking_id",
+    "from": "https://developer.deel.com/api/webhooks/introduction"
+  }
+}

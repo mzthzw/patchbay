@@ -1,0 +1,175 @@
+{
+ "platform": "sendgrid",
+ "read": "2026-12-24",
+ "before": [
+  {
+   "id": "2fa",
+   "says": "Turn on two-factor sign-in; it is required for every user.",
+   "who": "you",
+   "from": "https://www.twilio.com/docs/sendgrid/for-developers/sending-email/authentication"
+  },
+  {
+   "id": "sender",
+   "says": "Verify the From address: one single sender for testing, or authenticate the domain, which needs DNS edit rights.",
+   "who": "you",
+   "from": "https://www.twilio.com/docs/sendgrid/for-developers/sending-email/sender-identity"
+  },
+  {
+   "id": "key",
+   "says": "Create an API key in Settings and limit its permissions to what the agent needs.",
+   "who": "you",
+   "from": "https://www.twilio.com/docs/sendgrid/for-developers/sending-email/authentication"
+  },
+  {
+   "id": "eu",
+   "says": "Sending in the EU needs the Pro plan or higher, an EU IP and an EU subuser.",
+   "who": "you",
+   "only": "live",
+   "from": "https://www.twilio.com/docs/sendgrid/api-reference/mail-send/mail-send"
+  }
+ ],
+ "ways": [
+  {
+   "auth": "key",
+   "name": "API key",
+   "as": "service",
+   "fields": [
+    {
+     "name": "api_key",
+     "label": "API Key",
+     "secret": true,
+     "find": "Console, Settings, API Keys"
+    }
+   ],
+   "make": "https://www.twilio.com/docs/sendgrid/for-developers/sending-email/authentication",
+   "from": "https://www.twilio.com/docs/sendgrid/for-developers/sending-email/authentication"
+  }
+ ],
+ "sandbox": {
+  "name": "Mail Send sandbox mode",
+  "get": "https://www.twilio.com/docs/sendgrid/for-developers/sending-email/sandbox-mode",
+  "free": true,
+  "differs": "Not a separate account: set mail_settings.sandbox_mode.enable to true; the request is checked, answers 200, and nothing is sent. Covers sending only.",
+  "from": "https://www.twilio.com/docs/sendgrid/for-developers/sending-email/sandbox-mode"
+ },
+ "always": [
+  {
+   "in": "header",
+   "name": "Authorization",
+   "value": "Bearer followed by the API key",
+   "from": "https://www.twilio.com/docs/sendgrid/for-developers/sending-email/authentication"
+  }
+ ],
+ "hello": {
+  "method": "GET",
+  "base": "https://api.sendgrid.com",
+  "path": "/v3/user/account",
+  "name": "Read the account type and reputation",
+  "from": "https://github.com/twilio/sendgrid-oai/blob/main/spec/json/tsg_user_v3.json"
+ },
+ "limits": [
+  {
+   "says": "Each endpoint has its own allowance per period, shown in X-RateLimit headers; 429 until it refreshes.",
+   "wait": "X-RateLimit-Reset",
+   "from": "https://www.twilio.com/docs/sendgrid/api-reference/how-to-use-the-sendgrid-v3-api/rate-limits"
+  }
+ ],
+ "holds": [
+  {
+   "on": "Email",
+   "needs": [
+    "personalizations",
+    "from"
+   ],
+   "says": "A message needs personalizations and a From address.",
+   "from": "https://www.twilio.com/docs/sendgrid/api-reference/mail-send/mail-send"
+  },
+  {
+   "on": "Email",
+   "after": "Verified sender",
+   "says": "The From address must be a verified sender.",
+   "from": "https://www.twilio.com/docs/sendgrid/for-developers/sending-email/sender-identity"
+  },
+  {
+   "on": "Email",
+   "field": "personalizations",
+   "most": 1000,
+   "says": "At most 1,000 personalizations.",
+   "from": "https://www.twilio.com/docs/sendgrid/api-reference/mail-send/mail-send"
+  },
+  {
+   "on": "Email",
+   "field": "categories",
+   "most": 10,
+   "says": "Up to 10 categories, each at most 255 characters.",
+   "from": "https://www.twilio.com/docs/sendgrid/api-reference/mail-send/mail-send"
+  },
+  {
+   "on": "Email",
+   "says": "It can be scheduled no more than 72 hours ahead.",
+   "from": "https://www.twilio.com/docs/sendgrid/api-reference/mail-send/mail-send"
+  },
+  {
+   "on": "Email",
+   "effect": "send",
+   "says": "A 202 means accepted for sending, which cannot be undone unless it was scheduled under a batch id.",
+   "from": "https://www.twilio.com/docs/sendgrid/api-reference/mail-send/mail-send"
+  },
+  {
+   "on": "Scheduled send",
+   "needs": [
+    "batch_id",
+    "status"
+   ],
+   "says": "A scheduled batch can be paused or cancelled by batch_id; an existing pause or cancel is changed with the update call.",
+   "from": "https://github.com/twilio/sendgrid-oai/blob/main/spec/json/tsg_scheduled_sends_v3.json"
+  },
+  {
+   "on": "Contact",
+   "says": "Each contact needs email, phone_number_id, external_id or anonymous_id.",
+   "from": "https://github.com/twilio/sendgrid-oai/blob/main/spec/json/tsg_mc_contacts_v3.json"
+  },
+  {
+   "on": "Contact",
+   "says": "Upsert is queued (202); check afterwards that contacts were written.",
+   "from": "https://github.com/twilio/sendgrid-oai/blob/main/spec/json/tsg_mc_contacts_v3.json"
+  },
+  {
+   "on": "Contact",
+   "after": "Custom field",
+   "says": "Custom fields must be created before values are set.",
+   "from": "https://github.com/twilio/sendgrid-oai/blob/main/spec/json/tsg_mc_contacts_v3.json"
+  },
+  {
+   "on": "Contact",
+   "effect": "delete",
+   "says": "Deleting with delete_all_contacts=true removes every contact.",
+   "from": "https://github.com/twilio/sendgrid-oai/blob/main/spec/json/tsg_mc_contacts_v3.json"
+  },
+  {
+   "on": "Single Send",
+   "effect": "send",
+   "says": "Creating one only makes a draft; it goes out when scheduled, with send_at now or a future time.",
+   "from": "https://github.com/twilio/sendgrid-oai/blob/main/spec/json/tsg_mc_singlesends_v3.json"
+  }
+ ],
+ "errors": {
+  "shape": "own",
+  "reason": "errors[].message",
+  "example": {
+   "errors": [
+    {
+     "field": "from.email",
+     "message": "The from address does not match a verified sender identity."
+    }
+   ]
+  },
+  "from": "https://www.twilio.com/docs/sendgrid/api-reference/how-to-use-the-sendgrid-v3-api/errors"
+ },
+ "events": {
+  "how": "webhook",
+  "signed": "X-Twilio-Email-Event-Webhook-Signature (ECDSA over timestamp and raw body)",
+  "says": "Event Webhook posts delivery events; verify with the public key.",
+  "from": "https://www.twilio.com/docs/sendgrid/for-developers/tracking-events/getting-started-event-webhook-security-features"
+ }
+}

@@ -1,0 +1,130 @@
+{
+  "platform": "clickup",
+  "read": "2026-12-24",
+  "before": [
+    {
+      "id": "account",
+      "says": "A ClickUp Workspace; a personal token is made in your own settings.",
+      "who": "you",
+      "from": "https://developer.clickup.com/docs/authentication.md"
+    },
+    {
+      "id": "app-admin",
+      "says": "An OAuth app can only be created by a Workspace owner or admin.",
+      "who": "admin",
+      "only": "others",
+      "from": "https://developer.clickup.com/docs/authentication.md"
+    }
+  ],
+  "ways": [
+    {
+      "auth": "key",
+      "name": "Personal API token",
+      "as": "person",
+      "fields": [
+        {
+          "name": "token",
+          "label": "API Token",
+          "secret": true,
+          "find": "Avatar, Settings, Apps, under API Token, Generate",
+          "example": "pk_000000_EXAMPLE",
+          "pattern": "^pk_"
+        }
+      ],
+      "make": "https://app.clickup.com",
+      "lasts": "Never expires",
+      "from": "https://developer.clickup.com/docs/authentication.md"
+    }
+  ],
+  "hello": {
+    "method": "GET",
+    "path": "/v2/team",
+    "base": "https://api.clickup.com/api",
+    "name": "List the Workspaces the token can reach",
+    "from": "https://developer.clickup.com/reference/getauthorizedteams.md"
+  },
+  "limits": [
+    {
+      "says": "100 requests a minute per token up to Business; 1,000 on Business Plus, 10,000 on Enterprise.",
+      "perMinute": 100,
+      "wait": "X-RateLimit-Reset",
+      "from": "https://developer.clickup.com/docs/rate-limits.md"
+    },
+    {
+      "says": "Free Forever allows 60 custom field uses in total; they do not reset.",
+      "from": "https://developer.clickup.com/docs/customfields.md"
+    }
+  ],
+  "holds": [
+    {
+      "on": "Task",
+      "needs": [
+        "name"
+      ],
+      "says": "A task needs a name.",
+      "from": "https://developer.clickup.com/reference/createtask.md"
+    },
+    {
+      "on": "Task",
+      "after": "List lookup",
+      "says": "A status must already exist in the List, so read the List first.",
+      "from": "https://developer.clickup.com/reference/createtask.md"
+    },
+    {
+      "on": "Task",
+      "effect": "create",
+      "says": "A subtask's parent must be an existing task in the same List.",
+      "from": "https://developer.clickup.com/reference/createtask.md"
+    },
+    {
+      "on": "Task",
+      "says": "Dates are Unix time in milliseconds.",
+      "from": "https://developer.clickup.com/reference/createtask.md"
+    },
+    {
+      "on": "Task",
+      "effect": "create",
+      "says": "Required custom fields are not enforced unless check_required_custom_fields is true.",
+      "from": "https://developer.clickup.com/reference/createtask.md"
+    },
+    {
+      "on": "Task",
+      "effect": "create",
+      "says": "A custom field value is kept only if the field applies to the task's custom_item_id.",
+      "from": "https://developer.clickup.com/reference/createtask.md"
+    },
+    {
+      "on": "Task",
+      "says": "Drop-down values are existing option ids; new options cannot be created this way.",
+      "from": "https://developer.clickup.com/docs/customfields.md"
+    },
+    {
+      "on": "Custom Field",
+      "effect": "change",
+      "says": "Set values on an existing task with the Set Custom Field Value call, sending { value }. Voting fields cannot be set.",
+      "from": "https://developer.clickup.com/docs/customfields.md"
+    },
+    {
+      "on": "Task",
+      "effect": "change",
+      "says": "Setting a labels field replaces the labels already on the task.",
+      "from": "https://developer.clickup.com/docs/customfields.md"
+    },
+    {
+      "on": "Task",
+      "says": "Send JSON; form-encoded bodies are not fully supported.",
+      "from": "https://developer.clickup.com/docs/faq.md"
+    },
+    {
+      "on": "Workspace",
+      "says": "In API paths and fields, team_id means the Workspace.",
+      "from": "https://developer.clickup.com/docs/faq.md"
+    }
+  ],
+  "events": {
+    "how": "webhook",
+    "signed": "X-Signature",
+    "says": "Tied to the user who made it; use https. Spot repeats by webhook id and history item id.",
+    "from": "https://developer.clickup.com/docs/webhooks.md"
+  }
+}

@@ -1,0 +1,196 @@
+{
+  "platform": "bamboohr",
+  "read": "2026-12-24",
+  "before": [
+    {
+      "id": "account",
+      "says": "A BambooHR account and its company domain (the part before .bamboohr.com)",
+      "who": "you",
+      "from": "https://documentation.bamboohr.com/docs/getting-started"
+    },
+    {
+      "id": "key-right",
+      "says": "Your user's permissions must show API Keys; the key can do what that user can",
+      "who": "admin",
+      "from": "https://documentation.bamboohr.com/docs/getting-started"
+    },
+    {
+      "id": "portal",
+      "says": "For sign-in: a free developer portal account and an app giving a client ID and secret",
+      "who": "you",
+      "at": "https://developers.bamboohr.com",
+      "from": "https://documentation.bamboohr.com/docs/getting-started"
+    }
+  ],
+  "ways": [
+    {
+      "auth": "basic",
+      "name": "API key",
+      "as": "person",
+      "fields": [
+        {
+          "name": "companyDomain",
+          "label": "Company domain",
+          "secret": false,
+          "find": "The subdomain of your BambooHR address",
+          "example": "northfieldbakery"
+        },
+        {
+          "name": "api_key",
+          "label": "API key",
+          "secret": true,
+          "find": "Your name, lower left, then API Keys. Sent as the basic-auth username with any password"
+        }
+      ],
+      "make": "https://documentation.bamboohr.com/docs/getting-started",
+      "from": "https://documentation.bamboohr.com/docs/getting-started"
+    },
+    {
+      "auth": "oauth-code",
+      "name": "OAuth 2.0 application",
+      "as": "person",
+      "fields": [
+        {
+          "name": "companyDomain",
+          "label": "Company domain",
+          "secret": false,
+          "find": "The subdomain of your BambooHR address"
+        },
+        {
+          "name": "client_id",
+          "label": "Client ID",
+          "secret": false,
+          "find": "Developer portal, your app"
+        },
+        {
+          "name": "client_secret",
+          "label": "Client Secret",
+          "secret": true,
+          "find": "Developer portal, your app"
+        }
+      ],
+      "back": "paste",
+      "make": "https://developers.bamboohr.com",
+      "lasts": "Access token 1 hour; a refresh token only with the offline_access scope",
+      "from": "https://documentation.bamboohr.com/docs/getting-started"
+    }
+  ],
+  "sandbox": {
+    "name": "Test account",
+    "get": "https://developers.bamboohr.com",
+    "free": true,
+    "differs": "Fake data only, at most two, and BambooHR may withdraw it",
+    "from": "https://www.bamboohr.com/legal/developer-terms-of-service"
+  },
+  "always": [
+    {
+      "in": "path",
+      "name": "companyDomain",
+      "value": "your subdomain: https://{companyDomain}.bamboohr.com/api/",
+      "from": "https://documentation.bamboohr.com/docs/api-details"
+    }
+  ],
+  "hello": {
+    "method": "GET",
+    "path": "/api/v1/company_information",
+    "base": "https://{companyDomain}.bamboohr.com",
+    "name": "Company legal and display name",
+    "from": "https://documentation.bamboohr.com/reference/get-company-information"
+  },
+  "limits": [
+    {
+      "says": "No figure published; a 429 carries Retry-After",
+      "wait": "Retry-After",
+      "from": "https://documentation.bamboohr.com/docs/api-details"
+    }
+  ],
+  "holds": [
+    {
+      "on": "Employee",
+      "needs": [
+        "firstName",
+        "lastName"
+      ],
+      "effect": "create",
+      "says": "Creating needs at least legal first and last name",
+      "from": "https://documentation.bamboohr.com/reference/create-employee"
+    },
+    {
+      "on": "Employee",
+      "effect": "create",
+      "says": "On a Trax Payroll pay schedule many more fields are required, including date of birth, SSN or EIN, hire date, address and pay details",
+      "from": "https://documentation.bamboohr.com/reference/create-employee"
+    },
+    {
+      "on": "Employee",
+      "effect": "change",
+      "says": "Employment type and termination date are ignored on the employee record; change them through the employmentStatus table",
+      "from": "https://documentation.bamboohr.com/reference/update-employee"
+    },
+    {
+      "on": "Employee",
+      "effect": "change",
+      "says": "Unknown or misspelled field names are ignored and the call still succeeds; check names with List Fields",
+      "from": "https://documentation.bamboohr.com/reference/update-employee"
+    },
+    {
+      "on": "Employee",
+      "effect": "change",
+      "says": "List-backed fields take only the account's own option values; a duplicate email or bad value returns 409",
+      "from": "https://documentation.bamboohr.com/reference/update-employee"
+    },
+    {
+      "on": "Time off request",
+      "needs": [
+        "status",
+        "start",
+        "end",
+        "timeOffTypeId"
+      ],
+      "effect": "create",
+      "says": "Creating needs status, start, end and time off type",
+      "from": "https://documentation.bamboohr.com/reference/create-time-off-request"
+    },
+    {
+      "on": "Time off request",
+      "effect": "create",
+      "says": "Creating it already approved or denied needs admin or edit rights and sends no approval notices",
+      "from": "https://documentation.bamboohr.com/reference/create-time-off-request"
+    },
+    {
+      "on": "Time off request",
+      "effect": "delete",
+      "says": "Naming a previousRequest supersedes it and removes its approvals",
+      "from": "https://documentation.bamboohr.com/reference/create-time-off-request"
+    },
+    {
+      "on": "Time off request",
+      "effect": "change",
+      "says": "Approvers other than owners and admins can act only on their own workflow step",
+      "from": "https://documentation.bamboohr.com/reference/update-time-off-request-status"
+    },
+    {
+      "on": "API key",
+      "effect": "access",
+      "says": "Repeated calls with an unknown key get access switched off for a while (403)",
+      "from": "https://documentation.bamboohr.com/docs/getting-started"
+    }
+  ],
+  "errors": {
+    "shape": "own",
+    "reason": "X-BambooHR-Error-Message",
+    "example": {
+      "status": 409,
+      "headers": {
+        "X-BambooHR-Error-Message": "Duplicate email address"
+      }
+    },
+    "from": "https://documentation.bamboohr.com/docs/api-details"
+  },
+  "events": {
+    "how": "webhook",
+    "signed": "X-BambooHR-Signature: HMAC SHA-256 using the payload, X-BambooHR-Timestamp and your private key",
+    "says": "HTTPS only; answer within 30 seconds; up to 5 retries on timeouts and 5xx; 4xx and redirects are not retried or followed",
+    "from": "https://documentation.bamboohr.com/docs/webhooks"
+  }
+}

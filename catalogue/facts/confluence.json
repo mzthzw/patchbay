@@ -1,0 +1,154 @@
+{
+  "platform": "confluence",
+  "read": "2026-12-24",
+  "before": [
+    {
+      "id": "account",
+      "says": "An Atlassian account with access to the Confluence site; the token can do what you can.",
+      "who": "you",
+      "from": "https://developer.atlassian.com/cloud/confluence/basic-auth-for-rest-apis/"
+    },
+    {
+      "id": "space",
+      "says": "Creating a page needs permission to view the space and create pages in it.",
+      "who": "admin",
+      "only": "write",
+      "from": "https://dac-static.atlassian.com/cloud/confluence/openapi-v2.v3.json"
+    },
+    {
+      "id": "sharing",
+      "says": "A sign-in app is private until sharing is turned on; unreviewed apps show users a warning.",
+      "who": "you",
+      "only": "others",
+      "from": "https://developer.atlassian.com/cloud/confluence/oauth-2-3lo-apps/"
+    }
+  ],
+  "ways": [
+    {
+      "auth": "basic",
+      "name": "API token (without scopes)",
+      "as": "person",
+      "fields": [
+        {
+          "name": "user",
+          "label": "Email",
+          "secret": false,
+          "find": "Your Atlassian account email"
+        },
+        {
+          "name": "secret",
+          "label": "API token",
+          "secret": true,
+          "find": "Create API token, name it, pick an expiry; shown once"
+        },
+        {
+          "name": "site",
+          "label": "Site address",
+          "secret": false,
+          "find": "The address you use for Confluence",
+          "example": "your-team.atlassian.net"
+        }
+      ],
+      "make": "https://id.atlassian.com/manage-profile/security/api-tokens",
+      "lasts": "1 to 365 days; 1 year by default",
+      "from": "https://support.atlassian.com/atlassian-account/docs/manage-api-tokens-for-your-atlassian-account/"
+    }
+  ],
+  "sandbox": {
+    "name": "Cloud developer site",
+    "get": "https://go.atlassian.com/cloud-dev",
+    "free": true,
+    "differs": "Confluence for 5 users; development and testing only.",
+    "from": "https://developer.atlassian.com/platform/marketplace/getting-started/"
+  },
+  "hello": {
+    "method": "GET",
+    "path": "/wiki/rest/api/user/current",
+    "name": "Get the current user",
+    "from": "https://developer.atlassian.com/cloud/confluence/rest/v1/api-group-users/"
+  },
+  "limits": [
+    {
+      "says": "API token calls fall under burst limits; app sign-ins have an hourly points quota. Retry after 429.",
+      "wait": "Retry-After",
+      "from": "https://developer.atlassian.com/cloud/confluence/rate-limiting/"
+    }
+  ],
+  "holds": [
+    {
+      "on": "Page",
+      "needs": [
+        "spaceId"
+      ],
+      "says": "A page needs the id of its space; look the space up first.",
+      "from": "https://dac-static.atlassian.com/cloud/confluence/openapi-v2.v3.json"
+    },
+    {
+      "on": "Page",
+      "after": "Space lookup",
+      "says": "The space must be looked up to get its id.",
+      "from": "https://dac-static.atlassian.com/cloud/confluence/openapi-v2.v3.json"
+    },
+    {
+      "on": "Page",
+      "needs": [
+        "title"
+      ],
+      "when": "status is not draft",
+      "says": "A published page must have a title.",
+      "from": "https://dac-static.atlassian.com/cloud/confluence/openapi-v2.v3.json"
+    },
+    {
+      "on": "Page",
+      "needs": [
+        "id",
+        "status",
+        "title",
+        "body",
+        "version"
+      ],
+      "says": "An update needs id, status, title, body and version.",
+      "from": "https://dac-static.atlassian.com/cloud/confluence/openapi-v2.v3.json"
+    },
+    {
+      "on": "Page",
+      "after": "Page read",
+      "says": "version.number must be the current number plus one, so read the page first.",
+      "from": "https://dac-static.atlassian.com/cloud/confluence/openapi-v2.v3.json"
+    },
+    {
+      "on": "Page",
+      "field": "status",
+      "choices": [
+        "current",
+        "draft"
+      ],
+      "says": "status is current or draft.",
+      "from": "https://dac-static.atlassian.com/cloud/confluence/openapi-v2.v3.json"
+    },
+    {
+      "on": "Page",
+      "effect": "create",
+      "says": "Without a parentId the page goes under the space's home page.",
+      "from": "https://dac-static.atlassian.com/cloud/confluence/openapi-v2.v3.json"
+    },
+    {
+      "on": "Page",
+      "effect": "change",
+      "says": "A page cannot be moved to another space by update.",
+      "from": "https://dac-static.atlassian.com/cloud/confluence/openapi-v2.v3.json"
+    },
+    {
+      "on": "Page",
+      "effect": "delete",
+      "says": "Delete moves a page to the trash; purge removes it for good. A deleted draft is gone at once.",
+      "from": "https://dac-static.atlassian.com/cloud/confluence/openapi-v2.v3.json"
+    },
+    {
+      "on": "Comment",
+      "effect": "create",
+      "says": "A top-level footer comment names a pageId or blogPostId; a reply names parentCommentId instead.",
+      "from": "https://dac-static.atlassian.com/cloud/confluence/openapi-v2.v3.json"
+    }
+  ]
+}

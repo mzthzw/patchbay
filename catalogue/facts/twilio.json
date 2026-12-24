@@ -1,0 +1,179 @@
+{
+ "platform": "twilio",
+ "read": "2026-12-24",
+ "before": [
+  {
+   "id": "account",
+   "says": "A Twilio account and a Twilio number or sender to send from.",
+   "who": "you",
+   "at": "https://console.twilio.com",
+   "from": "https://www.twilio.com/docs/messaging/api/message-resource"
+  },
+  {
+   "id": "verify-recipients",
+   "says": "On a trial, verify each number you will message or call (up to 5); only Twilio's templates can be sent and it expires in 30 days.",
+   "who": "you",
+   "at": "https://console.twilio.com",
+   "only": "live",
+   "from": "https://www.twilio.com/docs/usage/tutorials/how-to-use-your-free-trial-account"
+  },
+  {
+   "id": "a2p",
+   "says": "Texting US numbers from a 10-digit long code needs A2P 10DLC registration, which needs a paid account.",
+   "who": "you",
+   "only": "live",
+   "from": "https://www.twilio.com/docs/messaging/compliance/a2p-10dlc"
+  }
+ ],
+ "ways": [
+  {
+   "auth": "basic",
+   "name": "Account SID and Auth Token (or test credentials)",
+   "as": "service",
+   "fields": [
+    {
+     "name": "username",
+     "label": "Account SID",
+     "secret": false,
+     "find": "Console dashboard",
+     "pattern": "^AC[0-9a-fA-F]{32}$"
+    },
+    {
+     "name": "password",
+     "label": "Auth Token",
+     "secret": true,
+     "find": "Console dashboard"
+    }
+   ],
+   "make": "https://console.twilio.com",
+   "from": "https://www.twilio.com/docs/usage/requests-to-twilio"
+  },
+  {
+   "auth": "basic",
+   "name": "API key",
+   "as": "service",
+   "fields": [
+    {
+     "name": "username",
+     "label": "API key SID",
+     "secret": false,
+     "find": "Console, API keys"
+    },
+    {
+     "name": "password",
+     "label": "API key secret",
+     "secret": true,
+     "find": "Console, when the key is made"
+    }
+   ],
+   "make": "https://console.twilio.com",
+   "lasts": "Until revoked; Standard keys cannot reach Accounts or Keys",
+   "from": "https://www.twilio.com/docs/iam/api-keys"
+  }
+ ],
+ "sandbox": {
+  "name": "Test credentials",
+  "get": "https://www.twilio.com/docs/iam/test-credentials",
+  "free": true,
+  "differs": "Only buy number, send message, make call and Lookup work; nothing is really sent; From must be a magic number such as +15005550006",
+  "from": "https://www.twilio.com/docs/iam/test-credentials"
+ },
+ "always": [
+  {
+   "in": "path",
+   "name": "AccountSid",
+   "value": "your Account SID (AC...)",
+   "from": "https://www.twilio.com/docs/usage/requests-to-twilio"
+  }
+ ],
+ "hello": {
+  "method": "GET",
+  "path": "/2010-04-01/Accounts/{AccountSid}.json",
+  "base": "https://api.twilio.com",
+  "name": "Account name, status and whether Trial",
+  "from": "https://www.twilio.com/docs/iam/api/account"
+ },
+ "limits": [
+  {
+   "says": "Outbound calls start at 1 a second; more are queued.",
+   "from": "https://www.twilio.com/docs/voice/api/call-resource"
+  },
+  {
+   "says": "Too many requests at once answers 429.",
+   "from": "https://www.twilio.com/docs/usage/twilios-response"
+  }
+ ],
+ "holds": [
+  {
+   "on": "Message",
+   "needs": [
+    "To"
+   ],
+   "says": "A message needs To, then From or MessagingServiceSid, and Body, MediaUrl or ContentSid.",
+   "from": "https://www.twilio.com/docs/messaging/api/message-resource"
+  },
+  {
+   "on": "Message",
+   "field": "Body",
+   "most": 1600,
+   "says": "Body is at most 1,600 characters; long texts are charged per segment.",
+   "from": "https://www.twilio.com/docs/messaging/api/message-resource"
+  },
+  {
+   "on": "Message",
+   "effect": "send",
+   "says": "Scheduling needs a Messaging Service, with ScheduleType=fixed and SendAt.",
+   "from": "https://www.twilio.com/docs/messaging/api/message-resource"
+  },
+  {
+   "on": "Message",
+   "effect": "send",
+   "says": "WhatsApp: outside 24 hours of the person's last message only an approved template can be sent; prefix both numbers with whatsapp:.",
+   "from": "https://www.twilio.com/docs/whatsapp/api"
+  },
+  {
+   "on": "Call",
+   "needs": [
+    "To",
+    "From"
+   ],
+   "says": "A call needs To and From; to a phone, From must be a Twilio or verified number.",
+   "from": "https://www.twilio.com/docs/voice/api/call-resource"
+  },
+  {
+   "on": "Message",
+   "effect": "send",
+   "says": "Trial accounts reach only verified numbers, in the sign-up country, with template text.",
+   "from": "https://www.twilio.com/docs/usage/tutorials/how-to-use-your-free-trial-account"
+  },
+  {
+   "on": "Message",
+   "effect": "create",
+   "says": "Requests are form encoded, not JSON.",
+   "from": "https://www.twilio.com/docs/usage/requests-to-twilio"
+  },
+  {
+   "on": "Account",
+   "effect": "read",
+   "says": "A Standard API key cannot read the account; use the Auth Token or a Main key.",
+   "from": "https://www.twilio.com/docs/iam/api-keys"
+  }
+ ],
+ "errors": {
+  "shape": "own",
+  "reason": "message",
+  "example": {
+   "status": 400,
+   "code": 21000,
+   "message": "A required parameter is missing.",
+   "more_info": "https://www.twilio.com/docs/errors/21000"
+  },
+  "from": "https://www.twilio.com/docs/usage/twilios-response"
+ },
+ "events": {
+  "how": "webhook",
+  "signed": "X-Twilio-Signature (HMAC of the URL and parameters with the auth token)",
+  "says": "Check the signature with Twilio's library before acting.",
+  "from": "https://www.twilio.com/docs/usage/webhooks/webhooks-security"
+ }
+}

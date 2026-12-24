@@ -1,0 +1,170 @@
+{
+  "platform": "rippling",
+  "read": "2026-12-24",
+  "before": [
+    {
+      "id": "entitlement",
+      "says": "The company needs an API entitlement, most often an API subscription",
+      "who": "admin",
+      "from": "https://developer.rippling.com/documentation/rest-api/essentials/how-to-get-api-access"
+    },
+    {
+      "id": "token-right",
+      "says": "The person making the token needs Create and manage API Tokens; the token is limited by their permissions and its scopes",
+      "who": "admin",
+      "from": "https://developer.rippling.com/documentation/rest-api/essentials/api-tokens"
+    },
+    {
+      "id": "developer-program",
+      "says": "To build for other companies, apply to the Developer Program (closed beta)",
+      "who": "vendor",
+      "only": "others",
+      "from": "https://developer.rippling.com/documentation/rippling-platform/developer-program/guidelines"
+    },
+    {
+      "id": "review",
+      "says": "Each App Shop submission has a security, privacy and AI review, typically 10 business days",
+      "who": "vendor",
+      "takes": "10 business days",
+      "only": "others",
+      "from": "https://developer.rippling.com/documentation/rippling-platform/developer-program/guidelines"
+    }
+  ],
+  "ways": [
+    {
+      "auth": "key",
+      "name": "API token",
+      "as": "person",
+      "fields": [
+        {
+          "name": "token",
+          "label": "API token",
+          "secret": true,
+          "find": "Developer, API credentials, New API token; shown once. Include companies.read"
+        }
+      ],
+      "make": "https://developer.rippling.com/documentation/rest-api/essentials/api-tokens",
+      "lasts": "Revoked after 30 days unused or when its owner is terminated",
+      "from": "https://developer.rippling.com/documentation/rest-api/essentials/api-tokens"
+    }
+  ],
+  "sandbox": {
+    "name": "Developer sandbox",
+    "get": "https://developer.rippling.com/documentation/rippling-platform/developer-program/guidelines",
+    "free": true,
+    "differs": "Mock company data; only for accepted Developer Program members",
+    "from": "https://developer.rippling.com/documentation/rippling-platform/developer-program/guidelines"
+  },
+  "hello": {
+    "method": "GET",
+    "path": "/companies/",
+    "base": "https://rest.ripplingapis.com",
+    "name": "List companies the token reaches",
+    "from": "https://developer.rippling.com/documentation/rest-api/essentials/quickstart"
+  },
+  "limits": [
+    {
+      "says": "600 requests per 10 seconds for each token and endpoint path",
+      "wait": "Retry-After",
+      "from": "https://developer.rippling.com/documentation/rest-api/essentials/api-limits"
+    }
+  ],
+  "holds": [
+    {
+      "on": "Leave request",
+      "needs": [
+        "worker_id",
+        "status",
+        "start_date",
+        "end_date"
+      ],
+      "effect": "create",
+      "says": "Needs worker, status, start and end date",
+      "from": "https://developer.rippling.com/documentation/rest-api/reference/create-leave-requests"
+    },
+    {
+      "on": "Leave request",
+      "effect": "create",
+      "says": "Also needs leave_policy_id or leave_type_id",
+      "from": "https://developer.rippling.com/documentation/rest-api/reference/create-leave-requests"
+    },
+    {
+      "on": "Leave request",
+      "field": "status",
+      "choices": [
+        "PENDING",
+        "APPROVED"
+      ],
+      "says": "It can only be created as PENDING or APPROVED",
+      "from": "https://developer.rippling.com/documentation/rest-api/reference/create-leave-requests"
+    },
+    {
+      "on": "Leave request",
+      "effect": "change",
+      "says": "Creating it APPROVED skips the approval chain and needs PTO admin access",
+      "from": "https://developer.rippling.com/documentation/rest-api/reference/create-leave-requests"
+    },
+    {
+      "on": "Draft hire",
+      "effect": "create",
+      "says": "One request holds 1 to 5 draft hires",
+      "from": "https://developer.rippling.com/documentation/rest-api/reference/create-draft-hires"
+    },
+    {
+      "on": "Draft hire",
+      "needs": [
+        "personal_info",
+        "employment_info",
+        "work_location_info"
+      ],
+      "effect": "create",
+      "says": "Each needs personal info (name, invite email), employment info and work location",
+      "from": "https://developer.rippling.com/documentation/rest-api/reference/create-draft-hires"
+    },
+    {
+      "on": "Department",
+      "needs": [
+        "name"
+      ],
+      "effect": "create",
+      "says": "Needs a name",
+      "from": "https://developer.rippling.com/documentation/rest-api/reference/create-departments"
+    },
+    {
+      "on": "Work location",
+      "needs": [
+        "name",
+        "address.street_address",
+        "address.country"
+      ],
+      "effect": "create",
+      "says": "Needs a name and an address with street and two-letter country",
+      "from": "https://developer.rippling.com/documentation/rest-api/reference/create-work-locations"
+    },
+    {
+      "on": "List",
+      "field": "limit",
+      "most": 100,
+      "effect": "read",
+      "says": "A page is at most 100 records",
+      "from": "https://developer.rippling.com/documentation/rest-api/essentials/api-limits"
+    }
+  ],
+  "errors": {
+    "shape": "own",
+    "reason": "detail",
+    "example": {
+      "detail": "Insufficient permissions to access this resource."
+    },
+    "from": "https://developer.rippling.com/documentation/rest-api/essentials/troubleshooting"
+  },
+  "repeat": {
+    "says": "Creating a leave request is not idempotent: after a timeout, list the worker's requests for those dates before retrying",
+    "from": "https://developer.rippling.com/documentation/rest-api/reference/create-leave-requests"
+  },
+  "events": {
+    "how": "webhook",
+    "says": "In-product webhooks cover custom objects only, are not documented as signed, and cannot be replayed; poll for worker changes",
+    "from": "https://developer.rippling.com/documentation/rippling-platform/developer/webhooks/gettingstarted"
+  }
+}

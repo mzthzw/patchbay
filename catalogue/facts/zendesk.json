@@ -1,0 +1,217 @@
+{
+ "platform": "zendesk",
+ "read": "2026-12-24",
+ "before": [
+  {
+   "id": "account",
+   "says": "A Zendesk account. A free trial lasts 14 days.",
+   "who": "you",
+   "at": "https://www.zendesk.com/register/",
+   "from": "https://developer.zendesk.com/documentation/api-basics/getting-started/getting-a-trial-or-sponsored-account-for-development/"
+  },
+  {
+   "id": "oauth-client",
+   "says": "An OAuth client made in Admin Center; copy the secret when it is first shown.",
+   "who": "admin",
+   "from": "https://support.zendesk.com/hc/en-us/articles/4408845965210"
+  },
+  {
+   "id": "no-new-tokens",
+   "says": "Plan on OAuth: new API tokens can no longer be created, and all stop working on 30 April 2027.",
+   "who": "you",
+   "from": "https://developer.zendesk.com/documentation/authentication/oauth-migration/"
+  }
+ ],
+ "ways": [
+  {
+   "auth": "oauth-client",
+   "name": "OAuth client credentials (confidential client)",
+   "as": "service",
+   "fields": [
+    {
+     "name": "subdomain",
+     "label": "Subdomain",
+     "secret": false,
+     "find": "The first part of your Zendesk address, before .zendesk.com",
+     "example": "northwind-help"
+    },
+    {
+     "name": "client_id",
+     "label": "Identifier",
+     "secret": false,
+     "find": "Admin Center > Apps and integrations > APIs > OAuth clients",
+     "example": "northwind_agent"
+    },
+    {
+     "name": "client_secret",
+     "label": "Secret",
+     "secret": true,
+     "find": "Shown in full once, when the client is saved"
+    }
+   ],
+   "make": "https://support.zendesk.com/hc/en-us/articles/4408845965210",
+   "lasts": "Access token 30 minutes by default; ask for a new one, there is no refresh token",
+   "from": "https://support.zendesk.com/hc/en-us/articles/4408845965210"
+  },
+  {
+   "auth": "oauth-code",
+   "name": "OAuth authorization code",
+   "as": "person",
+   "fields": [
+    {
+     "name": "subdomain",
+     "label": "Subdomain",
+     "secret": false,
+     "find": "The first part of your Zendesk address, before .zendesk.com",
+     "example": "northwind-help"
+    },
+    {
+     "name": "client_id",
+     "label": "Identifier",
+     "secret": false,
+     "find": "Admin Center > Apps and integrations > APIs > OAuth clients",
+     "example": "northwind_agent"
+    },
+    {
+     "name": "client_secret",
+     "label": "Secret",
+     "secret": true,
+     "find": "Shown in full once, when the client is saved"
+    }
+   ],
+   "back": "http-localhost",
+   "make": "https://support.zendesk.com/hc/en-us/articles/4408845965210",
+   "lasts": "Access 30 minutes, refresh 30 days by default; each refresh replaces both",
+   "from": "https://support.zendesk.com/hc/en-us/articles/4408845965210"
+  }
+ ],
+ "sandbox": {
+  "name": "Trial account",
+  "get": "https://developer.zendesk.com/documentation/api-basics/getting-started/getting-a-trial-or-sponsored-account-for-development/",
+  "free": true,
+  "differs": "Ends after 14 days; ticket updates are limited to 20 a minute on trial and sandbox accounts",
+  "from": "https://developer.zendesk.com/documentation/api-basics/getting-started/getting-a-trial-or-sponsored-account-for-development/"
+ },
+ "hello": {
+  "method": "GET",
+  "path": "/api/v2/users/me",
+  "name": "Show the current user",
+  "from": "https://developer.zendesk.com/api-reference/ticketing/users/users/"
+ },
+ "limits": [
+  {
+   "says": "Suite Team 200 a minute, Growth and Professional 400, Enterprise 700, Enterprise Plus 2500.",
+   "perMinute": 200,
+   "wait": "Retry-After",
+   "from": "https://developer.zendesk.com/api-reference/introduction/rate-limits/"
+  },
+  {
+   "says": "One ticket can be updated 30 times in 10 minutes by one user.",
+   "from": "https://developer.zendesk.com/api-reference/introduction/rate-limits/"
+  },
+  {
+   "says": "Updating a user is limited to 5 requests a minute per user.",
+   "from": "https://developer.zendesk.com/api-reference/introduction/rate-limits/"
+  }
+ ],
+ "holds": [
+  {
+   "on": "ticket",
+   "needs": [
+    "ticket.comment"
+   ],
+   "when": "creating",
+   "says": "A new ticket must have a first comment.",
+   "from": "https://developer.zendesk.com/api-reference/ticketing/tickets/tickets/"
+  },
+  {
+   "on": "ticket",
+   "effect": "change",
+   "says": "Write the first message as comment, not description.",
+   "from": "https://developer.zendesk.com/api-reference/ticketing/tickets/tickets/"
+  },
+  {
+   "on": "ticket",
+   "effect": "change",
+   "says": "Setting tags replaces all existing tags.",
+   "from": "https://developer.zendesk.com/api-reference/ticketing/tickets/tickets/"
+  },
+  {
+   "on": "ticket",
+   "effect": "change",
+   "says": "Send safe_update with updated_stamp so you do not overwrite someone else's change.",
+   "from": "https://developer.zendesk.com/api-reference/ticketing/tickets/tickets/"
+  },
+  {
+   "on": "ticket",
+   "effect": "change",
+   "says": "Once a ticket leaves New it cannot be set back to New.",
+   "from": "https://support.zendesk.com/hc/en-us/articles/8263915942938-About-the-ticket-lifecycle-and-ticket-statuses"
+  },
+  {
+   "on": "ticket",
+   "effect": "change",
+   "says": "A closed ticket generally cannot be updated; make a follow-up ticket instead.",
+   "from": "https://support.zendesk.com/hc/en-us/articles/7335734335258-Modifying-closed-tickets"
+  },
+  {
+   "on": "ticket",
+   "effect": "change",
+   "says": "Closed is set by an automation after Solved, not by hand.",
+   "from": "https://support.zendesk.com/hc/en-us/articles/8263915942938-About-the-ticket-lifecycle-and-ticket-statuses"
+  },
+  {
+   "on": "ticket",
+   "effect": "send",
+   "says": "A requester's reply reopens a pending or solved ticket.",
+   "from": "https://support.zendesk.com/hc/en-us/articles/8263915942938-About-the-ticket-lifecycle-and-ticket-statuses"
+  },
+  {
+   "on": "user",
+   "needs": [
+    "user.name"
+   ],
+   "when": "creating",
+   "says": "A new user needs a name.",
+   "from": "https://developer.zendesk.com/api-reference/ticketing/users/users/"
+  },
+  {
+   "on": "user",
+   "effect": "create",
+   "says": "A user created without a role is an end user.",
+   "from": "https://developer.zendesk.com/api-reference/ticketing/users/users/"
+  },
+  {
+   "on": "job",
+   "effect": "create",
+   "says": "No more than 30 bulk jobs can be queued or running.",
+   "from": "https://developer.zendesk.com/api-reference/introduction/rate-limits/"
+  },
+  {
+   "on": "ticket",
+   "effect": "create",
+   "says": "Bulk create and update take at most 100 tickets and answer with a job to check.",
+   "from": "https://developer.zendesk.com/api-reference/ticketing/tickets/tickets/"
+  }
+ ],
+ "errors": {
+  "shape": "own",
+  "reason": "description",
+  "example": {
+   "error": "IdempotentRequestError",
+   "description": "Request parameters don't match the given idempotency key"
+  },
+  "from": "https://developer.zendesk.com/api-reference/ticketing/introduction/"
+ },
+ "repeat": {
+  "header": "Idempotency-Key",
+  "says": "Ticket creation only; the key lapses after two hours.",
+  "from": "https://developer.zendesk.com/api-reference/ticketing/introduction/"
+ },
+ "events": {
+  "how": "webhook",
+  "signed": "X-Zendesk-Webhook-Signature",
+  "says": "Signature is HMAC-SHA256 over the timestamp plus the raw body, in base64.",
+  "from": "https://developer.zendesk.com/documentation/webhooks/verifying/"
+ }
+}

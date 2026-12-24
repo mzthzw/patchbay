@@ -1,0 +1,229 @@
+{
+ "platform": "docusign",
+ "read": "2026-12-24",
+ "before": [
+  {
+   "id": "account",
+   "says": "Make a free developer account.",
+   "who": "you",
+   "at": "https://www.docusign.com/developers/sandbox",
+   "from": "https://developers.docusign.com/platform/account/"
+  },
+  {
+   "id": "app",
+   "says": "Add an app on Apps and Keys; this gives the integration key. Apps cannot be deleted.",
+   "who": "you",
+   "from": "https://developers.docusign.com/platform/configure-app/"
+  },
+  {
+   "id": "redirect",
+   "says": "Register the redirect URI on the app; changes can take five minutes.",
+   "who": "you",
+   "from": "https://developers.docusign.com/platform/configure-app/"
+  },
+  {
+   "id": "consent",
+   "says": "For JWT, each impersonated user (or an admin) must grant consent for signature and impersonation once.",
+   "who": "you",
+   "from": "https://developers.docusign.com/platform/auth/jwt/jwt-get-token/"
+  },
+  {
+   "id": "paid",
+   "says": "Going live needs a paid production account with access to the APIs used and admin or developer rights on it.",
+   "who": "admin",
+   "only": "live",
+   "from": "https://developers.docusign.com/platform/go-live/"
+  },
+  {
+   "id": "golive",
+   "says": "Promote the integration key to production and set secrets and redirect URIs there again; a manual review, when needed, is usually 24 to 48 hours.",
+   "who": "you",
+   "only": "live",
+   "from": "https://developers.docusign.com/platform/go-live/"
+  }
+ ],
+ "ways": [
+  {
+   "auth": "oauth-code",
+   "name": "Authorization Code Grant",
+   "as": "person",
+   "back": "http-localhost",
+   "fields": [
+    {
+     "name": "client_id",
+     "label": "Integration key",
+     "secret": false,
+     "find": "Apps and Keys page"
+    },
+    {
+     "name": "client_secret",
+     "label": "Secret key",
+     "secret": true,
+     "find": "App settings, Add Secret Key; shown once"
+    }
+   ],
+   "make": "https://developers.docusign.com/platform/configure-app/",
+   "lasts": "Access token about 8 hours; refresh token about 30 days, rolling with the extended scope.",
+   "from": "https://developers.docusign.com/docs/clm-api/clm101/auth"
+  },
+  {
+   "auth": "jwt",
+   "name": "JWT Grant",
+   "as": "service",
+   "fields": [
+    {
+     "name": "client_id",
+     "label": "Integration key",
+     "secret": false,
+     "find": "Apps and Keys page"
+    },
+    {
+     "name": "user_id",
+     "label": "User ID",
+     "secret": false,
+     "find": "Apps and Keys page"
+    },
+    {
+     "name": "private_key",
+     "label": "RSA private key",
+     "secret": true,
+     "find": "App settings, Generate RSA; shown once"
+    }
+   ],
+   "make": "https://developers.docusign.com/platform/configure-app/",
+   "lasts": "Access token 1 hour; no refresh token, sign a new one.",
+   "from": "https://developers.docusign.com/platform/auth/jwt/jwt-get-token/"
+  }
+ ],
+ "sandbox": {
+  "name": "Developer (demo) environment",
+  "get": "https://www.docusign.com/developers/sandbox",
+  "free": true,
+  "host": "https://demo.docusign.net",
+  "differs": "Sign in on account-d.docusign.com; documents are watermarked and not legally binding; accounts do not expire.",
+  "from": "https://developers.docusign.com/platform/account/"
+ },
+ "always": [
+  {
+   "in": "path",
+   "name": "accountId",
+   "value": "account_id from GET /oauth/userinfo; call that account's base_uri",
+   "from": "https://developers.docusign.com/platform/auth/authcode/authcode-get-token/"
+  }
+ ],
+ "hello": {
+  "method": "GET",
+  "base": "https://account-d.docusign.com",
+  "path": "/oauth/userinfo",
+  "name": "Read the user, their accounts and base address",
+  "from": "https://developers.docusign.com/platform/auth/authcode/authcode-get-token/"
+ },
+ "limits": [
+  {
+   "says": "3,000 calls an hour for each account by default, shared by all its apps.",
+   "from": "https://developers.docusign.com/platform/resource-limits"
+  },
+  {
+   "says": "Burst: 200 calls per 30 seconds in developer, 500 in production.",
+   "from": "https://developers.docusign.com/platform/resource-limits"
+  },
+  {
+   "says": "Poll one envelope's status no more than once in 15 minutes; use Connect instead.",
+   "from": "https://developers.docusign.com/platform/resource-limits"
+  }
+ ],
+ "holds": [
+  {
+   "on": "Envelope",
+   "needs": [
+    "status",
+    "emailSubject",
+    "documents",
+    "recipients"
+   ],
+   "when": "status is sent",
+   "says": "To send, an envelope needs status, email subject, documents and recipients.",
+   "from": "https://developers.docusign.com/docs/esign-rest-api/reference/envelopes/envelopes/create/"
+  },
+  {
+   "on": "Envelope",
+   "effect": "send",
+   "says": "Status created, or none, saves a draft; sent emails the recipients.",
+   "from": "https://developers.docusign.com/docs/esign-rest-api/reference/envelopes/envelopes/create/"
+  },
+  {
+   "on": "Envelope",
+   "field": "emailSubject",
+   "most": 100,
+   "says": "Email subject is at most 100 characters and is refused if longer.",
+   "from": "https://developers.docusign.com/docs/esign-rest-api/reference/envelopes/envelopes/create/"
+  },
+  {
+   "on": "Envelope",
+   "field": "status",
+   "moves": {
+    "created": [
+     "sent"
+    ],
+    "sent": [
+     "delivered",
+     "completed",
+     "declined",
+     "voided"
+    ],
+    "delivered": [
+     "completed",
+     "declined",
+     "voided"
+    ]
+   },
+   "says": "An envelope goes from draft to sent, delivered and completed, or ends declined or voided.",
+   "from": "https://developers.docusign.com/docs/esign-rest-api/esign101/concepts/envelopes/status-codes/"
+  },
+  {
+   "on": "Envelope",
+   "needs": [
+    "voidedReason"
+   ],
+   "when": "status is voided",
+   "says": "Voiding needs a reason; only its first 200 characters are kept.",
+   "from": "https://developers.docusign.com/docs/esign-rest-api/reference/envelopes/envelopes/update/"
+  },
+  {
+   "on": "Envelope",
+   "effect": "delete",
+   "says": "Documents can be purged only from completed envelopes that are not the authoritative copy.",
+   "from": "https://developers.docusign.com/docs/esign-rest-api/reference/envelopes/envelopes/update/"
+  },
+  {
+   "on": "Envelope",
+   "says": "At most 100 recipients per envelope.",
+   "from": "https://developers.docusign.com/docs/esign-rest-api/esign101/rules-and-limits/"
+  },
+  {
+   "on": "Document",
+   "says": "Up to 32 MB per upload through the API and 200 MB for a whole envelope.",
+   "from": "https://developers.docusign.com/docs/esign-rest-api/esign101/rules-and-limits/"
+  },
+  {
+   "on": "Envelope custom field",
+   "says": "Names and values are at most 100 characters.",
+   "from": "https://developers.docusign.com/docs/esign-rest-api/esign101/rules-and-limits/"
+  }
+ ],
+ "errors": {
+  "shape": "own",
+  "reason": "errorCode and message",
+  "example": {
+   "errorCode": "INVALID_REQUEST_PARAMETER",
+   "message": "The request contained at least one invalid parameter."
+  },
+  "from": "https://developers.docusign.com/docs/esign-rest-api/esign101/error-codes/"
+ },
+ "events": {
+  "how": "webhook",
+  "signed": "X-Docusign-Signature-1 (HMAC-SHA256 of body)",
+  "says": "Docusign Connect sends envelope and recipient events.",
+  "from": "https://developers.docusign.com/platform/webhooks/connect/hmac/"
+ }
+}

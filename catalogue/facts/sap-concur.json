@@ -1,0 +1,162 @@
+{
+ "platform": "sap-concur",
+ "read": "2026-12-24",
+ "before": [
+  {
+   "id": "app",
+   "says": "Ask your SAP Concur Partner Enablement or Account Manager to register an app; you get a client id, secret and geolocation.",
+   "who": "vendor",
+   "from": "https://github.com/SAP-docs/preview.developer.concur.com/blob/main/src/api-reference/authentication/getting-started.markdown"
+  },
+  {
+   "id": "products",
+   "says": "The company must have bought the product behind each API, such as Concur Expense, Invoice or Purchase Order.",
+   "who": "vendor",
+   "from": "https://github.com/SAP-docs/preview.developer.concur.com/blob/main/src/api-reference/expense/expense-report/v4.reports.markdown"
+  },
+  {
+   "id": "request-token",
+   "says": "For company access a company admin makes a company request token in Authentication Admin, which shows the company UUID too; it lasts 24 hours.",
+   "who": "admin",
+   "from": "https://github.com/SAP-docs/preview.developer.concur.com/blob/main/src/api-reference/authentication/getting-started.markdown"
+  }
+ ],
+ "ways": [
+  {
+   "auth": "oauth-client",
+   "name": "Company-level password grant",
+   "as": "service",
+   "fields": [
+    {
+     "name": "client_id",
+     "label": "client_id",
+     "secret": false,
+     "find": "Given at app registration"
+    },
+    {
+     "name": "client_secret",
+     "label": "client_secret",
+     "secret": true,
+     "find": "Given at app registration"
+    },
+    {
+     "name": "username",
+     "label": "Company UUID",
+     "secret": false,
+     "find": "Authentication Admin page, company request token"
+    },
+    {
+     "name": "password",
+     "label": "Request token",
+     "secret": true,
+     "find": "Same page; valid 24 hours"
+    }
+   ],
+   "make": "https://github.com/SAP-docs/preview.developer.concur.com/tree/main/src/api-reference/authentication",
+   "lasts": "Access token 1 hour; refresh token about 6 months. Keep the newest refresh token and geolocation.",
+   "from": "https://github.com/SAP-docs/preview.developer.concur.com/blob/main/src/api-reference/authentication/getting-started.markdown"
+  }
+ ],
+ "always": [
+  {
+   "in": "header",
+   "name": "Authorization",
+   "value": "Bearer access token, sent to the geolocation returned with the token",
+   "from": "https://github.com/SAP-docs/preview.developer.concur.com/blob/main/src/api-reference/authentication/getting-started.markdown"
+  }
+ ],
+ "holds": [
+  {
+   "on": "Expense report",
+   "effect": "change",
+   "says": "A submitted report that has reached Paid cannot be updated.",
+   "from": "https://github.com/SAP-docs/preview.developer.concur.com/blob/main/src/api-reference/expense/expense-report/v4.reports.markdown"
+  },
+  {
+   "on": "Expense report",
+   "effect": "delete",
+   "says": "Only an unsubmitted report can be deleted through the Reports API.",
+   "from": "https://github.com/SAP-docs/preview.developer.concur.com/blob/main/src/api-reference/expense/expense-report/v4.reports.markdown"
+  },
+  {
+   "on": "Expense report",
+   "field": "businessPurpose",
+   "most": 64,
+   "says": "Business purpose is at most 64 characters.",
+   "from": "https://github.com/SAP-docs/preview.developer.concur.com/blob/main/src/api-reference/expense/expense-report/v4.reports.markdown"
+  },
+  {
+   "on": "Expense report",
+   "effect": "change",
+   "says": "Recalling a report moves it back to unsubmitted.",
+   "from": "https://github.com/SAP-docs/preview.developer.concur.com/blob/main/src/api-reference/expense/expense-report/v4.workflows.markdown"
+  },
+  {
+   "on": "Expense report",
+   "says": "Short approve and send-back addresses take a company token; recall needs a user token.",
+   "from": "https://github.com/SAP-docs/preview.developer.concur.com/blob/main/src/api-reference/expense/expense-report/v4.workflows.markdown"
+  },
+  {
+   "on": "Expense report",
+   "effect": "change",
+   "says": "Sending back a report with rejected expenses needs a comment naming why.",
+   "from": "https://github.com/SAP-docs/preview.developer.concur.com/blob/main/src/api-reference/expense/expense-report/v4.workflows.markdown"
+  },
+  {
+   "on": "Payment request",
+   "needs": [
+    "Name",
+    "InvoiceAmount",
+    "VendorRemitToIdentifier"
+   ],
+   "says": "A new invoice needs a name, an invoice amount and a vendor remit-to identifier.",
+   "from": "https://github.com/SAP-docs/preview.developer.concur.com/blob/main/src/api-reference/invoice/v3.payment-request.markdown"
+  },
+  {
+   "on": "Payment request",
+   "says": "Give one way to assign it: ledger code, an employee login, id or email, external policy id, or purchase order number.",
+   "from": "https://github.com/SAP-docs/preview.developer.concur.com/blob/main/src/api-reference/invoice/v3.payment-request.markdown"
+  },
+  {
+   "on": "Payment request",
+   "says": "Allocation percentages on a line must add up to 100.",
+   "from": "https://github.com/SAP-docs/preview.developer.concur.com/blob/main/src/api-reference/invoice/v3.payment-request.markdown"
+  },
+  {
+   "on": "Purchase order",
+   "says": "Each line takes either an expense type or an account code, never both.",
+   "from": "https://github.com/SAP-docs/preview.developer.concur.com/blob/main/src/api-reference/invoice/v3.purchase-order.markdown"
+  },
+  {
+   "on": "Purchase order",
+   "says": "A batch call succeeds with a 2xx even if every item failed; read the errors in the body.",
+   "from": "https://github.com/SAP-docs/preview.developer.concur.com/blob/main/src/api-reference/invoice/v3.purchase-order.markdown"
+  },
+  {
+   "on": "Purchase order",
+   "says": "A company token is needed to raise orders for several requestors.",
+   "from": "https://github.com/SAP-docs/preview.developer.concur.com/blob/main/src/api-reference/invoice/v3.purchase-order.markdown"
+  },
+  {
+   "on": "Vendor",
+   "says": "A vendor page returns 25 by default and at most 1000.",
+   "from": "https://github.com/SAP-docs/preview.developer.concur.com/blob/main/src/api-reference/invoice/v3.vendor.markdown"
+  }
+ ],
+ "errors": {
+  "shape": "own",
+  "reason": "errorMessage",
+  "example": {
+   "errorMessage": "Report is not in a state that allows this action",
+   "errorId": "a1b2c3",
+   "validationErrors": [
+    {
+     "source": "reportId",
+     "message": "Invalid value",
+     "id": "1"
+    }
+   ]
+  },
+  "from": "https://github.com/SAP-docs/preview.developer.concur.com/blob/main/src/api-reference/expense/expense-report/v4.workflows.markdown"
+ }
+}

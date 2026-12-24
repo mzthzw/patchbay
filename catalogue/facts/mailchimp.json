@@ -1,0 +1,170 @@
+{
+ "platform": "mailchimp",
+ "read": "2026-12-24",
+ "before": [
+  {
+   "id": "account",
+   "says": "Have a Mailchimp account; the pricing plan decides which features answer.",
+   "who": "you",
+   "from": "https://mailchimp.com/developer/marketing/docs/errors/"
+  },
+  {
+   "id": "key",
+   "says": "Create an API key under Account, API keys and copy it at once; it gives full access to the account.",
+   "who": "you",
+   "at": "https://us1.admin.mailchimp.com/account/api/",
+   "from": "https://mailchimp.com/developer/marketing/build/get-started/generate-your-api-key"
+  },
+  {
+   "id": "register",
+   "says": "To reach other people's accounts register an app under Registered Apps; the secret is shown once.",
+   "who": "you",
+   "only": "others",
+   "from": "https://mailchimp.com/developer/marketing/guides/access-user-data-oauth-2/"
+  }
+ ],
+ "ways": [
+  {
+   "auth": "basic",
+   "name": "API key",
+   "as": "person",
+   "fields": [
+    {
+     "name": "api_key",
+     "label": "API key",
+     "secret": true,
+     "find": "Account > API keys > Create New Key; sent as the password with any username"
+    }
+   ],
+   "make": "https://mailchimp.com/developer/marketing/build/get-started/generate-your-api-key",
+   "from": "https://mailchimp.com/developer/marketing/guides/quick-start/"
+  },
+  {
+   "auth": "oauth-code",
+   "name": "OAuth 2",
+   "as": "person",
+   "back": "http-localhost",
+   "fields": [
+    {
+     "name": "client_id",
+     "label": "client_id",
+     "secret": false,
+     "find": "Registered Apps page"
+    },
+    {
+     "name": "client_secret",
+     "label": "client_secret",
+     "secret": true,
+     "find": "Registered Apps page, shown once"
+    }
+   ],
+   "make": "https://mailchimp.com/developer/marketing/guides/access-user-data-oauth-2/",
+   "from": "https://mailchimp.com/developer/marketing/guides/access-user-data-oauth-2/"
+  }
+ ],
+ "hello": {
+  "method": "GET",
+  "base": "https://api.mailchimp.com",
+  "path": "/3.0/ping",
+  "name": "Health check that proves the key works",
+  "from": "https://mailchimp.com/developer/marketing/guides/quick-start/"
+ },
+ "limits": [
+  {
+   "says": "At most 10 requests at once per user; beyond that 429.",
+   "atOnce": 10,
+   "from": "https://mailchimp.com/developer/marketing/docs/errors/"
+  },
+  {
+   "says": "Request bodies over 16 MB are refused.",
+   "from": "https://mailchimp.com/developer/marketing/docs/errors/"
+  }
+ ],
+ "holds": [
+  {
+   "on": "Member",
+   "needs": [
+    "email_address",
+    "status"
+   ],
+   "says": "Adding a contact needs an email address and a status.",
+   "from": "https://mailchimp.com/developer/marketing/api/list-members/add-member-to-list/"
+  },
+  {
+   "on": "Member",
+   "after": "Audience",
+   "says": "A contact belongs to an audience, which must exist first.",
+   "from": "https://mailchimp.com/developer/marketing/guides/create-your-first-audience/"
+  },
+  {
+   "on": "Member",
+   "field": "status",
+   "choices": [
+    "subscribed",
+    "unsubscribed",
+    "cleaned",
+    "pending",
+    "transactional"
+   ],
+   "says": "Status is one of subscribed, unsubscribed, cleaned, pending or transactional.",
+   "from": "https://mailchimp.com/developer/marketing/api/list-members/add-member-to-list/"
+  },
+  {
+   "on": "Member",
+   "effect": "create",
+   "says": "Adding an email that already exists fails; use PUT to add or update.",
+   "from": "https://mailchimp.com/developer/marketing/guides/create-your-first-audience/"
+  },
+  {
+   "on": "Member",
+   "says": "On a double opt-in audience subscribed skips the confirmation email, so send pending.",
+   "from": "https://mailchimp.com/developer/marketing/guides/create-your-first-audience/"
+  },
+  {
+   "on": "Member",
+   "effect": "delete",
+   "says": "A plain delete only archives; delete-permanent erases the contact and it can never be imported again.",
+   "from": "https://mailchimp.com/developer/marketing/api/lists/members/create-member-action-delete-permanent"
+  },
+  {
+   "on": "Member",
+   "says": "Required address merge fields need street, city, state and zip together.",
+   "from": "https://mailchimp.com/developer/marketing/api/list-members/add-member-to-list/"
+  },
+  {
+   "on": "Campaign",
+   "effect": "send",
+   "says": "Send goes out at once, except RSS campaigns which follow their schedule.",
+   "from": "https://mailchimp.com/developer/marketing/api/campaigns/send-campaign/"
+  },
+  {
+   "on": "Campaign",
+   "effect": "delete",
+   "says": "The state can block an action: a campaign that is sending cannot be deleted.",
+   "from": "https://mailchimp.com/developer/marketing/docs/errors/"
+  },
+  {
+   "on": "Account",
+   "says": "A call is refused if the key owner's role or the plan does not allow that feature.",
+   "from": "https://mailchimp.com/developer/marketing/docs/errors/"
+  }
+ ],
+ "errors": {
+  "shape": "problem",
+  "reason": "detail",
+  "example": {
+   "type": "https://mailchimp.com/developer/marketing/docs/errors/",
+   "title": "Invalid Resource",
+   "status": 400,
+   "detail": "The resource submitted could not be validated.",
+   "instance": "a1b2c3d4"
+  },
+  "from": "https://mailchimp.com/developer/marketing/docs/errors/"
+ },
+ "events": {
+  "how": "webhook",
+  "signed": "X-Mailchimp-Signature (HMAC-SHA256 of timestamp.body)",
+  "says": "Answer within 10 seconds; retried over 75 minutes; signing secret shown once.",
+  "from": "https://mailchimp.com/developer/marketing/guides/sync-audience-data-webhooks/"
+ }
+}

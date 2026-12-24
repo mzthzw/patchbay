@@ -1,0 +1,161 @@
+{
+ "platform": "okta",
+ "read": "2026-12-24",
+ "before": [
+  {
+   "id": "org",
+   "says": "An Okta org; developers can sign up for the free Integrator plan.",
+   "who": "you",
+   "at": "https://developer.okta.com/signup/",
+   "from": "https://developer.okta.com/docs/guides/sign-into-web-app-redirect/node-express/main/"
+  },
+  {
+   "id": "admin",
+   "says": "An administrator account: a token carries the same rights as the admin who made it.",
+   "who": "admin",
+   "from": "https://developer.okta.com/docs/guides/create-an-api-token/main/"
+  },
+  {
+   "id": "scopes",
+   "says": "For sign-in, a Super Admin grants the app each Okta API scope it asks for.",
+   "who": "admin",
+   "only": "others",
+   "from": "https://developer.okta.com/docs/guides/implement-oauth-for-okta/main/"
+  }
+ ],
+ "ways": [
+  {
+   "auth": "key",
+   "name": "API token",
+   "as": "person",
+   "fields": [
+    {
+     "name": "domain",
+     "label": "Okta domain",
+     "secret": false,
+     "find": "Your org's address",
+     "example": "example.okta.com"
+    },
+    {
+     "name": "token",
+     "label": "API token",
+     "secret": true,
+     "find": "Admin Console; shown once. Sent as Authorization: SSWS <token>."
+    }
+   ],
+   "make": "https://developer.okta.com/docs/guides/create-an-api-token/main/",
+   "lasts": "Expires after 30 days unused; ends if its creator is deactivated.",
+   "from": "https://developer.okta.com/docs/guides/create-an-api-token/main/"
+  },
+  {
+   "auth": "oauth-code",
+   "name": "OIDC web application with Okta API scopes",
+   "as": "person",
+   "back": "http-localhost",
+   "fields": [
+    {
+     "name": "domain",
+     "label": "Okta domain",
+     "secret": false,
+     "find": "Your org's address",
+     "example": "example.okta.com"
+    },
+    {
+     "name": "client_id",
+     "label": "Client ID",
+     "secret": false,
+     "find": "App, General tab"
+    },
+    {
+     "name": "client_secret",
+     "label": "Client Secret",
+     "secret": true,
+     "find": "App, General tab"
+    }
+   ],
+   "make": "https://developer.okta.com/docs/guides/sign-into-web-app-redirect/node-express/main/",
+   "from": "https://developer.okta.com/docs/guides/implement-oauth-for-okta/main/"
+  }
+ ],
+ "hello": {
+  "method": "GET",
+  "path": "/api/v1/users/me",
+  "name": "Show the user behind the token",
+  "from": "https://developer.okta.com/docs/api/openapi/okta-management/management/tags/user/other/getuser"
+ },
+ "limits": [
+  {
+   "says": "Over quota returns 429; counters usually reset each minute. Quotas vary by plan and endpoint.",
+   "wait": "X-Rate-Limit-Reset",
+   "from": "https://developer.okta.com/docs/reference/rate-limits/"
+  }
+ ],
+ "holds": [
+  {
+   "on": "user",
+   "after": "deactivate",
+   "says": "A user must be deactivated before it can be deleted.",
+   "from": "https://help.okta.com/oie/en-us/Content/Topics/users-groups-profiles/usgp-deactivate-user-account.htm"
+  },
+  {
+   "on": "user",
+   "effect": "delete",
+   "says": "Deletion is permanent; a technical or billing contact cannot be deleted.",
+   "from": "https://help.okta.com/oie/en-us/Content/Topics/users-groups-profiles/usgp-deactivate-user-account.htm"
+  },
+  {
+   "on": "user",
+   "effect": "create",
+   "says": "Creating with activate false leaves the user STAGED.",
+   "from": "https://developer.okta.com/docs/api/openapi/okta-management/management/tag/User/"
+  },
+  {
+   "on": "user",
+   "effect": "access",
+   "says": "Activating a user with no enrolled authenticator leaves them PROVISIONED until they follow the email link.",
+   "from": "https://developer.okta.com/docs/api/openapi/okta-management/management/tag/User/"
+  },
+  {
+   "on": "app",
+   "effect": "access",
+   "says": "Scope tokens for Okta's own API come only from the org authorization server.",
+   "from": "https://developer.okta.com/docs/guides/implement-oauth-for-okta/main/"
+  },
+  {
+   "on": "app",
+   "effect": "access",
+   "says": "A granted scope does not exceed the signed-in admin's role; the call still fails.",
+   "from": "https://developer.okta.com/docs/guides/implement-oauth-for-okta/main/"
+  },
+  {
+   "on": "list",
+   "effect": "read",
+   "says": "Page with the next link in the Link header; do not build cursor addresses.",
+   "from": "https://developer.okta.com/docs/reference/core-okta-api/"
+  },
+  {
+   "on": "user",
+   "effect": "read",
+   "says": "Filter attribute names are case-sensitive.",
+   "from": "https://developer.okta.com/docs/reference/core-okta-api/"
+  }
+ ],
+ "errors": {
+  "shape": "own",
+  "reason": "errorSummary",
+  "example": {
+   "errorCode": "E0000007",
+   "errorSummary": "Not found: Resource not found: 00uexample (User)",
+   "errorLink": "E0000007",
+   "errorId": "oaeExample123",
+   "errorCauses": []
+  },
+  "from": "https://developer.okta.com/docs/reference/error-codes/"
+ },
+ "events": {
+  "how": "webhook",
+  "signed": "Authorization header holding your own secret",
+  "says": "Answer a one-time GET challenge; reply within 3 seconds; at most one retry.",
+  "from": "https://developer.okta.com/docs/concepts/event-hooks/"
+ }
+}

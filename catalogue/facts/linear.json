@@ -1,0 +1,213 @@
+{
+  "platform": "linear",
+  "read": "2026-12-24",
+  "before": [
+    {
+      "id": "member-keys",
+      "says": "Members can make API keys only if an admin has turned on Member API keys; admins always can.",
+      "who": "admin",
+      "from": "https://linear.app/docs/api-and-webhooks"
+    },
+    {
+      "id": "app",
+      "says": "For a sign-in, register an OAuth application.",
+      "who": "you",
+      "only": "others",
+      "at": "https://linear.app/settings/api/applications/new",
+      "from": "https://linear.app/developers/oauth-2-0-authentication.md"
+    }
+  ],
+  "ways": [
+    {
+      "auth": "key",
+      "name": "Personal API key",
+      "as": "person",
+      "fields": [
+        {
+          "name": "key",
+          "label": "API key",
+          "secret": true,
+          "find": "Settings, Account, Security & Access; can be limited to permissions and teams"
+        }
+      ],
+      "make": "https://linear.app/settings/account/security",
+      "from": "https://linear.app/docs/api-and-webhooks"
+    },
+    {
+      "auth": "oauth-code",
+      "name": "OAuth application",
+      "as": "person",
+      "fields": [
+        {
+          "name": "clientId",
+          "label": "Client ID",
+          "secret": false,
+          "find": "The application's settings"
+        },
+        {
+          "name": "clientSecret",
+          "label": "Client secret",
+          "secret": true,
+          "find": "The application's settings"
+        }
+      ],
+      "make": "https://linear.app/settings/api/applications/new",
+      "back": "http-localhost",
+      "lasts": "Access token 24 hours; refresh token 30 days, rotated",
+      "from": "https://linear.app/developers/oauth-2-0-authentication.md"
+    },
+    {
+      "auth": "oauth-client",
+      "name": "Client credentials",
+      "as": "service",
+      "fields": [
+        {
+          "name": "clientId",
+          "label": "Client ID",
+          "secret": false,
+          "find": "The application's settings"
+        },
+        {
+          "name": "clientSecret",
+          "label": "Client secret",
+          "secret": true,
+          "find": "The application's settings; turn client credentials on first"
+        }
+      ],
+      "make": "https://linear.app/settings/api/applications/new",
+      "lasts": "30 days, then ask again",
+      "from": "https://linear.app/developers/oauth-2-0-authentication.md"
+    }
+  ],
+  "hello": {
+    "method": "POST",
+    "path": "/graphql",
+    "base": "https://api.linear.app",
+    "call": "query Me { viewer { id name email } }",
+    "name": "Ask who the key belongs to",
+    "from": "https://linear.app/developers/graphql.md"
+  },
+  "limits": [
+    {
+      "says": "API key: 2,500 requests and 3,000,000 complexity points an hour; OAuth: 5,000 and 2,000,000.",
+      "wait": "Retry-After",
+      "from": "https://linear.app/developers/rate-limiting.md"
+    },
+    {
+      "says": "One query may cost at most 10,000 points; lists default to 50.",
+      "from": "https://linear.app/developers/rate-limiting.md"
+    }
+  ],
+  "holds": [
+    {
+      "on": "Issue",
+      "needs": [
+        "teamId"
+      ],
+      "says": "An issue needs a team.",
+      "from": "https://raw.githubusercontent.com/linear/linear/master/packages/sdk/src/schema.graphql"
+    },
+    {
+      "on": "Issue",
+      "needs": [
+        "title"
+      ],
+      "when": "no templateId is given",
+      "says": "A title is required unless a template is used.",
+      "from": "https://raw.githubusercontent.com/linear/linear/master/packages/sdk/src/schema.graphql"
+    },
+    {
+      "on": "Issue",
+      "after": "Team workflow state lookup",
+      "says": "The status must belong to the issue's team; look the team's states up first.",
+      "from": "https://raw.githubusercontent.com/linear/linear/master/packages/sdk/src/schema.graphql"
+    },
+    {
+      "on": "Issue",
+      "field": "priority",
+      "choices": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "says": "Priority is 0 none, 1 urgent, 2 high, 3 medium, 4 low.",
+      "from": "https://raw.githubusercontent.com/linear/linear/master/packages/sdk/src/schema.graphql"
+    },
+    {
+      "on": "Issue",
+      "effect": "change",
+      "says": "Sending labelIds on update replaces all labels; use addedLabelIds or removedLabelIds, never both forms.",
+      "from": "https://raw.githubusercontent.com/linear/linear/master/packages/sdk/src/schema.graphql"
+    },
+    {
+      "on": "Issue",
+      "says": "A project must include the issue's team.",
+      "from": "https://raw.githubusercontent.com/linear/linear/master/packages/sdk/src/schema.graphql"
+    },
+    {
+      "on": "Comment",
+      "effect": "create",
+      "says": "A comment needs a body and exactly one parent such as issueId; replies point to the thread's root comment.",
+      "from": "https://raw.githubusercontent.com/linear/linear/master/packages/sdk/src/schema.graphql"
+    },
+    {
+      "on": "Project",
+      "needs": [
+        "name",
+        "teamIds"
+      ],
+      "says": "A project needs a name and at least one team.",
+      "from": "https://raw.githubusercontent.com/linear/linear/master/packages/sdk/src/schema.graphql"
+    },
+    {
+      "on": "Attachment",
+      "needs": [
+        "issueId",
+        "title",
+        "url"
+      ],
+      "says": "An attachment needs an issue, title and url.",
+      "from": "https://raw.githubusercontent.com/linear/linear/master/packages/sdk/src/schema.graphql"
+    },
+    {
+      "on": "Attachment",
+      "effect": "change",
+      "says": "The same url on the same issue updates the existing attachment.",
+      "from": "https://linear.app/developers/attachments.md"
+    },
+    {
+      "on": "Issue",
+      "effect": "read",
+      "says": "Archived records are left out of lists unless includeArchived is true.",
+      "from": "https://linear.app/developers/graphql.md"
+    }
+  ],
+  "errors": {
+    "shape": "own",
+    "reason": "errors[0].message",
+    "example": {
+      "errors": [
+        {
+          "message": "Rate limit exceeded",
+          "extensions": {
+            "code": "RATELIMITED"
+          }
+        }
+      ]
+    },
+    "from": "https://linear.app/developers/rate-limiting.md"
+  },
+  "repeat": {
+    "field": "id",
+    "says": "A create accepts your own UUID v4 as id; reuse it when retrying.",
+    "from": "https://raw.githubusercontent.com/linear/linear/master/packages/sdk/src/schema.graphql"
+  },
+  "events": {
+    "how": "webhook",
+    "signed": "Linear-Signature",
+    "says": "Only admins or apps with admin scope make them; public https, not localhost; answer 200 within 5 seconds.",
+    "from": "https://linear.app/developers/webhooks.md"
+  }
+}

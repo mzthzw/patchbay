@@ -1,0 +1,164 @@
+{
+ "platform": "zoho-books",
+ "read": "2026-12-24",
+ "before": [
+  {
+   "id": "account",
+   "says": "Have a Zoho Books organisation; the daily call allowance depends on its plan.",
+   "who": "you",
+   "from": "https://www.zoho.com/books/api/v3/introduction/"
+  },
+  {
+   "id": "client",
+   "says": "Register a client in the Zoho developer console to get a client id and secret; a Self Client needs no domain or redirect address.",
+   "who": "you",
+   "from": "https://www.zoho.com/books/api/v3/oauth/"
+  },
+  {
+   "id": "region",
+   "says": "Use the sign-in and API domain of the data centre where the account lives, for example .eu.",
+   "who": "you",
+   "from": "https://www.zoho.com/books/api/v3/oauth/"
+  }
+ ],
+ "ways": [
+  {
+   "auth": "oauth-code",
+   "name": "Self Client",
+   "as": "person",
+   "back": "paste",
+   "make": "https://www.zoho.com/books/api/v3/oauth/",
+   "lasts": "Grant code 3 minutes by default, access token 1 hour, refresh token kept until revoked.",
+   "fields": [
+    {
+     "name": "client_id",
+     "label": "Client ID",
+     "secret": false,
+     "find": "Self Client, Client Secret tab"
+    },
+    {
+     "name": "client_secret",
+     "label": "Client Secret",
+     "secret": true,
+     "find": "Self Client, Client Secret tab"
+    },
+    {
+     "name": "code",
+     "label": "Generate Code",
+     "secret": true,
+     "find": "Self Client, Generate Code tab, after entering scopes"
+    }
+   ],
+   "from": "https://www.zoho.com/books/api/v3/oauth/"
+  }
+ ],
+ "always": [
+  {
+   "in": "query",
+   "name": "organization_id",
+   "value": "id from GET /organizations",
+   "from": "https://www.zoho.com/books/api/v3/introduction/"
+  }
+ ],
+ "hello": {
+  "method": "GET",
+  "base": "https://www.zohoapis.com/books/v3",
+  "path": "/organizations",
+  "name": "List the organisations and their names",
+  "from": "https://www.zoho.com/books/api/v3/introduction/"
+ },
+ "limits": [
+  {
+   "says": "100 requests a minute for each organisation.",
+   "perMinute": 100,
+   "from": "https://www.zoho.com/books/api/v3/introduction/"
+  },
+  {
+   "says": "Daily allowance by plan: 1,000 free, 2,000 Standard, 5,000 Professional, 10,000 above.",
+   "perDay": 1000,
+   "from": "https://www.zoho.com/books/api/v3/introduction/"
+  },
+  {
+   "says": "Calls at once: 5 on the free plan, 10 on paid.",
+   "atOnce": 5,
+   "from": "https://www.zoho.com/books/api/v3/introduction/"
+  }
+ ],
+ "holds": [
+  {
+   "on": "Invoice",
+   "needs": [
+    "customer_id"
+   ],
+   "says": "An invoice needs a customer_id that exists in this organisation.",
+   "from": "https://www.zoho.com/books/api/v3/invoices/"
+  },
+  {
+   "on": "Invoice",
+   "after": "Contact",
+   "says": "The customer must exist before the invoice.",
+   "from": "https://www.zoho.com/books/api/v3/invoices/"
+  },
+  {
+   "on": "Invoice",
+   "says": "A custom invoice number needs ignore_auto_number_generation=true; otherwise leave it empty.",
+   "from": "https://www.zoho.com/books/api/v3/invoices/"
+  },
+  {
+   "on": "Invoice",
+   "field": "invoice_number",
+   "most": 100,
+   "says": "Invoice numbers are at most 100 characters.",
+   "from": "https://www.zoho.com/books/api/v3/invoices/"
+  },
+  {
+   "on": "Invoice",
+   "says": "Invoice numbers are unique within the organisation.",
+   "from": "https://www.zoho.com/books/api/v3/invoices/"
+  },
+  {
+   "on": "Bill",
+   "says": "Bill numbers are unique within the organisation.",
+   "from": "https://www.zoho.com/books/api/v3/bills/"
+  },
+  {
+   "on": "Bill",
+   "effect": "delete",
+   "says": "A bill with payments applied cannot be deleted.",
+   "from": "https://www.zoho.com/books/api/v3/bills/"
+  },
+  {
+   "on": "Contact",
+   "needs": [
+    "contact_name"
+   ],
+   "says": "A contact needs a display name.",
+   "from": "https://www.zoho.com/books/api/v3/contacts/"
+  },
+  {
+   "on": "CustomerPayment",
+   "needs": [
+    "customer_id",
+    "payment_mode",
+    "invoices"
+   ],
+   "says": "A customer payment needs the customer, the payment mode and the invoices it pays.",
+   "from": "https://www.zoho.com/books/api/v3/customer-payments/"
+  },
+  {
+   "on": "CustomerPayment",
+   "effect": "money",
+   "says": "Each invoice on a payment needs its id and the amount applied.",
+   "from": "https://www.zoho.com/books/api/v3/customer-payments/"
+  }
+ ],
+ "errors": {
+  "shape": "own",
+  "reason": "message",
+  "example": {
+   "code": 1002,
+   "message": "Invoice does not exist."
+  },
+  "from": "https://www.zoho.com/books/api/v3/errors/"
+ }
+}
