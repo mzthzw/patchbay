@@ -16,7 +16,7 @@ import { PLACES } from "./screens.ts";
 import { chat, side, turnSide } from "./side.ts";
 
 const MAC = typeof navigator !== "undefined" && /mac/i.test(navigator.platform);
-const Sign = () => <svg width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="3.2" aria-hidden><path d="M7.5 13.6c0 17 17 17 17 0" /><circle cx="7.5" cy="9" r="4.6" stroke="var(--agents)" /><circle cx="24.5" cy="9" r="4.6" stroke="var(--connections)" /></svg>;
+const Sign = () => <svg width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="2.8" aria-hidden><path d="M5.6 22.1C5.6 46.1 26.4 -14.1 26.4 9.9" /><circle cx="5.6" cy="18.4" r="3.7" fill="currentColor" /><circle cx="26.4" cy="13.6" r="3.7" /></svg>;
 
 export function Bar({ route }: { route: Route }) {
   const ground = ui.use((s) => s.ground), small = useSmall(), talks = side.use((s) => s.open), place = route.screen?.place, title = data.use((s) => !route.agent ? "" : s.name === route.agent && s.agent ? s.agent.blueprint.title : s.agents?.find((a) => a.name === route.agent)?.title ?? ""), dark = ground === "dark";

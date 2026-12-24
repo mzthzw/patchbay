@@ -2,13 +2,15 @@
 html { background: #fff; } html[data-ground="dark"] { background: #0f0f0f; }
 #start { display: none; position: fixed; inset: 0; z-index: 60; overflow: hidden; cursor: default; background: #fff; color: #0d0d0d; --rim: #858585; --says: #525252; } html[data-ground="dark"] #start { background: #0f0f0f; color: #f3f3f3; --rim: #727272; --says: #b4b4b4; }
 html[data-start="day"] #start, html[data-start="short"] #start, html[data-start="fade"] #start { display: block; }
-#start svg { position: absolute; left: 50vw; top: 46vh; width: min(123.2px, 16.5vw); aspect-ratio: 1; transform: translate(-50%, -50%); fill: none; stroke: currentColor; stroke-width: 3.2; }
+#start svg { position: absolute; left: 50vw; top: 46vh; width: min(123.2px, 16.5vw); aspect-ratio: 1; transform: translate(-50%, -50%); fill: none; stroke: currentColor; stroke-width: 2.8; }
 #start .start-socket { display: none; fill: #000; stroke: none; } #start .start-socket + circle { display: none; stroke: var(--rim); stroke-width: .8; }
-.start-one { stroke: #E5482D; } .start-two { stroke: #2B59E0; } html[data-ground="dark"] .start-one { stroke: #FF6A4D; } html[data-ground="dark"] .start-two { stroke: #7A9BFF; }
+.start-one { fill: #E5482D; stroke: #E5482D; } .start-two { stroke: #2B59E0; } html[data-ground="dark"] .start-one { fill: #FF6A4D; stroke: #FF6A4D; } html[data-ground="dark"] .start-two { stroke: #7A9BFF; }
 /* The day's first: close to one socket, which is in the middle. */
-html[data-start="day"] #start svg { width: min(242px, 48.4vw); transform: translate(-23.4375%, -28.125%); } html[data-start="day"] #start .start-mark { display: none; } html[data-start="day"] #start .start-socket, html[data-start="day"] #start .start-socket + circle { display: inline; }
+html[data-start="day"] #start svg { width: min(242px, 48.4vw); transform: translate(-17.5%, -57.5%); } html[data-start="day"] #start .start-mark { display: none; } html[data-start="day"] #start .start-socket, html[data-start="day"] #start .start-socket + circle { display: inline; }
+/* The cables to the names go behind the page, whose own pieces are clear until it is there. */
+html[data-start] body { isolation: isolate; } html[data-start] .page { background: none; } #start-under { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
 #start canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 #start p { position: absolute; left: 20px; right: 20px; top: calc(46vh + 118px); margin: 0; text-align: center; font: 450 14px/20px "Schibsted Grotesk", system-ui, sans-serif; color: var(--says); text-wrap: balance; } #start p b { color: inherit; font-weight: 700; }
 html[data-start="day"] .brand, html[data-start="short"] .brand, html[data-start="plug"] .brand svg { opacity: 0; }
 /* Nothing answers: the cable stays out (public/off.html). */
-#start.start-off { display: block; } #start.start-off svg { width: min(123.2px, 16.5vw); overflow: visible; transform: translate(-23.4375%, -28.125%); } #start.start-off .start-socket, #start.start-off .start-socket + circle { display: inline; } #start h1 { position: absolute; left: 20px; right: 20px; top: calc(46vh + 78px); margin: 0; text-align: center; font: 650 20px/26px "Schibsted Grotesk", system-ui, sans-serif; letter-spacing: -.015em; text-wrap: balance; }
+#start.start-off { display: block; } #start.start-off svg { width: min(123.2px, 16.5vw); overflow: visible; transform: translate(-17.5%, -57.5%); } #start.start-off .start-socket, #start.start-off .start-socket + circle { display: inline; } #start h1 { position: absolute; left: 20px; right: 20px; top: calc(46vh + 78px); margin: 0; text-align: center; font: 650 20px/26px "Schibsted Grotesk", system-ui, sans-serif; letter-spacing: -.015em; text-wrap: balance; }

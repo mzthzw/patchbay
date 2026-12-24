@@ -5,8 +5,8 @@ import { many } from "../../lib/words.ts";
 import { advance, spring, type Spring } from "../../lib/spring.ts";
 import { joined, shelf } from "../state.ts";
 import { draw, type Look, type Name, type Stage } from "./draw.ts";
-import { Leads, type Point } from "./leads.ts";
-import { Scene, type Set } from "./scene.ts";
+import { Leads } from "./leads.ts";
+import { A, SIGN, Scene, type Point, type Set } from "./scene.ts";
 
 type Way = "agents" | "library" | "connections";
 const find = (s: string) => document.querySelector<HTMLElement>(s), calls = () => data.get().platforms?.reduce((n, p) => n + Object.values(p.calls).reduce((a, b) => a + b, 0), 0) ?? 0;
@@ -25,7 +25,7 @@ function line(box: HTMLElement) {
 }
 /** Heard once, when it is over or when nothing answers. */
 const heard = document.createElement("p"); const tell = (s: string) => { if (!heard.isConnected) { heard.className = "sr"; heard.setAttribute("role", "status"); document.body.append(heard); } setTimeout(() => { heard.textContent = s; }, 60); };
-function over() { const d = document.documentElement; delete d.dataset.start; find("#start")?.remove(); try { if (location.pathname === "/") localStorage.setItem("patchbay.day", new Date().toDateString()); sessionStorage.setItem("patchbay.open", "1"); } catch { /* A browser that keeps nothing starts in full each time. */ } }
+function over() { const d = document.documentElement; delete d.dataset.start; find("#start")?.remove(); find("#start-under")?.remove(); try { if (location.pathname === "/") localStorage.setItem("patchbay.day", new Date().toDateString()); sessionStorage.setItem("patchbay.open", "1"); } catch { /* A browser that keeps nothing starts in full each time. */ } }
 const ENDS = ["keydown", "pointerdown", "wheel", "touchmove"] as const;
 /** Calls `fn` each frame until it says it is done. */
 const each = (fn: (now: number) => boolean) => { const on = (now: number) => { if (!fn(now)) requestAnimationFrame(on); }; requestAnimationFrame(on); };
@@ -44,7 +44,7 @@ function fade() {
 
 interface Shown { el: HTMLElement; s: Spring; when: () => boolean }
 function play(kind: "day" | "short") {
-  const box = find("#start")!, canvas = document.createElement("canvas"), g = canvas.getContext("2d"), says = line(box); if (!g) return over();
+  const box = find("#start")!, canvas = document.createElement("canvas"), behind = document.createElement("canvas"), g = canvas.getContext("2d"), under = behind.getContext("2d"), says = line(box); if (!g || !under) return over(); behind.id = "start-under"; behind.setAttribute("aria-hidden", "true");
   const ask = import.meta.env?.DEV ? new URLSearchParams(location.search).get("start") ?? "" : "", rate = Number(/([\d.]+)x/.exec(ask)?.[1] ?? 1) || 1; let stop = Number(/at:(\d+)/.exec(ask)?.[1] ?? Infinity);
   let scene: Scene | null = null, leads: Leads | null = null, stage: Stage | null = null, first = 0, was = 0, fast = false, off = false, said = false, open = false, slowest = 0, work = 0, frames = 0; const shown: Shown[] = []; let rows: { el: HTMLElement; way: Way }[] = [], ready = false;
   document.fonts.load('700 15px "Schibsted Grotesk"', "Patchbay").then(() => { ready = true; }, () => { ready = true; });
@@ -55,14 +55,14 @@ function play(kind: "day" | "short") {
     const span = brand.querySelector("span"), seen = !!span && span.getBoundingClientRect().width > 1, face = getComputedStyle(brand), font = `${face.fontWeight} ${face.fontSize} ${face.fontFamily}`, name: Name = { letters: [], y: 0 }; g.font = font;
     if (seen) { const text = span!.firstChild!, r = document.createRange(), dot = document.createElement("i"); dot.style.cssText = "display:inline-block;width:0;height:0"; span!.append(dot); name.y = dot.getBoundingClientRect().bottom; dot.remove(); [...text.textContent!].forEach((is, i) => { r.setStart(text, i); r.setEnd(text, i + 1); name.letters.push({ is, x: r.getBoundingClientRect().left }); }); }
     else { let x = m.right + 8; for (const is of "Patchbay") { name.letters.push({ is, x }); x += g.measureText(is).width - .225; } name.y = m.top + m.height / 2 + 5; }
-    const mark = { x: m.left + m.width / 2, y: m.top + m.height / 2, w: m.width }, s = kind === "day" ? Math.min(11, w * .022) * 22 / m.width : Math.min(5.6, w * .0075) * 22 / m.width, k = m.width / 32 * s;
-    const where: Set = { w, h, kind, mark, brand: seen ? span!.getBoundingClientRect().right - m.left : m.width, from: kind === "day" ? { x: w / 2 + 8.5 * k, y: h * .46 + 7 * k, s } : { x: w / 2, y: h * .46, s } };
-    const look: Look = { ink, ground: v("--ground"), rim: v("--edge"), jack: v("--jack"), font, one: v("--agents"), two: v("--connections"), ways: [] }; canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); stage = { g, dpr, set: where, look, name, r: 5, to: [] }; scene = new Scene(where); return true;
+    const mark = { x: m.left + m.width / 2, y: m.top + m.height / 2, w: m.width }, s = kind === "day" ? Math.min(11, w * .022) * 22 / m.width : Math.min(5.6, w * .0075) * 22 / m.width, k = m.width / SIGN * s, last = name.letters.at(-1)!;
+    const where: Set = { w, h, kind, mark, brand: seen ? span!.getBoundingClientRect().right - m.left : m.width, word: last.x + g.measureText(last.is).width - m.left, from: kind === "day" ? { x: w / 2 + (SIGN / 2 - A.x) * k, y: h * .46 + (SIGN / 2 - A.y) * k, s } : { x: w / 2, y: h * .46, s } };
+    const look: Look = { ink, ground: v("--ground"), rim: v("--edge"), jack: v("--jack"), font, one: v("--agents"), two: v("--connections"), ways: [] }; canvas.width = behind.width = Math.round(w * dpr); canvas.height = behind.height = Math.round(h * dpr); document.body.prepend(behind); stage = { g, under, dpr, set: where, look, name, r: 5, to: [] }; scene = new Scene(where); return true;
   };
   /** The page as it stands, out of sight until its turn. */
   const page = () => {
     if (leads || !scene || !stage) return; const s = scene; rows = [...document.querySelectorAll<HTMLElement>("[data-way]")].map((el) => ({ el, way: el.dataset.way as Way }));
-    const css = getComputedStyle(document.documentElement), to: Point[] = rows.map(({ el }) => { const b = el.querySelector(".jack")!.getBoundingClientRect(); stage!.r = b.width / 2 - 2; return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; }); stage.to = to; stage.look.ways = rows.map((r) => css.getPropertyValue(`--${r.way}`).trim()); leads = new Leads(to, kind === "short");
+    const css = getComputedStyle(document.documentElement), to: Point[] = rows.map(({ el }) => { const b = el.querySelector(".jack")!.getBoundingClientRect(); stage!.r = b.width / 2 - 2; return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; }); stage.to = to; stage.look.ways = rows.map((r) => css.getPropertyValue(`--${r.way}`).trim()); leads = new Leads(to, kind === "short", stage.r + 2);
     const add = (el: Element | null, when: () => boolean) => { if (el instanceof HTMLElement) shown.push({ el, s: spring(0), when }); }, after = (ms: number) => () => !!s.back && s.t >= s.back + ms; let land = 0; const lands = (ms: number) => () => { if (s.landing) land ||= s.t; return !!land && s.t >= land + ms; };
     const quick = kind === "short"; add(find(".hub-ask"), after(quick ? 0 : 160)); add(find(".hub-carry"), after(quick ? 0 : 240)); for (const el of document.querySelectorAll(".hub > :not(.hub-ask, .hub-carry, nav)")) add(el, after(quick ? 0 : 240)); add(find(".top"), lands(0)); let i = 1; for (const el of document.querySelectorAll(".top > :not(.brand, .places), .places > *")) add(el, lands(quick ? 0 : 22 * i++));
     for (const { el } of shown) { el.style.opacity = "0"; el.style.willChange = "opacity"; } for (const { el } of rows) { el.style.opacity = "0"; el.style.willChange = "opacity, transform"; }
