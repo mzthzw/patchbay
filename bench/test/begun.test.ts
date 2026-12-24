@@ -17,6 +17,6 @@ test("a working week is said in words", () => {
 });
 test("what was kept is read back, and what is left is counted", () => {
   assert.equal(read("{"), null); assert.equal(read(null), null); assert.deepEqual(read('{"at":"gone","done":["worker","gone"]}'), { at: "worker", done: ["worker"], over: false });
-  assert.equal(left({ at: "company", done: ["worker", "models"], over: false, started: true }), 5); assert.equal(left({ at: "worker", done: [], over: false, started: false }), 0); assert.equal(left({ at: "first", done: [], over: true, started: true }), 0);
-  assert.equal(after("worker"), "models"); assert.equal(after("first"), undefined); assert.equal(moneyOf("en-GB"), "GBP"); assert.equal(moneyOf("de-AT"), "EUR"); assert.equal(moneyOf("en"), null);
+  assert.equal(left({ at: "company", done: ["worker", "models"], over: false, started: true }), 4); assert.equal(left({ at: "signin", done: ["worker", "platforms"], over: false, started: true }), 5); assert.equal(left({ at: "worker", done: [], over: false, started: false }), 0); assert.equal(left({ at: "first", done: [], over: true, started: true }), 0);
+  assert.equal(after("worker"), "models"); assert.equal(after("first"), undefined); assert.equal(after("platforms"), "signin"); assert.equal(after("platforms", false), "view"); assert.equal(after("signin", false), "view"); assert.equal(moneyOf("en-GB"), "GBP"); assert.equal(moneyOf("de-AT"), "EUR"); assert.equal(moneyOf("en"), null);
 });

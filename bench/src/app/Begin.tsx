@@ -18,7 +18,7 @@ import { Failed } from "../ui/Parts.tsx";
 import { Pick } from "../ui/Pick.tsx";
 import { TimeField } from "../ui/When.tsx";
 import { from } from "./api.ts";
-import { after, begun, DAYS, fitting, keep, moneyOf, named, PARTS, week, type Named, type Part } from "./begun.ts";
+import { after, begun, DAYS, fitting, keep, moneyOf, named, PARTS, partsFor, week, type Named, type Part } from "./begun.ts";
 import { Slow } from "./Pages.tsx";
 import { HOW, SignIn } from "./SignIn.tsx";
 import { house, joined, keepHouse, loadHouse, loadJoined } from "./state.ts";
@@ -30,31 +30,35 @@ const LIST = new Intl.ListFormat("en-GB");
 interface Wrong { at: string; says: string }
 const uses = () => data.get().agent?.blueprint.platforms.map((p) => p.id) ?? [];
 
+const useParts = () => { const some = data.use((s) => !s.name && !!s.agent?.blueprint.platforms.length); return useMemo(() => partsFor(some), [some]); };
+
 export default function Begin({ scroller }: { scroller: RefObject<HTMLDivElement | null> }) {
-  const [want] = useParam("at"), kept = begun.use((s) => s.at), id = PARTS.find((p) => p.id === want)?.id ?? kept, at = PARTS.findIndex((p) => p.id === id), was = useRef(at), way = at < was.current ? -1 : 1, all = house.use((s) => s.at), bad = house.use((s) => s.bad), rows = data.use((s) => s.platforms);
+  const [want] = useParam("at"), kept = begun.use((s) => s.at), id = PARTS.find((p) => p.id === want)?.id ?? kept, parts = useParts(), at = Math.max(0, parts.findIndex((p) => p.id === id)), was = useRef(at), way = at < was.current ? -1 : 1, all = house.use((s) => s.at), bad = house.use((s) => s.bad), rows = data.use((s) => s.platforms);
   useEffect(() => { void loadHouse(); void loadJoined(); open(""); return () => { const { name, agent } = data.get(); if (!name && agent) data.set({ agent: { ...agent, blueprint: { ...agent.blueprint, platforms: [], title: "New agent" } } }); }; }, []);
   useEffect(() => { was.current = at; if (want !== id) go(here(id), "replace"); if (begun.get().at !== id || !begun.get().started) keep({ at: id, over: false }); scroller.current?.scrollTo(0, 0); }, [id, want]);
   // What was picked before stands on the board again, and what is picked now is kept a moment later.
-  const picked = data.use((s) => s.name ? undefined : s.agent?.blueprint.platforms), ready = useRef(false);
-  useEffect(() => { if (ready.current || !all || !rows || !picked) return; ready.current = true; const had = (all.house.set["company.platforms"] as string[] | undefined ?? []).filter((p) => platform(p) && !picked.some((x) => x.id === p)); if (had.length) data.set((s) => s.agent && !s.name ? { agent: { ...s.agent, blueprint: { ...s.agent.blueprint, platforms: [...s.agent.blueprint.platforms, ...had.map((p) => ({ id: p, as: "service" as const, auth: "" }))] } } } : {}); }, [all, rows, picked]);
-  const list = picked?.map((p) => p.id).join(); useEffect(() => { if (!ready.current || list === undefined) return; const now = list ? list.split(",") : [], had = house.get().at?.house.set["company.platforms"] as string[] | undefined; if ((had ?? []).join() === list) return; const t = setTimeout(() => void keepHouse({ set: { "company.platforms": now } }).catch(() => {}), 500); return () => clearTimeout(t); }, [list]);
+  const picked = data.use((s) => s.name ? undefined : s.agent?.blueprint.platforms), [ready, setReady] = useState(false);
+  // An address kept from when there was something to sign in to.
+  useEffect(() => { if (ready && id === "signin" && !picked?.length) go(here("view"), "replace"); }, [ready, id, picked]);
+  useEffect(() => { if (ready || !all || !rows || !picked) return; setReady(true); const had = (all.house.set["company.platforms"] as string[] | undefined ?? []).filter((p) => platform(p) && !picked.some((x) => x.id === p)); if (had.length) data.set((s) => s.agent && !s.name ? { agent: { ...s.agent, blueprint: { ...s.agent.blueprint, platforms: [...s.agent.blueprint.platforms, ...had.map((p) => ({ id: p, as: "service" as const, auth: "" }))] } } } : {}); }, [all, rows, picked]);
+  const list = picked?.map((p) => p.id).join(); useEffect(() => { if (!ready || list === undefined) return; const now = list ? list.split(",") : [], had = house.get().at?.house.set["company.platforms"] as string[] | undefined; if ((had ?? []).join() === list) return; const t = setTimeout(() => void keepHouse({ set: { "company.platforms": now } }).catch(() => {}), 500); return () => clearTimeout(t); }, [list, ready]);
   const View = VIEW[id];
-  return <div className="begin"><Along at={at} />{!all ? <><h1>{PARTS[at]!.name}</h1>{bad ? <Failed says={bad} again={() => void loadHouse()} /> : <Slow />}</> : <m.div key={id} initial={{ opacity: 0, x: 14 * way }} animate={{ opacity: 1, x: 0 }} transition={{ duration: .22, ease: [.2, .7, .3, 1] }}><View scroller={scroller} /></m.div>}</div>;
+  return <div className="begin"><Along at={at} parts={parts} /><div>{!all ? <><h1>{parts[at]!.name}</h1>{bad ? <Failed says={bad} again={() => void loadHouse()} /> : <Slow />}</> : <m.div key={id} initial={{ opacity: 0, x: 14 * way }} animate={{ opacity: 1, x: 0 }} transition={{ duration: .22, ease: [.2, .7, .3, 1] }}><View scroller={scroller} /></m.div>}</div></div>;
 }
 
 /** The questions on one cable: a socket for each, filled when it is answered. */
-function Along({ at }: { at: number }) {
+function Along({ at, parts }: { at: number; parts: ReturnType<typeof partsFor> }) {
   const done = begun.use((s) => s.done);
-  return <nav className="begin-line" aria-label="The first questions"><ol>{PARTS.map((p, i) => <li key={p.id}><Link to={here(p.id)} aria-current={i === at ? "step" : undefined} aria-label={`${p.name}${done.includes(p.id) ? ", answered" : ""}`} title={p.name}><i className={cx("begin-jack", done.includes(p.id) && "begin-in", i === at && "begin-at")} aria-hidden /></Link></li>)}</ol><span aria-hidden>{at + 1} of {PARTS.length}</span></nav>;
+  return <nav className="begin-line" aria-label="The first questions"><ol>{parts.map((p, i) => <li key={p.id}><Link to={here(p.id)} aria-current={i === at ? "step" : undefined} aria-label={`${p.name}${done.includes(p.id) ? ", answered" : ""}`} title={p.name}><i className={cx("begin-jack", done.includes(p.id) && "begin-in", i === at && "begin-at")} aria-hidden /></Link></li>)}</ol><span aria-hidden>{at + 1} of {parts.length}</span></nav>;
 }
 
 interface Asked { id: Part; q: string; says?: ReactNode; /** Its fields are sent with Enter. */ form?: boolean; go?: string; /** Keeps what was answered. Gives what stands in the way of it. */ keep: () => Wrong[] | Promise<Wrong[]>; /** Where it goes from here, when that is not the next question. */ next?: () => string | undefined; later?: string; onLater?: () => boolean; children: ReactNode }
 /** One question, and the two ways on from it. */
 function Ask({ id, q, says, form, go: onward = "Go on", keep: hold, next, later = "Leave it for later", onLater, children }: Asked) {
-  const [bad, setBad] = useState<Wrong[]>([]), [no, setNo] = useState(""), [busy, setBusy] = useState(false), head = useRef<HTMLHeadingElement>(null), sum = useRef<HTMLDivElement>(null), i = PARTS.findIndex((p) => p.id === id), before = PARTS[i - 1];
+  const [bad, setBad] = useState<Wrong[]>([]), [no, setNo] = useState(""), [busy, setBusy] = useState(false), head = useRef<HTMLHeadingElement>(null), sum = useRef<HTMLDivElement>(null), parts = useParts(), before = parts[parts.findIndex((p) => p.id === id) - 1];
   // The first one is not jumped to: whoever comes by the address starts at the top of the page.
   const came = useRef(false); useEffect(() => { if (came.current) return; came.current = true; if (document.activeElement && document.activeElement !== document.body) head.current?.focus({ preventScroll: true }); }, []);
-  const on = () => { const to = after(id); if (to) go(here(to)); else { keep({ over: true, at: "worker" }); go("/"); } };
+  const on = () => { const to = after(id, uses().length > 0); if (to) go(here(to)); else { keep({ over: true, at: "worker" }); go("/"); } };
   const send = async () => {
     if (busy) return; setBusy(true); setNo("");
     try { const wrong = await hold(); setBad(wrong); if (wrong.length) { requestAnimationFrame(() => sum.current?.focus()); return; } keep({ done: [...new Set([...begun.get().done, id])] }); const to = next?.(); if (to) go(to); else on(); }
@@ -126,7 +130,7 @@ function Signing() {
   const picked = data.use((s) => s.agent?.blueprint.platforms), all = joined.use((s) => s.all), [want, setWant] = useParam("platform"), ids = picked?.map((p) => p.id) ?? [], inside = (id: string) => all?.some((c) => c.platform === id && c.state === "connected") ?? false;
   const left = ids.filter((x) => !inside(x)), id = ids.includes(want) ? want : left[0] ?? ids[0], on = id ? left.filter((x) => x !== id && ids.indexOf(x) > ids.indexOf(id))[0] : undefined, to = (x: string) => `/begin?at=signin&platform=${e(x)}`, row = useRef<HTMLUListElement>(null);
   useEffect(() => { row.current?.querySelector("[aria-current]")?.scrollIntoView({ block: "nearest", inline: "nearest" }); }, [id]);
-  if (!id) return <Ask id="signin" q="Nothing to sign in to yet" says="No platform is picked." keep={() => []}><p><Link className="button button-2" to={here("platforms")}>Pick platforms</Link></p></Ask>;
+  if (!id) return <><h1>Signing in</h1><Slow /></>;
   const name = nameOf(id), open = !inside(id);
   return <Ask key={id} id="signin" q={`Sign in to ${name}`} says="Until you do, an agent is tried on made-up records, so any of these can wait." go={on ? `Go on to ${nameOf(on)}` : "Go on"} keep={() => []} next={() => on ? to(on) : undefined} later={open && on ? `Leave ${name} for later` : "Leave the rest for later"} onLater={() => { if (!open || !on) return false; go(to(on)); return true; }}>
     <ul ref={row} className="begin-row" aria-label="What was picked">{ids.map((x) => { const p = platform(x), c = all?.find((y) => y.platform === x); return <li key={x}><button type="button" aria-current={x === id ? "true" : undefined} aria-label={`${nameOf(x)}, ${c ? HOW[c.state] : "Not signed in"}`} title={`${nameOf(x)}. ${c ? HOW[c.state] : "Not signed in"}`} onClick={() => setWant(x, "push")}>{p && <Mark logo={p.logo} name={p.name} size={26} beside />}{inside(x) && <Icon name="check" size={14} />}</button></li>; })}</ul>

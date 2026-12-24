@@ -13,9 +13,11 @@ export function read(text: string | null): Begun | null { try { const x = JSON.p
 const kept = () => { try { return read(localStorage.getItem(KEY)); } catch { return null; } };
 export const begun = store<Begun & { started: boolean }>((() => { const k = kept(); return { ...(k ?? FRESH), started: !!k }; })());
 export function keep(next: Partial<Begun>) { begun.set({ ...next, started: true }); const { at, done, over } = begun.get(); try { localStorage.setItem(KEY, JSON.stringify({ at, done, over })); } catch { /* A browser that keeps nothing starts at the first question again. */ } }
-export const after = (id: Part): Part | undefined => PARTS[PARTS.findIndex((p) => p.id === id) + 1]?.id;
+/** The questions there are. With no platform picked there is nothing to sign in to, so that is not one. */
+export const partsFor = (picked: boolean): (typeof PARTS)[number][] => PARTS.filter((p) => picked || p.id !== "signin");
+export const after = (id: Part, picked = true): Part | undefined => partsFor(picked || id === "signin")[partsFor(picked || id === "signin").findIndex((p) => p.id === id) + 1]?.id;
 /** What is left of it for somebody who stopped half way. 0: nothing, or it was never begun. */
-export const left = (b: Begun & { started: boolean }) => b.started && !b.over ? PARTS.filter((p) => !b.done.includes(p.id)).length : 0;
+export const left = (b: Begun & { started: boolean }) => b.started && !b.over ? partsFor(b.done.includes("platforms")).filter((p) => !b.done.includes(p.id)).length : 0;
 
 export interface Named { found: PlatformRow[]; /** A name several go by. */ which: { says: string; of: PlatformRow[] }[]; none: string[] }
 /** Platforms out of a list as people type or paste one: a name on each line, or with commas between. */

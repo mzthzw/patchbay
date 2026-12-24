@@ -2,7 +2,6 @@
 import { useDeferredValue, useEffect, useState } from "react";
 import type { Act, Per, Rule, Who } from "../../../src/rules/types.ts";
 import { Refused } from "../data/api.ts";
-import { data } from "../data/state.ts";
 import { where } from "../lib/route.ts";
 import { many } from "../lib/words.ts";
 import { Sheet } from "../ui/Float.tsx";
@@ -14,6 +13,7 @@ import { fits } from "./finder.ts";
 import { Slow } from "./Pages.tsx";
 import { loadShelf, shelf } from "./state.ts";
 import { homeOf } from "./way.ts";
+import { Who as Agent } from "./Who.tsx";
 
 type Named = Record<string, { about: string }> | undefined;
 const plain = (s: string) => s.replace(/[-_.]/g, " "), cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1),
@@ -31,7 +31,7 @@ const told = (a: Act) => a.do === "stop" || a.do === "need" ? a.tell : a.do === 
 const day = (s: string) => new Date(s).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
 export default function Book() {
-  const name = where.use((s) => s.route.part.book ?? ""), [got, set] = useState<RuleBook | null>(null), [bad, setBad] = useState<Error | null>(null), [n, again] = useState(0), [q, setQ] = useState(""), words = useDeferredValue(q.trim()), [open, setOpen] = useState<Rule | null>(null), agents = data.use((s) => s.agents), uses = shelf.use((s) => s.at?.books.find((b) => b.name === name)?.agents);
+  const name = where.use((s) => s.route.part.book ?? ""), [got, set] = useState<RuleBook | null>(null), [bad, setBad] = useState<Error | null>(null), [n, again] = useState(0), [q, setQ] = useState(""), words = useDeferredValue(q.trim()), [open, setOpen] = useState<Rule | null>(null), uses = shelf.use((s) => s.at?.books.find((b) => b.name === name)?.agents);
   useEffect(() => { let on = true; void loadShelf(); from.book(name).then((b) => { if (on) { set(b); setBad(null); } }, (e: Error) => on && setBad(e)); return () => { on = false; }; }, [name, n]);
   const all = <Link className="button button-2" to="/library?show=rules">All rule books</Link>;
   if (!got) return bad instanceof Refused && bad.status === 404 ? <><h1>No rule book called “{name}”</h1><p className="lead">It may have been renamed or removed.</p>{all}</> : <><h1>Rule book</h1>{bad ? <Failed says={bad.message} again={() => again(n + 1)} /> : <Slow />}</>;
@@ -43,7 +43,7 @@ export default function Book() {
     <dl className="facts book-facts"><div><dt>Rules</dt><dd>{many(got.rules.length, "rule")}{!!got.tables?.length && <small>{many(got.tables.length, "table")} they look things up in</small>}</dd></div>
       <div><dt>Taken from</dt><dd>{[...new Set(got.rules.flatMap((r) => r.from ? [r.from.file.split("/").at(-1)!] : []))].join(", ") || "Written here"}</dd></div>
       <div><dt>Who says yes</dt><dd>{Object.entries(got.groups ?? {}).map(([id, g]) => <span key={id}>{cap(plain(id))}<small>{g.about}</small></span>)}{!got.groups && "The person asking"}</dd></div>
-      <div><dt>Used by</dt><dd>{uses?.length ? uses.map((a) => <Link key={a} className="text" to={homeOf(a)}>{agents?.find((x) => x.name === a)?.title ?? a}</Link>) : "No agent yet"}</dd></div></dl>
+      <div><dt>Used by</dt><dd>{uses?.length ? uses.map((a) => <Link key={a} className="text" to={homeOf(a)}><Agent name={a} /></Link>) : "No agent yet"}</dd></div></dl>
     <div className="shelf-find book-find"><Search value={q} onChange={setQ} label="Find a rule" /></div>
     <Table label="Rules" rows={rows} columns={columns} id={(r) => `${r.id} ${r.starts ?? ""}`} open={setOpen} opens={(r) => `Open rule ${r.id}`} phone={(r) => <><b>{r.says}</b><small>{r.id}. {acts(r.then, got.groups)}</small></>} empty="No rule has those words." />
     <One r={open} groups={got.groups} close={() => setOpen(null)} /></>;
