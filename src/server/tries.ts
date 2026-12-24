@@ -6,12 +6,14 @@ import { join } from "node:path";
 import { agentsIn, openAgent } from "../blueprint/agents.ts";
 import type { Shelf } from "../blueprint/shelf.ts";
 import type { Test, Turn } from "../blueprint/types.ts";
-import { madeOf } from "../blueprint/used.ts";
+import { madeOf, problemsOf } from "../blueprint/used.ts";
 import { nearest } from "../blueprint/words.ts";
 import { Mistake, type Told } from "../cli/types.ts";
 import { Busy, NotTheirs, TooLate, type Turned } from "../runtime/agent.ts";
 import { find, send, settingsOf, Stopped } from "../runtime/doing.ts";
 import { ModelError, scripted, type ModelPort } from "../runtime/model.ts";
+import { nameOf } from "../runtime/logins.ts";
+import { realWorld, type To } from "../runtime/real.ts";
 import type { Person } from "../runtime/ports.ts";
 import type { On, RunFull, Waiting } from "../runtime/run.ts";
 import { startSays, beginStart } from "../runtime/starts.ts";
@@ -19,7 +21,10 @@ import { practiceWorld, runTest, type Made, type Tested } from "../runtime/trial
 import type { Out } from "../runtime/world.ts";
 import { WireError } from "../runtime/wire.ts";
 import type { Tried1, TryFull, TryRow } from "./api.ts";
+import type { Accounts } from "./account.ts";
 import type { Models } from "./models.ts";
+import { holdTo, type Held } from "./really.ts";
+import type { SignIns } from "./signin.ts";
 import { begins, testOf } from "./keep.ts";
 import { plainModel } from "./plain.ts";
 
@@ -31,8 +36,10 @@ export interface SayOptions { whose?: string; conversation?: string; text?: stri
 export const idNow = () => `${Date.now().toString(36)}${randomBytes(3).toString("hex")}`;
 
 export class Tries {
-  #root: string; #shelf: Shelf; #models: Models; #tell: (e: Told) => void; #going = new Map<string, Going>();
-  constructor(o: { root: string; shelf: Shelf; models: Models; tell?: (e: Told) => void }) { this.#root = o.root; this.#shelf = o.shelf; this.#models = o.models; this.#tell = o.tell ?? (() => {}); }
+  #root: string; #shelf: Shelf; #models: Models; #tell: (e: Told) => void; #going = new Map<string, Going>(); #signins: SignIns | undefined; #accounts: Accounts | undefined;
+  /** What a live account answered, while this process lasts. On the disk only that it happened is kept. */
+  #live = new Map<string, TryFull>();
+  constructor(o: { root: string; shelf: Shelf; models: Models; signins?: SignIns; accounts?: Accounts; tell?: (e: Told) => void }) { this.#signins = o.signins; this.#accounts = o.accounts; this.#root = o.root; this.#shelf = o.shelf; this.#models = o.models; this.#tell = o.tell ?? (() => {}); }
 
   // ---- kept
   #dir(agent: string) { return join(openAgent(this.#root, agent).path, ".tries"); }
@@ -41,14 +48,15 @@ export class Tries {
     return (existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith(".json")).sort().reverse() : []).flatMap((f) => { try { const { runs: _, tested: __, waiting: ___, ...row } = JSON.parse(readFileSync(join(dir, f), "utf8")) as TryFull; return !o.kind || row.kind === o.kind ? [row] : []; } catch { return []; } }).slice(0, o.limit ?? MOST);
   }
   get(agent: string, id: string): TryFull {
-    const at = join(this.#dir(agent), `${id}.json`);
+    const at = join(this.#dir(agent), `${id}.json`), held = this.#live.get(`${agent}/${id}`); if (held) return held;
     if (!/^[\w-]+$/.test(id) || !existsSync(at)) throw new Mistake(`${agent} has no try "${id}"`, [`patchbay try list ${agent}`]);
     return JSON.parse(readFileSync(at, "utf8")) as TryFull;
   }
   remove(agent: string, id: string): void { this.get(agent, id); rmSync(join(this.#dir(agent), `${id}.json`), { force: true }); }
   #keep(agent: string, t: TryFull): TryFull {
     const dir = this.#dir(agent), at = join(dir, `${t.id}.json`); mkdirSync(dir, { recursive: true });
-    writeFileSync(`${at}.part`, JSON.stringify(t)); renameSync(`${at}.part`, at);
+    if (t.on === "live") { this.#live.set(`${agent}/${t.id}`, t); for (const k of [...this.#live.keys()].slice(0, -40)) this.#live.delete(k); }
+    writeFileSync(`${at}.part`, JSON.stringify(t.on === "live" ? bare(t) : t)); renameSync(`${at}.part`, at);
     for (const f of readdirSync(dir).filter((f) => f.endsWith(".json")).sort().reverse().slice(MOST)) rmSync(join(dir, f), { force: true });
     return t;
   }
@@ -63,15 +71,29 @@ export class Tries {
   testOf(agent: string, id: string, name?: string): Test { const t = this.get(agent, id); if (t.tested) throw new Mistake("That was a test already"); return testOf(t.runs, openAgent(this.#root, agent).sheet.blueprint, name ? { name } : {}); }
 
   // ---- going
-  async #open(agent: string, on: On = "practice", port?: ModelPort, whose?: string): Promise<Going> {
-    if (on !== "practice") throw new Mistake(`Nobody has signed in to a ${on === "live" ? "real" : "sandbox"} account for this yet`, ["patchbay connect <platform>"]);
+  /** Which platforms are real in a try: all of them on one kind of account, or, with nothing said, each on what was chosen for it. */
+  #where(b: Made["blueprint"], on?: On): Map<string, To> {
+    if (on === "practice") return new Map();
+    if (on) {
+      const gone = this.#signins?.missing(b.platforms, on) ?? b.platforms.map((p) => p.id), name = (id: string) => this.#shelf.platform(id)?.name ?? id;
+      if (gone.length) throw new Mistake(`Nobody has signed in to ${on === "live" ? "the real account" : "a sandbox"} of ${gone.map(name).join(", ")}`, gone.map((id) => `patchbay connect ${id} --to ${on}`));
+      return new Map(b.platforms.map((p) => [nameOf(p), on]));
+    }
+    return new Map(b.platforms.flatMap((p) => (p.on && p.on !== "practice" && this.#signins && !this.#signins.missing([p], p.on).length ? [[nameOf(p), p.on] as const] : [])));
+  }
+  async #open(agent: string, on: On | undefined, port?: ModelPort, whose?: string): Promise<Going> {
     const made = madeOf(this.#root, agent, this.#shelf), b = made.blueprint, model = port ?? (await this.#models.portOf(b)) ?? plainModel(b), hear: Going["hear"] = {};
-    const world = await practiceWorld(made, begins(b), model, { open: true, tell: (o) => hear.tell?.(o) });
-    const g: Going = { id: idNow(), agent, made, world, by: model.name, on, hear, kept: new Map(), whose };
+    const real = this.#where(b, on), to = real.size ? ([...real.values()].includes("live") ? "live" : "sandbox") : "practice", tell = (o: Out) => { hear.tell?.(o); };
+    const world = to === "practice" ? await practiceWorld(made, begins(b), model, { open: true, tell }) : await this.#real(agent, made, model, real, tell);
+    const g: Going = { id: idNow(), agent, made, world, by: model.name, on: to, hear, kept: new Map(), whose };
     this.#going.set(g.id, g);
     // Conversations nobody has gone back to for a while are let go.
     for (const id of [...this.#going.keys()].slice(0, -40)) if (!this.#going.get(id)!.stop) this.#going.delete(id);
     return g;
+  }
+  #real(agent: string, made: Made, model: ModelPort, on: Map<string, To>, tell: (o: Out) => void) {
+    const keep = (o: Out) => { if (o.type === "changed") { const t = on.get(o.changed.platform); if (t) this.#accounts?.changed(agent, t, o.changed); } tell(o); };
+    return realWorld(made, begins(made.blueprint), model, { tell: keep }, { on, logins: (t) => this.#signins!.logins(t), line: (id) => this.#signins!.line(id), heard: (t, op, _, reply) => this.#accounts?.heard(agent, t, op, reply) });
   }
   #of(agent: string, id: string, whose?: string): Going { const g = this.#going.get(id); if (g?.agent !== agent || (whose !== undefined && g.whose !== undefined && g.whose !== whose)) throw new Mistake("That conversation has ended here. Begin a new one; what was said is kept with its tries.", [`patchbay try list ${agent}`]); return g; }
   #person(g: Going, as?: string): Person {
@@ -110,8 +132,8 @@ export class Tries {
     const turned = await this.#within(g, async (signal) => {
       if (o.approve) {
         const w = (await g.world.agent.waiting()).find((x) => x.id === o.approve);
-        // On practice, whoever is trying it answers for everybody its tests know, or for the one it names.
-        const all = o.as || g.on !== "practice" ? [person] : [person, ...Object.values(g.world.people).filter((p) => p !== person), ...(w ? [{ id: w.who, name: w.who, email: w.who, groups: [w.who] }] : [])];
+        // Whoever is trying it answers for everybody its tests know, or for the one it names. The sign-in stays that of whoever asked.
+        const all = o.as ? [person] : [person, ...Object.values(g.world.people).filter((p) => p !== person), ...(w ? [{ id: w.who, name: w.who, email: w.who, groups: [w.who] }] : [])];
         let r: Turned | undefined, no: unknown;
         for (const p of all) try { r = await g.world.agent.answer(o.approve, { person: p, yes: o.yes === true, ...(o.says ? { says: o.says } : {}) }, g.hear.tell); break; } catch (e) { if (!(e instanceof NotTheirs)) throw e; no ??= e; }
         if (!r) throw no;
@@ -182,6 +204,40 @@ export class Tries {
   }
   tests(agent: string): { revision: string; of: number; by: Record<string, boolean> } | undefined { const at = join(this.#dir(agent), "tests"); try { return existsSync(at) ? JSON.parse(readFileSync(at, "utf8")) as { revision: string; of: number; by: Record<string, boolean> } : undefined; } catch { return undefined; } }
 
+  /** Its calls on a real account, reads first, and what its tests create there when `writes` says so. */
+  async hold(agent: string, on: On | undefined, o: { writes?: boolean; signal?: AbortSignal; each?: (h: Held) => void } = {}): Promise<{ held: Held[]; on: On; notes: string[] }> {
+    const { calls: used } = problemsOf(this.#root, agent, this.#shelf), made = madeOf(this.#root, agent, this.#shelf);
+    const wide: Made = { ...made, calls: { ...made.calls, get: (id) => made.calls.get(id) ?? this.#shelf.get(id) } }, where = this.#where(made.blueprint, on);
+    if (!where.size) throw new Mistake(`${agent} has no platform that is signed in to and chosen to be tried on`, made.blueprint.platforms.map((p) => `patchbay connect ${p.id}`));
+    const practised: RunFull[] = [];
+    if (o.writes) for (const t of made.blueprint.tests ?? []) if (t.script?.length) practised.push(...(await runTest(made, t, { open: true, ...(o.signal ? { signal: o.signal } : {}) })).runs);
+    const world = await this.#real(agent, wide, scripted([]), where, () => {}), held = await holdTo({ agent: world.agent, me: world.me, shelf: this.#shelf, used, on: where, practised, ...(o.writes ? { writes: true } : {}), ...(o.signal ? { signal: o.signal } : {}), ...(o.each ? { each: o.each } : {}) });
+    return { held, on: [...where.values()].includes("live") ? "live" : "sandbox", notes: world.notes };
+  }
+  /** Takes out again what was made in a real account. A person asked for these by name. */
+  async takeOut(agent: string, ids: string[]): Promise<{ id: string; name: string; ok: boolean; says: string }[]> {
+    const all = this.#accounts?.made(agent) ?? [], out: { id: string; name: string; ok: boolean; says: string }[] = [], made = madeOf(this.#root, agent, this.#shelf, { anyway: true });
+    const wide: Made = { ...made, calls: { ...made.calls, get: (id) => made.calls.get(id) ?? this.#shelf.get(id) } };
+    for (const id of ids) if (!all.some((m) => m.id === id)) throw new Mistake(`${agent} made nothing with the id "${id}"`, [`patchbay made ${agent}`]);
+    // The last thing made goes first: what was made on top of another cannot outlive it.
+    for (const m of all.filter((m) => ids.includes(m.id)).reverse()) {
+      if (m.undone) { out.push({ id: m.id, name: m.name, ok: true, says: "It was taken out before" }); continue; }
+      if (!m.take) { out.push({ id: m.id, name: m.name, ok: false, says: m.cannot ?? "It cannot be taken out from here" }); continue; }
+      try {
+        const world = await this.#real(agent, wide, scripted([]), this.#where({ ...made.blueprint, platforms: made.blueprint.platforms.filter((p) => nameOf(p) === m.platform) }, m.to), () => {}), w = world.agent.w, op = w.calls.get(m.take.call), use = w.blueprint.platforms.find((p) => nameOf(p) === m.platform);
+        if (!op || !use) throw new Stopped("failed", "The agent no longer has this platform.");
+        await send({ w, person: world.me, settings: settingsOf(w) }, op, use, m.take.with, { key: `out-${m.id}` });
+        this.#accounts!.taken(agent, [m.id]); out.push({ id: m.id, name: m.name, ok: true, says: "Taken out" });
+      } catch (e) {
+        if (e instanceof Stopped && e.kind === "gone") { this.#accounts!.taken(agent, [m.id]); out.push({ id: m.id, name: m.name, ok: true, says: "It was not there any more" }); continue; }
+        if (!(e instanceof Stopped || e instanceof WireError || e instanceof Mistake)) throw e; out.push({ id: m.id, name: m.name, ok: false, says: e.message });
+      }
+    }
+    return out;
+  }
+  /** Its tests, with the calls each made, newest first. */
+  practised(agent: string): { row: TryRow; calls: Set<string> }[] { return this.list(agent, { kind: "test" }).slice(0, 40).map((row) => ({ row, calls: new Set(this.get(agent, row.id).runs.flatMap((r) => r.steps.flatMap((s) => (s.call && s.state === "done" ? [s.call] : [])))) })); }
+
   /** One call of an agent, on its practice platforms, exactly as it would be sent. */
   async one(agent: string, call: string, given: Record<string, unknown>): Promise<Tried1> {
     const made = madeOf(this.#root, agent, this.#shelf, { anyway: true });
@@ -204,6 +260,8 @@ export async function tryCall(made: Made, call: string, given: Record<string, un
     throw e;
   }
 }
+/** What happened, without what a live account answered or was sent. */
+const bare = (t: TryFull): TryFull => ({ ...t, waiting: t.waiting.map((w) => ({ id: w.id, run: w.run, says: "Kept without what stood in it, since it was a live account" }) as unknown as Waiting), runs: t.runs.map((r) => ({ ...r, steps: r.steps.map(({ send: _, got: __, says, ...s }) => ({ ...s, ...(says && (s.kind === "error" || s.kind === "rule") ? { says } : {}) })) })) });
 const opened = (body: unknown) => { if (typeof body !== "string") return body instanceof Uint8Array ? `${body.byteLength} bytes` : body; try { return JSON.parse(body) as unknown; } catch { return body; } };
 export function plainly(e: unknown): unknown {
   if (e instanceof Mistake) return e;

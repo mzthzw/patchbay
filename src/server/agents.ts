@@ -15,14 +15,16 @@ import { settleTool, toolFor } from "../guide/tools.ts";
 import type { Changed, Done } from "../guide/types.ts";
 import { answer, decide, where, type Mode } from "../guide/where.ts";
 import { added, keep, leaveOut } from "../guide/parts.ts";
+import type { On } from "../runtime/run.ts";
 import { slug } from "../guide/words.ts";
 import { path, planned, play, taken, whatIf } from "../path/index.ts";
 import type { AgentFull, StepId, Suggestion, Version, VersionFull } from "./api.ts";
+import type { Made } from "./connect.ts";
 import { job } from "./jobs.ts";
 import { knownFor } from "./paths.ts";
 import { mayOf } from "./people.ts";
 import { houseOf } from "../options/house.ts";
-import { Bytes, nowhere, type Ask, type Route, type World } from "./route.ts";
+import { Bytes, nowhere, Refusal, type Ask, type Route, type World } from "./route.ts";
 import { writtenOf } from "./written.ts";
 
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone, now = () => new Date().toISOString();
@@ -89,6 +91,11 @@ const runsOf = (w: World, name: string) => w.tries.list(name).flatMap((t) => { t
 
 // ---- files of its own
 const TEXT = /\.(ya?ml|md|txt|ts|js|json|csv|html|xml|sql)$/i;
+/** The sign-ins are the owner's, so nobody else tries an agent with them. */
+function onOf({ body, who }: Ask): { on?: On } {
+  const on = body.on as unknown; if (on !== undefined && on !== "practice" && on !== "sandbox" && on !== "live") throw new Mistake("It is tried on practice, sandbox or live");
+  if (!who.owner && (on === "sandbox" || on === "live")) throw new Refusal(403, "Only whoever is signed in tries it on their account"); return who.owner ? (on ? { on } : {}) : { on: "practice" };
+}
 const sayOf = (b: any) => ({ ...(b.conversation ? { conversation: String(b.conversation) } : {}), ...(b.text === undefined ? {} : { text: String(b.text) }), ...(b.as ? { as: String(b.as) } : {}), ...(b.on ? { on: b.on } : {}), ...(b.approve ? { approve: String(b.approve), yes: b.yes === true } : {}), ...(b.says ? { says: String(b.says) } : {}), ...(b.stop ? { stop: true as const } : {}) });
 
 export const agents: Route[] = [
@@ -168,13 +175,17 @@ export const agents: Route[] = [
   { at: `DELETE ${A}/tries/:id`, run(a, w) { w.tries.remove(nameIn(a), a.at.id!); return {}; } },
   { at: `POST ${A}/tries/:id/stop`, may: "try", async run(a, w) { const t = w.tries.get(nameIn(a), a.at.id!); await w.tries.say(nameIn(a), { conversation: t.conversation, stop: true }); return {}; } },
   { at: `GET ${A}/tries/:id/test`, run: (a, w): Test => w.tries.testOf(nameIn(a), a.at.id!, a.q.get("name") ?? undefined) },
-  { at: `POST ${A}/say`, may: "try", async run(a, w) { const r = await w.tries.say(nameIn(a), { ...sayOf(a.body), whose: a.who.id }); return { conversation: r.conversation, run: r.run }; } },
-  { at: `POST ${A}/start`, may: "try", async run(a, w) { const n = Number(a.body.start ?? 0); if (!Number.isInteger(n) || n < 0) throw new Mistake("Which start is a number, from 0"); const r = await w.tries.start(nameIn(a), n, { ...(a.body.event === undefined ? {} : { event: a.body.event }), ...(a.body.on ? { on: a.body.on } : {}), whose: a.who.id }); return "says" in r ? r : { conversation: r.conversation, run: r.run }; } },
-  { at: `POST ${A}/test`, may: "try", async run(a, w) { const r = await w.tries.test(nameIn(a), { tests: list(a.body.tests, "Which tests"), ...(a.body.model ? { model: true } : {}), signal: w.signal }); w.books.told(nameIn(a)); return { tested: r.tested, by: r.by }; } },
+  { at: `POST ${A}/say`, may: "try", async run(a, w) { const r = await w.tries.say(nameIn(a), { ...sayOf(a.body), ...onOf(a), whose: a.who.id }); return { conversation: r.conversation, run: r.run }; } },
+  { at: `POST ${A}/start`, may: "try", async run(a, w) { const n = Number(a.body.start ?? 0); if (!Number.isInteger(n) || n < 0) throw new Mistake("Which start is a number, from 0"); const r = await w.tries.start(nameIn(a), n, { ...(a.body.event === undefined ? {} : { event: a.body.event }), ...onOf(a), whose: a.who.id }); return "says" in r ? r : { conversation: r.conversation, run: r.run }; } },
+  { at: `POST ${A}/test`, may: "try", async run(a, w) {
+    const { on } = onOf(a);
+    if (on && on !== "practice") { const h = await w.tries.hold(nameIn(a), on, { ...(a.body.writes === true ? { writes: true } : {}), signal: w.signal }); w.books.told(nameIn(a)); return h; }
+    const r = await w.tries.test(nameIn(a), { tests: list(a.body.tests, "Which tests"), ...(a.body.model ? { model: true } : {}), signal: w.signal }); w.books.told(nameIn(a)); return { tested: r.tested, by: r.by }; } },
   { at: `POST ${A}/try`, may: "try", run: (a, w) => w.tries.one(nameIn(a), text(a.body.call, "which call"), a.body.with ?? {}) },
-  // Nothing was made in a real account while nobody can sign in to one.
-  { at: `GET ${A}/made`, run: (a, w) => { openAgent(w.root, nameIn(a)); return []; } },
-  { at: `POST ${A}/made/undo`, run: () => { throw new Mistake("There is nothing here to undo"); } },
+  // ---- on a real account
+  { at: `GET ${A}/proof`, run: (a, w) => w.accounts.proof(nameIn(a), w.tries.practised(nameIn(a))) },
+  { at: `GET ${A}/made`, run: (a, w): Made[] => { openAgent(w.root, nameIn(a)); return w.accounts.made(nameIn(a)).map(({ take: _, agent: __, call: ___, cannot: ____, ...m }) => m); } },
+  { at: `POST ${A}/made/clear`, may: "owner", run: (a, w) => w.tries.takeOut(nameIn(a), list(a.body.ids, "Which of what it made") ?? []) },
 
   // ---- its path
   { at: `GET ${A}/path`, run(a, w) { const { b, p, known } = pathOf(w, nameIn(a), a.q.get("version")); return { path: p, known, taken: taken(p, runsOf(w, nameIn(a)), b.tests) }; } },

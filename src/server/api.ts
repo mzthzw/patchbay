@@ -23,6 +23,7 @@ import type { Tested } from "../runtime/trial.ts";
 export type { Changed, On, RunFull, RunRow, RunStep, Tested, Waiting };
 import type { Known as PathKnown, Path, taken } from "../path/index.ts";
 import type { Clash } from "../blueprint/versions.ts";
+export type { Held } from "./really.ts";
 import type { ConnectEvent } from "./connect.ts";
 
 /** 409: both changes, side by side. Where `clash.both` is empty the same patch may be sent again with `clash.now`. */
@@ -102,7 +103,14 @@ export interface Tried1 { ms: number; sent: { method: string; url: string; body?
  */
 export interface PathFull { path: Path; known: PathKnown; taken: ReturnType<typeof taken> }
 
-/** What tries made in a sandbox or a real account. GET /api/agents/:name/made gives Changed[]. POST …/made/undo { ids } gives { waiting: string[] }: each is a write like any other, and asks. */
+/**
+ * On a real account. `on` in say, start and test: "practice", "sandbox" or "live". Left out of say and start, each platform is
+ * what was chosen for it (PlatformUse.on), where the owner is signed in to that; for anybody else it is practice.
+ * POST /api/agents/:name/test { on: "sandbox" | "live", writes?: true } holds its calls to the account, reads first, and gives
+ * { held: Held[], on, notes }. `writes`: in a sandbox, what its tests create is made there too.
+ * GET /api/agents/:name/proof gives ProofRow[], GET …/made gives Made[] (both in connect.ts). POST …/made/clear { ids } takes those
+ * out again and gives { id, name, ok, says }[]: naming them is the yes.
+ */
 
 // ---- Versions
 
