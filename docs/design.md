@@ -157,7 +157,7 @@ The browser side is a whole application, not one page. Every screen does one job
 
 | Address | Screen |
 | --- | --- |
-| `/` | **Home.** The company's own patch bay: every platform in use, every agent, everywhere people meet them, wired as they are now, with work moving along the cables. Beside it, what needs a person: yeses waiting, sign-ins to mend, questions left. |
+| `/` | **Home.** Where to go and what to do next, and nothing else. One field to start an agent, the one thing to carry on with, and five ways on: Agents, Waiting, Runs, Connections, Library, each with one true line about how it stands and its one usual action. The work itself is on those pages. |
 | `/begin` | **First time here.** Coding agent, model, company, platforms in use, signing in. Every step can be left for later. |
 | `/new` | **New agent.** Say the job, bring files, bring an automation, start from the library, or copy an agent. |
 | `/new/:reading` | **Reading.** What was found in the files, beside the lines it came from, kept or left out one by one. |
@@ -166,6 +166,7 @@ The browser side is a whole application, not one page. Every screen does one job
 | `/a/:agent/:step` | Job, Platforms, Actions, Connect, Knowledge, Rules, Guardrails, Flow, Front end, Host, Try, Outputs. |
 | `/library` | **Library.** Platforms and their calls, knowledge bases, rule books, flows, and hundreds of jobs to start from. |
 | `/connections` | **Connections.** Every platform signed in to, as whom, with which rights, until when. |
+| `/connections/map` | **The wiring.** The company's own patch bay: platforms, agents and where people meet them. It opens on one agent or one platform at a time; all of it only when asked for. |
 | `/runs`, `/runs/:id` | **Runs.** Every run of every agent, step by step, with what was sent, what came back and which rules held. |
 | `/waiting` | **Waiting.** What agents have asked a person to agree to, and what they have handed over. |
 | `/settings` | **Settings.** The company's usual values, those agents may not change, models, spend, people and groups. |
@@ -179,8 +180,8 @@ its own icon.
 
 The start is one movement, and it ends as the home page; there is no cut between them. In the dark, a socket. A plug comes
 down on its cable and goes in. The cable pulls tight and is the mark; the name stands beside it. Then the view draws back:
-the mark was one socket in a bay, the others light up around it with the companies' logos, cables run from the plugs to
-the agents that use them and hang where they will stay, and the mark goes to its corner as the bar arrives.
+five cables leave the mark, one for each part of the application, and each plugs in at its name on the home page. The mark
+goes to its corner as the bar arrives, the cables let go and are gone, and the page is still.
 
 It shows what is really happening. Each part waits for the thing it stands for: the server answers, the catalogue is
 read, the agents are checked, the sign-ins are looked at. If something does not answer, its cable stays out and the line
