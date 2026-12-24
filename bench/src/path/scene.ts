@@ -4,7 +4,7 @@
 import { alters, GLYPH, GAP, OUT, REST, SIZE, trace, unfolded, wanted, wrap, type Beat, type Fit, type Layout, type Path, type Placed, type Point, type Route, type Station, type Taken } from "../../../src/path/index.ts";
 import type { Ground } from "../lib/colour.ts";
 import { width } from "../lib/measure.ts";
-import { advance, spring } from "../lib/spring.ts";
+import { advance, spring, type Spring } from "../lib/spring.ts";
 import { away, had, here, measure, nearly } from "./desk.ts";
 import type { Face } from "./face.ts";
 import { room, type Box, type Say } from "./labels.ts";
@@ -191,10 +191,25 @@ export class Scene {
     let line: string | undefined; d = 9; for (const [id, w] of this.ways) { if (!w.b) continue; for (let i = 1; i < w.to.length; i++) { const [ax, ay] = this.to(w.to[i - 1]!), [bx, by] = this.to(w.to[i]!), l2 = (bx - ax) ** 2 + (by - ay) ** 2, t = l2 ? clamp(0, ((sx - ax) * (bx - ax) + (sy - ay) * (by - ay)) / l2, 1) : 0, q = Math.hypot(sx - ax - (bx - ax) * t, sy - ay - (by - ay) * t); if (q < d) { d = q; line = id; } } } return line ? { line } : null;
   }
 
+  // ---- taken out of the line by hand
+  private up: { id: string; x: Spring; y: Spring; held: boolean } | null = null; /** Where it would go in. */ slot: Point | null = null;
+  /** A place is in somebody's hand, so far from where it stands. */
+  raise(id: string, dx: number, dy: number) { if (this.up?.id !== id) this.up = { id, x: spring(0), y: spring(0), held: true }; const u = this.up; u.held = true; u.x.x = u.x.to = dx; u.y.x = u.y.to = dy; this.touch(); }
+  /** Let go: it goes to its place from where the hand left it. */
+  lower() { this.slot = null; if (this.up) { this.up.held = false; this.up.x.to = this.up.y.to = 0; if (this.calm) this.up = null; } this.touch(); }
+  private drift(id: string | undefined): Point { const u = this.up; return u && u.id === id ? [u.x.x, u.y.x] : [0, 0]; }
+  /** What stands around a place stays behind when it is taken out: only its name goes along. */
+  private left(id: string | undefined) { const [x, y] = this.drift(id); return x || y ? Math.max(0, 1 - Math.hypot(x, y) / 26) : 1; }
+  /** Between which of these it stands now, counted from in front of the first, and where that is. */
+  gap(at: string[], id: string): number {
+    const m = this.marks.get(id), k = this.m.x, pts = at.flatMap((x) => { const q = this.marks.get(x); return q ? [this.world(q, k)] : []; }); if (!m || pts.length !== at.length || !pts.length) return -1; const [wx, wy] = this.world(m, k), [dx, dy] = this.drift(id), z = this.z.x, here: Point = [wx + dx / z, wy + dy / z], down = m.put.dir === "v", ends = (p: Point, by: number): Point => down ? [p[0], p[1] + by] : [p[0] + by, p[1]];
+    const gaps = [ends(pts[0]!, -52), ...pts.slice(1).map((p, i): Point => [(p[0] + pts[i]![0]) / 2, (p[1] + pts[i]![1]) / 2]), ends(pts.at(-1)!, 52)], far = (p: Point) => Math.hypot(p[0] - here[0], p[1] - here[1]), own = at.indexOf(id); let best = own, d = far([wx, wy]); gaps.forEach((p, i) => { if (i !== own && i !== own + 1 && far(p) < d) { d = far(p); best = i; } }); this.slot = best === own ? null : gaps[best]!; return best;
+  }
+
   /** One frame on. True while anything moves. */
   frame(dt: number): boolean {
     let on = this.lead?.(dt) ?? false; this.faded.to = this.trail ? 1 : 0; if (this.calm) this.faded.x = this.faded.to; on = advance(this.faded, dt, 16, 1, .004) || on; if (this.calm) { for (const s of [this.t, this.m, this.cx, this.cy, this.z]) if (s.x !== s.to) { s.x = s.to; s.v = 0; on = true; } }
-    on = advance(this.t, dt, 11.5, .94, .0006) || on; on = advance(this.m, dt, 13, .96, .001) || on;
+    on = advance(this.t, dt, 11.5, .94, .0006) || on; on = advance(this.m, dt, 13, .96, .001) || on; if (this.up && !this.up.held) { const a = advance(this.up.x, dt, 13, .96, .05), b = advance(this.up.y, dt, 13, .96, .05); on = a || b || on; if (!a && !b) this.up = null; }
     if (this.flung) { const f = this.flung, z = this.z.x; this.cx.x -= f[0] * dt / z; this.cy.x -= f[1] * dt / z; const e = Math.exp(-dt * 4.2); f[0] *= e; f[1] *= e; this.keep(); on = true; if (Math.hypot(f[0], f[1]) < 12) this.flung = null; }
     const zoom = advance(this.z, dt, 22, 1, .0004); on = zoom || on; if (this.anchor || this.pin) { this.hung(); if (this.anchor && !zoom) this.anchor = null; if (this.pin && this.m.x === this.m.to) this.pin = null; } else { on = advance(this.cx, dt, 15, 1, .05) || on; on = advance(this.cy, dt, 15, 1, .05) || on; }
     if (this.t.x > .02 && this.plan) this.say(this.z.x); for (const x of this.labels) if (x.a !== x.to) { x.a = Math.abs(x.to - x.a) < .03 ? x.to : x.a + (x.to - x.a) * (1 - Math.exp(-dt * 16)); on = true; }
@@ -229,8 +244,9 @@ export class Scene {
     for (const main of [false, true]) for (const [id, w] of this.ways) if (w.main === main) this.way(pen, id, w, k, z, g1, stroke, seen);
     if (g1 > 0) this.gone(pen, k, z, g1, stroke);
     // Rules on the line, and the ways out that leave where they stand.
-    if (g1 > 0) for (const m of this.marks.values()) { if (!m.put.gates.length && !m.put.outs.length) continue; const w = this.world(m, k), dx = w[0] - m.to[0], dy = w[1] - m.to[1], h = this.home(m.s.id), a = lerp(m.a, m.b, k) * g1, mid = this.at(w, h); if (!seen(mid[0], mid[1], 260 * z + 60)) continue; this.gates(pen, m, dx, dy, h, a, z, smooth(.74, 1, e)); }
-    for (const m of this.marks.values()) this.mark(pen, m, k, z, e, seen, ground);
+    if (g1 > 0) for (const m of this.marks.values()) { if (!m.put.gates.length && !m.put.outs.length) continue; const w = this.world(m, k), dx = w[0] - m.to[0], dy = w[1] - m.to[1], h = this.home(m.s.id), a = lerp(m.a, m.b, k) * g1 * this.left(m.s.id), mid = this.at(w, h); if (!seen(mid[0], mid[1], 260 * z + 60)) continue; this.gates(pen, m, dx, dy, h, a, z, smooth(.74, 1, e)); }
+    if (this.slot && g1 > 0) { const [x, y] = this.to(this.slot), r = SIZE.mark * clamp(.6, z, 1.4); pen.globalAlpha = g1; pen.fillStyle = ground; pen.strokeStyle = INK.ink; pen.lineWidth = 2; pen.beginPath(); pen.arc(x, y, r, 0, 7); pen.fill(); pen.stroke(); pen.fillStyle = INK.ink; pen.beginPath(); pen.arc(x, y, r * .28, 0, 7); pen.fill(); }
+    for (const m of this.marks.values()) if (m.s.id !== this.up?.id) this.mark(pen, m, k, z, e, seen, ground); const u = this.up && this.marks.get(this.up.id); if (u) this.mark(pen, u, k, z, e, seen, ground);
     this.text(pen, e, z, k, ground, seen); if (f) this.shutWords(pen, f, e);
     this.edges(pen, R, e, ground); if (e > 0 && this.band) this.strip(pen, R, e, ground); pen.restore(); pen.globalAlpha = 1;
   }
@@ -264,7 +280,7 @@ export class Scene {
     for (const o of m.put.outs) { const l = this.byKey.get(`o:${o.line.id}`); if (!l || l.a < .02) continue; const [ox, oy] = this.off(l, z, fs), [mx, my] = this.at([m.to[0] + dx, m.to[1] + dy], h); pen.save(); pen.globalAlpha = a * l.a * told; pen.translate(mx + ox - 18 * fs, my + oy - 4.5 * fs); pen.scale(fs, fs); pen.strokeStyle = this.lit(o.line.id) ? INK.ink : o.ends === "person" ? INK.person : INK.way; pen.lineWidth = 1.5; pen.stroke(this.glyph(OUT[o.ends](0, 0))); pen.restore(); }
   }
   private mark(pen: CanvasRenderingContext2D, m: Mark, k: number, z: number, e: number, seen: (x: number, y: number) => boolean, ground: string) {
-    const s = m.s, f = this.face, row = f?.rows.find((r) => r.station === s.id), a = lerp(m.a, m.b, k) * (row || e >= 1 ? 1 : this.shown(s.id, e)); if (a <= .01) return; const [x, y] = this.at(this.world(m, k), this.home(s.id)); if (!seen(x, y)) return; const way = this.trail, here = way?.here === s.id && way.share >= 1, became = here ? way.state : way?.states.get(s.id), dim = way && !here && !became ? lerp(1, .45, this.faded.x) : 1;
+    const s = m.s, f = this.face, row = f?.rows.find((r) => r.station === s.id), a = lerp(m.a, m.b, k) * (row || e >= 1 ? 1 : this.shown(s.id, e)); if (a <= .01) return; const d_ = this.drift(s.id), [x_, y_] = this.at(this.world(m, k), this.home(s.id)), x = x_ + d_[0], y = y_ + d_[1]; if (!seen(x, y)) return; if (d_[0] || d_[1]) { /* The place it came out of stays open. */ pen.globalAlpha = a * .8; pen.fillStyle = ground; pen.strokeStyle = INK.dim; pen.lineWidth = 1.3; pen.beginPath(); pen.arc(x_, y_, this.radius(m, z) * .8, 0, 7); pen.fill(); pen.stroke(); } const way = this.trail, here = way?.here === s.id && way.share >= 1, became = here ? way.state : way?.states.get(s.id), dim = way && !here && !became ? lerp(1, .45, this.faded.x) : 1;
     const small = 9 * (f?.k ?? 1), r = lerp(row ? small : small * .5, this.radius(m, z), clamp(0, e, 1.1)), u = r / SIZE.mark, colour = wanted(s) ? INK.person : INK.line, hot = this.hot === s.id, g = GLYPH[s.kind]; pen.globalAlpha = a;
     // More jacks where one step uses several platforms: they draw together as the panel opens.
     if (row && row.jacks > 1 && e < .5) { const q = 1 - smooth(0, .5, e); pen.globalAlpha = a * q; pen.strokeStyle = INK.line; pen.lineWidth = 1.5; for (let i = 1; i < row.jacks; i++) { const jy = y + i * row.pitch * q; pen.fillStyle = ground; pen.beginPath(); pen.arc(x, jy, r * .94, 0, 7); pen.fill(); pen.stroke(); pen.fillStyle = INK.dim; pen.beginPath(); pen.arc(x, jy, r * .28, 0, 7); pen.fill(); } pen.globalAlpha = a; }
@@ -283,7 +299,7 @@ export class Scene {
   private slowest() { let n = 1; for (const x of Object.values(this.tried?.stations ?? {})) n = Math.max(n, x.ms.middle); return n; }
   private text(pen: CanvasRenderingContext2D, e: number, z: number, k: number, ground: string, seen: (x: number, y: number) => boolean) {
     const g = smooth(.74, 1, e); if (g <= 0) return; const fs = this.scale(z), px = FS * fs, lh = SIZE.line * fs; pen.textBaseline = "alphabetic";
-    for (const weight of [400, 600]) { pen.font = FONT(weight, px); for (const x of this.labels) { if (x.weight !== weight || x.a <= .02) continue; const m = x.of ? this.marks.get(x.of) : undefined, w = m ? this.world(m, k) : undefined, at: Point = m && w ? [x.at[0] + w[0] - m.to[0], x.at[1] + w[1] - m.to[1]] : x.at, h = this.home(x.of ?? this.ways.get(x.line ?? "")?.r.line.from ?? ""), [ox, oy] = this.off(x, z, fs), [px_, py] = this.at(at, h), sx = px_ + ox, sy = py + oy; if (!seen(sx, sy)) continue; pen.globalAlpha = x.a * g * (m ? lerp(m.a, m.b, k) : smooth(.6, 1, k)); const on = x.line && this.lit(x.line); pen.fillStyle = on ? INK.ink : INK[x.ink]; const back = x.kind === "title" && z < REST; x.lines.forEach((s, i) => { if (back) { const ink = pen.fillStyle; pen.fillStyle = ground; pen.fillRect(sx - 3, sy + i * lh - 12.5 * fs, width(s, 600) * px + 6, lh); pen.fillStyle = ink; } pen.fillText(s, sx, sy + i * lh); }); } }
+    for (const weight of [400, 600]) { pen.font = FONT(weight, px); for (const x of this.labels) { if (x.weight !== weight || x.a <= .02) continue; const m = x.of ? this.marks.get(x.of) : undefined, w = m ? this.world(m, k) : undefined, at: Point = m && w ? [x.at[0] + w[0] - m.to[0], x.at[1] + w[1] - m.to[1]] : x.at, h = this.home(x.of ?? this.ways.get(x.line ?? "")?.r.line.from ?? ""), [ox, oy] = this.off(x, z, fs), [px_, py] = this.at(at, h), d_ = this.drift(x.of), sx = px_ + ox + d_[0], sy = py + oy + d_[1]; if (!seen(sx, sy)) continue; const stays = x.kind === "title" ? 1 : this.left(x.of); if (stays <= 0) continue; pen.globalAlpha = x.a * g * stays * (m ? lerp(m.a, m.b, k) : smooth(.6, 1, k)); const on = x.line && this.lit(x.line); pen.fillStyle = on ? INK.ink : INK[x.ink]; const back = x.kind === "title" && (z < REST || !!(d_[0] || d_[1])); x.lines.forEach((s, i) => { if (back) { const ink = pen.fillStyle; pen.fillStyle = ground; pen.fillRect(sx - 3, sy + i * lh - 12.5 * fs, width(s, 600) * px + 6, lh); pen.fillStyle = ink; } pen.fillText(s, sx, sy + i * lh); }); } }
   }
   private shutWords(pen: CanvasRenderingContext2D, f: Face, e: number) {
     const a = 1 - smooth(0, .45, e); if (a <= .01) return; const { k } = f; pen.globalAlpha = a; pen.fillStyle = INK.ink; pen.font = FONT(650, 18 * k); f.title.forEach((s, i) => pen.fillText(s, 16 * k, (32 + i * 22) * k)); pen.font = FONT(500, 13.5 * k);

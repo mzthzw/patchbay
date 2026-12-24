@@ -39,3 +39,8 @@ test("a place that unfolds is shown only once it is clear of the others on their
     for (let i = 0; i < 200 && s.t.x < 1; i++) { s.frame(1 / 60); const e = s.t.x; if (e >= .8) break; const on = [...in_.marks].filter(([id]) => rows.has(id) || in_.shown(id, e) > .04).map(([id, m]) => ({ id, p: in_.at(m.to, in_.home(id)), r: in_.radius(m, s.zoom) })); for (const a of on) for (const b of on) if (a.id < b.id && !(rows.has(a.id) && rows.has(b.id))) assert.ok(Math.hypot(a.p[0] - b.p[0], a.p[1] - b.p[1]) > a.r + b.r, `${c.b.name}: ${a.id} over ${b.id} at ${e.toFixed(2)}`); }
   }
 });
+test("a step taken out by hand says which gap it is over, and goes home from where it is let go", () => {
+  const p = path(CASES.find((c) => c.b.name === "rental-returns")!.b, {}), s = new Scene(), r = { x: 0, y: 0, w: 1404, h: 540 }; s.attach(canvas()); s.t.x = s.t.to = 1; s.rooms(r, r); s.setPath(p); const rest = () => { let n = 0; while (s.frame(1 / 60) && n < 900) n++; return n; }; rest();
+  const at = ["label", "back"].map((x) => p.stations.find((q) => q.at === `flows.return.steps.${x}`)!.id), [a, b] = at.map((id) => s.where(id)!) as [[number, number], [number, number]];
+  s.raise(at[0]!, 4, 3); assert.equal(s.gap(at, at[0]!), 0); assert.equal(s.slot, null, "a small pull changes nothing"); s.raise(at[0]!, b[0] - a[0] + 60, b[1] - a[1]); assert.equal(s.gap(at, at[0]!), 2); assert.ok(s.slot); rest(); assert.equal(s.gap(at, at[0]!), 2, "it stays in the hand"); s.lower(); assert.equal(s.slot, null); assert.ok(rest() < 200); s.raise(at[0]!, 0, 0); assert.equal(s.gap(at, at[0]!), 0);
+});

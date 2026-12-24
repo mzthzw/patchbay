@@ -9,6 +9,7 @@ import { where } from "../lib/route.ts";
 import { Failed, Icon, Tip, useSmall } from "../ui/index.ts";
 import { logoFor, useLook, usePath } from "./data.ts";
 import { Dock, DOCK } from "./Dock.tsx";
+import { gapOf, onFlowPage, orderOf, spotOf, toGap, toStep } from "./edit.ts";
 import { Over } from "./Over.tsx";
 import { Scene } from "./scene.ts";
 import { StationSheet } from "./Station.tsx";
@@ -26,11 +27,14 @@ export function useScene(path: Path | null, fit = false) {
 
 /** `fit`: as high as what it shows, up to half the window, in place of filling its box. */
 export function PathView({ path, fit = false, blueprint = null }: { path: Path; fit?: boolean; /** With it cases can be played in it. */ blueprint?: Blueprint | null }) {
-  const small = useSmall(), [way, setWay] = useState<string | null>(null), { scene, box, canvas } = useScene(path, fit), [near, setNear] = useState<string | null>(null), [all, setAll] = useState(false);
+  const small = useSmall(), [way, setWay] = useState<string | null>(null), { scene, box, canvas } = useScene(path, fit), [near, setNear] = useState<string | null>(null), [all, setAll] = useState(false), here = data.use((s) => s.name === path.agent ? s.sketch?.blueprint ?? s.agent?.blueprint ?? null : null), sheet = blueprint ?? here;
+  // On the flow page the form is beside the picture, so a step or a gap opens there at once.
+  const straight = (id: string) => { if (!onFlowPage()) return false; const spot = spotOf(sheet, path.stations.find((s) => s.id === id)), gap = gapOf(sheet, path, path.lines.find((l) => l.id === id)); if (spot) toStep(spot); else if (gap) toGap(gap); else return false; return true; };
+  const orders = (id: string) => orderOf(sheet, path, id);
   return <div className="path-own" data-fit={fit || undefined}>
-    <div className="path-plate" ref={box}><canvas ref={canvas} aria-hidden /><Over scene={scene} path={path} label={`The whole way through ${path.title}`} pressed={(at) => { const id = at.station ?? path.lines.find((l) => l.id === at.line)?.from; if (!id) return; if (at.line && scene.tried?.never.includes(at.line)) return setWay(at.line); if (at.station && !at.named && scene.has(id)) scene.fold(id); else setNear(id); }} />{!fit && blueprint && <Dock scene={scene} path={path} blueprint={blueprint} on small={small} line={way} />}</div>
+    <div className="path-plate" ref={box}><canvas ref={canvas} aria-hidden /><Over scene={scene} path={path} label={`The whole way through ${path.title}`} pressed={(at) => { const id = at.station ?? at.line; if (!id) return; if (at.line && scene.tried?.never.includes(at.line)) return setWay(at.line); if (at.station && !at.named && scene.has(id)) scene.fold(id); else if (!straight(id)) setNear(id); }} order={orders} />{!fit && blueprint && <Dock scene={scene} path={path} blueprint={blueprint} on small={small} line={way} />}</div>
     <div className="path-under"><span className="path-zoom"><Tip says="Further"><button type="button" className="quiet" aria-label="Further" onClick={() => scene.near(1 / 1.5)}><Icon name="minus" /></button></Tip><button type="button" className="path-all" onClick={() => scene.see()}>All of it</button><Tip says="Nearer"><button type="button" className="quiet" aria-label="Nearer" onClick={() => scene.near(1.5)}><Icon name="plus" /></button></Tip></span><button type="button" className="path-all" aria-pressed={all} onClick={() => { scene.all(!all); setAll(!all); }}>{all ? "Fold it again" : "Unfold everything"}</button></div>
-    <StationSheet path={path} id={near} agent={path.agent} close={() => setNear(null)} go={(id) => { scene.show(id); setNear(id); }} />
+    <StationSheet path={path} blueprint={sheet} id={near} agent={path.agent} close={() => setNear(null)} go={(id) => { scene.show(id); setNear(id); }} />
   </div>;
 }
 
