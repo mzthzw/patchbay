@@ -1,0 +1,148 @@
+// Rule books and conditions written out as plain JavaScript that a person can read and change where it lands: each rule
+// with its sentence and clause above it, and below them only the helpers it uses (src/exports/code/lib.js).
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { formula, heldBy } from "../../rules/book.ts";
+import { dotted, parse, walk } from "../../rules/language.ts";
+import { readMoney, ready as readyTable } from "../../rules/tables.ts";
+import type { Column, Fact, Rule, RuleBook, Table } from "../../rules/types.ts";
+import { cellTest, hoursOf, toCode, weekOf, wordsOf, type Code, type Test } from "./tree.ts";
+
+const text = (v: unknown) => JSON.stringify(v);
+const plainName = /^[A-Za-z_$][\w$]*$/;
+const key = (k: string) => (plainName.test(k) ? k : text(k));
+
+export function js(code: Code): string {
+  switch (code.k) {
+    case "lit": return text(code.v);
+    case "list": return `[${code.items.map(js).join(", ")}]`;
+    case "later": return `() => ${js(code.of)}`;
+    case "map": return `{ ${code.of.map(([k, v]) => `${key(k)}: ${js(v)}`).join(", ")} }`;
+    case "word": return `c.book.words[${text(code.word)}](c)`;
+    // A name with a dot or a space in it is given on its own, so that it is not cut in two.
+    case "at": { const i = code.path.findIndex((p, n) => n > 0 && !/^[\w$@-]+$/.test(p)), head = i < 0 ? code.path : code.path.slice(0, i), rest = i < 0 ? [] : code.path.slice(i); return `c.at(${[head.join("."), ...rest].map(text).join(", ")})`; }
+    case "do": return `${code.fn}(${[...(code.c ? ["c"] : []), ...code.args.map(js)].join(", ")})`;
+  }
+}
+
+/** One condition as an expression over `c`. One that cannot be read says so when it is asked, which stops the call. */
+export function conditionJs(source: string, words: string[] = [], what = "its condition cannot be read"): string {
+  try { return js(toCode(parse(source, words))); } catch { return `new Unclear("unknown", ${text(what)})`; }
+}
+
+/** A value of any shape, with what is written after "=" worked out. */
+export function valueJs(v: unknown, words: string[]): string {
+  const f = formula(v);
+  if (f !== undefined) return conditionJs(f, words, "this value cannot be read");
+  if (Array.isArray(v)) return `[${v.map((x) => valueJs(x, words)).join(", ")}]`;
+  if (v && typeof v === "object") return `{ ${Object.entries(v).map(([k, x]) => `${key(k)}: ${valueJs(x, words)}`).join(", ")} }`;
+  return text(v) ?? "undefined";
+}
+
+function testJs(t: Test, name: string, date: boolean): string {
+  if ("any" in t) return "";
+  if ("never" in t) return "false";
+  if ("words" in t) return t.words.length === 1 ? `${name} ${t.not ? "!==" : "==="} ${text(t.words[0])}` : `${t.not ? "!" : ""}${text(t.words)}.includes(${name})`;
+  const n = (v: number | string) => (date ? `dayNumber(${text(v)})` : String(v));
+  const all = t.ranges.map((r) => [r.from && `${name} ${r.from[0]} ${n(r.from[1])}`, r.to && `${name} ${r.to[0]} ${n(r.to[1])}`].filter(Boolean).join(" && "));
+  return all.length === 1 ? all[0]! : `(${all.join(" || ")})`;
+}
+/** A column's name as one of a function's own, or a made one where it cannot be. */
+const short = (c: Column, i: number, all: Column[]) => { const n = c.name.replace(/[^\w$]+(\w)?/g, (_, x: string | undefined) => x?.toUpperCase() ?? ""); return plainName.test(n) && !RESERVED.has(n) && !all.some((o, k) => k < i && o.name.replace(/[^\w$]+(\w)?/g, (_, x: string | undefined) => x?.toUpperCase() ?? "") === n) ? n : `column${i + 1}`; };
+const RESERVED = new Set("break case catch class const continue debugger default delete do else enum export extends false finally for function if import in instanceof new null return super switch this throw true try typeof var void while with yield let static await async of eval arguments undefined dayNumber".split(" "));
+
+const factOnly = (f: Fact | Omit<Fact, "of">) => { const { type, choices, range, currency } = f; return { type, ...(choices ? { choices } : {}), ...(range ? { range } : {}), ...(currency ? { currency } : {}), ...(f.else !== undefined ? { else: f.else } : {}) }; };
+const inner = (o: object) => text(o).slice(1, -1).replace(/"([A-Za-z_$][\w$]*)":/g, "$1: ").replace(/,(?=[A-Za-z_$][\w$]*: )/g, ", ");
+const places = (on: string) => on.split(/\s*,\s*/).map((x) => x.trim());
+const by = <T>(v: T | Record<string, T>, one: boolean): [string, T][] => (one ? [["*", v as T]] : Object.entries(v as Record<string, T>));
+
+function factJs(name: string, f: Fact): string {
+  const at = f.at === undefined ? "" : `, at: [${by(f.at, typeof f.at === "string").map(([on, source]) => `{ on: ${text(places(on))}, is: (c) => ${conditionJs(source)} }`).join(", ")}]`;
+  const read = f.read === undefined ? "" : `, read: [${by(f.read, typeof f.read.call === "string").map(([on, r]) => `{ on: ${text(places(on))}, call: ${text(r.call)}, with: (c) => (${valueJs(r.with ?? {}, [])}), give: (c) => ${conditionJs(r.give)} }`).join(", ")}]`;
+  const of = f.of ? `, of: { ${Object.entries(f.of).map(([k, x]) => `${key(k)}: { ${inner(factOnly(x))} }`).join(", ")} }` : "";
+  return `    ${key(name)}: { ${inner(factOnly(f))}${at}${read}${of} },`;
+}
+
+function tableJs(t: Table, words: string[]): string {
+  const names = t.in.map(short), then = readyTable(t).ready.rows.map((r) => r.then);
+  const column = (c: Column) => `{ ${inner({ name: c.name, type: c.type, ...(c.choices ? { choices: c.choices } : {}), ...(c.range ? { range: c.range } : {}), ...(c.currency ? { currency: c.currency } : {}) })}, is: (c) => ${conditionJs(c.is ?? (/^[\p{L}_$][\p{L}\p{N}_$.-]*$/u.test(c.name) ? c.name : `sent[${text(c.name)}]`), words, `the column ${c.name} cannot be read`)} }`;
+  const rows = t.rows.map((r, i) => {
+    const tests = t.in.map((c, k) => testJs(cellTest(r.if?.[c.name], c), names[k]!, c.type === "date")).filter(Boolean);
+    const said = t.in.map((c) => r.if?.[c.name]).some((x) => typeof x === "string" && /\d/.test(x)) ? `  // ${t.in.filter((c) => r.if?.[c.name] !== undefined).map((c) => `${c.name} ${r.if[c.name]}`).join(", ").replace(/\s+/g, " ")}` : "";
+    return `        { if: (${names.join(", ")}) => ${tests.join(" && ") || "true"}, then: { ${Object.entries(then[i]!).map(([k, v]) => `${key(k)}: ${text(v)}`).join(", ")} } },${said}`;
+  });
+  return `    // ${line(t.about)}\n    ${key(t.id)}: {\n      pick: ${text(t.pick)},\n      in: [${t.in.map(column).join(", ")}],\n      rows: [\n${rows.join("\n")}\n      ],\n    },`;
+}
+
+/** Text in a comment stays on its line. */
+const line = (s: string) => s.replace(/[\r\n\u2028\u2029]+/g, " ").trim();
+
+/** Names a condition speaks of, as they are written. */
+function namesIn(source: string, words: string[]): string[] {
+  const out = new Set<string>();
+  try { walk(parse(source, words), (n) => { const p = dotted(n)?.join("."); if (p) out.add(p); }); } catch { /* It says so when it is asked. */ }
+  return [...out];
+}
+
+function ruleJs(r: Rule, words: string[], book: RuleBook): string {
+  const t = r.then, on = [r.on].flat(), cond = (s: string, what: string) => `(c) => ${conditionJs(s, words, what)}`;
+  const parts = [`id: ${text(r.id)}`, `on: ${text(on.filter((o) => typeof o === "string").map((o) => o.trim()))}`];
+  if (r.when !== undefined) parts.push(`when: ${cond(r.when, "its condition cannot be read")}`);
+  const lines = [parts.join(", ")];
+  switch (t.do) {
+    case "need": {
+      const reads = t.that ? namesIn(t.that, words).filter((n) => book.facts?.[n]?.read) : [];
+      lines.push(`then: { do: "need", call: ${text(t.call)}${t.with ? `, with: (c) => (${valueJs(t.with, words)})` : ""}${t.that ? `, that: ${cond(t.that, `its "that" cannot be read`)}` : ""}, tell: ${text(t.tell)}${t.that ? `, asks: ${text(t.that)}` : ""}${reads.length ? `, reads: ${text(reads)}` : ""} }`); break; }
+    case "limit": lines.push(`then: { do: "limit", most: ${t.most}, per: ${text([t.per].flat())}, of: ${t.of === "calls" ? `"calls"` : `(c) => ${conditionJs(t.of, words, `its "of" cannot be read`)}`}${t.currency ? `, currency: ${text(t.currency)}` : ""}${t.of === "calls" ? "" : `, asks: ${text(t.of)}`} }`); break;
+    case "set": lines.push(`then: { do: "set", field: ${text(t.field)}, to: (c) => ${formula(t.to) === undefined ? `(${text(t.to)})` : valueJs(t.to, words)} }`); break;
+    case "ask": { const { not, ...rest } = t; lines.push(`then: { ${inner(rest)}${not ? `, not: ${cond(not, `its "not" cannot be read`)}` : ""} }`); break; }
+    default: lines.push(`then: { ${inner(t)} }`);
+  }
+  const more = { ...(r.starts ? { starts: r.starts } : {}), ...(r.ends ? { ends: r.ends } : {}), ...(r.beats?.length ? { beats: r.beats } : {}), ...(heldBy(r) === "read" ? { held: "read" } : {}) };
+  if (Object.keys(more).length) lines.push(inner(more));
+  return `    // ${r.id}. ${line(r.says)}${r.from ? ` (${line(`${r.from.file}, ${r.from.at}`)})` : ""}\n    { ${lines.join(",\n      ")},\n      says: ${text(r.says)}${r.from ? `, from: ${text(`${r.from.file}, ${r.from.at}`)}` : ""}${r.from?.quote && heldBy(r) === "read" ? `, quote: ${text(r.from.quote)}` : ""} },`;
+}
+
+/** A whole book as one constant. */
+export function bookJs(book: RuleBook, name = "book"): string {
+  const words = wordsOf(book), cal = book.calendar;
+  const part = (title: string, lines: string[], open = "{", close = "}") => (lines.length ? `  ${title}: ${open}\n${lines.join("\n")}\n  ${close},` : `  ${title}: ${open}${close},`);
+  return [
+    `// ${line(book.title)}. ${line(book.about)}`,
+    `const ${name} = {`,
+    `  name: ${text(book.name)}, zone: ${text(cal?.zone ?? "UTC")}, week: ${text(weekOf(cal?.week))}, hours: ${text(hoursOf(cal?.hours))}, off: ${text(cal?.off ?? [])},${cal ? " dated: true," : ""}${book.currency ? ` currency: ${text(book.currency)},` : ""}${book.rates ? `\n  rates: { ${inner(book.rates)} },` : ""}`,
+    part("facts", Object.entries(book.facts ?? {}).map(([n, f]) => factJs(n, f))),
+    part("words", Object.entries(book.words ?? {}).map(([w, s]) => `    ${text(w.toLowerCase())}: (c) => ${conditionJs(s, words, `"${w}" cannot be read`)},`)),
+    part("tables", (book.tables ?? []).map((t) => tableJs(t, words))),
+    part("rules", (book.rules ?? []).map((r) => ruleJs(r, words, book)), "[", "]"),
+    `};`,
+  ].join("\n");
+}
+
+// ---- the helpers
+
+interface Block { name: string; text: string; needs: string[] }
+let blocks: Map<string, Block> | undefined;
+/** The library cut into its parts, each with the parts it calls. */
+function library(): Map<string, Block> {
+  if (blocks) return blocks;
+  const source = ["lib.js", "judge.js"].map((f) => readFileSync(join(import.meta.dirname, f), "utf8")).join("\n"), out = new Map<string, Block>();
+  const starts = [...source.matchAll(/^(?:\/\*\*(?:[^*]|\*(?!\/))*\*\/\n)?(?:function|class|const) ([\w$]+)/gm)];
+  starts.forEach((m, i) => { const end = starts[i + 1]?.index ?? source.length, body = source.slice(m.index, end).replace(/\n\/\/ ----[^\n]*\n/g, "\n").trim(); out.set(m[1]!, { name: m[1]!, text: body, needs: [] }); });
+  for (const b of out.values()) {
+    // Comments and quoted text name helpers without calling them.
+    const bare = b.text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/"(?:[^"\\\n]|\\.)*"/g, '""');
+    b.needs = [...new Set([...bare.matchAll(/(?<![.\w$])([A-Za-z_$][\w$]*)/g)].map((m) => m[1]!))].filter((n) => n !== b.name && out.has(n));
+  }
+  return (blocks = out);
+}
+/** The helpers a piece of code uses and all that they use, in the library's own order. */
+export function helpersFor(code: string, also: string[] = []): string {
+  const lib = library(), want = new Set<string>();
+  const add = (n: string) => { if (want.has(n) || !lib.has(n)) return; want.add(n); lib.get(n)!.needs.forEach(add); };
+  const bare = code.replace(/^\s*\/\/.*$/gm, "").replace(/"(?:[^"\\\n]|\\.)*"/g, '""');
+  for (const m of bare.matchAll(/(?<![.\w$])([A-Za-z_$][\w$]*)/g)) add(m[1]!);
+  also.forEach(add);
+  return [...lib.values()].filter((b) => want.has(b.name)).map((b) => b.text).join("\n\n");
+}
+export { readMoney };
