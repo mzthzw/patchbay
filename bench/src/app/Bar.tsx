@@ -54,11 +54,12 @@ export function Strand({ route }: { route: Route }) {
 }
 const WAYS = [{ id: "basic" as const, says: "Basic" }, { id: "advanced" as const, says: "Advanced" }];
 function Which({ name }: { name: string }) { const title = data.use((s) => s.name === name && s.agent ? s.agent.blueprint.title : s.agents?.find((a) => a.name === name)?.title ?? name); return <button type="button" className="which" onClick={() => open("agents")} aria-haspopup="dialog" title="Open another agent"><span className="sr">Agent: </span><b>{title}</b><Icon name="down" /></button>; }
-const Y = 14, MID = 7;
+/** The height the sockets are at, and how far from the middle of one its cable ends. */
+const Y = 14, RIM = 6;
 const sag = (gap: number) => Math.min(9, gap * .12);
-/** The cable between two jacks hangs as one curve. */
-const curve = (xs: number[]) => xs.length < 2 ? "" : `M${xs[0]} ${Y}` + xs.slice(1).map((x, i) => `Q${(xs[i]! + x) / 2} ${Y + 2 * sag(x - xs[i]!)} ${x} ${Y}`).join("");
-const hang = (xs: number[], x: number) => { const i = xs.findIndex((v) => v >= x); if (i <= 0) return Y; const a = xs[i - 1]!, b = xs[i]!, t = (x - a) / (b - a); return Y + 4 * t * (1 - t) * sag(b - a); };
+/** Between two jacks a cable hangs as one curve, from the edge of one to the edge of the next. */
+const curve = (xs: number[]) => xs.length < 2 ? "" : xs.slice(1).map((x, i) => `M${xs[i]! + RIM} ${Y}Q${(xs[i]! + x) / 2} ${Y + 2 * sag(x - xs[i]!)} ${x - RIM} ${Y}`).join("");
+const hang = (xs: number[], x: number) => { const i = xs.findIndex((v) => v >= x); if (i <= 0) return Y; const a = xs[i - 1]! + RIM, b = xs[i]! - RIM, t = Math.min(1, Math.max(0, (x - a) / (b - a))); return Y + 4 * t * (1 - t) * sag(b - a + 2 * RIM); };
 
 /** Each step has a jack: open while something is left to do there, filled when nothing is. */
 function Steps({ route }: { route: Route }) {
@@ -79,7 +80,7 @@ function Steps({ route }: { route: Route }) {
   const total = xs.length ? xs.at(-1)! + 60 : 0;
   return <nav className="steps" aria-label="Steps"><ul ref={row}>
       <svg className="strand-line" width={total} height="30" aria-hidden><path d={curve(xs)} /></svg>
-      {list.map((s) => { const left = s.id === "guide" ? [] : agent?.problems.filter((p) => (p.step as string) === s.id) ?? [], count = s.id === "guide" ? w?.left ?? 0 : left.length, open = !agent || count > 0; return <li key={s.id}><Link to={s.to} aria-current={s.id === here ? "step" : undefined} className={cx("bead", asks === s.id && "bead-asks", open && "bead-open")} title={left.map((p) => p.says).join("\n") || undefined}><span className="bead-jack" aria-hidden />{count > 0 && <span className="left" style={{ marginLeft: MID }}><span className="sr">, </span>{count}<span className="sr">{s.id === "guide" ? " questions left" : " to finish"}</span></span>}<span className="bead-name">{s.name}</span></Link></li>; })}
+      {list.map((s) => { const left = s.id === "guide" ? [] : agent?.problems.filter((p) => (p.step as string) === s.id) ?? [], count = s.id === "guide" ? w?.left ?? 0 : left.length, open = !agent || count > 0; return <li key={s.id}><Link to={s.to} aria-current={s.id === here ? "step" : undefined} className={cx("bead", asks === s.id && "bead-asks", open && "bead-open")} title={left.map((p) => p.says).join("\n") || undefined}><span className="bead-jack" aria-hidden /><span className="bead-name">{s.name}{count > 0 && <span className="left"><span className="sr">, </span>{count}<span className="sr">{s.id === "guide" ? " questions left" : " to finish"}</span></span>}</span></Link></li>; })}
       <span ref={plug} className="plug" aria-hidden hidden={on < 0} />
     </ul></nav>;
 }

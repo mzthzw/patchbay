@@ -18,9 +18,9 @@
 .strand-way { flex: none; align-self: center; margin: 0 14px 0 12px; } .strand-way .segment { height: 28px; padding: 0 11px; font-size: 13px; }
 .steps { flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; } .steps ul { position: relative; display: flex; width: max-content; min-width: min(100%, 980px); justify-content: space-between; height: 100%; padding-right: 14px; } .steps li { flex: 1 0 auto; }
 .strand-line { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; } .strand-line path { fill: none; stroke: var(--edge); stroke-width: 1.5; }
-.bead { position: relative; display: flex; flex-direction: column; align-items: center; height: 100%; padding: 8px 11px 0; color: var(--ink-2); text-decoration: none; white-space: nowrap; transition: color var(--quick); } .bead:hover, .bead[aria-current] { color: var(--ink); } .bead:focus-visible { outline-offset: -4px; }
+.bead { position: relative; display: flex; flex-direction: column; align-items: center; height: 100%; padding: 8px 13px 0; color: var(--ink-2); text-decoration: none; white-space: nowrap; transition: color var(--quick); } .bead:hover, .bead[aria-current] { color: var(--ink); } .bead:focus-visible { outline-offset: -4px; }
 .bead-jack { position: relative; width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle, var(--edge) 0 38%, transparent 44%) var(--ground); box-shadow: inset 0 0 0 1.5px var(--edge); transition: transform var(--quick); } .bead-open .bead-jack { background: var(--ground); } .bead:hover .bead-jack { transform: scale(1.25); }
-.bead-name { margin-top: 9px; font-size: 13px; line-height: 18px; font-weight: 500; } .bead .left { position: absolute; top: 9px; left: 50%; transform: none; padding: 0 2px; line-height: 12px; background: var(--ground); }
+.bead-name { position: relative; margin-top: 9px; font-size: 13px; line-height: 18px; font-weight: 500; } .bead .left { position: absolute; top: 0; left: calc(100% + 4px); transform: none; line-height: 18px; }
 .bead-asks .bead-name { text-decoration: underline; text-decoration-style: dashed; text-underline-offset: 4px; text-decoration-thickness: 1px; text-decoration-color: var(--edge); }
 .plug { position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle, var(--ground) 0 17%, transparent 22%) var(--ink); pointer-events: none; will-change: transform; }
 
@@ -60,7 +60,7 @@
 @media (max-width: 1000px) { .brand span { display: none; } .brand { margin-right: 4px; } }
 @media (max-width: 859px) {
   .top { gap: 2px; padding: 0 8px 0 12px; } .where { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 6px; } .where b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; font-weight: 650; } .top .quiet { width: 42px; height: 42px; }
-  .strand { padding-left: 4px; } .bead { padding-inline: 13px; } .page-board { width: 100%; border: 0; } .page-tabs { padding-top: 42px; } .page-tabs .scroll { top: 42px; } .bay { top: calc(var(--top) + var(--strand)); }
+  .strand { padding-left: 4px; } .bead { padding-inline: 14px; } .page-board { width: 100%; border: 0; } .page-tabs { padding-top: 42px; } .page-tabs .scroll { top: 42px; } .bay { top: calc(var(--top) + var(--strand)); }
   .inner { padding-top: 22px; } h1 { font-size: 23px; line-height: 28px; } .field, .finder-ask input { font-size: 16px; }
   .finder { width: 100vw; height: calc(100dvh - 8px); margin: 8px 0 0; border-width: 1px 0 0; border-radius: 10px 10px 0 0; } .found { min-height: 46px; } .found .marks { display: none; }
 }
