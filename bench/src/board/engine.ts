@@ -5,15 +5,17 @@ import { advance, spring, type Spring } from "../lib/spring.ts";
 import { goal, hang, N, setStub, step, type Pin, type Rope } from "./rope.ts";
 
 export type Side = "left" | "right" | "under";
-export interface Piece { id: string; x: number; y: number; /** Its jack, from its top left corner. */ jack: { x: number; y: number }; side: Side; colour: string; /** The middle of its logo, which it grows and shrinks about. */ pivot: { x: number; y: number }; /** The agent's jack it goes to. */ slot: { x: number; y: number }; dashed?: boolean }
+export interface Piece { id: string; x: number; y: number; /** Its jack, from its top left corner. */ jack: { x: number; y: number }; side: Side; colour: string; /** The middle of its logo, which it grows and shrinks about. */ pivot: { x: number; y: number }; /** The agent's jack it goes to. */ slot: { x: number; y: number }; /** Which jack that is, counted from the top. */ seat: number; dashed?: boolean; /** Its plug hangs just short of the jack: offered, not in use. */ loose?: boolean }
 interface Body { id: string; el: HTMLElement | null; x: Spring; y: Spring; s: Spring; o: Spring; going: boolean; landed: boolean; pivot: { x: number; y: number } }
 interface Pulse { id: string; at: Spring; back: boolean; stay: boolean; dull: boolean }
-interface Cable { id: string; side: Side; paint: Paint; colour: string; rope: Rope; slack: number; jack: { x: number; y: number }; slot: { x: number; y: number }; ex: Spring; ey: Spring; state: "waiting" | "in" | "held" | "falling"; held: "a" | "b" | null; o: Spring; dim: Spring; pulses: Pulse[]; dashed: boolean; from?: Pin }
+interface Cable { id: string; side: Side; paint: Paint; colour: string; rope: Rope; slack: number; jack: { x: number; y: number }; slot: { x: number; y: number }; seat: number; loose: boolean; ex: Spring; ey: Spring; state: "waiting" | "in" | "held" | "falling"; held: "a" | "b" | null; o: Spring; dim: Spring; pulses: Pulse[]; dashed: boolean; from?: Pin }
 export interface Held { id: string; end: "a" | "b"; fresh: boolean }
 
 const FACE: Record<Side, { a: [number, number]; b: [number, number] }> = { left: { a: [1, 0], b: [-1, 0] }, right: { a: [-1, 0], b: [1, 0] }, under: { a: [0, -1], b: [0, 1] } };
 const hash = (s: string) => { let h = 7; for (const c of s) h = Math.imul(h, 31) + c.charCodeAt(0) | 0; return (h >>> 0) / 4294967296; };
 const PLUG = 15, LOGO = 28;
+/** How far short of its jack a loose plug hangs. */
+const SHORT = 48, DROP = 15;
 
 export class Engine {
   private canvas: HTMLCanvasElement | null = null; private pen: CanvasRenderingContext2D | null = null;
@@ -54,18 +56,20 @@ export class Engine {
       b.going = false; b.pivot = p.pivot; b.x.to = p.x; b.y.to = p.y; b.o.to = 1; b.s.to = 1; if (this.calm) { b.x.x = p.x; b.y.x = p.y; b.o.x = b.s.x = 1; } this.place(b);
       let c = this.cables.get(p.id); if (c?.state === "falling") { this.cables.delete(p.id); c = undefined; }
       if (!c) {
-        const slack = 26 + hash(p.id) * 34; c = { id: p.id, side: p.side, colour: p.colour, paint: paint(p.colour, this.ground), rope: null as unknown as Rope, slack: p.side === "under" ? 14 : slack, jack: p.jack, slot: p.slot, ex: spring(0), ey: spring(0), state: first || this.calm ? "in" : "waiting", held: null, o: spring(1), dim: spring(1), pulses: [], dashed: !!p.dashed };
+        const slack = 26 + hash(p.id) * 34; c = { id: p.id, side: p.side, colour: p.colour, paint: paint(p.colour, this.ground), rope: null as unknown as Rope, slack: p.side === "under" ? -3 : slack, jack: p.jack, slot: p.slot, seat: p.seat, loose: false, ex: spring(0), ey: spring(0), state: first || this.calm ? "in" : "waiting", held: null, o: spring(1), dim: spring(1), pulses: [], dashed: !!p.dashed };
+        this.aim(c, !!p.loose); if (this.calm || first) { c.ex.x = c.ex.to; c.ey.x = c.ey.to; }
         this.cables.set(p.id, c); c.rope = hang(this.a(c), this.b(c), c.slack, this.calm ? 1 : .72);
       } else {
         if (c.colour !== p.colour) { c.colour = p.colour; c.paint = paint(p.colour, this.ground); }
-        if (c.state === "in" && (c.slot.x !== p.slot.x || c.slot.y !== p.slot.y) && !this.calm) { c.ex.x += c.slot.x - p.slot.x; c.ey.x += c.slot.y - p.slot.y; }
+        if (c.state === "in" && c.seat !== p.seat && !this.calm) { c.ex.x += c.slot.x - p.slot.x; c.ey.x += c.slot.y - p.slot.y; }
         if (c.state === "held" && c.from) { delete c.from; c.state = "in"; c.held = null; }
-        c.jack = p.jack; c.slot = p.slot; c.dashed = !!p.dashed; c.rope.still = 0; if (this.calm) c.rope = hang(this.a(c), this.b(c), c.slack);
+        c.jack = p.jack; c.slot = p.slot; c.seat = p.seat; c.dashed = !!p.dashed; this.aim(c, !!p.loose); c.rope.still = 0; if (this.calm) { c.ex.x = c.ex.to; c.ey.x = c.ey.to; } if (this.calm) c.rope = hang(this.a(c), this.b(c), c.slack);
       }
     }
     for (const b of this.bodies.values()) if (!want.has(b.id) && !b.going) { b.going = true; b.o.to = 0; const home = this.births.get(b.id); this.births.delete(b.id); if (home && !this.calm) { b.x.to = home.x - this.ox - b.pivot.x; b.y.to = home.y - this.oy - b.pivot.y; b.s.to = home.s; if (b.el) b.el.dataset.flying = ""; } else b.x.to = b.x.x + (this.cables.get(b.id)?.side === "right" ? 24 : this.cables.get(b.id)?.side === "left" ? -24 : 0); const c = this.cables.get(b.id); if (c) this.drop(c); if (this.calm) { b.o.x = 0; } }
     this.touch();
   }
+  private aim(c: Cable, loose: boolean) { c.loose = loose; c.ex.to = loose ? FACE[c.side].b[0] * SHORT * this.k : 0; c.ey.to = loose ? (c.side === "under" ? 22 : DROP) * this.k : 0; }
   private drop(c: Cable) { if (c.state === "falling") return; c.state = "falling"; c.held = null; c.o.to = 0; c.rope.still = 0; delete c.from; }
   /** The piece the pointer is over: the other cables step back. */
   light(id: string | null) { if (this.lit === id) return; this.lit = id; for (const c of this.cables.values()) c.dim.to = !id || c.id === id ? 1 : .22; this.touch(); }
@@ -74,13 +78,15 @@ export class Engine {
   /** Take hold of a plug that is in. */
   grab(id: string, end: "a" | "b", x: number, y: number) { const c = this.cables.get(id); if (!c || c.state === "falling") return false; c.state = "held"; c.held = end; this.hx = x - this.ox; this.hy = y - this.oy; c.rope.still = 0; this.touch(); return true; }
   /** A new cable from a logo in the wall to the hand. */
-  start(id: string, colour: string, from: { x: number; y: number }, x: number, y: number) { const a: Pin = { x: from.x - this.ox, y: from.y - this.oy, dx: 1, dy: 0, loose: true }; this.hx = x - this.ox; this.hy = y - this.oy; const b: Pin = { x: this.hx, y: this.hy, dx: 0, dy: 0, loose: true }; this.cables.set(id, { id, side: "left", colour, paint: paint(colour, this.ground), rope: hang(a, b, 40, .4), slack: 40, jack: { x: 0, y: 0 }, slot: { x: 0, y: 0 }, ex: spring(0), ey: spring(0), state: "held", held: "b", o: spring(1), dim: spring(1), pulses: [], dashed: false, from: a }); this.touch(); }
+  start(id: string, colour: string, from: { x: number; y: number }, x: number, y: number) { const a: Pin = { x: from.x - this.ox, y: from.y - this.oy, dx: 1, dy: 0, loose: true }; this.hx = x - this.ox; this.hy = y - this.oy; const b: Pin = { x: this.hx, y: this.hy, dx: 0, dy: 0, loose: true }; this.cables.set(id, { id, side: "left", colour, paint: paint(colour, this.ground), rope: hang(a, b, 40, .4), slack: 40, jack: { x: 0, y: 0 }, slot: { x: 0, y: 0 }, seat: 0, loose: false, ex: spring(0), ey: spring(0), state: "held", held: "b", o: spring(1), dim: spring(1), pulses: [], dashed: false, from: a }); this.touch(); }
   private hx = 0; private hy = 0;
   move(x: number, y: number) { this.hx = x - this.ox; this.hy = y - this.oy; this.touch(); }
   /** Over the agent, so letting go would plug it in. */
   overAgent(w: number, h: number, room = 26) { const x = this.hx - this.agent.x.x, y = this.hy - this.agent.y.x; return x > -room && y > -room && x < w + room && y < h + room; }
   /** Put a pulled plug back in its jack. */
   back(id: string) { const c = this.cables.get(id); if (!c || c.state !== "held") return; if (c.from) { this.drop(c); this.touch(); return; } if (c.held === "b") { const t = this.b(c, true); c.ex.x = this.hx - t.x; c.ey.x = this.hy - t.y; c.ex.v = c.ey.v = 0; } c.state = "in"; c.held = null; c.rope.still = 0; this.touch(); }
+  /** Where the two ends of a cable are on the board, for checking. */
+  ends(id: string) { const c = this.cables.get(id); return c && { a: [c.rope.x[0]!, c.rope.y[0]!], b: [c.rope.x[N - 1]!, c.rope.y[N - 1]!], y: Array.from(c.rope.y), x: Array.from(c.rope.x), asleep: !this.frame }; }
   /** Lets a new cable go to the jack its piece is about to have. */
   keep(id: string, slot: { x: number; y: number }) { const c = this.cables.get(id); if (!c || c.state !== "held") return; c.ex.x = this.hx - this.agent.x.x - slot.x; c.ey.x = this.hy - this.agent.y.x - slot.y; c.slot = slot; }
 
@@ -95,7 +101,7 @@ export class Engine {
   }
 
   private a(c: Cable): Pin { if (c.from) return c.from; const b = this.bodies.get(c.id), [dx, dy] = FACE[c.side].a; if (!b) return { x: 0, y: 0, dx, dy }; const s = b.s.x; return { x: b.x.x + b.pivot.x + (c.jack.x - b.pivot.x) * s, y: b.y.x + b.pivot.y + (c.jack.y - b.pivot.y) * s, dx, dy }; }
-  private b(c: Cable, flat = false): Pin { const [dx, dy] = FACE[c.side].b; return { x: this.agent.x.x + c.slot.x + (flat ? 0 : c.ex.x), y: this.agent.y.x + c.slot.y + (flat ? 0 : c.ey.x), dx, dy }; }
+  private b(c: Cable, flat = false): Pin { const [dx, dy] = FACE[c.side].b; return { x: this.agent.x.x + c.slot.x + (flat ? 0 : c.ex.x), y: this.agent.y.x + c.slot.y + (flat ? 0 : c.ey.x), dx, dy, ...(c.loose && !flat ? { loose: true } : {}) }; }
   private place(b: Body) { if (!b.el) return; b.el.style.transform = `translate3d(${b.x.x.toFixed(2)}px,${b.y.x.toFixed(2)}px,0)${b.s.x === 1 ? "" : ` scale(${b.s.x.toFixed(4)})`}`; b.el.style.opacity = b.o.x >= 1 ? "" : String(Math.max(0, b.o.x)); }
   touch() { this.dirty = true; if (!this.frame && this.pen) { this.last = 0; this.frame = requestAnimationFrame(this.tick); } }
 

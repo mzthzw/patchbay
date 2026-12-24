@@ -1,6 +1,7 @@
 import { type CSSProperties, useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type KeyboardEvent, type PointerEvent as RPointer, type ReactNode } from "react";
 import type { Logo } from "../../../src/server/api.ts";
 import { addPlatform, removeFront, removePlatform, usesOf } from "../data/edit.ts";
+import { guide, putPiece } from "../data/guide.ts";
 import { data, live, platform, useTalk } from "../data/state.ts";
 import { drawerHeight, engine, ui, useSmall } from "../data/ui.ts";
 import { at, STEPS, where } from "../lib/route.ts";
@@ -11,7 +12,7 @@ import { Mark } from "../ui/Mark.tsx";
 import { SOCKET, TOP, plan, type Words } from "./plan.ts";
 import type { Piece, Side } from "./engine.ts";
 
-interface Item { key: string; id: string; side: Side; name: string; logo: Logo | undefined; note: string; to: string }
+interface Item { key: string; id: string; side: Side; name: string; logo: Logo | undefined; note: string; to: string; loose?: boolean }
 const PLAIN = "#6f6f6f";
 
 /** Where the jack and the logo's middle sit in a piece. */
@@ -21,19 +22,20 @@ const inside = (side: Side, w: number, h: number, k: number, small: boolean) => 
 const ROOM = 132, SMALL = 11;
 
 export function Board() {
-  const agent = data.use((s) => s.agent), parts = data.use((s) => s.parts), platforms = data.use((s) => s.platforms), name = data.use((s) => s.name); const route = where.use((s) => s.route);
+  const agent = data.use((s) => s.agent), sketch = data.use((s) => s.sketch), planned = guide.use((s) => !!s.plan) && !!sketch, parts = data.use((s) => s.parts), platforms = data.use((s) => s.platforms), name = data.use((s) => s.name); const route = where.use((s) => s.route);
   const talk = useTalk(), small = useSmall(), drawer = ui.use((s) => s.drawer), tall = ui.use((s) => s.tall), tab = ui.use((s) => s.tab), [size, setSize] = useState({ w: 0, h: 0 }); const box = useRef<HTMLElement>(null), plate = useRef<HTMLDivElement>(null), layer = useRef<HTMLDivElement>(null);
-  const b = agent?.blueprint; const ready = (id: string) => STEPS.some((s) => s.id === id);
+  const b = sketch?.blueprint ?? agent?.blueprint; const ready = (id: string) => !!name && STEPS.some((s) => s.id === id);
 
   const items = useMemo<Item[]>(() => {
     if (!b) return []; const asks = new Set(talk.calls.filter((c) => c.state === "asking").map((c) => c.platform));
     const host = parts?.hosts.find((h) => h.id === b.host?.id);
-    return [
-      ...b.platforms.map((p): Item => { const known = platform(p.id), n = usesOf(b, p.id); return { key: p.id, id: p.id, side: "left", name: known?.name ?? p.id, logo: known?.logo, note: asks.has(p.id) ? "Waiting for a yes" : n ? many(n, "action") : "No actions", to: ready("actions") ? at(name, "actions" as never, { platform: p.id }) : at(name, "platforms") }; }),
+    const all: Item[] = [
+      ...b.platforms.map((p): Item => { const known = platform(p.id), n = usesOf(b, p.id); return { key: p.id, id: p.id, side: "left", name: known?.name ?? p.id, logo: known?.logo, note: asks.has(p.id) ? "Waiting for a yes" : n ? many(n, "action") : "No actions", to: ready("actions") ? at(name, "actions" as never, { platform: p.id }) : name ? at(name, "platforms") : "" }; }),
       ...b.fronts.map((f): Item => { const c = parts?.fronts.find((x) => x.id === f.id); return { key: `front:${f.id}`, id: f.id, side: "right", name: c?.name ?? f.id, logo: c?.logo, note: "", to: ready("front") ? at(name, "front" as never, { show: f.id }) : "" }; }),
       ...(b.host?.id ? [{ key: `host:${b.host.id}`, id: b.host.id, side: "under" as const, name: host?.name ?? b.host.id, logo: host?.logo, note: b.host.region ?? "", to: ready("host") ? at(name, "host" as never) : "" }] : []),
     ];
-  }, [b, parts, platforms, name, talk.calls]);
+    return sketch ? all.map((i) => ({ ...i, note: sketch.notes ? sketch.notes[i.key] ?? "" : "", loose: sketch.loose.includes(i.key) })) : all;
+  }, [b, sketch, parts, platforms, name, talk.calls]);
 
   // Pieces on their way out stay until they have gone.
   const [, again] = useReducer((n: number) => n + 1, 0); const before = useRef<Item[]>([]), leaving = useRef(new Map<string, Item>());
@@ -53,7 +55,7 @@ export function Board() {
   const socket = useCallback((side: Side, i: number) => side === "under" ? { x: p.agent.w / 2, y: p.agent.h - 15 * k } : { x: side === "left" ? SOCKET * k : p.agent.w - SOCKET * k, y: TOP * k + i * p.pitch }, [p]);
   useLayoutEffect(() => {
     if (!size.w || !b) return; engine.size(k); const pieces: Piece[] = [];
-    for (const [list, spots, w] of [[left, p.left, p.strip.w], [right, p.right, p.front.w], [under, [p.host], p.host.w]] as const) list.forEach((i, k) => pieces.push({ id: i.key, ...spots[k]!, ...inside(i.side, w, i.side === "under" ? 62 * k : p.strip.h, k, p.small), side: i.side, colour: i.logo?.colour ?? PLAIN, slot: socket(i.side, k) }));
+    for (const [list, spots, w] of [[left, p.left, p.strip.w], [right, p.right, p.front.w], [under, [p.host], p.host.w]] as const) list.forEach((i, k) => pieces.push({ id: i.key, ...spots[k]!, ...inside(i.side, w, i.side === "under" ? 62 * k : p.strip.h, k, p.small), side: i.side, colour: i.logo?.colour ?? PLAIN, slot: socket(i.side, k), seat: k, loose: !!i.loose }));
     engine.sync(p.agent, pieces);
   }, [items, p, size.w, b, socket]);
   useEffect(() => { if (!hidden) engine.fit(); }, [hidden]);
@@ -68,34 +70,34 @@ export function Board() {
 
   // Plugs by hand.
   const hold = (e: RPointer) => {
-    const t = (e.target as HTMLElement).closest<HTMLElement>("[data-plug]"); if (!t || e.button) return; const key = t.dataset.plug!, end = t.dataset.end as "a" | "b", x0 = e.clientX, y0 = e.clientY; let out = false;
+    const t = (e.target as HTMLElement).closest<HTMLElement>("[data-plug]"); if (!t || e.button || (sketch && !planned)) return; const key = t.dataset.plug!, end = t.dataset.end as "a" | "b", x0 = e.clientX, y0 = e.clientY; let out = false;
     const over = () => engine.overAgent(p.agent.w, p.agent.h), show = (on: boolean) => { if (plate.current) plate.current.toggleAttribute("data-open", on); };
     const move = (m: PointerEvent) => { if (!out) { if (Math.hypot(m.clientX - x0, m.clientY - y0) < 5) return; out = engine.grab(key, end, m.clientX, m.clientY); if (!out) return done(); document.documentElement.dataset.holding = ""; } engine.move(m.clientX, m.clientY); show(over()); };
     const done = () => { removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", up); delete document.documentElement.dataset.holding; show(false); };
     const up = (m: PointerEvent) => {
       done(); if (!out) return; eatClick();
-      const far = Math.hypot(m.clientX - x0, m.clientY - y0) > 44, item = shown.find((i) => i.key === key); if (m.type === "pointercancel" || !far || (end === "b" && over()) || !item || item.side === "under") return engine.back(key); take(item);
+      const far = Math.hypot(m.clientX - x0, m.clientY - y0) > 44, item = shown.find((i) => i.key === key); if (m.type === "pointercancel" || !far || (end === "b" && over()) || !item || item.side === "under") return engine.back(key); if (planned) engine.back(key); take(item);
     };
     addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", up); e.preventDefault();
   };
-  const take = (i: Item) => { if (i.side === "left") { home(i.id); removePlatform(i.id); } else if (i.side === "right") removeFront(i.id); };
+  const take = (i: Item) => { if (planned) putPiece(i.key, false); else if (i.side === "left") { home(i.id); removePlatform(i.id); } else if (i.side === "right") removeFront(i.id); };
   const keys = (i: Item) => (e: KeyboardEvent) => { if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); take(i); (layer.current?.querySelector<HTMLElement>(`[data-piece]:not([data-piece="${i.key}"]) .piece-face`) ?? box.current)?.focus(); } };
 
   const piece = (i: Item) => {
     const w = i.side === "left" ? p.strip.w : i.side === "right" ? p.front.w : p.host.w, face: ReactNode = <><Mark logo={i.logo} name={i.name} size="calc(28px * var(--k))" beside /><span className="piece-words"><b>{(i.side === "under" ? [i.name] : p.small ? fold(i.name, 60, SMALL) : fold(i.name, ROOM, 14)).map((l, n) => <span key={n}>{l}</span>)}</b>{i.note && <small>{i.note}</small>}</span></>;
     const about = `${i.name}${i.note ? `, ${i.note}` : ""}`, face_ = { className: "piece-face", "aria-label": about, ...(i.side === "under" ? {} : { onKeyDown: keys(i), "aria-keyshortcuts": "Delete" }) }; const piv = inside(i.side, w, i.side === "under" ? 62 * k : p.strip.h, k, p.small).pivot;
-    return <li key={i.key} data-piece={i.key} className={cx("piece", `piece-${i.side}`, p.small && "piece-small")} style={{ width: w, height: i.side === "under" ? 62 * k : p.strip.h, transformOrigin: `${piv.x}px ${piv.y}px` }} ref={(el) => engine.el(i.key, el)} onPointerEnter={() => engine.light(i.key)} onPointerLeave={() => engine.light(null)}>
-      <span className="jack" data-plug={i.key} data-end="a" />{i.to ? <Link to={i.to} {...face_}>{face}</Link> : <div tabIndex={i.side === "under" ? undefined : 0} role={i.side === "under" ? undefined : "group"} {...face_}>{face}</div>}
+    return <li key={i.key} data-piece={i.key} className={cx("piece", `piece-${i.side}`, i.loose && "piece-loose", p.small && "piece-small")} style={{ width: w, height: i.side === "under" ? 62 * k : p.strip.h, transformOrigin: `${piv.x}px ${piv.y}px` }} ref={(el) => engine.el(i.key, el)} onPointerEnter={() => engine.light(i.key)} onPointerLeave={() => engine.light(null)}>
+      <span className="jack" {...(i.loose ? {} : { "data-plug": i.key, "data-end": "a" })} />{planned ? <button type="button" {...face_} aria-pressed={!i.loose} onClick={() => putPiece(i.key)}>{face}</button> : i.to ? <Link to={i.to} {...face_}>{face}</Link> : <div tabIndex={i.side === "under" ? undefined : 0} role={i.side === "under" ? undefined : "group"} {...face_}>{face}</div>}
     </li>;
   };
   const add = (spot: { x: number; y: number }, side: "left" | "right", label: string, to: string) => <Link to={to} className={cx("add", `add-${side}`, p.small && "add-small")} style={{ transform: `translate(${spot.x}px,${spot.y}px)`, width: side === "left" ? p.strip.w : p.front.w, height: p.strip.h }}><span>{label}</span><span className="jack" /></Link>;
-  const starts = b?.starts?.map((s) => s.on === "message" ? "When someone writes" : s.on === "schedule" ? times(s.cron) : s.on === "event" ? `On ${s.event} in ${platform(s.platform)?.name ?? s.platform}` : s.on === "email" ? "When mail arrives" : s.on === "file" ? "When a file arrives" : "When called").join(", ");
+  const starts = b?.starts?.map((s) => s.on === "message" ? "When someone writes" : s.on === "schedule" ? times(s.cron) : s.on === "event" ? `On ${s.event} in ${platform(s.platform)?.name ?? s.platform}` : s.on === "email" ? "When mail arrives" : s.on === "file" ? "When a file arrives" : s.on === "agent" ? "When another agent passes work on" : s.on === "nothing" ? "When something has not happened" : s.on === "condition" ? `When ${s.figure || "a figure"} passes ${s.over ?? s.under ?? "a line"}` : "When called").join(", ");
 
   return <section className="board" id="board" ref={box} aria-label="Board" tabIndex={-1} hidden={hidden} onPointerDown={hold}>
     <div ref={layer} className={cx("board-layer", p.small && "board-small")} style={{ "--k": k } as CSSProperties}>
       {b && <>
         <div className="plate" ref={(el) => { plate.current = el; engine.agentAt(el); }} style={{ width: p.agent.w, height: p.agent.h }}>
-          {(["left", "right"] as const).map((side) => Array.from({ length: p.slots }, (_, i) => { const s = socket(side, i), held = (side === "left" ? left : right)[i]; return <span key={side + i} className={cx("socket", held && "socket-in")} style={{ left: s.x, top: s.y }} {...(held ? { "data-plug": held.key, "data-end": "b" } : {})} />; }))}
+          {(["left", "right"] as const).map((side) => Array.from({ length: p.slots }, (_, i) => { const s = socket(side, i), held = (side === "left" ? left : right)[i]; return <span key={side + i} className={cx("socket", held && "socket-in")} style={{ left: s.x, top: s.y }} {...(held && !held.loose ? { "data-plug": held.key, "data-end": "b" } : {})} />; }))}
           <span className="socket socket-in" style={{ left: socket("under", 0).x, top: socket("under", 0).y }} />
           <div className="plate-words"><h2>{b.title}</h2><p>{b.job}</p>{!p.small && starts && <small>{starts}</small>}</div>
         </div>

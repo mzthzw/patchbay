@@ -2,13 +2,13 @@ import type { StepId } from "../../../src/server/api.ts";
 import { store } from "./store.ts";
 
 export const ALL: { id: StepId; name: string }[] = [
-  { id: "job", name: "Job" }, { id: "platforms", name: "Platforms" }, { id: "actions", name: "Actions" }, { id: "rules", name: "Rules" },
-  { id: "front", name: "Front end" }, { id: "host", name: "Host" }, { id: "try", name: "Try" }, { id: "write", name: "Write" },
+  { id: "job", name: "Job" }, { id: "platforms", name: "Platforms" }, { id: "actions", name: "Actions" }, { id: "connect", name: "Connect" },
+  { id: "knowledge", name: "Knowledge" }, { id: "rules", name: "Rules" }, { id: "flow", name: "Flow" }, { id: "front", name: "Front end" }, { id: "host", name: "Host" }, { id: "try", name: "Try" }, { id: "write", name: "Write" },
 ];
 /** The steps that are built. */
-const BUILT = ["platforms"];
+const BUILT: StepId[] = ["job", "platforms"];
 export const STEPS = ALL.filter((s) => BUILT.includes(s.id));
-export type Route = { view: "start" } | { view: "settings" } | { view: "agent"; agent: string } | { view: "step"; agent: string; step: StepId } | { view: "lost"; path: string };
+export type Route = { view: "start" } | { view: "settings" } | { view: "agent"; agent: string } | { view: "guide"; agent: string } | { view: "step"; agent: string; step: StepId } | { view: "lost"; path: string };
 
 export function parse(path: string): Route {
   const parts = path.split("/").filter(Boolean).map((p) => { try { return decodeURIComponent(p); } catch { return p; } });
@@ -16,6 +16,7 @@ export function parse(path: string): Route {
   if (!first) return { view: "start" };
   if (first === "settings" && !second) return { view: "settings" };
   if (parts.length === 1) return { view: "agent", agent: first };
+  if (second === "guide" && parts.length === 2) return { view: "guide", agent: first };
   const step = STEPS.find((s) => s.id === second);
   return step && parts.length === 2 ? { view: "step", agent: first, step: step.id } : { view: "lost", path };
 }
@@ -23,8 +24,10 @@ export const at = (agent: string, step: StepId, q?: Record<string, string | unde
   const s = new URLSearchParams(Object.entries(q ?? {}).filter((e): e is [string, string] => !!e[1])).toString();
   return `/${encodeURIComponent(agent)}/${step}${s ? "?" + s : ""}`;
 };
+/** The guide, taken up from a step when one is given. */
+export const guideAt = (agent: string, step?: string) => `/${encodeURIComponent(agent)}/guide${step ? `?step=${step}` : ""}`;
 /** Where a step stands on the path, so a change of step can travel the right way. */
-export const place = (r: Route) => r.view === "start" ? 0 : r.view === "step" ? STEPS.findIndex((s) => s.id === r.step) : r.view === "settings" ? 9 : 0;
+export const place = (r: Route) => r.view === "start" ? -1 : r.view === "step" ? STEPS.findIndex((s) => s.id === r.step) : r.view === "settings" ? 20 : r.view === "guide" ? -.5 : 0;
 
 const now = () => ({ path: location.pathname, search: location.search, route: parse(location.pathname) });
 export const where = store(typeof location === "undefined" ? { path: "/", search: "", route: { view: "start" } as Route } : now());

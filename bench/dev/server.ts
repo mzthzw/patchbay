@@ -11,6 +11,7 @@ import type { Blueprint } from "../../src/blueprint/types.ts";
 import type { AgentFull, AgentRow, Event, Hit, Logo, Part, Parts, PlatformRow, StepId } from "../../src/server/api.ts";
 import type { Category, Operation } from "../../src/catalogue/types.ts";
 import { callsOf, count } from "./calls.ts";
+import { answer as settle, patchOf, plan, where, type Settled } from "./guide.ts";
 import { LIST } from "./platforms.ts";
 import { ahead, chaser, files, history, look, next, others, parts, secrets, suggest } from "./session.ts";
 
@@ -39,6 +40,7 @@ const one = (id: string) => list().find((p) => p.id === id);
 const row = (p: Known, all: Record<string, Mark>): PlatformRow => ({ id: p.id, name: p.name, vendor: p.vendor, category: p.category, does: p.does, logo: mark(p.id.replace(/--\d+$/, ""), p.colour ?? "#6b6b6b", all), calls: count(callsOf(p)), auth: p.auth?.map((a) => a.kind) ?? ["oauth-code"], ...(p.id === "sap-s4hana" ? { need: "pull" as const } : {}) });
 
 // Agents, kept in memory.
+const settled = new Map<string, Settled>(); const kept_ = (name: string) => { let s = settled.get(name); if (!s) settled.set(name, s = new Map(name === "invoice-chaser" ? [["rules.send", { by: "person", value: true }], ["fronts", { by: "person", value: ["teams", "email"] }], ["host", { by: "guide", value: "azure-container-apps", why: "Next to Teams, and asleep when idle." }]] : [])); return s; };
 interface Held { blueprint: Blueprint; revision: number; changed: number; written?: string; tests?: { passed: number; of: number } }
 const agents = new Map<string, Held>(); const T0 = Date.now();
 [chaser, ...others].forEach((b, i) => agents.set(b.name, { blueprint: structuredClone(b), revision: 1, changed: T0 - [4 * 60e3, 26 * 3600e3, 3 * 86400e3, 12 * 86400e3][i]!, ...(i ? { written: `out/${b.name}`, tests: { passed: 4, of: 4 } } : {}) }));
@@ -146,10 +148,12 @@ async function answer(req: IncomingMessage, res: ServerResponse) {
     const title = job.replace(/[^\w\s]/g, "").split(/\s+/).slice(0, 3).join(" "); let name = title.toLowerCase().replaceAll(" ", "-") || "agent"; while (agents.has(name)) name += "-2";
     agents.set(name, { blueprint: { ...structuredClone(chaser), name, title: title[0]!.toUpperCase() + title.slice(1), job, instructions: "", platforms: [], tools: [], fronts: [], host: { id: "local" }, tests: [], starts: [{ on: "message" }], rules: { ask: {} } }, revision: 1, changed: Date.now() }); tell({ type: "changed", agent: name, revision: "1", by: "page", paths: ["job"] }); return send(full(agents.get(name)!), 201);
   }
-  const m = path.match(/^\/api\/agents\/([^/]+)(?:\/(suggest|work|stop|say|test|write|files)(?:\/(.+))?)?$/); if (!m) return send({ error: "No such address" }, 404);
+  const m = path.match(/^\/api\/agents\/([^/]+)(?:\/(suggest|work|stop|say|test|write|files|plan|guide)(?:\/(.+))?)?$/); if (!m) return send({ error: "No such address" }, 404);
   const [, name = "", verb, rest] = m, held = agents.get(name); if (!held) return send({ error: `No agent named ${name}` }, 404);
   if (!verb) { if (method === "GET") return send(full(held)); if (method === "PATCH") return send(full(change(name, body, "page"))); if (method === "DELETE") { agents.delete(name); tell({ type: "changed", agent: name, revision: "0", by: "page", paths: [] }); return send({ removed: name }); } }
   if (verb === "files") { const text = files(held.blueprint)[rest ?? ""]; return text === undefined ? send({ error: "No such file" }, 404) : send({ path: rest, text }); }
+  if (verb === "plan") { if (method === "GET") { await wait(500); return send(plan(held.blueprint)); } change(name, patchOf(plan(held.blueprint), body.without ?? []), "page"); return send({ agent: full(held), where: where(held.blueprint, kept_(name)), did: [] }); }
+  if (verb === "guide") { if (method === "GET") return send(where(held.blueprint, kept_(name), q.get("step") ?? undefined)); const done = settle(held.blueprint, kept_(name), body); if (typeof done === "string") return send({ error: done }, 404); if (Object.keys(done.patch).length) change(name, done.patch, "page"); return send({ agent: full(held), where: where(held.blueprint, kept_(name)), did: done.did }); }
   if (verb === "suggest") { await wait(260); return send(suggest(held.blueprint, body.step as StepId)); }
   if (verb === "work") return send({ run: await work(name, body.say, running.has(name) ? [] : ahead) });
   if (verb === "stop") { const r = running.get(name); if (r) { r.stop = true; running.delete(name); tell({ type: "work", agent: name, run: r.run, state: "stopped" }); } return send({}); }

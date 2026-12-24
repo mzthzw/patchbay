@@ -1,7 +1,9 @@
 import type { Blueprint } from "../../../src/blueprint/types.ts";
 import type { AgentFull, AgentRow, Hit, Logo, Parts, PlatformRow, StepId, Suggestion } from "../../../src/server/api.ts";
+import type { Plan, Where } from "../../../src/guide/types.ts";
 import type { Operation } from "../../../src/catalogue/types.ts";
 export type { AgentFull, AgentRow, Blueprint, Hit, Logo, Operation, Parts, PlatformRow, StepId, Suggestion };
+export interface Settled { agent: AgentFull; where: Where; did: string[] }
 export type Mark = Logo & { tile?: boolean };
 
 export class Refused extends Error { status: number; constructor(status: number, says: string) { super(says); this.status = status; } }
@@ -24,6 +26,11 @@ export const api = {
   agent: (name: string) => ask<AgentFull>("GET", `/agents/${e(name)}`),
   patch: (name: string, patch: unknown) => ask<AgentFull>("PATCH", `/agents/${e(name)}`, patch),
   remove: (name: string) => ask<unknown>("DELETE", `/agents/${e(name)}`),
+  plan: (name: string) => ask<Plan>("GET", `/agents/${e(name)}/plan`),
+  /** Puts the plan into the agent, less what was taken off. */
+  lay: (name: string, without: string[]) => ask<Settled>("POST", `/agents/${e(name)}/plan`, { without }),
+  where: (name: string, step?: string) => ask<Where>("GET", `/agents/${e(name)}/guide${step ? `?step=${step}` : ""}`),
+  answer: (name: string, body: { ask: string; value: unknown } | { ask: string; decide: true }) => ask<Settled>("POST", `/agents/${e(name)}/guide`, body),
   suggest: (name: string, step: StepId) => ask<Suggestion[]>("POST", `/agents/${e(name)}/suggest`, { step }),
   work: (name: string, say: string, worker?: string) => ask<{ run?: string }>("POST", `/agents/${e(name)}/work`, { say, ...(worker ? { worker } : {}) }),
   stop: (name: string) => ask<unknown>("POST", `/agents/${e(name)}/stop`),

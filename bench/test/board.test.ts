@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { Engine, type Piece } from "../src/board/engine.ts";
 import { plan } from "../src/board/plan.ts";
 import { hang, N, step, type Pin } from "../src/board/rope.ts";
 import { advance, spring } from "../src/lib/spring.ts";
@@ -14,3 +15,24 @@ test("its length holds under a hard pull", () => { const r = hang(a, b, 40); con
 test("twelve cables cost under a millisecond a frame", () => { const all = Array.from({ length: 12 }, (_, i) => hang({ ...a, y: 100 + i * 30 }, b, 40, .4)); for (let i = 0; i < 200; i++) for (const r of all) step(r, 1 / 60, a, b); const t = performance.now(); for (let i = 0; i < 300; i++) for (const r of all) step(r, 1 / 60, a, b); const ms = (performance.now() - t) / 300; console.log("twelve cables:", ms.toFixed(3), "ms a frame"); assert.ok(ms < 2, `${ms}`); });
 test("a spring keeps its speed when its target changes", () => { const s = spring(0); s.to = 100; for (let i = 0; i < 6; i++) advance(s, 1 / 60); const v = s.v; assert.ok(v > 100); s.to = -50; advance(s, 1 / 240); assert.ok(s.v > 0, "turns round, does not jump"); for (let i = 0; i < 120; i++) advance(s, 1 / 60); assert.equal(s.x, -50); });
 test("the board fits its room", () => { for (const [w, h] of [[835, 812], [835, 520], [1140, 990], [390, 700], [640, 600]] as const) for (const n of [0, 1, 4, 8, 14]) { const p = plan(w, h, n, 2); assert.equal(p.left.length, n); const gap = p.agent.x - (p.addLeft.x + p.strip.w); assert.ok(gap >= (w < 600 ? 22 : 38), `${w}: gap ${gap}`); assert.ok(p.addRight.x - p.agent.x - p.agent.w >= (w < 600 ? 22 : 38), `${w}: right gap`); assert.ok(p.addRight.x + p.front.w <= w, `${w}: right edge`); assert.ok(p.addLeft.y + p.strip.h <= h, `${w}x${h} n${n}: ${p.addLeft.y}`); assert.ok(p.host.y + 48 <= h, `${w}x${h} n${n} host ${p.host.y}`); } });
+
+// The engine run by hand, frame by frame, with a canvas that draws nothing.
+function run() {
+  const pen = new Proxy({}, { get: (_, k) => k === "canvas" ? {} : () => {}, set: () => true }); let next: ((t: number) => void) | null = null, t = 0;
+  Object.assign(globalThis, { devicePixelRatio: 2, innerWidth: 1440, innerHeight: 900, Path2D: class { moveTo() {} lineTo() {} quadraticCurveTo() {} }, requestAnimationFrame: (f: (t: number) => void) => { next = f; return 1; }, cancelAnimationFrame: () => { next = null; } });
+  const e = new Engine(); e.attach({ getContext: () => pen, width: 0, height: 0 } as unknown as HTMLCanvasElement); return { e, frames: (most: number) => { let n = 0; while (next && n < most) { const f = next; next = null; f(t += 1000 / 60); n++; } return n; } };
+}
+const p = plan(835, 776, 4, 2), piece = (id: string, i: number, more: Partial<Piece> = {}): Piece => ({ id, ...p.left[i]!, jack: { x: p.strip.w - 9 * p.k, y: p.strip.h / 2 }, side: "left", colour: "#13b5ea", pivot: { x: 14, y: p.strip.h / 2 }, slot: { x: 16 * p.k, y: 28 * p.k + i * p.pitch }, seat: i, ...more });
+const home = (x: Piece) => ({ a: [x.x + x.jack.x, x.y + x.jack.y], b: [p.agent.x + x.slot.x, p.agent.y + x.slot.y] });
+test("every plug comes to rest in the middle of its jack", () => {
+  const { e, frames } = run(); e.sync(p.agent, []); frames(10); const all = [0, 1, 2, 3].map((i) => piece(`p${i}`, i)); e.bornAt("p1", { left: 100, top: 400, width: 38, height: 38 } as DOMRect); e.sync(p.agent, all); const n = frames(600); assert.ok(n < 300, `awake after ${n} frames`);
+  for (const x of all) { const at = e.ends(x.id)!, to = home(x); assert.ok(at.asleep); for (const k of ["a", "b"] as const) for (const i of [0, 1] as const) assert.ok(Math.abs(at[k][i]! - to[k][i]!) < .06, `${x.id} ${k}: ${at[k]} for ${to[k]}`); }
+  // A new size: plugs stay in their jacks the whole way, since the jacks do not change hands.
+  const moved = all.map((x) => ({ ...x, slot: { x: x.slot.x, y: x.slot.y + 9 } })); e.sync(p.agent, moved); frames(1); for (const x of moved) assert.ok(Math.abs(e.ends(x.id)!.b[1]! - home(x).b[1]!) < .06);
+});
+test("a plug that is only offered hangs short of its jack, and goes in when it is taken", () => {
+  const { e, frames } = run(), x = piece("guess", 0, { loose: true }); e.sync(p.agent, [x]); frames(600); const far = home(x).b[0]! - e.ends("guess")!.b[0]!; assert.ok(far > 30, `${far}`); e.sync(p.agent, [{ ...x, loose: false }]); frames(600); assert.ok(Math.abs(e.ends("guess")!.b[0]! - home(x).b[0]!) < .06);
+});
+test("the host's cable hangs without folding back on itself", () => {
+  const { e, frames } = run(), x: Piece = { id: "host", x: p.host.x, y: p.host.y, jack: { x: p.host.w / 2, y: 9 * p.k }, pivot: { x: 14, y: 43 }, side: "under", colour: "#0078d4", slot: { x: p.agent.w / 2, y: p.agent.h - 15 * p.k }, seat: 0 }; e.sync(p.agent, [x]); frames(600); const y = e.ends("host")!.y; for (let i = 1; i < y.length; i++) assert.ok(y[i]! <= y[i - 1]! + 1.5, `turns back at ${i}: ${y.map((v) => v.toFixed(0))}`);
+});

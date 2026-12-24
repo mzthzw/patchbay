@@ -28,10 +28,14 @@ function rank(p: PlatformRow, words: string[]): number {
 }
 
 export default function Platforms({ scroller }: { scroller: RefObject<HTMLDivElement | null> }) {
+  return <><h1>Where does it work?</h1><PlatformWall scroller={scroller} /></>;
+}
+/** Every platform: search, kinds, and those that fit the job first. */
+export function PlatformWall({ scroller }: { scroller: RefObject<HTMLDivElement | null> }) {
   const all = data.use((s) => s.platforms), bad = data.use((s) => s.platformsBad), agent = data.use((s) => s.agent), name = data.use((s) => s.name), small = useSmall();
   const [q, setQ] = useParam("q"), [kind, setKind] = useParam("kind"), [fit, setFit] = useState<Suggestion[]>([]);
   const used = useMemo(() => new Set(agent?.blueprint.platforms.map((p) => p.id)), [agent?.blueprint.platforms]); const has = !!agent;
-  useEffect(() => { if (has) api.suggest(name, "platforms").then(setFit, () => {}); }, [name, has]);
+  useEffect(() => { if (has && name) api.suggest(name, "platforms").then(setFit, () => {}); }, [name, has]);
   const typed = q.toLowerCase().split(/\s+/).filter(Boolean).join(" "), words = useDeferredValue(typed);
   const groups = useMemo(() => {
     const found = !all ? [] : !words ? all : all.map((p) => [p, rank(p, words.split(" "))] as const).filter(([, s]) => s).sort((a, b) => b[1] - a[1]).map(([p]) => p); const by = new Map<string, PlatformRow[]>();
@@ -43,7 +47,6 @@ export default function Platforms({ scroller }: { scroller: RefObject<HTMLDivEle
   const fits = words || kind ? [] : fit.map((s) => ({ s, id: idOf(s) })).filter(({ id }) => id && platform(id)); const list = useRef<HTMLUListElement>(null); useTravel(list, fits.map((f) => f.id).join());
 
   return <>
-    <h1>Where does it work?</h1>
     {fits.length > 0 && <section className="fits"><h2>For this job</h2><ul ref={list} className="rows">{fits.map(({ s, id }) => { const p = platform(id)!, on = used.has(id); return <li key={id} data-key={id}><button type="button" className="row" aria-pressed={on} onClick={(e) => pick(id, e.currentTarget)} onPointerDown={(e) => { if (!on) drawCable(e, id, p.logo.colour); }}><Mark logo={p.logo} name={p.name} size={28} beside /><span className="row-words"><b>{p.name}</b><span>{s.why}</span></span><span className="row-end">{on ? <><Icon name="check" />On</> : "Add"}</span></button></li>; })}</ul></section>}
     <div ref={top} />
     <div className="wall-bar"><Search value={q} onChange={(v) => { toTop(); setQ(v || undefined); }} label="Search platforms" />

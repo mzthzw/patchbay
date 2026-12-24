@@ -2,7 +2,7 @@
 import type { Effect } from "../../../src/catalogue/types.ts";
 import type { Event, Part } from "../../../src/server/api.ts";
 import { keepSame, merge, reverse } from "../lib/patch.ts";
-import { at, go, where } from "../lib/route.ts";
+import { go, guideAt, where } from "../lib/route.ts";
 import { store } from "../lib/store.ts";
 import { api, Refused, type AgentFull, type AgentRow, type Parts, type PlatformRow } from "./api.ts";
 
@@ -13,10 +13,11 @@ export type Said = { id: string; at: number; from: "person"; text: string } | { 
 export interface Wrote { path: string; files: { path: string; bytes: number }[]; next: { say: string; command: string }[]; secrets: { name: string; about: string; where: string }[] }
 export interface Talk { conversation: string; said: Said[]; calls: Call[]; tests: Record<string, { state: "running" | "passed" | "failed"; says?: string }>; wrote: Wrote | null; lines: Line[]; run: Run | null }
 export interface Notice { id: number; says: string; undo?: () => void; bad?: boolean }
-interface State { platforms: PlatformRow[] | null; platformsBad: string; parts: Parts | null; agents: AgentRow[] | null; agentsBad: string; name: string; agent: AgentFull | null; agentBad: { status: number; says: string } | null; saving: number; link: "joining" | "up" | "down"; talks: Record<string, Talk>; notice: Notice | null }
+export interface Sketch { blueprint: AgentFull["blueprint"]; /** Pieces whose plugs hang loose. */ loose: string[]; notes?: Record<string, string> }
+interface State { platforms: PlatformRow[] | null; platformsBad: string; parts: Parts | null; agents: AgentRow[] | null; agentsBad: string; name: string; agent: AgentFull | null; /** Shown on the board in place of the agent: a plan not taken on yet, or what is known of an agent still being read. */ sketch: Sketch | null; agentBad: { status: number; says: string } | null; saving: number; link: "joining" | "up" | "down"; talks: Record<string, Talk>; notice: Notice | null; /** Platforms chosen before the agent had a name. */ picked: AgentFull["blueprint"]["platforms"] }
 
 const NONE: Talk = { conversation: "", said: [], calls: [], tests: {}, wrote: null, lines: [], run: null };
-export const data = store<State>({ platforms: null, platformsBad: "", parts: null, agents: null, agentsBad: "", name: "", agent: null, agentBad: null, saving: 0, link: "joining", talks: {}, notice: null });
+export const data = store<State>({ platforms: null, platformsBad: "", parts: null, agents: null, agentsBad: "", name: "", agent: null, sketch: null, agentBad: null, saving: 0, link: "joining", talks: {}, notice: null, picked: [] });
 export const useTalk = () => data.use((s) => s.talks[s.name] ?? NONE);
 let byId: { from: PlatformRow[] | null; map: Map<string, PlatformRow> } = { from: null, map: new Map() };
 export const platform = (id: string) => { const from = data.get().platforms; if (byId.from !== from) byId = { from, map: new Map(from?.map((p) => [p.id, p])) }; return byId.map.get(id); };
@@ -30,10 +31,14 @@ export const quiet = () => { clearTimeout(hush); data.set({ notice: null }); };
 export const loadPlatforms = () => api.platforms().then((platforms) => data.set({ platforms, platformsBad: "" }), (e) => data.set({ platformsBad: words(e) }));
 export const loadParts = () => api.parts().then((parts) => data.set({ parts }), () => {});
 export const loadAgents = () => api.agents().then((agents) => data.set((s) => ({ agents: keepSame(s.agents, agents), agentsBad: "" })), (e) => data.set({ agentsBad: words(e) }));
-export function open(name: string) { if (data.get().name === name && (data.get().agent || !data.get().agentBad)) return; data.set({ name, agent: null, agentBad: null }); if (name) void refresh(); }
+/** What the board shows before an agent has a name of its own. Nothing of it is sent until it is started. */
+const draft = (): AgentFull => ({ revision: "", problems: [], files: [], state: { step: "job", problems: 0 }, blueprint: { patchbay: 1, name: "", title: "New agent", job: "", instructions: "", model: { id: "", through: "anthropic" }, starts: [], platforms: [], tools: [], rules: { ask: {} }, fronts: [], host: { id: "" as "local" }, tests: [] } });
+export function open(name: string) { if (data.get().name === name && (data.get().agent || !data.get().agentBad) && (name || data.get().agent)) return; data.set({ name, agent: name ? null : draft(), sketch: name ? known(name) : null, agentBad: null }); if (name) void refresh(); }
+/** What the list of agents already says of one, so the board has it at once. */
+function known(name: string): Sketch | null { const a = data.get().agents?.find((x) => x.name === name); return a ? { blueprint: { ...draft().blueprint, name, title: a.title, job: a.job, platforms: a.platforms.map((id) => ({ id, as: "service", auth: "" })), fronts: a.fronts.map((id) => ({ id })), host: { id: a.host } }, loose: [] } : null; }
 export async function refresh() {
   const name = data.get().name; if (!name) return;
-  try { const agent = await api.agent(name); if (data.get().name === name && !data.get().saving) data.set((s) => ({ agent: keepSame(s.agent, agent), agentBad: null })); }
+  try { const agent = await api.agent(name); if (data.get().name === name && !data.get().saving) data.set((s) => ({ agent: keepSame(s.agent, agent), agentBad: null, ...(s.agent ? {} : { sketch: null }) })); }
   catch (e) { if (data.get().name === name) data.set(data.get().agent && (e as Refused).status !== 404 ? {} : { agent: null, agentBad: { status: (e as Refused).status ?? 0, says: words(e) } }); }
 }
 
@@ -41,8 +46,9 @@ export async function refresh() {
 let line: Promise<unknown> = Promise.resolve();
 export function change(patch: Record<string, unknown>, says?: string): void {
   const { agent, name } = data.get(); if (!agent) return; const back = reverse(agent.blueprint, patch) as Record<string, unknown>;
-  data.set((s) => ({ agent: { ...agent, blueprint: merge(agent.blueprint, patch) }, saving: s.saving + 1 }));
+  data.set((s) => ({ agent: { ...agent, blueprint: merge(agent.blueprint, patch) }, saving: s.saving + (name ? 1 : 0) }));
   if (says) notice(says, { undo: () => { change(back); quiet(); } });
+  if (!name) return;
   line = line.then(() => api.patch(name, patch)).then((full) => { data.set((s) => ({ saving: s.saving - 1, ...(s.saving === 1 && s.name === name ? { agent: keepSame(s.agent, full) } : {}) })); void loadAgents(); }, (e) => { data.set((s) => ({ saving: s.saving - 1 })); notice(`Not saved. ${words(e)}`, { bad: true }); void refresh(); });
 }
 
@@ -50,7 +56,7 @@ export function change(patch: Record<string, unknown>, says?: string): void {
 export async function say(text: string) { const { name } = data.get(); if (!name || !text.trim()) return; put(name, (t) => ({ lines: [...t.lines, { n: Date.now(), at: Date.now(), run: "", kind: "you", text }] })); try { await api.work(name, text, worker()); } catch (e) { notice(`Not passed on. ${words(e)}`, { bad: true }); } }
 export const stop = () => api.stop(data.get().name).catch((e) => notice(`Not stopped. ${words(e)}`, { bad: true }));
 export const worker = () => { try { return localStorage.getItem("patchbay.worker") ?? undefined; } catch { return undefined; } };
-export async function create(job: string) { const full = await api.create(job); data.set({ name: full.blueprint.name, agent: full, agentBad: null }); void loadAgents(); go(at(full.blueprint.name, "platforms")); }
+export async function create(job: string) { const picked = data.get().agent?.blueprint.platforms ?? [], full = await api.create(job); data.set({ name: full.blueprint.name, agent: full, sketch: null, agentBad: null, picked }); void loadAgents(); go(guideAt(full.blueprint.name)); }
 
 // Events.
 const put = (name: string, how: (t: Talk) => Partial<Talk>) => data.set((s) => { const t = s.talks[name] ?? NONE; return { talks: { ...s.talks, [name]: { ...t, ...how(t) } } }; });
@@ -85,4 +91,4 @@ export function listen() {
   es.onmessage = (m) => { let e: Event; try { e = JSON.parse(m.data as string) as Event; } catch { return; } if (e.n <= last && e.at <= lastAt) return; last = e.n; lastAt = Math.max(lastAt, e.at); waitingFor.push(e); due ||= requestAnimationFrame(flush); };
   es.onerror = () => { es.close(); source = null; data.set({ link: "down" }); setTimeout(listen, Math.min(4000, 400 * 2 ** tries++)); };
 }
-export function begin() { void loadPlatforms(); void loadParts(); void loadAgents(); listen(); const follow = () => { const r = where.get().route; if (r.view === "step" || r.view === "agent") open(r.agent); else if (r.view === "start") open(""); }; where.on(follow); follow(); }
+export function begin() { void loadPlatforms(); void loadParts(); void loadAgents(); listen(); const follow = () => { const r = where.get().route; if (r.view === "step" || r.view === "agent" || r.view === "guide") open(r.agent); else if (r.view === "start") open(""); }; where.on(follow); follow(); }
