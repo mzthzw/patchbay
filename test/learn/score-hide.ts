@@ -1,6 +1,7 @@
 // How well src/learn/hide.ts takes personal details out, on invented passages written by models that never saw it.
-//   node test/learn/score-hide.ts tune [show]    the passages it may be mended from
-//   node test/learn/score-hide.ts                the 300 it may not: writes learn/scores/hide.json as it comes out
+//   node test/learn/score-hide.ts tune [show]    the first set, which it has been mended from: no measure of anything unseen
+//   node test/learn/score-hide.ts second         300 others, scored once after the mending: written to learn/scores/hide.json beside
+//                                                the first score, which was taken before it
 // Each passage is a reading of its own, so nothing is learned about a name from other calls. That is the hardest case.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { hide } from "../../src/learn/hide.ts";
@@ -55,7 +56,10 @@ export function score(all: Passage[], show = false) {
 }
 
 if (process.argv[1]?.endsWith("score-hide.ts")) {
-  const all = JSON.parse(readFileSync(here("passages.json"), "utf8")) as Passage[], tune = process.argv[2] === "tune", r = score(all.filter((p) => p.set === (tune ? "tune" : "test")), process.argv[3] === "show");
-  const { misses, wrong, places, kinds, ...top } = r; console.log(top); console.table(kinds);
-  if (!tune) { mkdirSync(here("../../learn/scores"), { recursive: true }); writeFileSync(here("../../learn/scores/hide.json"), JSON.stringify({ on: new Date().toISOString().slice(0, 10), how: "300 invented passages in 21 groups from about 30 countries, written by two models that never saw the program, each read by itself. A detail counts as hidden only when nothing of it is left. Wrong hides are words taken out that the writer had not marked; some of those are the writer's own slips, and are counted here all the same.", ...r }, null, 1) + "\n"); }
+  const second = process.argv[2] === "second", all = JSON.parse(readFileSync(here(second ? "passages-2.json" : "passages.json"), "utf8")) as Passage[], r = score(all, process.argv[3] === "show");
+  const { misses: _, wrong: __, places: ___, kinds, ...top } = r; console.log(top); console.table(kinds);
+  if (second) {
+    const at = here("../../learn/scores/hide.json"), had = JSON.parse(readFileSync(at, "utf8")), first = had.first ?? had;
+    writeFileSync(at, JSON.stringify({ how: "Each time 300 invented passages in 21 groups from about 30 countries, written by models that never saw the program, each read by itself. A detail counts as hidden only when nothing of it is left. Wrong hides are words taken out that the writer had not marked; some of those are the writer's own slips, and are counted here all the same. The first set was scored blind, and the program was then mended from it. The second was written afterwards, and scored once.", second: { on: new Date().toISOString().slice(0, 10), ...r }, first }, null, 1) + "\n");
+  }
 }
