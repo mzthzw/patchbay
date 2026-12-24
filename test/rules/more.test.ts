@@ -1,3 +1,4 @@
+import { needs } from "../../src/rules/needs.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { check, holding, openKeeper, whatIf, why, type Past, type RuleMoment } from "../../src/rules/index.ts";
@@ -81,4 +82,18 @@ test("what a changed book would have done", async () => {
   assert.deepEqual((await whatIf(kept, [loose], { was: [was] })).different.map((d) => d.way), ["looser"]);
   const u = await whatIf(kept, [other], { was: [was] });
   assert.equal(u.unsure.length, 3); assert.match(u.unsure[0]!.why, /was not read then/); assert.equal(u.different.length, 0);
+});
+
+test("the calls a book makes for itself, at the places an agent works", () => {
+  const PAY = { call: "ledger.payments.create", platform: "ledger", record: "Payment", effect: "money" as const }, SEND = { call: "chat.messages.send", platform: "chat", record: "Message", effect: "send" as const };
+  const rule = (id: string, on: string, more: object) => ({ id, says: id, on, then: { do: "stop" as const, tell: "No" }, ...more });
+  const one = {
+    patchbay: 1 as const, name: "pay", title: "Pay", about: "", words: { "new supplier": "supplier.age < 30" },
+    facts: { "supplier.age": { type: "number" as const, about: "", read: { "ledger.*": { call: "ledger.customers.get", with: { id: "= supplier_id" }, give: "age" } } }, supplier_id: { type: "text" as const, about: "", read: { call: "ledger.invoices.get", give: "customerId" } }, unused: { type: "text" as const, about: "", read: { call: "ledger.nobody.get", give: "x" } }, room: { type: "text" as const, about: "", read: { call: "chat.channels.get", give: "name" } } },
+    tables: [{ id: "who", about: "", in: [{ name: "supplier.age", type: "number" as const }], out: [{ name: "ask", type: "who" as const }], pick: "first" as const, rows: [{ if: {}, then: { ask: { platform: "people", call: "people.managers.get", field: "email" } } }] }],
+    rules: [rule("A", "money", { when: "new supplier" }), rule("B", "ledger.payments.create", { then: { do: "look", table: "who" } }), rule("C", "chat.messages.send", { when: "room == \"all\"" }), rule("D", "money", { then: { do: "need", call: "ledger.quotes.get", tell: "First" } }), rule("E", "money", { ends: "2026-01-01", when: "unused is empty" })],
+  };
+  const got = (places: (typeof PAY | typeof SEND)[]) => needs([one], places, "2026-06-15").map((n) => `${n.rule} ${n.call}${n.first ? " first" : ""}`);
+  assert.deepEqual(got([PAY]), ["A ledger.customers.get", "A ledger.invoices.get", "B people.managers.get", "D ledger.quotes.get first"]);
+  assert.deepEqual(got([SEND]), ["C chat.channels.get"]); assert.deepEqual(got([]), []);
 });

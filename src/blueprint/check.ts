@@ -22,6 +22,9 @@ import { openAt, type Open } from "./open.ts";
 import { BLUEPRINT } from "./schema.ts";
 import { patchAt, putAt, renameAt, shapeFaults, type Fix, type Path } from "./shape.ts";
 import { platformOf, widen, type Light, type Shelf } from "./shelf.ts";
+import type { BookFile } from "../rules/file.ts";
+import { needs } from "../rules/needs.ts";
+import type { Place } from "../rules/place.ts";
 import type { Blueprint, Field, PlatformUse, Start, Step, Test, Tool } from "./types.ts";
 import { either, nearest, plural } from "./words.ts";
 
@@ -33,7 +36,7 @@ export interface CheckOptions {
   /** Name of the folder it is in. */
   folder?: string;
   /** Names of the other agents, rule books and knowledge bases here. */
-  agents?: string[]; /** The teams they lead, by the one that leads. */ teams?: Record<string, Team>; books?: string[]; bases?: { name: string; sources: string[] }[];
+  agents?: string[]; /** The teams they lead, by the one that leads. */ teams?: Record<string, Team>; books?: string[]; /** One of those rule books, opened. */ book?: (name: string) => Pick<BookFile, "book" | "line"> | undefined; bases?: { name: string; sources: string[] }[];
 }
 
 export interface Reached { platform: string; calls: Partial<Record<Effect, number>>; scopes: string[] }
@@ -53,7 +56,7 @@ const strayed = (v: unknown, around: { steps: Map<string, unknown>; input: objec
 
 /** Tools the runtime adds by itself. A blueprint's own may not take their names. */
 const OWN_TOOLS = { reach: OWN.reach, memory: OWN.memory, knowledge: OWN.knowledge, plan: OWN.plan };
-const TAKEN = new Set<string>(Object.values(OWN_TOOLS).flat());
+const TAKEN = new Set<string>([...Object.values(OWN_TOOLS).flat(), OWN.pass, OWN.side]);
 const teamTool = OWN.team;
 
 const STEP: Record<string, StepId> = { platforms: "platforms", tools: "actions", reach: "actions", abilities: "actions", settings: "connect", knowledge: "knowledge", memory: "knowledge", team: "flow", flows: "flow", rules: "rules", guards: "guards", fronts: "front", host: "host", tests: "try" };
@@ -665,6 +668,20 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
   }
   if (rules?.runs === "approver" && (rules.approver === undefined || rules.approver === "person") && !rules.books?.length) say(["rules", "runs"], "note", "nobody but the one who asks says yes, so this changes nothing", [put(["rules", "runs"], null, "Take it out")]);
 
+  // ---- what its rules need to be held: a rule that reads from a call it does not have stops everything the rule is about
+  if (options.book && !out.some((p) => p.at.startsWith("rules.books") && p.level === "stop")) for (const [i, n] of (Array.isArray(rules?.books) ? rules!.books! : []).entries()) {
+    const file = options.book(n), at: Path = ["rules", "books", i];
+    if (!file?.book) continue;
+    const mine = [...new Map([...calls.values(), ...platforms.flatMap((p) => (b.reach?.length && home.has(p.alias ?? p.id) ? shelf.calls(p.id).filter(reached) : []))].map((o) => [o.id, o])).values()];
+    const places: Place[] = [...mine.map((o) => ({ call: o.id, platform: platformOf(o.id), record: o.record, effect: o.effect })), ...tools.map((t) => ({ tool: t.name })), { answer: true }, { start: true }];
+    for (const x of needs([file.book], places)) {
+      const { use, op, head } = resolve(x.call), line = file.line(x.at), where = `rules/${n}.yaml${line === undefined ? "" : `:${line}`}, ${x.rule}`;
+      if (op && use && (calls.has(op.id) || reached(op))) continue;
+      const lack = !op ? `there is no call "${x.call}"` : !use ? `it does not work in "${head}"` : `it has no call "${x.call}"`, near2 = op ? [] : near(x.call, x.first ? undefined : ["read"]);
+      say(at, "stop", `${lack}, and ${x.why} (${where}); ${x.first ? "whatever the rule is about would always be stopped" : "the rule would stop whatever it is about"}${near2.length ? `; nearest: ${near2.join(", ")}` : ""}`, op && use && !x.first ? [put(["reach"], [...list(b.reach), { platform: use.alias ?? use.id, effects: [op.effect], only: [x.call] }], `Let it make ${x.call}`)] : [], { step: "rules" });
+    }
+  }
+
   // ---- what every platform is for
   for (const [i, p] of platforms.entries()) {
     const name = p.alias ?? p.id, found = home.get(name);
@@ -719,7 +736,7 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
   if (!tests.length) say(["tests"], "note", "there are no tests");
   const covered = new Set<string>(), testNames = new Set<string>();
   const makes = new Map(tools.map((t) => [t.name, by.get(t.name) ?? new Set<string>()]));
-  const own = new Set<string>([...(b.reach?.length ? [...OWN_TOOLS.reach, ...OWN_TOOLS.plan] : []), ...(b.memory?.length ? OWN_TOOLS.memory : []), ...(b.knowledge?.length ? OWN_TOOLS.knowledge : []), ...members.map((m) => teamTool(m.agent)), ...flowIds]);
+  const own = new Set<string>([...(b.reach?.length ? [...OWN_TOOLS.reach, ...OWN_TOOLS.plan] : []), ...(b.memory?.length ? OWN_TOOLS.memory : []), ...(b.knowledge?.length ? OWN_TOOLS.knowledge : []), ...(b.team?.how === "lead" || !b.team ? members.map((m) => teamTool(m.agent)) : []), ...(b.team?.how === "side" ? [OWN.side] : []), ...(b.team?.how === "pass" || Object.values(options.teams ?? {}).some((t) => t.how === "pass" && t.members.some((m) => m.agent === b.name)) ? [OWN.pass] : []), ...flowIds]);
   for (const [i, t] of tests.entries()) {
     const at: Path = ["tests", i];
     if (testNames.has(t.name)) say([...at, "name"], "stop", `two tests are called "${t.name}"`);

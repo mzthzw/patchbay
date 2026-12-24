@@ -7,6 +7,7 @@ import { Mistake } from "../cli/types.ts";
 import { inspect, type CheckOptions, type Inspection } from "./check.ts";
 import { marks } from "../guide/parts.ts";
 import { change, insideOnly, MAIN, patched, read, write, type Folder, type Sheet } from "./file.ts";
+import { openBook } from "../rules/file.ts";
 import type { Team } from "../flows/types.ts";
 import type { Shelf } from "./shelf.ts";
 import type { Blueprint } from "./types.ts";
@@ -83,7 +84,7 @@ function teamsOf(root: string, agent: Agent): Record<string, Team> {
 
 /** What a blueprint is held against besides the catalogue. */
 export function around(root: string, agent?: Agent): CheckOptions {
-  return { agents: agentsIn(root), books: booksIn(root), bases: basesIn(root), ...(agent ? { ...((agent.sheet.blueprint as Partial<Blueprint> | undefined)?.team ? { teams: teamsOf(root, agent) } : {}), folder: agent.name, where: agent.sheet.where, has: (f) => agent.folder.read(f) !== undefined } : {}) };
+  return { agents: agentsIn(root), books: booksIn(root), book: (n) => openBook(root, n), bases: basesIn(root), ...(agent ? { ...((agent.sheet.blueprint as Partial<Blueprint> | undefined)?.team ? { teams: teamsOf(root, agent) } : {}), folder: agent.name, where: agent.sheet.where, has: (f) => agent.folder.read(f) !== undefined } : {}) };
 }
 
 export function inspectAgent(root: string, name: string, shelf: Shelf): Inspection & { agent: Agent } {

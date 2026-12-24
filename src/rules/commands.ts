@@ -50,6 +50,19 @@ export function checkFiles(files: BookFile[], here: Pick<Here, "catalogue">, mor
   return { ...got, findings: [...unread, ...got.findings] };
 }
 
+/** What agents of this repo that keep to these books lack for it. A book by itself cannot know what those that use it may call. */
+async function lacking(here: Here, books: string[]): Promise<Finding[]> {
+  const { agentsIn, inspectAgent, openAgent } = await import("../blueprint/agents.ts"), out: Finding[] = [];
+  const uses = agentsIn(here.root).flatMap((name) => { try { const b = openAgent(here.root, name).sheet.blueprint, mine = [b?.rules?.books ?? []].flat(); return mine.some((x) => books.includes(x)) ? [{ name, mine }] : []; } catch { return []; } });
+  if (!uses.length) return out;
+  const { shelf } = await (await import("../cli/engine.ts")).shopOf(here);
+  for (const { name, mine } of uses) for (const p of inspectAgent(here.root, name, shelf).problems) {
+    const book = p.level === "stop" ? mine[Number(/^rules\.books\.(\d+)$/.exec(p.at)?.[1])] : undefined;
+    if (book && books.includes(book)) out.push({ kind: "unknown", level: "stop", book, at: [], says: `The agent ${name} cannot keep to it: ${p.says}` });
+  }
+  return out;
+}
+
 const draftPath = (root: string, book: string) => join(root, "rules/.draft", `${book}.json`);
 async function openDraft(here: Here, path: string, book: string): Promise<{ draft: Draft; fresh: number }> {
   const full = inside(here.root, path), data = readFileSync(full), sha = createHash("sha256").update(data).digest("hex"), name = relative(realpathSync(here.root), full);
@@ -103,7 +116,7 @@ export const commands: Command[] = [
     async run({ books, book: single }, here) {
       const wanted = names(books ?? single), all = wanted.length ? wanted : bookNames(here.root);
       if (!all.length) throw new Mistake("There are no rule books yet.", ["patchbay rules draft <policy file> --book <name>"]);
-      const got = checkFiles(all.map((n) => file(here.root, n)), here), stops = got.findings.filter((f) => f.level === "stop").length;
+      const got = checkFiles(all.map((n) => file(here.root, n)), here); got.findings.push(...(await lacking(here, all))); const stops = got.findings.filter((f) => f.level === "stop").length;
       const order = [...got.findings].sort((a, b) => (a.level === b.level ? 0 : a.level === "stop" ? -1 : 1));
       return { ok: !stops, data: got, text: `${order.map(findingText).join("\n")}${order.length ? "\n\n" : ""}${count(got.rules, "rule")} and ${count(got.tables, "table")}: ${stops ? `${stops} to put right` : "nothing wrong"}${order.length - stops ? `, ${count(order.length - stops, "note")}` : ""}. ${count(got.pairs.looked, "pair")} of rules held against each other${got.pairs.unsure ? `, ${got.pairs.unsure} of which it cannot tell` : ""}.` };
     },

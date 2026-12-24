@@ -199,3 +199,11 @@ test("weather, people and rights in a test name what the agent has", () => {
   assert.match(at(set({ person: { name: "Ama Boateng", rights: { xero: { all: "read" } } } }), "tests.chases a late one.person.rights.xero").says, /does not work in "xero"/);
   assert.deepEqual(found(set({ weather: [{ platform: "ledger", does: "is slow" }], people: { Ama: { name: "Ama Boateng", rights: { ledger: { all: "read", not: ["Invoice INV-0042"] } } } }, approve: { by: "Ama", yes: true } })), []);
 });
+test("a rule that reads from a call the agent does not have is stopped before it runs", () => {
+  const book = (call: string) => ({ book: () => ({ line: () => 7, book: { patchbay: 1 as const, name: "pay", title: "Pay", about: "", facts: { credit: { type: "number" as const, about: "", read: { call, give: "x" } } }, rules: [{ id: "PAY-1", says: "x", on: "*", when: "credit > 5", then: { do: "stop" as const, tell: "No" } }] } }), books: ["pay"] });
+  const patch = { rules: { books: ["pay"] } }, on = (call: string, more: object = {}) => found({ ...patch, ...more }, book(call)).filter((p) => p.at.startsWith("rules.books"));
+  const [p] = on("ledger.customers.get"); assert.equal(p!.level, "stop"); assert.match(p!.says, /it has no call "ledger\.customers\.get", and the fact credit is read from it \(rules\/pay\.yaml:7, PAY-1\)/);
+  assert.deepEqual(check(patched(patched(read(CHASER).blueprint, patch), p!.fixes![0]!.patch) as never, s, book("ledger.customers.get")).filter((x) => x.level === "stop"), []);
+  assert.match(on("ledger.customer.gt")[0]!.says, /there is no call .*nearest: ledger\.customers/); assert.match(on("payroll.workers.get")[0]!.says, /there is no call|does not work in/);
+  assert.deepEqual(on("ledger.invoices.list"), []);
+});
