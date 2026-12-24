@@ -2,6 +2,7 @@
 // keeps what is on show and puts the plan on the board.
 import type { Ask, Plan, Where } from "../../../src/guide/types.ts";
 import type { Blueprint } from "../../../src/blueprint/types.ts";
+import { placedPatch, placesOf } from "../app/plan/placed.ts";
 import { keepSame } from "../lib/patch.ts";
 import { many } from "../lib/words.ts";
 import { store } from "../lib/store.ts";
@@ -56,7 +57,7 @@ async function act(work: () => Promise<Awaited<ReturnType<typeof api.answer>>>) 
 }
 export async function accept(name: string) {
   const { off } = guide.get(), mine = data.get().picked.filter((p) => !off.includes(`platforms.${p.id}`));
-  const w = await act(async () => { const done = await api.lay(name, off), has = done.agent.blueprint.platforms, more = mine.filter((p) => !has.some((x) => x.id === p.id)); data.set({ picked: [] }); return more.length ? { ...done, agent: await api.patch(name, { platforms: [...has, ...more] }) } : done; });
+  const w = await act(async () => { const done = await api.lay(name, off), has = done.agent.blueprint.platforms, more = mine.filter((p) => !has.some((x) => x.id === p.id)); data.set({ picked: [] }); const patch = { ...(more.length ? { platforms: [...has, ...more] } : {}), ...placedPatch(done.agent.blueprint, placesOf(name)) }; return Object.keys(patch).length ? { ...done, agent: await api.patch(name, patch) } : done; });
   if (w) { guide.set({ plan: null }); void loadAgents(); } }
 export const answer = (name: string, ask: string, value: unknown) => act(() => api.answer(name, { ask, value }));
 export const decide = (name: string, ask: string) => act(() => api.answer(name, { ask, decide: true }));

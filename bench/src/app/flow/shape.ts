@@ -77,7 +77,7 @@ export function fresh(kind: StepKind, flow: Flow, title: string, next: string): 
 }
 /** A flow to begin with. */
 export function freshFlow(b: Blueprint, title: string): Flow {
-  const had = new Set(b.flows?.map((f) => f.id)), base = title.toLowerCase().normalize("NFKD").replace(/[^a-z\d]+/g, "-").replace(/^[-\d]+|-+$/g, "") || "flow"; let id = base; for (let n = 2; had.has(id); n++) id = `${base}-${n}`;
+  const had = new Set(b.flows?.map((f) => f.id)), base = title.toLowerCase().normalize("NFKD").replace(/[^a-z\d]+/g, "_").replace(/^[_\d]+|_+$/g, "") || "flow"; let id = base; for (let n = 2; had.has(id); n++) id = `${base}_${n}`;
   return { id, title, about: "", starts: [], input: {}, steps: [], most: { days: 30 }, stuck: "person" };
 }
 

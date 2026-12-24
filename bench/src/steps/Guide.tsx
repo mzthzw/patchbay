@@ -1,6 +1,7 @@
 import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { Unplaced } from "../app/plan/Unplaced.tsx";
 import { engine } from "../data/ui.ts";
 import { accept, answer, decide, decideRest, everything, forYou, guide, hold, lay, look, pieces, planFirst, put, sketchOf, type Ask, type Plan, type Where } from "../data/guide.ts";
 import { api } from "../data/api.ts";
@@ -47,6 +48,7 @@ function PlanView({ name, job }: { name: string; job: string }) {
   return <div ref={box} className="plan">
     <h1>{plan.title}</h1><p className="lead asked">{plan.job}</p>
     {plan.cannot.length > 0 && <section className="cannot"><h2>Cannot be done</h2><ul>{plan.cannot.map((c) => <li key={c.what}><b>{c.what}</b><p>{c.why}{c.page && <> <a href={c.page} target="_blank" rel="noreferrer">Where it says so</a></>}</p>{c.instead && <p>Instead: {c.instead}</p>}</li>)}</ul></section>}
+    <Unplaced name={name} plan={plan} />
     {part("Platforms", plan.platforms.map((p) => row(p, { logo: mark(p.platform), note: p.missing })))}
     {part("What it does", plan.actions.map((a) => row(a, { logo: mark(a.platform), end: does(a.effect) })))}
     {part("What it knows", plan.knowledge.map((k) => row(k)))}

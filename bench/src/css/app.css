@@ -116,3 +116,5 @@
 @media (pointer: coarse) { .button-s { height: 36px; } }
 /* This face sets its comma as wide as a figure when figures are to stand in columns. Only where they do. */
 .td { font-variant-numeric: normal; } .td-end { font-variant-numeric: tabular-nums; }
+.up .note { max-width: 68ch; } .up-row { display: flex; align-items: center; gap: 8px 20px; min-height: 58px; padding: 8px 4px; } .up-row b { overflow-wrap: anywhere; } .up-do { flex: none; display: flex; align-items: center; gap: 16px; } .up-put { height: 32px; padding: 0 10px 0 12px; } .up-under { padding: 0 4px 16px; max-width: 460px; }
+@media (max-width: 640px) { .up-row { flex-direction: column; align-items: stretch; } .up-do { justify-content: flex-end; } .up-under { max-width: none; } }
