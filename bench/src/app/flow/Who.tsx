@@ -12,7 +12,7 @@ import { Icon, Label, Menu, Pick, SavedText, type Option } from "../../ui/index.
 import { house } from "../state.ts";
 import { At, Go, Said } from "./parts.tsx";
 import { listOf } from "./shape.ts";
-import { groupSays } from "./said.ts";
+import { groupSays } from "../../../../src/path/words.ts";
 import { human, upper, who, type Value } from "./tells.ts";
 
 type One = Exclude<Who, Who[]>; type Look = Extract<Who, { call: string }>;

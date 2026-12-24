@@ -1,7 +1,8 @@
 // What can happen in a platform: picked from its own list where there is one, typed where there is none.
 import { useEffect, useMemo } from "react";
 import { Label, Pick, SavedText, type Option } from "../../ui/index.ts";
-import { eventSays, lists, want, type EventRow } from "./happen.ts";
+import { eventSays } from "../../../../src/path/words.ts";
+import { lists, want, type EventRow } from "./happen.ts";
 
 /** Undefined while it is fetched. */
 export function useEvents(platform: string): EventRow[] | undefined { useEffect(() => want(platform), [platform]); return lists.use((s) => s.of[platform]); }

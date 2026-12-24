@@ -1,18 +1,9 @@
 // Names that machines use, said as people would: a group, somebody looked up, the days that are worked.
 import type { Calendar, Who } from "../../../../src/rules/types.ts";
-import { listed, plain, whoWords } from "../../../../src/path/words.ts";
+import { groupSays, listed, whoWords } from "../../../../src/path/words.ts";
 
 // ---- people
 
-const KNOWN: Record<string, string> = { hr: "HR", it: "IT", pr: "PR", qa: "QA", ceo: "CEO", cfo: "CFO", coo: "COO", vip: "VIP" };
-const WORK = /^(?:sales|ops|operations|logistics|accounts|payments|claims|returns|facilities|admissions|communications|comms|orders|bookings|events|contracts|premises|payables|receivables|treasury|benefits|legal|order)$/;
-const THEM = /(?:[a-z]{2}(?:er|or|ers|ors|ant|ants|ist|ists|ian|ians)|nurses?|leads?|heads?|clerks?|partners?|officers?|desk|team|board|committee|staff|people|office|crew|group|squad|chair|teams|directors?|reps?|agents?|students?|parents?)$/;
-/** "shop" is "the shop team", "finance-director" is "the finance director". An address stands for the one it belongs to. */
-export function groupSays(id: string, nameOf?: (mail: string) => string | undefined): string {
-  if (id.includes("@")) return nameOf?.(id) ?? id;
-  const w = plain(id).split(" ").map((x) => KNOWN[x] ?? x), last = w.at(-1) ?? ""; if (!last) return "nobody yet";
-  return `${w[0] === "the" ? "" : "the "}${w.join(" ")}${!WORK.test(last) && THEM.test(last) ? "" : " team"}`;
-}
 /** Who that is, in words. Several are in turn. */
 export function whoSays(w: Who | undefined, nameOf?: (mail: string) => string | undefined, and = "then"): string {
   if (Array.isArray(w)) { const all = w.map((x) => whoSays(x, nameOf)); return !all.length ? "nobody yet" : and === "then" ? all.join(", then ") : listed(all, and); }

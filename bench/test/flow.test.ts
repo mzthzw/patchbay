@@ -6,8 +6,8 @@ import { checkFlow } from "../../src/flows/check.ts";
 import { diff, merge, reverse } from "../src/lib/patch.ts";
 import { add, find, fresh, idFor, KINDS, listOf, move, onward, patchFor, rowsOf, swap, take } from "../src/app/flow/shape.ts";
 import { faultsOf } from "../src/app/flow/faults.ts";
-import { eventSays } from "../src/app/flow/happen.ts";
-import { calendarSays, groupSays, weekDays, weekText, whoSays } from "../src/app/flow/said.ts";
+import { eventSays, groupSays } from "../../src/path/words.ts";
+import { calendarSays, weekDays, weekText, whoSays } from "../src/app/flow/said.ts";
 import { acts, does, eventIn, valuesFor, waysOn } from "../src/app/flow/tells.ts";
 import { working } from "../../src/rules/days.ts";
 
