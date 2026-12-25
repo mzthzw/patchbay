@@ -3,6 +3,7 @@
 // so that a rule in other words counts and the right words with the wrong limit do not. Kept in learn/scores/learn.json, misses included.
 // A reading somebody else has finished, in another folder, is scored in the same way: … "a label" --made <that folder> <reading>=<firm> …
 // It is copied first, and nothing is written where it was made.
+// Companies kept elsewhere: --truth <folder of <firm>.json>, --raw <folder of <firm>/> for plain patterns, --out <file> to keep the score apart.
 // What a reader answered once, given again to the finder as it is now: … "a label" --replay [firm…]. The finder was worked on with those answers
 // open, so that is no fresh draw. What the reader was not asked then (to put right what did not hold) goes unanswered.
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -13,7 +14,8 @@ import { begin, Learner, nobody, type Who } from "../../src/learn/index.ts";
 import { judge, went } from "../../src/learn/judge.ts";
 import type { Case, Found, Reading } from "../../src/learn/types.ts";
 
-const ROOT = join(import.meta.dirname, "../.."), READ = join(ROOT, "test/learn/read"), [label = "unnamed", ...rest] = process.argv.slice(2), made = rest[0] === "--made" ? rest[1] : undefined, again = rest[0] === "--replay", only = made ? rest.slice(2) : again ? rest.slice(1) : rest, AT = join(ROOT, "learn/scores/learn.json");
+const ROOT = join(import.meta.dirname, "../.."), READ = join(ROOT, "test/learn/read"), given = process.argv.slice(2), aside = (flag: string): string | undefined => { const i = given.indexOf(flag); return i < 0 ? undefined : given.splice(i, 2)[1]; },
+  TRUTH = aside("--truth") ?? join(ROOT, "test/learn/truth"), RAW = aside("--raw") ?? join(ROOT, "learn/companies"), OUT = aside("--out"), [label = "unnamed", ...rest] = given, made = rest[0] === "--made" ? rest[1] : undefined, again = rest[0] === "--replay", only = made ? rest.slice(2) : again ? rest.slice(1) : rest, AT = OUT ?? join(ROOT, "learn/scores/learn.json");
 interface Told { id: string; says: string; is: string; end?: string; words?: string; speaks?: string[]; decides?: string[] }
 interface Truth { firm: string; asked: string; rules: Told[]; traps: { id: string; says: string; speaks: string[] }[]; ends: Record<string, string>; odd: string[] }
 type Outcome = "found" | "wrong condition" | "quoted only" | "missed";
@@ -36,13 +38,13 @@ function replay(firm: string, l: Learner): Who {
 }
 
 async function score(firm: string, name?: string) {
-  const root = mkdtempSync(join(tmpdir(), "score-")), at = join(ROOT, "learn/companies", firm);
+  const root = mkdtempSync(join(tmpdir(), "score-")), at = join(RAW, firm);
   try {
     mkdirSync(join(root, "agents")); if (name) cpSync(join(made!, "learn/.readings", name), join(root, "learn/.readings", name), { recursive: true });
     const l = new Learner(root, name ?? begin(root, { title: firm }).name, { catalogue: new Catalogue(join(ROOT, "catalogue")) });
     if (!name) for (const n of (readdirSync(at, { recursive: true }) as string[]).sort()) if (/\.\w+$/.test(n)) await l.add(n, new Uint8Array(readFileSync(join(at, n))));
     const r = name ? l.shelf.now() : await (again ? l.read(replay(firm, l), { yes: true }) : l.read(nobody)); if (r.state === "waiting" || r.state === "failed") throw new Error(`${name ?? firm} is not finished: ${r.state}`);
-    const truth = JSON.parse(readFileSync(join(ROOT, "test/learn/truth", `${firm}.json`), "utf8")) as Truth, files = [...new Set(Object.keys(truth.ends).map((k) => k.replace(/#\d+$/, "")))], place = new Map(r.cases.map((c) => [c.id, placeOf(r, c, files)]));
+    const truth = JSON.parse(readFileSync(join(TRUTH, `${firm}.json`), "utf8")) as Truth, files = [...new Set(Object.keys(truth.ends).map((k) => k.replace(/#\d+$/, "")))], place = new Map(r.cases.map((c) => [c.id, placeOf(r, c, files)]));
     if ([...place.values()].some((p) => !truth.ends[p])) throw new Error(`a case nobody wrote: ${[...place.values()].find((p) => !truth.ends[p])}`);
     // An ending is read right where the cases that end so in truth are told apart from the others, whatever it is called.
     const called = new Map<string, string>(); for (const e of new Set(r.cases.filter((c) => !c.aside).map((c) => c.end))) called.set(e, most(r.cases.filter((c) => c.end === e && !c.aside).map((c) => truth.ends[place.get(c.id)!]!))![0]);
@@ -67,7 +69,7 @@ async function score(firm: string, name?: string) {
   } finally { rmSync(root, { recursive: true, force: true }); }
 }
 
-const firms = only.length ? only : again ? readdirSync(READ).map((f) => f.replace(/\.json$/, "")).sort() : readdirSync(join(ROOT, "learn/companies")).sort(), out = []; for (const f of firms) { const [name, firm] = f.split("="); if (made && !firm) throw new Error("Say which company each reading is of: <reading>=<firm>"); out.push(made ? await score(firm!, name) : await score(f)); }
+const firms = only.length ? only : again ? readdirSync(READ).map((f) => f.replace(/\.json$/, "")).sort() : readdirSync(RAW).sort(), out = []; for (const f of firms) { const [name, firm] = f.split("="); if (made && !firm) throw new Error("Say which company each reading is of: <reading>=<firm>"); out.push(made ? await score(firm!, name) : await score(f)); }
 const all = out.flatMap((o) => o.told), n = (l: typeof all, o: Outcome) => l.filter((t) => t.outcome === o).length, sum = (l: typeof all) => ({ of: l.length, found: n(l, "found"), wrongCondition: n(l, "wrong condition"), quotedOnly: n(l, "quoted only"), missed: n(l, "missed"), stoodRight: l.filter((t) => t.outcome === "found" && t.stood).length });
 const result = { label, on: new Date().toISOString().slice(0, 10), reader: made || again ? [...new Set(out.map((o) => o.reader))].join(", ") : "plain patterns, no model", cases: { all: out.reduce((s, o) => s + o.cases.all, 0), readRight: out.reduce((s, o) => s + o.cases.readRight, 0) }, rules: sum(all), byKind: Object.fromEntries(["followed", "habit", "not followed", "other number"].map((k) => [k, sum(all.filter((t) => t.is === k))])), wronglyFound: out.reduce((s, o) => s + o.wrong.length, 0), firms: out };
 const had = existsSync(AT) ? (JSON.parse(readFileSync(AT, "utf8")) as { about?: string; runs: { label: string }[] }) : { about: undefined, runs: [] };

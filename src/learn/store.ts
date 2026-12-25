@@ -15,7 +15,7 @@ import { dirname, join, relative, sep } from "node:path";
 import { overlap } from "../blueprint/versions.ts";
 import { Mistake } from "../cli/types.ts";
 import { slug } from "../guide/words.ts";
-import type { Decide, Found, Open, Opened, Reading, Work } from "./types.ts";
+import type { Decide, Found, Open, Opened, Reading, Untaken, Work } from "./types.ts";
 
 export interface Row { name: string; title: string; begun: string; state: Reading["state"]; sources: number; found: number; undecided: number; agent?: string }
 interface Entry { rev: number; by: "page" | "terminal" | "coding agent"; what: Decide; /** What a choice gave when it was made, as the choices may change after. */ gave?: Record<string, { says: string; gives: Found["gives"] }> }
@@ -55,7 +55,8 @@ export class Shelf {
   /** What the reader did. A finding whose words or doing changed is marked, so that nobody decides on what they did not see. */
   keep(r: Reading): void {
     const before = this.there ? this.made() : undefined, log = this.#read(), was = new Map(before?.found.map((f) => [f.id, face(f)]));
-    const now = r.found.filter((f) => was.has(f.id) && was.get(f.id) !== face(f)).map((f) => f.id);
+    const now = r.found.filter((f) => was.has(f.id) && was.get(f.id) !== face(f)).map((f) => f.id), old = new Map(before?.untaken?.map((u) => [u.id, offer(u)]));
+    for (const u of r.untaken ?? []) if (u.id && old.has(u.id) && old.get(u.id) !== offer(u)) now.push(u.id);
     save(join(this.dir, "reading.json"), JSON.stringify(r)); this.#had = undefined;
     log.rev++; for (const id of now) log.moved[id] = log.rev; this.#write(log);
   }
@@ -79,6 +80,7 @@ export class Shelf {
       }
       r.sources = r.sources.map((s) => { const how = e.what.sources?.[s.id]; return how ? { ...s, ...how } : s; });
       r.open = r.open.map((o): Open => { const says = e.what.open?.[o.id]; if (says === undefined) return o; const { answer: _, ...rest } = o; return says === null ? rest : { ...rest, answer: says }; });
+      if (e.what.untaken && r.untaken) r.untaken = r.untaken.map((u) => { const how = u.id ? e.what.untaken![u.id] : undefined; if (how === undefined) return u; const { decided: _, ...rest } = u; return how === null ? rest : { ...rest, decided: { by: "person", is: how.is } }; });
       if (e.what.title) r.title = e.what.title;
     }
     return { ...r, found: r.found.map((f) => found.get(f.id)!), revision: String(log.rev) };
@@ -92,9 +94,9 @@ export class Shelf {
     const log = this.#read(), sent = Number(from), r = this.now(); fits(what, r);
     if (sent !== log.rev) {
       if (!Number.isInteger(sent) || sent < 0 || sent > log.rev) throw new Mistake("That version of the reading is not known");
-      const later = log.all.filter((e) => e.rev > sent), theirs = later.reduce<Decide>((a, e) => ({ ...a, ...e.what, found: { ...a.found, ...e.what.found }, sources: { ...a.sources, ...e.what.sources }, open: { ...a.open, ...e.what.open } }), {});
-      const moved = Object.keys(what.found ?? {}).filter((id) => (log.moved[id] ?? 0) > sent), met = overlap(what, theirs).filter((p) => p.includes(".") || p === "title").map((p) => p.split(".").slice(0, 2).join("."));
-      if (later.length || moved.length) throw new Moved({ sent: from, now: String(log.rev), yours: { says: [], patch: what }, theirs: { says: moved.length && !later.length ? ["More was read, and this finding is not what it was"] : [], patch: theirs, by: later.at(-1)?.by ?? "page" }, both: [...new Set([...met, ...moved.map((id) => `found.${id}`)])] });
+      const later = log.all.filter((e) => e.rev > sent), theirs = later.reduce<Decide>((a, e) => ({ ...a, ...e.what, found: { ...a.found, ...e.what.found }, sources: { ...a.sources, ...e.what.sources }, open: { ...a.open, ...e.what.open }, untaken: { ...a.untaken, ...e.what.untaken } }), {});
+      const since = (l: object | undefined, of: string) => Object.keys(l ?? {}).filter((id) => (log.moved[id] ?? 0) > sent).map((id) => `${of}.${id}`), moved = [...since(what.found, "found"), ...since(what.untaken, "untaken")], met = overlap(what, theirs).filter((p) => p.includes(".") || p === "title").map((p) => p.split(".").slice(0, 2).join("."));
+      if (later.length || moved.length) throw new Moved({ sent: from, now: String(log.rev), yours: { says: [], patch: what }, theirs: { says: moved.length && !later.length ? ["More was read, and this finding is not what it was"] : [], patch: theirs, by: later.at(-1)?.by ?? "page" }, both: [...new Set([...met, ...moved])] });
     }
     const gave: NonNullable<Entry["gave"]> = {};
     for (const [id, how] of Object.entries(what.found ?? {})) { const pick = how?.choice === undefined ? undefined : r.found.find((f) => f.id === id)!.ask!.choices[how.choice]!; if (pick) gave[id] = { says: pick.gives.rule?.says ?? pick.gives.answer?.says ?? pick.label, gives: pick.gives }; }
@@ -135,15 +137,15 @@ export class Shelf {
 }
 export const keyFor = (...what: unknown[]): string => createHash("sha256").update(JSON.stringify(what)).digest("hex").slice(0, 32);
 /** What a person decides about: a finding with more behind it is still the same finding. */
-const face = (f: Found) => JSON.stringify([f.says, f.gives, f.ask]);
+const face = (f: Found) => JSON.stringify([f.says, f.gives, f.ask]), offer = (u: Untaken) => JSON.stringify([u.says, u.gives]);
 
 const IS = ["kept", "changed", "left out"], KINDS = ["policy", "procedure", "call", "chat", "email", "ticket", "decisions", "sheet", "automation", "other"], WHO = ["staff", "customer", "machine", "unknown"];
 const object = (v: unknown): v is Record<string, any> => typeof v === "object" && v !== null && !Array.isArray(v);
 /** A decision is about things that are there, in words that can be used. */
 function fits(d: Decide, r: Reading): void {
   const no = (says: string): never => { throw new Mistake(says); }, text = (v: unknown, what: string, most = 4000) => { if (typeof v !== "string" || !v.trim() || v.length > most) no(`${what} has to be words, and not too many`); };
-  if (!object(d)) no("A decision is a set of named parts"); for (const k of Object.keys(d)) if (!["found", "sources", "open", "title"].includes(k)) no(`There is no "${k}" to decide`);
-  for (const k of ["found", "sources", "open"] as const) if (d[k] !== undefined && !object(d[k])) no(`"${k}" goes by id`);
+  if (!object(d)) no("A decision is a set of named parts"); for (const k of Object.keys(d)) if (!["found", "sources", "open", "untaken", "title"].includes(k)) no(`There is no "${k}" to decide`);
+  for (const k of ["found", "sources", "open", "untaken"] as const) if (d[k] !== undefined && !object(d[k])) no(`"${k}" goes by id`);
   for (const [id, how] of Object.entries(d.found ?? {})) {
     const f = r.found.find((x) => x.id === id) ?? no(`Nothing was found under the name ${id}`); if (how === null) continue; if (!object(how) || !IS.includes(how.is)) no("Something found is kept, changed or left out");
     if (how.says !== undefined) text(how.says, "What it says"); if (how.when !== undefined) text(how.when, "When it applies"); if (how.why !== undefined) text(how.why, "The reason");
@@ -156,6 +158,7 @@ function fits(d: Decide, r: Reading): void {
     if (how.speakers !== undefined && !(Array.isArray(how.speakers) && how.speakers.every((s: any) => object(s) && typeof s.label === "string" && WHO.includes(s.is)))) no("Say of each speaker whether they are staff or a customer");
   }
   for (const [id, says] of Object.entries(d.open ?? {})) { if (!r.open.some((o) => o.id === id)) no(`There is no question ${id}`); if (says !== null) text(says, "An answer"); }
+  for (const [id, how] of Object.entries(d.untaken ?? {})) { if (!r.untaken?.some((u) => u.id === id)) no(`Nothing was offered under the name ${id}`); if (how !== null && (!object(how) || !["kept", "left out"].includes(how.is))) no("What was offered is kept or left out"); }
   if (d.title !== undefined) text(d.title, "The name", 120);
 }
 

@@ -8,10 +8,10 @@ import { bookPath, readBook, save } from "../rules/file.ts";
 import { check } from "../rules/check.ts";
 import type { Act, Fact, Rule, RuleBook } from "../rules/types.ts";
 import type { Test } from "../blueprint/types.ts";
-import { asFact, factsOf, names, shown, tidy, turns } from "./judge.ts";
+import { asFact, count, factsOf, lineOf, names, shown, tidy, turns } from "./judge.ts";
 import { keyOfClaim, matterOf, type Claim } from "./patterns.ts";
 import { askOf, type Stood } from "./prove.ts";
-import type { Case, Found, Open, Opened, Reading, Sheet, Source } from "./types.ts";
+import type { Case, Found, Open, Opened, Reading, Sheet, Source, Untaken } from "./types.ts";
 
 const MONEY = /\b(refund|pay|paid|money|credit|compensat|price|charge|amount|invoice|bill|fee|discount|postage)/i, NO = /\b(turn(s|ed)?[ _]down|refus|reject|declin|denied|no[ _]|not[ _]|nothing)/i, UP = /\b(manager|leader|supervisor|escalat|passed|sent[ _]to|handed|director|somebody else)/i;
 /** The letters its rules are numbered with: "Refund desk" gives REF. */
@@ -27,9 +27,9 @@ export function ruleOf(c: Claim, id: string, sheet: Sheet, from: Rule["from"], w
 }
 
 /** What was found, as a page shows it. `had`: what was found before, whose names and numbers stand. */
-export function givenOf(all: Stood[], o: { sheet: Sheet; title: string; sources: Source[]; had: Found[]; asked?: string | undefined }): Found[] {
+export function givenOf(all: Stood[], o: { sheet: Sheet; title: string; sources: Source[]; had: Found[]; asked?: string | undefined; /** Numbers of rules that others have already. */ above?: number }): Found[] {
   const out: Found[] = [], ids = new Map<Stood, string>(), taken = new Set<string>(), pre = letters(o.title), title = (id: string) => o.sources.find((s) => s.id === id)?.title ?? id, left = [...o.had];
-  let n = o.had.reduce((m, f) => Math.max(m, Number(/-(\d+)$/.exec(f.gives.rule?.id ?? "")?.[1] ?? 0)), 0);
+  let n = o.had.reduce((m, f) => Math.max(m, Number(/-(\d+)$/.exec(f.gives.rule?.id ?? "")?.[1] ?? 0)), o.above ?? 0);
   for (const s of all) {
     const c = s.claim, was = left.findIndex((f) => f.kind === c.kind && same(f, s)), old = was < 0 ? undefined : left.splice(was, 1)[0];
     let id = old?.id; if (!id) { const base = idOf(c, s); id = base; for (let i = 2; taken.has(id) || o.had.some((f) => f.id === id); i++) id = `${base}-${i}`; } taken.add(id); ids.set(s, id);
@@ -48,6 +48,21 @@ export function givenOf(all: Stood[], o: { sheet: Sheet; title: string; sources:
   for (const [i, s] of all.entries()) if (s.after?.length) out[i]!.after = s.after.flatMap((x) => { const id = ids.get(x.by); return id ? [{ id, says: x.by.claim.says, kept: x.kept, of: x.of }] : []; });
   // Left out by a person, or kept, and not found this time: it stays, so that a decision never vanishes.
   return [...out, ...left.filter((f) => f.decided)];
+}
+const numberIn = (g: Found["gives"] | undefined): number => Number(/-(\d+)$/.exec(g?.rule?.id ?? "")?.[1] ?? 0);
+/** The highest number any rule of these has. */
+export const highest = (l: { gives?: Found["gives"] }[]): number => l.reduce((m, x) => Math.max(m, numberIn(x.gives)), 0);
+/** What was offered and is no finding, as a page shows it: with its cases, and what it would give the agent if a person takes it in all the same. */
+export function untakenOf(all: { claim: Claim; why: string; by: Untaken["by"] }[], o: { sheet: Sheet; title: string; cases: Case[]; had: Untaken[]; above: number }): Untaken[] {
+  const left = [...o.had], taken = new Set<string>(), out: Untaken[] = []; let n = Math.max(o.above, highest(o.had));
+  for (const { claim: c, why, by } of all) {
+    const at = left.findIndex((u) => plainWords(u.says) === plainWords(c.says)), old = at < 0 ? undefined : left.splice(at, 1)[0]; let id = old?.id;
+    if (!id) { const base = `untaken-${slug(c.says)}`.slice(0, 48).replace(/-+$/, ""); id = base; for (let i = 2; taken.has(id) || o.had.some((u) => u.id === id); i++) id = `${base}-${i}`; } taken.add(id);
+    // With no condition that can be read it is told as a sentence: as a rule it would hold always, which nobody said.
+    const decides = c.kind === "rule" || c.kind === "person", rule = decides && !!c.when, kind = decides && !rule ? "manner" : c.kind, t = c.then && c.when ? count(c.when, c.then, o.cases, o.sheet) : undefined, lines = (l: Case[]) => l.flatMap((x) => lineOf(c.then!, x) ?? []).slice(0, 60);
+    out.push({ says: c.says, ...(c.when ? { when: tidy(c.when) } : {}), why, by, id, kind, done: t ? lines(t.yes) : [], otherwise: t ? lines(t.no) : [], ...(t && t.yes.length + t.no.length ? { count: { kept: t.yes.length, of: t.yes.length + t.no.length } } : {}), gives: givesOf({ ...c, kind }, rule ? old?.gives?.rule?.id ?? `${letters(o.title)}-${String(++n).padStart(2, "0")}` : "", o.sheet, undefined) });
+  }
+  return [...out, ...left.filter((u) => u.decided)];
 }
 const plainWords = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 function same(f: Found, s: Stood): boolean {
@@ -103,7 +118,11 @@ export function openOf(r: { found: Found[]; sources: Source[]; sheet?: Sheet | u
 }
 
 // ---- an agent of it
-export const keptOf = (r: Reading): Found[] => r.found.filter((f) => f.decided && f.decided.is !== "left out");
+/** With what a person took in although it was no finding, unless they decided on a finding that says the same. */
+export function keptOf(r: Reading): Found[] {
+  const said = new Set(r.found.filter((f) => f.decided).map((f) => plainWords(f.says)));
+  return [...r.found.filter((f) => f.decided && f.decided.is !== "left out"), ...(r.untaken ?? []).flatMap((u): Found[] => (u.id && u.decided?.is === "kept" && !said.has(plainWords(u.says)) ? [{ id: u.id, kind: u.kind ?? "manner", says: u.says, written: [], done: u.done ?? [], otherwise: u.otherwise ?? [], stands: "unwritten", gives: u.gives ?? {}, ...(u.count ? { count: u.count } : {}), decided: { by: "person", is: "kept" } }] : []))];
+}
 /** The book of the rules a person kept. A condition the agent has no way to look up stays in words, and a second reader holds to it. */
 export function bookOf(r: Reading, name: string, known: Parameters<typeof check>[1]): { book: RuleBook; loose: string[] } | undefined {
   const kept = keptOf(r).filter((f) => f.gives.rule), sheet = r.sheet; if (!kept.length || !sheet) return undefined;

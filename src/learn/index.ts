@@ -8,10 +8,10 @@ import type { Blueprint } from "../blueprint/types.ts";
 import type { Catalogue } from "../catalogue/index.ts";
 import { Mistake } from "../cli/types.ts";
 import { cap, cut, lead, slug, uniq } from "../guide/words.ts";
-import { caseIn, documentOf, planted, putRight, rulesFrom, sheetOf, laid, type Doubted, type Heard } from "./ask.ts";
+import { caseIn, documentOf, planted, putRight, rulesFrom, sheetOf, laid, type Doubted, type Refused, type Heard } from "./ask.ts";
 import { keyOf, piecesOf, settle, type Kept, type Piece, type Settled } from "./bring.ts";
 import { rowsOf, sheets, undoubled, unsaid } from "./cases.ts";
-import { bookOf, freeName, givenOf, keptOf, openOf, testsOf, writeBase, writeBook } from "./give.ts";
+import { bookOf, freeName, givenOf, highest, keptOf, openOf, testsOf, untakenOf, writeBase, writeBook } from "./give.ts";
 import { induce } from "./induce.ts";
 import { judge, UNSETTLED, went } from "./judge.ts";
 import { answersIn, document, limitsSaid, sentencesOf, type Claim } from "./patterns.ts";
@@ -20,7 +20,7 @@ import { talksOf } from "./talk.ts";
 import { against, borne, doubtOf, joined, ordered, stood, wins, type Proof, type Stood } from "./prove.ts";
 import { api, every, price, reader, tokensOf, Unread, Waiting, type Send } from "./reader.ts";
 import { begin, keyFor, names, Shelf } from "./store.ts";
-import type { Case, Found, LearnEvent, OnCase, Opened, Price, Reader, Reading, Sheet, Source, Untaken, Work } from "./types.ts";
+import type { Case, Found, LearnEvent, OnCase, Opened, Price, Reader, Reading, Sheet, Source, Work } from "./types.ts";
 
 export { misquoted } from "./ask.ts";
 export { broughtFor } from "./brought.ts";
@@ -97,8 +97,9 @@ export class Learner {
       const claims = [...got.claims, ...this.#platforms([...docs, ...talks].map(pure))], held = claims.map((c) => ({ c, s: stood(c, proof) })), { all: stands, torn } = wins(against(ordered(joined(held.flatMap((x) => x.s ?? []), proof), proof), proof), proof);
       // Whatever the reader offered is a finding by now, or inside one, or it is told here with why not.
       const seen = new Set(stands.flatMap(function inside(s: Stood): Claim[] { return [s.claim, ...(s.other ? [s.other] : []), ...(s.also ?? []).flatMap(inside)]; }));
-      r.untaken = [...got.untaken, ...held.filter((x) => x.c.offered && !seen.has(x.c)).map((x) => ({ says: x.c.says, ...(x.c.when ? { when: x.c.when } : {}), why: doubtOf(x.c, proof) ?? "nothing in the files bears it out", by: "code" as const }))]; if (!r.untaken.length) delete r.untaken;
-      const said = new Map(this.shelf.now().found.map((f) => [f.id, f.decided])), had = this.shelf.made().found.map((f): Found => ({ ...f, ...(said.get(f.id) ? { decided: said.get(f.id)! } : {}) })); r.found = [...givenOf(stands, { sheet: got.sheet, title: r.title, sources: r.sources, had: had.filter((f) => f.kind !== "test"), asked: r.asked })];
+      const refused: Refused[] = [...got.untaken, ...held.filter((x) => x.c.offered && !seen.has(x.c)).map((x) => ({ claim: x.c, why: doubtOf(x.c, proof) ?? "nothing in the files bears it out", by: "code" as const }))], before = this.shelf.now().untaken ?? [];
+      const said = new Map(this.shelf.now().found.map((f) => [f.id, f.decided])), had = this.shelf.made().found.map((f): Found => ({ ...f, ...(said.get(f.id) ? { decided: said.get(f.id)! } : {}) })); r.found = [...givenOf(stands, { sheet: got.sheet, title: r.title, sources: r.sources, had: had.filter((f) => f.kind !== "test"), asked: r.asked, above: highest(before) })];
+      r.untaken = untakenOf(refused, { sheet: got.sheet, title: r.title, cases, had: before, above: highest([...r.found, ...had]) }).map(({ decided: _, ...u }) => u); if (!r.untaken.length) delete r.untaken;
       part("testing", "done"); step = "tests"; part("tests", "running");
       const tests = testsOf({ cases, sheet: got.sheet, sources: r.sources }, clean); r.found.push(...tests, ...had.filter((f) => f.kind === "test" && f.decided && !tests.some((t) => t.id === f.id)));
       // As the reader found it. What people decided is laid over it by the shelf.
@@ -182,7 +183,7 @@ export class Learner {
 }
 const GO = "Yes, go on", dollars = (n: number) => (n < 0.01 ? "one cent" : `${n.toFixed(2)} dollars`), ORDER: Found["kind"][] = ["job", "rule", "never", "person", "step", "answer", "word", "manner", "platform", "setting", "test"];
 type Text = { source: Source; opened: Opened }; type Rows = { cases: Case[]; sheet: Sheet }; type Part = (p: Extract<LearnEvent, { type: "learn" }>["part"], state: "running" | "done" | "failed", more?: { done?: number; of?: number; says?: string }) => void;
-interface Got { sheet: Sheet; cases: Case[]; claims: Claim[]; open: { says: string; why: string; choices: string[] }[]; untaken: Untaken[] }
+interface Got { sheet: Sheet; cases: Case[]; claims: Claim[]; open: { says: string; why: string; choices: string[] }[]; untaken: Refused[] }
 const numbers = (s: ReturnType<typeof limitsSaid>) => Object.fromEntries(Object.entries(s).map(([k, l]) => [k, l.map((x) => x.n)]));
 const firstOf = (s?: string) => (s ? sentencesOf(s)[0] : undefined);
 /** Some of them, from the whole length of the list. */

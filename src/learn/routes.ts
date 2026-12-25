@@ -32,7 +32,7 @@ export const routes: Route[] = [
     const what = a.body as Decide, from = a.from(), l = learner(a, w); let revision: string;
     try { revision = l.shelf.decide(what, from, "page"); } catch (e) { if (e instanceof Moved) throw new Refusal(409, e.message, { clash: e.clash }); throw e; }
     w.tell({ type: "decided", reading: l.shelf.name, revision }); if (Object.keys(what.sources ?? {}).length || what.open?.price === GO_ON) soon(l, w);
-    const { found, sources, open } = l.shelf.now(); return { found, sources, open, revision };
+    const { found, sources, open, untaken } = l.shelf.now(); return { found, sources, open, ...(untaken ? { untaken } : {}), revision };
   } },
   { at: `POST ${R}/try`, may: "owner", run(a, w) { const got = learner(a, w).tryOn(String(a.body.found ?? ""), String(a.body.case ?? "")); if (!got) throw nowhere("There is no such finding or call in this reading"); return got; } },
   { at: `POST ${R}/agent`, may: "owner", run(a, w) {

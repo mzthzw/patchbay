@@ -135,8 +135,9 @@ The sheet: ${JSON.stringify(sheet)}`;
 interface GotAgain { again: { n: number; do: "mend" | "stand" | "leave"; says: string | null; when: string | null; end: string | null; step: string | null; not: boolean; at: string | null; words: string | null; why: string | null }[] }
 const AGAIN = obj({ again: list(obj({ n: { type: "integer" }, do: one("mend", "stand", "leave"), says: MAYBE, when: MAYBE, end: MAYBE, step: MAYBE, not: { type: "boolean" }, at: MAYBE, words: MAYBE, why: MAYBE })) });
 export interface Doubted { claim: Claim; why: string }
+export interface Refused extends Doubted { by: Untaken["by"] }
 /** Gives back what could not be taken as it was offered, with the reason. `doubt` tries each again as it is mended. */
-export async function putRight(r: Reader, sheet: Sheet, all: Doubted[], cases: Case[], doubt: (c: Claim) => string | undefined): Promise<{ claims: Claim[]; untaken: Untaken[] }> {
+export async function putRight(r: Reader, sheet: Sheet, all: Doubted[], cases: Case[], doubt: (c: Claim) => string | undefined): Promise<{ claims: Claim[]; untaken: Refused[] }> {
   const some = all.slice(0, 40), short = (l: Case[]) => l.slice(0, 8).map((c) => `  - ${rowOf(c)}`).join("\n");
   const text = some.map(({ claim: c, why }, i) => { const t = c.then && c.when ? count(c.when, c.then, cases, sheet) : undefined; return `# ${i + 1}. ${c.says}\noffered as: when ${c.when ?? "(nothing that can be read)"} then ${c.then ? `${c.then.not ? "not " : ""}${[c.then.end ?? c.then.step].flat().join(" or ")}` : "(nothing that can be read)"}${c.written.length ? `\nquoted: ${c.written.map((p) => `[${p.at}] ${p.words}`).join(" / ")}` : ""}\nwhy it comes back: ${why}${t?.no.length ? `\nwent otherwise:\n${short(t.no)}` : ""}${t?.yes.length ? `\nwent so:\n${short(t.yes)}` : ""}${t && !t.yes.length && !t.no.length && t.unsure.length ? `\ncannot be told:\n${short(t.unsure)}` : ""}`; }).join("\n\n");
   const say = `You offered these, and they could not be taken as they were. For each, by its number, say what is to be done:
@@ -146,16 +147,16 @@ export async function putRight(r: Reader, sheet: Sheet, all: Doubted[], cases: C
 Fields that do not fit are null. This comes once.
 ${LANGUAGE}
 The sheet: ${JSON.stringify(sheet)}`;
-  const g = await r.ask<GotAgain>({ part: "Putting right", hard: "find", say, shape: AGAIN, text }), claims: Claim[] = [], untaken: Untaken[] = [];
+  const g = await r.ask<GotAgain>({ part: "Putting right", hard: "find", say, shape: AGAIN, text }), claims: Claim[] = [], untaken: Refused[] = [];
   for (const [i, { claim: c, why }] of all.entries()) {
-    const x = g.again.find((x) => x.n === i + 1), out = (because: string, by: Untaken["by"]) => untaken.push({ says: x?.do === "mend" && x.says ? x.says : c.says, ...(c.when ? { when: c.when } : {}), why: because, by });
-    if (x?.do === "leave") { out(x.why?.trim() || why, "reader"); continue; }
+    const x = g.again.find((x) => x.n === i + 1), out = (claim: Claim, because: string, by: Refused["by"]) => untaken.push({ claim, why: because, by });
+    if (x?.do === "leave") { out(c, x.why?.trim() || why, "reader"); continue; }
     const source = c.written[0]?.source ?? "", { wrong: _, when: __, then: ___, ...rest } = c;
     const now: Claim = x?.do !== "mend" ? c : { ...rest, ...claimOf({ kind: c.kind, says: x.says ?? c.says, quotes: x.at && x.words && source ? [{ at: x.at, words: x.words }] : c.written.map((p) => ({ at: p.at, words: p.words })), when: x.when ?? c.when ?? null, end: x.end ?? (x.step ? null : [c.then?.end].flat()[0] ?? null), step: x.step ?? (x.end ? null : c.then?.step ?? null), not: x.not, does: c.does ?? null, who: c.who ?? null, within: c.within ?? null, ask: c.answer?.ask ?? null, platform: c.platform ?? null }, source, sheet, !source) };
     const still = doubt(now); if (!still) { claims.push(now); continue; }
     // Held to with cases on both sides, it is for a person. A line that stands in a document is kept in words. With nothing to show for it, it is told and not made a finding.
     const t = now.then && !now.wrong ? count(now.when, now.then, cases, sheet) : undefined, { wrong, when: _w, then: _t, ...inWords } = now;
-    if (!now.written.length && t?.yes.length) claims.push({ ...now, held: still }); else if (now.written.length && wrong && !doubt(inWords)) claims.push({ ...inWords, note: `It was not held against the cases: ${wrong}.` }); else out(still, "code");
+    if (!now.written.length && t?.yes.length) claims.push({ ...now, held: still }); else if (now.written.length && wrong && !doubt(inWords)) claims.push({ ...inWords, note: `It was not held against the cases: ${wrong}.` }); else out(now, still, "code");
   }
   return { claims, untaken };
 }

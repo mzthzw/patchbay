@@ -1,6 +1,6 @@
 // What a reader offers is a finding in the end, or is told with why not. The store for bicycles here is invented.
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -9,11 +9,12 @@ import { Mistake, type Here } from "../../src/cli/types.ts";
 import { putRight } from "../../src/learn/ask.ts";
 import { undoubled, unsaid } from "../../src/learn/cases.ts";
 import { commands } from "../../src/learn/commands.ts";
-import { begin, byHand, Learner, type Who } from "../../src/learn/index.ts";
+import { keptOf, untakenOf } from "../../src/learn/give.ts";
+import { begin, broughtFor, byHand, Learner, Moved, type Who } from "../../src/learn/index.ts";
 import { renamed } from "../../src/learn/judge.ts";
 import type { Claim } from "../../src/learn/patterns.ts";
 import { doubtOf, stood, wins, type Proof } from "../../src/learn/prove.ts";
-import type { Asked, Case, Reader, Sheet } from "../../src/learn/types.ts";
+import type { Asked, Case, Reader, Sheet, Untaken } from "../../src/learn/types.ts";
 import { bytes, CALLS, files } from "./firm.ts";
 
 const SHEET: Sheet = { wanted: [{ id: "collect", says: "Take a bicycle out" }], steps: [{ id: "calls_owner", says: "Calls the owner" }], ends: [{ id: "free", says: "No charge" }, { id: "day_more", says: "A day more" }, { id: "not_settled", says: "Nothing was settled" }], facts: { nights: { type: "whole", about: "Nights it stood here" }, bent_wheel: { type: "yes/no", about: "The wheel is bent" }, member: { type: "yes/no", about: "Whether they are a member" } } };
@@ -80,5 +81,19 @@ test("what comes back is mended, stood by or taken back, and each of them is tol
   const r = { by: "by hand", name: "x", used: () => [], ask: async (a: Asked) => { read = a.text; return { again: [{ ...none, n: 1, do: "mend", says: "Up to three nights are free.", when: "nights <= 3" }, { ...none, n: 2, do: "stand" }, { ...none, n: 3, do: "leave", why: "Too wide." }, { ...none, n: 4, do: "stand" }, { ...none, n: 6, do: "mend", when: "nights < 2" }] }; } } as unknown as Reader;
   const got = await putRight(r, SHEET, all, cases, doubt); assert.match(read, /went so in 4 of 6 cases/); assert.match(read, /went otherwise:\n  - collect; nights 4/); assert.match(read, /nothing called day/);
   assert.deepEqual(got.claims.map((c) => [c.says, c.when, !!c.held, !!c.wrong]), [["Up to three nights are free.", "nights <= 3", false, false], ["Most are free.", "nights < 7", true, false], ["Free for a day.", "nights < 2", false, false]]);
-  assert.deepEqual(got.untaken.map((u) => [u.says, u.by]), [["All are free.", "reader"], ["Forty nights are free.", "code"], ["Never told.", "code"]]); assert.ok(got.untaken.every((u) => u.why)); assert.equal(stood(got.claims[1]!, p)!.count!.of, 7, "what is stood by is a finding, with its cases for and against");
+  assert.deepEqual(got.untaken.map((u) => [u.claim.says, u.by]), [["All are free.", "reader"], ["Forty nights are free.", "code"], ["Never told.", "code"]]); assert.ok(got.untaken.every((u) => u.why)); assert.equal(stood(got.claims[1]!, p)!.count!.of, 7, "what is stood by is a finding, with its cases for and against");
+});
+
+test("what was not taken can be taken in all the same: once in the agent, never among the findings, and it can be taken back", async () => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "offered-"))); mkdirSync(join(root, "agents")); begin(root, { name: "desk", title: "Bicycle store" }); const l = new Learner(root, "desk", { catalogue: new Catalogue() }), told = { sheet: SHEET, title: "Bicycle store", cases: Array.from({ length: 10 }, (_, i) => one(i, { nights: i }, i < 4 ? "free" : "day_more")), above: 7 };
+  const refused = [{ claim: offer("All are free.", "nights >= 0", "free"), why: "it went so in 4 of 10 cases", by: "code" as const }, { claim: { ...offer("Be patient about old locks.", undefined, "free"), wrong: "x" }, why: "x", by: "reader" as const }], made = untakenOf(refused, { ...told, had: [] }), [a, b] = made as [Untaken, Untaken];
+  assert.deepEqual([a.id, a.kind, a.count, a.done!.length, a.otherwise!.length, a.gives!.rule!.id, a.gives!.rule!.when], ["untaken-all-are-free", "rule", { kept: 4, of: 10 }, 4, 6, "BIC-08", "nights >= 0"]); assert.deepEqual([b.kind, b.gives, b.count], ["manner", {}, undefined], "no condition that can be read: a sentence, and no rule that would hold always");
+  const r = l.shelf.made(); l.shelf.keep({ ...r, state: "done", sheet: SHEET, untaken: [...made, { says: "Old.", why: "y", by: "code" }] }); const from = l.shelf.revision, first = l.shelf.decide({ untaken: { [a.id!]: { is: "kept" } } }, from);
+  assert.throws(() => l.shelf.decide({ untaken: { [a.id!]: { is: "left out" } } }, from), (e: unknown) => e instanceof Moved && e.clash.both.join() === `untaken.${a.id}`); for (const bad of [{ nope: { is: "kept" } }, { [a.id!]: { is: "changed" } }]) assert.throws(() => l.shelf.decide({ untaken: bad as never }, first), Mistake);
+  const second = l.shelf.decide({ untaken: { [b.id!]: { is: "kept" } } }, first), now = l.shelf.now(); assert.equal(now.found.length, 0); assert.deepEqual(now.untaken!.map((u) => u.decided?.is), ["kept", "kept", undefined]); assert.deepEqual(keptOf(now).map((f) => [f.kind, f.says]), [["rule", "All are free."], ["manner", "Be patient about old locks."]]);
+  const twin = { ...keptOf(now)[0]!, id: "found-now" }; assert.equal(keptOf({ ...now, found: [twin] }).filter((f) => f.says === "All are free.").length, 1);
+  // Read again and offered no more: what a person took in stays, with its name and its number. What nobody decided on goes.
+  assert.deepEqual(untakenOf([], { ...told, had: now.untaken! }).map((u) => u.id), [a.id, b.id]); assert.equal(untakenOf([refused[0]!], { ...told, above: 20, had: now.untaken! })[0]!.gives!.rule!.id, "BIC-08");
+  const name = l.agent({ today: "2026-12-25" }), book = readFileSync(join(root, "rules", `${name}.yaml`), "utf8"); assert.match(book, /All are free/); assert.doesNotMatch(book, /old locks/); assert.deepEqual(broughtFor(root, name)!.found.map((f) => f.says), ["Be patient about old locks."]);
+  l.shelf.decide({ untaken: { [a.id!]: null } }, second); assert.equal(l.shelf.now().untaken![0]!.decided, undefined);
 });

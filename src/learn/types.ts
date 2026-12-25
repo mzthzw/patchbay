@@ -151,7 +151,15 @@ export interface Reading {
   used: { part: string; model: string; calls: number; tokens: number; /** In dollars, at list price. */ cost?: number; /** Answers kept from an earlier reading, which cost nothing. */ kept?: number }[];
 }
 
-export interface Untaken { says: string; when?: string; why: string; /** The reader took it back, or code could not use it. */ by: "reader" | "code" }
+/** Something the reader offered that is no finding. All but the first four are left out of readings made before they were kept. */
+export interface Untaken {
+  says: string; when?: string; why: string; /** The reader took it back, or code could not use it. */ by: "reader" | "code";
+  /** For good, and never that of a finding. Without one it can only be shown. */ id?: string;
+  kind?: Found["kind"];
+  /** The cases that went so, and those that did not. */ done?: Passage[]; otherwise?: Passage[]; count?: { kept: number; of: number };
+  /** What it becomes when a person takes it in all the same: a rule where its condition can be read, else a sentence it is told. */ gives?: Found["gives"];
+  decided?: { by: "person"; is: "kept" | "left out" };
+}
 
 export interface Open { /** For good. */ id: string; says: string; why: string; choices?: string[]; answer?: string }
 
@@ -160,6 +168,8 @@ export interface Decide {
   found?: Record<string, { is: "kept" | "changed" | "left out"; says?: string; when?: string; choice?: number; why?: string } | null>;
   sources?: Record<string, { kind?: SourceKind; held?: boolean; speakers?: Source["speakers"] }>;
   open?: Record<string, string | null>;
+  /** What was offered and not taken, by its id. */
+  untaken?: Record<string, { is: "kept" | "left out" } | null>;
   title?: string;
 }
 /** One finding on one case. `is` is null where the case does not say enough. */
