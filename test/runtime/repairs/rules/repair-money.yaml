@@ -1,0 +1,21 @@
+patchbay: 1
+name: repair-money
+title: Money for repairs
+about: Who agrees to what a repair costs.
+currency: GBP
+calendar: { zone: Europe/London, week: mon-fri, hours: "09:00-17:00" }
+groups:
+  finance: { about: Those who look after the money, people: [isolde@thornwick.example] }
+facts:
+  cost: { type: number, about: "What the work costs, in pounds", at: "PurchaseOrders[0].LineItems[0].UnitAmount" }
+rules:
+  - id: MONEY-1
+    says: Work over 500 pounds needs a yes from finance within two working days.
+    on: xero.accounting.purchase-orders.create
+    when: cost > 500
+    then: { do: ask, who: { group: finance }, within: 2 working days, late: { do: stop } }
+  - id: MONEY-2
+    says: Work over 5,000 pounds is not ordered this way.
+    on: xero.accounting.purchase-orders.create
+    when: cost > 5000
+    then: { do: stop, tell: "More than 5,000 pounds goes to the board." }

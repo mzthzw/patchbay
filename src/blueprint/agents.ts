@@ -82,9 +82,12 @@ function teamsOf(root: string, agent: Agent): Record<string, Team> {
   return out;
 }
 
+/** Everybody in those teams. One that cannot be read is left out: the check says so where it is named. */
+const crewOf = (root: string, agent: Agent): Blueprint[] => [...new Set(Object.values(teamsOf(root, agent)).flatMap((t) => t.members.map((m) => m?.agent)))].flatMap((n) => { if (typeof n !== "string" || n === agent.name) return []; try { const s = openAgent(root, n).sheet; return s.faults.length ? [] : [s.blueprint]; } catch { return []; } });
+
 /** What a blueprint is held against besides the catalogue. */
 export function around(root: string, agent?: Agent): CheckOptions {
-  return { agents: agentsIn(root), books: booksIn(root), book: (n) => openBook(root, n), bases: basesIn(root), ...(agent ? { ...((agent.sheet.blueprint as Partial<Blueprint> | undefined)?.team ? { teams: teamsOf(root, agent) } : {}), folder: agent.name, where: agent.sheet.where, has: (f) => agent.folder.read(f) !== undefined } : {}) };
+  return { agents: agentsIn(root), books: booksIn(root), book: (n) => openBook(root, n), bases: basesIn(root), ...(agent ? { ...((agent.sheet.blueprint as Partial<Blueprint> | undefined)?.team ? { teams: teamsOf(root, agent), crew: crewOf(root, agent) } : {}), folder: agent.name, where: agent.sheet.where, has: (f) => agent.folder.read(f) !== undefined } : {}) };
 }
 
 export function inspectAgent(root: string, name: string, shelf: Shelf): Inspection & { agent: Agent } {

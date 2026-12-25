@@ -1,0 +1,151 @@
+# Written to hold flows, rules and a team together in one test. Thornwick Homes is made up.
+patchbay: 1
+name: repairs
+title: Repairs
+job: Sees a damp home through, from the visit to the last check three weeks later.
+instructions: Start the flow for a home when somebody reports damp. Say where a repair stands when asked.
+model: { id: claude-opus-5-6, through: anthropic }
+starts:
+  - { on: message }
+  - { on: agent }
+platforms:
+  - { id: jira, as: service, auth: basic }
+  - { id: xero, as: service, auth: oauth-client }
+  - { id: slack, as: service, auth: key }
+settings:
+  channel: { about: The Slack channel the housing officers read, type: text, value: C0HOMES001 }
+  builder: { about: The builder in Xero, type: text, value: 5f2c8d1e-7a40-4b8e-9c55-0d6b1f3a2e77 }
+tools: []
+flows:
+  - id: damp
+    title: See a damp home through
+    about: Has a home with damp looked at, orders the work, and checks three weeks later that it is dry.
+    starts:
+      - { on: event, platform: jira, event: issue.created, do: See to the damp the ticket is about., input: { ticket: = event.issue.key, home: = event.issue.fields.summary } }
+    input:
+      ticket: { type: text, about: The ticket it was reported in, required: true }
+      home: { type: text, about: The address, required: true }
+    one: input.ticket
+    calendar: { zone: Europe/London, week: mon-fri, hours: "09:00-17:00" }
+    dates:
+      dry: { about: The day it should be dry, is: today + 21 days }
+    clocks:
+      promise:
+        about: What tenants are promised, not counting the time it dries
+        lasts: 20 working days
+        warn: { before: [5 working days], who: { group: officers } }
+        out: { go: overdue }
+    most: { days: 90 }
+    stuck: { group: officers }
+    steps:
+      - { id: begin, title: Start the promise, clock: promise, set: start }
+      - id: visit
+        title: Ask the surveyor to look
+        ask: "Please look at {input.home}. What did you find, and what will it cost?"
+        who: { group: surveyors }
+        form:
+          found: { type: text, about: What is wrong, required: true }
+          cost: { type: number, about: "What it will cost, in pounds", required: true }
+        remind: [1 working day]
+        within: 3 working days
+        late: { go: overdue }
+        "no": { stop: The surveyor found no damp. }
+      - id: order
+        title: Order the work
+        do:
+          - id: made
+            call: xero.accounting.purchase-orders.create
+            with: { xero-tenant-id: thornwick, PurchaseOrders: [{ Contact: { ContactID: = setting.builder }, Reference: = input.ticket, LineItems: [{ Description: = steps.visit.found, Quantity: 1, UnitAmount: = steps.visit.cost }] }] }
+        moved:
+          - { id: say, call: slack.chat.post-message, with: { channel: = setting.channel, text: "{input.home} should now be dry on {dates.dry}." } }
+      - id: keys
+        title: The keys go to the builder
+        hand: "\"keys of \" + input.home"
+        to: { group: builders }
+        say: "Do you have the keys of {input.home}?"
+        within: 5 working days
+        late: { go: overdue }
+        "no": { go: overdue }
+      - { id: drying, title: Wait until it should be dry, wait: { until: dates.dry }, pauses: [promise] }
+      - { id: done, title: Say it is dry, do: [{ id: say, call: slack.chat.post-message, with: { channel: = setting.channel, text: "{input.home} should be dry. Please ask the tenant." } }] }
+      - { id: kept, title: Stop the promise, clock: promise, set: stop }
+      - { id: end_well, title: End, stop: "The repair at {input.home} is done." }
+      - { id: overdue, title: Say it is late, do: [{ id: say, call: slack.chat.post-message, with: { channel: = setting.channel, text: "{input.home} is late." } }] }
+      - { id: end_late, title: End late, stop: "The repair at {input.home} is late." }
+rules:
+  books: [repair-money]
+  ask: { read: never, send: never, change: never, create: never }
+fronts:
+  - { id: web }
+host: { id: docker }
+tests:
+  - name: three weeks, with a yes from finance on the way and the keys handed over
+    today: "2026-06-15"
+    people: &people
+      orla: { id: orla, name: Orla Finch, email: orla@thornwick.example, groups: [surveyors] }
+      isolde: { id: isolde, name: Isolde Marr, email: isolde@thornwick.example, groups: [finance] }
+      teo: { id: teo, name: Teo Brandt, email: teo@thornwick.example, groups: [builders] }
+    say: [There is damp at 4 Quay Row]
+    script: &starts
+      - { use: damp, with: { ticket: HOME-7, home: 4 Quay Row } }
+      - { say: The surveyor is asked. }
+    approve: wait
+    later:
+      - { after: 1 working day }
+      - { answers: visit, by: orla, form: { found: A broken gutter, cost: 900 } }
+      - { answers: order, by: isolde }
+      - { after: 2 working days }
+      - { answers: keys, by: teo }
+      - { moves: dry, to: "2026-07-08" }
+      - { until: "2026-07-09" }
+    then:
+      - { calls: xero.accounting.purchase-orders.create, times: 1 }
+      - { calls: slack.chat.post-message, with: { text: 4 Quay Row should now be dry on 2026-07-08. }, times: 1 }
+      - { run: damp, is: stopped, says: The repair at 4 Quay Row is done }
+  - name: finance says no, and nothing is ordered
+    people: *people
+    say: [There is damp at 4 Quay Row]
+    script: *starts
+    approve: wait
+    later:
+      - { answers: visit, by: orla, form: { found: A broken gutter, cost: 501 } }
+      - { answers: order, by: isolde, yes: false }
+    then:
+      - { never: xero.accounting.purchase-orders.create }
+      - { asks: true }
+  - name: 500 pounds needs no yes
+    people: *people
+    say: [There is damp at 4 Quay Row]
+    script: *starts
+    approve: wait
+    later:
+      - { answers: visit, by: orla, form: { found: A broken gutter, cost: 500 } }
+    then:
+      - { calls: xero.accounting.purchase-orders.create, times: 1 }
+      - { run: damp, is: waiting, at: keys }
+  - name: more than 5,000 pounds is refused whoever agrees
+    people: *people
+    say: [There is damp at 4 Quay Row]
+    script: *starts
+    later:
+      - { answers: visit, by: orla, form: { found: The roof, cost: 5001 } }
+    then:
+      - { never: xero.accounting.purchase-orders.create }
+      - { run: damp, is: stuck, says: goes to the board }
+  - name: nobody looks, and it is said to be late
+    say: [There is damp at 4 Quay Row]
+    script: *starts
+    approve: wait
+    later:
+      - { after: 4 working days }
+    then:
+      - { calls: slack.chat.post-message, with: { text: 4 Quay Row is late. }, times: 1 }
+      - { run: damp, is: stopped, says: is late }
+  - name: a ticket starts it by itself, with no model
+    people: *people
+    event: { issue: { key: HOME-9, fields: { summary: 9 Tarn Side } } }
+    approve: wait
+    later:
+      - { after: 1 hour }
+    then:
+      - { run: damp, is: waiting, at: visit }

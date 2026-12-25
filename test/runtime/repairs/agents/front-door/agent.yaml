@@ -1,0 +1,38 @@
+# Written to hold a team that passes a conversation on to an agent with flows. Thornwick Homes is made up.
+patchbay: 1
+name: front-door
+title: Front door
+job: Hears what a tenant wants and passes them to whoever deals with it.
+instructions: Find out what it is about. Pass anything about damp on to repairs.
+model: { id: claude-opus-5-6, through: anthropic }
+starts:
+  - { on: message }
+platforms: []
+tools: []
+team:
+  how: pass
+  members:
+    - { agent: repairs, when: A home is damp or something in it is broken, most: { calls: 40, minutes: 10 } }
+  shares: [home]
+  passes: 3
+rules:
+  ask: { read: never, create: always, change: always, send: always }
+fronts:
+  - { id: web }
+host: { id: docker }
+tests:
+  - name: passes a damp home on, and the one who takes it starts the work
+    people:
+      orla: { id: orla, name: Orla Finch, email: orla@thornwick.example, groups: [surveyors] }
+    say: [There is damp at 4 Quay Row]
+    script:
+      - { use: pass_on, with: { to: repairs, why: They have damp, home: 4 Quay Row } }
+      - { use: damp, with: { ticket: HOME-7, home: 4 Quay Row } }
+      - { say: The surveyor is asked. }
+    approve: wait
+    later:
+      - { answers: visit, by: orla, form: { found: A broken gutter, cost: 300 } }
+    then:
+      - { answer: The surveyor is asked }
+      - { calls: xero.accounting.purchase-orders.create, times: 1 }
+      - { run: damp, is: waiting, at: keys }

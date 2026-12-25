@@ -38,7 +38,7 @@ export interface CheckOptions {
   /** Name of the folder it is in. */
   folder?: string;
   /** Names of the other agents, rule books and knowledge bases here. */
-  agents?: string[]; /** The teams they lead, by the one that leads. */ teams?: Record<string, Team>; books?: string[]; /** One of those rule books, opened. */ book?: (name: string) => Pick<BookFile, "book" | "line"> | undefined; bases?: { name: string; sources: string[] }[];
+  agents?: string[]; /** The teams they lead, by the one that leads. */ teams?: Record<string, Team>; /** Everybody in those teams, with all they can do. */ crew?: Blueprint[]; books?: string[]; /** One of those rule books, opened. */ book?: (name: string) => Pick<BookFile, "book" | "line"> | undefined; bases?: { name: string; sources: string[] }[];
 }
 
 export interface Reached { platform: string; calls: Partial<Record<Effect, number>>; scopes: string[] }
@@ -123,6 +123,8 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
   const origin = new WeakMap<Shape, { op: Operation; path: string[] }>();
 
   // ---- job
+  // One that only hears what is wanted and passes it on works in no platform of its own.
+  const members0 = list(b.team?.members).length > 0;
   if (options.folder && typeof b.name === "string" && b.name !== options.folder) say(["name"], "stop", `it is in agents/${options.folder}, so that is its name`, [put(["name"], options.folder)]);
   for (const key of ["title", "job"] as const) if (typeof b[key] === "string" && !b[key].trim()) say([key], "stop", `"${key}" is empty`);
   if (typeof b.instructions !== "string" || !b.instructions.trim()) { if (sound(["instructions"])) say(["instructions"], "stop", "say how it should work, in a few plain sentences"); }
@@ -133,7 +135,7 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
   if (Array.isArray(b.starts) && !starts.length && !flows.some((f) => f.starts?.length)) say(["starts"], "stop", "nothing sets it going", [put(["starts"], [{ on: "message" }], "Start when someone writes to it")]);
 
   // ---- platforms
-  if (!platforms.length && sound(["platforms"])) say(["platforms"], "stop", "pick at least one platform for it to work in");
+  if (!platforms.length && !members0 && sound(["platforms"])) say(["platforms"], "stop", "pick at least one platform for it to work in");
   const seen = new Set<string>();
   for (const [i, p] of platforms.entries()) {
     if (typeof p.id !== "string") continue;
@@ -432,7 +434,7 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
   startList(starts, ["starts"]);
 
   // ---- tools
-  if (!tools.length && !b.reach?.length && !flows.length && sound(["tools"])) say(["tools"], "stop", "it can do nothing yet; add a tool, or give it reach");
+  if (!tools.length && !b.reach?.length && !flows.length && !members0 && sound(["tools"])) say(["tools"], "stop", "it can do nothing yet; add a tool, or give it reach");
   const names = new Set<string>();
   for (const [ti, tool] of tools.entries()) {
     const at: Path = ["tools", ti];
@@ -746,6 +748,10 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
   const covered = new Set<string>(), testNames = new Set<string>();
   const makes = new Map(tools.map((t) => [t.name, by.get(t.name) ?? new Set<string>()]));
   const own = new Set<string>([...(b.handover ? [OWN.hand] : []), ...(b.reach?.length ? [...OWN_TOOLS.reach, ...OWN_TOOLS.plan] : []), ...(b.memory?.length ? OWN_TOOLS.memory : []), ...(b.knowledge?.length ? OWN_TOOLS.knowledge : []), ...(b.team?.how === "lead" || !b.team ? members.map((m) => teamTool(m.agent)) : []), ...(b.team?.how === "side" ? [OWN.side] : []), ...(b.team?.how === "pass" || Object.values(options.teams ?? {}).some((t) => t.how === "pass" && t.members.some((m) => m.agent === b.name)) ? [OWN.pass] : []), ...flowIds]);
+  // In a test of a team the others work as well, so what they are given, call and run may be named in it.
+  const crew = (b.team ? options.crew ?? [] : []).filter((x) => isObject(x) && x.name !== b.name), allFlows = [...flows, ...crew.flatMap((x) => list<Flow>(x.flows))], allTools = [...tools, ...crew.flatMap((x) => list<Tool>(x.tools))], work = crew.map((x) => JSON.stringify([x.tools, x.flows]));
+  const crewUses = (name: string) => crew.some((x) => list<PlatformUse>(x.platforms).some((p) => p.id === name || p.alias === name)), crewMakes = (op: Operation) => work.some((x) => x.includes(`"call":${JSON.stringify(op.id)}`)) || crew.some((x) => !!inReach(x.reach, list<PlatformUse>(x.platforms), op));
+  if (crew.length) for (const n of TAKEN) own.add(n);
   for (const [i, t] of tests.entries()) {
     const at: Path = ["tests", i];
     if (testNames.has(t.name)) say([...at, "name"], "stop", `two tests are called "${t.name}"`);
@@ -764,8 +770,8 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
     for (const [who, actor] of [["person", t.person], ...Object.entries(isObject(t.people) ? t.people : {}).map(([k, v]) => [`people.${k}`, v])] as [string, Test["person"]][]) for (const k of Object.keys(isObject(actor?.rights) ? actor!.rights! : {})) if (!platforms.some((p) => (p.alias ?? p.id) === k)) { const place: Path = [...at, ...who.split("."), "rights", k]; say(place, "stop", `it does not work in "${k}"`, nearest(k, platforms.map((p) => p.alias ?? p.id), 1, 0.3).map((x) => rename(place, x))); }
     for (const [n, turn] of (Array.isArray(t.script) ? t.script : []).entries()) {
       if (!isObject(turn) || !("use" in turn) || typeof turn.use !== "string") continue;
-      const tool = tools.find((x) => x.name === turn.use), given = isObject(turn.with) ? turn.with : {};
-      const flow = flows.find((f) => f.id === turn.use), does = tool ?? flow;
+      const tool = allTools.find((x) => x.name === turn.use), given = isObject(turn.with) ? turn.with : {};
+      const flow = allFlows.find((f) => f.id === turn.use), does = tool ?? flow;
       if (own.has(turn.use) && !flow) {
         if (turn.use === "make_call" && typeof given.call === "string") { const r = resolve(given.call); if (r.op) calls.set(r.op.id, r.op); }
         continue;
@@ -787,26 +793,26 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
         if (own.has(id) || (key === "never" && isPattern(id) && id.includes("*"))) continue;
         const r = resolve(id);
         if (!r.op) { const mine = nearest(id, [...calls.keys(), ...names], 2, 0.4), c = mine.length ? mine : near(id); say([...ep, key], "stop", `there is no call "${id}"${c.length ? `; nearest: ${c.join(", ")}` : ""}`, c.map((x) => put([...ep, key], x))); continue; }
-        if (key === "calls" && ![...by].some(([, ids]) => ids.has(r.op!.id)) && !reached(r.op)) { const c = nearest(id, [...by.values()].flatMap((s) => [...s]), 2, 0.3); say([...ep, key], "stop", `nothing it does makes "${id}"${c.length ? `; nearest that something does: ${c.join(", ")}` : ""}`, c.map((x) => put([...ep, key], x))); }
+        if (key === "calls" && ![...by].some(([, ids]) => ids.has(r.op!.id)) && !reached(r.op) && !crewMakes(r.op)) { const c = nearest(id, [...by.values()].flatMap((s) => [...s]), 2, 0.3); say([...ep, key], "stop", `nothing it does makes "${id}"${c.length ? `; nearest that something does: ${c.join(", ")}` : ""}`, c.map((x) => put([...ep, key], x))); }
         for (const [name, ids] of makes) if (ids.has(r.op.id)) covered.add(name);
         if ("calls" in e && isObject(e.with)) for (const m of misfits(r.op, e.with, (v) => typeof v === "string" && reading(v).kind !== "text")) if (m.why === "unknown" && m.at.length === 1) say([...ep, "with", ...m.at], "stop", `${id}: ${m.says}`, nearest(m.got!, m.among ?? [], 1).map((x) => rename([...ep, "with", ...m.at], x)));
       }
       if ("record" in e && typeof e.record === "string") record(e.record.split(" ")[0]!, [...ep, "record"], isObject(e.is) ? Object.keys(e.is) : [], [...ep, "is"], (n) => e.record.replace(e.record.split(" ")[0]!, n));
       if ("run" in e && typeof e.run === "string") {
-        const flow = flows.find((f) => f.id === e.run);
+        const flow = allFlows.find((f) => f.id === e.run);
         if (!flow) say([...ep, "run"], "stop", `there is no flow "${e.run}"`, nearest(e.run, flowIds, 2, 0.4).map((x) => put([...ep, "run"], x))); else { covered.add(flow.id); stepOf([flow], e.at, [...ep, "at"]); }
       }
       if ("answer" in e && t.script && !t.script.some((s) => isObject(s) && "say" in s && typeof s.say === "string")) say([...ep, "answer"], "stop", "the script never says anything, so there is no answer to look at");
     }
-    if (Array.isArray(t.later) && !flows.length && !b.handover && !b.watch && !starts.some((s) => ["schedule", "nothing", "condition"].includes(s.on))) say([...at, "later"], "stop", "it has no flows, starts by no clock and hands nothing over, so nothing happens later");
+    if (Array.isArray(t.later) && !allFlows.length && !b.handover && !b.watch && !starts.some((s) => ["schedule", "nothing", "condition"].includes(s.on))) say([...at, "later"], "stop", "it has no flows, starts by no clock and hands nothing over, so nothing happens later");
     else for (const [n, l] of (Array.isArray(t.later) ? t.later : []).entries()) {
       const spot: Path = [...at, "later", n];
       if (!isObject(l)) continue;
       if ("by" in l) there(l.by, [...spot, "by"]);
-      if ("answers" in l) stepOf(flows, l.answers, [...spot, "answers"], isObject(l.form) ? l.form : undefined);
-      const dates = flows.flatMap((f) => Object.keys(isObject(f.dates) ? f.dates : {}));
+      if ("answers" in l) stepOf(allFlows, l.answers, [...spot, "answers"], isObject(l.form) ? l.form : undefined);
+      const dates = allFlows.flatMap((f) => Object.keys(isObject(f.dates) ? f.dates : {}));
       if ("moves" in l && typeof l.moves === "string" && !dates.includes(l.moves)) say([...spot, "moves"], "stop", `no flow has a date called "${l.moves}"`, nearest(l.moves, dates, 2, 0.4).map((x) => put([...spot, "moves"], x)));
-      if ("event" in l && typeof l.event === "string" && !platforms.some((p) => l.event.startsWith(`${p.id}.`) || (p.alias && l.event.startsWith(`${p.alias}.`)))) say([...spot, "event"], "stop", `"${l.event}" should be one of its platforms and an event, such as docusign.envelope-completed`);
+      if ("event" in l && typeof l.event === "string" && !crewUses(l.event.split(".")[0]!) && !platforms.some((p) => l.event.startsWith(`${p.id}.`) || (p.alias && l.event.startsWith(`${p.alias}.`)))) say([...spot, "event"], "stop", `"${l.event}" should be one of its platforms and an event, such as docusign.envelope-completed`);
     }
     for (const [key, records] of Object.entries(isObject(t.given) ? t.given : {})) if (Array.isArray(records)) record(key, [...at, "given", key], [...new Set(records.flatMap((x) => (isObject(x) ? Object.keys(x) : [])))], [...at, "given", key], undefined);
   }
@@ -829,6 +835,7 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
   function record(name: string, path: Path, fields: string[], at: Path, whole?: (n: string) => string) {
     const [head, ...rest] = name.split("."), kind = rest.join(".");
     const use = platforms.find((p) => (p.alias ?? p.id) === head) ?? platforms.find((p) => p.id === head);
+    if (!use && (b.team ? options.crew ?? [] : []).some((x) => list<PlatformUse>(x?.platforms).some((p) => p.id === head || p.alias === head))) return;
     if (!use || !home.has(use.alias ?? use.id)) { const c = nearest(head!, home.keys(), 1, 0.3); return say(path, "stop", `it does not work in "${head}"; write a record as platform.Record, e.g. ${[...home.keys()][0] ?? "xero"}.Invoice`, c.map((n) => (whole ? put(path, whole(`${n}.${kind}`)) : rename(path, `${n}.${kind}`)))); }
     const title = home.get(use.alias ?? use.id)!.name, { known, all } = recordsOf(use.id);
     const found = known.get(kind);
