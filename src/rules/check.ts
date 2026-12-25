@@ -1,7 +1,7 @@
 // Looks a set of rule books over before they are used. Whether two rules disagree, whether one can ever apply and whether
 // a table has holes is worked out over the whole range of every fact, and each finding comes with a case that was then put
 // to the rules themselves. Where that could not be worked out it says so; nothing is called fine that was not shown to be.
-import { finder, formula, look, ready, type Fault, type ReadyBook, type ReadyRule } from "./book.ts";
+import { finder, formula, look, ready, written, type Fault, type ReadyBook, type ReadyRule } from "./book.ts";
 import { weigh } from "./judge.ts";
 import { dayNumber, dayText } from "./days.ts";
 import { Kinds, nearest, type Fields, type Kind } from "./kinds.ts";
@@ -255,7 +255,7 @@ const put = (o: Record<string, unknown>, path: string, v: unknown) => { let at =
 
 function testsOf(b: ReadyBook, known: Known, add: Add): void {
   for (const r of b.rules) for (const [i, t] of (r.rule.tests ?? []).entries()) {
-    const { today, ...given } = t.given, day = typeof today === "string" ? today : r.rule.starts && r.rule.starts > known.today ? r.rule.starts : known.today;
+    const { today, ...said } = t.given, given = written(b.book, said), day = typeof today === "string" ? today : r.rule.starts && r.rule.starts > known.today ? r.rule.starts : known.today;
     const roots: Record<string, unknown> = {}, facts: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(given)) { const root = k.split(".")[0]!; if (!b.env.facts[k] && ["person", "setting", "steps", "input", "event"].includes(root)) k.includes(".") ? put(roots, k, v) : (roots[k] = v); else facts[k] = v; }
     const got = tryOn(r, { facts, fields: {}, roots, today: day }, placeFor(r, known));

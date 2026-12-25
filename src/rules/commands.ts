@@ -9,15 +9,25 @@ import { check, type Checked, type Finding } from "./check.ts";
 import { clauses, next, refuse, type Clause, type Draft } from "./draft.ts";
 import { bookNames, bookPath, isBookName, newBook, openBook, readBook, save, withMore, type BookFile } from "./file.ts";
 import { holding, onText } from "./holding.ts";
-import { openKeeper, type Past } from "./judge.ts";
+import { written } from "./book.ts";
+import { openKeeper, type Past, type RuleVerdict } from "./judge.ts";
 import { blankFor, callsFor, knownCall } from "./known.ts";
 import { modelReader } from "./reader.ts";
+import type { Moment } from "../runtime/ports.ts";
 import type { Act, Rule, RuleBook, Who } from "./types.ts";
 import { whatIf } from "./whatif.ts";
 import { why } from "./why.ts";
 
 const today = () => new Date().toISOString().slice(0, 10);
 const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+/** Facts a person gives by hand, by the names the books have for them. */
+function factsOf(given: Record<string, unknown>, books: RuleBook[]): Record<string, unknown> {
+  const names = books.flatMap((b) => Object.keys(b.facts ?? {}));
+  for (const k of Object.keys(given)) if (!names.includes(k)) throw new Mistake(`There is no fact "${k}" in ${books.map((b) => b.name).join(" or ")}. ${names.length ? `There are: ${names.join(", ")}` : "It has none"}. What the call itself is given goes in --given.`);
+  let out = given; for (const b of books) out = written(b, out);
+  for (const b of books) for (const [k, f] of Object.entries(b.facts ?? {})) if (f.type === "money" && k in out && (typeof out[k] !== "object" || out[k] === null)) throw new Mistake(`"${k}" is an amount: write it with its currency, as "25.00 GBP"`);
+  return out;
+}
 /** A path the person gave, held inside the repo even where a link leads out of it. */
 function inside(root: string, path: string): string {
   const full = resolve(root, path);
@@ -37,6 +47,17 @@ const names = (v: unknown): string[] => [...new Set([v].flat().flatMap((x) => (t
 function json(v: unknown, what: string): any { if (typeof v !== "string") return v; try { return JSON.parse(v); } catch (e) { throw new Mistake(`${what} is not JSON: ${(e as Error).message}`); } }
 
 const who = (w: Who): string => (Array.isArray(w) ? w.map(who).join(", then ") : w === "person" ? "the person" : "group" in w ? w.group : "table" in w ? `whoever ${w.table} names` : `whoever ${w.call} gives`);
+/** Who has to agree, by when, and what follows where nobody answers. */
+function agree(a: NonNullable<RuleVerdict["ask"]>[number]): string {
+  const late = a.late as { do?: string; who?: Who } | undefined, not = (a as { not?: string[] }).not;
+  return `${a.rule} asks ${who(a.who)}${a.within ? `, within ${a.within}` : ""}.${not?.length ? ` The yes of ${not.join(" and ")} does not count.` : ""}${late?.do === "ask" && late.who ? ` If nobody answers it asks ${who(late.who)}.` : a.within ? " If nobody answers it is not done." : ""}`;
+}
+/** Calls that went before the one tried: [{ call, given, got }]. */
+function earlier(v: unknown, here: Pick<Here, "catalogue">, at: string): Moment["before"] {
+  const list = json(v ?? "[]", "--before");
+  if (!Array.isArray(list) || list.some((x) => typeof x?.call !== "string")) throw new Mistake("--before is a list of the calls made before it", [`--before '[{"call":"xero.accounting.invoices.get","given":{"InvoiceID":"1"},"got":{"Status":"DRAFT"}}]'`]);
+  return list.map((x) => { const o = here.catalogue.get(x.call); if (!o) throw new Mistake(`--before: there is no call "${x.call}"${here.catalogue.near(x.call).length ? `. Nearest: ${here.catalogue.near(x.call).join(", ")}` : ""}`); return { call: o.id, given: x.given ?? x.with ?? {}, got: x.got ?? {}, at: x.at ?? at }; });
+}
 const act = (t: Act): string => { switch (t.do) { case "stop": return `stop: ${t.tell}`; case "allow": return "go ahead with no yes"; case "ask": return `ask ${who(t.who)}${t.within ? ` within ${t.within}` : ""}`; case "need": return `first ${t.call}${t.that ? `, with ${t.that}` : ""}`; case "limit": return `at most ${t.most}${t.currency ? ` ${t.currency}` : ""} of ${t.of} a ${[t.per].flat().join(" and ")}`; case "set": return `set ${t.field} to ${JSON.stringify(t.to)}`; case "hide": return `hide ${t.fields.join(", ")}`; case "only": return `only ${t.list} where ${t.where}`; case "look": return `by the table ${t.table}`; case "say": return `say: ${t.text}`; } };
 const ruleText = (r: Rule): string => [`${r.id}  ${r.says}`, `    on ${onText(r)}${r.when ? `, when ${r.when}` : ""}`, `    then ${act(r.then)}`, ...(r.from ? [`    from ${r.from.file}, ${r.from.at}${r.from.quote ? `: "${r.from.quote}"` : ""}`] : []), ...(r.starts || r.ends ? [`    ${r.starts ? `from ${r.starts} ` : ""}${r.ends ? `until ${r.ends}` : ""}`.trimEnd()] : []), ...(r.beats?.length ? [`    beats ${r.beats.join(", ")}`] : [])].join("\n");
 
@@ -123,7 +144,7 @@ export const commands: Command[] = [
   },
   {
     name: "rules try", about: "Judges one call or answer by a rule book and says why it came out so; nothing is sent", does: "read",
-    args: [{ ...book, name: "books", type: "list" }, { name: "call", about: "The call, e.g. xero.accounting.payments.create", type: "text" }, { name: "answer", about: "Or an answer to a person", type: "text" }, { name: "given", about: "What the call is given, as JSON", type: "text" }, { name: "facts", about: "Facts to take as known instead of reading them, as JSON", type: "text" }, { name: "person", about: "Who is asking, by e-mail", type: "text" }, { name: "groups", about: "Groups they are in", type: "list" }, { name: "today", about: "Another day, as 2026-06-15", type: "text" }],
+    args: [{ ...book, name: "books", type: "list" }, { name: "call", about: "The call, e.g. xero.accounting.payments.create", type: "text" }, { name: "answer", about: "Or an answer to a person", type: "text" }, { name: "given", about: "What the call is given, as JSON", type: "text" }, { name: "facts", about: "Facts to take as known instead of reading them, as JSON: {\"refund\": \"25.01 GBP\", \"supplier.new\": true}", type: "text" }, { name: "before", about: "Calls made before it, for rules that need one, as JSON: [{\"call\": \"...\", \"given\": {}, \"got\": {}}]", type: "text" }, { name: "person", about: "Who is asking, by e-mail", type: "text" }, { name: "groups", about: "Groups they are in", type: "list" }, { name: "today", about: "Another day, as 2026-06-15", type: "text" }],
     async run(g, here) {
       const books = names(g.books ?? g.book).map((n) => sound(file(here.root, n)));
       if (!g.call === !g.answer) throw new Mistake("Give either a call or an answer");
@@ -132,8 +153,9 @@ export const commands: Command[] = [
       if (g.call && !o) throw new Mistake(`There is no call "${g.call}"${here.catalogue.near(g.call).length ? `. Nearest: ${here.catalogue.near(g.call).join(", ")}` : ""}`);
       const day = g.today ?? today(), email = g.person ?? "someone@example.com";
       const keeper = openKeeper(books, { store: memory(), read: (call, given, as, options) => here.call(call, given, { ...(as?.email ? { as: as.email } : {}), ...options }), ...(here.think ? { reader: modelReader(here.think as Parameters<typeof modelReader>[0]) } : {}) });
-      const v = await keeper.judge({ on: o ? { call: o.id, platform: o.id.split(".")[0]!, record: o.record, effect: o.effect } : { answer: g.answer }, fields: o ? json(g.given ?? "{}", "--given") : { text: g.answer }, agent: "try", conversation: "try", person: { id: email, name: email.split("@")[0]!, email, groups: names(g.groups) }, today: day, now: g.today ? Date.parse(`${day}T12:00:00Z`) : Date.now(), before: [], ...(g.facts ? { known: json(g.facts, "--facts") } : {}) });
-      return { text: why({ on: o?.id ?? "The answer", ...v }), data: v };
+      const at = g.today ? Date.parse(`${day}T12:00:00Z`) : Date.now(), before = earlier(g.before, here, new Date(at).toISOString());
+      const v = await keeper.judge({ on: o ? { call: o.id, platform: o.id.split(".")[0]!, record: o.record, effect: o.effect } : { answer: g.answer }, fields: o ? json(g.given ?? "{}", "--given") : { text: g.answer }, agent: "try", conversation: "try", person: { id: email, name: email.split("@")[0]!, email, groups: names(g.groups) }, today: day, now: at, before, ...(g.facts ? { known: factsOf(json(g.facts, "--facts"), books) } : {}) });
+      return { text: [why({ on: o?.id ?? "The answer", ...v }), ...(v.go === "ask" ? v.ask ?? [] : []).map(agree)].join("\n"), data: v };
     },
   },
   {
@@ -182,7 +204,7 @@ export const commands: Command[] = [
     },
   },
   {
-    name: "rules whatif", about: "Judges past calls again by a changed rule book and shows which would come out differently", does: "read",
+    name: "rules whatif", about: "Judges past calls again by a changed rule book and shows which would come out differently", does: "read", thinks: true,
     args: [{ ...book, about: "The rule book as it is" }, { name: "past", about: "The calls, as kept: a file with one JSON object on each line", type: "text", required: true }, { name: "to", about: "The changed book, as a file; without it, the book as it is against what was decided then", type: "text" }],
     async run(g, here) {
       const was = sound(file(here.root, g.book)), to = g.to ? readBook(readFileSync(inside(here.root, g.to), "utf8")) : undefined;

@@ -24,6 +24,16 @@ export interface Fault { at: string[]; says: string; pointed?: string }
 export const heldBy = (r: Rule): "code" | "read" => r.held ?? (!r.when && r.on !== undefined && [r.on].flat().every((o) => o === "answer") && (r.then?.do === "stop" || r.then?.do === "ask") ? "read" : "code");
 export const formula = (v: unknown): string | undefined => (typeof v === "string" && /^\s*=(?!=)/.test(v) ? v.replace(/^\s*=/, "") : undefined);
 
+/** Facts as a person writes them down, in a test or in a try: "25 GBP", or 25 in a book with one currency. */
+export function written(book: RuleBook, facts: Record<string, unknown>): Record<string, unknown> {
+  const coin = (v: unknown, f: { type: string; currency?: string } | undefined): unknown => {
+    if (f?.type !== "money") return v;
+    const m = typeof v === "string" ? /^\s*(-?\d[\d,]*(?:\.\d+)?|-?\.\d+)\s*([A-Z]{3})\s*$/.exec(v) : null, bare = f.currency ?? book.currency;
+    return m ? { amount: Number(m[1]!.replaceAll(",", "")), currency: m[2]! } : typeof v === "number" && bare ? { amount: v, currency: bare } : v;
+  };
+  return Object.fromEntries(Object.entries(facts).map(([k, v]) => [k, coin(v, book.facts?.[k])]));
+}
+
 /** Reads a whole book. What cannot be read is told in `faults`, and at run time stops any call it is about. */
 export function ready(book: RuleBook, layer = 0): { ready: ReadyBook; faults: Fault[] } {
   const faults: Fault[] = [];

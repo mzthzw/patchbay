@@ -31,4 +31,5 @@ export function why(d: Decided): string {
   if (fine.length) out.push(lead ? `${join(fine.map((r) => r.rule))} ${fine.length === 1 ? "was" : "were"} met.` : fine.map((r) => `${r.rule}: ${end(r.says)}${r.why ? ` ${cap(end(r.why))}` : ""}${saw(r)}${cite(r)}`).join("\n"));
   return out.join("\n");
 }
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+/** The id of a call stays as it is. */
+const cap = (s: string) => (/^\S+\.\S/.test(s) ? s : s.charAt(0).toUpperCase() + s.slice(1));

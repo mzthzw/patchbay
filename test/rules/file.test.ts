@@ -99,10 +99,22 @@ test("list, show, check, holds, try and whatif", () => inFolder(async (root, go)
   const tried = await go("rules try", { books: ["payables"], call: "xero.accounting.invoices.create", given: JSON.stringify({ Invoices: [{}, {}] }), today: "2026-06-15" });
   assert.equal((tried.data as { go: string }).go, "stop"); assert.match(tried.text, /AP-01/);
   await assert.rejects(go("rules try", { books: ["payables"], call: "xero.accounting.invoices.shred" }), /There is no call/);
+  // A rule that needs a call made before it takes one from here, and who has to agree is said.
+  const add = { books: ["payables"], call: "xero.accounting.contacts.create", given: JSON.stringify({ Contacts: [{ Name: "Fenwright Linens" }] }), today: "2026-06-15" };
+  assert.match((await go("rules try", add)).text, /stopped by AP-19/);
+  const after = await go("rules try", { ...add, before: JSON.stringify([{ call: "xero.accounting.contacts.list", given: { searchTerm: "Fenwright Linens" }, got: { Contacts: [] } }]) }); assert.match(after.text, /went ahead/);
+  await assert.rejects(go("rules try", { ...add, before: '[{ "call": "xero.accounting.contacts.lst" }]' }), /there is no call "xero.accounting.contacts.lst". Nearest: /);
+  await assert.rejects(go("rules try", { ...add, before: "{}" }), /list of the calls made before/);
   // One call that went ahead, judged again by a book that would have stopped it.
   writeFileSync(join(root, "rules/small.yaml"), "patchbay: 1\nname: small\ntitle: Small\ncurrency: GBP\nrules:\n  - { id: S-1, says: Large ones stop., on: xero.accounting.payments.create, when: Amount > 1000, then: { do: stop, tell: Too much } }\n");
   writeFileSync(join(root, "tighter.yaml"), readFileSync(join(root, "rules/small.yaml"), "utf8").replace("1000", "500"));
   writeFileSync(join(root, "past.jsonl"), [400, 700, 1200].map((Amount) => JSON.stringify({ on: { call: "xero.accounting.payments.create", platform: "xero", record: "Payment", effect: "money" }, fields: { Amount }, at: "2026-06-15T10:00:00Z", today: "2026-06-15", person: { id: "p-1", name: "Ada Finch" }, conversation: "c-1", agent: "a", go: Amount > 1000 ? "stop" : "yes" })).join("\n"));
+  // An amount as a person writes it, on each side of the limit.
+  writeFileSync(join(root, "rules/refunds.yaml"), 'patchbay: 1\nname: refunds\ntitle: Refunds\ngroups: { care-lead: { about: Runs customer care } }\nfacts:\n  refund: { type: money, about: What goes back, at: "money(Amount, \\"GBP\\")" }\nrules:\n  - { id: RF-1, says: Over £25 the lead agrees., on: xero.accounting.payments.create, when: refund > 25 GBP, then: { do: ask, who: { group: care-lead }, within: 2 working days }, tests: [{ given: { refund: 25 GBP }, is: not }, { given: { refund: 25.01 GBP }, is: applies }] }\n');
+  assert.deepEqual(((await go("rules check", { books: ["refunds"] })).data as { findings: { level: string }[] }).findings.filter((f) => f.level === "stop"), []);
+  const refund = (facts: unknown) => go("rules try", { books: ["refunds"], call: "xero.accounting.payments.create", facts: JSON.stringify(facts) });
+  assert.match((await refund({ refund: "25 GBP" })).text, /went ahead/); assert.match((await refund({ refund: "1,025.01 GBP" })).text, /asks care-lead, within 2 working days/);
+  await assert.rejects(refund({ refund: 25 }), /"refund" is an amount: write it with its currency/); await assert.rejects(refund({ refnd: "25 GBP" }), /no fact "refnd" in refunds. There are: refund/);
   const what = await go("rules whatif", { book: "small", past: "past.jsonl", to: "tighter.yaml" });
   assert.match(what.text, /3 calls judged again: 2 the same, 1 different \(1 stricter/);
 }));
