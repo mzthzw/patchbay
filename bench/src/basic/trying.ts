@@ -2,14 +2,16 @@
 // played by the server on this machine, on made-up records. What was said to be right is remembered in this browser.
 import type { Test } from "../../../src/blueprint/types.ts";
 import type { TryFull, TryRow } from "../../../src/server/api.ts";
-import { ask } from "../data/api.ts";
-import { data, live, notice } from "../data/state.ts";
+import { ask, Refused } from "../data/api.ts";
+import { data, live } from "../data/state.ts";
 import { store } from "../lib/store.ts";
 
 const e = encodeURIComponent, words = (x: unknown) => x instanceof Error ? x.message : String(x), at = (name: string) => `/agents/${e(name)}`;
 interface Kept { print: string }
-interface State { name: string; rows: TryRow[] | null; bad: string; full: Record<string, TryFull>; /** Names of examples that are being played, and "" for something typed in. */ now: string[]; right: Record<string, Kept> }
-const NONE: State = { name: "", rows: null, bad: "", full: {}, now: [], right: {} };
+/** What could not be played, and what was answered instead. It stays until the same is played, or somebody goes on to something else. `tests`: the examples; none for something typed in or set going, and `try` for a question that was being answered. */
+export interface Cannot { tests: string[]; try?: string; /** It was to be kept as an example. */ keep?: true; raw: string; status: number; revision: string }
+interface State { name: string; rows: TryRow[] | null; bad: string; full: Record<string, TryFull>; /** Names of examples that are being played, and "" for something typed in. */ now: string[]; right: Record<string, Kept>; cannot: Cannot | null }
+const NONE: State = { name: "", rows: null, bad: "", full: {}, now: [], right: {}, cannot: null };
 export const tried = store<State>(NONE);
 const KEEP = (name: string) => `patchbay.right.${name}`;
 const read = (name: string): Record<string, Kept> => { try { return JSON.parse(localStorage.getItem(KEEP(name)) ?? "{}") as Record<string, Kept>; } catch { return {}; } };
@@ -26,21 +28,23 @@ export async function loadTried(name: string) {
   } catch (x) { if (mine(name)) tried.set({ bad: words(x) }); }
 }
 const busy = (what: string[], on: boolean) => tried.set((s) => ({ now: on ? [...s.now, ...what.filter((w) => !s.now.includes(w))] : s.now.filter((w) => !what.includes(w)) }));
+export const could = (x: unknown, what: Pick<Cannot, "tests" | "try" | "keep">) => tried.set({ cannot: { ...what, raw: words(x), status: x instanceof Refused ? x.status : typeof x === "string" ? 200 : 0, revision: data.get().agent?.revision ?? "" } });
+export const settle = () => tried.set({ cannot: null });
 /** Plays examples by name. */
 export async function play(name: string, tests: string[]) {
   if (!tests.length) return; busy(tests, true);
-  try { await ask("POST", `${at(name)}/test`, { tests }); await loadTried(name); } catch (x) { notice(`Not played. ${words(x)}`, { bad: true }); }
+  try { await ask("POST", `${at(name)}/test`, { tests }); await loadTried(name); if (mine(name)) settle(); } catch (x) { if (mine(name)) could(x, { tests }); }
   if (mine(name)) busy(tests, false);
 }
 type Going = { conversation: string; run: string } | { says: string };
 /** Something of one's own: said to it, answered, or set going as the clock would. Gives the name of the try, or nothing if there is none. */
-async function go(name: string, path: "say" | "start", body: unknown): Promise<string | undefined> {
+async function go(name: string, path: "say" | "start", body: unknown, of?: string): Promise<string | undefined> {
   busy([""], true); let id: string | undefined;
-  try { const r = await ask<Going>("POST", `${at(name)}/${path}`, body); if ("says" in r) notice(r.says); else { await loadTried(name); id = r.run; } } catch (x) { notice(`Not played. ${words(x)}`, { bad: true }); }
+  try { const r = await ask<Going>("POST", `${at(name)}/${path}`, body); if ("says" in r) { if (mine(name)) could(r.says, { tests: [] }); return void busy([""], false); } else { await loadTried(name); id = r.run; } if (mine(name)) settle(); } catch (x) { if (mine(name)) could(x, { tests: [], ...(of ? { try: of } : {}) }); }
   if (mine(name)) busy([""], false); return id;
 }
 export const sayTo = (name: string, text: string) => go(name, "say", { text });
-export const answer = (name: string, conversation: string, approve: string, yes: boolean) => go(name, "say", { conversation, approve, yes });
+export const answer = (name: string, conversation: string, approve: string, yes: boolean, of: string) => go(name, "say", { conversation, approve, yes }, of);
 export const begin = (name: string, start: number) => go(name, "start", { start });
 /** The example that a try would make, held to what came of it. */
 export const exampleOf = (name: string, id: string) => ask<Test>("GET", `${at(name)}/tries/${e(id)}/test`);

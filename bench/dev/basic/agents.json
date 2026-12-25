@@ -3,7 +3,7 @@
   "patchbay": 1,
   "title": "Invoice chaser",
   "job": "Every Monday at 8:30, find the invoices in Xero that are more than a week late, look in HubSpot for anything we have already agreed with that customer, and write to each of them from Outlook.",
-  "instructions": "What was asked for, word for word:\nEvery Monday at 8:30, find the invoices in Xero that are more than a week late, look in HubSpot for anything we have already agreed with that customer, and write to each of them from Outlook. Never write to anyone about a dispute. If it is more than £2,000, ask me first.\n\nHow to go about it:\n- Look before you change anything. Read the record as it is now, and work from that, never from memory.\n- Say only what you have read. Where something cannot be found, say so, and say where you looked.\n- Write as the people here write. Take earlier examples as the pattern for tone and length.\n- People outside the company read what you send. Promise nothing that has not been agreed, and tell nobody about anybody else.\n- Show what you are about to send, and to whom, before it goes.\n- Over 2,000 GBP: waits for a yes from you.\n",
+  "instructions": "What was asked for, word for word:\nEvery Monday at 8:30, find the invoices in Xero that are more than a week late, look in HubSpot for anything we have already agreed with that customer, and write to each of them from Outlook. Never write to anyone about a dispute. If it is more than £2,000, ask me first.\n\nHow to go about it:\n- Look before you change anything. Read the record as it is now, and work from that, never from memory.\n- Say only what you have read. Where something cannot be found, say so, and say where you looked.\n- Write as the people here write. Take earlier examples as the pattern for tone and length.\n- People outside the company read what you send. Promise nothing that has not been agreed, and tell nobody about anybody else.\n- Show what you are about to send, and to whom, before it goes.\n- Work that takes several steps goes through “Invoice chaser, step by step”, started once for each thing it is about.\n- Over 2,000 GBP: waits for a yes from you.\n",
   "model": {
    "id": "claude-opus-5-6",
    "through": "anthropic"
@@ -510,152 +510,79 @@
   "asked": "Every Monday at 8:30, find the invoices in Xero that are more than a week late, look in HubSpot for anything we have already agreed with that customer, and write to each of them from Outlook. Never write to anyone about a dispute. If it is more than £2,000, ask me first.",
   "flows": [
    {
-    "id": "follow_up",
-    "title": "Follow up until it is settled",
-    "about": "Reminds twice, looks before each time whether it is still needed, and then gives it to a person",
+    "id": "the_work",
+    "title": "Invoice chaser, step by step",
+    "about": "The steps that were told, in their order",
     "starts": [],
     "input": {
      "about": {
       "type": "text",
       "about": "What it is about, with its number or name",
       "required": true
-     },
-     "who": {
-      "type": "text",
-      "about": "Who has to do something",
-      "required": true
      }
     },
     "one": "input.about",
     "steps": [
      {
-      "id": "first",
-      "title": "Write the first time",
-      "think": "Write to {{ input.who }} about {{ input.about }}. Say what is wanted and by when.",
+      "id": "step_1",
+      "title": "Find the invoices in Xero that are more than a week late",
+      "think": "This is about {input.about}. Do this part, and no other: find the invoices in Xero that are more than a week late.",
       "tools": [
        "list_invoices",
+       "list_contacts"
+      ],
+      "gives": {
+       "did": {
+        "type": "text",
+        "about": "What was done and found",
+        "required": true
+       }
+      }
+     },
+     {
+      "id": "step_2",
+      "title": "Look in HubSpot for anything we have already agreed with that customer",
+      "think": "This is about {input.about}. Do this part, and no other: look in HubSpot for anything we have already agreed with that customer.",
+      "tools": [
        "list_contacts",
-       "list_contacts_hubspot",
-       "list_charges",
+       "list_contacts_hubspot"
+      ],
+      "gives": {
+       "did": {
+        "type": "text",
+        "about": "What was done and found",
+        "required": true
+       }
+      }
+     },
+     {
+      "id": "step_3",
+      "title": "Write to each of them from Outlook",
+      "think": "This is about {input.about}. Do this part, and no other: write to each of them from Outlook.",
+      "tools": [
        "send_mail"
       ],
       "gives": {
-       "said": {
+       "did": {
         "type": "text",
-        "about": "What was sent",
+        "about": "What was done and found",
         "required": true
        }
       }
      },
      {
-      "id": "pause",
-      "title": "Wait 5 days",
-      "wait": {
-       "for": "5 days"
+      "id": "yes_4",
+      "title": "You say yes first",
+      "ask": "You say yes first. It is about {input.about}. Shall it go on?",
+      "who": "person",
+      "no": {
+       "stop": "The person asked said no"
       }
      },
      {
-      "id": "look",
-      "title": "See whether it is settled",
-      "think": "Look up {{ input.about }} as it stands now. Say whether it is settled, and what is still open.",
-      "tools": [
-       "list_invoices",
-       "list_contacts",
-       "list_contacts_hubspot",
-       "list_charges"
-      ],
-      "gives": {
-       "settled": {
-        "type": "yes/no",
-        "about": "Whether nothing more is needed",
-        "required": true
-       },
-       "open": {
-        "type": "text",
-        "about": "What is still open"
-       }
-      }
-     },
-     {
-      "id": "still_open",
-      "title": "Is it still open?",
-      "choose": [
-       {
-        "when": "steps.look.settled",
-        "go": "done"
-       }
-      ],
-      "else": "again"
-     },
-     {
-      "id": "again",
-      "title": "Write the second time",
-      "think": "Write to {{ input.who }} about {{ input.about }}. It is the second time. Be plainer, and stay polite.",
-      "tools": [
-       "list_invoices",
-       "list_contacts",
-       "list_contacts_hubspot",
-       "list_charges",
-       "send_mail"
-      ],
-      "gives": {
-       "said": {
-        "type": "text",
-        "about": "What was sent",
-        "required": true
-       }
-      }
-     },
-     {
-      "id": "pause_again",
-      "title": "Wait 5 days",
-      "wait": {
-       "for": "5 days"
-      }
-     },
-     {
-      "id": "look_again",
-      "title": "See whether it is settled",
-      "think": "Look up {{ input.about }} as it stands now. Say whether it is settled, and what is still open.",
-      "tools": [
-       "list_invoices",
-       "list_contacts",
-       "list_contacts_hubspot",
-       "list_charges"
-      ],
-      "gives": {
-       "settled": {
-        "type": "yes/no",
-        "about": "Whether nothing more is needed",
-        "required": true
-       },
-       "open": {
-        "type": "text",
-        "about": "What is still open"
-       }
-      }
-     },
-     {
-      "id": "still_open_now",
-      "title": "Is it still open now?",
-      "choose": [
-       {
-        "when": "steps.look_again.settled",
-        "go": "done"
-       }
-      ],
-      "else": "hand_over"
-     },
-     {
-      "id": "hand_over",
-      "title": "Give it to a person",
-      "ask": "Two reminders about {{ input.about }} went to {{ input.who }} and it is still open: {{ steps.look_again.open }}. Will you take it from here?",
-      "who": "person"
-     },
-     {
-      "id": "done",
-      "title": "Settled",
-      "stop": "Nothing more is needed"
+      "id": "finished",
+      "title": "Finished",
+      "stop": "Every step is done"
      }
     ],
     "most": {
@@ -721,9 +648,9 @@
     "why": "You said “dispute”",
     "since": "2026-12-23T09:12:00.000Z"
    },
-   "flows.follow_up": {
+   "flows.the_work": {
     "by": "guide",
-    "why": "You said “find the invoices in Xero that are more than a week late”",
+    "why": "The steps you told, in their order",
     "since": "2026-12-23T09:12:00.000Z"
    },
    "fronts.teams": {
@@ -1009,7 +936,7 @@
   "patchbay": 1,
   "title": "Quote answers",
   "job": "I send quotes and then forget them. A week later, two weeks later, a gentle poke — and stop the second they answer.",
-  "instructions": "What was asked for, word for word:\nI send quotes and then forget them. A week later, two weeks later, a gentle poke — and stop the second they answer.\n\nHow to go about it:\n- Look before you change anything. Read the record as it is now, and work from that, never from memory.\n- Say only what you have read. Where something cannot be found, say so, and say where you looked.\n- Show what you are about to send, and to whom, before it goes.\n",
+  "instructions": "What was asked for, word for word:\nI send quotes and then forget them. A week later, two weeks later, a gentle poke — and stop the second they answer.\n\nHow to go about it:\n- Look before you change anything. Read the record as it is now, and work from that, never from memory.\n- Say only what you have read. Where something cannot be found, say so, and say where you looked.\n- Show what you are about to send, and to whom, before it goes.\n- Keep one list of these, each with where it stands, by when it has to be done and who has it, and say what is missing or late: a week later; two weeks later; a gentle poke.\n",
   "model": {
    "id": "claude-opus-5-6",
    "through": "anthropic"
@@ -1340,7 +1267,7 @@
      {
       "id": "first",
       "title": "Write the first time",
-      "think": "Write to {{ input.who }} about {{ input.about }}. Say what is wanted and by when.",
+      "think": "Write to {input.who} about {input.about}. Say what is wanted and by when.",
       "tools": [
        "list_deals",
        "list_messages",
@@ -1364,7 +1291,7 @@
      {
       "id": "look",
       "title": "See whether it is settled",
-      "think": "Look up {{ input.about }} as it stands now. Say whether it is settled, and what is still open.",
+      "think": "Look up {input.about} as it stands now. Say whether it is settled, and what is still open.",
       "tools": [
        "list_deals",
        "list_messages"
@@ -1395,7 +1322,7 @@
      {
       "id": "again",
       "title": "Write the second time",
-      "think": "Write to {{ input.who }} about {{ input.about }}. It is the second time. Be plainer, and stay polite.",
+      "think": "Write to {input.who} about {input.about}. It is the second time. Be plainer, and stay polite.",
       "tools": [
        "list_deals",
        "list_messages",
@@ -1419,7 +1346,7 @@
      {
       "id": "look_again",
       "title": "See whether it is settled",
-      "think": "Look up {{ input.about }} as it stands now. Say whether it is settled, and what is still open.",
+      "think": "Look up {input.about} as it stands now. Say whether it is settled, and what is still open.",
       "tools": [
        "list_deals",
        "list_messages"
@@ -1450,7 +1377,7 @@
      {
       "id": "hand_over",
       "title": "Give it to a person",
-      "ask": "Two reminders about {{ input.about }} went to {{ input.who }} and it is still open: {{ steps.look_again.open }}. Will you take it from here?",
+      "ask": "Two reminders about {input.about} went to {input.who} and it is still open: {steps.look_again.open}. Will you take it from here?",
       "who": "person"
      },
      {

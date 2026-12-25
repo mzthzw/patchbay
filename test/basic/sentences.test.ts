@@ -96,3 +96,7 @@ test("times of day and week, there and back", () => {
   for (const [cron, words] of [["30 8 * * 1-5", "On weekdays at 08:30"], ["0 9 * * 1", "Every Monday at 09:00"], ["0 9 1 * *", "On the 1st of every month at 09:00"], ["0 6 * * *", "Every day at 06:00"], ["*/15 * * * *", "Every 15 minutes"]] as const) { assert.ok(whenWords(cron).startsWith(words), whenWords(cron)); const w = when(cron); assert.ok(w, cron); assert.equal(whenWords(cronOf(w)), whenWords(cron)); }
 });
 test("names nobody outside knows are not used", () => { for (const [id, n] of Object.entries(PLATFORM)) assert.notEqual(kept.names[id], n); assert.equal(typeof asked(kept.made[0]!.b), "string"); });
+test("handing over with nothing said of when still says who takes it", () => {
+  const b = { patchbay: 1, name: "desk", title: "Desk", job: "Answer people.", instructions: "", platforms: [], tools: [], fronts: [{ id: "teams" }], starts: [{ on: "message" }], rules: { ask: {} }, tests: [], handover: { to: [{ who: "Front desk", where: { tool: "open_ticket" } }] } } as never;
+  const s = tell(b, { call: () => undefined, platform: () => undefined }).find((x) => x.id === "handover")!; assert.match(s.bits.map((x) => typeof x === "string" ? x : "own" in x && typeof x.own === "string" ? x.own : (x as { says: string }).says).join(""), /When somebody asks for a person, it hands over to Front desk, with everything/);
+});
