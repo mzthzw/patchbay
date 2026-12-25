@@ -18,7 +18,7 @@ import { reads } from "./reads.ts";
 
 export interface Sent { id: string; text: string; about: About[]; at: number; bad?: string }
 interface State {
-  turns: Turn[]; /** The first entry held here. Those before it are fetched when somebody goes up to them. */ first: number; ready: boolean; bad: string; link: "joining" | "up" | "down";
+  turns: Turn[]; /** The first entry held here. Those before it are fetched when somebody goes up to them. */ first: number; ready: boolean; bad: string; link: "joining" | "up" | "down" | "shut";
   who: Who | null; live: { set: string; text: string; says: string; since: number } | null; sent: Sent[];
   /** What is being typed, and what it is about. Kept when the column closes. */ text: string; tags: About[];
   secret: { what: string; open: string; name: string } | null;
@@ -28,10 +28,10 @@ interface State {
 }
 export const talk = store<State>({ turns: [], first: 1, ready: false, bad: "", link: "joining", who: null, live: null, sent: [], text: "", tags: [], secret: null, aloud: "", cut: {}, filled: {}, busy: "" });
 
-class Refused extends Error {}
+class Refused extends Error { status: number; constructor(says: string, status = 0) { super(says); this.status = status; } }
 async function ask<T>(path: string, body?: unknown): Promise<T> {
   let r: Response; try { r = await fetch(`/api/talk${path}`, body === undefined ? {} : { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }); } catch { throw new Refused("The server on this machine is not answering."); }
-  const got = await r.json().catch(() => undefined) as (T & { error?: string }) | undefined; if (!r.ok || !got) throw new Refused(got?.error ? got.error[0]!.toUpperCase() + got.error.slice(1).replace(/([^.!?])$/, "$1.") : "The server on this machine is not answering."); return got;
+  const got = await r.json().catch(() => undefined) as (T & { error?: string }) | undefined; if (!r.ok || !got) throw new Refused(got?.error ? got.error[0]!.toUpperCase() + got.error.slice(1).replace(/([^.!?])$/, "$1.") : "The server on this machine is not answering.", r.status); return got;
 }
 const words = (e: unknown) => e instanceof Error ? e.message : String(e);
 
@@ -69,15 +69,20 @@ function bring(e: EntryOf<"went">) { if (busy() || !ours(e.to)) return; if (pars
 
 async function load() {
   try { const got = await ask<{ entries: Entry[]; state: Who }>(""); if (!all.length && got.entries.length) last = got.entries[0]!.n - 1; const first = all.length ? talk.get().first : got.entries[0]?.n ?? 1; if (all.length && (got.entries[0]?.n ?? 0) > last + 1) { made = turner(); all = []; last = got.entries[0]!.n - 1; } take(got.entries, false); talk.set({ who: got.state, first, ready: true, bad: "" }); listen(); }
-  catch (e) { talk.set({ bad: words(e), ready: true, link: "down" }); setTimeout(() => void load(), Math.min(8000, 600 * 2 ** tries++)); }
+  catch (e) {
+    const { status } = e as Refused; if (status === 401 || status === 403) { talk.set({ bad: words(e), ready: true, link: "shut" }); if (status === 401) keyed(); return; }
+    talk.set({ bad: words(e), ready: true, link: "down" }); setTimeout(() => void load(), Math.min(8000, 600 * 2 ** tries++));
+  }
 }
+/** Refused for want of the key, it is not asked again until the page has one. */
+function keyed() { let was = data.get().link; const off = data.on(() => { const now = data.get().link; if (now === was) return; was = now; if (now === "up") { off(); void load(); } }); }
 let listens = false, heard = 0;
 function listen() {
   if (listens) return; listens = true; heard = last;
   follow({
     name: "patchbay-talk", url: (after) => `/api/talk/events?after=${after}`, numbered: ["entry"], loose: ["live"], after: () => heard,
     hear: (kind, text) => { if (kind === "live") { hear(JSON.parse(text) as Live); return; } const e = JSON.parse(text) as Entry; if (e.n <= heard) return; heard = e.n; waiting.push(e); due ||= setTimeout(flush, 16); },
-    link: (up) => talk.set(up ? { link: "up", bad: "" } : { link: "down" }),
+    link: (up, refused) => talk.set(up ? { link: "up", bad: "" } : { link: refused ? "shut" : "down" }),
     now: () => { if (waiting.length) flush(); const { who, live } = talk.get(); return { who, live }; }, be: (now) => { if (waiting.length) flush(); talk.set(now as Pick<State, "who" | "live">); },
   });
 }

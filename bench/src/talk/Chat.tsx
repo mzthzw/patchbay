@@ -20,11 +20,11 @@ const money = (n: number) => `$${n < 10 && n % 1 ? n.toFixed(2) : Math.round(n)}
 
 /** Who takes the next message, drawn as a plug: in its socket, or pulled out. */
 function Who({ join, joining }: { join: () => void; joining: boolean }) {
-  const who = talk.use((s) => s.who), link = talk.use((s) => s.link), working = talk.use((s) => !!s.live); if (!who) return <div className="tk-who"><span className="tk-plug" aria-hidden><i /></span><p>{link === "down" ? "Not connected" : ""}</p></div>;
-  const here = link === "up" && (who.carrier === "joined" ? who.sessions.length > 0 : who.carrier !== "none"), says = link === "down" ? "Not connected" : here ? called(who.carrier, who.name, who.sessions.length) : "No session";
+  const who = talk.use((s) => s.who), link = talk.use((s) => s.link), off = link === "down" || link === "shut", working = talk.use((s) => !!s.live); if (!who) return <div className="tk-who"><span className="tk-plug" aria-hidden><i /></span><p>{off ? "Not connected" : ""}</p></div>;
+  const here = link === "up" && (who.carrier === "joined" ? who.sessions.length > 0 : who.carrier !== "none"), says = off ? "Not connected" : here ? called(who.carrier, who.name, who.sessions.length) : "No session";
   const items: Item[] = [{ head: "Who answers" }, ...who.offers.map((o): Item => ({ says: o.kind === "none" ? "Nobody, without a model" : called(o.kind, o.name, who.sessions.length), on: o.kind === who.carrier, off: o.ready ? undefined : o.says ?? "Not there", act: () => void choose(o.kind) })), "line", { says: "Join from a terminal", act: join }, ...(who.limit && parse("/settings").view !== "lost" ? [{ says: "Limit for a day", note: `${money(who.spent)} of ${money(who.limit)} spent`, act: () => go("/settings") }] : [])];
-  return <div className="tk-who"><span className={cx("tk-plug", here && "tk-in", working && "tk-works")} aria-hidden><i /></span><p>{says}{link !== "down" && !here && who.carrier === "none" && <small>Answers without a model</small>}{link === "down" && <small>Trying again</small>}</p>
-    {!here && link !== "down" && !joining && <button type="button" className="text" onClick={join}>Join one</button>}<Menu label="Who answers" items={items} /></div>;
+  return <div className="tk-who"><span className={cx("tk-plug", here && "tk-in", working && "tk-works")} aria-hidden><i /></span><p>{says}{!off && !here && who.carrier === "none" && <small>Answers without a model</small>}{link === "down" && <small>Trying again</small>}</p>
+    {!here && !off && !joining && <button type="button" className="text" onClick={join}>Join one</button>}<Menu label="Who answers" items={items} /></div>;
 }
 function Join({ close }: { close: (() => void) | undefined }) {
   const j = talk.use((s) => s.who?.join), resume = talk.use((s) => s.who?.resume); if (!j) return null;

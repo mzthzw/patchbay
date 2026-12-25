@@ -4,7 +4,7 @@ import { follow, type Around, type Line } from "../src/lib/stream.ts";
 
 /** One browser with a server behind it: a list of numbered events, the lines open to it, one lock, and what tabs say to each other. */
 function browser(o: { locks?: false } = {}) {
-  const list: { n: number; text: string }[] = [], lines = new Set<Fake>(), wires = new Set<any>(), asked: string[] = []; let down = false, state = "idle";
+  const list: { n: number; text: string }[] = [], lines = new Set<Fake>(), wires = new Set<any>(), asked: string[] = []; let down = false, key = true, state = "idle";
   type Fake = Line & { url: string; kinds: Map<string, (m: { data: string; lastEventId: string }) => void>; tab: string };
   const soon = (fn: () => void) => void setTimeout(fn, 1);
   // One lock, given in turn. Taken from whoever has it, that one's promise fails.
@@ -16,18 +16,19 @@ function browser(o: { locks?: false } = {}) {
   });
   const passes = (l: Fake, kind: string, n: number, data: string) => soon(() => { if (lines.has(l)) l.kinds.get(kind)?.({ data, lastEventId: n ? String(n) : "" }); });
   function tab(name: string, last = 0) {
-    const got: number[] = [], loose: string[] = [], links: boolean[] = [], ears = new Map<string, ((back: boolean) => void)[]>(), own = new Set<any>(); let seen = true, asleep = false, live = "";
+    const got: number[] = [], loose: string[] = [], links: boolean[] = [], why: boolean[] = [], ears = new Map<string, ((back: boolean) => void)[]>(), own = new Set<any>(); let seen = true, asleep = false, live = "";
     const around: Around = {
       locks: o.locks === false ? undefined : { request } as never, seen: () => seen, on: (what, fn) => { ears.set(what, [...(ears.get(what) ?? []), fn]); },
       wire: () => { const w = { onmessage: null as any, postMessage(data: unknown) { const text = JSON.stringify(data); if (!asleep) for (const x of wires) if (x !== w) soon(() => { if (wires.has(x)) x.hear(JSON.parse(text)); }); }, hear(data: unknown) { if (!asleep) w.onmessage?.({ data }); }, close() { wires.delete(w); } }; wires.add(w); own.add(w); return w; },
       line: (url) => { const l: Fake = { url, tab: name, kinds: new Map(), onopen: null, onerror: null, close: () => void lines.delete(l), addEventListener: (k, fn) => void l.kinds.set(k, fn) }; asked.push(`${name} ${url}`); lines.add(l); own.add(l);
-        if (down) soon(() => l.onerror?.()); else soon(() => { if (!lines.has(l)) return; l.onopen?.(); for (const e of list) if (e.n > Number(url)) passes(l, "told", e.n, e.text); passes(l, "state", 0, state); }); return l; },
+        if (down || !key) soon(() => l.onerror?.()); else soon(() => { if (!lines.has(l)) return; l.onopen?.(); for (const e of list) if (e.n > Number(url)) passes(l, "told", e.n, e.text); passes(l, "state", 0, state); }); return l; },
+      refused: async () => !down && !key,
     };
-    follow({ name: "x", url: String, numbered: ["told"], loose: ["state"], after: () => last, hear: (kind, text) => { if (kind === "state") { live = text; loose.push(text); return; } const n = Number(text); if (n <= last) return; last = n; got.push(n); }, link: (up) => links.push(up), now: () => live, be: (x) => { live = x as string; } }, around);
+    follow({ name: "x", url: String, numbered: ["told"], loose: ["state"], after: () => last, hear: (kind, text) => { if (kind === "state") { live = text; loose.push(text); return; } const n = Number(text); if (n <= last) return; last = n; got.push(n); }, link: (up, refused) => { links.push(up); why.push(!!refused); }, now: () => live, be: (x) => { live = x as string; } }, around);
     const fire = (what: string, back = false) => ears.get(what)?.forEach((fn) => fn(back));
-    return { got, links, get live() { return live; }, show(is: boolean) { seen = is; fire("seen"); }, hide: () => fire("hide"), back: () => fire("show", true), sleep() { asleep = true; } };
+    return { got, links, why, get live() { return live; }, show(is: boolean) { seen = is; fire("seen"); }, hide: () => fire("hide"), back: () => fire("show", true), sleep() { asleep = true; } };
   }
-  return { tab, asked, holder: () => [...lines].map((l) => l.tab), set down(is: boolean) { down = is; if (is) for (const l of [...lines]) soon(() => l.onerror?.()); },
+  return { tab, asked, set key(is: boolean) { key = is; }, holder: () => [...lines].map((l) => l.tab), set down(is: boolean) { down = is; if (is) for (const l of [...lines]) soon(() => l.onerror?.()); },
     tell(...ns: number[]) { for (const n of ns) { list.push({ n, text: String(n) }); for (const l of lines) passes(l, "told", n, String(n)); } }, state(s: string) { state = s; for (const l of lines) passes(l, "state", 0, s); } };
 }
 /** Time goes on by itself, a little at a time, so that what waits for a promise goes on too. */
@@ -66,4 +67,14 @@ it("a tab that has the line and was put to sleep loses it to the one that is loo
 it("without locks a tab has a line only while it is on show, and hears what it missed when it is shown", async () => {
   const b = browser({ locks: false }), a = b.tab("a"); await pass(); a.show(false); const c = b.tab("c"); await pass(); assert.deepEqual(b.holder(), ["c"]); b.tell(1, 2); await pass(); assert.deepEqual(a.got, []);
   c.show(false); a.show(true); await pass(); assert.deepEqual(b.holder(), ["a"]); assert.deepEqual([a.got, c.got], [[1, 2], [1, 2]]); assert.ok(!a.links.includes(false)); a.hide(); await pass(); assert.deepEqual(b.holder(), []); a.back(); await pass(); assert.deepEqual(b.holder(), ["a"]); assert.equal(b.asked.at(-1), "a 2");
+});
+it("refused for want of the key: that is told, not that the server stopped, and it is not asked again until somebody looks or a tab brings the key", async () => {
+  const b = browser(); b.tell(1); b.key = false; const a = b.tab("a"), c = b.tab("c"); await pass();
+  for (const t of [a, c]) { assert.equal(t.links.at(-1), false); assert.ok(t.why.every(Boolean), "never said to have stopped"); }
+  const tries = b.asked.length; await pass(9000); assert.equal(b.asked.length, tries); a.show(false); a.show(true); await pass(); assert.equal(b.asked.length, tries + 1); assert.deepEqual(b.holder(), []);
+  b.key = true; const d = b.tab("d"); await pass(); for (const t of [a, c, d]) { assert.equal(t.links.at(-1), true); assert.deepEqual(t.got, [1]); } assert.equal(b.holder().length, 1);
+  b.down = true; await pass(); for (const t of [a, c, d]) { assert.equal(t.links.at(-1), false); assert.equal(t.why.at(-1), false, "one that has stopped is not said to want a key"); }
+});
+it("without locks, a tab refused for want of the key asks once each time it is looked at", async () => {
+  const b = browser({ locks: false }); b.key = false; const a = b.tab("a"); await pass(5000); assert.equal(b.asked.length, 1); assert.deepEqual(a.why, [true]); b.key = true; a.show(false); a.show(true); await pass(); assert.equal(a.links.at(-1), true);
 });

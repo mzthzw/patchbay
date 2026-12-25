@@ -33,4 +33,4 @@ fetching.set("home", () => void loadHome()); fetching.set("connections", () => v
 
 live((e) => { if (e.type === "connection") { if (joined.get().all) void loadJoined(); if (signing.get().of[e.platform]) void loadOne(e.platform); } if (e.type === "catalogue" && e.state === "ready" && shelf.get().at) void loadShelf(); });
 // What could not be read while the server was away is asked for again when it is back.
-let link = data.get().link; data.on(() => { const now = data.get().link; if (now === link) return; const back = link === "down" && now === "up"; link = now; if (back && wanted) void loadHome(); });
+let link = data.get().link; data.on(() => { const now = data.get().link; if (now === link) return; const back = (link === "down" || link === "shut") && now === "up"; link = now; if (back && wanted) void loadHome(); });

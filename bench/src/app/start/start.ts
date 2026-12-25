@@ -14,8 +14,10 @@ import { A, SIGN, Scene, type Point, type Set } from "./scene.ts";
 type Way = "agents" | "library" | "connections" | "begin";
 const find = (s: string) => document.querySelector<HTMLElement>(s), calls = () => data.get().platforms?.reduce((n, p) => n + Object.values(p.calls).reduce((a, b) => a + b, 0), 0) ?? 0;
 const has: Record<Way, () => boolean> = { agents: () => !!data.get().agents, library: () => !!data.get().platforms && !!shelf.get().at, connections: () => !!joined.get().all, begin: () => true };
-const answered = () => { const d = data.get(); return d.link === "up" || !!d.agents || !!d.platforms; }, lost = () => { const d = data.get(); return !answered() && (d.link === "down" || !!d.agentsBad && !!d.platformsBad); };
+const answered = () => { const d = data.get(); return d.link === "up" || !!d.agents || !!d.platforms; }, lost = () => { const d = data.get(); return !answered() && (d.link === "down" || d.link === "shut" || !!d.agentsBad && !!d.platformsBad); };
 const NONE = "Patchbay is not running on this machine. To start it, type patchbay in a terminal.";
+/** Why nothing comes: it does not run, or it answers and says why not. */
+const why = () => { const bad = data.get().agentsBad; return bad && !bad.includes("not answering") ? bad : NONE; };
 /** What is known by now, each in a few words, in the order it is asked for. */
 function facts(): string[] { const d = data.get(), c = joined.get().all, out: string[] = []; if (d.platforms) out.push(`${many(d.platforms.length, "platform")}, ${many(calls(), "call")}`); if (d.agents) out.push(d.agents.length ? many(d.agents.length, "agent") : "No agents yet"); if (c) { const n = new globalThis.Set(c.filter((x) => x.state === "connected").map((x) => x.platform)).size; out.push(n ? `${many(n, "platform")} signed in` : "Nothing signed in yet"); } return out; }
 const waits = () => !answered() ? "Waiting for Patchbay to answer" : !data.get().platforms ? "Reading the catalogue" : !has.agents() ? "Checking the agents" : !has.connections() ? "Looking at the sign-ins" : "Opening";
@@ -24,7 +26,7 @@ const waits = () => !answered() ? "Waiting for Patchbay to answer" : !data.get()
 function line(box: HTMLElement) {
   const p = document.createElement("p"); let now = "", since = -1e9, told = 0; box.append(p);
   const say = (s: string, t: number) => { if (s === now) return; now = s; since = t; p.textContent = s; p.animate?.([{ opacity: 0 }, { opacity: 1 }], 120); };
-  return { at(t: number, patient: number) { if (lost()) return say(NONE, t); if (now === NONE) since = -1e9; if (t - since < 330) return; const f = facts(); if (told < f.length) return say(f[told++]!, t); if (t > patient && t - since > 600) say(waits(), t); }, gone: () => { p.animate?.([{ opacity: getComputedStyle(p).opacity }, { opacity: 0 }], { duration: 160, fill: "forwards" }); } };
+  return { at(t: number, patient: number) { if (lost()) return say(why(), t); if (now === NONE) since = -1e9; if (t - since < 330) return; const f = facts(); if (told < f.length) return say(f[told++]!, t); if (t > patient && t - since > 600) say(waits(), t); }, gone: () => { p.animate?.([{ opacity: getComputedStyle(p).opacity }, { opacity: 0 }], { duration: 160, fill: "forwards" }); } };
 }
 /** Somebody who has no agent and never saw the first questions ends at the first of them. Nothing on the page is measured while this is open. */
 let asking = false;
@@ -50,7 +52,7 @@ export function start() {
 /** For those who asked for less movement: the mark, and then the page. */
 function fade() {
   const box = find("#start")!, says = line(box); let off = false, first = 0, said = false; const end = () => { if (off) return; off = true; for (const e of ENDS) removeEventListener(e, end); const a = box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: "forwards" }); box.style.pointerEvents = "none"; a.finished.then(over, over); tell(facts().join(". ")); };
-  for (const e of ENDS) addEventListener(e, end, { passive: true }); each((now) => { first ||= now; if (off) return true; if (lost() && !said) { said = true; tell(NONE); } says.at(now - first, 700); if (stands() && answered()) end(); return off; });
+  for (const e of ENDS) addEventListener(e, end, { passive: true }); each((now) => { first ||= now; if (off) return true; if (lost() && !said) { said = true; tell(why()); } says.at(now - first, 700); if (stands() && answered()) end(); return off; });
 }
 
 /** How fast the first start of a day goes against the physics: slow enough to be watched. */

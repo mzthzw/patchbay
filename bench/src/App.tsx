@@ -18,8 +18,10 @@ import { Terminal } from "./terminal/Terminal.tsx";
 const SPRING = { type: "spring", stiffness: 480, damping: 42 } as const;
 
 function Notices({ low }: { low: number }) {
-  const note = data.use((s) => s.notice), link = data.use((s) => s.link);
-  return <div className="notices" role="status" style={{ transform: `translateY(${-low}px)` }}><AnimatePresence mode="popLayout">{(note || link === "down") && <m.div key={note ? note.id : "down"} className="notice" initial={{ y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 12, opacity: 0 }} transition={SPRING}>{note ? <><span>{note.says}</span>{note.undo && <button type="button" onClick={note.undo}>Undo</button>}<button type="button" aria-label="Close" onClick={quiet}><Icon name="close" size={14} /></button></> : <span>The server on this machine stopped answering. Trying again.</span>}</m.div>}</AnimatePresence></div>;
+  const note = data.use((s) => s.notice), link = data.use((s) => s.link), had = data.use((s) => !!s.agents);
+  // A page that never had its key says so where its contents would be. One that has lost it still shows them, so it is said here.
+  const off = link === "down" ? "The server on this machine stopped answering. Trying again." : link === "shut" && had ? "This page no longer has its key. Run patchbay again and it opens a new one." : "";
+  return <div className="notices" role="status" style={{ transform: `translateY(${-low}px)` }}><AnimatePresence mode="popLayout">{(note || off) && <m.div key={note ? note.id : link} className="notice" initial={{ y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 12, opacity: 0 }} transition={SPRING}>{note ? <><span>{note.says}</span>{note.undo && <button type="button" onClick={note.undo}>Undo</button>}<button type="button" aria-label="Close" onClick={quiet}><Icon name="close" size={14} /></button></> : <span>{off}</span>}</m.div>}</AnimatePresence></div>;
 }
 
 export function App() {

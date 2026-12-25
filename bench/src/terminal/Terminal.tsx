@@ -23,13 +23,13 @@ export function Terminal() {
     addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", up);
   };
   const send = (e: FormEvent) => { e.preventDefault(); if (!text.trim()) return; pinned.current = true; void say(text.trim()); setText(""); };
-  const last = talk.lines.at(-1); const now = link === "down" ? "The server on this machine stopped answering. Trying again." : last?.text ?? "Nothing yet.";
+  const last = talk.lines.at(-1); const off = link === "down" || link === "shut", now = link === "down" ? "The server on this machine stopped answering. Trying again." : link === "shut" ? "Nothing is heard here without the key." : last?.text ?? "Nothing yet.";
   const blocks: Line[][] = []; for (let i = 0; i < talk.lines.length; i += BLOCK) blocks.push(talk.lines.slice(i, i + BLOCK));
   return <m.section className="drawer" aria-label="Terminal" style={{ y, height: high + 36 }}>
     <div className="drawer-bar" onPointerDown={pull}>
       <button type="button" className="drawer-line" aria-expanded={open} aria-controls="log" onClick={() => setDrawer(!open)}><Icon name={open ? "down" : "up"} /><b>Terminal</b>
-        <span className="drawer-now"><AnimatePresence initial={false} mode="popLayout"><m.span key={open ? "open" : link === "down" ? "down" : last?.n ?? 0} initial={{ y: calm ? 0 : 12, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: calm ? 0 : -12, opacity: 0 }} transition={{ type: "spring", stiffness: 500, damping: 40 }} className={cx(last?.kind === "error" && link !== "down" && "log-error")}>{open ? "" : now}</m.span></AnimatePresence></span></button>
-      {going && link !== "down" && <><span className="caret" aria-hidden /><button type="button" className="stop" onClick={stop}><Icon name="stop" />Stop</button></>}
+        <span className="drawer-now"><AnimatePresence initial={false} mode="popLayout"><m.span key={open ? "open" : off ? link : last?.n ?? 0} initial={{ y: calm ? 0 : 12, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: calm ? 0 : -12, opacity: 0 }} transition={{ type: "spring", stiffness: 500, damping: 40 }} className={cx(last?.kind === "error" && !off && "log-error")}>{open ? "" : now}</m.span></AnimatePresence></span></button>
+      {going && !off && <><span className="caret" aria-hidden /><button type="button" className="stop" onClick={stop}><Icon name="stop" />Stop</button></>}
     </div>
     <div className="drawer-body" inert={!open}>
       <div className="log" id="log" ref={log} role="log" aria-label="Terminal output" aria-live="off" tabIndex={0} onScroll={(e) => { const el = e.currentTarget; pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 30; }}>{blocks.length ? blocks.map((b) => <Block key={b[0]!.n} lines={b} />) : <p className="log-output">Nothing yet.</p>}</div>
