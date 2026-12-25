@@ -78,4 +78,7 @@ export function turns(when: string, sheet: Sheet): Turn[] {
   return out;
 }
 export const withNumber = (when: string, t: Turn, n: number) => `${when.slice(0, t.from)}${n}${t.unit ? ` ${t.unit}` : ""}${when.slice(t.to)}`;
+/** What a number of this fact counts, for a reader: "14 days". */
+export const unitOf = (fact: string, f?: Fact): string => (f?.type === "money" ? "" : /(?:^|_)(day|week|month|hour|minute|year|mile|night)s?(?:_|$)/.exec(fact)?.[1] ?? /\b(day|week|month|hour|minute|year|mile|night)s\b/i.exec(f?.about ?? "")?.[1]?.toLowerCase() ?? "");
+export const withUnit = (n: number, t: Pick<Turn, "fact" | "unit">, sheet: Sheet): string => { const u = t.unit || unitOf(t.fact, sheet.facts[t.fact]); return `${n}${u ? ` ${u}${t.unit || n === 1 ? "" : "s"}` : ""}`; };
 export const tidy = (when: string): string => { try { return print(parse(when)); } catch { return when; } };

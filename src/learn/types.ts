@@ -41,7 +41,7 @@ export type Hidden = "person" | "staff" | "address" | "phone" | "email" | "card"
 export type Who = "staff" | "customer" | "machine" | "unknown";
 
 /**
- * A source set out line by line, with personal details already taken out: learn/<name>/text/<source>.json, one file for each,
+ * A source set out line by line, with personal details already taken out: learn/.readings/<name>/text/<source>.json, one file for each,
  * so a page can show the document or the call itself. A quote is always inside the words of one line.
  */
 export interface Opened { source: string; lines: Line[] }
@@ -124,7 +124,7 @@ export interface Found {
   decided?: { by: "person" | "guide"; is: "kept" | "changed" | "left out"; why?: string };
 }
 
-/** learn/<name>/reading.json. The files stay where they were or in learn/<name>/files, which git ignores. */
+/** learn/.readings/<name>/reading.json, in a folder git passes over (src/learn/store.ts). */
 export interface Reading {
   patchbay: 1; name: string; title: string; agent?: string; begun: string;
   /** What the person wrote beside the files, if anything. */
@@ -177,5 +177,7 @@ export interface Price { calls: number; tokens: number; cost: number; by: string
 export type LearnEvent =
   | { type: "source"; reading: string; source: Source }
   | { type: "case"; reading: string; case: Case }
+  /** Somebody decided something: what the page holds is behind. */
+  | { type: "decided"; reading: string; revision: string }
   | { type: "found"; reading: string; found: Found }
   | { type: "learn"; reading: string; part: "reading" | "cases" | "rules" | "testing" | "tests"; state: "running" | "done" | "failed"; done?: number; of?: number; says?: string };

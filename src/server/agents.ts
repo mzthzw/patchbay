@@ -18,6 +18,7 @@ import { added, keep, leaveOut } from "../guide/parts.ts";
 import type { Act } from "../runtime/handover.ts";
 import type { On } from "../runtime/run.ts";
 import { slug } from "../guide/words.ts";
+import { broughtFor } from "../learn/brought.ts";
 import { path, planned, play, taken, whatIf } from "../path/index.ts";
 import type { AgentFull, StepId, Suggestion, Version, VersionFull } from "./api.ts";
 import type { Made } from "./connect.ts";
@@ -38,7 +39,7 @@ const levelOf = (v: unknown): Mode => (v === "basic" || v === "advanced" ? { lev
 // ---- the guide
 const stand = (a: Ask, w: World) => { const s = w.books.stand(nameIn(a)); return { s, seen: w.books.seen(nameIn(a), { agent: s.agent, problems: s.problems }) }; };
 const asked = (b: Blueprint) => String((b as { asked?: string }).asked ?? b.job ?? "");
-export const planOf = (b: Blueprint, w: World) => plan(asked(b), w.shelf, { zone, house: houseOf(w.root), bases: basesIn(w.root).map((x) => ({ name: x.name })) });
+export const planOf = (b: Blueprint, w: World) => { const brought = b.name ? broughtFor(w.root, b.name) : undefined; return plan(asked(b), w.shelf, { zone, house: houseOf(w.root), bases: basesIn(w.root).map((x) => ({ name: x.name })), ...(brought ? { brought } : {}) }); };
 async function settled(a: Ask, w: World) {
   const { body } = a, mode = levelOf(body.level), from = a.from();
   const act = (): Changed => { const { seen } = stand(a, w); return body.decide === true ? decide(seen, w.shelf, String(body.ask ?? body.step ?? "all"), mode) : answer(seen, w.shelf, text(body.ask, "which question this answers"), body.value, mode); };

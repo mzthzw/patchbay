@@ -26,7 +26,7 @@ export async function piecesOf(file: File): Promise<Piece[]> {
   const one = { file: file.name, title: nameOf(file.name), kind: "other" as SourceKind }, day = dayIn(file.name);
   try {
     const all = await open(file);
-    return all.map((p, i) => ({ ...p, file: file.name, title: p.title || (all.length > 1 ? `${nameOf(file.name)}, ${i + 1}` : nameOf(file.name)), ...(all.length > 1 ? { nth: i } : {}), ...(p.on ?? day ? { on: p.on ?? day } : {}) }));
+    return all.map((p, i) => ({ ...p, ...(p.kind === "chat" && p.talk && !p.tool && !p.talk.turns.some((t) => t.on) && (/(?:^|[^a-z])(?:calls?|phone|transcripts?)(?:[^a-z]|$)/i.test(file.name) || p.talk.turns.some((t) => /^caller\b/i.test(t.label))) ? { kind: "call" as const, talk: { ...p.talk, kind: "call" as const } } : {}), file: file.name, title: p.title || (all.length > 1 ? `${nameOf(file.name)}, ${i + 1}` : nameOf(file.name)), ...(all.length > 1 ? { nth: i } : {}), ...(p.on ?? day ? { on: p.on ?? day } : {}) }));
   } catch (e) {
     if (e instanceof Unreadable) return [{ ...one, failed: e.message }];
     return [{ ...one, failed: `it could not be read: ${(e as Error).message.slice(0, 120)}` }];
@@ -190,7 +190,11 @@ export function heldBack<T>(all: { is: T; held?: boolean | undefined; by: string
 export function settle(pieces: Piece[], kept: Kept = new Map(), people: { staff?: string[] } = {}): Settled[] {
   const talks = pieces.filter((p) => p.talk), seen = new Map<string, number>(), ours = ownNames(talks.map((p) => p.talk!));
   for (const p of talks) for (const l of new Set(p.talk!.turns.map((t) => fold(t.label)))) seen.set(l, (seen.get(l) ?? 0) + 1);
-  const sides = new Map(talks.map((p) => [p, kept.get(keyOf(p))?.speakers ?? tell(p.talk!, (l) => seen.get(fold(l)) ?? 1, (l) => ours.has(domain(l) ?? ""), talks.length)]));
+  const sides = new Map(talks.map((p) => {
+    // What a person put right comes under the marks a page shows, in the order the sides were told in.
+    const told = tell(p.talk!, (l) => seen.get(fold(l)) ?? 1, (l) => ours.has(domain(l) ?? ""), talks.length), was = kept.get(keyOf(p))?.speakers;
+    return [p, was?.length === told.length ? told.map((s, i) => ({ ...s, is: was[i]!.is })) : told];
+  }));
 
   const rough: Rough[] = pieces.map((p) => {
     if (!p.talk) return { document: p.kind !== "decisions" && p.kind !== "sheet" ? true : false, title: p.title, ...(p.on ? { on: p.on } : {}), ...(p.columns ? { columns: p.columns } : {}), lines: (p.lines ?? []).map((l) => ({ words: l.words, ...(l.kind === "cells" && l.cells ? { cells: l.cells } : {}) })) };
@@ -205,7 +209,7 @@ export function settle(pieces: Piece[], kept: Kept = new Map(), people: { staff?
     let id = was?.id;
     if (!id) { do { const n = (next.get(p.kind) ?? 0) + 1; next.set(p.kind, n); id = `${p.kind}-${n}`; } while (ids.has(id)); ids.add(id); }
     const lines = p.talk ? turnLines(p.talk, h) : (p.lines ?? []).map((l, k): Line => ({ ...l, words: h.lines[k]!.words, ...(h.lines[k]!.cells ? { cells: h.lines[k]!.cells! } : {}) }));
-    const speakers = p.talk ? was?.speakers?.map((s) => s) ?? named(p.talk, sides.get(p)!, h) : undefined;
+    const speakers = p.talk ? named(p.talk, sides.get(p)!, h) : undefined;
     const source: Source = {
       id, file: p.file, ...(p.nth !== undefined ? { nth: p.nth } : {}), title: h.title || p.title, kind, ...(p.on ? { on: p.on.slice(0, 10) } : {}), ...(p.tool ? { tool: p.tool } : {}),
       state: p.failed ? "failed" : "waiting", ...(p.failed ? { says: p.failed } : {}),

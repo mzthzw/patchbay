@@ -102,6 +102,9 @@ export class Shelf {
     return String(log.rev);
   }
 
+  /** What a person said of the files, over what was worked out. */
+  said(): NonNullable<Decide["sources"]> { const out: NonNullable<Decide["sources"]> = {}; for (const e of this.#read().all) for (const [id, how] of Object.entries(e.what.sources ?? {})) out[id] = { ...out[id], ...how }; return out; }
+
   // ---- files and texts
   put(path: string, data: Uint8Array): void { save(this.#file(path), data); }
   files(): { name: string; data: Uint8Array }[] {
@@ -120,7 +123,8 @@ export class Shelf {
   keepAnswer(key: string, got: unknown): void { save(join(this.dir, "answers", `${key}.json`), JSON.stringify({ got })); }
   work(): Work[] { const d = join(this.dir, "work"); return existsSync(d) ? readdirSync(d).filter((f) => f.endsWith(".json")).sort().map((f) => open<Work>(join(d, f))!) : []; }
   give(w: Work): void { save(join(this.dir, "work", `${w.id}.json`), JSON.stringify(w)); }
-  took(id: string): void { rmSync(join(this.dir, "work", `${id}.json`), { force: true }); }
+  /** The answer to a piece. It is kept under the same key as a model's would be: the piece's id is how that begins. */
+  took(id: string, got: unknown): void { const w = this.work().find((x) => x.id === id); if (!w) return; this.keepAnswer(keyFor(w.say, w.shape, w.text), got); rmSync(join(this.dir, "work", `${id}.json`), { force: true }); }
 
   /** Only one at a time reads: the page's server or a terminal. */
   hold(): () => void {
