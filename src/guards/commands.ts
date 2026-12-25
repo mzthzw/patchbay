@@ -42,8 +42,8 @@ export const commands: Command[] = [
       };
     },
   },
-  { name: "guards on", does: "files", about: "Turn a guard on", args: [name, guard], run: turn(true) },
-  { name: "guards off", does: "files", person: true, about: "Turn a guard off", args: [name, guard], run: turn(false) },
+  { name: "guards on", does: "files", about: "Turn a guard on, by the name that `patchbay guards` gives it", args: [name, guard], run: turn(true) },
+  { name: "guards off", does: "files", person: true, about: "Turn a guard off. The risk it held then shows as open", args: [name, guard], run: turn(false) },
   {
     name: "guards accept", does: "files", person: true, about: "Note that somebody has seen a risk and leaves it as it is", args: [name, { name: "risk", type: "text", place: true, required: true, about: "Its name, as `patchbay guards` gives it" }, { name: "by", type: "text", required: true, about: "Who accepts it" }, { name: "why", type: "text", required: true, about: "Why" }],
     async run(g, here) {
