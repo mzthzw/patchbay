@@ -77,3 +77,8 @@ test("with no model, a refund on a case without its amount moves nothing and ask
   const no = await say("Refund ch_Fern0042 on case 7"); assert.equal(no.stop, "end_turn"); assert.match((no.content[0] as { text: string }).text, /How much to give back/);
   const yes = await say("Refund £12.50 of ch_Fern0042 on case 7"); assert.deepEqual((yes.content[0] as { input: unknown }).input, { payment: "ch_Fern0042", amount: 12.5 });
 });
+test("a text in quotes goes to the field it is named after, and to none when two need one", () => {
+  const input = { ticket: { type: "text", about: "The ticket it was reported in", required: true }, home: { type: "text", about: "The address", required: true } } as never;
+  assert.deepEqual(filled(input, 'See a damp home through, ticket HOME-7, home "4 Quay Row"').with, { ticket: "HOME-7", home: "4 Quay Row" });
+  const r = filled(input, 'See a damp one through, "4 Quay Row"'); assert.deepEqual(r.with, {}); assert.ok(r.missing);
+});

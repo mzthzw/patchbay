@@ -143,10 +143,17 @@ export function filled(input: Record<string, Field>, said: string, verb = ""): {
     const low = said.toLowerCase(), hit = (f.choices ?? []).filter((c) => new RegExp(`(?<![\\p{L}\\d])${c.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\d])`, "u").test(low)), most = hit.filter((c) => !hit.some((d) => d !== c && d.toLowerCase().includes(c.toLowerCase())));
     if (most.length === 1) out[name] = most[0];
   }
+  // What stands right after a field's own name is that field's, before any other takes it.
   for (const x of of("text")) {
+    const after = new RegExp(`\\b${named(x.name).replace(/ /g, "[ _]")}(?: is|:|=)?\\s+["“']([^"”]+)["”']`, "i").exec(said)?.[1], i = after === undefined ? -1 : quoted.indexOf(after), code = free("id").filter((b) => own(x, b));
+    if (i >= 0) { out[x.name] = after; quoted.splice(i, 1); } else if (code.length === 1 && code[0]!.at > 0) take(x.name, code[0]!, code[0]!.value);
+  }
+  for (const x of of("text")) if (out[x.name] === undefined) {
     const own = new RegExp(`\\b${named(x.name).replace(/ /g, "[ _]")}(?: is|:|=)\\s*(.+)$`, "i").exec(said)?.[1]?.replace(/^["“']|["”'.]+$/g, ""), look = /\b(query|search|words|find|term|currency)\b/i.test(named(x.name));
     if (/^currency/.test(named(x.name))) { const c = [...new Set(bits.flatMap((b) => b.money?.currency ?? []))]; if (c.length === 1) out[x.name] = c[0]; continue; }
-    const v = own ?? (quoted.length === 1 || of("text").length === 1 ? quoted.shift() : undefined) ?? (look && free("id").length === 1 ? free("id")[0]!.text : undefined);
+    const left = of("text").filter((y) => out[y.name] === undefined), must = left.filter((y) => y.f.required);
+    // One text for two that need one: nobody can say whose it is.
+    const v = own ?? ((quoted.length === 1 || left.length === 1) && (left.length === 1 || (must.length === 1 ? must[0] === x : !must.length)) ? quoted.shift() : undefined) ?? (look && free("id").length === 1 ? free("id")[0]!.text : undefined);
     if (v) out[x.name] = v;
   }
 
