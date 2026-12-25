@@ -270,7 +270,7 @@ export function path(blueprint: Blueprint, known: Known = {}): Path {
     const calls = new Map(mine.map((t) => [t, callsIn(t.steps).map((c) => look(cx, c))])), reads = (t: Tool) => calls.get(t)!.every((c) => c.known.effect === "read"), comes = new Map<string, Set<string>>();
     const reaches = (a: string, b: string, been = new Set<string>()): boolean => a === b || [...(comes.get(a) ?? [])].some((x) => !been.has(x) && (been.add(x), reaches(x, b, been)));
     const add = (to: string, a: After) => { const s = stations.get(to); if (!s || to === a.station || reaches(a.station, to) || s.after?.some((x) => x.station === a.station)) return; (s.after ??= []).push(a); (comes.get(to) ?? comes.set(to, new Set()).get(to)!).add(a.station); };
-    const gives = new Map(mine.map((t) => { const out = new Set(Object.keys(t.give ?? {}).map(root)); for (const c of calls.get(t)!) if (c.known.record && (c.known.effect === "read" || c.known.effect === "create")) out.add(root(c.known.record)); out.delete(""); return [t, out]; }));
+    const said = (t: Tool) => new Set(Object.keys(t.give ?? {}).map(root).filter(Boolean)), wants = (t: Tool, w: string) => Object.entries(t.input ?? {}).some(([k, f]) => f?.required && root(k) === w), gives = new Map(mine.map((t) => { const out = said(t); for (const c of calls.get(t)!) if (c.known.record && (c.known.effect === "create" || c.known.effect === "read" && reads(t))) out.add(root(c.known.record)); out.delete(""); return [t, out]; }));
     // Rules first: they are held to by code.
     for (const { book, rules } of booksOf(cx.b)) for (const { rule, on: ons } of rules) if (rule.then.do === "need") {
       const act = rule.then, first = mine.find((t) => calls.get(t)!.some((c) => fits(act.call, c.known.id))), base = (cx.b.reach ?? []).find((r) => r.effects?.includes("read") && homeOf(cx.b, `${r.platform}.x`).home === act.call.split(".")[0]);
@@ -279,14 +279,16 @@ export function path(blueprint: Blueprint, known: Known = {}): Path {
         if (first && first !== t) add(at(t), { station: at(first), says, kind: "rule" }); else if (!first && base) add(at(t), { station: placed(cx, `reach.${base.platform}`), says, kind: "rule" });
         else if (!first) tell({ station: at(t), at: `tools.${t.name}`, says: `${human(t.name)} is stopped${rule.when ? ` when ${condition(rule.when)}` : ""}: rule ${rule.id} in ${book.title} wants ${act.call} done first, and nothing here does it`, level: rule.when ? "note" : "stop" }); }
     }
+    // Where any tool of the agent says by name that it gives a thing, only such tools are its source; else one that reads or makes such records. A read before a write, and nothing gives what it has to be told itself.
+    const giver = (t: Tool, want: string) => { if (!want) return undefined; const named = (cx.b.tools ?? []).filter((o) => o !== t && said(o).has(want) && !wants(o, want)), all = named.length ? mine.filter((o) => named.includes(o)) : mine.filter((o) => o !== t && gives.get(o)!.has(want) && !wants(o, want)); return all.find(reads) ?? (reads(t) ? undefined : all[0]); };
     for (const t of mine) {
       const given = JSON.stringify(t.steps ?? []);
       for (const [name, f] of Object.entries(t.input ?? {})) {
         // A menu read from a call, a value a read gives by the same name, or the read the catalogue knows for this field.
         const want = root(name), needed = f?.required ?? false; if (!needed && !f?.from) continue;
         const fields = calls.get(t)!.flatMap((c) => Object.entries(c.known.finds ?? {})).filter(([k]) => given.includes(`"${k.split(".").at(-1)}":"input.${name}"`) || given.includes(`"${k.split(".").at(-1)}":"= input.${name}"`)).map(([, v]) => v);
-        const from = mine.find((o) => o !== t && calls.get(o)!.some((c) => c.known.id === f?.from || fields.includes(c.known.id))) ?? mine.find((o) => o !== t && reads(o) && want && gives.get(o)!.has(want)) ?? mine.find((o) => o !== t && !reads(o) && want && gives.get(o)!.has(want) && !reads(t));
-        if (from) { add(at(t), { station: at(from), says: `needs ${/^[aeiou]/.test(plain(name)) ? "an" : "a"} ${plain(name)}`, kind: "value" }); const s = stations.get(at(t))!, x = s.takes.find((y) => y.name === plain(name)); if (x) x.from = at(from); }
+        const from = mine.find((o) => o !== t && calls.get(o)!.some((c) => c.known.id === f?.from || fields.includes(c.known.id))) ?? giver(t, want);
+        if (from) { add(at(t), { station: at(from), says: `needs the ${plain(name)}`, kind: "value" }); const s = stations.get(at(t))!, x = s.takes.find((y) => y.name === plain(name)); if (x) x.from = at(from); }
       }
     }
     void head;

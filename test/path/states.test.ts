@@ -30,3 +30,14 @@ test("many things to choose from stand on rows, and what many need of one thing 
   const p = path(b, { calls: { "shop.orders.get": { title: "Get an order", effect: "read" }, "shop.orders.update": { title: "Change an order", effect: "change" } } } as unknown as Known), open = unfolded(p), one = layout(p, open), fit = arrange(p, open, 1400, 560), l = layout(p, open, fit);
   assert.ok(fit.rows > 1 && l.w < one.w / 2, `${fit.rows} rows, ${Math.round(l.w)} of ${Math.round(one.w)}`); assert.ok(one.needs.length > 20); assert.equal(one.needs.filter((n) => n.label.lines.length).length, 1); assert.ok(l.needs.filter((n) => n.label.lines.length).length <= fit.rows); assert.equal(l.needs.length, one.needs.length);
 });
+test("what a tool needs comes from the tool that says it gives it, not from one that only reads such records", () => {
+  const does = (name: string, input: string[], calls: string[], give: string[]) => ({ name, about: name, input: Object.fromEntries(input.map((k) => [k, { type: "text", about: k, required: true }])), steps: calls.map((call, i) => ({ id: `s${i}`, call })), give: Object.fromEntries(give.map((k) => [k, "steps.s0"])) });
+  const check = does("check_alarms", ["service"], ["pagerduty.incidents.list"], ["alarms"]), record = does("open_record", ["what"], ["jira.issue.create"], ["incident"]), read = does("read_incident", ["incident"], ["jira.issue.get"], ["incident"]), page = does("page_engineer", ["incident", "alarms"], ["pagerduty.incidents.create"], ["paged"]);
+  const needs = (tools: unknown[]) => { const p = path({ ...CASES[0]!.b, name: "desk", flows: [], tools } as unknown as Blueprint), name = (id: string) => p.stations.find((s) => s.id === id)!.title; return Object.fromEntries(p.stations.filter((s) => s.after).map((s) => [s.title, s.after!.map((a) => `${a.says}: ${name(a.station)}`)])); };
+  assert.deepEqual(needs([check, record, read, page]), { "Page engineer": ["needs the incident: Open record", "needs the alarms: Check alarms"] });
+  assert.deepEqual(needs([check, { ...record, give: {} }, page]), { "Page engineer": ["needs the incident: Check alarms"] }, "with nobody saying so, one that reads such records is the best there is");
+});
+test("a rule written for several platforms is said once above its step, with how many it covers", () => {
+  const p = path({ ...CASES[0]!.b, rules: { never: ["zendesk.*.delete*", "jira.*.delete*", "confluence.*.delete*", "netsuite.invoice.*"] } } as unknown as Blueprint), s = p.stations.find((x) => x.holds.filter((h) => h.id.startsWith("never.")).length === 4)!; assert.ok(s, "all four still hold at the step");
+  for (const f of sizes) { const q = layout(p, unfolded(p), f).by.get(s.id)!, says = q.gates.map((g) => g.words.lines.join(" ")); assert.equal(says.filter((x) => x.startsWith("never delete")).length, 1, says.join("; ")); assert.ok(says.includes("never delete, in 3 platforms"), says.join("; ")); assert.equal(new Set(says).size, says.length); }
+});
