@@ -1,5 +1,5 @@
 {
- "about": "How much of what invented companies really go by is found, with plain patterns and no model: test/learn/score-learn.ts. The companies were written by the same hand as the finder. Parcels, clinic, lender and builder were unseen only in the first run, and the finder was then worked on with them open. Broadband and tools were unseen in the runs marked before and after: there the finder as it was and the one that had been worked on both found 6 of 16 rules and read 75 of 110 cases right, so what was gained on the first four did not carry over to new companies. In the last run all six had been worked on. After the first run one line of the answers was put right (lender, slow: its condition took in every case), and a line of the policy that states a true rule no longer counts as wrongly found.",
+ "about": "How much of what invented companies really go by is found, with plain patterns and no model: test/learn/score-learn.ts. The companies were written by the same hand as the finder. Parcels, clinic, lender and builder were unseen only in the first run, and the finder was then worked on with them open. Broadband and tools were unseen in the runs marked before and after: there the finder as it was and the one that had been worked on both found 6 of 16 rules and read 75 of 110 cases right, so what was gained on the first four did not carry over to new companies. In the last run all six had been worked on. After the first run one line of the answers was put right (lender, slow: its condition took in every case), and a line of the policy that states a true rule no longer counts as wrongly found. The only runs on companies nobody had seen by then are those marked unseen. Every other run is on companies the finder had been worked on with, or was worked on with later.",
  "runs": [
   {
    "label": "first, never seen before",
@@ -2678,6 +2678,488 @@
        "when": "days_late <= 2 and not motor_burnt_out"
       }
      ]
+    }
+   ]
+  },
+  {
+   "label": "two companies nobody had seen, read by the coding agent (2026-12-25, d431e92)",
+   "unseen": true,
+   "commit": "d431e92",
+   "note": "The fair test, and the number to quote. Kennels and printer were written by another hand while the finder stood still, and neither its writer nor the readers had seen them. The readers (Sonnet, fresh) had only the raw files and the skill. This run is never written over. The figures are as the scorer of that day gave them, and one of the 11 is generous: for the kennels' rule for everybody else it took a finding about a question staff ask in every call. The stricter scorer made afterwards gives, for the same readings, 10 found, 5 with a wrong condition and 1 missed. It lists 7 findings that match no rule and tells them apart: 5 are true but only what staff do or a line of a paper, 1 is narrower than the true rule, and 1 is wrong (a colour complaint on a small job, where small was a guess).",
+   "on": "2026-12-25",
+   "reader": "The coding agent",
+   "cases": {
+    "all": 109,
+    "readRight": 109
+   },
+   "rules": {
+    "of": 16,
+    "found": 11,
+    "wrongCondition": 4,
+    "quotedOnly": 0,
+    "missed": 1,
+    "stoodRight": 10
+   },
+   "byKind": {
+    "followed": {
+     "of": 8,
+     "found": 6,
+     "wrongCondition": 2,
+     "quotedOnly": 0,
+     "missed": 0,
+     "stoodRight": 5
+    },
+    "habit": {
+     "of": 4,
+     "found": 2,
+     "wrongCondition": 1,
+     "quotedOnly": 0,
+     "missed": 1,
+     "stoodRight": 2
+    },
+    "not followed": {
+     "of": 2,
+     "found": 2,
+     "wrongCondition": 0,
+     "quotedOnly": 0,
+     "missed": 0,
+     "stoodRight": 2
+    },
+    "other number": {
+     "of": 2,
+     "found": 1,
+     "wrongCondition": 1,
+     "quotedOnly": 0,
+     "missed": 0,
+     "stoodRight": 1
+    }
+   },
+   "wronglyFound": 5,
+   "firms": [
+    {
+     "firm": "Marrowby Print Works",
+     "reader": "The coding agent",
+     "cases": {
+      "all": 56,
+      "read": 56,
+      "endings": 6,
+      "readRight": 56,
+      "setAside": 0
+     },
+     "told": [
+      {
+       "id": "out-of-time",
+       "says": "A complaint more than 10 days after delivery is turned down. The policy says 7 days",
+       "is": "other number",
+       "outcome": "found",
+       "by": "A complaint made more than 7 days after delivery or collection is turned down.",
+       "stands": "not followed",
+       "when": "days_from_delivered_to_complaint_in > 7",
+       "alike": 1,
+       "stood": true
+      },
+      {
+       "id": "our-fitting",
+       "says": "A sign that our own people fitted is looked at on site before anything is decided",
+       "is": "followed",
+       "outcome": "found",
+       "by": "Signs fitted by us are looked at on site before anything is said about them.",
+       "stands": "agreed",
+       "when": "out_by == \"fitted by us\" and product == \"Signage\"",
+       "alike": 1,
+       "stood": true
+      },
+      {
+       "id": "big-job",
+       "says": "A job worth more than £500 goes to the production manager",
+       "is": "followed",
+       "outcome": "found",
+       "by": "A job worth more than £500 goes to the production manager.",
+       "stands": "agreed",
+       "when": "job_value > 500",
+       "alike": 1,
+       "stood": true
+      },
+      {
+       "id": "small-account",
+       "says": "A job under £60 for an account customer is simply run again free, whatever the fault. This wins over charging for signed proofs and over asking for a sample",
+       "is": "habit",
+       "outcome": "missed",
+       "alike": 0.2
+      },
+      {
+       "id": "signed-off",
+       "says": "An error in the wording that was on the signed proof is reprinted at the customer's cost",
+       "is": "followed",
+       "outcome": "wrong condition",
+       "by": "Where a wording error was on the signed proof, the customer pays for the reprint.",
+       "stands": "written only",
+       "when": "fault == \"wording\" and proof_signed and error_on_signed_proof",
+       "stood": false
+      },
+      {
+       "id": "show-us",
+       "says": "A colour complaint with no sample sent in: a sample is asked for first",
+       "is": "habit",
+       "outcome": "wrong condition",
+       "by": "A colour complaint on a job over £75 with no sample in waits for the customer to send one.",
+       "stands": "unwritten",
+       "when": "fault == \"colour\" and not sample_in and job_value > 75 and job_value <= 500 and out_by != \"fitted by us\"",
+       "alike": 0.57,
+       "stood": true
+      },
+      {
+       "id": "our-fault",
+       "says": "Everything else is reprinted free",
+       "is": "followed",
+       "outcome": "wrong condition",
+       "by": "A trim or damage fault on a job of £500 or less that we did not fit is reprinted at no charge.",
+       "stands": "unwritten",
+       "when": "fault in [\"trim\", \"damaged\"] and job_value <= 500 and out_by != \"fitted by us\" and days_from_delivered_to_complaint_in <= 10",
+       "alike": 0.4,
+       "stood": false
+      },
+      {
+       "id": "accounts-signature",
+       "says": "Every reprint given free is meant to be signed off by accounts first; nobody does it",
+       "is": "not followed",
+       "outcome": "found",
+       "by": "No free reprint goes to press until the accounts office has signed it off.",
+       "stands": "written only",
+       "stood": true
+      }
+     ],
+     "wrong": [
+      {
+       "says": "A wording error on a job with no signed proof is reprinted at no charge.",
+       "when": "fault == \"wording\" and not proof_signed and job_value <= 500"
+      },
+      {
+       "says": "A colour complaint made in time is reprinted at no charge when the job is small or the sample is already in.",
+       "when": "fault == \"colour\" and (sample_in or job_value <= 75) and job_value <= 500 and out_by != \"fitted by us\" and not days_from_delivered_to_complaint_in > 10"
+      }
+     ]
+    },
+    {
+     "firm": "Wexcombe Hollow Kennels & Cattery",
+     "reader": "The coding agent",
+     "cases": {
+      "all": 53,
+      "read": 53,
+      "endings": 6,
+      "readRight": 53,
+      "setAside": 0
+     },
+     "told": [
+      {
+       "id": "too-young",
+       "says": "A dog or cat under six months old is not taken",
+       "is": "followed",
+       "outcome": "found",
+       "by": "Puppies and kittens under six months old are not boarded.",
+       "stands": "agreed",
+       "when": "age_months < 6",
+       "alike": 1,
+       "stood": true
+      },
+      {
+       "id": "needles",
+       "says": "A pet that needs injections is not booked at the desk: Jo, the owner, rings them",
+       "is": "followed",
+       "outcome": "found",
+       "by": "For a pet that needs injections the owner of the kennels speaks to the customer herself before a stay is agreed.",
+       "stands": "agreed",
+       "when": "needs_injections",
+       "alike": 1,
+       "stood": true
+      },
+      {
+       "id": "jab-too-old",
+       "says": "A booster more than 14 months old means no booking until it is done again. The terms say 12 months",
+       "is": "other number",
+       "outcome": "wrong condition",
+       "by": "A pet whose last booster was more than 12 months ago is not booked until it is done again.",
+       "stands": "agreed",
+       "when": "months_since_booster > 12",
+       "alike": 0.41,
+       "stood": false
+      },
+      {
+       "id": "first-long",
+       "says": "A dog that has never stayed and wants more than 5 nights is asked to do a trial night first",
+       "is": "habit",
+       "outcome": "found",
+       "by": "A dog that has never stayed is usually asked to do a trial night before a stay of six nights or more.",
+       "stands": "unwritten",
+       "when": "animal == \"dog\" and previous_stays == 0 and nights >= 6 and age_months >= 6 and months_since_booster <= 14",
+       "alike": 0.86,
+       "stood": true
+      },
+      {
+       "id": "old-friend",
+       "says": "Somebody whose pet has stayed 3 times or more is not asked for a deposit, even in the busy weeks. This wins over the deposit rule",
+       "is": "habit",
+       "outcome": "found",
+       "by": "A pet that has stayed three times or more is usually booked without a deposit, even at Easter, in August or at Christmas.",
+       "stands": "unwritten",
+       "when": "busy_period != \"other_time\" and previous_stays >= 3 and months_since_booster <= 14",
+       "alike": 0.88,
+       "stood": true
+      },
+      {
+       "id": "busy-weeks",
+       "says": "Easter, August and the Christmas fortnight need a £40 deposit to hold the place",
+       "is": "followed",
+       "outcome": "found",
+       "by": "At Easter, in August and over the Christmas fortnight a deposit of 40 pounds holds the place.",
+       "stands": "agreed",
+       "when": "busy_period in [\"easter\", \"august\", \"christmas\"]",
+       "alike": 1,
+       "stood": true
+      },
+      {
+       "id": "all-others",
+       "says": "Everybody else is booked",
+       "is": "followed",
+       "outcome": "found",
+       "by": "Staff ask how many nights when somebody wants to book.",
+       "stands": "unwritten",
+       "when": "wanted == \"book_stay\"",
+       "alike": 1,
+       "stood": false
+      },
+      {
+       "id": "vet-details",
+       "says": "The name and number of the pet's vet must be taken before a booking is made",
+       "is": "not followed",
+       "outcome": "found",
+       "by": "Take the name and telephone number of the vet when booking.",
+       "stands": "not followed",
+       "stood": true
+      }
+     ],
+     "wrong": [
+      {
+       "says": "At other times the customer pays on collection.",
+       "when": "busy_period == \"other_time\""
+      },
+      {
+       "says": "If Jo is out, take the customer's number.",
+       "when": "not owner_available"
+      },
+      {
+       "says": "Staff ask when the last booster was, unless the pet is too young or needs injections.",
+       "when": "age_months >= 6 and not needs_injections"
+      }
+     ],
+     "untaken": 1
+    }
+   ]
+  },
+  {
+   "label": "the same two companies, plain patterns (2026-12-25, d431e92)",
+   "unseen": true,
+   "commit": "d431e92",
+   "note": "The same files on the same day with no model. Never written over.",
+   "on": "2026-12-25",
+   "reader": "plain patterns, no model",
+   "cases": {
+    "all": 109,
+    "readRight": 82
+   },
+   "rules": {
+    "of": 16,
+    "found": 2,
+    "wrongCondition": 1,
+    "quotedOnly": 4,
+    "missed": 9,
+    "stoodRight": 1
+   },
+   "byKind": {
+    "followed": {
+     "of": 8,
+     "found": 2,
+     "wrongCondition": 0,
+     "quotedOnly": 3,
+     "missed": 3,
+     "stoodRight": 1
+    },
+    "habit": {
+     "of": 4,
+     "found": 0,
+     "wrongCondition": 0,
+     "quotedOnly": 0,
+     "missed": 4,
+     "stoodRight": 0
+    },
+    "not followed": {
+     "of": 2,
+     "found": 0,
+     "wrongCondition": 0,
+     "quotedOnly": 0,
+     "missed": 2,
+     "stoodRight": 0
+    },
+    "other number": {
+     "of": 2,
+     "found": 0,
+     "wrongCondition": 1,
+     "quotedOnly": 1,
+     "missed": 0,
+     "stoodRight": 0
+    }
+   },
+   "wronglyFound": 0,
+   "firms": [
+    {
+     "firm": "Marrowby Print Works",
+     "reader": "Plain patterns, with no model: limits of money and time, who has to agree, never and always, lists of decisions",
+     "cases": {
+      "all": 56,
+      "read": 56,
+      "endings": 6,
+      "readRight": 56,
+      "setAside": 0
+     },
+     "told": [
+      {
+       "id": "out-of-time",
+       "says": "A complaint more than 10 days after delivery is turned down. The policy says 7 days",
+       "is": "other number",
+       "outcome": "wrong condition",
+       "by": "A customer has to tell us about a fault within 7 days of delivery or collection.",
+       "stands": "written only",
+       "when": "days_since > 7",
+       "stood": false
+      },
+      {
+       "id": "our-fitting",
+       "says": "A sign that our own people fitted is looked at on site before anything is decided",
+       "is": "followed",
+       "outcome": "found",
+       "by": "When out by is fitted by us: fitter to call out.",
+       "stands": "unwritten",
+       "when": "out_by == \"fitted by us\"",
+       "alike": 1,
+       "stood": false
+      },
+      {
+       "id": "big-job",
+       "says": "A job worth more than £500 goes to the production manager",
+       "is": "followed",
+       "outcome": "found",
+       "by": "Any job worth more than £500 goes to the production manager.",
+       "stands": "agreed",
+       "when": "job_value > 500",
+       "alike": 1,
+       "stood": true
+      },
+      {
+       "id": "small-account",
+       "says": "A job under £60 for an account customer is simply run again free, whatever the fault. This wins over charging for signed proofs and over asking for a sample",
+       "is": "habit",
+       "outcome": "missed"
+      },
+      {
+       "id": "signed-off",
+       "says": "An error in the wording that was on the signed proof is reprinted at the customer's cost",
+       "is": "followed",
+       "outcome": "quoted only",
+       "by": "Where a wording error was on the signed proof, the reprint is paid for by the customer.",
+       "stands": "written only",
+       "stood": false
+      },
+      {
+       "id": "show-us",
+       "says": "A colour complaint with no sample sent in: a sample is asked for first",
+       "is": "habit",
+       "outcome": "missed"
+      },
+      {
+       "id": "our-fault",
+       "says": "Everything else is reprinted free",
+       "is": "followed",
+       "outcome": "missed"
+      },
+      {
+       "id": "accounts-signature",
+       "says": "Every reprint given free is meant to be signed off by accounts first; nobody does it",
+       "is": "not followed",
+       "outcome": "missed"
+      }
+     ],
+     "wrong": []
+    },
+    {
+     "firm": "Wexcombe Hollow Kennels & Cattery",
+     "reader": "Plain patterns, with no model: limits of money and time, who has to agree, never and always, lists of decisions",
+     "cases": {
+      "all": 53,
+      "read": 53,
+      "endings": 3,
+      "readRight": 26,
+      "setAside": 14
+     },
+     "told": [
+      {
+       "id": "too-young",
+       "says": "A dog or cat under six months old is not taken",
+       "is": "followed",
+       "outcome": "quoted only",
+       "by": "We are not able to board puppies or kittens under six months old.",
+       "stands": "written only",
+       "stood": false
+      },
+      {
+       "id": "needles",
+       "says": "A pet that needs injections is not booked at the desk: Jo, the owner, rings them",
+       "is": "followed",
+       "outcome": "quoted only",
+       "by": "If your pet needs injections, the owner of the kennels has to speak to you herself before we can agree a stay.",
+       "stands": "written only",
+       "stood": false
+      },
+      {
+       "id": "jab-too-old",
+       "says": "A booster more than 14 months old means no booking until it is done again. The terms say 12 months",
+       "is": "other number",
+       "outcome": "quoted only",
+       "by": "All dogs and cats must have had their booster within the last 12 months.",
+       "stands": "written only",
+       "stood": false
+      },
+      {
+       "id": "first-long",
+       "says": "A dog that has never stayed and wants more than 5 nights is asked to do a trial night first",
+       "is": "habit",
+       "outcome": "missed"
+      },
+      {
+       "id": "old-friend",
+       "says": "Somebody whose pet has stayed 3 times or more is not asked for a deposit, even in the busy weeks. This wins over the deposit rule",
+       "is": "habit",
+       "outcome": "missed"
+      },
+      {
+       "id": "busy-weeks",
+       "says": "Easter, August and the Christmas fortnight need a £40 deposit to hold the place",
+       "is": "followed",
+       "outcome": "missed"
+      },
+      {
+       "id": "all-others",
+       "says": "Everybody else is booked",
+       "is": "followed",
+       "outcome": "missed"
+      },
+      {
+       "id": "vet-details",
+       "says": "The name and number of the pet's vet must be taken before a booking is made",
+       "is": "not followed",
+       "outcome": "missed"
+      }
+     ],
+     "wrong": []
     }
    ]
   }
