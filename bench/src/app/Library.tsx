@@ -1,6 +1,6 @@
 import { Fragment, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { data } from "../data/state.ts";
-import type { JobRow, Jobs as Got } from "../reading/shapes.ts";
+import type { Jobs as Got } from "../reading/shapes.ts";
 import { at as stepAt, go, useParam } from "../lib/route.ts";
 import { KINDS, many } from "../lib/words.ts";
 import { Link } from "../ui/Link.tsx";
@@ -13,6 +13,7 @@ import { Examples } from "./Examples.tsx";
 import { fits } from "./finder.ts";
 import { called } from "./names.ts";
 import { Slow } from "./Pages.tsx";
+import { Job } from "./Starts.tsx";
 import { examples, loadExamples, loadShelf, shelf } from "./state.ts";
 import { Who } from "./Who.tsx";
 
@@ -35,7 +36,6 @@ function Jobs() {
     {bad ? <Failed says={bad} again={() => again(n + 1)} /> : !ready ? <Slow /> : !open ? <ul className="shelf-areas">{got.at.areas.toSorted((a, b) => called(a.id).localeCompare(called(b.id), "en-GB")).map((a) => <li key={a.id}><Link to={inArea(a.id)}><b>{called(a.id)}</b><span>{many(a.n, "job")}</span></Link></li>)}</ul>
       : got.at.jobs.length ? <ul className="shelf-jobs">{got.at.jobs.map((j) => <Job key={j.id} j={j} area={!area} />)}</ul> : <p className="lead">No job has those words. Fewer or other words may find one.</p>}</>;
 }
-const Job = ({ j, area }: { j: JobRow; area: boolean }) => <li><Link to={`/new?job=${e(j.id)}`}><b>{called(j.id.split("/").at(-1)!)}</b><span>{j.ask}</span><small>{area && `${called(j.area)}. `}{j.who}</small></Link></li>;
 
 function Platforms() {
   const all = data.use((s) => s.platforms), bad = data.use((s) => s.platformsBad), [q, setQ] = useState(""), words = useDeferredValue(q.trim());
@@ -54,7 +54,8 @@ const FLOWS: Column<Flows>[] = [{ id: "title", head: "Flow", width: "minmax(180p
 /** What the company has made for its agents. Each can be used by several of them. */
 function Made({ part }: { part: "knowledge" | "rules" | "flows" }) {
   const at = shelf.use((s) => s.at), busy = !at, none = { knowledge: "What an agent looks things up in: policies, manuals, agreed answers. One is made in an agent's Knowledge step.", rules: "What an agent is held to, clause by clause. One is made from a policy, or in an agent's Rules step.", flows: "Work that goes on over days, in a fixed order. One is made in an agent's Flow step." }[part], agents = data.use((s) => s.agents?.length), empty = <><b>None yet.</b> {none}{agents === 0 && <> There is no agent yet. <Link className="text" to="/new">Make one</Link></>}</>;
-  return <div className="shelf-made">{part === "knowledge" ? <Table label="Knowledge bases" rows={at?.bases ?? []} busy={busy} columns={BASES} id={(b) => b.name} open={(b) => go(`/library/knowledge/${e(b.name)}`)} opens={(b) => `Open ${b.title}`} phone={(b) => <><b>{b.title}</b><small>{b.about}</small></>} empty={empty} />
-    : part === "rules" ? <Table label="Rule books" rows={at?.books ?? []} busy={busy} columns={BOOKS} id={(b) => b.name} open={(b) => go(`/library/rules/${e(b.name)}`)} opens={(b) => `Open ${b.title}`} phone={(b) => <><b>{b.title}</b><small>{many(b.rules, "rule")}</small></>} empty={empty} />
-    : <Table label="Flows" rows={at?.flows ?? []} busy={busy} columns={FLOWS} id={(f) => `${f.agent} ${f.id}`} open={(f) => go(stepAt(f.agent, "flow", { flow: f.id }))} opens={(f) => `Open ${f.title}`} phone={(f) => <><b>{f.title}</b><small>{flowSays(f) || many(f.steps, "step")}</small></>} empty={empty} />}</div>;
+  if (at && !at[({ knowledge: "bases", rules: "books", flows: "flows" } as const)[part]].length) return <p className="lead">{empty}</p>;
+  return <div className="shelf-made">{part === "knowledge" ? <Table label="Knowledge bases" rows={at?.bases ?? []} busy={busy} columns={BASES} id={(b) => b.name} open={(b) => go(`/library/knowledge/${e(b.name)}`)} opens={(b) => `Open ${b.title}`} phone={(b) => <><b>{b.title}</b><small>{b.about}</small></>} />
+    : part === "rules" ? <Table label="Rule books" rows={at?.books ?? []} busy={busy} columns={BOOKS} id={(b) => b.name} open={(b) => go(`/library/rules/${e(b.name)}`)} opens={(b) => `Open ${b.title}`} phone={(b) => <><b>{b.title}</b><small>{many(b.rules, "rule")}</small></>} />
+    : <Table label="Flows" rows={at?.flows ?? []} busy={busy} columns={FLOWS} id={(f) => `${f.agent} ${f.id}`} open={(f) => go(stepAt(f.agent, "flow", { flow: f.id }))} opens={(f) => `Open ${f.title}`} phone={(f) => <><b>{f.title}</b><small>{flowSays(f) || many(f.steps, "step")}</small></>} />}</div>;
 }

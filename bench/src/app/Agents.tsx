@@ -7,6 +7,7 @@ import { ago } from "../lib/words.ts";
 import { Link } from "../ui/Link.tsx";
 import { Failed } from "../ui/Parts.tsx";
 import { Table, type Column } from "../ui/Table.tsx";
+import { StartJobs } from "./Starts.tsx";
 import { minute } from "./state.ts";
 import { homeOf } from "./way.ts";
 
@@ -28,5 +29,5 @@ const COLUMNS: Column<AgentRow>[] = [
 export default function Agents() {
   const rows = data.use((s) => s.agents), bad = data.use((s) => s.agentsBad); minute.use((s) => s.n); useEffect(() => { void loadAgents(); }, []);
   return <><div className="place-top"><div><h1>Agents</h1><p className="place-says">Every agent made or begun here, how far it is, and where it was written out to.</p></div><Link className="button" to="/new">New agent</Link></div>
-    {bad && !rows ? <Failed says={bad} again={() => void loadAgents()} /> : <Table label="Agents" rows={rows ?? []} busy={!rows} columns={COLUMNS} id={(a) => a.name} open={(a) => go(homeOf(a.name))} opens={(a) => `Open ${a.title}`} phone={(a) => <><b>{a.title}</b><small>{far(a)}</small></>} empty={<>No agents yet. <Link className="text" to="/new">Make the first one</Link></>} />}</>;
+    {bad && !rows ? <Failed says={bad} again={() => void loadAgents()} /> : rows && !rows.length ? <StartJobs /> : <Table label="Agents" rows={rows ?? []} busy={!rows} columns={COLUMNS} id={(a) => a.name} open={(a) => go(homeOf(a.name))} opens={(a) => `Open ${a.title}`} phone={(a) => <><b>{a.title}</b><small>{far(a)}</small></>} />}</>;
 }

@@ -44,6 +44,15 @@ export function week(days: string[]): string {
   const first = on.findIndex((x, i) => x && !on[(i + 6) % 7]), run = DAYS.every((_, i) => on[(first + i) % 7] === i < n); if (run && n > 2) return `${name(first)} to ${name(first + n - 1)}`;
   const all = DAYS.filter(([id]) => days.includes(id)).map(([, x]) => x); return all.length < 2 ? all[0]! : `${all.slice(0, -1).join(", ")} and ${all.at(-1)}`;
 }
-const MONEY: Record<string, string> = { GB: "GBP", US: "USD", CH: "CHF", SE: "SEK", NO: "NOK", DK: "DKK", PL: "PLN", CZ: "CZK", HU: "HUF", RO: "RON", CA: "CAD", AU: "AUD", NZ: "NZD", IN: "INR", JP: "JPY", SG: "SGD", AE: "AED", ZA: "ZAR", BR: "BRL", MX: "MXN", ...Object.fromEntries("AT BE CY DE EE ES FI FR GR HR IE IT LT LU LV MT NL PT SI SK".split(" ").map((c) => [c, "EUR"])) };
-/** The currency of the country a browser is set to, to begin with. */
-export const moneyOf = (language: string): string | null => MONEY[/-([A-Z]{2})\b/.exec(language)?.[1] ?? ""] ?? null;
+const MONEY: Record<string, string> = { GB: "GBP", US: "USD", CH: "CHF", LI: "CHF", SE: "SEK", NO: "NOK", DK: "DKK", IS: "ISK", PL: "PLN", CZ: "CZK", HU: "HUF", RO: "RON", RS: "RSD", UA: "UAH", TR: "TRY", CA: "CAD", MX: "MXN", BR: "BRL", AR: "ARS", CL: "CLP", CO: "COP", PE: "PEN", AU: "AUD", NZ: "NZD", IN: "INR", PK: "PKR", BD: "BDT", LK: "LKR", CN: "CNY", HK: "HKD", TW: "TWD", JP: "JPY", KR: "KRW", SG: "SGD", MY: "MYR", TH: "THB", VN: "VND", ID: "IDR", PH: "PHP", AE: "AED", SA: "SAR", QA: "QAR", KW: "KWD", IL: "ILS", EG: "EGP", MA: "MAD", ZA: "ZAR", NG: "NGN", KE: "KES", GH: "GHS", ...Object.fromEntries("AT BE BG CY DE EE ES FI FR GR HR IE IT LT LU LV MC MT NL PT SI SK".split(" ").map((c) => [c, "EUR"])) };
+/** The country a time zone is in, of those whose money is known. */
+const countryOf = (zone: string) => Object.keys(MONEY).find((c) => { try { const at = new Intl.Locale(`und-${c}`) as Intl.Locale & { getTimeZones?: () => string[]; timeZones?: string[] }; return (at.getTimeZones?.() ?? at.timeZones)?.includes(zone); } catch { return false; } });
+/** The currency to begin with: of the country the clock is set to, and where that is not known, of the browser's language. Many set their language to American English and live elsewhere. */
+export const moneyOf = (language: string, zone = ""): string | null => MONEY[zone && countryOf(zone) || (/-([A-Z]{2})\b/.exec(language)?.[1] ?? "")] ?? null;
+
+/** Jobs many firms have, each in another line of work, shown while there is no agent yet. */
+export const FIRST_JOBS = ["very-small-firms/freelance-invoices", "customer-service/where-is-my-refund", "sales/quote-nudge", "buying-and-suppliers/quote-comparison", "recruiting/cv-pile", "it-and-security/kit-loans"];
+/** The eight most of the library's jobs ask for, as counted on 25 December 2026. A test holds them near the top of that count. */
+export const FIRST_PLATFORMS = ["google-drive", "gmail", "google-calendar", "microsoft-graph", "xero", "slack", "docusign", "twilio"];
+/** Eight platforms: the company's own first. */
+export const firstPlatforms = <P extends { id: string }>(own: string[], all: P[]): P[] => [...new Set([...own, ...FIRST_PLATFORMS])].flatMap((id) => all.find((p) => p.id === id) ?? []).slice(0, 8);

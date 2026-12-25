@@ -9,6 +9,7 @@ import { Failed } from "../ui/Parts.tsx";
 import { Combo } from "../ui/Pick.tsx";
 import { Table, type Column } from "../ui/Table.tsx";
 import { HOW } from "./SignIn.tsx";
+import { StartPlatforms } from "./Starts.tsx";
 import { joined, loadJoined } from "./state.ts";
 
 export const at = (c: Connection) => `/connections/${encodeURIComponent(c.platform)}`;
@@ -32,5 +33,5 @@ export default function Connections() {
   const rows = useMemo(() => { if (!all) return null; const has = new Set(all.map((c) => c.platform)), used = new Map<string, string[]>(); for (const a of agents ?? []) for (const p of a.platforms) if (!has.has(p) && platform(p)) used.set(p, [...used.get(p) ?? [], a.name]); return [...all, ...[...used].map(([p, who]): Connection => ({ platform: p, whose: "person", state: "practice", agents: who, needs: [], ways: [] }))].toSorted((a, b) => rank(a) - rank(b) || nameOf(a.platform).localeCompare(nameOf(b.platform), "en-GB")); }, [all, agents, known]);
   const any = useMemo(() => (known ?? []).map((p) => ({ id: p.id, says: p.name, words: `${p.vendor} ${p.category}`, logo: <Mark logo={p.logo} name={p.name} size={18} beside /> })).toSorted((a, b) => a.says.localeCompare(b.says, "en-GB")), [known]);
   return <><div className="place-top"><div><h1>Connections</h1><p className="place-says">Signed in to for reading how your systems are set up and for trying agents on them. None of it goes into what is written out.</p></div><Combo className="join-find" strict value="" label="Sign in to a platform" placeholder="Sign in to a platform" options={any} busy={!known} empty="No platform goes by that name here." onChange={(id) => { if (id) go(`/connections/${encodeURIComponent(id)}`); }} /></div>
-    {bad && !all ? <Failed says={bad} again={() => void loadJoined()} /> : <Table label="Connections" rows={rows ?? []} busy={!rows} columns={COLUMNS} id={(c) => `${c.platform}:${c.whose}`} open={(c) => go(at(c))} opens={(c) => `Open ${nameOf(c.platform)}`} phone={(c) => <span className="named"><Mark logo={platform(c.platform)?.logo} name={nameOf(c.platform)} size={20} beside /><b>{nameOf(c.platform)}</b><small>{[HOW[c.state], lacks(c) ? `${lacks(c)} rights missing` : c.account].filter(Boolean).join(", ")}</small></span>} empty="Nothing is signed in to yet. Agents can be made and tried on practice accounts without it." />}</>;
+    {bad && !all ? <Failed says={bad} again={() => void loadJoined()} /> : rows && !rows.length ? <StartPlatforms /> : <Table label="Connections" rows={rows ?? []} busy={!rows} columns={COLUMNS} id={(c) => `${c.platform}:${c.whose}`} open={(c) => go(at(c))} opens={(c) => `Open ${nameOf(c.platform)}`} phone={(c) => <span className="named"><Mark logo={platform(c.platform)?.logo} name={nameOf(c.platform)} size={20} beside /><b>{nameOf(c.platform)}</b><small>{[HOW[c.state], lacks(c) ? `${lacks(c)} rights missing` : c.account].filter(Boolean).join(", ")}</small></span>} />}</>;
 }

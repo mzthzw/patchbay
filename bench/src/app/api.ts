@@ -4,7 +4,7 @@ import type { Connection, Started } from "../../../src/server/connect.ts";
 import type { Effect } from "../../../src/catalogue/types.ts";
 import type { RuleBook } from "../../../src/rules/types.ts";
 import type { Example } from "../../../src/server/examples.ts";
-import type { Jobs } from "../reading/shapes.ts";
+import type { JobRow, Jobs } from "../reading/shapes.ts";
 import type { Where } from "../../../src/guide/types.ts";
 import { ask, whole } from "../data/api.ts";
 export { ask };
@@ -34,6 +34,7 @@ export const from = {
   addGuest: (g: Pick<Guest, "name" | "may">) => ask<{ person: Guest; open: string }>("POST", "/people", g),
   changeGuest: (id: string, g: Partial<Pick<Guest, "name" | "may">>) => ask<Guest>("PATCH", `/people/${e(id)}`, g),
   endGuest: (id: string) => ask<unknown>("DELETE", `/people/${e(id)}`),
+  job: (id: string) => ask<JobRow>("GET", `/library/jobs/${id.split("/").map(e).join("/")}`),
   jobsWith: (platform: string) => ask<Jobs>("GET", `/library/jobs?${new URLSearchParams({ q: platform, limit: "40" })}`),
   library: () => ask<Library>("GET", "/library"),
   examples: () => ask<Example[]>("GET", "/library/examples"),
