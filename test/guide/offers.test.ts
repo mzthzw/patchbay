@@ -138,7 +138,11 @@ const SHOPS = "Twelve shops buy from me on 30 days and I lose an hour every week
 test("a new one is named from the wish where no work in it is known, and never after half a sentence", () => {
   assert.equal(titleOf(SHOPS), "Who owes what");
   assert.equal(titleOf("I never know which jobs are late."), "Which jobs are late");
-  assert.equal(titleOf("Subbies put applications in and we owe the lot."), "Subbies put applications");
+  assert.equal(titleOf("Subbies put applications in and we owe the lot."), "Application helper");
+  // The thing done, or what it is about, and never the start of a sentence.
+  assert.equal(titleOf("Every time a manager wants someone they send me two lines and I turn it into an advert."), "Advert helper"); assert.equal(titleOf("We move floors in ten weeks and Monday everyone has to just work."), "Move floors");
+  assert.equal(titleOf("Our booking bot made the same one twice when something hiccuped."), "Bookings"); assert.equal(titleOf("If his house drops below 16 or the kettle hasn't gone on by ten, ring him."), "Kettle helper");
+  assert.equal(titleOf("Get me in.", "Sage"), "Sage helper"); assert.doesNotMatch(titleOf("Work out who actually uses it before we close the branch."), /uses/);
   assert.equal(titleOf("??"), "New agent");
 });
 test("\"every week\" suggests Monday at nine for that reason, in the plan and where nothing is timed yet", () => {
