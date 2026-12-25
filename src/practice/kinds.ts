@@ -110,8 +110,8 @@ export class Kinds {
     }
     this.#plain();
     if (notes.shared) this.#joined();
-    // What only a query reaches is there as soon as the query is.
-    if (notes.tables && operations.some((op) => op.id.endsWith(notes.tables!.by))) for (const t of notes.tables.of) if (!this.all.has(t)) this.add(t);
+    // What only a query reaches is there as soon as the query is, and apart: a field of a record that is called the same does not point at it.
+    if (notes.tables && operations.some((op) => op.id.endsWith(notes.tables!.by))) for (const t of notes.tables.of) if (!this.all.has(t)) { this.#tables.set(t, this.add(t)); this.all.delete(t); }
     for (const kind of this.all.values()) this.#settle(kind);
   }
 
@@ -160,6 +160,8 @@ export class Kinds {
     return kind;
   }
 
+  #tables = new Map<string, Kind>();
+
   /** A kind by any way of writing it: "PurchaseOrder", "purchase order", "purchase_orders". */
   get(name: string): Kind | undefined {
     const key = one(name), same = notesFor(this.#platform).same?.[key];
@@ -170,9 +172,8 @@ export class Kinds {
 
   /** A kind that calls name in a parameter ({tableName} = "incident"), or that only links speak of. */
   add(name: string, shape: Record<string, Shape> = {}, open = true): Kind {
-    const had = this.get(name);
+    const key = one(name), had = this.get(name) ?? this.#tables.get(key);
     if (had) return had;
-    const key = one(name);
     const kind: Kind = { key, name: /[a-z][A-Z]|_/.test(name) ? name : pascal(name), fields: shape, id: "id", open, people: PEOPLE.test(key), company: COMPANIES.test(key), source: "" };
     this.all.set(key, kind);
     this.#settle(kind);

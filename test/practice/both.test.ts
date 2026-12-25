@@ -41,3 +41,8 @@ test("letting go of a hold in Shopify works on the order that is held", async ()
   assert.equal((await ask("admin.fulfillment-order-release.hold", { id })).ok, true);
   assert.equal((await ask("admin.fulfillment-order-release.hold", { id: "gid://shopify/FulfillmentOrder/72" })).ok, false);
 });
+test("a table that only a query reaches changes nothing in what the other calls give", async () => {
+  const line = { item: { id: "410" }, quantity: 24 }, ask = on("netsuite", ["item-fulfillment.get", "suiteql.query"], { ItemFulfillment: [{ id: "5021", tranId: "IF5021", entity: { id: "1201" }, item: { items: [line] } }], Item: [{ id: "410", itemid: "LP-ALM-340" }] });
+  const lines = async () => (await ask("item-fulfillment.get", { id: "5021", expandSubResources: true })).value.item.items;
+  assert.deepEqual(await lines(), [line]); assert.deepEqual((await ask("suiteql.query", { Prefer: "transient", q: "SELECT itemid FROM item WHERE id = 410" })).value.items, [{ itemid: "LP-ALM-340" }]); assert.deepEqual(await lines(), [line]);
+});
