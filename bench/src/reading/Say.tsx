@@ -11,6 +11,7 @@ import type { Heard } from "./shapes.ts";
 import { fitted, spread, traces, type Row } from "./spread.ts";
 import { Wires } from "./wires.ts";
 
+// Widths are rounded up: a width cut by a part of a pixel breaks the words over two lines.
 const GREY = "#8b8b8b", GAP = 24, JACK = 9, KINDS = [{ id: "platform", says: "Uses", none: "Which tools" }, { id: "action", says: "Does", none: "What it does" }, { id: "when", says: "When", none: "When it starts" }, { id: "who", says: "For", none: "Who it is for" }] as const;
 const up = (s: string) => s[0]!.toUpperCase() + s.slice(1);
 
@@ -40,7 +41,7 @@ export function Say() {
     if (small) { was.current.clear(); svg.replaceChildren(); return; }
     const base = box.current!.getBoundingClientRect(), foot = field.current!.offsetHeight + 1, words = new Map<string, DOMRect>(); for (const el of mirror.current!.querySelectorAll<HTMLElement>("[data-heard]")) { const r = el.getClientRects()[0]; if (r && !words.has(el.dataset.heard!)) words.set(el.dataset.heard!, r); }
     const rows = words.size ? rowsOf(mirror.current!, base) : [], out = traces(cells.flatMap((c) => { const r = words.get(c.id); return r ? [{ id: c.id, x: Math.round(r.left - base.left + Math.min(r.width / 2, 60)), y: r.bottom - base.top, line: Math.max(0, rows.findIndex((x) => Math.abs(x.top - (r.top - base.top)) < 8)) }] : []; }), rows, foot);
-    const keyed = new Map(items.map((el) => [el.dataset.key!, el])), room = ul.clientWidth, order = cells.filter((c) => out.has(c.id)).sort((a, b) => out.get(a.id)!.x - out.get(b.id)!.x), blank = none.map((k) => keyed.get(`none-${k.id}`)!), line = [...order.map((c) => keyed.get(c.id)!), ...blank], full = line.map((el) => el.offsetWidth); for (const el of line) el.style.width = "min-content"; const widths = fitted(full, GAP, room, line.map((el) => el.offsetWidth));
+    const keyed = new Map(items.map((el) => [el.dataset.key!, el])), room = ul.clientWidth, order = cells.filter((c) => out.has(c.id)).sort((a, b) => out.get(a.id)!.x - out.get(b.id)!.x), blank = none.map((k) => keyed.get(`none-${k.id}`)!), line = [...order.map((c) => keyed.get(c.id)!), ...blank], wideOf = (el: HTMLElement) => Math.ceil(el.getBoundingClientRect().width), full = line.map(wideOf); for (const el of line) el.style.width = "min-content"; const widths = fitted(full, GAP, room, line.map(wideOf));
     line.forEach((el, i) => { el.style.width = `${widths[i]!}px`; }); const tail = widths.slice(order.length).reduce((a, w) => a + w + GAP, 0), lefts = spread(order.map((c, i) => out.get(c.id)!.x - widths[i]! / 2), widths.slice(0, order.length), GAP, room - tail); let at = lefts.length ? lefts.at(-1)! + widths[order.length - 1]! + GAP : 0; for (let i = order.length; i < line.length; i++) { lefts.push(at); at += widths[i]! + GAP; }
     const tall = Math.max(0, ...line.map((el) => el.offsetHeight)), top = ul.offsetTop, next = new Map<string, [number, number]>(), same = roomWas.current === room; roomWas.current = room; ul.style.height = `${tall}px`;
     line.forEach((el, i) => { const x = lefts[i]!, key = el.dataset.key!, old = was.current.get(key); el.style.left = `${x}px`; next.set(key, [x, top]); if (!old) { if (same && was.current.size) carry(el, 0, 0, { opacity: 0 }); } else if (old[0] !== x || old[1] !== top) carry(el, old[0] - x, old[1] - top); }); was.current = next;

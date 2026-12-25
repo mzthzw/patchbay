@@ -16,7 +16,9 @@
 .tray { align-self: start; padding-top: 6px; } .tray h2, .library h2, .here-already h2 { font-size: 16px; line-height: 22px; letter-spacing: -.01em; } .tray-ways { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 6px; }
 .brought { display: flex; align-items: center; gap: 10px; min-height: 42px; border-bottom: 1px solid var(--line); } .brought b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .brought small { margin-left: auto; white-space: nowrap; color: var(--ink-2); } .brought svg, .brought .marks { flex: none; } .file-mark { color: var(--ink-2); } .tray > .text { margin-top: 10px; }
 .brought-left { padding: 12px 0 14px; border-bottom: 1px solid var(--line); font-size: 13px; line-height: 19px; } .brought-left h3 { font-size: 13px; line-height: 19px; } .brought-left ul { display: grid; gap: 6px; margin: 6px 0 0; padding-left: 14px; list-style: "\2013\00a0\00a0"; color: var(--ink-2); overflow-wrap: anywhere; } .brought-left .text { margin-top: 8px; }
-.fresh-go { grid-column: 1 / -1; display: flex; align-items: center; gap: 16px; min-height: 40px; margin-top: 6px; } .fresh-go .button { min-width: 116px; height: 40px; } .fresh-go .note { margin: 0; }
+/* What is brought has the right column to itself, however long it gets: the button stays under the sentence. */
+.fresh-top { grid-template-rows: auto 1fr; } .tray { grid-area: 1 / 2 / span 2; }
+.fresh-go { grid-area: 2 / 1; align-self: start; display: flex; align-items: center; gap: 16px; min-height: 40px; margin-top: 6px; } .fresh-go .button { min-width: 116px; height: 40px; } .fresh-go .note { margin: 0; }
 .fresh-from { margin-top: 40px; padding-top: 26px; border-top: 1px solid var(--line); }
 .library-top { display: flex; align-items: center; gap: 20px; } .library-top .search { max-width: 320px; margin-left: auto; }
 .library-split { display: flex; align-items: flex-start; gap: 22px; margin-top: 12px; } .library .kinds { position: static; min-width: 172px; }
@@ -28,7 +30,7 @@
 @media (max-width: 1099px) { .fresh { --side: 270px; } }
 @media (max-width: 859px) {
   .fresh-top, .fresh-from { grid-template-columns: minmax(0, 1fr); } .say-field > * { padding: 14px 14px 16px; min-height: calc(4.38em + 30px); } .heard { display: flex; flex-wrap: wrap; gap: 14px 20px; margin: 14px 0 0; } .heard li { position: static; } .heard .socket, .heard-quiet { display: none; } .heard li:not(.heard-none) { padding-left: 9px; border-left: 3px solid var(--wire); } .heard button { align-items: flex-start; text-align: left; } .heard-none { display: none; }
-  .tray { margin-top: 26px; } .fresh-go { margin-top: 22px; flex-wrap: wrap; } .fresh-go .button { width: 100%; height: 46px; } .tray-ways .button { flex: 1; height: 44px; } .brought { min-height: 46px; } .library-top { flex-wrap: wrap; gap: 10px; } .library-top .search { max-width: none; flex: 1 0 100%; margin: 0; } .here-already { margin-top: 34px; }
+  .fresh-top { grid-template-rows: none; } .tray, .fresh-go { grid-area: auto; } .tray { margin-top: 26px; } .fresh-go { margin-top: 22px; flex-wrap: wrap; } .fresh-go .button { width: 100%; height: 46px; } .tray-ways .button { flex: 1; height: 44px; } .brought { min-height: 46px; } .library-top { flex-wrap: wrap; gap: 10px; } .library-top .search { max-width: none; flex: 1 0 100%; margin: 0; } .here-already { margin-top: 34px; }
 }
 
 /* Reading: the files, the page itself, and what was found, on cables to the very lines. */
