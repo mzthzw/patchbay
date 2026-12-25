@@ -9,7 +9,7 @@ import { bundle } from "../bundle.ts";
 import { nameOf, speech } from "../tool.ts";
 import { Unwritable } from "../parts.ts";
 import type { Whole } from "../types.ts";
-import { alwaysOf, envName } from "./always.ts";
+import { alwaysOf, envName, tokenIn } from "./always.ts";
 
 /** Whether a platform is spoken to in something else than JSON by any call the agent makes: the service then writes those calls and reads their answers. */
 export function speaks(whole: Whole, use: PlatformUse): boolean {
@@ -47,8 +47,10 @@ export function fits(platform, name, method, path) {
   const want = op.at.split("/"), got = path.split("/"), rest = want.findIndex((x) => /^\\{\\+/.test(x));
   return (rest < 0 ? want.length === got.length : got.length >= want.length) && want.every((x, i) => (rest >= 0 && i >= rest) || (/\\{/.test(x) ? !!got[i] : x === got[i]));
 }
+/** A call with a field that is itself called "body" is given its fields by name, so that the whole is not taken for that field. */
+const named = (op, given) => Object.hasOwn(op.body?.fields ?? {}, "body") && typeof given === "object" && given !== null && !Array.isArray(given);
 export function write(platform, name, given) {
-  const op = calls[platform][name], { base, ...call } = op.call, { headers, body } = wire.build({ ...op, call: { ...call, path: "/" } }, here, given === undefined ? {} : { body: given });
+  const op = calls[platform][name], { base, ...call } = op.call, { headers, body } = wire.build({ ...op, call: { ...call, path: "/" } }, here, given === undefined ? {} : named(op, given) ? given : { body: given });
   return { body: body === undefined ? undefined : Buffer.from(body), headers: Object.fromEntries(Object.entries(headers).map(([k, v]) => [k.toLowerCase(), v])) };
 }
 export function read(platform, name, reply) {
@@ -67,7 +69,7 @@ export function service(title: string, uses: { whole: Whole; use: PlatformUse }[
     const p = whole.platforms[u.id]!, mine = all.flatMap((x) => callsOn(x.whole, x.use)), auth = p.auth.find((a) => a.kind === u.auth) ?? p.auth[0]!, bases = [...new Set(mine.map((c) => hostOf(c.op, p)))];
     // Every part of an address up to the path is fixed here, so a call can never be sent to another place.
     const base = (bases[0] ?? p.host).replace(/\{\+?([^{}]+)\}/g, (all, n: string) => u.where?.[n] ?? all), origin = base.startsWith("http") ? /^https?:\/\/[^/]+/.exec(base)![0] : base;
-    const always = alwaysOf(whole.facts[u.id], origin);
+    const always = alwaysOf(whole.facts[u.id], origin), named = tokenIn(auth, whole.facts[u.id]);
     env.push("", `# ${p.name}`);
     if (auth.kind.startsWith("oauth")) env.push(`# The client of your own ${p.name} app.${auth.kind === "oauth-code" ? " Its redirect address is ADDRESS with /back after it." : ""}`, `${envName(name, "client_id")}=`, `${envName(name, "client_secret")}=`);
     else if (signing(auth)) for (const [f, says] of SIGNS[signing(auth)!]!) env.push(`# ${says}`, `${envName(name, f)}=`);
@@ -76,7 +78,7 @@ export function service(title: string, uses: { whole: Whole; use: PlatformUse }[
     for (const [, n] of origin.matchAll(/\{(\w+)\}/g)) env.push(`# ${p.blanks.find((x) => x.name === n)?.label ?? `The "${n}" in the address`}`, `${envName(name, n!)}=`);
     for (const a of always) if ("ask" in a) env.push(`# ${a.name}: ${a.ask}`, `${envName(name, a.name)}=`); else if ("find" in a) env.push(`# ${a.name}: the first one found is used, unless it is set here`, `# ${envName(name, a.name)}=`);
     const calls = [...new Map(mine.map((c) => { const path = hostOf(c.op, p).replace(/^https?:\/\/[^/]+/, "") + c.op.call.path.replace(/\?.*$/, ""); return [`${c.op.call.method} ${path}`, [c.op.call.method, path]] as const; })).values()];
-    return [name, { title: p.name + (u.alias ? ` (${u.alias})` : ""), base: origin, as: u.as, ...(all.some((x) => x.use.alone) ? { alone: true } : {}), auth, ...(signing(auth) ? { signs: signing(auth) } : {}), scopes: [...new Set(all.flatMap((x) => scopesOf(x.whole, x.use)))], always, calls }];
+    return [name, { title: p.name + (u.alias ? ` (${u.alias})` : ""), base: origin, as: u.as, ...(all.some((x) => x.use.alone) ? { alone: true } : {}), auth, ...(named ? { token: named } : {}), ...(signing(auth) ? { signs: signing(auth) } : {}), scopes: [...new Set(all.flatMap((x) => scopesOf(x.whole, x.use)))], always, calls }];
   }));
   const config = `/** What this agent uses, and no more: where each platform is, how people sign in to it, and the calls that are passed on. */\nconst agent = ${JSON.stringify({ title, platforms }, null, 2).replace(/\[\n\s+("(?:GET|POST|PUT|PATCH|DELETE)"),\n\s+("[^"]*")\n\s+\]/g, "[$1, $2]")};`;
   const also = writer(uses), signs = Object.values(platforms).some((p) => p.signs);

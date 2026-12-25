@@ -71,8 +71,10 @@ export const FRONTS: Partial<Record<FrontId, FrontNodes>> = {
   },
   api: {
     name: "an address of its own", about: "A POST with { say, session, person: { id, name, email } }, from a system you trust: it says who is asking.", login: ["httpHeaderAuth", "Key for the agent's address"],
-    hears: ["Message by API", "webhook", { httpMethod: "POST", path: "={{NAME}}", authentication: "headerAuth", responseMode: "lastNode", options: {} }, { webhookId: "" }],
+    hears: ["Message by API", "webhook", { httpMethod: "POST", path: "={{NAME}}", authentication: "headerAuth", responseMode: "responseNode", options: {} }, { webhookId: "" }],
     asks: `{ say: m.body.say, session: "api:" + (m.body.session ?? m.body.person?.id), person: m.body.person }`,
+    // A part of its own that answers: n8n keeps the caller for it while a yes is waited for. "The last node" gives the caller an error then.
+    says: ["Answer the caller", "respondToWebhook", { respondWith: "json", responseBody: "={{ JSON.stringify({ text: $json.text }) }}", options: {} }],
   },
 };
 
@@ -171,7 +173,7 @@ export function mainFlow(whole: Whole, given: MainGiven): Main {
     flow.add("Hand it over", "executeWorkflow", { ...calling(given.hand.to, { because: "={{ $json.hand.because }}", why: "={{ $json.hand.why }}", topic: "={{ $json.hand.topic }}", said: "={{ $json.hand.said }}", about: "={{ $json.about }}" }, { topic: "any", said: "any", about: "object" }), options: { waitForSubWorkflow: true } }, [6.3, -1.3], { onError: "continueRegularOutput" });
     flow.join(into, "Hand it over", 1);
   }
-  if (rules?.starts && given.check && rows > front.length) mayStart(flow, given.check, into, "Agent", { self: "$('Settings').first().json.asked.by", event: "$json.about.event", about: "$json.about" }, [5.4, -3]); else flow.join(into, "Agent");
+  const not = rules?.starts && given.check ? mayStart(flow, given.check, into, "Agent", { event: "$json.about.event", about: "$json.about" }, [5.4, -3]) : undefined; if (!not) flow.join(into, "Agent");
   const m = modelNode(whole);
   flow.add("Model", m.kind, m.parameters, [5.6, 1.5], login(m.login)); flow.join("Model", "Agent", 0, "ai_languageModel");
   flow.add("Conversation", "@memoryBufferWindow", { sessionIdType: "customKey", sessionKey: "={{ $('Before the agent').first().json.about.session }}", contextWindowLength: 40 }, [6.4, 1.5]); flow.join("Conversation", "Agent", 0, "ai_memory");
@@ -216,8 +218,10 @@ export function mainFlow(whole: Whole, given: MainGiven): Main {
   if (says.length || given.entry) {
     let from = told, out = (_: number) => 0;
     if (rows > 1 || !says.length) { flow.add("Where to", "switch", ways("$json.front", [...says.map((f) => ({ is: f.id as string, name: FRONTS[f.id]!.name })), ...here.map((h) => ({ is: h.id, name: h.name }))]), [8.7 + first * 0.7, 0]); flow.join(from, "Where to"); from = "Where to"; out = (n) => n; }
-    says.forEach((f, n) => { const x = FRONTS[f.id]!, k = x.says!; flow.add(k[0], k[1], k[2], [9.7 + first * 0.7, n - (says.length - 1) / 2], login(x.login)); flow.join(from, k[0], out(n)); });
+    says.forEach((f, n) => { const x = FRONTS[f.id]!, k = x.says!; flow.add(k[0], k[1], k[2], [9.7 + first * 0.7, n - (says.length - 1) / 2], k[1] === "respondToWebhook" ? {} : login(x.login)); flow.join(from, k[0], out(n)); });
     if (here.length) { flow.add("Give the answer back", "set", made("{ text: $json.text, result: $json.text }"), [9.7 + first * 0.7, says.length - (says.length - 1) / 2]); here.forEach((_, n) => flow.join(from, "Give the answer back", out(says.length + n))); }
+    // Whoever wrote is told why it did not start.
+    if (not) { flow.add("Say why not", "code", code(`const { about } = $("Before the agent").first().json, { asked } = $("Settings").first().json;\nreturn [{ json: { text: $input.first().json.says, front: asked.front ?? "nobody", reply: about.reply, session: about.session } }];`), [7, -1]); flow.join(not, "Say why not"); flow.join("Say why not", from === told ? says[0] ? FRONTS[says[0].id]!.says![0] : "Give the answer back" : from); }
   }
   flow.note(`## ${b.title}\n${b.job}\n\n**Settings** is a workflow of its own: open it and fill in what is empty.\nEach tool is a workflow of its own too, with its steps.${rules ? " What they write goes past **check and ask** first." : ""}`, [-0.35, top - 1.75], 3, 1.3, 5);
   return { flow, began: Object.fromEntries(own.map(({ at }, i) => [at, got.lines[i]!])), looks: got.looks, heard };

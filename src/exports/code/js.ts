@@ -102,6 +102,12 @@ function namesIn(source: string, words: string[]): string[] {
   return [...out];
 }
 
+/** Whether a rule about starts speaks of what came in, which there is none of where a person writes. */
+function ofEvent(r: Rule, words: string[], book: RuleBook): boolean {
+  const seen = new Set<string>(), look = (source: string, w: string[]): boolean => { let hit = false; try { walk(parse(source, w), (n) => { if (n.k !== "name" || seen.has(n.name)) return; seen.add(n.name); const at = book.facts?.[n.name]?.at; hit ||= n.name === "event" || (at === undefined ? [] : typeof at === "string" ? [at] : Object.values(at)).some((x) => look(x, [])); }); } catch { /* It says so when it is asked. */ } return hit; };
+  return [r.on].flat().includes("start") && [r.when, "that" in r.then ? r.then.that : undefined, "where" in r.then ? r.then.where : undefined].some((x) => typeof x === "string" && look(x, words));
+}
+
 function ruleJs(r: Rule, words: string[], book: RuleBook): string {
   const t = r.then, on = [r.on].flat(), cond = (s: string, what: string) => `(c) => ${conditionJs(s, words, what)}`;
   const parts = [`id: ${text(r.id)}`, `on: ${text(on.filter((o) => typeof o === "string").map((o) => o.trim()))}`];
@@ -119,7 +125,7 @@ function ruleJs(r: Rule, words: string[], book: RuleBook): string {
     case "only": lines.push(`then: { do: "only", list: ${text(t.list)}, where: ${cond(t.where, `its "where" cannot be read`)}, asks: ${text(t.where)} }`); break;
     default: lines.push(`then: { ${inner(t)} }`);
   }
-  const more = { ...(r.starts ? { starts: r.starts } : {}), ...(r.ends ? { ends: r.ends } : {}), ...(r.beats?.length ? { beats: r.beats } : {}), ...(heldBy(r) === "read" ? { held: "read" } : {}) };
+  const more = { ...(r.starts ? { starts: r.starts } : {}), ...(r.ends ? { ends: r.ends } : {}), ...(r.beats?.length ? { beats: r.beats } : {}), ...(heldBy(r) === "read" ? { held: "read" } : {}), ...(ofEvent(r, words, book) ? { event: true } : {}) };
   if (Object.keys(more).length) lines.push(inner(more));
   return `    // ${r.id}. ${line(r.says)}${r.from ? ` (${line(`${r.from.file}, ${r.from.at}`)})` : ""}\n    { ${lines.join(",\n      ")},\n      says: ${text(r.says)}${r.from ? `, from: ${text(`${r.from.file}, ${r.from.at}`)}` : ""}${r.from?.quote && heldBy(r) === "read" ? `, quote: ${text(r.from.quote)}` : ""} },`;
 }

@@ -42,7 +42,7 @@ export function signIns({ secret, folder, address, env = process.env, net = engi
     const out = [];
     for (const h of written.always[name] ?? []) {
       let v = h.value ?? set(name, h.name);
-      if (!v && h.find) { const r = await net(written.base[name] + h.find, { method: "GET", headers: { authorization: `Bearer ${token}`, accept: "application/json" } }).catch(() => undefined), got = await r?.json().catch(() => undefined); v = (Array.isArray(got) ? got[0] : got)?.[h.give]; }
+      if (!v && h.find) { const r = await net(written.base[name] + h.find, { method: "GET", headers: { ...(written.tokens?.[name] ? { [written.tokens[name].name]: `${written.tokens[name].prefix ?? ""}${token}` } : { authorization: `Bearer ${token}` }), accept: "application/json" } }).catch(() => undefined), got = await r?.json().catch(() => undefined); v = (Array.isArray(got) ? got[0] : got)?.[h.give]; }
       if (v) out.push({ in: "header", name: h.name, value: String(v) });
     }
     return out;
@@ -80,7 +80,9 @@ export function signIns({ secret, folder, address, env = process.env, net = engi
     const v = person !== undefined ? await stored(x, name, lineOf(name, `person:${person}`), stale) : whose === "alone" && auth.kind === "oauth-code" ? await stored(x, name, lineOf(name, "alone"), stale) : await account(x, name, whose === "alone", stale);
     if (!v) return undefined;
     const { always: more, as, until, refresh, ...credential } = v;
-    return { auth, credential, base: { where: { ...where(name, use), ...v.where }, ...(more?.length ? { always: more } : {}) }, as: as ?? person ?? `the ${x.platform.name} account` };
+    // Some platforms want the token of a sign-in under a name of their own.
+    const under = /^oauth-/.test(auth.kind) && written.tokens?.[name];
+    return { auth: under ? { kind: "key", in: "header", ...under } : auth, credential, base: { where: { ...where(name, use), ...v.where }, ...(more?.length ? { always: more } : {}) }, as: as ?? person ?? `the ${x.platform.name} account` };
   }
 
   // ---- signing in

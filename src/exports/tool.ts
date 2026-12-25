@@ -219,9 +219,11 @@ function untyped(file: string, source: string | undefined): string {
 }
 /** `others`: what other files take from it by name. */
 function wrapped(file: string, js: string, others: string[]): string {
-  const name = fileName(file), own = /export\s+default\s+/.test(js), give = others.length ? `{ ${others.join(", ")} }` : "";
-  let inner = own && give ? js.replace(/export\s+default\s+(async\s+)?function\s*\w*/, (_, a: string | undefined) => `const _own = ${a ?? ""}function ${name}`).replace(/export\s+default\s+/, "const _own = ") : js.replace(/export\s+default\s+(async\s+)?function\s*\w*/, (_, a: string | undefined) => `return ${a ?? ""}function ${name}`).replace(/export\s+default\s+/, "return ");
-  inner = inner.replace(/^export\s+/gm, "").trim(); if (give) inner += own ? `\n;return Object.assign(_own, ${give});` : `\nreturn ${give};`;
+  const name = fileName(file), give = others.length ? `{ ${others.join(", ")} }` : ""; let own = "";
+  // What it gives is given at the very end: a file may set up what it uses below its first function, and other lines call that by its own name.
+  let inner = js.replace(/export\s+default\s+(async\s+)?function\s*(\*?)\s*(\w*)/, (_, a: string | undefined, star: string, had: string) => { own = had || name; return `${a ?? ""}function${star} ${own}`; });
+  if (!own) inner = inner.replace(/export\s+default\s+/, () => { own = "_own"; return "const _own = "; });
+  inner = `${inner.replace(/^export\s+/gm, "").trim()}\nreturn ${own && give ? `Object.assign(${own}, ${give})` : own || give};`;
   return `/** ${file} */\nconst ${name} = (() => {\n${inner.split("\n").map((l) => (l ? `  ${l}` : l)).join("\n")}\n})();`;
 }
 /** Blanks in an address that are the customer's own: "https://{instance}.service-now.com". */

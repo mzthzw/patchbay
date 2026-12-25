@@ -101,6 +101,12 @@ for (const id of ["product-recall", "customer-incident-desk"]) test(`${id}: its 
   // A thinking step is given only the bases that it names.
   for (const f of b.flows ?? []) for (const n of nodes(w, `flow-${f.id}`).nodes.filter((x) => x.name.startsWith("look_up"))) { const only = JSON.parse(n.parameters.workflowInputs.value.bases) as string[], other = names.find((k) => !only.includes(k))!; assert.match(await look(w, { ask: "credit", base: other, bases: JSON.stringify(only), about: about() }), /^You can look only in/); }
   assert.equal(nodes(w, "agent").nodes.filter((n) => n.name === "look_up").length, 1);
+  const every = w.files.filter((f) => /^workflows\/.*\.json$/.test(f.path)).flatMap((f) => (JSON.parse(f.text) as { nodes: any[] }).nodes);
+  // Whoever sets it up is told of every login that a part wants, and a group that a table names is asked by its own name.
+  const wants = new Set(every.flatMap((n) => Object.values(n.credentials ?? {}).map((c: any) => c.name as string))), told = new Set(w.logins.map((l) => l.name)); assert.deepEqual([...wants].filter((n) => !told.has(n)), []);
+  assert.doesNotMatch(w.files.map((f) => f.text).join("\n"), /\[object [A-Z]?object\]/i);
+  // A text that is not JSON goes to the sign-in service in a field that takes it.
+  for (const n of every) if (/\.content\.update/.test(n.parameters.jsonHeaders ?? "")) { assert.equal(n.parameters.contentType, "raw"); assert.match(n.parameters.body, /JSON\.stringify/); }
   const flows = (b.flows ?? []).filter((f) => JSON.stringify(f).includes('"bases"')); for (const f of flows) { const { nodes: all, connections } = nodes(w, `flow-${f.id}`), to = connections.look_up.ai_tool[0][0].node; assert.match(all.find((n) => n.name === to)!.parameters.options.systemMessage, /# What you can look up/); }
   assert.equal(flows.length, id === "customer-incident-desk" ? 3 : 0);
   for (const c of [...w.carries, ...make.plan(whole)]) { assert.doesNotMatch(c.so ?? "", /as a project|In a project/); if (c.at.startsWith("knowledge.")) assert.notEqual(c.how, "not"); }

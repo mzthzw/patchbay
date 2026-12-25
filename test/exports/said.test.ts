@@ -32,5 +32,7 @@ test("a rule keeps work from starting by itself, and one that asks does too", ()
   for (const [then, says] of [[{ do: "stop", tell: "Too small to start for" }, /Too small/], [{ do: "ask", who: "person" }, /Somebody has to agree to a start/]] as const) {
     const w = { ...whole, books: whole.books.map((b) => ({ ...b, rules: [...b.rules, rule(then)] })) }, c = checked(w), start = (event: object) => c.check({ writes: [{ at: "start", start: true, given: { event } }], scope, conversation: "c", now: Date.parse("2026-06-15T09:00:00Z"), before: [] });
     assert.equal(c.rules.starts, true); assert.equal(start({ amount: 5 }).do, "stop"); assert.match(start({ amount: 5 }).tell, says); assert.equal(start({ amount: 50 }).do, "yes");
+    // Where a person writes nothing came in, so a rule about what came in is not theirs, as in the engine.
+    assert.equal(c.check({ writes: [{ at: "start", start: true, given: {} }], scope, conversation: "c", now: Date.parse("2026-06-15T09:00:00Z"), before: [] }).do, "yes");
   }
 });

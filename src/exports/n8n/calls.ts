@@ -42,7 +42,8 @@ export function asNode(whole: Whole, c: OneCall, ways: Ways): AsNode {
       method: c.op.call.method, url: `=${path}${c.how.query ? "{{ $json.query }}" : ""}`,
       ...(service ? { authentication: "genericCredentialType", genericAuthType: "httpHeaderAuth" } : login.own ? { authentication: "predefinedCredentialType", nodeCredentialType: login.type } : { authentication: "genericCredentialType", genericAuthType: login.type }),
       ...(heads ? { sendHeaders: true, specifyHeaders: "json", jsonHeaders: `={{ ${headers} }}` } : service ? { sendHeaders: true, specifyHeaders: "keypair", headerParameters: { parameters: [{ name: "x-person", value: `={{ ${who} }}` }] } } : {}),
-      ...(!c.how.body ? {} : c.how.media ? { sendBody: true, contentType: "raw", rawContentType: c.how.media, body: "={{ $json.body }}" } : { sendBody: true, contentType: "json", specifyBody: "json", jsonBody: "={{ $json.body }}" }),
+      // A file or a plain text goes to the service as JSON too, and n8n's own JSON field takes only what stands between brackets.
+      ...(!c.how.body ? {} : named && c.op.body?.type !== "object" ? { sendBody: true, contentType: "raw", rawContentType: "application/json", body: "={{ JSON.stringify($json.body ?? null) }}" } : c.how.media ? { sendBody: true, contentType: "raw", rawContentType: c.how.media, body: "={{ $json.body }}" } : { sendBody: true, contentType: "json", specifyBody: "json", jsonBody: "={{ $json.body }}" }),
       options: { response: { response: { fullResponse: true, neverError: true } } },
     },
     credentials: service ? { httpHeaderAuth: { id: null, name: SERVICE } } : { [login.type]: { id: null, name: loginName(whole, c.use) } },

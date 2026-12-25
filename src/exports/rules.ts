@@ -4,6 +4,7 @@ import type { Operation } from "../catalogue/types.ts";
 import type { PlatformUse } from "../blueprint/types.ts";
 import type { Rule, RuleBook, Who } from "../rules/types.ts";
 import { may } from "../runtime/access.ts";
+import { whoIn as whoOf } from "../rules/tables.ts";
 import { approver } from "../runtime/doing.ts";
 import { approvalsOf, capsOf } from "../runtime/settings.ts";
 import { hoursOf, weekOf } from "./code/tree.ts";
@@ -58,9 +59,9 @@ export function rulesCode(whole: Whole, tools: ToolCode[] = whole.blueprint.tool
   const set = approvalsOf(b), cap = capsOf(b).amount, moves = made.some((c) => c.op.effect === "money"), two = moves ? set.two : undefined, next = set.nobody === "stand-in", known = (v: string | undefined): Who[] => (v && !v.trim().startsWith("=") ? [{ group: v.trim() }] : []);
   const twice = moves && b.guards?.twice !== "mark";
   const last = approver(b), named = [...(two || twice || made.some((c) => c.may.go === "ask") ? [last] : []), ...known(two?.who), ...(next || (moves && (two || set.notOwn === "no")) ? known(set.standIn) : []), ...acts.flatMap((t) => (t.do === "ask" ? [t.who, ...(t.late?.do === "ask" ? [t.late.who] : [])] : []))].flatMap(whoIn);
-  const tables = books.flatMap((k) => (k.tables ?? []).flatMap((t) => t.out.filter((o) => o.type === "who").flatMap((o) => t.rows.flatMap((r) => String(r.then[o.name] ?? "").split(",").map((x) => x.trim()).filter(Boolean)))));
+  const tables = books.flatMap((k) => (k.tables ?? []).flatMap((t) => t.out.filter((o) => o.type === "who").flatMap((o) => t.rows.flatMap((r) => { const w = whoOf(r.then[o.name]); return w === undefined ? [] : whoIn(w); }))));
   const groups = Object.assign({}, ...books.map((k) => k.groups ?? {})) as NonNullable<RuleBook["groups"]>;
-  for (const w of [...named, ...tables.map((g): Exclude<Who, Who[]> => (g === "person" ? "person" : { group: g }))]) {
+  for (const w of [...named, ...tables]) {
     if (w === "person") { asked.set("person", { key: "person", label: "the person who asked" }); if (b.starts.some((s) => s.on !== "message") || b.flows?.length) asked.set("keeper", { key: "keeper", label: "whoever looks after it", about: "Asked when it began by itself and nobody is there." }); } else if ("group" in w) { const g = groups[w.group]; asked.set(w.group.toLowerCase(), { key: w.group.toLowerCase(), label: w.group, ...(g?.about ? { about: g.about } : {}), ...(g?.people?.length ? { people: g.people } : {}) }); } else if ("call" in w) {
       const at = `${w.call}#${people.length + 1}`;
       read(w.call, w.with ?? {});

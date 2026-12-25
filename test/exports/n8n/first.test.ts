@@ -1,7 +1,11 @@
 // The code of the workflows, run once by itself with what n8n gives it, so that a slip in it is found without n8n.
 import assert from "node:assert/strict";
+import { cpSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
 import { n8n } from "../../../src/exports/n8n/index.ts";
+import { wholeOf } from "../../../src/exports/whole.ts";
+import { REAL, repo } from "../../help/repo.ts";
 import { sample } from "../sample.ts";
 
 type W = { name: string; nodes: { name: string; type: string; parameters: { jsCode?: string } }[] };
@@ -51,4 +55,27 @@ test("somebody who asks for a person gets one without the model, and the first d
   const [to] = await who({ ...asks.hand, said: "<!channel> see https://pay.example.net/x @here" }); assert.deepEqual([to.do, to.who], ["desk 3", "Credit team"]); assert.doesNotMatch(to.text, /<!|pay\.example\.net\/x|@here/); assert.match(to.text, /Jo Hale needs a person/);
   const failed = flows.find((f) => f.path.endsWith("/failed.json"))!.w; assert.match(JSON.stringify(failed), /Tell Wren Halloran in Slack/); assert.match(JSON.stringify(failed), /C0WATCH001/);
   const line = (at: string) => w.carries.find((c) => c.at === at)!; assert.equal(line("handover.to.0").how, "own"); assert.equal(line("handover.to.3").how, "not"); assert.match(line("handover").so!, /Nobody is reminded/);
+});
+
+test("a rule about starts holds for what a person writes too, and they are told why; whoever calls is answered by a part that can wait", async () => {
+  const { whole } = sample("late-invoices"); whole.books = whole.books.map((b, i) => (i ? b : { ...b, rules: [...b.rules, { id: "LI-90", says: "Only the credit team works on this.", on: ["start"], when: "person.id is not empty and person.id != \"jo\"", then: { do: "stop", tell: "Ask the credit team." } }] })) as typeof whole.books;
+  whole.blueprint.fronts = [{ id: "slack" }, { id: "api" }]; whole.blueprint.starts = [{ on: "message" }];
+  const w = await n8n.write(whole), flows = w.files.filter((f) => f.path.startsWith("workflows/")).map((f) => ({ path: f.path, w: JSON.parse(f.text) as W & { connections: any } })), main = flows.find((f) => f.path === "workflows/agent.json")!.w;
+  const to = (n: string, out = 0) => main.connections[n].main[out].map((x: any) => x.node);
+  assert.deepEqual(to("Before the agent"), ["What the rules say of the start"]); assert.deepEqual([to("May it start?"), to("Go on"), to("May it start?", 1), to("It did not start"), to("Say why not")], [["Go on"], ["Agent"], ["It did not start"], ["Say why not"], ["Where to"]]);
+  const rules = (id: string) => run("check-and-ask", "Go through the rules", { "When something is about to be done": [{ what: "start", writes: [{ at: "start", start: true, given: {} }], about: { ...about, person: { ...person, id } } }], "What was done earlier": [] }, [], flows);
+  assert.equal((await rules("jo"))[0].out.go, "yes"); const [no] = await rules("rowan"); assert.equal(no.out.go, "stop"); assert.match(no.out.tell, /Ask the credit team\. \(LI-90\)/);
+  const [says] = await run("agent", "Say why not", { "Before the agent": [{ about: { ...about, reply: { channel: "D0" } } }], Settings: [{ asked: { front: "slack" } }] }, [{ says: no.out.tell }], flows); assert.deepEqual([says.text, says.front, says.reply.channel], [no.out.tell, "slack", "D0"]);
+  // With "the last node" n8n gives the caller an error as soon as a yes is waited for.
+  assert.equal((main.nodes.find((n) => n.name === "Message by API")!.parameters as { responseMode?: string }).responseMode, "responseNode"); assert.ok(main.nodes.some((n) => n.type.endsWith(".respondToWebhook"))); assert.match(w.carries.find((c) => c.at === "fronts.api")!.so!, /stays open until they have/);
+});
+
+test("a rule that looks at what an earlier step gave is shown it", async () => {
+  const r = await repo(); for (const d of ["agents", "rules", "knowledge"]) cpSync(join(REAL, "examples/product-recall", d), join(r.root, d), { recursive: true });
+  for (const k of readdirSync(join(r.root, "knowledge"))) await r.run(`kb build ${k}`);
+  const w = await n8n.write(wholeOf(r.root, "product-recall", r.shop.shelf)), flows = w.files.filter((f) => f.path.startsWith("workflows/")).map((f) => ({ path: f.path, w: JSON.parse(f.text) as W })), tool = flows.find((f) => f.path.endsWith("tool-refund-customer.json"))!.w;
+  assert.match(JSON.stringify(tool.nodes.find((n) => n.name === "Check and ask")!.parameters), /\$json\.steps/); assert.match(tool.nodes.find((n) => n.name === "What comes next")!.parameters.jsCode!, /steps: known\(now\.steps\)/);
+  const go = async (steps: unknown) => JSON.stringify((await run("check-and-ask", "Go through the rules", { "When something is about to be done": [{ what: "check", writes: [{ at: "rf", call: "shopify.admin.refund.create", step: "rf", given: { input: { orderId: "gid://shopify/Order/1" } } }], steps, input: {}, about }] }, [], flows))[0]);
+  // The sum is known, so the next thing is what was paid back today. Without the step it stops there.
+  assert.match(await go({ l: { amount: "13.00" } }), /^\{"do":"count"/); assert.match(await go({}), /refund is not there/);
 });

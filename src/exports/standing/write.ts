@@ -9,7 +9,7 @@ import { blanksOf, hostOf } from "../../runtime/wire.ts";
 import { SIGNED } from "../events.ts";
 import { every, groupsOf } from "../flows.ts";
 import { callsOn, scopesOf } from "../scopes.ts";
-import { alwaysOf, envName } from "../service/always.ts";
+import { alwaysOf, envName, tokenIn } from "../service/always.ts";
 import { READS } from "../tool.ts";
 import type { Login, Whole, Written } from "../types.ts";
 
@@ -63,10 +63,10 @@ const SIGNS: Record<string, [string, string][]> = {
 export interface Standing { files: Written["files"]; logins: Login[]; /** Where things are asked, for the text of an output. */ reads: string[] }
 /** `folder`: where it goes inside the output. `who`: what calls it, for the notes beside the settings. */
 export function standing(whole: Whole, { folder = "agent", who = "What people meet it through", elsewhere = [], asked = "" }: { folder?: string; who?: string; /** Starts that something else begins, by their key. */ elsewhere?: string[]; /** What is told that somebody asked. */ asked?: string } = {}): Standing {
-  const b = whole.blueprint, env: string[] = [], logins: Login[] = [], scopes: Record<string, string[]> = {}, always: Record<string, unknown> = {}, base: Record<string, string> = {}, blanks: Record<string, string[]> = {};
+  const b = whole.blueprint, env: string[] = [], logins: Login[] = [], scopes: Record<string, string[]> = {}, always: Record<string, unknown> = {}, tokens: Record<string, { name: string; prefix?: string }> = {}, base: Record<string, string> = {}, blanks: Record<string, string[]> = {};
   for (const [name, { whole: w, use }] of usesOf(whole)) {
     const p = w.platforms[use.id]!, mine = callsOn(w, use), auth = p.auth.find((a) => a.kind === use.auth) ?? p.auth[0], origin = /^https?:\/\/[^/]+/.exec((mine[0] ? hostOf(mine[0].op, p) : p.host).replace(/\{\+?([^{}]+)\}/g, (all, n: string) => use.where?.[n] ?? all))?.[0] ?? p.host;
-    scopes[name] = scopesOf(w, use); base[name] = origin; always[name] = alwaysOf(w.facts[use.id], origin);
+    scopes[name] = scopesOf(w, use); base[name] = origin; always[name] = alwaysOf(w.facts[use.id], origin); const under = tokenIn(auth, w.facts[use.id]); if (under) tokens[name] = under;
     blanks[name] = [...new Set(mine.flatMap((c) => blanksOf(c.op, p)))].filter((n) => use.where?.[n] === undefined);
     env.push("", `# ${p.name}${use.alias ? ` (${use.alias})` : ""}`);
     const kindOf = (a: typeof auth) => (a?.kind !== "signed" ? a?.kind ?? "key" : /aws|sigv4/i.test(a.scheme) ? "aws" : "oauth1"), kind = kindOf(auth), fields = (k: string, at: string) => { for (const [f, says] of SIGNS[k] ?? SIGNS.key!) env.push(`# ${says}`, `${envName(at, f)}=`); };
@@ -83,7 +83,7 @@ export function standing(whole: Whole, { folder = "agent", who = "What people me
   const settings = Object.entries(b.settings ?? {}).filter(([, s]) => s.value === undefined);
   if (settings.length) env.push("", "# Settings", ...settings.flatMap(([k, s]) => [`# ${s.about}`, `SETTING_${k.replace(/\W+/g, "_").toUpperCase()}=`]));
   const effect = (id: string) => whole.calls[id]?.effect ?? Object.values(whole.calls).find((o) => id.endsWith(o.id.slice(o.id.indexOf("."))))?.effect, callsIn = (steps: unknown): string[] => [...JSON.stringify(steps).matchAll(/"call":"([^"]+)"/g)].map((m) => m[1]!), reads = b.tools.filter((t) => callsIn(t.steps).every((c) => effect(c) === "read")).map((t) => t.name);
-  const agent = { ...one(whole), scopes, always, base, blanks, events, signed: Object.fromEntries(ids.filter((id) => SIGNED[id]).map((id) => [id, SIGNED[id]])), groups: groupsOf(whole), reads, ...(elsewhere.length ? { elsewhere } : {}), ...(whole.team.length ? { team: whole.team.map(one) } : {}) };
+  const agent = { ...one(whole), scopes, always, ...(Object.keys(tokens).length ? { tokens } : {}), base, blanks, events, signed: Object.fromEntries(ids.filter((id) => SIGNED[id]).map((id) => [id, SIGNED[id]])), groups: groupsOf(whole), reads, ...(elsewhere.length ? { elsewhere } : {}), ...(whole.team.length ? { team: whole.team.map(one) } : {}) };
   const code = family(whole).flatMap((w, i) => Object.entries(w.code).map(([f, text]) => ({ path: `${i ? `team/${w.blueprint.name}/` : ""}${f.replace(/\.ts$/, ".mjs")}`, text: stripTypeScriptTypes(text, { mode: "strip" }).replace(/[ \t]+$/gm, "").replace(READS, (line) => line.replace(/\.ts(["'])$/, ".mjs$1")) })));
   const tests = family(whole).flatMap((w) => (w.blueprint.tests.length ? [{ agent: w.blueprint.name, tests: w.blueprint.tests }] : []));
   const bases = [...new Map(family(whole).flatMap((w) => w.bases.map((x) => [x.name, { base: x, w }] as const))).values()], anew = bases.some((x) => x.base.refresh);

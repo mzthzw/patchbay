@@ -18,7 +18,7 @@ function judge(books, moment) {
   const wait = () => ({ go: "read", read: [...s.read.values()] });
   let changed, free = false, looked = 0;
   try {
-    const rules = books.flatMap((book) => book.rules.filter((r) => r.on.some((o) => watches(o, place))).map((r) => ({ r, book })));
+    const rules = books.flatMap((book) => book.rules.filter((r) => r.on.some((o) => watches(o, place)) && !(r.event && place.start && m.fields.event === undefined)).map((r) => ({ r, book })));
     looked = rules.length;
 
     // What is set comes first, so that every other rule sees the call as it will be sent.

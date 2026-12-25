@@ -14,7 +14,7 @@ import { allOf, backOf, toolName, type One } from "./build.ts";
 import { asNode, loginName, SERVICE, throughService } from "./calls.ts";
 import { DAYS, EARLIER } from "./done.ts";
 import { OWN } from "../../runtime/names.ts";
-import { watchTo } from "./hand.ts";
+import { reached, watchTo } from "./hand.ts";
 import { startsItself, type FlowFlow } from "./flows.ts";
 import type { Kept } from "./knows.ts";
 import { loginOf } from "./logins.ts";
@@ -90,7 +90,7 @@ export function carriesOf(all: One): Carry[] {
   if (b.watch) { const to = watchTo(b.watch); add("watch", to ? `When a workflow fails, ${b.watch.tell.who} is told in ${ASKS[to.front]!.name}` : `When a workflow fails, whoever is named in the settings is told in ${ASKS[all.asking[0]!]!.name}`, "own", { part: `${b.title}: when something fails`, so: `${to ? "" : "n8n cannot write to the place that was named. "}Each failure is told by itself, at any hour. A platform that did not answer, a limit that was reached and a start that was missed are not told: the agent says the first two to whoever is there.` }); }
   if (b.watch?.alarm) add("watch.alarm", "Telling somebody when n8n itself is not running", "not", { so: `n8n cannot say that it is down. Have something outside look at its address /healthz and write to ${b.watch.alarm}.` });
   for (const k of whole.books) for (const r of k.rules) add(`rules.books.${k.name}.${r.id}`, heldBy(r) === "read" ? "Read by a second model, which says whether it is kept" : "Written out as code in Go through the rules", "code", { part: "Go through the rules" });
-  for (const f of b.fronts) { const x = FRONTS[f.id]; if (x) add(`fronts.${f.id}`, `${x.name}: ${x.about}`, "own", { part: x.hears[0] }); else add(`fronts.${f.id}`, `People meeting it in ${f.id}`, "not", { so: "n8n has no part for this one. Give the agent a place that has one as well: Slack, Teams, Telegram, WhatsApp, email, a chat page, or an API, whose address your own front end can use." }); }
+  for (const f of b.fronts) { const x = FRONTS[f.id]; if (x) add(`fronts.${f.id}`, `${x.name}: ${x.about}`, "own", { part: x.hears[0], ...(WAITS[f.id] && all.asking.length ? { so: WAITS[f.id]! } : {}) }); else add(`fronts.${f.id}`, `People meeting it in ${f.id}`, "not", { so: "n8n has no part for this one. Give the agent a place that has one as well: Slack, Teams, Telegram, WhatsApp, email, a chat page, or an API, whose address your own front end can use." }); }
   for (const t of b.tests) add(`tests.${t.name}`, "Written to tests.json", "not", { so: "n8n has nowhere to run a test against made-up records. They are run here, against the practice platforms, and the file says what each one looks for." });
   for (const k of all.knows?.kept ?? []) knownLine(all, k, add);
   // Steps of a flow that hold code or a loop.
@@ -114,11 +114,19 @@ export function loginsOf(all: One): Login[] {
     const starts = [...b.starts, ...(b.flows ?? []).flatMap((f) => f.starts), ...one.flows.flatMap((f) => eventsOf(f.read)).map((e) => ({ on: "event" as const, platform: e.split(".")[0]!, event: e.split(".").slice(1).join("."), do: "" }))];
     for (const l of startLogins(whole, starts)) add({ ...l, scopes: [], where: l.kind === "crypto" ? "Credentials in n8n: the key the platform shows where you tell it the address" : l.name === KEY ? `Credentials in n8n: a header of your own, such as "x-key", and a long word that whoever calls has to send` : "Credentials in n8n", whose: MANY });
     if (one.answers) add({ platform: "webhook", name: KEY, kind: "httpHeaderAuth", scopes: [], where: `Credentials in n8n: a header of your own, such as "x-key", and a long word that whoever calls has to send`, whose: MANY });
+    // Where a conversation is handed over, and where a failure is told, may be a place people do not write in.
+    for (const f of new Set([...(one.hand?.told ?? []).map((x) => reached(x.desk.where)?.front), watchTo(b.watch)?.front])) if (f) add({ platform: f, name: ASKS[f]!.name, kind: ASKS[f]!.login, scopes: [], where: "Credentials in n8n", whose: MANY });
     for (const f of new Set([...fronts(whole).map((x) => x.id), ...one.asking])) for (const x of [FRONTS[f]?.login, FRONTS[f]?.hearing]) if (x) add({ platform: f, name: x[1], kind: x[0], scopes: [], where: "Credentials in n8n", whose: MANY });
   }
   if (backOf(all).length) add({ platform: "service", name: SERVICE, kind: "httpHeaderAuth", scopes: [], where: `Credentials in n8n: name "x-key", value the KEY of the sign-in service`, whose: MANY });
   return out;
 }
+
+/** Where the one who wrote is kept waiting for the answer. */
+const WAITS: Partial<Record<string, string>> = {
+  api: "Whoever calls gets the answer in the same request. Where somebody has to say yes first, the request stays open until they have, so let the caller wait that long.",
+  web: "Where somebody has to say yes first, n8n's chat page may show nothing afterwards. What was done is then in n8n's list of runs, and the person can ask again.",
+};
 
 /** The lines of one flow: what sets it going, and what each step became. */
 function flowLines(all: One, f: FlowFlow, add: (at: string, says: string, how: Carry["how"], more?: Partial<Carry>) => void): void {

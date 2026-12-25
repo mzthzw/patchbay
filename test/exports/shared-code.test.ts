@@ -14,6 +14,11 @@ test("a file goes with the files it reads, each of them once and before it is ne
   assert.deepEqual(parts.map((p) => /\/\*\* (\S+)/.exec(p)![1]), ["code/lib.ts", "code/private.ts", "code/due.ts"]);
   assert.equal(run(parts, "dueFile({ n: 1 })"), 26); assert.equal(run(parts, "privateFile(1)"), 2);
 });
+test("what a file sets up below its first function is there when it is needed", () => {
+  const files = { "code/tell.ts": 'export default function tell(n: number) { return again(n); }\nexport const word = "is";\nconst again = (n: number): string => (n ? tell(n - 1) : `it ${word} so`);', "code/use.ts": 'import tell, { word } from "./tell.ts";\nexport default async function* () { yield word + tell(2); }' };
+  assert.equal(run(codeParts(["code/tell.ts"], files), "tellFile(2)"), "it is so");
+  assert.equal(run(codeParts(["code/use.ts"], files), "typeof useFile().next"), "function");
+});
 test("what cannot be carried is said by name", () => {
   assert.throws(() => codeParts(["code/a.ts"], { "code/a.ts": 'import { x } from "left-pad";\nexport default x;' }), /code\/a\.ts needs “left-pad”/);
   assert.throws(() => codeParts(["code/a.ts"], { "code/a.ts": 'import { x } from "./b.ts";\nexport default x;' }), /code\/b\.ts is not there/);

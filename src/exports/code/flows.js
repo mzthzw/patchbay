@@ -88,7 +88,7 @@ function flowHow(engine, own) {
         if (how.effect !== "read" && (a.unsure || !code || code >= 500)) throw new engine.Unsure(why);
         throw !code || code >= 500 || code === 429 ? new Error(why) : new engine.Refused(why);
       }
-      back = await outside(`${key}/${n}`, next.do === "call" ? { do: "call", node, requests: next.requests } : next.do === "check" ? { do: "check", writes: next.writes, steps: next.steps ?? null, yes: s.yes ?? null, before: [...(own.before ?? []), ...(next.before ?? [])], input: s.scope.input } : next.do === "show" ? { do: "show", of: next.of, got: next.got, input: s.scope.input } : { do: "pause", seconds: next.seconds });
+      back = await outside(`${key}/${n}`, next.do === "call" ? { do: "call", node, requests: next.requests } : next.do === "check" ? { do: "check", writes: next.writes, steps: scope.steps ?? null, yes: s.yes ?? null, before: [...(own.before ?? []), ...(next.before ?? [])], input: s.scope.input } : next.do === "show" ? { do: "show", of: next.of, got: next.got, input: s.scope.input } : { do: "pause", seconds: next.seconds });
       if (next.do === "call") last = back.at(-1);
     }
   };

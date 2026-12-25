@@ -73,7 +73,7 @@ async function headersFor(p, token) {
     else if (h.ask) { const v = setting(p.name, h.name); if (v) out[h.name] = v; } else {
       const said = setting(p.name, h.name);
       if (said) { out[h.name] = said; continue; }
-      const r = await fetch(p.base + h.find, { redirect: "error", signal: AbortSignal.timeout(20_000), headers: { authorization: `Bearer ${token}`, accept: "application/json" } }), got = await r.json().catch(() => undefined);
+      const r = await fetch(p.base + h.find, { redirect: "error", signal: AbortSignal.timeout(20_000), headers: { [p.token?.name ?? "authorization"]: p.token ? `${p.token.prefix ?? ""}${token}` : `Bearer ${token}`, accept: "application/json" } }), got = await r.json().catch(() => undefined);
       const v = (Array.isArray(got) ? got[0] : got)?.[h.give];
       if (v) out[h.name] = String(v);
     }
@@ -108,16 +108,19 @@ function put(p, login, headers, url) {
   if (p.auth.kind === "basic") headers.authorization = `Basic ${Buffer.from(`${login.user}:${login.secret}`).toString("base64")}`;
   else if (p.auth.kind === "key" && p.auth.in === "query") url.searchParams.set(p.auth.name, login.token);
   else if (p.auth.kind === "key") headers[p.auth.name.toLowerCase()] = `${p.auth.prefix ? `${p.auth.prefix.trimEnd()} ` : ""}${login.token}`;
+  else if (p.token) headers[p.token.name.toLowerCase()] = `${p.token.prefix ?? ""}${login.token}`;
   else headers.authorization = `Bearer ${login.token}`;
 }
 
 // ---- passing calls on
 
 const PASS = /^(accept|content-type|idempotency-key|if-match|if-none-match|if-modified-since|prefer|x-[\w-]+|[\w-]+-version)$/i;
+/** A file in Microsoft 365 named by where it lies, "root:/Orders/list.csv:". It names that file and nothing past it: no other colon, and no way up. */
+const inDrive = (d) => /^root:(\/[^/\\\0:]+)+:?$/.test(d) && !d.split(/[/:]/).some((x) => x === "." || x === "..");
 /** Whether a path is one of those the agent may use. A blank takes one part of it and never a way up or out. */
 function allowed(p, method, path) {
   const parts = path.split("/");
-  if (parts.some((x) => { let d; try { d = decodeURIComponent(x); } catch { return true; } return d === "." || d === ".." || /[/\\\0]/.test(d); })) return false;
+  if (parts.some((x) => { let d; try { d = decodeURIComponent(x); } catch { return true; } return d === "." || d === ".." || (/[/\\\0]/.test(d) && !inDrive(d)); })) return false;
   return p.calls.some(([m, t]) => { if (m !== method) return false; const want = t.split("/"), rest = want.findIndex((x) => /^\{\+/.test(x)); return (rest < 0 ? want.length === parts.length : parts.length >= want.length) && want.every((x, i) => (rest >= 0 && i >= rest) || (/\{/.test(x) ? !!parts[i] && fits(x, parts[i]) : x === parts[i])); });
 }
 const fits = (want, got) => new RegExp(`^${want.split(/\{[^}]*\}/).map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join(".+")}$`).test(got);

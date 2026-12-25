@@ -283,17 +283,20 @@ async function turn(tool, calls, was, back) {
   }
 
   const now = await walk(tool.steps, s.scope, s.answers, calls), notes = [...new Set([...now.notes, ...s.notes])], more = notes.length ? { notes } : {};
+  // A rule may look at what an earlier step gave, so that goes with what is about to be done. A step still to come is not in it.
+  const known = (v) => (Array.isArray(v) ? v.map(known) : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).flatMap((k) => { try { return [[k, known(v[k])]]; } catch (e) { if (e instanceof NotYet) return []; throw e; } })) : v);
+  const judged = (writes) => ({ ...go("check", { writes: writes.map(about(now.steps)), ...(s.done ? { before: s.done } : {}) }), steps: known(now.steps) });
   if (now.failed) return no(now.failed);
   if (now.stop !== undefined) return done({ result: now.stop, ...more });
   if (now.due.length) {
     const due = now.due.filter((d) => d.step === now.due[0].step), all = calls[due[0].step].shown ? due.slice(0, 1) : due;
-    if (calls[due[0].step].judged && !all.every((d) => s.sent[d.at])) return go("check", { writes: all.map(about(now.steps)), ...(s.done ? { before: s.done } : {}) });
+    if (calls[due[0].step].judged && !all.every((d) => s.sent[d.at])) return judged(all);
     return send(due[0].step, all.map((d) => ({ at: d.at, given: s.sent[d.at]?.given ?? d.given })));
   }
   if (now.writes.length) {
     const [w] = now.writes, sent = s.sent[w.at];
     if (w.open || w.later) return no("What would be written hangs on something that did not come back.");
-    if (sent?.of !== JSON.stringify(w.given)) return go("check", { writes: now.writes.map(about(now.steps)), ...(s.done ? { before: s.done } : {}) });
+    if (sent?.of !== JSON.stringify(w.given)) return judged(now.writes);
     return send(w.step, [{ at: w.at, given: sent.given }]);
   }
   let result;

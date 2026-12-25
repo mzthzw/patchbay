@@ -99,3 +99,12 @@ test("a model somewhere else uses its tools: shown what it may do, held to the s
   const may = await ask("/answer", { talk: "elsewhere", person: ada, text: "Two invoices are late." }); assert.equal(may.code, 200); assert.equal(may.body.text, "Two invoices are late.", JSON.stringify(may.body));
   assert.ok(Array.isArray((await ask("/news", { talk: "elsewhere", person: ada })).body.news)); assert.ok((await ask("/runs")).body.runs.length);
 });
+test("a platform that wants the token of a sign-in under a name of its own gets it there", async () => {
+  const to = mkdtempSync(join(tmpdir(), "token-")), facts = { ...whole.facts, xero: { ...whole.facts.xero!, always: [...(whole.facts.xero!.always ?? []), { in: "header", name: "X-Ledger-Access-Token", value: "the token from the exchange, not the client secret" }] } } as typeof whole.facts;
+  try {
+    for (const f of standing({ ...whole, facts }, { folder: "" }).files) { mkdirSync(dirname(join(to, f.path)), { recursive: true }); writeFileSync(join(to, f.path), f.text); }
+    const { signIns } = await import(pathToFileURL(join(to, "sign-ins.mjs")).href), s = signIns({ secret: SECRET, folder: join(to, "data"), address: "http://localhost:8787", env, net }), use = b.platforms.find((p) => p.id === "xero")!;
+    who = ada; const { mark, to: page } = s.begin("xero", ada); assert.ok(await s.finish(new URL(page).searchParams.get("state"), mark, "c"));
+    const got = await s.logins.get(use, { person: ada.id }); assert.deepEqual(got.auth, { kind: "key", in: "header", name: "X-Ledger-Access-Token" }); assert.equal(got.credential.token, tokenFor(ada.id));
+  } finally { rmSync(to, { recursive: true, force: true }); }
+});

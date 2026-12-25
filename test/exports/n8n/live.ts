@@ -10,6 +10,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { dirname, join } from "node:path";
 import type { Test } from "../../../src/blueprint/types.ts";
 import { n8n } from "../../../src/exports/n8n/index.ts";
+import { alwaysOf } from "../../../src/exports/service/always.ts";
 import { tokenFor, type Practice } from "../../../src/practice/index.ts";
 import { scripted } from "../../../src/runtime/model.ts";
 import type { Whole } from "../../../src/exports/types.ts";
@@ -20,7 +21,7 @@ export const HOME = N8N_HOME, URL_ = "http://127.0.0.1:5698", CHANNEL = "C0CREDI
 const PORT = 5698, HERE = 5801, SIGN = 5803, KEY = "practice-key", SECRET = "practice-secret-practice-secret-practice", placeOf = (name: string) => join(N8N_HOME, "written", name);
 mkdirSync(N8N_HOME, { recursive: true });
 
-export interface Now { practice: Practice; url: string; test: Test; script: ReturnType<typeof scripted>; /** What thinking steps give back, which may come between the turns of a conversation. */ gives?: ReturnType<typeof scripted>; said: string[]; asked: { text: string; yes?: string; no?: string }[]; /** Links to the page where a flow's question is answered, with the message. */ questions: { text: string; link: string }[]; sent: { method: string; path: string; query: Record<string, string>; body: any; status?: number }[]; results: Record<string, unknown>; system?: string; told: unknown[]; systems: string[]; /** The last thing said to the model, each time. */ heard?: string[] }
+export interface Now { practice: Practice; url: string; test: Test; script: ReturnType<typeof scripted>; /** What thinking steps give back, which may come between the turns of a conversation. */ gives?: ReturnType<typeof scripted>; said: string[]; /** How often the second reader was asked. */ judged?: number; asked: { text: string; to?: string; yes?: string; no?: string }[]; /** What whoever reads that channel answers. Absent: as the test says, whichever channel it is. */ reads?(to: string): "yes" | "no" | undefined; /** Links to the page where a flow's question is answered, with the message. */ questions: { text: string; link: string }[]; sent: { method: string; path: string; query: Record<string, string>; body: any; status?: number }[]; results: Record<string, unknown>; system?: string; told: unknown[]; systems: string[]; /** The last thing said to the model, each time. */ heard?: string[] }
 /** What is going on, for whoever stands in for the platforms, the model and the people. */
 export const stage: { now?: Now } = {};
 export const me = (t: Test) => (t.person as any) ?? { id: "jo.hale", name: "Jo Hale", email: "jo.hale@brightwater.example" };
@@ -37,9 +38,9 @@ export async function write(hook: string, user: string, text: string, channel: s
 }
 let sent = 0;
 
-/** `still`: the day of the tests in place of today. Runs that wait need a clock that goes. `edit`: a last change to a workflow. */
-export async function live(whole: Whole, o: { still: boolean; settings?: Record<string, unknown>; edit?(path: string, text: string): string }, run: (on: { api(path: string, body?: unknown): Promise<any>; out: string }) => Promise<boolean>): Promise<void> {
-const b = whole.blueprint, out = placeOf(b.name);
+/** `still`: the day of the tests in place of today, which is `day`. Runs that wait need a clock that goes. `edit`: a last change to a workflow. */
+export async function live(whole: Whole, o: { still: boolean; day?: string; settings?: Record<string, unknown>; edit?(path: string, text: string): string }, run: (on: { api(path: string, body?: unknown): Promise<any>; out: string }) => Promise<boolean>): Promise<void> {
+const b = whole.blueprint, out = placeOf(b.name), DAY = `${o.day ?? "2026-06-15"}T09:00:00Z`;
 // ---- what is written, with the day of the test in place of today
 const written = await n8n.write(whole);
 const ids = existsSync(join(out, "n8n-ids.json")) ? readFileSync(join(out, "n8n-ids.json"), "utf8") : undefined;
@@ -48,7 +49,9 @@ for (const f of written.files) {
   let { text } = f;
   if (f.path.startsWith("workflows/")) {
     const w = JSON.parse(text);
-    if (o.still) for (const n of w.nodes) if (n.parameters.jsCode) n.parameters.jsCode = n.parameters.jsCode.replace(/new Date\(\)/g, 'new Date("2026-06-15T09:00:00Z")').replace(/Date\.now\(\)/g, 'Date.parse("2026-06-15T09:00:00Z")').replace(/\?\? new Date\(Date\.parse\("2026-06-15T09:00:00Z"\) \+/, "?? new Date(Date.now() +");
+    if (o.still) for (const n of w.nodes) if (n.parameters.jsCode) n.parameters.jsCode = n.parameters.jsCode.replace(/new Date\(\)/g, `new Date("${DAY}")`).replace(/Date\.now\(\)/g, `Date.parse("${DAY}")`).replace(`?? new Date(Date.parse("${DAY}") +`, "?? new Date(Date.now() +")
+      // n8n waits by the real clock, so a question stands as long from now as the rule gives from the day of the test.
+      .replace("until: ask.until ??", `until: ask.until ? new Date(Date.parse(ask.until) + ${Date.now() - Date.parse(DAY)}).toISOString() :`);
     if (f.path.endsWith("settings.json")) for (const a of w.nodes.flatMap((n: any) => n.parameters.assignments?.assignments ?? [])) { if (a.name.startsWith("setting.asked.")) a.value = CHANNEL; if (a.name === "setting.sign_in_service") a.value = `http://127.0.0.1:${SIGN}`; if (o.settings && a.name in o.settings) a.value = o.settings[a.name]; }
     text = JSON.stringify(w); if (o.edit) text = o.edit(f.path, text);
   }
@@ -61,13 +64,20 @@ const read = async (q: IncomingMessage) => { let s = ""; for await (const c of q
 const json = (r: ServerResponse, v: unknown, status = 200) => { r.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(v)); };
 async function model(q: IncomingMessage, r: ServerResponse) {
   const body = JSON.parse(await read(q)), t = stage.now!, last = body.messages.at(-1);
+  // The second reader, who is asked of each rule that is a sentence: here it finds them all kept, and is counted.
+  const asks = typeof last.content === "string" ? last.content : last.content.map((x: any) => x.text ?? "").join("\n");
+  if (asks.startsWith("You check one thing against rules.")) {
+    t.judged = (t.judged ?? 0) + 1; const ids = [...asks.split("The thing:")[0]!.matchAll(/^([\w-]+): /gm)].map((m) => m[1]!);
+    return json(r, { id: "msg_1", type: "message", role: "assistant", model: body.model, content: [{ type: "text", text: JSON.stringify(ids.map((id) => ({ id, found: "kept", why: "It is." }))) }], stop_reason: "end_turn", stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 } });
+  }
   t.system = typeof body.system === "string" ? body.system : body.system?.map((x: any) => x.text).join("\n");
   const uses = new Map(body.messages.flatMap((m: any) => (Array.isArray(m.content) ? m.content.filter((c: any) => c.type === "tool_use").map((c: any) => [c.id, c.name]) : [])));
   for (const c of Array.isArray(last.content) ? last.content : []) if (c.type === "tool_result") {
     const text = typeof c.content === "string" ? c.content : c.content.map((x: any) => x.text).join(""); t.told.push(text);
     let v: any = text; try { v = JSON.parse(text); } catch { /* words */ }
     if (Array.isArray(v) && v.length === 1) [v] = v;
-    t.results[String(uses.get(c.tool_use_id))] = v?.result ?? v?.["not done"] ?? v;
+    // What was not done has no result, here as in the engine's own runs.
+    if (v?.["not done"] === undefined) t.results[String(uses.get(c.tool_use_id))] = v?.result ?? v;
   }
   t.systems.push(t.system ?? ""); (t.heard ??= []).push(typeof last.content === "string" ? last.content : last.content.map((x: any) => x.text ?? "").join("\n"));
   // Fields are given back through a tool that n8n adds for them.
@@ -90,10 +100,12 @@ const server = createServer(async (q, r) => {
     let body: any; try { body = text ? JSON.parse(text) : undefined; } catch { body = Object.fromEntries(new URLSearchParams(text)); }
     if (name === "slack" && url.pathname.endsWith("/chat.postMessage")) {
       const links = [...JSON.stringify(body).matchAll(/http:\/\/127\.0\.0\.1:5698\/webhook-waiting\/[^"\\|> ]+/g)].map((m) => m[0].replaceAll("&amp;", "&"));
-      if (links.length) { now.asked.push({ text: JSON.stringify(body.blocks ?? body.text), ...(links.find((l) => /approved=true/.test(l)) ? { yes: links.find((l) => /approved=true/.test(l))! } : {}), ...(links.find((l) => /approved=false/.test(l)) ? { no: links.find((l) => /approved=false/.test(l))! } : {}) }); setTimeout(answer, 1500, now, now.asked.at(-1)); return json(r, { ok: true, channel: body.channel, ts: "1.2", message: { text: "" } }); }
+      if (links.length) { now.asked.push({ text: JSON.stringify(body.blocks ?? body.text), to: String(body.channel), ...(links.find((l) => /approved=true/.test(l)) ? { yes: links.find((l) => /approved=true/.test(l))! } : {}), ...(links.find((l) => /approved=false/.test(l)) ? { no: links.find((l) => /approved=false/.test(l))! } : {}) }); setTimeout(answer, 1500, now, now.asked.at(-1)); return json(r, { ok: true, channel: body.channel, ts: "1.2", message: { text: "" } }); }
       const page = /http:\/\/127\.0\.0\.1:5698\/webhook\/[\w-]+\/answer\?q=\w+/.exec(String(body.text)); if (page) { now.questions.push({ text: body.text, link: page[0] }); return json(r, { ok: true, channel: body.channel, ts: "1.4", message: { text: "" } }); }
       if (String(body.channel).startsWith("D")) { now.said.push(body.text); return json(r, { ok: true, channel: body.channel, ts: "1.3", message: { text: body.text } }); }
     }
+    // Slack is only where people are asked, and none of the platforms the agent works in.
+    if (name === "slack" && !now.practice.platforms.includes("slack")) return json(r, { ok: true, channel: body?.channel, ts: "1.5", message: { text: "" } });
     const [, , ...rest] = url.pathname.split("/"), path = `/${rest.join("/")}`.replace(/^\/api(?=\/chat)/, "");
     // n8n puts a field of its own in what it sends to Slack, which Slack passes over. The practice platform takes only what Slack's description names.
     if (name === "slack" && body && "includeLinkToWorkflow" in body) { delete body.includeLinkToWorkflow; text = JSON.stringify(body); }
@@ -105,23 +117,26 @@ const server = createServer(async (q, r) => {
 }).listen(HERE, "127.0.0.1");
 /** Somebody opens the link in the question, with a browser. */
 async function answer(t: Now, a: Now["asked"][number] | undefined) {
-  if (!a || t.test.approve === "wait") return;
-  await fetch((t.test.approve === "no" ? a.no : a.yes) ?? "", { headers: { "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15" } }).catch(() => {});
+  const said = t.reads ? t.reads(a?.to ?? "") : t.test.approve === "wait" ? undefined : t.test.approve === "no" ? "no" : "yes";
+  if (!a || !said) return;
+  await fetch(a[said] ?? "", { headers: { "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15" } }).catch(() => {});
 }
 
 // ---- n8n and the sign-in service
 const children: ChildProcess[] = [], stop = () => { for (const c of children) c.kill("SIGTERM"); };
 process.on("exit", stop); process.on("SIGINT", () => process.exit(1)); process.on("SIGTERM", () => process.exit(1));
-const hook = join(import.meta.dirname, "hook.cjs"), HOSTS = JSON.stringify({ "api.anthropic.com": `http://127.0.0.1:${HERE}/anthropic`, "slack.com": `http://127.0.0.1:${HERE}/slack`, "api.xero.com": `http://127.0.0.1:${HERE}/xero` });
+const hook = join(import.meta.dirname, "hook.cjs"), HOSTS = JSON.stringify({ "api.anthropic.com": `http://127.0.0.1:${HERE}/anthropic`, "slack.com": `http://127.0.0.1:${HERE}/slack`, ...Object.fromEntries(b.platforms.map((u) => [new URL(whole.platforms[u.id]!.host.replace(/^(?!https?:)/, "https://").replace(/\{\+?[^{}]+\}/g, "x")).host.replace(/^x\./, "*."), `http://127.0.0.1:${HERE}/${u.alias ?? u.id}`])) });
 const base = { PATH: process.env.PATH ?? "", HOME: N8N_HOME, PATCHBAY_HOSTS: HOSTS, PATCHBAY_LOG: join(N8N_HOME, "refused.log") };
 const start = (name: string, bin: string, args: string[], env: Record<string, string>) => { const c = spawn("nice", ["-n", "10", bin, ...args], { env: { ...base, ...env }, stdio: ["ignore", "pipe", "pipe"] }); children.push(c); for (const s of [c.stdout!, c.stderr!]) s.on("data", (d) => appendFileSync(join(N8N_HOME, `${name}.log`), d)); return c; };
 
 // Sign-ins as the service keeps them, for everybody in the tests.
 const derive = (of: string) => Buffer.from(hkdfSync("sha256", SECRET, "", of, 32));
 const seal = (value: unknown, line: string) => { const iv = randomBytes(12), c = createCipheriv("aes-256-gcm", derive("sign-ins"), iv).setAAD(Buffer.from(line)); return [iv, Buffer.concat([c.update(JSON.stringify(value), "utf8"), c.final()]), c.getAuthTag()].map((x) => x.toString("base64")).join("."); };
-const people = [...new Set(b.tests.map((t) => me(t).id as string))], kept = Object.fromEntries([...people.map((id) => [`person:${id}`, tokenFor(id)]), ["alone", tokenFor()]].map(([who, token]) => { const line = createHmac("sha256", derive("links")).update(`xero\n${who}`).digest("hex"); return [line, seal({ token, forever: true, always: { "xero-tenant-id": "1" } }, line)]; }));
+const people = [...new Set(b.tests.map((t) => me(t).id as string))], kept = Object.fromEntries(b.platforms.flatMap((u) => [...people.map((id) => [`person:${id}`, tokenFor(id)]), ["alone", tokenFor()]].map(([who, token]) => { const line = createHmac("sha256", derive("links")).update(`${u.alias ?? u.id}\n${who}`).digest("hex"); return [line, seal({ token, forever: true, always: Object.fromEntries(alwaysOf(whole.facts[u.id], "https://nowhere.example").map((h) => [h.name.toLowerCase(), "1"])) }, line)]; })));
 writeFileSync(join(N8N_HOME, "sign-ins.json"), JSON.stringify(kept));
-start("sign-in", process.execPath, ["--require", hook, join(out, "sign-in/server.mjs")], { KEY, SECRET, ADDRESS: `http://127.0.0.1:${SIGN}`, PORT: String(SIGN), DATA: join(N8N_HOME, "sign-ins.json"), XERO_CLIENT_ID: "practice", XERO_CLIENT_SECRET: "practice" });
+// What its own list of settings leaves empty: the client of each app, and the names that stand in the addresses.
+const asks = Object.fromEntries([...(written.files.find((f) => f.path === "sign-in/.env.example")?.text ?? "").matchAll(/^([A-Z0-9_]+)=$/gm)].map((m) => [m[1]!, "practice"]).filter(([k]) => !/^(KEY|SECRET)$/.test(k!)));
+start("sign-in", process.execPath, ["--require", hook, join(out, "sign-in/server.mjs")], { KEY, SECRET, ADDRESS: `http://127.0.0.1:${SIGN}`, PORT: String(SIGN), DATA: join(N8N_HOME, "sign-ins.json"), ...asks });
 if (await fetch(`${URL_}/healthz`).then(() => true, () => false)) { log(`something is already listening on ${PORT}`); process.exit(1); }
 // What a run that was stopped left behind is no part of this one.
 const database = join(N8N_HOME, ".n8n/database.sqlite");
@@ -148,7 +163,7 @@ try {
   }
   const apiKey = readFileSync(keyFile, "utf8"), api = async (path: string, body?: unknown) => { const r = await fetch(`${URL_}/api/v1${path}`, { method: body ? "POST" : "GET", headers: { "X-N8N-API-KEY": apiKey, "content-type": "application/json" }, ...(body ? { body: JSON.stringify(body) } : {}) }); const got: any = await r.json(); if (!r.ok) throw new Error(`${path}: ${JSON.stringify(got).slice(0, 400)}`); return got; };
   const there = (await api("/credentials?limit=100")).data as { name: string; type: string }[];
-  for (const [name, type, data] of [["Anthropic", "anthropicApi", { apiKey: "practice", header: false }], ["Slack", "slackApi", { accessToken: tokenFor(), signatureSecret: "practice", notice: "" }], ["Sign-in service", "httpHeaderAuth", { name: "x-key", value: KEY }], ["Key for the agent's address", "httpHeaderAuth", { name: "x-key", value: CALLER }], ["Xero signing key", "crypto", { hmacSecret: SIGNING }]] as const) if (!there.some((c) => c.name === name)) await api("/credentials", { name, type, data });
+  for (const [name, type, data] of [["Anthropic", "anthropicApi", { apiKey: "practice", header: false }], ["Slack", "slackApi", { accessToken: tokenFor(), signatureSecret: "practice", notice: "" }], ["Sign-in service", "httpHeaderAuth", { name: "x-key", value: KEY }], ["Key for the agent's address", "httpHeaderAuth", { name: "x-key", value: CALLER }], ["Xero signing key", "crypto", { hmacSecret: SIGNING }], ["Twilio", "twilioApi", { authType: "authToken", accountSid: "practice", authToken: tokenFor() }], ["Microsoft Teams", "microsoftTeamsOAuth2Api", { clientId: "practice", clientSecret: "practice", oauthTokenData: { access_token: tokenFor(), token_type: "Bearer" } }]] as const) if (!there.some((c) => c.name === name)) await api("/credentials", { name, type, data });
   const set = start("set-up", process.execPath, [join(out, "set-up.mjs")], { N8N_URL: URL_, N8N_API_KEY: apiKey }), code = await new Promise((d) => set.on("exit", d));
   log(`its own set-up ended with ${code}`);
   if (code) throw new Error(readFileSync(join(N8N_HOME, "set-up.log"), "utf8").slice(-1500));
