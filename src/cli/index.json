@@ -22,6 +22,10 @@
 "blueprint": { "of": "5da0760ee39b", "commands": [
   {"name":"show blueprint","does":"read","about":"What agent.yaml may hold: every field with what it takes and a true example. Say which part, such as tools.steps, or `values` or `conditions` for how expressions are written","args":[{"name":"part","about":"The field, from the top: tools, tools.steps, starts.schedule. All top fields if left out","type":"text","place":true}]}
 ] },
+"exports": { "of": "308d186d0648", "commands": [
+  {"name":"write","does":"files","about":"Write an agent out in full for another tool, into out/<agent>/<tool>, with a list of how each part of it is carried there. Without --to it says where it can go","args":[{"name":"agent","type":"text","place":true,"required":true,"about":"The agent, as in agents/<name>"},{"name":"to","type":"text","about":"Where: n8n"},{"name":"with","type":"list","about":"Settings of that output, as name=value"}]},
+  {"name":"bring","does":"files","about":"Begin an agent from a workflow of n8n or a scenario of Make, given as its .json file, and say what of it could not be brought. Nothing in the file is run, and no key in it is kept","args":[{"name":"file","type":"text","place":true,"required":true,"about":"The .json file, as n8n or Make gives it"},{"name":"name","type":"text","about":"A name for the agent; otherwise the automation's own"},{"name":"look","type":"yes/no","about":"Only say what it would make"}]}
+] },
 "flows": { "of": "5455db3f23cc", "commands": [
   {"name":"flow list","about":"The flows and teams there are, with what starts each","does":"read","args":[]},
   {"name":"flow show","about":"One flow in words, step by step; with --json also where each step and line goes on a page","does":"read","args":[{"name":"flow","about":"Its id, or agent/id; from `flow list`","type":"text","place":true,"required":true}]},

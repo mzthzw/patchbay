@@ -98,5 +98,3 @@ export interface Whole {
   fixed?: Fixed; told?: string[];
 }
 
-/** The other way: an automation a company has today, read into a blueprint, with what could not be read said line by line. */
-export interface Importer { from: "n8n" | "make" | "node-red" | "logic-apps" | "step-functions" | "openapi"; knows(text: string): boolean; read(text: string): { patch: Record<string, unknown>; carries: Carry[]; left: string[] } }

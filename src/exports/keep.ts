@@ -5,6 +5,7 @@ import { homedir } from "node:os";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { openAgent } from "../blueprint/agents.ts";
 import type { Shelf } from "../blueprint/shelf.ts";
+import { Mistake } from "../cli/types.ts";
 import { wroteOut } from "../server/written.ts";
 import type { Carry, Exporter, Written } from "./types.ts";
 import { wholeOf } from "./whole.ts";
@@ -17,6 +18,17 @@ const noteOf = (root: string, agent: string, out: string) => join(openAgent(root
 export function keptOf(root: string, agent: string, out: string): Kept | undefined {
   const at = noteOf(root, agent, out);
   try { return existsSync(at) ? (JSON.parse(readFileSync(at, "utf8")) as Kept) : undefined; } catch { return undefined; }
+}
+
+/** Only the settings the output has, and only values they take. */
+export function chosen(e: Exporter, given: unknown): Record<string, unknown> {
+  if (given === undefined || given === null) return {};
+  if (typeof given !== "object" || Array.isArray(given)) throw new Mistake("Give the settings by their names.");
+  for (const [k, v] of Object.entries(given)) {
+    const o = e.options?.find((x) => x.id === k); if (!o) throw new Mistake(`${e.out.name} has no setting "${k}".`);
+    if (o.value.is === "choice" && !o.value.of.some((c) => c.id === v)) throw new Mistake(`${o.label} is one of: ${o.value.of.map((c) => c.id).join(", ")}.`);
+  }
+  return given as Record<string, unknown>;
 }
 
 /** Every path an output names stays inside its folder. */
