@@ -1,10 +1,12 @@
 // What a new agent is to be made from: a sentence, files, an automation, a job from the library, an agent that is here
 // already, or any of them together. Kept while the page is open, so going away and coming back loses nothing.
 import { api, type AgentRow } from "../data/api.ts";
-import { create, data, loadAgents, notice } from "../data/state.ts";
-import { go, guideAt, to } from "../lib/route.ts";
+import { onWith } from "../app/way.ts";
+import { data, loadAgents, notice } from "../data/state.ts";
+import { go, to } from "../lib/route.ts";
 import { store } from "../lib/store.ts";
 import { server, words } from "./server.ts";
+import type { AgentFull } from "../../../src/server/api.ts";
 import type { Brought, Heard, JobRow } from "./shapes.ts";
 
 export interface Sheaf { path: string; file: File }
@@ -62,6 +64,8 @@ export async function send(name: string, files: Sheaf[]) {
 }
 const short = (text: string) => { const t = text.trim().split(/(?<=[.!?])\s/)[0]!.replace(/[.!?]$/, ""); return t.length < 48 ? t : t.slice(0, 48).replace(/\s+\S*$/, ""); };
 
+/** On with it, in Basic or in Advanced, as this person has chosen. */
+const begun = (agent: AgentFull) => { const { name } = agent.blueprint; data.set({ name, agent, sketch: null, agentBad: null, picked: [] }); void loadAgents(); clear(); go(onWith(name)); };
 export async function start() {
   const b = bring.get(), text = b.say.trim(); if (b.busy) return; if (!text && !b.files.length && !b.automation && !b.copy) { bring.set({ bad: "Say what the job is, or bring something to start from." }); return; }
   bring.set({ busy: true, bad: "" });
@@ -69,10 +73,10 @@ export async function start() {
     if (b.files.length) {
       const files = b.automation ? [...b.files, { path: b.automation.file.name, file: b.automation.file }] : b.files, r = await server.begin(text ? short(text) : bundles(b.files)[0]!.name.split("/").pop()!.replace(/\.\w+$/, ""), text); void send(r.name, files); clear(); go(to("reading", { reading: r.name }));
     } else if (b.copy) {
-      const from = (await api.agent(b.copy.name)).blueprint, { name: _, title, patchbay: __, job, ...rest } = from, made = await api.create(text || job); const agent = await api.patch(made.blueprint.name, { ...rest, title: text ? made.blueprint.title : `${title}, copy` }); data.set({ name: agent.blueprint.name, agent, sketch: null, agentBad: null }); void loadAgents(); clear(); go(guideAt(agent.blueprint.name));
+      const from = (await api.agent(b.copy.name)).blueprint, { name: _, title, patchbay: __, job, ...rest } = from, made = await api.create(text || job); const agent = await api.patch(made.blueprint.name, { ...rest, title: text ? made.blueprint.title : `${title}, copy` }); begun(agent);
     } else if (b.automation) {
-      const made = await api.create(text || b.automation.name); const agent = await api.patch(made.blueprint.name, { ...b.automation.patch, title: b.automation.name }); data.set({ name: agent.blueprint.name, agent, sketch: null, agentBad: null }); void loadAgents(); clear(); go(guideAt(agent.blueprint.name));
-    } else { await create(text); clear(); }
+      const made = await api.create(text || b.automation.name); const agent = await api.patch(made.blueprint.name, { ...b.automation.patch, title: b.automation.name }); begun(agent);
+    } else begun(await api.create(text));
   } catch (x) { notice(`Not started. ${words(x)}`, { bad: true }); }
   bring.set({ busy: false });
 }

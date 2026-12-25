@@ -5,7 +5,8 @@ import "../css/reading.css";
 import { data, loadAgents, notice, platform } from "../data/state.ts";
 import { everything, guide } from "../data/guide.ts";
 import { ui } from "../data/ui.ts";
-import { go, guideAt, to, where } from "../lib/route.ts";
+import { onWith, way } from "../app/way.ts";
+import { go, to, where } from "../lib/route.ts";
 import { cx, many } from "../lib/words.ts";
 import { Sheet } from "../ui/Float.tsx";
 import { Link } from "../ui/Link.tsx";
@@ -65,15 +66,15 @@ function Bar({ files }: { files: boolean }) {
 
 /** What was kept, and on to the agent. */
 function Foot() {
-  const at = reading.use((s) => s.at)!, saving = reading.use((s) => s.saving), [busy, setBusy] = useState(false), left = undecided(at.found).length, out = at.found.filter((f) => f.decided?.is === "left out").length, kept = at.found.length - left - out, done = at.state === "done", [bad, setBad] = useState("");
+  const at = reading.use((s) => s.at)!, saving = reading.use((s) => s.saving), basic = way.use((s) => s.way), [busy, setBusy] = useState(false), left = undecided(at.found).length, out = at.found.filter((f) => f.decided?.is === "left out").length, kept = at.found.length - left - out, done = at.state === "done", [bad, setBad] = useState("");
   const make = async () => {
     if (busy) return; if (!kept) { setBad("Keep something first. An agent is made only from what you keep."); return; } if (saving) { setBad("Still saving. Try again in a moment."); return; } setBusy(true); setBad("");
-    try { const { agent, plan } = await server.agent(at.name), name = agent.blueprint.name; data.set({ name, agent, sketch: null, agentBad: null, picked: [] }); guide.set({ name, plan, off: everything(plan).filter((i) => i.sure === "guess").map((i) => i.id), laid: 0, where: null, bad: "", busy: false, again: "", rest: "" }); void loadAgents(); go(guideAt(name)); } catch (e) { setBad(`Not made. ${words(e)}`); } setBusy(false);
+    try { const { agent, plan } = await server.agent(at.name), name = agent.blueprint.name; data.set({ name, agent, sketch: null, agentBad: null, picked: [] }); guide.set({ name, plan, off: everything(plan).filter((i) => i.sure === "guess").map((i) => i.id), laid: 0, where: null, bad: "", busy: false, again: "", rest: "" }); void loadAgents(); go(onWith(name)); } catch (e) { setBad(`Not made. ${words(e)}`); } setBusy(false);
   };
   // Notices stand above this bar: its height is told to the page while it is there.
   const bar = useRef<HTMLDivElement>(null), some = at.found.length > 0; useEffect(() => { const el = bar.current, root = document.documentElement.style; if (!el) return; const size = new ResizeObserver(() => root.setProperty("--rd-foot", `${el.offsetHeight}px`)); size.observe(el); return () => { size.disconnect(); root.removeProperty("--rd-foot"); }; }, [some]);
   if (!some) return null; const told = [`${kept} kept`, out && `${out} left out`, left && `${left} not decided`].filter(Boolean).join(", ");
-  return <div ref={bar} className="rd-go" data-stays="foot"><p>{told}.{left > 0 && kept > 0 && " What is not decided stays here and does not go in."}</p>{at.agent ? <><Link className="button" to={guideAt(at.agent)}>Open the agent</Link><button type="button" className="button button-2" aria-disabled={busy || undefined} onClick={() => void make()}>Make another</button></> : <button type="button" className="button" aria-disabled={busy || undefined} onClick={() => void make()}>{busy ? "Making the plan" : done ? "Make the agent" : "Make it from what is kept so far"}</button>}{bad && <p className="note note-bad" role="alert">{bad}</p>}</div>;
+  return <div ref={bar} className="rd-go" data-stays="foot"><p>{told}.{left > 0 && kept > 0 && " What is not decided stays here and does not go in."}</p>{at.agent ? <><Link className="button" to={onWith(at.agent, basic)}>Open the agent</Link><button type="button" className="button button-2" aria-disabled={busy || undefined} onClick={() => void make()}>Make another</button></> : <button type="button" className="button" aria-disabled={busy || undefined} onClick={() => void make()}>{busy ? "Making the plan" : done ? "Make the agent" : "Make it from what is kept so far"}</button>}{bad && <p className="note note-bad" role="alert">{bad}</p>}</div>;
 }
 
 export default function Reading() {
