@@ -13,6 +13,7 @@ import { doesOf, search, set, shown, stands } from "../options/shown.ts";
 import { idOf, sayCron, VERB } from "./asks.ts";
 import { FRONTS, frontFace, NAMES, platformName } from "./known.ts";
 import { amountsOf, amountsText } from "./amounts.ts";
+import { amountAnswer } from "./said.ts";
 import { DEED } from "./clauses.ts";
 import { asking, callOf, joined, whole, withCalls, without } from "./lay.ts";
 import { mannersIn } from "./manner.ts";
@@ -64,7 +65,7 @@ export function meantBy(ask: Ask, typed: string, shelf: Shelf): { value: unknown
   if (!ask.other || words > 9 || /\?$/.test(typed.trim())) return undefined;
   if (ask.id === "starts") { const [c] = timesIn(t); return c ? { value: c.cron } : undefined; }
   if (/^platforms/.test(ask.id)) { const id = idOf(t.replace(/^(we use|it'?s|use|in)\s+/i, ""), shelf); return shelf.platform(id) ? { value: ask.kind === "many" ? [id] : id } : undefined; }
-  if (ask.id === "rules.spend") return /^\D{0,14}\d[\d,.]*\s*[\p{L}€£$]{0,8}$/u.test(t) ? { value: t } : undefined;
+  if (ask.id === "rules.spend") return amountAnswer(t) ? { value: t } : undefined;
   if (ask.id === "spend") return /^\d/.test(t) ? { value: t.replace(/\s*tokens?$/i, "").replace(/\s*million/i, "m") } : undefined;
   if (ask.id === "flow.wait") { const m = /\d+ ?(hours?|days?|weeks?)/i.exec(t); return m ? { value: m[0] } : undefined; }
   if (/^(rules\.approver|handover|watch)$/.test(ask.id)) { const m = /\S+@\S+\.[a-z]{2,}|#[\w-]+/i.exec(t); return m ? { value: m[0] } : undefined; }

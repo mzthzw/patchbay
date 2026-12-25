@@ -8,6 +8,7 @@ import type { Effect } from "../catalogue/types.ts";
 import { bringsIn } from "./absent.ts";
 import type { Handover, Place, Watch } from "../live/types.ts";
 import { unknownIn } from "../runtime/money.ts";
+import { amountAnswer } from "./said.ts";
 import { amountsBook, amountsIn, amountsOf, amountsText } from "./amounts.ts";
 import { EXACT, FRONTS, frontFace, HOSTS, hostFace, NAMES, platformName, system, SYSTEMS, type SystemId, WORK } from "./known.ts";
 import { alone, asking, callOf, counting, deadline, DEADLINE, followUp, joined, lay, outside, rights, talked, toolOf, useOf, whole, withCalls, without as drop } from "./lay.ts";
@@ -346,7 +347,7 @@ export function idOf(typed: string, shelf: Shelf): string {
 }
 const money = (r: Reading & { currency?: string }) => r.limits[0]?.currency ?? r.currency ?? "GBP";
 function amount(v: unknown, r: Reading & { currency?: string }): { n: number; currency: string; says: string } {
-  const s = String(v), n = Number(s.replace(/[^\d.]/g, "")), currency = /€|eur/i.test(s) ? "EUR" : /\$|usd/i.test(s) ? "USD" : /£|gbp/i.test(s) ? "GBP" : /\b([A-Z]{3})\b/.exec(s)?.[1] ?? money(r);
+  const s = String(v), got = amountAnswer(s), n = got?.amount ?? 0, currency = got?.currency ?? (got?.sign === "$" ? "USD" : money(r));
   if (!(n > 0)) throw new Unfit(`"${s}" is no amount. Try "2000 GBP".`);
   return { n, currency, says: `${n.toLocaleString("en-GB")} ${currency}` };
 }

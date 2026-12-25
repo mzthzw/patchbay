@@ -203,6 +203,7 @@ export function limitsIn(text: string): Limit[] {
   const out: Limit[] = [];
   // Who says yes may stand on either side of a comma: "if it is more than £2,000, ask me first".
   for (const whole of text.split(/(?<=[.;!?\n])\s+/)) for (const part of whole.split(/(?<=,)\s+/)) for (const m of part.matchAll(/\b(over|above|more than|anything (?:over|above)|under|below|less than|up to|within) (?:about )?([£$€]) ?(\d[\d,]*(?:\.\d+)?) ?(k|m)?\b/gi)) {
+    if (!/^(\d{1,3}(,\d{3})+|\d+)(\.\d+)?$/.test(m[3]!)) continue; // 1,50 is one and a half in some places, never 150.
     const amount = Number(m[3]!.replace(/,/g, "")) * (m[4]?.toLowerCase() === "k" ? 1e3 : m[4]?.toLowerCase() === "m" ? 1e6 : 1), who = (ROLE.exec(part) ?? (/\b(ask|check|yes|approv\w*|sign\w*|ok|okay)\b/i.test(whole) ? ROLE.exec(whole) : null))?.[0];
     out.push({ way: /over|above|more/i.test(m[1]!) ? "over" : "under", amount, currency: SIGN[m[2]!]!, ...(who ? { who } : {}), from: part.trim().replace(/[,.;]$/, "") });
   }

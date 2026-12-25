@@ -1,5 +1,6 @@
 // Who agrees to money, by how much it is: a table in a rule book of the agent's own. No file is touched here: the browser
 // uses this too, and `patchbay guide amounts` writes what comes out.
+import { plain } from "./said.ts";
 import type { Blueprint } from "../blueprint/types.ts";
 import type { RuleBook, Table } from "../rules/types.ts";
 import { callOf } from "./lay.ts";
@@ -13,7 +14,7 @@ const PART = /(over|above|more than|up to|under|below)?\s*[£$€]?\s*(\d[\d,]*(
 export function amountsOf(said: string): { rows: Row[] } | { wrong: string } {
   const rows: Row[] = []; let at: { n: number; over: boolean } | undefined;
   for (const m of said.matchAll(PART)) {
-    if (m[2]) { const n = Number(m[2].replace(/,/g, "")) * (m[3]?.toLowerCase() === "k" ? 1e3 : m[3]?.toLowerCase() === "m" ? 1e6 : 1); if (at && !at.over) return { wrong: `Nobody is given for up to ${at.n}. Give each amount an email address.` }; at = { n, over: /over|above|more/i.test(m[1] ?? "") }; continue; }
+    if (m[2]) { const bare = plain(m[2]); if (bare === undefined) return { wrong: `"${m[2]}" can be read as two amounts. Write it as 1,500 or 1500.50.` }; const n = bare * (m[3]?.toLowerCase() === "k" ? 1e3 : m[3]?.toLowerCase() === "m" ? 1e6 : 1); if (at && !at.over) return { wrong: `Nobody is given for up to ${at.n}. Give each amount an email address.` }; at = { n, over: /over|above|more/i.test(m[1] ?? "") }; continue; }
     const last = rows.at(-1);
     if (last?.most === "more") return { wrong: "Somebody stands after the one who agrees to everything above. Put the largest amount last." };
     if (!at || at.over) { if (!last) return { wrong: "Begin with the smallest amount: up to how much, and whose yes that takes." }; if (at && at.n !== last.most) return { wrong: `Between ${last.most} and ${at.n} nobody agrees.` }; rows.push({ most: "more", who: m[4]!.toLowerCase() }); }
