@@ -6,6 +6,7 @@ import { ask as send } from "../data/api.ts";
 import { bases, changeBase, kb, loadBases, readBase, type Agreed, type From, type Kb, type Piece } from "../data/knowledge.ts";
 import { change, data, nameOf, notice } from "../data/state.ts";
 import { useBits } from "../lib/bits.ts";
+import { rulesOf, unseen } from "../lib/readers.ts";
 import { at, go, useParam } from "../lib/route.ts";
 import { ago, cx, many } from "../lib/words.ts";
 import { Failed, FileDrop, Icon, Label, Menu, NumberField, Pick, SavedArea, SavedLine, SavedText, Sure, Switch, Tabs, Waiting, type Taken } from "../ui/index.ts";
@@ -89,12 +90,12 @@ function Source({ b, s, files, again, company, alone }: { alone: boolean; b: Kb;
 
 /** Who may see what comes from a source, and parts of it kept to fewer people. The nearer of two rules wins. */
 function Readers({ b, s, files, company }: { b: Kb; s: From; files: string[]; company: Company | null }) {
-  const list = Array.isArray(b.readers) ? b.readers : b.sources.map((x) => ({ group: "everyone", sources: [x.id] })), as = b.readers === "source", groupsOf = (what: string) => list.filter((r) => r.sources.includes(what)).map((r) => r.group), parts = [...new Set(list.flatMap((r) => r.sources))].filter((p) => p.startsWith(`${s.id}/`)), [part, setPart] = useState("");
+  const list = rulesOf(b), none = unseen(b, s), as = b.readers === "source", groupsOf = (what: string) => list.filter((r) => r.sources.includes(what)).map((r) => r.group), parts = [...new Set(list.flatMap((r) => r.sources))].filter((p) => p.startsWith(`${s.id}/`)), [part, setPart] = useState("");
   const set = (what: string, groups: string[]) => { const rest = list.map((r) => ({ group: r.group, sources: r.sources.filter((x) => x !== what) })), next = [...rest]; for (const g of groups) { const r = next.find((x) => x.group === g); if (r) r.sources.push(what); else next.push({ group: g, sources: [what] }); } void changeBase(b.name, { readers: next.filter((r) => r.sources.length) }, { says: "Who may see it is changed.", read: true }); };
   const one = (was: string[], now: string[]) => now.length > 1 && now.includes("everyone") ? was.includes("everyone") ? now.filter((x) => x !== "everyone") : ["everyone"] : now, options = [{ id: "everyone", says: "Everyone" }, ...(company?.groups ?? []).filter((g) => g.id !== "everyone").map((g) => ({ id: g.id, says: g.id.charAt(0).toUpperCase() + g.id.slice(1), note: many(g.people, "person", "people") }))];
   const folders = s.from === "folder" ? [...new Set(files.flatMap((f) => { const at = f.slice(s.path.length + 1).split("/"); return at.length > 1 ? at.slice(0, -1).map((_, i) => at.slice(0, i + 1).join("/")) : []; }))] : [], can = [...folders, ...files.map((f) => f.slice((s.from === "folder" ? s.path.length : 0) + 1))].filter((x) => !parts.includes(`${s.id}/${x}`));
-  if (as) return <p className="note">Read by those who may open it in the place it came from.</p>;
-  return <div className="kb-may"><Label says="Who may see it">{(p) => <Pick {...p} many value={groupsOf(s.id)} options={options} placeholder="Nobody" onChange={(v) => set(s.id, one(groupsOf(s.id), v))} />}</Label>
+  if (as) return <p className="note">{none ? <>Nobody can read this yet: write who may under <code>readers</code> in <code>knowledge/{b.name}/base.yaml</code>.</> : s.from === "platform" ? "Read by those who may open it in the place it came from." : "Everyone may see it."}</p>;
+  return <div className="kb-may"><Label says="Who may see it">{(p) => <Pick {...p} many value={groupsOf(s.id)} options={options} placeholder="Nobody" onChange={(v) => set(s.id, one(groupsOf(s.id), v))} />}</Label>{none && <p className="note">Nobody can read this yet: choose who.</p>}
     {parts.map((x) => <div key={x} className="kb-part"><span>{x.slice(s.id.length + 1)}</span><Pick many label={`Who may see ${x.slice(s.id.length + 1)}`} value={groupsOf(x)} options={options} placeholder="Nobody" onChange={(v) => set(x, one(groupsOf(x), v))} /><button type="button" className="quiet" aria-label={`Treat ${x.slice(s.id.length + 1)} like the rest`} onClick={() => set(x, [])}><Icon name="close" size={14} /></button></div>)}
     {can.length > 0 && <Pick label="Keep part of it to fewer people" look="plain" value={null as string | null} placeholder="Keep part of it to fewer people" options={can.map((x) => ({ id: x, says: x }))} onChange={(x) => { setPart(x); set(`${s.id}/${x}`, [company?.groups[0]?.id ?? "directors"]); }} />}{part && <span className="sr" aria-live="polite">{part} has its own readers now.</span>}</div>;
 }
