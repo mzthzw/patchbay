@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import "./guards.css";
 import { data } from "../data/state.ts";
 import { ui } from "../data/ui.ts";
+import { to } from "../lib/route.ts";
 import { many } from "../lib/words.ts";
+import { Link } from "../ui/Link.tsx";
 import { Failed } from "../ui/Parts.tsx";
 import { Waiting } from "../ui/Table.tsx";
 import { Tabs } from "../ui/Tabs.tsx";
@@ -19,7 +21,9 @@ function Sum() {
 }
 /** What could go wrong with this agent, what stands in the way, and what happens when somebody tries. */
 export default function Guards() {
-  const name = data.use((s) => s.name), agent = data.use((s) => !!s.agent), missing = data.use((s) => s.agentBad), ready = guards.use((s) => s.name === name && !!s.at), bad = guards.use((s) => s.bad), wide = ui.use((s) => s.wide), [tab, setTab] = useState<"risks" | "way">("risks"), n = guards.use((s) => s.at?.risks.length ?? 0); useEffect(() => { if (name) void open(name); }, [name]); useEffect(hear, []);
+  const name = data.use((s) => s.name), agent = data.use((s) => !!s.agent), missing = data.use((s) => s.agentBad), ready = guards.use((s) => s.name === name && !!s.at), bad = guards.use((s) => s.bad), old = guards.use((s) => s.old), wide = ui.use((s) => s.wide), [tab, setTab] = useState<"risks" | "way">("risks"), n = guards.use((s) => s.at?.risks.length ?? 0); useEffect(() => { if (name) void open(name); }, [name]); useEffect(hear, []);
+  // The agent is there and its guardrails are not: asking again would never help.
+  if (old && !ready && agent && !missing) return <div className="gd-alone"><h1>Guardrails</h1><p className="lead" role="alert">The server on this machine is older than this page and cannot show guardrails yet. Nothing is wrong with the agent.</p><p className="gd-old">Bring Patchbay on this machine up to date and start it again.</p><Link className="button" to={to("job", { agent: name })}>Open the agent</Link></div>;
   if (missing || (bad && !ready)) return <div className="gd-alone"><h1>Guardrails</h1><Failed says={missing?.says ?? bad} again={() => void open(name, true)} /></div>; if (!ready || !agent) return <div className="gd-alone"><h1>Guardrails</h1><Waiting n={7} tall={52} /></div>;
   const way = <div className="gd-way" tabIndex={-1}><Way /></div>, risks = <div className="gd-risks" tabIndex={-1}><Risks /></div>; return <div className="gd"><Sum />{wide >= 1000 ? <div className="gd-two">{way}{risks}</div> : <div className="gd-one"><Tabs label="Guardrails" value={tab} onChange={setTab} tabs={[{ id: "risks", says: "What could go wrong", n }, { id: "way", says: "The way through" }]} />{tab === "risks" ? risks : way}</div>}</div>;
 }

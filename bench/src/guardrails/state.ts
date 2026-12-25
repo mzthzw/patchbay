@@ -6,13 +6,13 @@ import { store } from "../lib/store.ts";
 import type { GuardsFull } from "../../../src/server/api.ts";
 import { keepOrder, stand, type Risk, type Tried } from "./held.ts";
 
-interface State { name: string; at: GuardsFull | null; bad: string; /** Worst first, as it was when the screen was opened. */ order: string[]; pick: string; /** Attacks still to come, the one going on first. */ waiting: string[]; of: number; /** The last that came back, for the way to play. */ last: Tried | null }
-const NONE: State = { name: "", at: null, bad: "", order: [], pick: "", waiting: [], of: 0, last: null };
+interface State { name: string; at: GuardsFull | null; bad: string; /** The server knows no such address: it is older than this page. */ old: boolean; /** Worst first, as it was when the screen was opened. */ order: string[]; pick: string; /** Attacks still to come, the one going on first. */ waiting: string[]; of: number; /** The last that came back, for the way to play. */ last: Tried | null }
+const NONE: State = { name: "", at: null, bad: "", old: false, order: [], pick: "", waiting: [], of: 0, last: null };
 export const guards = store<State>(NONE);
 const at = (name: string) => `/agents/${encodeURIComponent(name)}/guards`, says = (x: unknown) => x instanceof Error ? x.message : String(x), on = (name: string) => guards.get().name === name;
-const take = (full: GuardsFull) => guards.set((s) => ({ at: keepSame(s.at, full), bad: "", order: keepSame(s.order, keepOrder(s.order, full.risks)) }));
+const take = (full: GuardsFull) => guards.set((s) => ({ at: keepSame(s.at, full), bad: "", old: false, order: keepSame(s.order, keepOrder(s.order, full.risks)) }));
 let turn = 0, saving = 0;
-export async function open(name: string, again = false) { if (on(name) && guards.get().at && !again) return; if (!on(name)) guards.set({ ...NONE, name }); const mine = ++turn; try { const full = await ask<GuardsFull>("GET", at(name)); if (on(name) && mine === turn && !saving) take(full); } catch (x) { if (on(name) && mine === turn) guards.set({ bad: says(x) }); } }
+export async function open(name: string, again = false) { if (on(name) && guards.get().at && !again) return; if (!on(name)) guards.set({ ...NONE, name }); const mine = ++turn; try { const full = await ask<GuardsFull>("GET", at(name)); if (on(name) && mine === turn && !saving) take(full); } catch (x) { if (on(name) && mine === turn) guards.set({ bad: says(x), old: x instanceof Refused && x.status === 404 }); } }
 export const pick = (id: string) => guards.set((s) => ({ pick: s.pick === id ? "" : id }));
 
 let line: Promise<unknown> = Promise.resolve();
