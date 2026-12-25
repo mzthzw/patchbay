@@ -11,23 +11,16 @@ import { Tally } from "./marks.tsx";
 import { Price, Questions } from "./Open.tsx";
 import { plainly } from "./Page.tsx";
 import { saysWhen } from "./plain.ts";
+import { Quote, Quotes, where } from "./Quotes.tsx";
 import { Rule, Try, wrongWith } from "./Rule.tsx";
 import { down, measure, spots } from "./spots.ts";
-import { busy, calmly, chosen, decide, pick as pickIt, pickLine, reading, settle, show, undo } from "./state.ts";
+import { busy, calmly, chosen, decide, pick as pickIt, pickLine, reading, settle, undo } from "./state.ts";
+import { Untaken } from "./Untaken.tsx";
 import type { Found, Passage, Reading } from "./shapes.ts";
 
 /** The platform a finding is about, where it is about one. */
 export const platformOf = (f: Found): string | undefined => { if (f.kind !== "platform") return undefined; const p = f.gives.patch?.platforms; return [...(Array.isArray(p) ? p.map((x) => typeof x === "string" ? x : String((x as { id?: string }).id ?? "")) : p && typeof p === "object" ? Object.keys(p) : []), f.id].find((id) => platform(id)); };
 const kindOf = (f: Found) => KINDS.find((k) => k.id === f.kind)?.one ?? "";
-const where = (at: Reading, p: Passage) => { const s = at.sources.find((x) => x.id === p.source); return `${s?.title ?? p.source}${p.at ? s?.strip ? ` at ${p.at}` : `, ${p.at}` : ""}`; };
-const see = (p: Passage) => { show(p.source, p.at, true); reading.set({ tab: "page" }); };
-
-/** Words from a file, and where they stand. Going there is a press. */
-function Quote({ p, at }: { p: Passage; at: Reading }) { const here = reading.use((s) => s.file === p.source && s.seek?.at === p.at); return <button type="button" className="rd-quote" aria-current={here || undefined} onClick={() => see(p)}><q>{plainly(p.words)}</q><small>{where(at, p)}</small></button>; }
-function Quotes({ says, list, at }: { says: string; list: Passage[]; at: Reading }) {
-  const [all, setAll] = useState(false); if (!list.length) return null; const some = all ? list : list.slice(0, 2);
-  return <section><h4>{says}</h4>{some.map((p) => <Quote key={p.source + p.at + p.words} p={p} at={at} />)}{list.length > 2 && <button type="button" className="text" onClick={() => setAll(!all)}>{all ? "Show fewer" : `${list.length - 2} more`}</button>}</section>;
-}
 
 /** What is written beside what is done, and the choice between them. */
 function Sides({ f, at }: { f: Found; at: Reading }) {
@@ -54,12 +47,14 @@ const Finding = memo(function Finding({ f, at, open, change, setChange }: { f: F
   return <li data-key={f.id} data-find={f.id} className={cx("rd-found", open && "rd-open", is === "left out" && "rd-out")}>
     <span data-spot={f.id} className={cx("rd-jack", open && "rd-jack-on")} aria-hidden><span /></span>
     <div className="rd-head"><button type="button" className="rd-says" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => pickIt(open ? "" : f.id)}>{p && <Mark logo={platform(p)?.logo} name={nameOf(p)} size={20} beside />}<span>{plainly(f.says)}</span></button>
-      <p className="rd-meta"><span>{kindOf(f)}</span>{!differ && f.count && <Tally kept={f.count.kept} of={f.count.of} held={f.tested?.kept} heldOf={f.tested?.of} />}{!differ && counts && <span>{counts}</span>}{!differ && from && <span>{where(at, from)}</span>}</p></div>
+      <p className="rd-meta"><span>{kindOf(f)}</span>{!differ && f.count && <Tally kept={f.count.kept} of={f.count.of} held={f.tested?.kept} heldOf={f.tested?.of} />}{!differ && counts && <span>{counts}</span>}{!differ && from && <span>{where(at, from)}</span>}</p>
+      {(f.after?.length || f.notes?.length) && <div className="rd-notes">{f.after?.map((a) => <p key={a.id}>Comes after: {at.found.some((x) => x.id === a.id) ? <button type="button" className="text" onClick={() => pickIt(a.id)}>{plainly(a.says)}</button> : plainly(a.says)} Where both speak of a {one}, that one was followed in {a.kept} of {a.of}.</p>)}{f.notes?.map((n) => <p key={n}>{plainly(n)}</p>)}</div>}</div>
     <div className="rd-do">{is ? <button type="button" className="rd-is" aria-label={`${STATE[is]}. Take it back`} onClick={() => decide({ found: { [f.id]: null } })}>{is !== "left out" && <Icon name="check" size={14} />}{STATE[is]}</button> : <>{!f.ask && <button type="button" className="button button-2" onClick={() => set("kept")}>Keep</button>}<Tip says="Leave out" keys="L"><button type="button" className="quiet" aria-label={`Leave out: ${f.says}`} onClick={() => set("left out")}><Icon name="close" size={14} /></button></Tip></>}</div>
     {differ && <Sides f={f} at={at} />}
     {open && <div id={id} className="rd-more">
       {change ? <Change f={f} done={() => setChange("")} /> : <div className="rd-acts"><button type="button" className="text" onClick={() => setChange(f.id)}>Change the words</button>{differ && !f.ask && !is && <button type="button" className="text" onClick={() => set("kept")}>Keep as it is</button>}</div>}
       <div className="rd-from"><Quotes says="Written" list={differ ? f.written.slice(1) : f.written} at={at} /><Quotes says="Not so here" list={f.otherwise} at={at} /><Quotes says={`Done in the ${one}s`} list={f.done} at={at} /></div>
+      {!!f.also?.length && <section className="rd-also"><h4>Also offered as</h4><ul>{f.also.map((a) => <li key={a.says}>{plainly(a.says)}{a.count && <small> {a.count.kept} of {a.count.of} {one}{a.count.of === 1 ? "" : "s"}</small>}</li>)}</ul></section>}
       {f.gives.answer && <section className="rd-rule"><h4>As an answer</h4><p>{f.gives.answer.ask}</p><p>{plainly(f.gives.answer.says)}</p></section>}
       {f.gives.rule && <><Rule f={f} rule={f.gives.rule} />{at.cases.length > 0 && <Try f={f} />}</>}
     </div>}
@@ -93,6 +88,6 @@ export function Findings({ scroller, foot }: { scroller: RefObject<HTMLDivElemen
     {held > 0 && <button type="button" className="rd-new" onClick={settle}>{held} more found</button>}
     {GROUPS.map((g) => { const some = shown.filter((s) => s.group === g.id); return some.length > 0 && <section key={g.id} aria-labelledby={`rd-${g.id}`}><div className="rd-group" data-key={`group-${g.id}`}><h3 id={`rd-${g.id}`}>{g.says}</h3>{g.note && <p>{g.note}</p>}</div><ul>{some.map((s) => <Finding key={s.id} f={by.get(s.id)!} at={at} open={pick === s.id} change={change === s.id} setChange={setChange} />)}</ul></section>; })}
     {!shown.length && <p className="rd-none">{at.found.length ? line ? "Nothing was taken from this line." : "None of this kind." : at.state === "running" || at.state === "waiting" ? "Nothing found yet." : "Nothing was found in these files."}</p>}
-    {!line && kind === "all" && <><Questions />{foot}</>}
+    {!line && kind === "all" && <><Questions /><Untaken />{foot}</>}
   </div>;
 }

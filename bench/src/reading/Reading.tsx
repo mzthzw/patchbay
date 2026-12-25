@@ -66,7 +66,7 @@ function Bar({ files }: { files: boolean }) {
 
 /** What was kept, and on to the agent. */
 function Foot() {
-  const at = reading.use((s) => s.at)!, saving = reading.use((s) => s.saving), basic = way.use((s) => s.way), [busy, setBusy] = useState(false), left = undecided(at.found).length, out = at.found.filter((f) => f.decided?.is === "left out").length, kept = at.found.length - left - out, done = at.state === "done", [bad, setBad] = useState("");
+  const at = reading.use((s) => s.at)!, saving = reading.use((s) => s.saving), basic = way.use((s) => s.way), [busy, setBusy] = useState(false), left = undecided(at.found).length, out = at.found.filter((f) => f.decided?.is === "left out").length, taken = at.untaken?.filter((u) => u.decided?.is === "kept").length ?? 0, kept = at.found.length - left - out + taken, done = at.state === "done", [bad, setBad] = useState("");
   const make = async () => {
     if (busy) return; if (!kept) { setBad("Keep something first. An agent is made only from what you keep."); return; } if (saving) { setBad("Still saving. Try again in a moment."); return; } setBusy(true); setBad("");
     try { const { agent, plan } = await server.agent(at.name), name = agent.blueprint.name; data.set({ name, agent, sketch: null, agentBad: null, picked: [] }); guide.set({ name, plan, off: everything(plan).filter((i) => i.sure === "guess").map((i) => i.id), laid: 0, where: null, bad: "", busy: false, again: "", rest: "" }); void loadAgents(); go(onWith(name)); } catch (e) { setBad(`Not made. ${words(e)}`); } setBusy(false);

@@ -65,6 +65,7 @@ export function decide(what: Decide, says = "") {
   if (what.found) back.found = Object.fromEntries(Object.keys(what.found).flatMap((id) => { const f = at.found.find((x) => x.id === id); return f ? [[id, now(f)]] : []; }));
   if (what.sources) back.sources = Object.fromEntries(Object.keys(what.sources).flatMap((id) => { const s = at.sources.find((x) => x.id === id); return s ? [[id, { ...(what.sources![id]!.kind ? { kind: s.kind } : {}), ...("held" in what.sources![id]! ? { held: !!s.held } : {}), ...(what.sources![id]!.speakers ? { speakers: s.speakers } : {}) }]] : []; }));
   if (what.open) back.open = Object.fromEntries(Object.keys(what.open).map((id) => [id, at.open.find((o) => o.id === id)?.answer ?? null])); if (what.title) back.title = at.title;
+  if (what.untaken) back.untaken = Object.fromEntries(Object.keys(what.untaken).map((id) => { const was = at.untaken?.find((u) => u.id === id)?.decided; return [id, was ? { is: was.is } : null]; }));
   set((s) => ({ made: [...s.made.slice(-99), { back, what, says }] })); put(what, name); if (says) notice(says, { undo });
 }
 export function undo() {
@@ -72,7 +73,7 @@ export function undo() {
   if (theirs.size) notice("Somebody else has decided this since, so it stays as it is."); if (places(back).length) put(back, name);
 }
 /** A reading with decisions laid over it. */
-const laid = (at: Reading, what: Decide): Reading => ({ ...at, ...(what.title ? { title: what.title } : {}), found: what.found ? at.found.map((f) => f.id in what.found! ? apply(f, what.found![f.id]!) : f) : at.found, sources: what.sources ? at.sources.map((x) => what.sources![x.id] ? { ...x, ...what.sources![x.id] } as typeof x : x) : at.sources, open: what.open ? at.open.map((o) => { if (!(o.id in what.open!)) return o; const { answer: _, ...rest } = o, a = what.open![o.id]; return a === null || a === undefined ? rest : { ...rest, answer: a }; }) : at.open });
+const laid = (at: Reading, what: Decide): Reading => ({ ...at, ...(what.title ? { title: what.title } : {}), found: what.found ? at.found.map((f) => f.id in what.found! ? apply(f, what.found![f.id]!) : f) : at.found, sources: what.sources ? at.sources.map((x) => what.sources![x.id] ? { ...x, ...what.sources![x.id] } as typeof x : x) : at.sources, open: what.open ? at.open.map((o) => { if (!(o.id in what.open!)) return o; const { answer: _, ...rest } = o, a = what.open![o.id]; return a === null || a === undefined ? rest : { ...rest, answer: a }; }) : at.open, ...(what.untaken && at.untaken ? { untaken: at.untaken.map((u) => { if (!u.id || !(u.id in what.untaken!)) return u; const { decided: _, ...rest } = u, d = what.untaken![u.id]; return d ? { ...rest, decided: { by: "person" as const, is: d.is } } : rest; }) } : {}) });
 function put(what: Decide, name: string) {
   for (const [id, d] of Object.entries(what.found ?? {})) given.set(`${name}/${id}`, d);
   puts++; queue.push(what); set((s) => ({ ...(s.at ? { at: laid(s.at, what) } : {}), saving: s.saving + 1 })); if (!going) void send();
@@ -92,7 +93,7 @@ async function settled(name: string, what: Decide): Promise<Stands | null> {
 async function send() {
   going = true; while (queue.length) {
     const { name } = get(), what = queue.shift()!; let got: Stands | null = null; try { got = await settled(name, what); } catch (e) { if (get().name !== name) continue; queue = []; flying = null; set({ saving: 0, made: [] }); notice(`Not saved. ${words(e)} It is shown as it was last saved.`, { bad: true }); void refresh(); break; }
-    flying = null; if (!got || get().name !== name) { set({ saving: queue.length }); continue; } const { found, sources, open } = got; set((s) => ({ saving: Math.max(0, s.saving - 1), ...(queue.length || !s.at ? {} : { at: keepSame(s.at, { ...s.at, found, sources, open }) }) }));
+    flying = null; if (!got || get().name !== name) { set({ saving: queue.length }); continue; } const { found, sources, open, untaken } = got; set((s) => ({ saving: Math.max(0, s.saving - 1), ...(queue.length || !s.at ? {} : { at: keepSame(s.at, { ...s.at, found, sources, open, ...(untaken ? { untaken } : {}) }) }) }));
   } going = false;
 }
 

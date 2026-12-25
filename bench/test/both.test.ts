@@ -36,3 +36,9 @@ test("undo takes back your own, and leaves what somebody else decided since", as
 test("a choice and a changed sentence are told in words, and a save is cut down to what was not given back", () => {
   const at = reading.get().at!, ask = at.found.find((x) => x.ask)!, now = { ...at, found: at.found.map((x) => x === ask ? { ...x, gives: ask.ask!.choices[1]!.gives, decided: { by: "person" as const, is: "kept" as const } } : x) }, what = { found: { [ask.id]: { is: "changed" as const, says: "Mine", choice: 0 }, [ids[1]!]: null } };
   const [m] = met(what, now, [`found.${ask.id}.is`]); assert.equal(m!.mine, "Changed to: Mine"); assert.equal(m!.theirs, `Kept: ${ask.ask!.choices[1]!.label}`); assert.deepEqual(without(what, new Set([m!.place])), { found: { [ids[1]!]: null } }); });
+
+test("one that was offered and not taken is taken in, taken back, and asked about when two decide it", async () => {
+  const u = (id: string) => reading.get().at!.untaken!.find((x) => x.id === id)!.decided?.is, clear = { untaken: { "u-200": null, "u-collect": null } }, n = reading.get().at!.found.length; await other(NAME, clear); await open(NAME, true);
+  decide({ untaken: { "u-200": { is: "kept" } } }); assert.equal(u("u-200"), "kept", "at once"); await quiet(); assert.equal(u("u-200"), "kept"); assert.equal(reading.get().at!.found.length, n, "it does not stand among the findings too"); undo(); await quiet(); assert.equal(u("u-200"), undefined);
+  await other(NAME, { untaken: { "u-collect": { is: "left out" } } }); decide({ untaken: { "u-collect": { is: "kept" } } }); await until(() => !!reading.get().both); const [m] = reading.get().both!.all; assert.deepEqual([m!.mine, m!.theirs], ["Taken in", "Left"]); reading.get().both!.done(new Set()); await quiet(); assert.equal(u("u-collect"), "kept"); await other(NAME, clear);
+});
