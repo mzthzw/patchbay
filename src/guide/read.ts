@@ -2,7 +2,7 @@
 // is to be done in them, when, by whom and within what limits. Each thing keeps the words it came from.
 import type { Platform } from "../catalogue/types.ts";
 import { approvalsIn, clausesOf, DEED, happenings, papersIn, stepsIn, type Approval, type Clause, type Happening, type Told_ } from "./clauses.ts";
-import { FRONTS, HINTS, HOSTS, kindsOf, NAMES, SYSTEMS, WORK, type FrontFace, type HostFace, type SystemId, type Work } from "./known.ts";
+import { FRONTS, HINTS, HOSTS, kindsOf, NAMES, system, SYSTEMS, WORK, type FrontFace, type HostFace, type SystemId, type Work } from "./known.ts";
 import { needsOf } from "./needs.ts";
 import { cap, cut, sentences, uniq } from "./words.ts";
 
@@ -36,10 +36,12 @@ const hit = (re: RegExp, text: string) => re.exec(text)?.[0]?.trim();
 const all = (re: RegExp, text: string) => uniq([...text.matchAll(new RegExp(re.source, re.flags.includes("g") ? re.flags : re.flags + "g"))].map((m) => m[0].trim().toLowerCase()).filter(Boolean));
 
 type Listed = Pick<Platform, "id" | "name"> & { category?: string };
-export function read(asked: string, platforms: Listed[] = []): Reading {
+export function read(asked: string, platforms: Listed[] = [], given: string[] = []): Reading {
   const text = asked.trim(), parts = sentences(text);
   const needs = new Map(needsOf(text).map((n) => [n.id, n.from]));
   const named = namesIn(text, platforms);
+  // Named beside the sentence, in a list: it counts as if it stood in it.
+  for (const id of given) if (!named.some((n) => n.platform === id)) { const n = NAMES.find((x) => x.id === id), name = n?.name ?? platforms.find((p) => p.id === id)?.name ?? id; named.push({ platform: id, name, from: name, systems: n?.systems ?? SYSTEMS.filter((x) => x.from.includes(id)).map((x) => x.id) }); }
   const covered = new Set(named.flatMap((n) => n.systems));
   // A product with several parts serves for the rest too: whoever has their mail in Microsoft 365 has their files there.
   if (named.some((n) => n.platform === "microsoft-graph")) for (const s of ["mail", "calendar", "files", "chat"] as const) covered.add(s);
@@ -49,8 +51,11 @@ export function read(asked: string, platforms: Listed[] = []): Reading {
   for (const n of named) for (const s of SYSTEMS) if (s.from.includes(n.platform) && !n.systems.includes(s.id) && s.when.test(other)) { n.systems = [...n.systems, s.id]; covered.add(s.id); }
   // Where they have said how people are written to, "tell them" does not mean one more way.
   const carried = named.some((n) => n.systems.some((s) => ["mail", "chat", "texts"].includes(s))) || FRONTS.some((f) => /^(whatsapp|sms|telegram|discord|slack|teams|google-chat)$/.test(f.id) && f.says.test(text));
-  if (carried) for (const s of ["mail", "chat", "texts"] as const) if (!SYSTEMS.find((x) => x.id === s)!.when.test(other)) covered.add(s);
-  const systems = meant(other, needs, named.length).filter((s) => !covered.has(s.id));
+  // Nor does "tell the desk in Slack", or telling a colleague anywhere: only what is left after those can speak of another.
+  const ways = carried ? new RegExp(`\\b(${[...named.filter((n) => n.systems.some((s) => ["mail", "chat", "texts"].includes(s))).map((n) => n.from.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), "whats ?app", "sms", "telegram", "discord", "slack", "teams", "google chat"].join("|")})\\b`, "i") : undefined;
+  const rest = ways ? clausesOf(other).filter((c) => !ways.test(c.words)).map((c) => c.words.replace(COLLEAGUES, "")).join(". ") : other;
+  if (carried) for (const s of ["mail", "chat", "texts"] as const) if (!SYSTEMS.find((x) => x.id === s)!.when.test(rest) && !PLAIN[s]?.test(other)) covered.add(s);
+  const systems = meant(other, needs, named.length, covered).filter((s) => !covered.has(s.id));
   const active = new Set([...named.flatMap((n) => n.systems), ...(named.some((n) => n.platform === "microsoft-graph") ? (["mail", "calendar", "files", "chat"] as const) : []), ...systems.map((s) => s.id)]);
   // What sets it off has happened already: "when an order is added" asks for nothing to be added.
   const deeds = text.replace(/\b(when(ever)?|as soon as|each time|every time|once|after|if)\b[^,.;:\n]*,/gi, " , ");
@@ -96,19 +101,24 @@ export const isLong = (text: string) => text.split(/\s+/).length > 28 || clauses
 /** Work that cannot be done without a system of this kind. */
 const NEEDED: [SystemId, string[]][] = [["mail", ["do:send", "start:email", "last:chase"]], ["calendar", ["do:book"]], ["files", ["read:documents", "read:scans", "do:files", "start:file"]], ["code", ["read:code", "do:write-code"]], ["data", ["read:database"]], ["sign", ["do:sign"]]];
 /** Words that name the thing itself. One is enough: "everyone emails contracts" is about email. */
-const PLAIN: Partial<Record<SystemId, RegExp>> = {
+export const PLAIN: Partial<Record<SystemId, RegExp>> = {
   mail: /\b(e-?mail\w*|inbox|mailbox)\b/i, calendar: /\b(calendars?|diar(y|ies)|appointments?|bookings?|re-?book\w*|viewings?|interviews?|meetings?|rotas?|book(ing)? (it|them|a|the|in|slots?))\b/i, files: /\b(folders?|shared? drives?|spreadsheets?|sheets?|excel|pdfs?|documents?|paperwork|scans?|photos?|handbook|minutes)\b/i,
   chat: /\b(channels?|team chat|post(s|ed)? (it|a|the|to|in) .{0,20}(channel|chat|team))\b/i, texts: /\b(texts?|texted|texting|sms|whats ?app\w*)\b/i, phone: /\b(rings?|ringing|phones?|phoned|voicemails?)\b/i, sign: /\b(signed|signatures?|e-?sign\w*|countersign\w*|sign (it|the|a|their))\b/i, forms: /\bforms?\b/i,
 };
 /** Those that hold the records the work is about. The rest carry messages and files. */
-const CARRIERS = new Set<SystemId>(["mail", "calendar", "files", "chat", "texts", "phone", "forms", "website"]);
+export const CARRIERS = new Set<SystemId>(["mail", "calendar", "files", "chat", "texts", "phone", "forms", "website"]);
 
-function meant(text: string, needs: Map<string, string>, named: number): Reading["systems"] {
+/** Telling those who work here. */
+const COLLEAGUES = /\b(tell(s|ing)?|let(s|ting)?|remind(s|ing)?|notif(y|ies|ying)|told) (me|us|the (team|desk|staff|office|manager|owner|others)|staff|everyone)\b/gi;
+
+function meant(text: string, needs: Map<string, string>, named: number, covered: Set<SystemId>): Reading["systems"] {
   // A wish for a whole desk's work speaks of each thing once, so there one word has to do, and there are more of them.
   const long = isLong(text);
   const found = SYSTEMS.flatMap((s) => { const words = all(s.when, text); return words.length ? [{ id: s.id, from: words[0]!, words, score: words.length, sure: false }] : []; });
   const add = (id: SystemId, from: string, sure: boolean) => { const s = found.find((x) => x.id === id); if (s) { s.score++; s.sure ||= sure; } else found.push({ id, from, words: [from], score: sure ? 1 : 0.5, sure }); };
-  for (const [id, by] of NEEDED) for (const need of by) if (needs.has(need)) { if (id !== "sign" || found.some((x) => x.id === id)) add(id, needs.get(need)!, true); }
+  // The invoices are in the accounts that were named, and are no papers in a folder.
+  const inRecords = (need: string) => need === "read:documents" && [...covered].some((c) => !CARRIERS.has(c) && system(c).when.test(needs.get(need)!));
+  for (const [id, by] of NEEDED) for (const need of by) if (needs.has(need)) { if (inRecords(need)) continue; if (id !== "sign" || found.some((x) => x.id === id)) add(id, needs.get(need)!, true); }
   for (const s of found) if (PLAIN[s.id]?.test(text)) s.sure = true;
   // A contract that says what is owed is something to go by. Nothing is signed on its account.
   const paper = papersIn(text), signs = found.findIndex((s) => s.id === "sign");

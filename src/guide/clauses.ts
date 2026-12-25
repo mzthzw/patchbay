@@ -126,12 +126,16 @@ export function howLong(text: string): string | undefined {
 export const DEED = new RegExp(`^(?:please |to |first |i (?:want|need) (?:it|you|this|to)(?: to)? |it (?:should|must|has to|needs to) |we (?:have|need) to |also |always |just )*(${DO})(?:s|es|d|ed|ing)?\\b`, "i");
 const INSIDE = new RegExp(`\\b(?:i|we) (?:want|need|have) (?:it |you |this |someone |somebody |something )?(?:\\w+ ){0,3}?(?:who |that |to )(?:then |always |also )?(${DO})(?:s|es)?\\b|\\b(?:should|must|has to|have to|needs to) (?:always |then |also )?(${DO})\\b`, "i");
 
+const GOES = /^(?:please |only )*(send|e-?mail|post|publish|pay|refund|submit|release|file|book|order|issue|transfer|delete|remove|cancel|update|change|create|raise|close|reply|write)\b/i;
 /** What is to be done, one after the other. The causes and the bans are told elsewhere. */
 export function stepsIn(text: string, clauses: Clause[], seen: { causes: Happening[]; approvals: Approval[] }): Told_[] {
   const out: Told_[] = [], over = (a: [number, number], b: [number, number]) => a[0] < b[1] && b[0] < a[1];
   for (const c of clauses) {
     if (seen.causes.some((h) => h.at[0] === c.at[0] || over(h.at, c.at) && h.at[1] - h.at[0] > (c.at[1] - c.at[0]) * 0.6)) continue;
-    const yes = seen.approvals.find((a) => over(a.at, c.at)); if (yes) { if (!out.some((s) => s.is === "ask" && s.who === yes.who)) out.push({ is: "ask", who: yes.who, says: `${cap(yes.who)} ${yes.who === "you" ? "say" : "says"} yes first${yes.what ? `: ${cut(yes.what, 70)}` : ""}`, words: yes.words, at: c.at }); continue; }
+    const yes = seen.approvals.find((a) => over(a.at, c.at)); if (yes) { if (!out.some((s) => s.is === "ask" && s.who === yes.who)) out.push({ is: "ask", who: yes.who, says: `${cap(yes.who)} ${yes.who === "you" ? "say" : "says"} yes first${yes.what ? `: ${cut(yes.what, 70)}` : ""}`, words: yes.words, at: c.at });
+      // "Send it once I say yes": what the yes is to is a step as well, after it.
+      const deed = c.words.replace(/^(?:and |then )+/i, ""), bare = deed.replace(/\s*,?\s*\b(?:once|when|if|after|as soon as|unless|only)\b.*$/i, ""); if (GOES.test(bare)) out.push({ is: "do", says: cap(cut(bare, 90)), words: bare, at: c.at });
+      continue; }
     if (/\b(never|nothing|nobody|no one|don'?t|do not|not to|must not|mustn'?t|can'?t|without)\b/i.test(c.words)) continue;
     const long = howLong(c.words);
     if (/^(?:then |it )?waits?\b|\bafter (?:\d+|a|two|three|four|five|six|seven|ten) (?:working )?(?:minutes?|hours?|days?|weeks?|months?)\b/i.test(c.words) && long) { out.push({ is: "wait", long, says: `Wait ${long}`, words: c.words, at: c.at }); if (/^(?:then |it )?waits?\b/i.test(c.words)) continue; }
@@ -139,5 +143,12 @@ export function stepsIn(text: string, clauses: Clause[], seen: { causes: Happeni
     const says = cap(cut(lead(c.words.replace(/^(please |also |just |to |(i|we) (want|need|have|got|'ve got) (?:it|you|this|someone|somebody|something|an? \w+)(?: on it| there| here)? (?:who|that|to)( will| can| then)? |i (want|need) (it|you|this|to)( to)? |it (should|must|has to|needs to) |we (have|need) to )+/i, "")), 90));
     if (/\buntil\b/i.test(c.words) && long || seen.causes.length && /\bevery (?:half (?:an )?|\d+ |few )?(?:hours?|minutes?)\b|\b(?:half-)?hourly\b/i.test(c.words) || /\b(every|each) (half |\d+ )?(hours?|minutes?|day|week|month)\b.*\buntil\b/i.test(c.words)) out.push({ is: "again", long: long ?? "1 day", says, words: c.words, at: c.at }); else out.push({ is: "do", says, words: c.words, at: c.at });
   }
+  // "Write to each of them. If it is over 2,000, ask me first": the yes stands before what it is a yes to, however it was told.
+  for (let i = 1; i < out.length; i++) {
+    const yes = out[i]!, deed = out[i - 1]!; if (yes.is !== "ask" || !leaves(deed)) continue;
+    if (/\b(first|before\w*|without)\b/i.test(clauses.find((c) => c.at === yes.at)?.words ?? yes.words) || !out.slice(i + 1).some(leaves)) { out[i - 1] = yes; out[i] = deed; }
+  }
   return out;
 }
+/** Whether a step puts something where others see it or changes what is kept, and so could need a yes. A draft does not. */
+const leaves = (s: Told_) => (s.is === "do" || s.is === "again") && /\b(write|send|e-?mail|text|pay|refund|post|publish|reply|answer|respond|tell|let|notify|remind|chase|update|change|delete|remove|close|create|open|raise|file|book|order|cancel|transfer|move|ring|call|message|charge|issue|approve|sign|submit|release)(s|es)?\b/i.test(s.words) && !/\b(drafts?|prepare|propose|suggest|(tell|send|e-?mail|text|message|ring|call|let|remind) (me|us))\b/i.test(s.words);

@@ -99,7 +99,7 @@ export const commands: Command[] = [
       for (const p of g.platforms ?? []) if (!shelf.platform(p)) throw new Mistake(`there is no platform "${p}"; nearest: ${nearest(p, shelf.platforms().map((x) => x.id), 3, 0).join(", ")}`);
       const by = here.caller === "person" ? "person" as const : "agent" as const, zone = Intl.DateTimeFormat().resolvedOptions().timeZone, base = { name: g.name, title: titled(g.name), job: g.job, asked: g.job };
       const [{ lay, whole }, { plan }, { makeAgent }, { problemsOf }] = await Promise.all([import("../guide/lay.ts"), import("../guide/plan.ts"), agentsAt(), usedAt()]);
-      const p = g.empty ? undefined : plan(g.job, shelf, { ...(g.platforms ? { uses: g.platforms } : {}), zone });
+      const p = g.empty ? undefined : plan(g.job, shelf, { ...(g.platforms ? { given: g.platforms } : {}), zone });
       let b = whole(base as Partial<Blueprint>);
       if (p) { const { patched } = await import("../blueprint/file.ts"); b = patched(b, lay(p, shelf, { base: b, by, zone, now: new Date().toISOString() })) as Blueprint; }
       makeAgent(here.root, g.name, b);

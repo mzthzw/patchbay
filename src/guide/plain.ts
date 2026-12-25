@@ -10,7 +10,7 @@ import type { Session, Took } from "./session.ts";
 import type { Ask, Plan } from "./types.ts";
 import { bye, STEP } from "./terminal.ts";
 import { forPerson } from "./where.ts";
-import { all, cap, lead, notPlaced, plural, sent } from "./words.ts";
+import { all, askedNext, cap, lead, notPlaced, plural, sent } from "./words.ts";
 import { platformName } from "./known.ts";
 import type { Heard1 } from "./workshop.ts";
 
@@ -18,6 +18,7 @@ const HELP = `A number or the words of an answer takes it. Enter takes the answe
 ?        why it is asked
 d        you decide this one. "d rules" decides a step, "d all" decides all that is left
 t        talk to it on practice platforms
+o        write it out for the place it should live
 b        take the last answer back
 s        what is settled, and why
 see      the agent in one sentence
@@ -44,7 +45,7 @@ export async function plain(s: Session, io: { input: NodeJS.ReadableStream; outp
     const items = [...p.starts, ...p.platforms, ...p.actions, ...p.knowledge, ...p.rules, ...(p.flow ?? []), ...p.fronts, ...(p.host ? [p.host] : [])], off = new Set<string>();
     say(); say(`${p.title}. This is what it comes to:`); items.forEach((x, i) => say(`${i + 1}. ${x.says}. ${x.why}${x.sure === "guess" ? " (a guess)" : ""}`));
     for (const c of p.cannot) say(`It cannot ${lead(c.what)}. ${c.why}${c.instead ? ` ${c.instead}` : ""}`);
-    if (notPlaced(p)) say(notPlaced(p)!);
+    for (const x of [askedNext(p), notPlaced(p)]) if (x) say(x);
     for (;;) {
       say("Enter makes it. Numbers leave those out. q leaves."); prompt(); const t = await next(); if (t === undefined || t === "") return [...off]; if (t === "q") return undefined;
       const n = t.match(/\d+/g)?.map((x) => items[Number(x) - 1]).filter((x) => x !== undefined) ?? []; if (!n.length) { say("Give the numbers of what should be left out, or press Enter."); continue; }
@@ -52,6 +53,11 @@ export async function plain(s: Session, io: { input: NodeJS.ReadableStream; outp
     }
   }
 
+  /** The files it becomes, and what to do with them. */
+  async function writeIt(): Promise<void> {
+    try { const w = await s.write(); if (!w) return say("Writing out is not part of this build."); say(`Written to ${w.path}, ${plural(w.files.length, "file")}. It works without Patchbay.`); for (const n of w.next) say(n.command ? `${n.say}: ${n.command}` : n.say); }
+    catch (e) { if (!(e instanceof Error)) throw e; say(sent(e.message)); }
+  }
   /** A conversation with it on practice platforms, a line at a time. */
   async function tryIt(): Promise<void> {
     const { shop } = s; if (!shop.say) return say("It cannot be tried from here.");
@@ -81,7 +87,7 @@ export async function plain(s: Session, io: { input: NodeJS.ReadableStream; outp
     const skipped = new Set<string>(); let shown = "", every = false;
     for (;;) {
       const w = s.where(), a = [w.next, ...w.also].find((x): x is Ask => !!x && !skipped.has(x.id));
-      if (!a) { for (const p of w.problems.slice(0, 5)) say(`In the way: ${p.at}: ${p.says}`); if (w.left) return; say(`Nothing is left to decide.${s.shop.say ? " t tries it, Enter leaves." : ""}`); if (!s.shop.say) return; prompt(); if ((await next()) !== "t") return; await tryIt(); continue; }
+      if (!a) { for (const p of w.problems.slice(0, 5)) say(`In the way: ${p.at}: ${p.says}`); if (w.left) return; say(`Nothing is left to decide. ${s.shop.say ? "t tries it, " : ""}o writes it out, Enter leaves.`); prompt(); const t = await next(); if (t === "t" && s.shop.say) await tryIt(); else if (t === "o") await writeIt(); else return; continue; }
       const picks = (Array.isArray(a.pick?.value) ? a.pick.value : [a.pick?.value]).map(String), choices = a.kind === "yes/no" ? [{ id: "true", label: "Yes" }, { id: "false", label: "No" }] : a.choices ?? [];
       if (shown !== a.id) {
         const few = every || choices.length <= 9; if (shown !== `more ${a.id}`) say(); shown = a.id; say(`${STEP[a.step]}, ${plural(w.left, "question")} left. ${a.ask}`); say(a.why);
@@ -89,6 +95,7 @@ export async function plain(s: Session, io: { input: NodeJS.ReadableStream; outp
       }
       prompt(); const t = await next(); if (t === undefined) { say(); return; }
       try {
+        if (t === "o") { await writeIt(); shown = ""; continue; }
         if (t === "q") return; if (t === "t") { await tryIt(); shown = ""; continue; } if (t === "help" || t === "h") { say(HELP); continue; }
         if (t === "more") { every = true; shown = `more ${a.id}`; continue; }
         if (t === "?") { say(a.pick ? `It would pick ${lead(label(a, a.pick.value))}. ${cap(a.pick.why)}.` : "Only you can answer this."); continue; }

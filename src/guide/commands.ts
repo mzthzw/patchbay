@@ -1,13 +1,15 @@
 // The guide as commands. `patchbay guide` is the screen for a person at a terminal; the rest ask and answer one question at a
 // time, for a coding agent over MCP or for a script. They go through the same Session, so the next question is the same.
 import { Mistake, type Arg, type Command, type Here, type Result } from "../cli/types.ts";
+import { companyOf } from "../options/company.ts";
 import { fetched, local } from "./local.ts";
 import { added } from "./parts.ts";
 import { meantBy, secretIn } from "./reply.ts";
 import { Session } from "./session.ts";
 import type { Ask, Plan, Thoughts, Where } from "./types.ts";
 import { forPerson } from "./where.ts";
-import { all, cap, lead, notPlaced, plural } from "./words.ts";
+import type { Shop } from "../cli/engine.ts";
+import { all, askedNext, cap, lead, notPlaced, plural } from "./words.ts";
 
 const LEVEL: Arg = { name: "level", type: "text", choices: ["basic", "advanced"], about: "basic: only what somebody who knows the work can answer is asked, and the rest is settled with a reason" };
 const AGENT: Arg = { name: "agent", type: "text", place: true, required: true, about: "The agent, as in agents/<name>" };
@@ -35,7 +37,7 @@ export function standing(w: Where, agent: string): Result {
 }
 export function planned(p: Plan): string {
   const list = (head: string, items: { id: string; says: string; why: string; sure: string }[] | undefined) => (items?.length ? [head, ...items.map((x) => `  ${x.id}: ${x.says}. ${x.why}${x.sure === "guess" ? " (a guess)" : ""}`)] : []);
-  return [p.title, p.job, ...p.cannot.map((c) => `It cannot ${lead(c.what)}. ${c.why}${c.instead ? ` ${c.instead}` : ""}`), ...list("When", p.starts), ...list("Where", p.platforms), ...list("What it does", p.actions), ...list("What it answers from", p.knowledge), ...list("Rules", p.rules), ...list("Work that lasts", p.flow), ...list("Could be several agents", p.team), ...list("People meet it", p.fronts), ...list("Lives", p.host ? [p.host] : []), ...(notPlaced(p) ? [notPlaced(p)!] : [])].join("\n");
+  return [p.title, p.job, ...p.cannot.map((c) => `It cannot ${lead(c.what)}. ${c.why}${c.instead ? ` ${c.instead}` : ""}`), ...list("When", p.starts), ...list("Where", p.platforms), ...list("What it does", p.actions), ...list("What it answers from", p.knowledge), ...list("Rules", p.rules), ...list("Work that lasts", p.flow), ...list("Could be several agents", p.team), ...list("People meet it", p.fronts), ...list("Lives", p.host ? [p.host] : []), ...[askedNext(p), notPlaced(p)].filter((x) => x !== undefined)].join("\n");
 }
 
 /** An answer as it was typed: JSON, the id of a choice, its words, or free words where the question takes them. */
@@ -50,15 +52,36 @@ export function valueOf(a: Ask, typed: string, s: Session): unknown {
 }
 function json(t: string): unknown { try { return JSON.parse(t); } catch (e) { throw new Mistake(`this is not JSON: ${(e as Error).message}`); } }
 
+/** The first questions on this terminal, or from a pipe. */
+async function beginning(root: string, shop: Pick<Shop, "shelf" | "models">) {
+  const [{ begin }, { createInterface }, { workersHere }, { clean }] = await Promise.all([import("./begin.ts"), import("node:readline"), import("../server/parts.ts"), import("./screen.ts")]);
+  const lines = createInterface({ input: process.stdin, crlfDelay: Infinity, terminal: false }), it = lines[Symbol.asyncIterator]();
+  try {
+    return await begin({ say: (t = "") => { process.stdout.write(`${clean(t)}\n`); }, next: async () => { process.stdout.write("> "); const l = await it.next(); return l.done ? undefined : clean(l.value); } },
+      { root, shelf: shop.shelf, workers: () => workersHere(), models: () => shop.models.state(), zone: Intl.DateTimeFormat().resolvedOptions().timeZone, locale: Intl.DateTimeFormat().resolvedOptions().locale });
+  } finally { lines.close(); }
+}
+
 export const commands: Command[] = [
   {
     name: "guide", person: true, does: "files", about: "From a sentence to a finished agent, one question at a time, on a full screen or as plain questions",
     args: [{ name: "agent", type: "text", place: true, about: "An agent to go on with. Without one: a new one, or one from the list" }, { name: "say", type: "text", about: "What a new one should do" }, { name: "plain", type: "yes/no", about: "One question a line, for a screen reader or a pipe" }, LEVEL],
     async run(given, here) {
       const [{ open }, { shopAt }, { whole }] = await Promise.all([import("./terminal.ts"), import("../cli/engine.ts"), import("./full.ts")]);
-      const s = new Session(whole(await shopAt(here.root), here.signal), mode(given.level));
+      const shop = await shopAt(here.root), s = new Session(whole(shop, here.signal), mode(given.level));
+      if (!given.agent && !given.say && process.stdin.isTTY && process.stdout.isTTY) {
+        const { first } = await import("./begin.ts"); if (first(here.root, (await s.shop.agents()).length)) { const b = await beginning(here.root, shop); if (b.left) return { text: "Kept as far as it went. `patchbay guide begin` goes on from here.", data: { agent: null } }; if (b.level && !given.level) s.level = b.level; }
+      }
       const text = await open(s, { ...(given.agent ? { agent: String(given.agent) } : {}), ...(given.say ? { asked: String(given.say) } : {}), ...(given.plain ? { plain: true } : {}) });
       return { text, data: { agent: s.name || null } };
+    },
+  },
+  {
+    name: "guide begin", person: true, does: "files", about: "The first questions, once for a company: its name, money, clock and week, who says yes to money, how models are reached, and what it works with. What is answered already is not asked again",
+    args: [],
+    async run(_given, here) {
+      const { shopAt } = await import("../cli/engine.ts"), b = await beginning(here.root, await shopAt(here.root));
+      return { text: b.left ? "Kept as far as it went." : "That is all of it. `patchbay options` finds every other setting.", data: { platforms: b.platforms, ...(b.level ? { level: b.level } : {}) }, next: ["patchbay guide"] };
     },
   },
   {
@@ -70,6 +93,21 @@ export const commands: Command[] = [
       if (!given.make) return { text: planned(p), data: p, next: [`patchbay guide plan "${p.asked.replace(/"/g, "'")}" --make`] };
       await s.begin(p, given.without ?? [], here.caller === "person" ? "person" : "agent"); const at_ = standing(s.where(), s.name);
       return { ...at_, text: `Made agents/${s.name}.\n${planned(p)}\n\n${at_.text}`, data: { ...(at_.data as object), plan: p } };
+    },
+  },
+  {
+    name: "guide amounts", does: "files", about: "Write down who agrees to how much, as a table in a rule book of the agent's own. A smaller amount never waits for somebody larger",
+    args: [AGENT, { name: "rows", type: "text", place: true, required: true, about: "\"1000:ines@example.com,10000:osric@example.com,more:helena@example.com\", or in words: up to 1000 ines@example.com, above that osric@example.com" }, { name: "currency", type: "text", about: "Such as GBP. Without it, the company's own" }],
+    async run(given, here) {
+      const [{ amountsBook, amountsIn, amountsOf, amountsRules, amountsText }, { bookPath, readBook, save }, { checkFiles }, { stringify }, { mkdirSync }] = await Promise.all([import("./amounts.ts"), import("../rules/file.ts"), import("../rules/commands.ts"), import("yaml"), import("node:fs")]);
+      const s = await sit(here, given.agent), b = s.blueprint, got = amountsOf(given.rows); if ("wrong" in got) throw new Mistake(got.wrong);
+      const where = amountsIn(b, (c) => (s.shop.shelf.get(c)?.effect ?? "read") !== "read"); if (!Object.keys(where).length) throw new Mistake("Nothing this agent does is given an amount, so there is nothing for a table to hold", [`patchbay agent read ${s.name} tools`]);
+      const currency = (given.currency ?? companyOf(s.shop.house?.()).currency ?? b.rules.spend?.currency ?? "GBP").toUpperCase(), name = amountsBook(s.name);
+      const text = stringify(amountsRules(s.name, b.title || s.name, got.rows, where, currency), { lineWidth: 0 }), found = checkFiles([readBook(text, name)], here).findings.filter((f) => f.level === "stop");
+      if (found.length) throw new Mistake(`The table does not hold: ${found.map((f) => f.says).join("; ")}`);
+      mkdirSync(`${here.root}/rules`, { recursive: true }); save(bookPath(here.root, name), text);
+      await s.change({ rules: { books: [...new Set([...(b.rules.books ?? []), name])] }, guide: { "rules.amounts": { by: here.caller === "person" ? "person" : "agent", value: amountsText(got.rows) } } });
+      return { text: `Wrote rules/${name}.yaml: ${got.rows.map((r) => `${r.most === "more" ? "above that" : `up to ${r.most.toLocaleString("en-GB")} ${currency}`} ${r.who}`).join(", ")}. It holds for ${all(Object.keys(where))}.`, data: { book: name, rows: got.rows, calls: Object.keys(where) }, next: [`patchbay rules check ${name}`, `patchbay guide next ${s.name}`] };
     },
   },
   {

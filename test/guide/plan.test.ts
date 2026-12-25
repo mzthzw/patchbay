@@ -4,9 +4,10 @@ import { check } from "../../src/blueprint/check.ts";
 import { patched } from "../../src/blueprint/file.ts";
 import { shelfAt } from "../../src/blueprint/shelf.ts";
 import type { Blueprint } from "../../src/blueprint/types.ts";
-import { clausesOf, happenings, stepsIn } from "../../src/guide/clauses.ts";
+import { approvalsIn, clausesOf, happenings, stepsIn } from "../../src/guide/clauses.ts";
 import { lay, whole, without } from "../../src/guide/lay.ts";
 import { plan } from "../../src/guide/plan.ts";
+import { answer, askOf } from "../../src/guide/index.ts";
 
 const shelf = shelfAt(new URL("../../", import.meta.url).pathname.replace(/%20/g, " ")), zone = "Europe/London";
 const DESK = "When a P1 ticket comes in to Zendesk or PagerDuty fires an alert, open an incident channel in Slack, link the Jira bugs that may explain it, and keep the status page up to date every 30 minutes until it is fixed. Customers on enterprise contracts must hear from us within an hour, and their account manager approves the wording first. When it is over, wait two days, write the review, and work out which customers are owed credits under their contract. Credits over £500 need finance to approve. Never promise a time for the fix.";
@@ -14,7 +15,9 @@ const p = plan(DESK, shelf, { zone }), made = patched(whole({ name: "incident-de
 
 test("every platform named in a long wish is taken as said", () => {
   const said = p.platforms.filter((x) => x.sure === "said").map((x) => x.platform).sort();
-  assert.deepEqual(said, ["jira", "pagerduty", "slack", "zendesk"]); assert.ok(p.platforms.some((x) => x.platform === "statuspage"));
+  assert.deepEqual(said, ["jira", "pagerduty", "slack", "zendesk"]); 
+  // A status page is only touched on, so it is asked about and nothing is laid on it.
+  assert.ok(p.which.some((x) => x.likely.some((y) => y.platform === "statuspage"))); assert.ok(!p.platforms.some((x) => x.platform === "statuspage"));
 });
 test("what sets it off is an event of the platform it happens in, and a rhythm inside the work is no start", () => {
   const on = p.starts.filter((s) => s.start.on === "event").map((s) => (s.start as { platform: string }).platform);
@@ -41,4 +44,32 @@ test("what came to nothing is named, and nothing invented is", () => {
 test("a cause with two halves is two causes", () => {
   const text = "When a P1 ticket comes in to Zendesk or PagerDuty fires an alert, open a channel", c = clausesOf(text);
   const causes = happenings(text, c); assert.equal(causes.length, 2); assert.deepEqual(stepsIn(text, c, { causes, approvals: [] }).map((s) => s.is), ["do"]);
+});
+
+test("a yes stands before what it is a yes to, and after the draft it is asked about", () => {
+  const order = (text: string) => { const c = clausesOf(text); return stepsIn(text, c, { causes: happenings(text, c), approvals: approvalsIn(text) }).map((s) => (s.is === "ask" ? "yes" : /\bdraft/i.test(s.words) ? "draft" : /\b(write|send|refund|pay)/i.test(s.words) ? "out" : "in")); };
+  assert.deepEqual(order("Read what is late in Xero, and write to each of them from Outlook. If it is more than £2,000, ask me first.").slice(-2), ["yes", "out"]);
+  assert.deepEqual(order("Look up the order, then refund the customer. The finance lead approves it.").slice(-2), ["yes", "out"]);
+  assert.deepEqual(order("Draft a reply to the customer, let me approve it, then send it."), ["draft", "yes", "out"]);
+  assert.deepEqual(order("Look the invoice up in Xero and pay it once the manager approves.").slice(-2), ["yes", "out"]);
+});
+test("a named chat is how people are told, and an invoice in the accounts is no paper in a folder", () => {
+  const of = (asked: string) => plan(asked, shelf, { zone }).platforms.map((x) => x.platform).sort();
+  assert.deepEqual(of("Read the invoices in Xero every morning and tell me on Slack what is late."), ["slack", "xero"]);
+  assert.deepEqual(of("Answer returns from Shopify and tell the desk in Slack what came back."), ["shopify", "slack"]);
+  assert.deepEqual(of("When a ticket comes in to Zendesk, refund them in Stripe once I say yes, then tell the team in Slack"), ["slack", "stripe", "zendesk"]);
+  assert.ok(of("Read the inbox, find the invoice in Xero and tell the desk in Slack.").includes("microsoft-graph"), "an inbox that is spoken of is one");
+});
+test("what is asked of a platform by name is said, not guessed, and a write that is missing is asked about", () => {
+  const asked = "Every weekday at 8, read the overdue invoices in Xero, email each customer a reminder from Outlook, and tell me in Slack what was sent.", q = plan(asked, shelf, { zone }), sure = Object.fromEntries(q.actions.map((x) => [x.call, x.sure]));
+  assert.equal(sure["microsoft-graph.me.send-mail"], "said"); assert.equal(sure["slack.chat.post-message"], "said");
+  assert.match(q.actions.find((x) => x.call === "microsoft-graph.me.send-mail")!.why, /email each customer/);
+  assert.ok(!q.actions.some((x) => x.platform !== "xero" && x.effect === "read"), "reading the invoices is asked of Xero alone");
+  const less = (said: string, id = "actions.microsoft-graph.me.send-mail") => { const base = whole({ name: "reminders", asked: said } as Partial<Blueprint>); return patched(base, lay(plan(said, shelf, { zone }), shelf, { base, zone, by: "person", now: "2026-01-05", without: [id] })) as Blueprint; };
+  const sends = (b: Blueprint) => b.tools.some((t) => t.steps.some((s) => "call" in s && s.call === "microsoft-graph.me.send-mail"));
+  const b = less(asked), one = askOf({ blueprint: b, zone }, shelf, "actions.microsoft-graph"); assert.ok(!sends(b)); assert.match(one.why, /email each customer/);
+  const c = answer({ blueprint: b, zone }, shelf, one.id, one.pick!.value).blueprint; assert.ok(sends(c)); assert.ok(c.flows?.length, "and with it the steps that follow up");
+  // Where it does something else there, what is missing is a question of its own, and gone once it is answered.
+  const d = less("Read the inbox in Outlook every morning, find the invoice in Xero, and email each customer from Outlook."), id = "actions.asked.microsoft-graph"; assert.match(askOf({ blueprint: d, zone }, shelf, id).ask, /email each customer/);
+  const e = answer({ blueprint: d, zone }, shelf, id, true).blueprint; assert.ok(sends(e)); assert.throws(() => askOf({ blueprint: e, zone }, shelf, id));
 });

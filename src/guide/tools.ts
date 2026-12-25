@@ -120,7 +120,14 @@ export function toolFor(op: Operation, shelf: Shelf, options: { platform?: strin
   const facts = shelf.facts(platformOf(op.id)), where = options.platform ?? shelf.platform(platformOf(op.id))?.name ?? platformOf(op.id);
   const input: Tool["input"] = {}, given: Record<string, unknown> = {};
   const free = (name: string) => { let n = name, i = 2; while (input[n]) n = `${name}_${i++}`; return n; };
-  const ask = (path: string[], shape: Shape, name: string, about: string, required: boolean) => { const n = free(name); input[n] = field(shape, about, required); put(given, path, `input.${n}`); };
+  // Some platforms count in pence. People and rules do not, so the tool takes 12.50 and sends 1250: only in currencies that have a hundred to one.
+  const pence = !!facts?.holds?.some((h) => /smallest unit|minor units?/i.test(h.says));
+  const coins: string[] = []; let counted = false;
+  const ask = (path: string[], shape: Shape, name: string, about: string, required: boolean) => {
+    const n = free(name), small = pence && /^(amount|total|price|value)/.test(name) && /^(integer|number)$/.test(shape.type ?? "");
+    input[n] = field(small ? { ...shape, type: "number" } : shape, small ? "How much, as people write it: 12.50" : about, required); put(given, path, small ? `input.${n} * 100` : `input.${n}`);
+    if (small) counted = true; if (/^currency/.test(name) && !input[n]!.choices) coins.push(n);
+  };
   const params = op.params.filter((p) => !fixed(op, p) && !isSetting(p) && !(p.in === "query" && /^(\$?(top|skip|count|expand|select|orderby)|limit|page|page_?size|per_?page|cursor|offset|fields|starting_after|ending_before|include\w*|unitdp|summarizeErrors)$/i.test(p.name)));
   const paramName = (p: Param) => (/^\$/.test(p.name) ? p.name.slice(1) : snake(p.name.replace(/[{}+]/g, "")) || "value");
   for (const p of params.filter((x) => x.required)) ask([p.name], paramShape(p), paramName(p), p.note ?? cap(spaced(p.name)), true);
@@ -158,6 +165,7 @@ export function toolFor(op: Operation, shelf: Shelf, options: { platform?: strin
     }
   }
   zones(given, op.body, options.zone ?? "UTC");
+  if (counted) for (const n of coins) input[n] = { ...input[n]!, type: "choice", about: "In which currency. Only those with a hundred to one: yen and the like are counted differently", choices: platformOf(op.id) === "stripe" ? HUNDRED : HUNDRED.map((c) => c.toUpperCase()) };
   const name = nameFor(op, options.taken);
   const title = options.says ?? plainTitle(op);
   const what = op.effect === "read" ? `${title} in ${where}. Use it to look things up; it changes nothing` : `${title} in ${where}. ${AFTER[op.effect]}`;
@@ -172,6 +180,8 @@ function zones(v: unknown, s: Shape | undefined, zone: string): void {
   if (o.dateTime !== undefined && s.fields?.timeZone && o.timeZone === undefined) o.timeZone = zone;
   for (const [k, x] of Object.entries(o)) zones(x, s.fields?.[k], zone);
 }
+/** Currencies of a hundred to one, from the amounts at https://docs.stripe.com/currencies that are written with two places. */
+const HUNDRED = "gbp eur usd aed ars aud brl cad chf cop czk dkk hkd huf idr ils inr myr nok nzd php pln ron sek sgd zar".split(" ");
 const plainTitle = (op: Pick<Operation, "title">) => { const t = cut(op.title.replace(/\s+/g, " ").replace(/\.$/, ""), 120); return /^[A-Z]{2}/.test(t) ? t : cap(t); };
 const AFTER: Record<Exclude<Effect, "read">, string> = {
   create: "Use it to add something new, once everything needed is known", change: "Use it to change what is there, after reading it first", delete: "Use it only when asked to remove something, after reading it first",

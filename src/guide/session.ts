@@ -2,6 +2,7 @@
 // can be taken back. It keeps nothing but the way back.
 import { patched } from "../blueprint/file.ts";
 import { between } from "../blueprint/versions.ts";
+import { thoughtsOf } from "./thoughts.ts";
 import type { Blueprint } from "../blueprint/types.ts";
 import type { StepId } from "../server/api.ts";
 import type { Connection } from "../server/connect.ts";
@@ -25,7 +26,7 @@ export class Session {
   constructor(shop: Workshop, options: { level?: Mode["level"]; zone?: string } = {}) { this.shop = shop; this.level = options.level; this.zone = options.zone ?? Intl.DateTimeFormat().resolvedOptions().timeZone; }
 
   // ---- a new one
-  plan(asked: string, thoughts?: Thoughts): Plan { return planOf(asked, this.shop.shelf, { zone: this.zone, house: this.shop.house?.(), bases: this.shop.bases(), ...(thoughts ? { thoughts } : {}) }); }
+  plan(asked: string, thoughts?: Thoughts): Plan { return planOf(asked, this.shop.shelf, { zone: this.zone, house: this.shop.house?.(), bases: this.shop.bases(), ...(thoughts ? { thoughts: thoughtsOf(thoughts, this.shop.shelf) } : {}) }); }
   /** Makes the agent of a plan the person has looked over. */
   async begin(plan: Plan, off: string[] = [], by: "person" | "agent" = "person"): Promise<void> {
     const base = { patchbay: 1, asked: plan.asked } as Partial<Blueprint>;
@@ -71,8 +72,9 @@ export class Session {
       const run = t.run?.again ? t.run : undefined; if (!run) return { ...t, did, fresh };
       if (!this.shop.run) return { did, fresh, stuck: `Run “patchbay ${run.command}” first. It ${lead(run.says)}` };
       if (ran.has(run.command)) return { did, fresh, stuck: `“patchbay ${run.command}” ended, and it is still not here` };
-      ran.add(run.command); note(run.says); let last = "";
+      ran.add(run.command); note(run.says); let last = ""; const open = this.name;
       if (!(await this.shop.run(run.command, (l) => { last = l; note(l); }))) return { did, fresh, stuck: `“patchbay ${run.command}” did not end well${last ? `: ${last.replace(/[.]$/, "")}` : ""}` };
+      if (open) await this.look(); // What ran may have changed the agent itself.
     }
   }
   async #take(c: Changed, ask: string): Promise<Took> {

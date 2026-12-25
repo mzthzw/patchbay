@@ -18,7 +18,7 @@ export function doesOf(b: Blueprint, effect: (call: string) => string | undefine
   return [...new Set(["read", ...(b.tools ?? []).flatMap((t) => of(t.steps)), ...(b.reach ?? []).flatMap((r) => r.effects ?? [])])];
 }
 
-const NOT_YET = new Set(["handover", "watch"]);
+const NOT_YET = new Set<string>([]);
 /** Whether anything holds to it: the model is told, the engine had it before, or code reads it. */
 export const used = (o: Option): boolean => !NOT_YET.has(parts(o.at)[0]!.key) && (o.tell !== undefined || !ownPlace(o) || READ.includes(o.id));
 const lower = (s: string) => (/^[A-Z][a-z]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);

@@ -6,7 +6,9 @@ import { createInterface } from "node:readline";
 import { basesIn, agentsIn, AGENT_NAME, inspectAgent, makeAgent, openAgent, patchAgent } from "../blueprint/agents.ts";
 import { shelfAt } from "../blueprint/shelf.ts";
 import { Mistake } from "../cli/types.ts";
-import { houseOf } from "../options/house.ts";
+import { fixedOf, houseOf } from "../options/house.ts";
+import type { HostId } from "../blueprint/types.ts";
+import { hostFace } from "./known.ts";
 import { cap, spaced } from "./words.ts";
 import type { Workshop } from "./workshop.ts";
 
@@ -24,6 +26,17 @@ export function local(root: string, more: Partial<Workshop> = {}): Workshop {
     async patch(name, patch, by = "guide") { patchAgent(root, name, patch, undefined, { by }); return stand(name); },
     bases: () => basesIn(root).map((b) => ({ name: b.name, title: cap(spaced(b.name)) })),
     house: () => houseOf(root),
+    async risks(name) { const { risksOf } = await import("../guards/risks.ts"), fixed = fixedOf(houseOf(root)); return risksOf(stand(name).blueprint, shelf, fixed ? { fixed } : {}).risks; },
+    async outs(name) {
+      const [{ exporters }, { wholeOf }] = await Promise.all([import("../exports/all.ts"), import("../exports/whole.ts")]), it = wholeOf(root, name, shelf, { anyway: true });
+      // One that cannot take it as it stands is still shown: writing it says why.
+      return exporters.map((e) => { try { return { out: e.out, carries: e.plan(it) }; } catch { return { out: e.out }; } });
+    },
+    async write(name) {
+      const [{ exporterOf }, { writeOut }] = await Promise.all([import("../exports/all.ts"), import("../exports/keep.ts")]), b = stand(name).blueprint, to = (b.guide?.out?.value as string | undefined) ?? b.host.id, e = exporterOf(to);
+      if (!e) throw new Mistake(`Writing it out for ${hostFace(to as HostId)?.name ?? to} is not part of this build yet. The agent is whole in agents/${name}`);
+      const k = await writeOut(root, name, shelf, e); return { path: k.path, files: k.files.map((f) => ({ path: f.path, bytes: Buffer.byteLength(f.text) })), next: k.next.map((n) => ({ say: n.says, command: n.command ?? "" })) };
+    },
     async close() {},
     ...more,
   };

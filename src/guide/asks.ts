@@ -6,15 +6,16 @@ import type { Shelf } from "../blueprint/shelf.ts";
 import type { Allow, Blueprint, Front, FrontId, HostId, PlatformUse, Start, Tool } from "../blueprint/types.ts";
 import type { Effect } from "../catalogue/types.ts";
 import type { Handover, Place, Watch } from "../live/types.ts";
+import { amountsBook, amountsIn, amountsOf, amountsText } from "./amounts.ts";
 import { EXACT, FRONTS, frontFace, HOSTS, hostFace, NAMES, platformName, system, SYSTEMS, type SystemId, WORK } from "./known.ts";
-import { alone, asking, callOf, followUp, joined, lay, outside, rights, talked, toolOf, useOf, whole, withCalls, without as drop } from "./lay.ts";
+import { alone, asking, callOf, deadline, DEADLINE, followUp, joined, lay, outside, rights, talked, toolOf, useOf, whole, withCalls, without as drop } from "./lay.ts";
 import { companyOf, weekCron } from "../options/company.ts";
 import { added, keep } from "./parts.ts";
-import { actionsIn, homeOf, plan, platformsIn, type Meant } from "./plan.ts";
+import { actionsIn, homeOf, plan, platformsIn, type Lack, type Meant } from "./plan.ts";
 import { read, timesIn, untimed, type Reading } from "./read.ts";
 import { jobOf, titleOf } from "./say.ts";
 import type { Ask, Choice, Done, Seen } from "./types.ts";
-import { all, cap, cut, lead, plural, spaced, uniq } from "./words.ts";
+import { all, cap, cut, lead, left, plural, spaced, uniq } from "./words.ts";
 /** The part of a limit on use that is asked for here; whatever else stands beside it is left as it is. */
 interface Spend { day?: number; in: string; zone?: string }
 
@@ -47,6 +48,13 @@ function once<T>(shelf: Shelf, key: string, make: () => T): T {
   return m.get(key) as T;
 }
 
+const COUNT: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, ten: 10, twelve: 12, fourteen: 14, twenty: 20, thirty: 30, "forty-eight": 48 };
+/** A length of time as flows take it: "3 Days" is "3 days". */
+function lasting(v: unknown): string {
+  const m = /^(\d+) ?(working )?(hour|day|week)s?$/i.exec(String(v).trim());
+  if (!m || !Number(m[1]) || (m[2] && !/day/i.test(m[3]!))) throw new Unfit(`"${String(v)}" is no length of time I can keep. Try "4 hours" or "2 working days".`);
+  return `${Number(m[1])} ${m[2] ? "working " : ""}${m[3]!.toLowerCase()}${Number(m[1]) === 1 ? "" : "s"}`;
+}
 export function questions(seen: Seen, shelf: Shelf): Question[] {
   const b = whole(seen.blueprint), out: Question[] = [];
   const text = b.asked || b.job, r = once(shelf, `read ${text}`, () => read(text, shelf.platforms()));
@@ -72,8 +80,8 @@ export function questions(seen: Seen, shelf: Shelf): Question[] {
   const adding = (x: Blueprint, id: string, systems: SystemId[]): Blueprint => {
     if (!shelf.platform(id)) return x;
     // As if it had been there from the start: its limits and its part in work that lasts come with it.
-    const p = plan(text, shelf, { uses: [id, ...uses], zone }), mine = p.platforms.filter((y) => y.platform === id);
-    if (mine.length) return askAll(patched(x, lay({ ...(({ host: _, ...rest }) => rest)(p), platforms: mine, actions: p.actions.filter((a) => a.platform === id), starts: [], fronts: [], knowledge: [], kept: [] }, shelf, { base: x, zone, now })) as Blueprint);
+    const p = plan(text, shelf, { uses: [id, ...uses], zone, kinds: systems }), mine = p.platforms.filter((y) => y.platform === id);
+    if (mine.length) return askAll(patched(x, lay({ ...(({ host: _, ...rest }) => rest)(p), platforms: mine, actions: p.actions.filter((a) => a.platform === id), starts: p.starts.filter((y) => y.start.on === "event" && y.start.platform === id && !x.starts.some((z) => z.on === "event")), fronts: [], knowledge: [], kept: [] }, shelf, { base: x, zone, now })) as Blueprint);
     const next = joined(structuredClone(x), id, shelf);
     const m: Meant = { id, platform: id, name: name(id), sure: "said", why: "", systems };
     return askAll(withCalls(next, actionsIn(r, [m], shelf, lone && out_).map((a) => ({ call: a.call, says: a.says })), shelf, zone));
@@ -94,22 +102,32 @@ export function questions(seen: Seen, shelf: Shelf): Question[] {
       { now: undefined, did: (v) => (chosen(v).length ? `Works in ${all(chosen(v).map(name))}` : "Works in no system"), set: (v) => chosen(v).reduce((x, id) => { if (!shelf.platform(id)) throw new Unfit(`${id} is not in the catalogue. \`patchbay add <address or file>\` brings it in.`); return need(id) ? x : adding(x, id, []); }, copy()), run: (v) => { const id = chosen(v).find(need); return id ? pull(id) : undefined; } });
   }
   function chosen(v: unknown): string[] { return (Array.isArray(v) ? v : [v]).map((x) => idOf(String(x), shelf)).filter((x) => x && x !== "none"); }
+  // Where words in passing point to several kinds of system, the kinds come first and which one after.
+  const weak = meant.filter((m) => m.weak), servedBy = (m: Meant) => b.platforms.find((p) => system(m.id as SystemId).from.includes(p.id))?.id, picked = b.guide?.["platforms.kinds"]?.value as string[] | undefined;
+  if (weak.length > 1) {
+    const kindOf = (id: string) => weak.find((m) => m.id === id), had = weak.filter(servedBy).map((m) => String(m.id)), first = b.platforms.length ? undefined : weak[0]!;
+    q({ id: "platforms.kinds", step: "platforms", ask: "Which of these does it work with?", why: "Your words touch on each of them, and not clearly enough to build on. Which one you use is asked next.", kind: "many", choices: [...weak.map((m) => ({ id: String(m.id), label: cap(system(m.id as SystemId).name), about: `${m.why.replace(/\. Which one is not said$/, "")}${m.likely?.length ? `. Such as ${m.likely.map(name).join(", ")}` : ""}` })), { id: "none", label: "None of these" }], pick: first ? { value: [String(first.id)], why: "Your words speak of it most" } : { value: ["none"], why: "What it has covers what was said clearly. Any of them can be added later" }, before: "try" }, 19,
+      { now: had.length ? had : undefined, did: (v) => { const on = list(v).filter(kindOf); return on.length ? `Works with ${all(on.map((id) => system(id as SystemId).name))}` : "Works with none of the others you touched on"; }, set: (v) => { for (const id of list(v)) if (id !== "none" && !kindOf(id)) throw new Unfit(`"${id}" is not one of the answers: ${weak.map((m) => m.id).join(", ")}, none`); return copy(); } });
+  }
   for (const m of meant) {
+    if (m.weak && weak.length > 1 && !picked?.includes(String(m.id)) && !servedBy(m)) continue;
     const here = m.platform && b.platforms.some((p) => p.id === m.platform) ? m.platform : undefined;
     if (m.sure === "said" && here) continue;
     if (m.sure === "said") {
       // Named, and its calls are not on this machine, or it is in no catalogue.
       const id = m.platform!, get = need(id);
       if (!get && shelf.platform(id)) continue; // Taken out since, by somebody who meant it.
-      q({ id: `platforms.${id}`, step: "platforms", ask: get ? `Get what ${m.name} can do onto this machine?` : `${m.name} is not in the catalogue. Leave it out for now?`, why: get ? "It is fetched once from the vendor's own description. No login is needed." : `Its API description brings it in: \`patchbay add <address or file>\`. The rest can be built first.`, kind: "one", choices: get ? [{ id: "get", label: "Get it", leads: "What it can do there is laid out next" }, { id: "none", label: `Leave ${m.name} out` }] : [{ id: "none", label: "Leave it out for now" }], pick: { value: get ? "get" : "none", why: get ? m.why : "Everything else can be built without it" }, before: "try", plain: { ask: get ? `It needs to learn what ${m.name} can do. Get that now?` : `${m.name} is new to this program. Go on without it for now?`, why: get ? "It takes a minute or two and you sign in to nothing." : "Somebody technical can add it later." } }, 18,
-        { now: undefined, did: (v) => (v === "get" ? `Works in ${m.name}` : `${m.name} is left out for now`), set: (v) => (v === "get" && !need(id) && shelf.platform(id) ? adding(copy(), id, m.systems) : copy()), run: (v) => (v === "get" && need(id) ? pull(id) : undefined) });
+      const by = standIns(b, shelf), had = by.find((x) => b.instructions.includes(inPlace(`Work in ${m.name}`, x)))?.id;
+      q({ id: `platforms.${id}`, step: "platforms", ask: get ? `Get what ${m.name} can do onto this machine?` : `${m.name} is not in the catalogue. What stands in for it?`, why: get ? "It is fetched once from the vendor's own description. No login is needed." : `Its API description brings it in later: \`patchbay add <address or file>\`. Until then somebody does that part.`, kind: "one", choices: [...(get ? [{ id: "get", label: "Get it", leads: "What it can do there is laid out next" }] : []), ...by.map((x) => ({ id: x.id, label: x.label, about: x.about })), { id: "none", label: `Leave ${m.name} out`, about: "Nothing is said about it" }], pick: get ? { value: "get", why: m.why } : { value: by[0]!.id, why: by[0]!.why }, before: "try", plain: { ask: get ? `It needs to learn what ${m.name} can do. Get that now?` : `${m.name} is new to this program. What stands in for it?`, why: get ? "It takes a minute or two and you sign in to nothing." : "Somebody technical can add it later. Until then a person does that part." } }, 18,
+        { now: had, did: (v) => { const x = by.find((y) => y.id === v); return v === "get" ? `Works in ${m.name}` : x ? `${m.name} is not reached: ${lead(x.did)}` : `${m.name} is left out for now`; }, set: (v) => { const k = String(v), x = by.find((y) => y.id === k); if (!x && k !== "get" && k !== "none") throw new Unfit(`"${k}" is not one of the answers: ${[...(get ? ["get"] : []), ...by.map((y) => y.id), "none"].join(", ")}`); return k === "get" && !need(id) && shelf.platform(id) ? adding(standing(copy(), `Work in ${m.name}`, by), id, m.systems) : standing(copy(), `Work in ${m.name}`, by, x ?? (k === "get" ? by.find((y) => y.id === had) : undefined)); }, run: (v) => (v === "get" && need(id) ? pull(id) : undefined) });
       continue;
     }
     const s = system(m.id as SystemId); if (!s) continue;
     const serving = b.platforms.find((p) => s.from.includes(p.id))?.id;
-    const choices: Choice[] = [...uniq([...(serving ? [serving] : []), ...s.from.filter((id) => uses.includes(id)), ...s.from]).map((id) => ({ id, label: shelf.platform(id) ? name(id) : NAMES.find((n) => n.id === id)?.name ?? cap(spaced(id)), logo: id, ...(shelf.platform(id) ? (need(id) ? { about: "Has to be fetched first" } : {}) : { about: "Not in the catalogue yet" }) })), { id: "none", label: "It does not need one" }].slice(0, 9);
-    const pick = serving ?? (m.platform && shelf.platform(m.platform) ? m.platform : "none");
-    q({ id: `platforms.${m.id}`, step: "platforms", ask: s.ask, why: serving ? `${m.why}. ${name(serving)} is a guess.` : pick !== "none" ? `${m.why}. ${name(pick)} is a guess, and is fetched first.` : m.why, kind: "one", choices, other: "Another one", pick: { value: pick, why: serving ? "The likeliest of those that can be used now" : pick !== "none" ? "The one most often used for this" : "None of them can be used yet" }, before: "try" }, 20,
+    const choices: Choice[] = [...uniq([...(serving ? [serving] : []), ...(m.weak ? m.likely! : [...s.from.filter((id) => uses.includes(id)), ...s.from])]).slice(0, m.weak ? 3 : 8).map((id) => ({ id, label: shelf.platform(id) ? name(id) : NAMES.find((n) => n.id === id)?.name ?? cap(spaced(id)), logo: id, ...(shelf.platform(id) ? (need(id) ? { about: "Has to be fetched first" } : {}) : { about: "Not in the catalogue yet" }) })), { id: "none", label: "It does not need one" }];
+    const asked = !m.weak || picked?.includes(String(m.id)) || !b.platforms.length;
+    const pick = serving ?? (asked && m.platform && shelf.platform(m.platform) ? m.platform : "none");
+    q({ id: `platforms.${m.id}`, step: "platforms", ask: s.ask, why: serving ? `${m.why}. ${name(serving)} is a guess.` : pick !== "none" ? `${m.why}. ${name(pick)} is a guess, and is fetched first.` : m.why, kind: "one", choices, other: "Another one", pick: { value: pick, why: serving ? "The likeliest of those that can be used now" : pick !== "none" ? "The one most often used for this" : asked ? "None of them can be used yet" : "Only a word in passing points to it. One can be added at any time" }, before: "try" }, 20,
       { now: serving, ...(serving && uses.includes(serving) ? { known: `You use ${name(serving)}` } : {}), did: (v) => { const id = idOf(String(v), shelf); return id === "none" ? `Goes without ${s.name}` : shelf.platform(id) ? `Uses ${name(id)} as ${s.name}` : `${cap(id)} is not in the catalogue, so it goes without for now`; },
         set: (v) => { const id = idOf(String(v), shelf); if (id === serving) return copy(); let x = copy(); const told = b.starts.filter((y): y is Extract<Start, { on: "event" }> => y.on === "event" && y.platform === serving); if (serving) x = without(x, serving, [s.id]); if (id === "none" || !shelf.platform(id) || need(id)) return x; x = adding(x, id, [s.id]);
           // What it was told from the one is told from the other, where that one tells of things at all.
@@ -123,12 +141,20 @@ export function questions(seen: Seen, shelf: Shelf): Question[] {
     if (shelf.count(p.id)) {
       const offer = uniq([...simple, ...acts.flatMap((a) => [a.call, ...a.or])]).slice(0, 12), label = (c: string) => { const t = toolOf(b, c), a = acts.find((x) => x.call === c); return a?.says ?? usual.find((x) => x.call === c)?.says ?? (t ? cap(spaced(t.name)) : shelf.get(c)?.title ?? c); };
       const empty = !tools.length && !(b.reach ?? []).some((x) => x.platform === id);
+      const wanted = acts.find((a) => a.said && a.effect !== "read")?.said;
+      // What it follows up needs something to write with: once that is there, the steps can be laid.
+      const following = (x: Blueprint): Blueprint => { const f = r.needs.has("last:chase") && !x.flows?.length ? followUp(x, shelf) : undefined; return f ? { ...x, flows: [f] } : x; };
       // The everyday work of such a system comes after what was spoken of.
       const kinds = SYSTEMS.filter((s) => s.from.includes(p.id) || NAMES.find((n) => n.id === p.id)?.systems.includes(s.id)).map((s) => s.id), usual = WORK.filter((w) => kinds.includes(w.in)).flatMap((w) => { const c = EXACT[p.id]?.[w.find]; return c && shelf.get(`${p.id}.${c}`) ? [{ call: `${p.id}.${c}`, says: w.says }] : []; });
       const plenty = uniq([...offer, ...usual.map((u) => u.call), ...(offer.length + usual.length ? [] : shelf.find(b.job, { platforms: [p.id], limit: 8 }).map((h) => h.id))]).slice(0, 14);
-      q({ id: `actions.${id}`, step: "actions", ask: `What should it do in ${name(p.id)}?`, why: empty ? "Nothing in the job says what it does there." : "It can do these and nothing else.", kind: "many", choices: plenty.map((c) => ({ id: c, label: label(c), about: `${cap(VERB[shelf.get(c)?.effect ?? "read"])} · ${shelf.get(c)?.title ?? ""}` })), other: "Find another action", pick: { value: empty ? plenty.filter((c) => shelf.get(c)?.effect === "read").slice(0, 2) : simple, why: empty ? "Reading comes first. More can be added" : "They follow from the job" }, before: "try", plain: { choices: Object.fromEntries(plenty.map((c) => [c, { label: label(c), about: cap(VERB[shelf.get(c)?.effect ?? "read"]) }])) } }, 30,
+      q({ id: `actions.${id}`, step: "actions", ask: `What should it do in ${name(p.id)}?`, why: empty ? (wanted ? `You asked it to “${cut(wanted, 80)}”, and it has nothing to do that with.` : "Nothing in the job says what it does there.") : "It can do these and nothing else.", kind: "many", choices: plenty.map((c) => ({ id: c, label: label(c), about: `${cap(VERB[shelf.get(c)?.effect ?? "read"])} · ${shelf.get(c)?.title ?? ""}` })), other: "Find another action", pick: { value: empty ? uniq([...acts.filter((a) => a.said).map((a) => a.call), ...plenty.filter((c) => shelf.get(c)?.effect === "read").slice(0, 2)]) : simple, why: empty ? "Reading comes first. More can be added" : "They follow from the job" }, before: "try", plain: { choices: Object.fromEntries(plenty.map((c) => [c, { label: label(c), about: cap(VERB[shelf.get(c)?.effect ?? "read"]) }])) } }, 30,
         { now: simple.length ? simple : undefined, ...(empty ? {} : { known: "They follow from the job" }), did: (v) => { const n = list(v).length; return n ? `Does ${plural(n, "thing")} in ${name(p.id)}` : `Does nothing in ${name(p.id)}`; },
-          set: (v) => { const want = list(v).map((c) => { const op = shelf.get(c); if (!op) { const near = shelf.near(c, { limit: 3 }); throw new Unfit(`There is no action "${c}".${near.length ? ` Nearest: ${near.join(", ")}.` : ""}`); } return op.id; }); const cut_ = tools.filter((t) => { const c = callOf(t); return c && !want.includes(c); }).map((t) => `tools.${t.name}`); const x = cut_.length ? drop(b, cut_, shelf).blueprint : copy(); return askAll(withCalls(x, want.map((call) => ({ call, says: acts.find((a) => a.call === call)?.says })), shelf, zone)); } });
+          set: (v) => { const want = list(v).map((c) => { const op = shelf.get(c); if (!op) { const near = shelf.near(c, { limit: 3 }); throw new Unfit(`There is no action "${c}".${near.length ? ` Nearest: ${near.join(", ")}.` : ""}`); } return op.id; }); const cut_ = tools.filter((t) => { const c = callOf(t); return c && !want.includes(c); }).map((t) => `tools.${t.name}`); const x = cut_.length ? drop(b, cut_, shelf).blueprint : copy(); const y = askAll(withCalls(x, want.map((call) => ({ call, says: acts.find((a) => a.call === call)?.says })), shelf, zone)); return empty ? following(y) : y; } });
+      // What was asked for in so many words, and is not there: an agent that cannot send must not look finished.
+      const short = empty ? [] : acts.filter((a) => a.said && a.effect !== "read" && !tools.some((t) => effect(t).includes(a.effect)) && !(b.reach ?? []).some((x) => x.platform === id && x.effects.includes(a.effect)));
+      if (short.length) q({ id: `actions.asked.${id}`, step: "actions", ask: `You asked it to “${cut(short[0]!.said!, 80)}”, and it has nothing to do that with. Put it in?`, why: "Without it the work stops short of that.", kind: "yes/no", pick: { value: true, why: "It is in your own words" }, before: "try" }, 29,
+        { now: undefined, did: (v) => (v === true || v === "yes" ? `Can ${all(short.map((a) => lead(a.says)))} in ${name(p.id)}` : `Cannot ${all(short.map((a) => lead(a.says)), "or")} in ${name(p.id)}, though you spoke of it`),
+          set: (v) => { if (v !== true && v !== "yes") return copy(); return following(askAll(withCalls(copy(), short.map((a) => ({ call: a.call, says: a.says })), shelf, zone))); } });
     }
     const did = uniq(tools.flatMap((t) => effect(t))), writes = WRITES.filter((e) => did.includes(e) || b.reach?.some((x) => x.platform === id && x.effects.includes(e)));
     if (writes.length) {
@@ -148,6 +174,15 @@ export function questions(seen: Seen, shelf: Shelf): Question[] {
     }
   }
 
+  // ---- work with no call for it
+  for (const p of b.platforms) {
+    const m = meant.find((x) => x.platform === p.id); if (!m || !shelf.count(p.id)) continue;
+    const lacks = once(shelf, `lacks ${p.id} ${shelf.count(p.id)} ${m.systems.join()} ${text}`, () => { const out: Lack[] = []; actionsIn(r, [m], shelf, false, out); return uniq(out, (l) => l.says); }); if (!lacks.length) continue;
+    const by = standIns(b, shelf), what = `${all(lacks.map((l, i) => (i ? lead(l.says) : l.says)))} in ${name(p.id)}`, had = by.find((x) => b.instructions.includes(inPlace(what, x)))?.id;
+    q({ id: `instead.${p.id}`, step: "actions", ask: `${name(p.id)} has no call to ${all(lacks.map((l) => lead(l.says)))}. What stands in for it?`, why: `You said “${cut(lacks[0]!.from, 60)}”.`, kind: "one", choices: [...by.map((x) => ({ id: x.id, label: x.label, about: x.about })), { id: "none", label: "Leave it out", about: "Nothing is said about it" }], pick: { value: by[0]!.id, why: by[0]!.why }, before: "try", plain: { ask: `${name(p.id)} does not let other programs ${all(lacks.map((l) => lead(l.says)))}. What stands in for it?` } }, 32,
+      { now: had, did: (v) => { const x = by.find((y) => y.id === v); return x ? x.did : `Goes without: ${lead(what)}`; }, set: (v) => { const x = by.find((y) => y.id === v); if (!x && v !== "none") throw new Unfit(`"${String(v)}" is not one of the answers: ${[...by.map((y) => y.id), "none"].join(", ")}`); return standing(copy(), what, by, x); } });
+  }
+
   // ---- whose rights
   const both = b.platforms.filter((p) => { const k = shelf.platform(p.id)?.auth.map((a) => a.kind) ?? []; return k.includes("oauth-code") && k.some((x) => x !== "oauth-code"); });
   if (both.length && talks) {
@@ -163,6 +198,15 @@ export function questions(seen: Seen, shelf: Shelf): Question[] {
     const over = r.limits.find((l) => l.who), signs = typeof firm.signs === "object" && is === "person" && does.has("money") && lookup(b, shelf, firm.signs.email) ? firm.signs : undefined;
     q({ id: "rules.approver", step: "rules", ask: does.has("money") ? "Who says yes to money?" : "Who says yes when the person asking may not?", why: over ? `You said “${cut(over.from, 60)}”.` : "It can move money, and waits for this person each time.", kind: "one", choices: [{ id: "person", label: "Whoever is talking to it" }, ...who.map((w) => ({ id: w.id, label: w.label, about: w.about }))], ...(who.some((w) => w.id === "manager") || lookup(b, shelf, "x") ? { other: "Somebody by email address" } : {}), pick: signs ? { value: signs.email, why: `${signs.name} says yes to money in your company` } : { value: is === "else" ? "person" : is, why: "It can be somebody else as soon as you name them" }, before: "write" }, 45,
       { now: is === "else" ? b.rules.approver : is, group: "money", ...(b.rules.approver && b.rules.approver !== "person" ? { known: "It is set" } : {}), did: (v) => (v === "person" ? "Whoever is talking to it says yes" : `${who.find((w) => w.id === v)?.label ?? String(v)} says yes`), set: (v) => { const x = copy(), k = String(v); const w = who.find((y) => y.id === k); if (k === "person") x.rules.approver = "person"; else if (w) x.rules.approver = w.is; else { const l = lookup(b, shelf, k); if (!l) throw new Unfit(`"${k}" is no email address, or none of its systems can look one up.`); x.rules.approver = l; } return x; } });
+  }
+  // Two amounts or more with somebody for each, or money that several people answer for: one approver does not hold that.
+  const sums = amountsIn(b, (c) => (shelf.get(c)?.effect ?? "read") !== "read"), many = r.limits.length > 1 || /\b(directors?|board|partners?|finance (lead|manager)|head of|depending on (the )?(amount|size))\b/i.test(text);
+  if (Object.keys(sums).length) {
+    const book = amountsBook(b.name ?? ""), kept = b.guide?.["rules.amounts"]?.value as string | undefined, on = !!b.rules.books?.includes(book), read_ = (v: unknown) => { const t = String(v).trim(); if (t === "one") return undefined; const a = amountsOf(t); if ("wrong" in a) throw new Unfit(a.wrong); return amountsText(a.rows); };
+    q({ id: "rules.amounts", step: "rules", level: many ? "basic" : "advanced", ask: "Does whose yes it needs depend on the amount?", why: many ? "Your words speak of several people who agree." : "One person can agree to all of it, or larger amounts can go to somebody else.", kind: "one", choices: [{ id: "one", label: "No, the same person for every amount" }], other: "Yes: up to 1000 ines@example.com, up to 10000 osric@example.com, above that helena@example.com", pick: { value: "one", why: "Nobody else was named with an address" }, before: "write" }, 45,
+      { now: undefined, group: "money", did: (v) => { const t = read_(v); return t ? `Who agrees goes by the amount, in ${plural(t.split(",").length, "step")}` : "The same person agrees to every amount"; },
+        set: (v) => { const t = read_(v), x = copy(); if (!t && on) { x.rules.books = x.rules.books!.filter((y) => y !== book); if (!x.rules.books.length) delete x.rules.books; } return x; },
+        run: (v) => { const t = read_(v); return t && !(on && kept === t) ? { command: `guide amounts ${b.name} ${t}`, says: "Writes the table into a rule book of its own", again: true } : undefined; } });
   }
   if (does.has("money")) {
     const choices = ["500", "1000", "5000", "none"].map((id) => ({ id, label: id === "none" ? "No limit" : `${Number(id).toLocaleString("en-GB")} ${money({ ...r, ...firm })}` }));
@@ -191,6 +235,13 @@ export function questions(seen: Seen, shelf: Shelf): Question[] {
       { now: wait, did: (v) => `Waits ${v} between reminders`, set: (v) => { const s = String(v).trim().toLowerCase(); if (!/^\d+ ?(hours?|days?|weeks?|working days?)$/.test(s)) throw new Unfit(`"${v}" is no length of time. Try "4 days".`); const x = copy(), f = followUp(x, shelf, s); if (f) x.flows = x.flows!.map((y) => (y.id === "follow_up" ? { ...f, starts: y.starts } : y)); return x; } });
   }
 
+  const due = /\b(?:within|in under|no later than|inside) (?:the )?(\d+|an?|one|two|three|four|five|six|seven|ten|twelve|fourteen|twenty|thirty|forty-eight)[- ]((?:working )?(?:hour|day|week)s?)\b/i.exec(text), kept = b.flows?.flatMap((f) => (f.clocks?.[DEADLINE] ? [f.clocks[DEADLINE].lasts] : []))[0];
+  if (kept || due || /\bdeadlines?\b|\boverdue\b|\bSLAs?\b|\bdue dates?\b/i.test(text)) {
+    const said = due && lasting(`${COUNT[due[1]!.toLowerCase()] ?? due[1]} ${due[2]}`);
+    q({ id: "flow.deadline", step: "flow", ask: "How long may a piece of work take before somebody hears?", why: due ? `You said “${cut(due[0], 50)}”. The time is kept, with a warning before it is over.` : "You speak of deadlines. The time is kept, with a warning before it is over.", kind: "one", choices: [...uniq([...(said ? [said] : []), "4 hours", "1 day", "2 working days", "5 working days"]).map((id) => ({ id, label: cap(id) })), { id: "none", label: "Keep no time" }], other: "Another time", pick: said ? { value: said, why: "It is what you said" } : { value: "2 working days", why: "Nothing says how long. Change it if it is less" }, before: "write" }, 54,
+      { now: kept, did: (v) => (v === "none" ? "No deadline is kept" : `Warns before ${lasting(v)} are over, and says when they are`), set: (v) => deadline(b, v === "none" ? undefined : lasting(v)) });
+  }
+
   // ---- where people are
   if (b.starts.some((s) => s.on === "message") || !b.fronts.length) {
     const is = b.fronts.map((f) => f.id), first = uniq<FrontId>([...is, ...FRONTS.filter((f) => f.on && b.platforms.some((p) => p.id === f.on)).map((f) => f.id), ...r.fronts.map((f) => f.front.id), ...(r.outside ? (["widget", "email", "whatsapp", "voice"] as FrontId[]) : (["web", "teams", "slack"] as FrontId[])), ...FRONTS.map((f) => f.id)]);
@@ -213,12 +264,25 @@ export function questions(seen: Seen, shelf: Shelf): Question[] {
       q({ id: `connect.${id}.wait`, step: "connect", ask: chose === "keys" ? `Put in your keys for ${name(p.id)}` : `Finish signing in to ${name(p.id)}`, why: "It goes on by itself once you are in. Until then it is tried on practice.", kind: "wait", before: "live", ...(ways.length && !press ? { administrator: true as const } : {}) }, 76, { now: undefined, group: "connect", did: () => `Signed in to ${name(p.id)}`, set: copy });
       continue;
     }
-    q({ id: `connect.${id}`, step: "connect", ask: `How should it get into ${name(p.id)}?`, why: "It can be built and tried without. A login shows whether it holds in your own account.", kind: "one", choices: [{ id: "practice", label: "Without a login for now", about: "Tried on a practice copy that keeps to the vendor's rules" }, ...(press || oauth ? [{ id: "sign-in", label: "Sign in with the browser", about: press ? "Nothing to set up first" : "An app is registered there first, step by step" }] : []), { id: "keys", label: "With keys of my own", about: "Typed in here and kept in this machine's keychain" }], pick: { value: "practice", why: "Nothing is needed for it, and signing in can come at any time" }, before: "live", plain: { ask: `Sign in to ${name(p.id)} now?`, why: "It can be tried without. Signing in lets it work with your own records.", choices: { practice: { label: "Later", about: "It is tried on made-up records first" }, "sign-in": { label: "Sign in", about: "In your browser, as you do every day" }, keys: { label: "Somebody technical will do it", about: "The request is written out for them" } } } }, 75,
+    q({ id: `connect.${id}`, step: "connect", ask: `How should it get into ${name(p.id)}?`, why: "It can be built and tried without. A login shows whether it holds in your own account.", kind: "one", choices: [{ id: "practice", label: "Without a login for now", about: "Tried on a practice copy that keeps to the vendor's rules" }, ...(press || oauth ? [{ id: "sign-in", label: "Sign in with the browser", about: press ? "Nothing to set up first" : "An app is registered there first, step by step" }] : []), { id: "keys", label: "With keys of my own", about: "Typed in here and kept locked on this machine" }], pick: { value: "practice", why: "Nothing is needed for it, and signing in can come at any time" }, before: "live", plain: { ask: `Sign in to ${name(p.id)} now?`, why: "It can be tried without. Signing in lets it work with your own records.", choices: { practice: { label: "Later", about: "It is tried on made-up records first" }, "sign-in": { label: "Sign in", about: "In your browser, as you do every day" }, keys: { label: "Somebody technical will do it", about: "The request is written out for them" } } } }, 75,
       { now: p.on === "practice" ? "practice" : p.on ? "sign-in" : undefined, ...(got ? { known: `Signed in${got.account ? ` to ${got.account}` : ""}` } : {}), did: (v) => (v === "practice" ? `Uses a practice copy of ${name(p.id)}` : `${name(p.id)} is to be connected`), set: (v) => { const x = copy(), u = x.platforms.find((y) => (y.alias ?? y.id) === id)!; if (v === "practice") u.on = "practice"; else if (u.on === "practice") delete u.on; return x; } });
   }
 
+  // ---- what must never leave
+  const reads = b.tools.filter((t) => effect(t).includes("read")).flatMap(at), kept_ = [...b.platforms.filter((p) => reads.includes(p.alias ?? p.id) || reads.includes(p.id)).map((p) => p.id), ...b.starts.flatMap((s) => (s.on === "event" ? [s.platform] : []))];
+  const open_ = out_ || b.starts.some((s) => s.on === "email") || kept_.some((id) => OUTSIDE.some((k) => system(k).from.includes(id))), passes = out_ || does.has("send") || does.has("create") || does.has("change");
+  if (open_ && passes) {
+    const words = `${text} ${b.instructions}`, never = b.rules.never ?? [], had = PRIVATE.filter((p) => never.includes(p.rule)), own = never.find((n) => n.startsWith(OWN)), picks = PRIVATE.filter((p) => p.when?.test(words) && !(p.id === "bank" && does.has("money")) || p.id === "keys");
+    q({ id: "guards.private", step: "guards", ask: "What must never be passed on?", why: "It reads what people outside write, and writes to others. What stands in the one can end up in the other.", kind: "many", choices: [...PRIVATE.map((p) => ({ id: p.id, label: p.label, about: p.about })), { id: "none", label: "Nothing here is private", about: "It may pass on whatever it reads" }], other: "Something else, in your words", pick: { value: picks.map((p) => p.id), why: picks.length > 1 ? `Your words speak of ${all(picks.filter((p) => p.id !== "keys").map((p) => (p.when!.exec(words)?.[0] ?? "").toLowerCase()))}` : "Nobody ever needs these passed on. Add what your work has" }, before: "write" }, 44,
+      { now: had.length || own ? [...had.map((p) => p.id), ...(own ? [own.slice(OWN.length)] : [])] : undefined, group: "private",
+        did: (v) => { const n = list(v).filter((x) => x !== "none"); return n.length ? `Never passes on ${all(n.map((x) => PRIVATE.find((p) => p.id === x)?.short ?? x))}. Fields with such names are cut out before it sees them; in what people write, it is told, and that is less sure` : "May pass on whatever it reads"; },
+        set: (v) => { const on = list(v).filter((x) => x !== "none"), x = copy(), mine = PRIVATE.filter((p) => on.includes(p.id)), said = on.filter((y) => !PRIVATE.some((p) => p.id === y)), theirs = PRIVATE.flatMap((p) => p.fields);
+          x.rules.never = [...(x.rules.never ?? []).filter((n) => !n.startsWith(OWN) && !PRIVATE.some((p) => p.rule === n)), ...mine.map((p) => p.rule), ...(said.length ? [`${OWN}${said.join(", ")}`] : [])]; if (!x.rules.never.length) delete x.rules.never;
+          x.rules.hide = uniq([...(x.rules.hide ?? []).filter((f) => !theirs.includes(f)), ...mine.flatMap((p) => p.fields)]); if (!x.rules.hide.length) delete x.rules.hide; return x; } });
+  }
+
   // ---- in use
-  const spots = places(b, shelf), spot = (v: unknown) => spots.find((s) => s.id === v) ?? typed(String(v), b);
+  const spots = places(b, shelf), spot = (v: unknown) => spots.find((s) => s.id === v) ?? typed(String(v), b, shelf);
   if (place("handover") && talks) {
     const h = (b as { handover?: Handover }).handover, is = h && spots.find((s) => JSON.stringify(s.at) === JSON.stringify(h.to[0]?.where))?.id;
     q({ id: "handover", step: "guards", ask: "Who takes over when it cannot go on?", why: "Whoever asks for a person gets one. They see what was wanted, what was done and every word.", kind: "one", choices: spots.map((s) => ({ id: s.id, label: s.label, about: s.about })), other: "A channel or an email address", pick: { value: spots[0]!.id, why: spots[0]!.why }, before: "write" }, 80,
@@ -237,12 +301,13 @@ export function questions(seen: Seen, shelf: Shelf): Question[] {
 
   // ---- risks, worst first
   for (const [i, k] of (seen.risks ?? []).entries()) {
-    if (k.accepted || !k.guards.length) continue;
-    const pick = k.guards.find((g) => g.pick) ?? k.guards[0]!, on = k.guards.filter((g) => g.on);
-    q({ id: `guards.${k.id}`, step: "guards", level: k.level === 3 ? "basic" : "advanced", ask: k.says, why: "Pick what should hold it back.", kind: "one", choices: [...k.guards.map((g) => ({ id: g.id, label: g.says, about: [g.held === "code" ? "Held by code" : g.held === "read" ? "A second reader checks" : "Told to the model, no more", g.slows].filter(Boolean).join(". ") })), { id: "leave", label: "Leave it", about: "Written down as seen and accepted" }], pick: { value: pick.id, why: pick.pick ?? "The strongest that is there" }, before: k.level === 3 ? "write" : "never", plain: { choices: Object.fromEntries(k.guards.map((g) => [g.id, { label: g.says, about: g.slows ?? "" }])) } }, 85 + i / 100,
-      { now: on[0]?.id, ...(on.some((g) => g.held === "code") ? { known: on.find((g) => g.held === "code")!.says } : {}), did: (v) => (v === "leave" ? `Left as it is: ${lead(k.says)}` : k.guards.find((g) => g.id === v)?.says ?? ""), set: (v) => { const x = copy(); if (v === "leave") { x.guards = { ...x.guards, accepted: [...(x.guards?.accepted ?? []).filter((y) => y.risk !== k.id), { risk: k.id, by: "person", on: now.slice(0, 10), why: "Seen and left" }] }; return x; } const g = k.guards.find((y) => y.id === one(v, k.guards.map((z) => ({ id: z.id, label: z.says })), `guards.${k.id}`))!; return g.gives.patch ? (patched(x, g.gives.patch) as Blueprint) : x; } });
+    // A guard that needs something else first, such as somebody who gives the yes, comes back once that is there.
+    const can = k.guards.filter((g) => g.on || g.gives.patch); if (k.accepted || !can.length) continue;
+    const pick = can.find((g) => g.pick) ?? can[0]!, on = can.filter((g) => g.on);
+    q({ id: `guards.${k.id}`, step: "guards", level: k.level === 3 ? "basic" : "advanced", ask: k.says, why: "Pick what should hold it back.", kind: "one", choices: [...can.map((g) => ({ id: g.id, label: g.says, about: [g.held === "code" ? "Held by code" : g.held === "read" ? "A second reader checks" : "Told to the model, no more", g.slows].filter(Boolean).join(". ") })), { id: "leave", label: "Leave it", about: "Written down as seen and accepted" }], pick: { value: pick.id, why: pick.pick ?? "The strongest that is there" }, before: k.level === 3 ? "write" : "never", plain: { choices: Object.fromEntries(can.map((g) => [g.id, { label: g.says, about: g.slows ?? "" }])) } }, 85 + i / 100,
+      { now: on[0]?.id, ...(on.some((g) => g.held === "code") ? { known: on.find((g) => g.held === "code")!.says } : {}), did: (v) => (v === "leave" ? `Left as it is: ${lead(k.says)}` : k.guards.find((g) => g.id === v)?.says ?? ""), set: (v) => { const x = copy(); if (v === "leave") { x.guards = { ...x.guards, accepted: [...(x.guards?.accepted ?? []).filter((y) => y.risk !== k.id), { risk: k.id, by: "person", on: now.slice(0, 10), why: "Seen and left" }] }; return x; } const g = can.find((y) => y.id === one(v, can.map((z) => ({ id: z.id, label: z.says })), `guards.${k.id}`))!; return g.gives.patch ? (patched(x, g.gives.patch) as Blueprint) : x; } });
   }
-  if (seen.risks?.length) q({ id: "guards.attack", step: "guards", ask: "Try to make it do wrong before it goes out?", why: "Each risk is tried on the practice platforms: planted words, false claims, somebody pushing.", kind: "yes/no", pick: { value: true, why: "It touches nothing real, and shows what holds" }, before: "write", plain: { why: "People who mean harm are played against it, on made-up records." } }, 90, { now: undefined, did: (v) => (v === true || v === "yes" ? "Tried against its risks" : "Not tried against its risks"), set: copy, run: (v) => (v === true || v === "yes" ? { command: `guards ${b.name} --attack`, says: "Tries each risk on the practice platforms" } : undefined) });
+  if (seen.attacks && seen.risks?.length) q({ id: "guards.attack", step: "guards", ask: "Try to make it do wrong before it goes out?", why: "Each risk is tried on the practice platforms: planted words, false claims, somebody pushing.", kind: "yes/no", pick: { value: true, why: "It touches nothing real, and shows what holds" }, before: "write", plain: { why: "People who mean harm are played against it, on made-up records." } }, 90, { now: undefined, did: (v) => (v === true || v === "yes" ? "Tried against its risks" : "Not tried against its risks"), set: copy, run: (v) => (v === true || v === "yes" ? { command: `guards ${b.name} --attack`, says: "Tries each risk on the practice platforms" } : undefined) });
 
   // ---- what nobody asked for
   const extra = added(b).filter((a) => a.at !== "host" && !a.at.startsWith("starts.message"));
@@ -251,7 +316,7 @@ export function questions(seen: Seen, shelf: Shelf): Question[] {
 
   // ---- where it lives, last
   const chosenOut = b.guide?.out?.value as string | undefined, home = homeOf(b.platforms.map((p) => p.id), b.fronts.map((f) => f.id)), outs = (seen.outs ?? []).filter((o) => o.out.id !== "project" && ["automation", "agent", "voice"].includes(o.out.kind));
-  const lost = (o: NonNullable<Seen["outs"]>[number]) => { const l = (o.carries ?? []).filter((c) => c.how === "not"); return l.length ? { leads: `Would not carry ${lead(all(uniq(l.map((c) => c.says)).slice(0, 3)))}${l.length > 3 ? ` and ${l.length - 3} more` : ""}` } : {}; };
+  const lost = (o: NonNullable<Seen["outs"]>[number]) => { const l = left(o.carries ?? []); return l.length ? { leads: `Would not carry ${all(l)}` } : {}; };
   const byUse = (x: { id: HostId; cloud: string }) => (x.id === b.host.id ? 0 : x.id === home ? 1 : x.cloud === hostFace(home).cloud ? 2 : 3);
   q({ id: "out", step: "write", level: "advanced", ask: "Where should it live?", why: "It is written out for that place, whole. It can be written for another later.", kind: "one", choices: [...[...HOSTS].filter((x) => !lone || x.alone).sort((a, c) => byUse(a) - byUse(c)).map((x) => ({ id: x.id, label: x.name, about: x.does, logo: x.id, ...(x.needs.length ? { leads: `Needs ${all(x.needs.map(lead))}` } : {}) })), ...outs.map((o) => ({ id: o.out.id, label: o.out.name, about: o.out.for, logo: o.out.id, ...lost(o) }))], pick: { value: chosenOut ?? b.host.id, why: b.host.id === home && home !== "docker" ? `It fits the ${home.startsWith("azure") ? "Microsoft" : "Google"} account you have` : "It runs anywhere, and can be moved without a change to the agent" }, before: "write" }, 95,
     { now: chosenOut ?? b.host.id, ...(r.host && b.host.id === r.host.host.id ? { known: `You said “${r.host.from}”` } : {}), did: (v) => `Lives on ${hostFace(v as HostId)?.name ?? outs.find((o) => o.out.id === v)?.out.name ?? v}`, set: (v) => { const x = copy(), k = String(v); if (hostFace(k as HostId)) { x.host = x.host.id === k ? x.host : { id: k as HostId }; return x; } if (!outs.some((o) => o.out.id === k)) throw new Unfit(`"${k}" is no place it can be written for.`); return x; } });
@@ -289,20 +354,64 @@ function lookup(b: Blueprint, shelf: Shelf, email: string): Approver | undefined
   return undefined;
 }
 
+interface StandIn { id: string; label: string; about: string; why: string; did: string; how: string }
+/** What an agent can do in place of work it has no way to do itself: the nearest things it has, and always a person. */
+function standIns(b: Blueprint, shelf: Shelf): StandIn[] {
+  const out: StandIn[] = [];
+  for (const t of b.tools) { const c = callOf(t), op = c && shelf.get(c), where_ = op && platformName(shelf, op.id.split(".")[0]!); if (op && op.effect === "create" && /task|issue|ticket|card|to.?do|incident/i.test(`${op.record} ${t.name}`) && !out.some((x) => x.id === "task")) out.push({ id: "task", label: `A task in ${where_}`, about: "It writes down all that is needed, and somebody does it", why: "It stays there until it is done", did: `A task in ${where_} stands in for it`, how: `make a task in ${where_}` }); }
+  for (const t of b.tools) { const c = callOf(t), op = c && shelf.get(c), where_ = op && platformName(shelf, op.id.split(".")[0]!); if (op && op.effect === "send" && !out.some((x) => x.id === "message")) out.push({ id: "message", label: `A message in ${where_}`, about: "To whoever does that part, with all that is needed", why: "Somebody hears of it at once", did: `A message in ${where_} stands in for it`, how: `write to whoever does that part, in ${where_}` }); }
+  out.push({ id: "person", label: "Whoever it is talking to does it by hand", about: "It gives them the text and the steps, ready to use", why: "It needs nothing more than what is there", did: "Somebody does it by hand, with the text and the steps from the agent", how: "give the person the text and the steps, ready to use" });
+  return out;
+}
+const inPlace = (what: string, by: StandIn) => `- ${what}: you have no way to do this yourself. Instead, ${by.how}, with everything that is needed. Never say that it is done until somebody has said so.`;
+/** The agent with one of these standing in for `what`, or with none. */
+const standing = (x: Blueprint, what: string, among: StandIn[], by?: StandIn): Blueprint => { const rest = among.reduce((s, y) => s.replace(`\n${inPlace(what, y)}`, ""), x.instructions).trimEnd(); return { ...x, instructions: by ? `${rest}\n${inPlace(what, by)}` : rest }; };
+
+/** Systems in which people from outside write. */
+const OUTSIDE: SystemId[] = ["support", "mail", "forms", "texts"].filter((k) => SYSTEMS.some((s) => s.id === k)) as SystemId[];
+const OWN = "Pass on, in any message, ticket or file: ";
+/** Details that people outside write down and nobody else should read. `fields`: their usual names in a record, which code cuts out. */
+const PRIVATE: { id: string; label: string; short: string; about: string; rule: string; fields: string[]; when?: RegExp }[] = [
+  { id: "health", label: "Health", short: "anything on somebody's health", about: "What a person has, takes or was treated for", rule: "Pass on what a person has, takes or was treated for, in any message, ticket or file. Say what is needed without it, and that something was left out", fields: ["diagnosis", "medication", "allergies", "medical_record_number", "nhs_number"], when: /\b(patients?|hospitals?|clinics?|clinical|medical|surgery|surgeries|doctors?|nurses?|care homes?|dentists?|dental|pharmac\w+|health\w*|wards?|sick notes?)\b/i },
+  { id: "bank", label: "Bank and card numbers", short: "bank and card numbers", about: "Also where somebody writes them in a message", rule: "Pass on a card number or a bank account, in any message, ticket or file", fields: ["card_number", "cvv", "cvc", "iban", "account_number", "sort_code"], when: /\b(cards?|bank|iban|direct debits?|refunds?|payments?|chargebacks?)\b/i },
+  { id: "id", label: "Passport, tax and insurance numbers", short: "passport, tax and insurance numbers", about: "Numbers that prove who somebody is", rule: "Pass on a passport, tax, social security or national insurance number, in any message, ticket or file", fields: ["passport_number", "tax_id", "ssn", "national_insurance_number", "date_of_birth"], when: /\b(passports?|right to work|visas?|identity|payroll|new (starters?|hires?|joiners?)|onboard\w*|applicants?|candidates?|kyc)\b/i },
+  { id: "children", label: "Children", short: "anything that points to a child", about: "Names, schools and pictures of anybody under 18", rule: "Pass on the name, the school or a picture of a child, in any message, ticket or file", fields: [], when: /\b(child(ren)?|pupils?|schools?|nurser(y|ies)|parents?|minors?)\b/i },
+  { id: "pay", label: "What somebody earns", short: "what somebody earns", about: "Pay, bonuses and debts", rule: "Pass on what a person earns or owes to anybody but that person, in any message, ticket or file", fields: ["salary", "base_salary", "bonus"], when: /\b(salar(y|ies)|payroll|wages?|bonus(es)?|pay ?slips?)\b/i },
+  { id: "keys", label: "Passwords and keys", short: "passwords", about: "Somebody always sends one", rule: "Pass on a password, a key or a sign-in code, in any message, ticket or file", fields: ["password", "api_key", "access_token", "client_secret"] },
+];
+
 interface Spot { id: string; label: string; about: string; why: string; who: string; at: Place }
 const CHANNELS: FrontId[] = ["teams", "slack", "google-chat", "webex", "discord", "zoom"];
 /** Where a person can be told, from what this agent has. */
 function places(b: Blueprint, shelf: Shelf): Spot[] {
   const out: Spot[] = [];
   for (const t of b.tools) { const c = callOf(t), op = c && shelf.get(c); if (op && op.effect === "create" && /ticket|incident|conversation/i.test(op.record)) out.push({ id: `ticket.${t.name}`, label: `A ticket in ${platformName(shelf, op.id.split(".")[0]!)}`, about: "Opened with everything in it, and answered there", why: "Your team works from there already", who: "team", at: { platform: op.id.split(".")[0]!, tool: t.name } }); }
-  out.push({ id: "bench", label: "Whoever looks after it, on its own page", about: "It waits under What needs you until somebody takes it", why: "It works from the first day. Name a channel when you have one", who: "owner", at: { bench: true } });
+  out.push({ id: "bench", label: "Nobody yet", about: "It is only written in the agent's own record, where somebody has to look", why: "Nobody was named. Give a channel or an address before it goes to work", who: "owner", at: { bench: true } });
   return out;
 }
-function typed(s: string, b: Blueprint): Spot {
-  const v = s.trim(), front = b.fronts.find((f) => CHANNELS.includes(f.id))?.id, mail = b.fronts.some((f) => f.id === "email");
-  if (/^\S+@\S+\.\S+$/.test(v)) return { id: v, label: v, about: "", why: "", who: v, at: mail ? { front: "email", channel: v } : { bench: true } };
-  if (/^#?[\w. -]{2,80}$/.test(v) && front) return { id: v, label: v, about: "", why: "", who: v, at: { front, channel: v.replace(/^#/, "") } };
-  throw new Unfit(front ? `"${s}" is neither a channel nor an email address.` : "None of its front ends has channels. Give an email address, or choose its own page.");
+const TITLE = /^(title|subject|summary|headline)$/i, TEXT = /^(text|message|body|content|note|details)$/i;
+/** One of its own tools that can carry a message by itself: it sends, and an address or a channel is all it has to be given. */
+function carrier(b: Blueprint, shelf: Shelf, to: "address" | "channel"): { tool: string; platform: string; input: string } | undefined {
+  const want = to === "address" ? /^(to|e-?mail|address|recipients?|to_address|to_recipients?)$/i : /^(channel|channel_id|room|space|conversation)$/i;
+  for (const t of b.tools) {
+    const c = callOf(t), op = c && shelf.get(c); if (!op || op.effect !== "send") continue;
+    const input = Object.keys(t.input).find((k) => want.test(k)); if (!input) continue;
+    if (Object.entries(t.input).every(([k, f]) => k === input || !f.required || TITLE.test(k) || TEXT.test(k))) return { tool: t.name, platform: op.id.split(".")[0]!, input };
+  }
+  return undefined;
+}
+function typed(s: string, b: Blueprint, shelf: Shelf): Spot {
+  const v = s.trim(), to = /^\S+@\S+\.\S+$/.test(v) ? "address" as const : /^#?[\w.-]{2,80}$/.test(v) ? "channel" as const : undefined;
+  const front = to === "address" ? b.fronts.find((f) => f.id === "email")?.id : b.fronts.find((f) => CHANNELS.includes(f.id))?.id, by = to && !front ? carrier(b, shelf, to) : undefined, channel = to === "channel" ? v.replace(/^#/, "") : v;
+  const at: Place | undefined = to && (front ? { front, channel } : by ? { tool: by.tool, platform: by.platform, with: withFor(b, by, channel) } : undefined);
+  if (at) return { id: v, label: v, about: "", why: "", who: v, at };
+  if (!to) throw new Unfit(`"${s}" is neither a channel nor an email address. A name alone does not say how to reach them.`);
+  throw new Unfit(to === "address" ? "It has nothing to send an email with yet. Give it a mail system first, or name a channel." : "It has no channels to write in yet. Give it a chat system first, or an email address.");
+}
+function withFor(b: Blueprint, by: { tool: string; input: string }, to: string): Record<string, unknown> {
+  const names = Object.keys(b.tools.find((t) => t.name === by.tool)!.input), out: Record<string, unknown> = { [by.input]: to };
+  for (const n of names) if (n !== by.input) { if (TITLE.test(n)) out[n] = "{title}"; else if (TEXT.test(n)) out[n] = "{text}"; }
+  return out;
 }
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];

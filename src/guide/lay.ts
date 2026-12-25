@@ -104,6 +104,22 @@ export function followUp(b: Blueprint, shelf: Shelf, wait = "5 days"): Flow | un
   };
 }
 
+export const DEADLINE = "deadline";
+/** Holds how long each piece of work may take, warns before it is over and says when it is. On the work's own flow where there is one, and else on one that waits for a yes. */
+export function deadline(b: Blueprint, lasts: string | undefined): Blueprint {
+  const x = structuredClone(b), bare = (f: Flow): Flow => { const { clocks, ...rest } = f, { [DEADLINE]: _, ...others } = clocks ?? {}; return { ...rest, steps: f.steps.filter((s) => !("clock" in s && s.clock === DEADLINE)), ...(Object.keys(others).length ? { clocks: others } : {}) }; };
+  const flows = (x.flows ?? []).filter((f) => f.id !== DEADLINE).map(bare);
+  if (lasts) {
+    const [n, unit] = [Number(/^\d+/.exec(lasts)![0]), lasts.replace(/^\d+ /, "").replace(/s$/, "")], small = unit === "hour" ? `${Math.max(1, Math.round(n * 15))} minutes` : n > 1 ? `1 ${unit === "week" ? "day" : unit}` : "4 hours";
+    const clock = { about: `Has to be done within ${lasts}`, lasts, warn: { before: [small], who: "person" as const }, out: { tell: "person" as const } }, start = { id: "time_starts", title: `The ${lasts} begin`, clock: DEADLINE, set: "start" as const };
+    if (flows[0]) flows[0] = { ...flows[0], steps: [start, ...flows[0].steps], clocks: { ...flows[0].clocks, [DEADLINE]: clock } };
+    else flows.push({ id: DEADLINE, title: "Keep the deadline", about: "Counts the time each piece of work may take, warns before it is over, and says when it is", starts: [], input: { about: { type: "text", about: "What has to be done, with its number or name", required: true } }, one: "input.about", clocks: { [DEADLINE]: clock },
+      steps: [start, { id: "is_done", title: "Until it is done", ask: `{input.about} has to be done within ${lasts}. Say yes once it is.`, who: "person", no: { stop: "The person said it will not be done" } }, { id: "done", title: "Done", stop: "It is done" }] as Flow["steps"], most: { days: 90 }, stuck: "person" });
+  }
+  if (flows.length) x.flows = flows; else delete x.flows;
+  return x;
+}
+
 type Laid = NonNullable<Plan["flow"]>[number];
 /** The steps somebody told, in their order: what it does, who says yes on the way, what it waits for, and what it does again until it is over. */
 export function theWork(b: Blueprint, told: Laid[], actions: Plan["actions"], title: string, shelf: Shelf): Flow | undefined {

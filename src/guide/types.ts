@@ -30,7 +30,7 @@ export interface Ask {
   long?: boolean; like?: string;
   /** table: its columns. The value is a list of rows. */
   columns?: { name: string; label: string; type: "text" | "number" | "choice"; choices?: string[] }[];
-  /** secret: typed on this machine and kept in its keychain, never in a chat. `open`: a page to go to first. */
+  /** secret: typed on this machine and kept there in a sealed file, never in a chat. `open`: a page to go to first. */
   fields?: { name: string; label: string; secret: boolean; find: string; example?: string }[];
   open?: string;
   /** What the guide would pick, and why. Taken by Enter, or for all that is left by "decide the rest". */
@@ -82,6 +82,8 @@ export interface Seen {
   there?: { bases?: { name: string; title?: string }[]; books?: string[]; agents?: string[] };
   /** Risks as src/guards works them out, worst first. */
   risks?: Risk[];
+  /** Each risk can be tried on the practice platforms here. Absent: that is not offered. */
+  attacks?: true;
   /** Places it can be written out for, and what each would leave behind. */
   outs?: { out: Out; carries?: Carry[] }[];
   /** This machine's time zone. */
@@ -120,6 +122,8 @@ export interface Plan {
   /** How it should work, as told to the model. */
   instructions: string;
   starts: (Item & { start: Start })[];
+  /** Kinds of system that a word in passing points to. Too little to lay anything on, so each is asked about first. `likely`: at most three. */
+  which: (Item & { kind: string; name: string; likely: { platform: string; name: string }[] })[];
   platforms: (Item & { platform: string; name: string; /** Not in the catalogue, and what would bring it in. */ missing?: string; /** In the catalogue, and its calls have to be fetched first. It is asked about, and not put in until then. */ fetch?: true })[];
   actions: (Item & { call: string; platform: string; effect: Effect; /** Others that may be meant. */ or?: string[] })[];
   knowledge: (Item & { base: string })[];
@@ -134,9 +138,9 @@ export interface Plan {
   settings: Record<string, Setting>;
   /** Kept from files the person brought, and carried into the agent as it stands: tests, rules, words. */
   kept?: (Item & { patch: Record<string, unknown> })[];
-  /** Things in the sentence that cannot be done, or not in the way it says, and what can. */
   /** Parts of the wish that no start, action, rule or step came from, in the person's words. They are told to the model as they stand, and nothing else is done about them. */
   unplaced: { words: string; why: string }[];
+  /** Things in the sentence that cannot be done, or not in the way it says, and what can. */
   cannot: { what: string; why: string; instead?: string; page?: string; /** The words that led to it. */ from?: string }[];
   /** What it cannot know from the sentence, most telling first. */
   asks: Ask[];

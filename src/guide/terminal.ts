@@ -11,7 +11,7 @@ import { clean, Field, lookOf, row, Screen, wide, wrap, type Drawn, type Key, ty
 import type { Session, Took } from "./session.ts";
 import type { Ask, Choice, Plan } from "./types.ts";
 import { forPerson } from "./where.ts";
-import { all, cap, lead, notPlaced, plural, sent, uniq } from "./words.ts";
+import { all, askedNext, cap, lead, notPlaced, plural, sent, uniq } from "./words.ts";
 import type { Heard1, Waits } from "./workshop.ts";
 import { SettingsView, SettingView, settingItems } from "./settings.ts";
 import { AccessView } from "./access.ts";
@@ -144,6 +144,7 @@ export class App {
       case "w": this.open(new AddedView(this)); return true;
       case "a": this.open(new PickPlatform(this)); return true;
       case "t": this.open(new TryView(this)); return true;
+      case "o": this.open(new WriteView(this)); return true;
       case "m": s.level = s.level === "basic" ? "advanced" : "basic"; this.note = [s.level === "basic" ? "Basic: only what somebody who knows the work can answer is asked." : "Advanced: everything is asked and shown."]; this.home(); return true;
       case "h": this.open(new KeysView(this)); return true;
       case "q": this.leave(); return true;
@@ -153,7 +154,7 @@ export class App {
   /** Back to the questions: the next one, or the one named. */
   home(ask?: string) { this.stack = [new AskView(this, ask)]; }
 }
-export const COMMON: [string, string][] = [["b", "back"], ["s", "settled"], ["/", "find"], [",", "settings"], ["c", "say it"], ["a", "what it may do"], ["t", "try"], ["m", "basic or advanced"], ["q", "leave"]];
+export const COMMON: [string, string][] = [["b", "back"], ["s", "settled"], ["/", "find"], [",", "settings"], ["c", "say it"], ["a", "what it may do"], ["t", "try"], ["o", "write it out"], ["m", "basic or advanced"], ["q", "leave"]];
 
 // ---- the first screen
 class StartView implements View {
@@ -190,6 +191,7 @@ class PlanView implements View {
     const out: Drawn = { lines: [[[this.#plan.title, "bold"]]] }; put(out, this.#plan.job, w, undefined, 2);
     for (const c of this.#plan.cannot.slice(0, h > 24 ? 4 : 2)) put(out, `Cannot: ${lead(c.what)}. ${c.why}${c.instead ? ` ${c.instead}` : ""}`, w, "warn", h > 24 ? 3 : 2);
     if (this.#plan.cannot.length > (h > 24 ? 4 : 2)) out.lines.push([[`and ${this.#plan.cannot.length - (h > 24 ? 4 : 2)} more it cannot do`, "warn"]]);
+    if (askedNext(this.#plan)) put(out, askedNext(this.#plan)!, w, undefined, h > 24 ? 3 : 2);
     if (notPlaced(this.#plan)) put(out, notPlaced(this.#plan)!, w, "warn", h > 24 ? 3 : 2);
     out.lines.push([]);
     out.lines.push(...this.#list.draw(w, Math.max(4, h - out.lines.length))); return out;
@@ -317,6 +319,26 @@ class AddedView implements View {
       this.#app.note = [go.length ? `${plural(go.length + also.length, "part")} taken out.` : "Kept.", "ok"]; this.#app.shut(); return true;
     }
     return this.#list.key(k);
+  }
+}
+
+/** The files it becomes, for the place that was chosen, and what that place does not carry. */
+class WriteView implements View {
+  #app: App; #done: { path: string; files: { path: string; bytes: number }[]; next: { say: string; command: string }[] } | undefined; #bad = "";
+  constructor(app: App) { this.#app = app; }
+  keys(): [string, string][] { return [...(this.#done ? [] : [["Enter", "write it out"] as [string, string]]), ["Esc", "back"]]; }
+  draw(w: number, h: number): Drawn {
+    const { s } = this.#app, q = s.ask("out"), now = String(s.where().settled.find((x) => x.ask.id === "out")?.value ?? q.pick?.value ?? ""), to = q.choices?.find((c) => c.id === now), stops = s.stand.problems.filter((p) => p.level === "stop").length, out: Drawn = { lines: [[[`Write it out for ${to?.label ?? now}`, "bold"]]] };
+    if (to?.leads) put(out, `${to.leads}.`, w, "warn", 4);
+    if (this.#bad) put(out, this.#bad, w, "warn", 4);
+    if (!this.#done) { put(out, stops ? `${plural(stops, "thing")} stand${stops === 1 ? "s" : ""} in its way; the questions name ${stops === 1 ? "it" : "them"}.` : "Nothing stands in its way.", w, "dim"); return out; }
+    put(out, `Written to ${this.#done.path}, ${plural(this.#done.files.length, "file")}. It works without Patchbay.`, w, "ok", 2); out.lines.push([]);
+    for (const n of this.#done.next) { put(out, `${n.say}${n.command ? ":" : ""}`, w, undefined, 2); if (n.command) put(out, `  ${n.command}`, w, "bold", 2); if (out.lines.length > h - 2) break; }
+    return out;
+  }
+  async key(k: Key): Promise<boolean> {
+    if (k.name === "escape") { this.#app.shut(); return true; } if (k.name !== "enter" || this.#done) return false;
+    this.#app.wait("Writing it out"); this.#bad = ""; try { this.#done = await this.#app.s.write(); } catch (e) { this.#bad = sent((e as Error).message); } finally { this.#app.busy = undefined; } return true;
   }
 }
 
