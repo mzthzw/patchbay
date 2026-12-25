@@ -1,6 +1,7 @@
 // Makes a base from what its sources give: read, cut, told who may see it, compared with the rest, put in the store in one
 // step, and then asked its own test questions. Only what changed since the last time is read again. What cannot be read is
 // said, with the reason, and never stops the rest.
+import { readFileSync } from "node:fs";
 import { readFile, realpath } from "node:fs/promises";
 import { join, sep } from "node:path";
 import type { Read } from "../runtime/ports.ts";
@@ -14,17 +15,19 @@ import type { Before, Listing, Opened } from "./bring/types.ts";
 import { cut, cutOf, naming, type Part } from "./cut.ts";
 import { decode, READERS, Unreadable, type Doc } from "./read/index.ts";
 import { both, labels, labelsOf, matcher, named, NOBODY, readersFor, ASKED, type Readers } from "./readers.ts";
-import { copies, disagreements, orders } from "./report.ts";
+import { hold } from "./report.ts";
 import { search } from "./search.ts";
 import { FORMAT } from "./store/file.ts";
 import type { Head, KeptDoc, KeptPiece, KeptTable, KnowledgeStore } from "./store/types.ts";
 import type { Ask, Base, Built, BuiltSource, From } from "./types.ts";
-import { visible, wordsOf } from "./words.ts";
+import { visible } from "./words.ts";
 
 export interface Making {
   /** The base's own folder. Files are read from inside it and nowhere else. */
   dir: string;
   store: KnowledgeStore;
+  /** Where what was made of each piece is kept, so that the next build goes through what changed and nothing else. */
+  kept?: { read(): Promise<Uint8Array | undefined>; write(data: Uint8Array): Promise<void> };
   /** Reads a platform. Absent: sources of that kind keep what they gave last time. */
   read?: Read;
   /** The platforms read are practice ones, with invented records. */
@@ -38,17 +41,23 @@ export interface Making {
   now?(): Date;
 }
 
+/** The code that decides what words and claims a piece has. When it changes, all of it is made again. */
+let code: string | undefined;
+const madeBy = (): string => { try { return (code ??= sum(["words", "stem", "claims", "report", "store/file"].map((f) => readFileSync(new URL(`./${f}.ts`, import.meta.url), "utf8")).join("\n")).slice(0, 12)); } catch { return (code = ""); } };
 const said = (e: unknown) => (e instanceof Error ? e.message : String(e)).split("\n")[0]!.slice(0, 200);
 const title = (path: string) => path.replace(/[?#].*$/, "").replace(/\/$/, "").replace(/^.*\//, "").replace(/\.[a-z\d]{1,5}$/i, "").replace(/[-_]+/g, " ").trim() || path;
 
 export async function build(base: Base, u: Making): Promise<Built> {
-  const began = Date.now(), at = (u.now?.() ?? new Date()).toISOString(), how = cutOf(base), may = readersFor(base), prev = u.again ? { docs: [], pieces: [] } as Awaited<ReturnType<KnowledgeStore["all"]>> : await u.store.all();
+  const began = Date.now(), at = (u.now?.() ?? new Date()).toISOString(), how = cutOf(base), may = readersFor(base), prev = u.again ? { docs: [], pieces: [] } as Awaited<ReturnType<KnowledgeStore["all"]>> : await u.store.all(), was = u.again ? undefined : await u.store.head().catch(() => undefined);
   const docs: KeptDoc[] = [], pieces: KeptPiece[] = [], tables: KeptTable[] = [], left: Built["left"] = [], sources: BuiltSource[] = [], against: Built["against"] = [], had = { again: 0, same: 0, gone: 0 };
-  const oldDocs = new Map(prev.docs.map((d) => [d.id, d])), oldPieces = new Map<string, KeptPiece[]>(), taken = new Set<string>();
+  const oldDocs = new Map(prev.docs.map((d) => [d.id, d])), under = new Map<string, KeptDoc[]>(), oldPieces = new Map<string, KeptPiece[]>(), taken = new Set<string>();
   for (const p of prev.pieces) { const { same: _, against: __, ...plain } = p, l = oldPieces.get(p.doc); if (l) l.push(plain); else oldPieces.set(p.doc, [plain]); }
+  for (const d of prev.docs) for (const k of d.was?.of ? [d.id, String(d.was.of)] : [d.id]) (under.get(k) ?? under.set(k, []).get(k)!).push(d);
+  /** Whether any piece is not as it was. */
+  let moved = false;
   // A part of a mark that changes when the same file would give other pieces: how it is cut, its source, what was settled in it.
   const drops = (base.settled ?? []).map((s) => s.drop).filter(Boolean), dropped = drops.map((d) => ({ d, fits: matcher(d) })), gone = (id: string) => dropped.some((x) => x.d === id || (!x.d.includes("#") && x.fits(id)));
-  const keyOf = (s: From, id: string) => sum(JSON.stringify([READERS, how, s, drops.filter((d) => d.startsWith(`${id}#`))])).slice(0, 10);
+  const keys = new Map<string, string>(), keyOf = (s: From, id: string) => { const k = JSON.stringify([READERS, how, s, drops.filter((d) => d.startsWith(`${id}#`))]); return keys.get(k) ?? keys.set(k, sum(k).slice(0, 10)).get(k)!; };
   const inside = async (path: string) => {
     const home = await realpath(u.dir), full = await realpath(join(u.dir, path)).catch(() => undefined);
     if (full && full !== home && !full.startsWith(home + sep)) throw new Unreadable(`${path} leads out of this base's own folder`);
@@ -65,6 +74,7 @@ export async function build(base: Base, u: Making): Promise<Built> {
       own.push({ ...p, id: pid, doc: id, heads, text, sum: sum([name, ...heads, text].join("\n")) });
     }
     if (!own.length) return false;
+    moved ||= JSON.stringify(own) !== JSON.stringify(oldPieces.get(id));
     taken.add(id); docs.push({ id, source: s.id, title: visible(name).trim() || title(id), readers, ...doc }); for (const p of own) pieces.push(p);
     return true;
   };
@@ -116,7 +126,7 @@ export async function build(base: Base, u: Making): Promise<Built> {
         if (Array.isArray(list.items)) of += list.items.length - 1;
         for await (const item of list.items) {
           step(item.path);
-          const id = `${s.id}/${item.path}`, old = oldDocs.get(id), was = before(item.path), all = () => prev.docs.filter((d) => d.id === id || d.was?.of === id);
+          const id = `${s.id}/${item.path}`, old = oldDocs.get(id), was = before(item.path), all = () => under.get(id) ?? [];
           done++; if (seen.has(id)) continue; seen.add(id);
           let got: Opened | undefined;
           if (!(was && item.mark && was.mark === item.mark)) { try { got = await item.open(was); } catch (e) { if (u.signal?.aborted) throw e; got = { is: "left", why: `it cannot be read: ${said(e)}` }; } }
@@ -155,18 +165,19 @@ export async function build(base: Base, u: Making): Promise<Built> {
 
   // ---- held against each other
   step("What was read, held against the rest");
-  const language = base.language ?? "en", by = new Map(docs.map((d) => [d.id, d])), words = pieces.map((p) => wordsOf(p.text, language).map((w) => w.word)), at_ = new Map(pieces.map((p) => [p.id, p]));
-  const same = copies(pieces, words), pairs = new Set<string>();
-  for (const [x, y] of same) { const a = pieces[x]!, b = pieces[y]!; (a.same ??= []).push(b.id); (b.same ??= []).push(a.id); pairs.add(`${a.id}\n${b.id}`).add(`${b.id}\n${a.id}`); }
-  for (const x of disagreements(pieces, by, language, base.words)) {
-    if (pairs.has(`${x.a}\n${x.b}`)) continue;
+  const language = base.language ?? "en", at_ = new Map(pieces.map((p) => [p.id, p])), code = madeBy();
+  const { same, against: apart, odd, kept, read } = hold(pieces, new Map(docs.map((d) => [d.id, d])), language, base.words, { was: u.again ? undefined : await u.kept?.read(), by: code });
+  for (const [x, y] of same) { const a = pieces[x]!, b = pieces[y]!; (a.same ??= []).push(b.id); (b.same ??= []).push(a.id); }
+  for (const x of apart) {
     against.push(x); const a = at_.get(x.a)!, b = at_.get(x.b)!;
     (a.against ??= []).push({ id: b.id, about: x.about, says: x.says }); (b.against ??= []).push({ id: a.id, about: x.about, says: [x.says[1], x.says[0]] });
   }
-  const odd = pieces.flatMap((p) => { const says = orders([...p.heads, p.text].join("\n")); return says ? [{ piece: p.id, says }] : []; });
 
-  const { tests, ...rest } = base, practice = sources.some((s) => s.practice), head: Head = { format: FORMAT, base: rest, at, ...(practice ? { practice: true as const } : {}), tables };
-  const { bytes } = await u.store.put(head, docs, pieces);
+  const { tests, ...rest } = base, practice = sources.some((s) => s.practice), head: Head = { format: FORMAT, base: rest, at, ...(practice ? { practice: true as const } : {}), ...(code ? { by: `${code} ${language}` } : {}), tables };
+  // Where every piece is as it was, held against the same others, only what is kept once for the base is written.
+  const still = !moved && !read && !!u.kept && !!head.by && head.by === was?.by && JSON.stringify(rest.words) === JSON.stringify(was.base.words) && JSON.stringify(docs) === JSON.stringify(prev.docs);
+  const { bytes } = (still && await u.store.stamp?.(head)) || await u.store.put(head, docs, pieces);
+  await u.kept?.write(kept);
   step("Its test questions");
   const tried = await tryAll(base.name, u.store, head, tests ?? [], at.slice(0, 10));
   return { base: base.name, at, documents: docs.length + tables.length, pieces: pieces.length + tables.reduce((n, t) => n + t.rows.length, 0), bytes, sources, left, same: same.map(([x, y]) => ({ a: pieces[x]!.id, b: pieces[y]!.id })), against, odd, ...tried, read: had, seconds: Math.round((Date.now() - began) / 100) / 10 };

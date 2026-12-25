@@ -8,7 +8,7 @@ import { baseNames, openBase, standing, type BaseFile } from "./base.ts";
 import { folder } from "./bring/folder.ts";
 import { build, type Making } from "./build.ts";
 import { keeperFor } from "./index.ts";
-import { BUILT, builtIn, filesAt, REPORT, reportAt } from "./kept.ts";
+import { BUILT, builtIn, filesAt, HELD, REPORT, reportAt } from "./kept.ts";
 import { nobody } from "./readers.ts";
 import { fileStore } from "./store/file.ts";
 import type { KeptDoc, KeptPiece } from "./store/types.ts";
@@ -38,7 +38,7 @@ type How = Pick<Making, "read" | "practice" | "web" | "again" | "signal" | "step
 export function buildAt(root: string, name: string, how: How): Promise<Built> {
   const key = join(root, name), run = async () => {
     const f = fileOf(root, name), base = sound(f), files = filesAt(join(f.dir, BUILT)), store = fileStore(files);
-    const got = await build(base, { ...how, dir: f.dir, store });
+    const got = await build(base, { ...how, dir: f.dir, store, kept: { read: () => files.read(HELD), write: (d) => files.write!(HELD, d) } });
     await files.write!(REPORT, new TextEncoder().encode(JSON.stringify(got, null, 1)));
     return got;
   };

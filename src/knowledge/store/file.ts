@@ -17,15 +17,18 @@ export interface Files { read(name: string): Promise<Uint8Array | undefined>; wr
 /** Pieces with the same source and the same readers are counted together. */
 interface Class { source: string; readers: string[][]; n: number; title: number; heads: number; text: number }
 interface Parts { [name: string]: [from: number, length: number] }
+interface Top { head: Head; classes: Class[]; n: number; size: number; where: Parts }
 
 export const titleAndHeads = (doc: Pick<KeptDoc, "title">, p: Pick<KeptPiece, "heads" | "also">) => ({ title: doc.title, heads: [...p.heads, ...(p.also ?? [])].join("\n") });
 
-export function pack(head: Head, docs: KeptDoc[], pieces: KeptPiece[], near?: Float32Array[]): Uint8Array {
+export function pack(head: Head, docs: KeptDoc[], pieces: KeptPiece[], near?: Float32Array[], was?: Packed): Uint8Array {
   const language = head.base.language ?? "en";
   const at = new Map(docs.map((d, i) => [d.id, i])), classes: Class[] = [], classAt = new Map<string, number>();
   const n = pieces.length, ofDoc = new Uint32Array(n), ofClass = new Uint16Array(n), long = new Uint16Array(n * 3);
   const terms = new Map<string, number[]>();
   const titles = new Map<number, string[]>();
+  // A piece that is as it was has the words it had. `to`: where each piece of the last time is now.
+  const held = was?.held(head.by), to = new Int32Array(held ? was!.n : 0).fill(-1);
   pieces.forEach((p, i) => {
     const d = at.get(p.doc)!, doc = docs[d]!;
     ofDoc[i] = d;
@@ -33,6 +36,8 @@ export function pack(head: Head, docs: KeptDoc[], pieces: KeptPiece[], near?: Fl
     let c = classAt.get(key);
     if (c === undefined) { classAt.set(key, (c = classes.length)); classes.push({ source: doc.source, readers: doc.readers, n: 0, title: 0, heads: 0, text: 0 }); }
     ofClass[i] = c;
+    const k = classes[c]!, old = held?.get(p.id);
+    if (old && old.same === sameAs(p)) { to[old.at] = i; was!.long(old.at, long, i); k.n++; k.title += long[i * 3]!; k.heads += long[i * 3 + 1]!; k.text += long[i * 3 + 2]!; return; }
     let title = titles.get(d);
     if (!title) titles.set(d, (title = wordsOf(doc.title, language).map((w) => w.word)));
     const heads = wordsOf(titleAndHeads(doc, p).heads, language), text = wordsOf(p.text, language);
@@ -43,14 +48,17 @@ export function pack(head: Head, docs: KeptDoc[], pieces: KeptPiece[], near?: Fl
     for (const w of text) add(w.word, 1, 255, 0);
     for (const [w, c2] of counts) { const l = terms.get(w); if (l) l.push(i, c2); else terms.set(w, [i, c2]); }
     long[i * 3] = Math.min(65535, title.length); long[i * 3 + 1] = Math.min(65535, heads.length); long[i * 3 + 2] = Math.min(65535, text.length);
-    const k = classes[c]!;
     k.n++; k.title += long[i * 3]!; k.heads += long[i * 3 + 1]!; k.text += long[i * 3 + 2]!;
   });
   // Where each word stands: the step from the last piece, and how often, in one or a few bytes.
-  const words = [...terms.keys()].sort(), from = new Uint32Array(words.length + 1);
+  if (held) for (const w of was!.words()) if (!terms.has(w)) terms.set(w, []);
+  const words = [...terms.keys()].sort(), kept: string[] = [], from = new Uint32Array(words.length + 1);
   let room = 1024, list = new Uint8Array(room), end = 0;
-  words.forEach((w, t) => {
-    const l = terms.get(w)!;
+  words.forEach((w) => {
+    let l = terms.get(w)!;
+    if (held) l = was!.moved(w, to, l);
+    if (!l.length) return;
+    kept.push(w); const t = kept.length - 1;
     if (end + l.length * 5 > room) { while (end + l.length * 5 > room) room *= 2; const more = new Uint8Array(room); more.set(list.subarray(0, end)); list = more; }
     let last = 0;
     for (let i = 0; i < l.length; i += 2) {
@@ -68,16 +76,22 @@ export function pack(head: Head, docs: KeptDoc[], pieces: KeptPiece[], near?: Fl
   const size = near?.[0]?.length ?? 0, close = new Int8Array(n * size);
   near?.forEach((v, i) => { for (let j = 0; j < size; j++) close[i * size + j] = Math.max(-127, Math.min(127, Math.round(v[j]! * 127 * SPREAD(size)))); });
   const bytes = (a: { buffer: ArrayBufferLike; byteOffset: number; byteLength: number }) => new Uint8Array(a.buffer as ArrayBuffer, a.byteOffset, a.byteLength);
-  const parts: [string, Uint8Array[]][] = [["docs", [enc.encode(JSON.stringify(docs))]], ["words", [enc.encode(words.join("\n"))]], ["from", [bytes(from)]], ["list", [list.subarray(0, end)]], ["ofDoc", [bytes(ofDoc)]], ["ofClass", [bytes(ofClass)]], ["long", [bytes(long)]], ["blobAt", [bytes(blobAt)]], ["blobs", blobs], ["near", [bytes(close)]]];
+  const parts: [string, Uint8Array[]][] = [["docs", [enc.encode(JSON.stringify(docs))]], ["words", [enc.encode(kept.join("\n"))]], ["from", [bytes(from.subarray(0, kept.length + 1))]], ["list", [list.subarray(0, end)]], ["ofDoc", [bytes(ofDoc)]], ["ofClass", [bytes(ofClass)]], ["long", [bytes(long)]], ["blobAt", [bytes(blobAt)]], ["blobs", blobs], ["near", [bytes(close)]]];
   const where: Parts = {};
   let off = 0;
   for (const [name, some] of parts) { const length = some.reduce((x, b) => x + b.length, 0); where[name] = [off, length]; off += Math.ceil(length / 8) * 8; }
-  const top = enc.encode(JSON.stringify({ head, classes, n, size, where })), start = Math.ceil((NAME.length + 4 + top.length) / 8) * 8;
-  const out = new Uint8Array(start + off);
-  out.set(enc.encode(NAME)); new DataView(out.buffer).setUint32(NAME.length, top.length, true); out.set(top, NAME.length + 4);
+  const { out, start } = topped({ head, classes, n, size, where }, off);
   for (const [name, some] of parts) { let p = start + where[name]![0]; for (const b of some) { out.set(b, p); p += b.length; } }
   return out;
 }
+/** A file with its first part written, and room for the rest from `start`. */
+function topped(said: Top, room: number): { out: Uint8Array; start: number } {
+  const enc = new TextEncoder(), top = enc.encode(JSON.stringify(said)), start = Math.ceil((NAME.length + 4 + top.length) / 8) * 8, out = new Uint8Array(start + room);
+  out.set(enc.encode(NAME)); new DataView(out.buffer).setUint32(NAME.length, top.length, true); out.set(top, NAME.length + 4);
+  return { out, start };
+}
+/** What decides which words a piece is found by. */
+const sameAs = (p: KeptPiece) => `${p.sum}\n${p.also ? JSON.stringify(p.also) : ""}`;
 /** A vector of length one has small numbers when it is long: spread over the whole range of a byte. */
 const SPREAD = (size: number) => Math.max(1, Math.sqrt(size) / 4);
 
@@ -93,19 +107,19 @@ export function headIn(read: (from: number, length: number) => Uint8Array): Head
 export class Packed {
   head: Head; n: number; #classes: Class[]; #size: number; #docs?: KeptDoc[]; #docsRaw: Uint8Array;
   #words: Map<string, number>; #from: Uint32Array; #list: Uint8Array; #ofDoc: Uint32Array; #ofClass: Uint16Array; #long: Uint16Array; #blobAt: Uint32Array; #blobs: Uint8Array; #near: Int8Array;
-  #ids?: Map<string, number>; #dec = new TextDecoder(); #scores: Float64Array; #stage: Uint8Array; #least: Float64Array;
+  #top: Top; #body: Uint8Array; #ids?: Map<string, number>; #held?: Map<string, { at: number; same: string }>; #dec = new TextDecoder(); #scores: Float64Array; #stage: Uint8Array; #least: Float64Array;
 
   constructor(file: Uint8Array) {
     // Numbers are read in place, which needs the file to start on a whole step.
     const data = file.byteOffset % 8 ? new Uint8Array(file) : file;
     if (new TextDecoder().decode(data.subarray(0, NAME.length)) !== NAME) throw new Error("This is not a built knowledge base. Build it again: patchbay kb build");
     const top = new DataView(data.buffer, data.byteOffset).getUint32(NAME.length, true);
-    const said = JSON.parse(new TextDecoder().decode(data.subarray(NAME.length + 4, NAME.length + 4 + top))) as { head: Head; classes: Class[]; n: number; size: number; where: Parts };
+    const said = JSON.parse(new TextDecoder().decode(data.subarray(NAME.length + 4, NAME.length + 4 + top))) as Top;
     if (said.head.format !== FORMAT) throw new Error(`The built base "${said.head.base?.name}" is of another version. Build it again: patchbay kb build ${said.head.base?.name}`);
     const start = data.byteOffset + Math.ceil((NAME.length + 4 + top) / 8) * 8, b = data.buffer as ArrayBuffer;
     const part = (name: string): [number, number] => [start + said.where[name]![0], said.where[name]![1]];
     const u8 = (name: string) => new Uint8Array(b, ...part(name)), u32 = (name: string) => { const [f, l] = part(name); return new Uint32Array(b, f, l / 4); }, u16 = (name: string) => { const [f, l] = part(name); return new Uint16Array(b, f, l / 2); };
-    this.head = said.head; this.n = said.n; this.#classes = said.classes; this.#size = said.size;
+    this.#top = said; this.#body = new Uint8Array(b, start, data.byteOffset + data.length - start); this.head = said.head; this.n = said.n; this.#classes = said.classes; this.#size = said.size;
     this.#docsRaw = u8("docs");
     const w = this.#dec.decode(u8("words"));
     this.#words = new Map(w ? w.split("\n").map((x, i) => [x, i]) : []);
@@ -116,6 +130,21 @@ export class Packed {
   get docs(): KeptDoc[] { return (this.#docs ??= JSON.parse(this.#dec.decode(this.#docsRaw)) as KeptDoc[]); }
   piece(i: number): KeptPiece { return JSON.parse(this.#dec.decode(this.#blobs.subarray(this.#blobAt[i]!, this.#blobAt[i + 1]!))) as KeptPiece; }
   hit(i: number): Hit { return { piece: this.piece(i), doc: this.docs[this.#ofDoc[i]!]! }; }
+  /** The same file under another head. */
+  stamped(head: Head): Uint8Array { const { out, start } = topped({ ...this.#top, head }, this.#body.length); out.set(this.#body, start); return out; }
+  all(): KeptPiece[] { const all = Array.from({ length: this.n }, (_, i) => this.piece(i)); this.#held = new Map(all.map((p, at) => [p.id, { at, same: sameAs(p) }])); return all; }
+  // ---- For the next build: the words of pieces that are as they were
+  held(by: string | undefined) { return by && by === this.head.by ? this.#held : undefined; }
+  words() { return this.#words.keys(); }
+  long(i: number, into: Uint16Array, at: number) { into.set(this.#long.subarray(i * 3, i * 3 + 3), at * 3); }
+  /** Where a word stands now: in the pieces that are as they were, and in those of `more`. */
+  moved(word: string, to: Int32Array, more: number[]): number[] {
+    const out: number[] = []; let last = -1, sorted = true;
+    this.#each(word, (p, title, heads, text) => { const i = to[p]!; if (i < 0) return; if (i < last) sorted = false; last = i; out.push(i, (title << 12) | (heads << 8) | text); });
+    if (!more.length && sorted) return out;
+    const pairs: [number, number][] = []; for (const l of [out, more]) for (let i = 0; i < l.length; i += 2) pairs.push([l[i]!, l[i + 1]!]);
+    return pairs.sort((a, b) => a[0] - b[0]).flat();
+  }
   near(i: number): Float32Array | undefined { if (!this.#size) return undefined; const v = Float32Array.from(this.#near.subarray(i * this.#size, (i + 1) * this.#size)); let s = 0; for (const x of v) s += x * x; s = Math.sqrt(s) || 1; return v.map((x) => x / s); }
 
   /** Which pieces this person may read: 1 for each kind of piece they may, and the documents left out one by one. */
@@ -127,6 +156,9 @@ export class Packed {
   }
   /** Walks one word's places, giving only pieces that may be read. */
   #walk(word: string, may: Uint8Array, gone: Uint8Array | undefined, each: (piece: number, title: number, heads: number, text: number) => void) {
+    this.#each(word, (piece, title, heads, text) => { if (may[this.#ofClass[piece]!] && !(gone && gone[this.#ofDoc[piece]!])) each(piece, title, heads, text); });
+  }
+  #each(word: string, each: (piece: number, title: number, heads: number, text: number) => void) {
     const t = this.#words.get(word);
     if (t === undefined) return;
     const list = this.#list, end = this.#from[t + 1]!;
@@ -137,7 +169,7 @@ export class Packed {
       piece += step >> 1;
       let title = 0, heads = 0, text = 1;
       if (!(step & 1)) { const h = list[p++]!; title = h >> 4; heads = h & 15; text = list[p++]!; }
-      if (may[this.#ofClass[piece]!] && !(gone && gone[this.#ofDoc[piece]!])) each(piece, title, heads, text);
+      each(piece, title, heads, text);
     }
   }
 
@@ -258,13 +290,21 @@ export function fileStore(files: Files, name = "index.kb"): KnowledgeStore {
     async all() {
       const p = await get();
       if (!p) return { docs: [], pieces: [] };
-      const pieces = Array.from({ length: p.n }, (_, i) => p.piece(i)), near = new Map<string, Float32Array>();
+      const pieces = p.all(), near = new Map<string, Float32Array>();
       pieces.forEach((x, i) => { const v = p.near(i); if (v) near.set(x.sum, v); });
       return { docs: p.docs, pieces, ...(near.size ? { near } : {}) };
     },
     async put(head, docs, pieces, near) {
       if (!files.write) throw new Error("This base is kept in a file that cannot be written here");
-      const data = pack(head, docs, pieces, near);
+      const data = pack(head, docs, pieces, near, open);
+      await files.write(name, data);
+      open = undefined; looked = 0;
+      return { bytes: data.length };
+    },
+    async stamp(head) {
+      const p = await get();
+      if (!p || !files.write) return undefined;
+      const data = p.stamped(head);
       await files.write(name, data);
       open = undefined; looked = 0;
       return { bytes: data.length };

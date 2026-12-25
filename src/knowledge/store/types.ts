@@ -43,6 +43,8 @@ export interface Head {
   format: number; base: Omit<Base, "tests">; at: string;
   /** Some of it was read from a practice platform: it is not to be hosted so. */
   practice?: true;
+  /** The code and the language its words were made with, so that the next build knows whether they still hold. */
+  by?: string;
   tables: KeptTable[];
   meaning?: { through: string; model: string; size: number; /** Nearer than this is more than chance. */ floor?: number };
 }
@@ -78,4 +80,6 @@ export interface KnowledgeStore {
   all(): Promise<{ docs: KeptDoc[]; pieces: KeptPiece[]; near?: Map<string, Float32Array> }>;
   /** Puts a whole build in the place of the last, in one step: nobody ever finds half of each. */
   put(head: Head, docs: KeptDoc[], pieces: KeptPiece[], near?: Float32Array[]): Promise<{ bytes: number }>;
+  /** Puts only what is kept once for a base, where every document and piece is as it was. Nothing: it could not, so `put` has to. */
+  stamp?(head: Head): Promise<{ bytes: number } | undefined>;
 }

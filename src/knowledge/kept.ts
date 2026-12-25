@@ -8,7 +8,8 @@ import { headIn } from "./store/file.ts";
 import type { Head } from "./store/types.ts";
 import type { Built } from "./types.ts";
 
-export const BUILT = ".built", INDEX = "index.kb", REPORT = "report.json";
+/** `HELD`: what was made of each piece when they were held against each other. For the next build only. */
+export const BUILT = ".built", INDEX = "index.kb", REPORT = "report.json", HELD = "held.bin";
 
 /** The folder that holds the built file of a base, if there is one. */
 export const builtIn = (dir: string): string | undefined => [join(dir, BUILT), dir].find((d) => existsSync(join(d, INDEX)));
