@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { agentsIn, basesIn, openAgent } from "../blueprint/agents.ts";
 import type { Effect, Operation, PlatformEvent } from "../catalogue/types.ts";
 import { heard, type Heard } from "../guide/heard.ts";
-import type { AgentFull, CallRow, CallsOf, JobRow, Jobs, Library, Logo, Parts, PlatformRow, Settings } from "./api.ts";
+import type { CallRow, CallsOf, JobRow, Jobs, Library, Logo, Parts, PlatformRow, Settings } from "./api.ts";
 import { hereFor } from "../cli/engine.ts";
 import { openBase } from "../knowledge/base.ts";
 import { readIt } from "../knowledge/commands.ts";
@@ -53,7 +53,7 @@ export const about: Route[] = [
     },
   },
   { at: "GET /api/parts", run: async ({ q }, w): Promise<Parts> => partsWith(marksOf(w), await workersHere(q.has("again"))) },
-  { at: "GET /api/find", run: ({ q }, w) => w.shelf.find(q.get("q") ?? "", { limit: most(q.get("limit"), 20, 200), ...(q.get("platforms") ? { platforms: list(q.get("platforms")) } : {}), ...(q.get("effects") ? { effects: list(q.get("effects")) as Effect[] } : {}) }) },
+  { at: "GET /api/find", apart: "look", run: ({ q }, w) => w.shelf.find(q.get("q") ?? "", { limit: most(q.get("limit"), 20, 200), ...(q.get("platforms") ? { platforms: list(q.get("platforms")) } : {}), ...(q.get("effects") ? { effects: list(q.get("effects")) as Effect[] } : {}) }) },
   {
     at: "GET /api/calls/:id", run({ at }, w) {
       const op = w.shelf.get(at.id!), docs = op && w.catalogue.sources().find((s) => s.id === op.source)?.docs;
@@ -61,7 +61,7 @@ export const about: Route[] = [
       return { ...op, ...(docs ? { docs } : {}) };
     },
   },
-  { at: "GET /api/library", run: (_, w) => libraryOf(w) },
+  { at: "GET /api/library", apart: "look", run: (_, w) => libraryOf(w) },
   {
     at: "GET /api/library/jobs", run({ q }, w): Jobs {
       const say = q.get("like"), all = library(q.get("q") ?? "", q.get("area") ?? "", most(q.get("limit"), 24, 1000));
@@ -69,21 +69,21 @@ export const about: Route[] = [
       const jobs = like(say.slice(0, 2000), w.shelf.named(say.slice(0, 2000)).map((x) => x.platform)); return { ...all, jobs, of: jobs.length };
     },
   },
-  { at: "GET /api/library/examples", run: (_, w): Example[] => examplesIn(w.root) },
+  { at: "GET /api/library/examples", apart: "look", run: (_, w): Example[] => examplesIn(w.root) },
   {
     // Answered once the knowledge that came along has been read. The event "built" tells how far that is.
-    at: "POST /api/library/examples/:id", async run({ at, body }, w): Promise<AgentFull & { read: BaseRead[] }> {
+    at: "POST /api/library/examples/:id", apart: "work", async run({ at, body }, w): Promise<{ name: string; title: string; read: BaseRead[] }> {
       const instead = Object.fromEntries(Object.entries(body.instead && typeof body.instead === "object" ? body.instead as Record<string, unknown> : {}).map(([k, v]) => [k, String(v)]));
       let made: ReturnType<typeof copyExample>;
       try { made = copyExample(w.root, at.id!, { ...(body.title ? { title: String(body.title) } : {}), instead }, w.shelf, "page"); }
       catch (e) { if (e instanceof Taken) throw new Refusal(409, e.message, { taken: e.taken }); if (e instanceof Mistake && /^there (is no example|are no examples)/.test(e.message)) throw nowhere(e.message); throw e; }
-      const { name, bases } = made; w.books.stale(); w.tell({ type: "changed", agent: name, revision: w.books.full(name).revision, by: "page", paths: [] }); w.books.told(name);
+      const { name, bases } = made, { blueprint, revision } = openAgent(w.root, name).sheet; w.books.stale(); w.tell({ type: "changed", agent: name, revision, by: "page", paths: [] }); w.books.told(name);
       const here = bases.length ? await hereFor(w, { caller: "person", signal: w.signal }) : undefined, read = here ? await readBases(w.root, bases, (b) => readIt(here, b)) : []; if (read.length) w.books.stale();
-      return { ...w.books.full(name), read };
+      return { name, title: blueprint.title || name, read };
     },
   },
   { at: "GET /api/library/jobs/*id", run: ({ at }): JobRow => { const j = job(at.id!); if (!j) throw nowhere(`There is no job "${at.id}"`); return j; } },
-  { at: "POST /api/heard", may: "try", run: ({ body }, w): Heard1[] => { const m = marksOf(w); return heard(String(body.say ?? "").slice(0, 8000), w.shelf).map((h) => { const logo = h.kind === "platform" ? m.named(h.says) ?? (h.platform ? m.of(h.platform) : undefined) : undefined; return { ...h, ...(logo ? { logo } : {}) }; }); } },
+  { at: "POST /api/heard", apart: "look", may: "try", run: ({ body }, w): Heard1[] => { const m = marksOf(w); return heard(String(body.say ?? "").slice(0, 8000), w.shelf).map((h) => { const logo = h.kind === "platform" ? m.named(h.says) ?? (h.platform ? m.of(h.platform) : undefined) : undefined; return { ...h, ...(logo ? { logo } : {}) }; }); } },
 
   { at: "GET /api/me", run: ({ who }) => who },
   { at: "GET /api/people", may: "owner", run: (_, w) => peopleAt(w.vault.home).all() },
@@ -92,7 +92,7 @@ export const about: Route[] = [
   { at: "DELETE /api/people/:id", may: "owner", run: ({ at }, w) => { peopleAt(w.vault.home).remove(at.id!); return {}; } },
 
   {
-    at: "POST /api/own", async run({ body }, w) {
+    at: "POST /api/own", apart: "work", async run({ body }, w) {
       const name = String(body.name ?? "").trim().toLowerCase().replace(/[^a-z\d]+/g, "-").replace(/^-|-$/g, ""), text = String(body.text ?? "");
       if (!name) throw new Mistake("Say what the platform is called"); if (!text.trim()) throw new Mistake("There is no description in that");
       const { ownPlatform } = await import("./own.ts"); return ownPlatform(w, name, String(body.name).trim(), text);

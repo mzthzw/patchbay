@@ -37,7 +37,7 @@ export interface Making {
   again?: boolean;
   signal?: AbortSignal;
   /** How far it is. `says`: what is being read now. */
-  step?(done: number, of: number, says: string): void;
+  step?(done: number, of: number, says: string, /** Those it has by now. */ pieces: number): void;
   now?(): Date;
 }
 
@@ -93,7 +93,7 @@ export async function build(base: Base, u: Making): Promise<Built> {
   };
 
   let done = 0, of = base.sources.length;
-  const step = (says: string) => { u.signal?.throwIfAborted(); u.step?.(done, Math.max(of, done + 1), says); };
+  const step = (says: string) => { u.signal?.throwIfAborted(); u.step?.(done, Math.max(of, done + 1), says, pieces.length); };
 
   for (const s of base.sources) {
     const from = { docs: docs.length, pieces: pieces.length }, mine = prev.docs.filter((d) => d.source === s.id), seen = new Set<string>(), row: BuiltSource = { id: s.id, documents: 0, pieces: 0, readers: [] };

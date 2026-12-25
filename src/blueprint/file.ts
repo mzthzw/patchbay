@@ -96,8 +96,21 @@ function lineIn({ doc, lines }: Doc, path: readonly (string | number)[]): number
   return at;
 }
 
+/** What was read last, by the text of agent.yaml and with every file that was asked for. A large agent takes a fifth of a second to
+    read, and one look at a page reads it many times over. */
+const KEPT = 24, sheets = new Map<string, { asked: Map<string, string | undefined>; sheet: Sheet }>();
 export function read(source: string | Folder): Sheet {
-  const got = load(typeof source === "string" ? { read: (p) => (p === MAIN ? source : undefined) } : source);
+  const folder: Folder = typeof source === "string" ? { read: (p) => (p === MAIN ? source : undefined) } : source, main = folder.read(MAIN) ?? "", had = sheets.get(main);
+  if (had && [...had.asked].every(([p, text]) => folder.read(p) === text)) { sheets.delete(main); sheets.set(main, had); return given(had.sheet); }
+  const asked = new Map<string, string | undefined>(), sheet = readAnew({ read(p) { if (p === MAIN) return main; const text = folder.read(p); asked.set(p, text); return text; } });
+  sheets.set(main, { asked, sheet }); if (sheets.size > KEPT) sheets.delete(sheets.keys().next().value!);
+  return given(sheet);
+}
+/** Each reader has a copy of its own, so that nobody's change to it is seen by another. */
+const given = (s: Sheet): Sheet => ({ ...s, files: { ...s.files }, faults: s.faults.map((f) => ({ ...f })), blueprint: structuredClone(s.blueprint) });
+
+function readAnew(source: Folder): Sheet {
+  const got = load(source);
   return {
     files: got.files, revision: hash(got.files), faults: got.faults, blueprint: got.blueprint,
     where(path) {

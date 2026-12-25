@@ -56,6 +56,8 @@ export class Tries {
     if (!/^[\w-]+$/.test(id) || !existsSync(at)) throw new Mistake(`${agent} has no try "${id}"`, [`patchbay try list ${agent}`]);
     return JSON.parse(readFileSync(at, "utf8")) as TryFull;
   }
+  /** Whether what a live account answered is held here, and nowhere else. */
+  holds(agent: string, id?: string): boolean { return id ? this.#live.has(`${agent}/${id}`) : [...this.#live.keys()].some((k) => k.startsWith(`${agent}/`)); }
   remove(agent: string, id: string): void { this.get(agent, id); rmSync(join(this.#dir(agent), `${id}.json`), { force: true }); }
   #keep(agent: string, t: TryFull): TryFull {
     const dir = this.#dir(agent), at = join(dir, `${t.id}.json`); mkdirSync(dir, { recursive: true });

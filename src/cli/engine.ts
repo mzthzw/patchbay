@@ -28,7 +28,7 @@ export function shopAt(root: string, o: { vault?: Vault } = {}): Promise<Shop> {
   if (!s) shops.set(root, (s = (async () => {
     let c = new Catalogue(join(root, "catalogue")), vault = o.vault ?? new Vault(), s = shelfAt(root, vault.home, c); const catalogue = always(() => c), shelf = always(() => s), models = modelsWith(vault), ears = new Set<(e: Told) => void>();
     const tell = (e: Told) => { for (const f of ears) f(e); };
-    const signins = new SignIns({ root, shelf, vault, tell }), fresh = () => { c = new Catalogue(join(root, "catalogue")); s = shelfAt(root, vault.home, c); }, accounts = new Accounts({ home: vault.home, root, shelf, signins, tell, fresh });
+    const signins = new SignIns({ root, shelf, vault, tell }), fresh = () => { c = new Catalogue(join(root, "catalogue")); s = shelfAt(root, vault.home, c); }, accounts = new Accounts({ home: vault.home, root, shelf, signins, tell, fresh: () => shop.fresh() });
     const shop: Shop = { root, shelf, catalogue, vault, signins, accounts, models, tries: new Tries({ root, shelf, models, signins, accounts, tell }), commands: await commandsOf(), tell, fresh, hear: (f) => { ears.add(f); return () => { ears.delete(f); }; } }; opened.set(root, shop); return shop;
   })()));
   return s;

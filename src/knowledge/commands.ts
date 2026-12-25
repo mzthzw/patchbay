@@ -30,7 +30,7 @@ export async function readIt(here: Here, name: string, o: { on?: On; again?: boo
   const on = o.on ?? "practice"; let last = "";
   here.tell({ type: "built", base: name, state: "running", done: 0, of: 1 });
   try {
-    const built = await buildAt(here.root, name, { read: readerOf(here, on), practice: on === "practice", ...(o.again ? { again: true } : {}), signal: here.signal, step: (done, of, says) => { here.tell({ type: "built", base: name, state: "running", done, of, says }); if (says !== last) here.note(`${done + 1} of ${of}  ${last = says}`); } });
+    const built = await buildAt(here.root, name, { read: readerOf(here, on), practice: on === "practice", ...(o.again ? { again: true } : {}), signal: here.signal, step: (done, of, says, pieces) => { here.tell({ type: "built", base: name, state: "running", done, of, says, pieces }); if (says !== last) here.note(`${done + 1} of ${of}  ${last = says}`); } });
     here.tell({ type: "built", base: name, state: "done", built }); return built;
   } catch (e) { here.tell({ type: "built", base: name, state: "failed", says: (e as Error).message.split("\n")[0]! }); throw e; }
 }

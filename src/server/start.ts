@@ -1,50 +1,39 @@
 // `patchbay` with nothing after it: the server on this machine, and the application in a window of its own.
 import { randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
 import type { Shop } from "../cli/engine.ts";
 import { hereFor, runCommand } from "../cli/engine.ts";
 import { Mistake, type Told } from "../cli/types.ts";
-import { about } from "./about.ts";
-import { agents } from "./agents.ts";
+import { Apart } from "./apart.ts";
 import { Books } from "./books.ts";
-import { connections } from "./connections.ts";
 import { door } from "./door.ts";
 import { Events } from "./events.ts";
 import { workersHere } from "./parts.ts";
 import { ready } from "./page.ts";
 import { peopleAt } from "./people.ts";
-import type { Route, World } from "./route.ts";
-import { rules } from "./rules.ts";
-import { settings } from "./settings.ts";
+import type { World } from "./route.ts";
+import { routesOf } from "./routes.ts";
 import { talkFor } from "./talking.ts";
 import { openWindow } from "./window.ts";
 import { Work, type WorkOptions } from "./work.ts";
 
 export const PORT = 8800;
 export interface Running { port: number; address: string; /** With its key in it, for the window. */ open: string; key: string; events: Events; world: World; close(): Promise<void> }
-export interface ServeOptions { port?: number; page?: string; work?: Partial<WorkOptions>; talk?: boolean; watch?: boolean; also?: string }
-
-/** Every part's own routes: src/<part>/routes.ts, exported as `routes`. */
-async function partsRoutes(): Promise<Route[]> {
-  const src = join(import.meta.dirname, ".."), out: Route[] = [];
-  for (const d of readdirSync(src).sort()) { const at = join(src, d, "routes.ts"); if (d !== "server" && existsSync(at)) { const m = (await import(pathToFileURL(at).href)) as { routes?: Route[] }; if (Array.isArray(m.routes)) out.push(...m.routes); } }
-  return out;
-}
+export interface ServeOptions { port?: number; page?: string; work?: Partial<WorkOptions>; talk?: boolean; watch?: boolean; also?: string; /** Long reckoning goes on beside this thread. "plain": with the secrets in a file, for tests. */ apart?: boolean | "plain" }
 
 export async function serve(shop: Shop, o: ServeOptions = {}): Promise<Running> {
   const key = randomBytes(32).toString("base64url"), events = new Events(), stop = new AbortController(), tell = (e: Told) => { shop.tell(e); };
-  const off = shop.hear((e) => { events.tell(e); }), books = new Books(shop, tell), also = o.also ?? process.env.PATCHBAY_PAGE;
+  const off = shop.hear((e) => { events.tell(e); }), books = new Books(shop, tell, !!o.apart), also = o.also ?? process.env.PATCHBAY_PAGE;
   const work = new Work({ root: shop.root, tell, key: (w) => shop.models.keyFor(w === "claude" ? "anthropic" : "openai"), watch: (agent) => books.working(agent), secrets: () => shop.vault.values(), ...o.work });
-  const world: World = { ...shop, tell, books, work, signal: stop.signal };
-  // What a part keeps for itself stands before ours, so that it can take a route over.
-  const own = await partsRoutes(), names = new Set(own.map((r) => r.at)), routes = [...own, ...[...about, ...agents, ...rules, ...settings, ...connections].filter((r) => !names.has(r.at))];
+  if (o.apart) { const fresh = shop.fresh; shop.fresh = () => { books.turns++; fresh(); }; }
+  const apart = o.apart ? new Apart({ root: shop.root, home: shop.vault.home, plain: o.apart === "plain", books, fresh: () => shop.fresh(), tell }) : undefined; if (apart) books.away = apart;
+  const world: World = { ...shop, tell, books, work, signal: stop.signal }, routes = await routesOf();
   const talk = o.talk === false ? undefined : await talkFor(shop, (caller, signal) => hereFor(shop, { caller, signal, tell: () => {} }), runCommand);
-  const people = peopleAt(shop.vault.home), d = door({ world, events, routes, key, who: (k) => people.who(k), back: (q) => shop.signins.came(q), page: o.page ?? join(shop.root, "bench/dist"), logos: join(shop.root, "catalogue/logos"), ...(talk ? { first: talk.routes } : {}), ...(also ? { also } : {}) });
+  const people = peopleAt(shop.vault.home), d = door({ world, events, routes, ...(apart ? { apart: (lane, route, ask) => apart.run(lane, route, ask) } : {}), key, who: (k) => people.who(k), back: (q) => shop.signins.came(q), page: o.page ?? join(shop.root, "bench/dist"), logos: join(shop.root, "catalogue/logos"), ...(talk ? { first: talk.routes } : {}), ...(also ? { also } : {}) });
   const port = await d.listen(o.port ?? PORT); if (o.watch !== false) books.watch();
   const address = `http://localhost:${port}/`; shop.signins.back = `${address}connect/back`;
-  return { port, address, open: `${address}?key=${key}`, key, events, world, async close() { stop.abort(new Error("Patchbay was closed")); work.close(); off(); books.close(); events.close(); await talk?.close(); await shop.tries.close(); await d.close(); } };
+  return { port, address, open: `${address}?key=${key}`, key, events, world, async close() { stop.abort(new Error("Patchbay was closed")); work.close(); off(); books.close(); events.close(); await apart?.close(); await talk?.close(); await shop.tries.close(); await d.close(); } };
 }
 
 interface There { port: number; pid: number; root: string; key: string }
@@ -61,7 +50,7 @@ export async function open(shop: Shop, signal: AbortSignal): Promise<number> {
   const say = (s: string) => process.stdout.write(`${s}\n`), show = async (address: string) => { if (process.env.PATCHBAY_WINDOW === "none") return; if (!(await openWindow(address))) say(`Open this in a browser: ${address}`); };
   const had = await running(shop); if (had) { say("Patchbay is running already. Here is its window."); await show(`http://localhost:${had.port}/?key=${had.key}`); return 0; }
   let s: Running;
-  try { s = await serve(shop); } catch (e) { if ((e as NodeJS.ErrnoException).code !== "EADDRINUSE") throw e; s = await serve(shop, { port: 0 }); say(`Something else has port ${PORT}, so this one has another.`); }
+  try { s = await serve(shop, { apart: true }); } catch (e) { if ((e as NodeJS.ErrnoException).code !== "EADDRINUSE") throw e; s = await serve(shop, { port: 0, apart: true }); say(`Something else has port ${PORT}, so this one has another.`); }
   if (!(await fit(shop, s, say, signal))) return 0;
   return stay(shop, s, signal, async () => { say(`Patchbay is open at ${s.address}  Press Ctrl and C to close it.`); await show(s.open); });
 }
@@ -70,7 +59,7 @@ export async function serveOnly(shop: Shop, signal: AbortSignal, o: { port?: num
   const say = (s: string) => process.stdout.write(`${s}\n`), port = o.port ?? PORT, had = o.port === undefined ? await running(shop) : undefined;
   if (had) { const at = `http://localhost:${had.port}/?key=${had.key}`; say(o.json ? JSON.stringify({ port: had.port, open: at, already: true }) : `Patchbay is running already. Open ${at}`); return 0; }
   let s: Running;
-  try { s = await serve(shop, { port }); } catch (e) { if ((e as NodeJS.ErrnoException).code !== "EADDRINUSE") throw e; throw new Mistake(`Something else has port ${port}`, ["./patchbay serve --port 0"]); }
+  try { s = await serve(shop, { port, apart: true }); } catch (e) { if ((e as NodeJS.ErrnoException).code !== "EADDRINUSE") throw e; throw new Mistake(`Something else has port ${port}`, ["./patchbay serve --port 0"]); }
   if (!(await fit(shop, s, o.json ? (l) => process.stderr.write(`${l}\n`) : say, signal))) return 0;
   return stay(shop, s, signal, () => { say(o.json ? JSON.stringify({ port: s.port, open: s.open }) : `Patchbay is at ${s.address}\nOpen ${s.open}\nPress Ctrl and C to stop it.`); });
 }

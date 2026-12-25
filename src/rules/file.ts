@@ -38,7 +38,13 @@ export const BOOK: Schema = object({
   facts: map(fact(true)), words: map(text("What it means")), tables: list(table), rules: list(rule),
 }, ["patchbay", "name", "title", "rules"]);
 
+/** Read once for each text: the check of one agent asks for its books at every tool. Each reader has the rules as a copy of its own. */
+const books = new Map<string, BookFile>();
 export function readBook(source: string, name = ""): BookFile {
+  const key = `${name}\n${source}`, had = books.get(key) ?? bookAnew(source, name); books.delete(key); books.set(key, had); if (books.size > 24) books.delete(books.keys().next().value!);
+  return { ...had, faults: had.faults.map((f) => ({ ...f })), ...(had.book ? { book: structuredClone(had.book) } : {}) };
+}
+function bookAnew(source: string, name: string): BookFile {
   const lines = new LineCounter(), doc = parseDocument(source, { lineCounter: lines, uniqueKeys: true });
   const lineAt = (offset: number | undefined) => (offset === undefined ? undefined : lines.linePos(offset).line);
   const line = (at: readonly (string | number)[]): number | undefined => {

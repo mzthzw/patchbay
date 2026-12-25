@@ -206,7 +206,7 @@ export type Event = { n: number; at: number; agent?: string } & (
   | { type: "test"; name: string; state: "running" | "passed" | "failed"; says?: string }
   | { type: "wrote"; out?: OutId; path: string; files: { path: string; bytes: number }[]; next: { say: string; command: string }[]; secrets: { name: string; about: string; where: string }[] }
   | { type: "catalogue"; platforms: string[]; state: "pulling" | "ready" | "failed"; done: number; of: number }
-  | { type: "built"; base: string; state: "running" | "done" | "failed"; done?: number; of?: number; built?: Built; says?: string }
+  | { type: "built"; base: string; state: "running" | "done" | "failed"; done?: number; of?: number; /** Read by now. */ pieces?: number; built?: Built; says?: string }
   /** A run of any kind began, went on or ended. `step` is the one that changed. */
   | { type: "ran"; run: RunRow; step?: RunStep }
   | { type: "waiting"; waiting: Waiting; state: "asked" | "yes" | "no" | "too late" }

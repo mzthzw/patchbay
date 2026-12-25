@@ -26,9 +26,9 @@ export const rules: Route[] = [
       mkdirSync(join(w.root, "rules"), { recursive: true }); save(bookPath(w.root, name), newBook(name, String(body.title ?? name), String(body.about ?? ""))); w.books.stale(); return whole(w, open(w, name));
     },
   },
-  { at: "GET /api/rules/:book", run: ({ at }, w) => whole(w, open(w, at.book!)) },
+  { at: "GET /api/rules/:book", apart: "look", run: ({ at }, w) => whole(w, open(w, at.book!)) },
   {
-    at: "PATCH /api/rules/:book", run(a, w) {
+    at: "PATCH /api/rules/:book", apart: "look", run(a, w) {
       const f = open(w, a.at.book!), from = a.from(), now = rev(f), copies = shelfOfCopies(w.root, "rules", f.name), was = f.doc.toJS() as RuleBook;
       if (from !== now) throw new Stale(`rules/${f.name}`, clashOf({ sent: from, now, base: copies.get<RuleBook>(from)?.value, stands: was, patch: a.body, by: copies.all()[0]?.revision === now ? copies.all()[0]!.by : "file" }));
       let text: string; try { text = changeText(f.text, a.body); } catch (e) { throw new Mistake(`rules/${f.name}.yaml: ${(e as Error).message}`); }
@@ -36,5 +36,5 @@ export const rules: Route[] = [
       copies.keep({ revision: now, by: "file", value: was }); save(bookPath(w.root, f.name), text); copies.keep({ revision: rev(next), by: "page", value: next.doc.toJS() }); w.books.stale(); return whole(w, next);
     },
   },
-  { at: "POST /api/rules/:book/check", may: "try", run: ({ at }, w) => checkFiles([open(w, at.book!)], w) },
+  { at: "POST /api/rules/:book/check", apart: "look", may: "try", run: ({ at }, w) => checkFiles([open(w, at.book!)], w) },
 ];

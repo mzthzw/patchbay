@@ -30,24 +30,24 @@ const read = (w: World, name: string): Whole => wholeOf(w.root, name, w.shelf, {
 
 export const routes: Route[] = [
   // A file of 8 MB, which is what the page sends at most, is longer as a text inside JSON. It is read, and nothing in it is run or kept.
-  { at: "POST /api/new/automation", most: 20_000_000, run({ body }, w): Brought {
+  { at: "POST /api/new/automation", apart: "work", most: 20_000_000, run({ body }, w): Brought {
     if (typeof body?.text !== "string" || !body.text.trim()) throw new Refusal(422, "Send the file as text.");
     if (body.text.length > 8_500_000) throw new Refusal(413, "The file is over 8 MB. An automation is far smaller than that.");
     try { return bring(typeof body.name === "string" ? body.name : "", body.text, { shelf: w.shelf, events: (p) => (w.catalogue as { events?(id: string): { id: string }[] }).events?.(p) ?? [] }); } catch (e) { if (e instanceof Unread) throw new Refusal(422, e.message); throw e; }
   } },
   { at: "GET /api/outs", may: "try", run: (_, w) => exporters.map((e) => ({ ...e.out, logo: logo(w, e.out.id) })) },
-  { at: "GET /api/agents/:name/outs", may: "try", run({ at }, w): OutRow[] {
+  { at: "GET /api/agents/:name/outs", apart: "look", may: "try", run({ at }, w): OutRow[] {
     const whole = read(w, at.name!);
     return exporters.map((e) => {
       const had = keptOf(w.root, at.name!, e.out.id), row = { ...e.out, logo: logo(w, e.out.id), ...(had ? { written: stamp(had) } : {}) };
       try { return { ...row, carries: count(e.plan(whole)) }; } catch (x) { return { ...row, carries: count([]), cannot: said(x) }; }
     });
   } },
-  { at: "GET /api/agents/:name/outs/:out", may: "try", run({ at }, w): OutPlan {
+  { at: "GET /api/agents/:name/outs/:out", apart: "look", may: "try", run({ at }, w): OutPlan {
     const e = to(at.out!), whole = read(w, at.name!), had = keptOf(w.root, at.name!, e.out.id);
     try { return { out: e.out, carries: e.plan(whole), options: (e.options ?? []).map(usual), logins: e.logins(whole), ...(had ? { written: stamp(had) } : {}) }; } catch (x) { return refusing(x); }
   } },
-  { at: "POST /api/agents/:name/outs/:out", async run({ at, body }, w): Promise<Kept> {
+  { at: "POST /api/agents/:name/outs/:out", apart: "work", async run({ at, body }, w): Promise<Kept> {
     const e = to(at.out!); let options: Record<string, unknown>; try { options = chosen(e, body?.options); } catch (x) { return refusing(x instanceof Mistake ? new Refusal(422, x.message) : x); }
     let kept: Kept; try { kept = await writeOut(w.root, at.name!, w.shelf, e, options); } catch (x) { return refusing(x); }
     w.tell({ type: "wrote", agent: at.name!, out: e.out.id, path: kept.path, files: kept.files.map((f) => ({ path: f.path, bytes: Buffer.byteLength(f.text) })), next: kept.next.map((n) => ({ say: n.says, command: n.command ?? "" })), secrets: [] });

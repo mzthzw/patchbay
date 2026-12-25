@@ -39,7 +39,7 @@ export const from = {
   library: () => ask<Library>("GET", "/library"),
   examples: () => ask<Example[]>("GET", "/library/examples"),
   /** `instead`: for each thing whose name is taken here, "here" or another name for the one that comes. Answered once the knowledge that came along has been read: `read` says how that went. */
-  copyExample: (id: string, body: { title: string; instead: Record<string, string> }) => ask<AgentFull & { read: BaseRead[] }>("POST", `/library/examples/${e(id)}`, body),
+  copyExample: (id: string, body: { title: string; instead: Record<string, string> }) => ask<{ name: string; title: string; read: BaseRead[] }>("POST", `/library/examples/${e(id)}`, body),
   records: (platform: string) => ask<CallsOf[]>("GET", `/platforms/${e(platform)}/calls`),
   calls: (platform: string, want: string) => ask<CallRow[]>("GET", `/platforms/${e(platform)}/calls?${want}`),
   book: (name: string) => ask<RuleBook>("GET", `/rules/${e(name)}`),

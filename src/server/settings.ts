@@ -41,10 +41,10 @@ const aboutOf = (w: World, name: string): About => { const blueprint = w.books.s
 export const settings: Route[] = [
   { at: "GET /api/settings", may: "owner", run: (_, w) => all(w) },
   { at: "PATCH /api/settings", run({ body }, w) { say(w.root, body); w.books.stale(); return all(w); } },
-  { at: "GET /api/options", may: "owner", run: ({ q }, w) => { const n = q.get("agent"); if (!n) return all(w).then((s) => s.options); return shown(aboutOf(w, n)); } },
-  { at: "GET /api/agents/:name/options", run: ({ at }, w) => shown(aboutOf(w, at.name!)) },
+  { at: "GET /api/options", apart: ({ q }) => (q.get("agent") ? "look" : undefined), may: "owner", run: ({ q }, w) => { const n = q.get("agent"); if (!n) return all(w).then((s) => s.options); return shown(aboutOf(w, n)); } },
+  { at: "GET /api/agents/:name/options", apart: "look", run: ({ at }, w) => shown(aboutOf(w, at.name!)) },
   {
-    at: "PATCH /api/agents/:name/options", run(a, w) {
+    at: "PATCH /api/agents/:name/options", apart: "look", run(a, w) {
       const name = a.at.name!, from = a.from(); let x = aboutOf(w, name); const was = x.blueprint;
       for (const [id, v] of Object.entries(a.body)) x = { ...x, blueprint: set(x, id, v).blueprint };
       const p = between(was, x.blueprint); return typeof p === "object" && p !== null && !Object.keys(p).length ? w.books.full(name) : w.books.patch(name, p, from, "page");

@@ -77,13 +77,13 @@ export const routes: Route[] = [
   },
   {
     // It goes on by itself. The event "built" tells how far it is and what came of it, a failure as well.
-    at: "POST /api/knowledge/:base/build", async run({ at, body }, w) {
+    at: "POST /api/knowledge/:base/build", apart: "work", async run({ at, body }, w) {
       const f = open(w, at.base!); if (!f.base) throw wrong(f);
       void readIt(await hereFor(w, { caller: "person", signal: w.signal }), f.name, { again: body?.again === true }).catch(() => {}); return {};
     },
   },
   {
-    at: "POST /api/knowledge/:base/ask", may: "owner", async run({ at, body }, w) {
+    at: "POST /api/knowledge/:base/ask", apart: "look", may: "owner", async run({ at, body }, w) {
       const f = open(w, at.base!), as = [body.as ?? []].flat().map(String).map((x) => x.trim()).filter(Boolean), here = await hereFor(w, { caller: "person", signal: w.signal });
       return askBase(w.root, f.name, { ask: String(body.ask ?? ""), as, read: (call, given, who, o) => here.call(call, given, { ...(who?.email ? { as: who.email } : {}), ...o }) });
     },

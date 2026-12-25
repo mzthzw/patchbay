@@ -5,6 +5,7 @@ import type { Told } from "../cli/types.ts";
 import type { Me, Right } from "./api.ts";
 import type { Books } from "./books.ts";
 import type { Work } from "./work.ts";
+import type { Lane } from "./apart.ts";
 
 export interface Ask {
   method: string; path: string;
@@ -36,12 +37,20 @@ export interface Route {
   may?: Right | "owner";
   /** The most that may be sent, in bytes. Absent: two million. */
   most?: number;
+  /**
+   * Done on a thread of its own, so that the server goes on answering: "look" for what a page waits for, "work" for what may take
+   * many seconds. For all that reads, checks or plays an agent. It has the repo and the books there, and nothing of what only this
+   * thread holds: conversations, sign-ins that are under way, a coding agent at work.
+   */
+  apart?: Lane | ((ask: Ask, world: World) => Lane | undefined);
   /** What it gives goes out as JSON. */
   run(ask: Ask, world: World): unknown;
 }
 
 /** Bytes in place of JSON. */
 export class Bytes { readonly data: Uint8Array; readonly type: string; constructor(data: Uint8Array, type = "application/octet-stream") { this.data = data; this.type = type; } }
+/** JSON that is written already. */
+export class Json { readonly text: string; constructor(text: string) { this.text = text; } }
 /** An answer with another number than 200, and all that goes in it. */
 export class Refusal extends Error { readonly status: number; readonly more: Record<string, unknown>; constructor(status: number, says: string, more: Record<string, unknown> = {}) { super(says); this.status = status; this.more = more; } }
 export const nowhere = (says: string, next: string[] = []) => new Refusal(404, says, next.length ? { next } : {});

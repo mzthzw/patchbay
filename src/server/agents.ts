@@ -112,9 +112,9 @@ const actOf = (b: any): Act => {
 const sayOf = (b: any) => ({ ...(b.conversation ? { conversation: String(b.conversation) } : {}), ...(b.text === undefined ? {} : { text: String(b.text) }), ...(b.as ? { as: String(b.as) } : {}), ...(b.on ? { on: b.on } : {}), ...(b.approve ? { approve: String(b.approve), yes: b.yes === true, ...(b.form && typeof b.form === "object" ? { form: b.form } : {}) } : {}), ...(b.after ? { after: String(b.after) } : {}), ...(b.handed ? { handed: String(b.handed), act: actOf(b) } : {}), ...(b.says ? { says: String(b.says) } : {}), ...(b.stop ? { stop: true as const } : {}) });
 
 export const agents: Route[] = [
-  { at: "GET /api/agents", run: ({ who }, w) => agentsIn(w.root).filter((n) => mayOf(who, n)).flatMap((n) => { try { return [w.books.row(n)]; } catch { return []; } }).sort((a, b) => b.changed.localeCompare(a.changed)) },
+  { at: "GET /api/agents", apart: "look", run: ({ who }, w) => agentsIn(w.root).filter((n) => mayOf(who, n)).flatMap((n) => { try { return [w.books.row(n)]; } catch { return []; } }).sort((a, b) => b.changed.localeCompare(a.changed)) },
   {
-    at: "POST /api/agents", run({ body }, w): AgentFull {
+    at: "POST /api/agents", apart: "look", run({ body }, w): AgentFull {
       const from = body.from ? job(String(body.from)) : undefined; if (body.from && !from) throw nowhere(`There is no job "${body.from}"`);
       const says = String(body.job ?? "").trim() || from?.ask; if (!says) throw new Mistake("Say what the agent is for");
       const p = plan(says, w.shelf, { zone }), taken = new Set(agentsIn(w.root)), s = slug(p.title).slice(0, 48).replace(/-+$/, ""), base = AGENT_NAME.test(s) ? s : "agent";
@@ -123,8 +123,8 @@ export const agents: Route[] = [
       const got = w.books.full(name); w.tell({ type: "changed", agent: name, revision: got.revision, by: "page", paths: [] }); w.books.told(name); return got;
     },
   },
-  { at: `GET ${A}`, run: full },
-  { at: `PATCH ${A}`, run(a, w) { if (typeof a.body !== "object" || Array.isArray(a.body)) throw new Mistake("A change is a set of named parts"); w.books.patch(nameIn(a), a.body, a.from(), "page"); return full(a, w); } },
+  { at: `GET ${A}`, apart: "look", run: full },
+  { at: `PATCH ${A}`, apart: "look", run(a, w) { if (typeof a.body !== "object" || Array.isArray(a.body)) throw new Mistake("A change is a set of named parts"); w.books.patch(nameIn(a), a.body, a.from(), "page"); return full(a, w); } },
   {
     at: `DELETE ${A}`, may: "owner", run(a, w) {
       const name = nameIn(a), was = openAgent(w.root, name).path, to = join(w.root, "agents/.removed", `${name}-${now().slice(0, 19).replace(/[T:]/g, "-")}`);
@@ -150,19 +150,19 @@ export const agents: Route[] = [
   },
 
   // ---- the guide
-  { at: `GET ${A}/plan`, run: (a, w) => planOf(w.books.stand(nameIn(a)).agent.sheet.blueprint, w) },
+  { at: `GET ${A}/plan`, apart: "look", run: (a, w) => planOf(w.books.stand(nameIn(a)).agent.sheet.blueprint, w) },
   {
-    at: `POST ${A}/plan`, run(a, w) {
+    at: `POST ${A}/plan`, apart: "look", run(a, w) {
       const from = a.from(), b = w.books.stand(nameIn(a)).agent.sheet.blueprint;
       w.books.patch(nameIn(a), lay(planOf(b, w), w.shelf, { base: b, without: list(a.body.without, "What to leave out"), by: "person", bases: basesIn(w.root).map((x) => x.name), zone, now: now() }), from, "guide");
       return guided(a, w, levelOf(a.body.level), []);
     },
   },
-  { at: `GET ${A}/guide`, run: (a, w) => where(stand(a, w).seen, w.shelf, { ...levelOf(a.q.get("level")), ...(a.q.get("step") ? { step: a.q.get("step") as StepId } : {}) }) },
-  { at: `POST ${A}/guide`, run: settled },
-  { at: `GET ${A}/added`, run: (a, w) => added(w.books.stand(nameIn(a)).agent.sheet.blueprint) },
+  { at: `GET ${A}/guide`, apart: "look", run: (a, w) => where(stand(a, w).seen, w.shelf, { ...levelOf(a.q.get("level")), ...(a.q.get("step") ? { step: a.q.get("step") as StepId } : {}) }) },
+  { at: `POST ${A}/guide`, apart: "look", run: settled },
+  { at: `GET ${A}/added`, apart: "look", run: (a, w) => added(w.books.stand(nameIn(a)).agent.sheet.blueprint) },
   {
-    at: `PATCH ${A}/added`, run(a, w) {
+    at: `PATCH ${A}/added`, apart: "look", run(a, w) {
       const from = a.from(), b = w.books.stand(nameIn(a)).agent.sheet.blueprint, out = list(a.body.leaveOut, "What to leave out"), kept = list(a.body.keep, "What to keep"), known = added(b, { all: true }).map((x) => x.at);
       for (const id of [...out, ...kept]) if (!known.includes(id)) throw new Mistake(`"${id}" is not on the list${known.length ? `; nearest: ${nearest(id, known, 3, 0).join(", ")}` : ""}`);
       const less = out.length ? without(b, out, w.shelf) : undefined, patch = less ? (between(b, less.blueprint) as Record<string, unknown>) : {}, marks = kept.length ? (keep(b, kept, now()).guide as object) : {};
@@ -170,12 +170,12 @@ export const agents: Route[] = [
       return { agent: full(a, w), also: out.length ? leaveOut(b, out).also : [] };
     },
   },
-  { at: `POST ${A}/suggest`, may: "try", run: (a, w) => suggest(w.books.stand(nameIn(a)).agent.sheet.blueprint, a.body.step as StepId, w) },
+  { at: `POST ${A}/suggest`, apart: "look", may: "try", run: (a, w) => suggest(w.books.stand(nameIn(a)).agent.sheet.blueprint, a.body.step as StepId, w) },
 
   // ---- what it may do
-  { at: `GET ${A}/access/:platform`, run(a, w) { const b = w.books.stand(nameIn(a)).agent.sheet.blueprint, record = a.q.get("record"), q = a.q.get("q"); if (!b.platforms.some((p) => (p.alias ?? p.id) === a.at.platform)) throw nowhere(`${nameIn(a)} does not use ${a.at.platform}`); return record || q ? accessCalls(b, w.shelf, a.at.platform!, { ...(record ? { record } : {}), ...(q ? { q } : {}), limit: 400 }) : accessTree(b, w.shelf, a.at.platform!); } },
+  { at: `GET ${A}/access/:platform`, apart: "look", run(a, w) { const b = w.books.stand(nameIn(a)).agent.sheet.blueprint, record = a.q.get("record"), q = a.q.get("q"); if (!b.platforms.some((p) => (p.alias ?? p.id) === a.at.platform)) throw nowhere(`${nameIn(a)} does not use ${a.at.platform}`); return record || q ? accessCalls(b, w.shelf, a.at.platform!, { ...(record ? { record } : {}), ...(q ? { q } : {}), limit: 400 }) : accessTree(b, w.shelf, a.at.platform!); } },
   {
-    at: `POST ${A}/tool`, may: "try", run(a, w) {
+    at: `POST ${A}/tool`, apart: "look", may: "try", run(a, w) {
       const b = w.books.stand(nameIn(a)).agent.sheet.blueprint, id = text(a.body.call, "which call"), op = w.shelf.get(id); if (!op) throw nowhere(`There is no call "${id}"`, w.shelf.near(id).slice(0, 3).map((x) => `patchbay show ${x}`));
       const tool = toolFor(op, w.shelf, { taken: b.tools.map((t) => t.name), zone, ...counts(b, op, w) }), p = op.id.split(".")[0]!;
       try { return settleTool(tool, b.platforms.find((x) => x.id === p) ?? { id: p, as: "service", auth: "" } as never, w.shelf); } catch { return tool; }
@@ -183,14 +183,14 @@ export const agents: Route[] = [
   },
 
   // ---- trying it
-  { at: `GET ${A}/tries`, run: (a, w) => w.tries.list(nameIn(a), { ...(a.q.get("kind") ? { kind: a.q.get("kind")! } : {}), ...(Number(a.q.get("limit")) > 0 ? { limit: Number(a.q.get("limit")) } : {}) }) },
+  { at: `GET ${A}/tries`, apart: "look", run: (a, w) => w.tries.list(nameIn(a), { ...(a.q.get("kind") ? { kind: a.q.get("kind")! } : {}), ...(Number(a.q.get("limit")) > 0 ? { limit: Number(a.q.get("limit")) } : {}) }) },
   { at: `GET ${A}/tries/:id`, run: (a, w) => w.tries.get(nameIn(a), a.at.id!) },
   { at: `DELETE ${A}/tries/:id`, run(a, w) { w.tries.remove(nameIn(a), a.at.id!); return {}; } },
   { at: `POST ${A}/tries/:id/stop`, may: "try", async run(a, w) { const t = w.tries.get(nameIn(a), a.at.id!); await w.tries.say(nameIn(a), { conversation: t.conversation, stop: true }); return {}; } },
   { at: `GET ${A}/tries/:id/test`, run: (a, w): Test => w.tries.testOf(nameIn(a), a.at.id!, a.q.get("name") ?? undefined) },
   { at: `POST ${A}/say`, may: "try", async run(a, w) { const r = await w.tries.say(nameIn(a), { ...sayOf(a.body), ...onOf(a), whose: a.who.id }); return { conversation: r.conversation, run: r.run }; } },
   { at: `POST ${A}/start`, may: "try", async run(a, w) { const n = String(a.body.start ?? 0); const r = await w.tries.start(nameIn(a), n, { ...(a.body.event === undefined ? {} : { event: a.body.event }), ...onOf(a), whose: a.who.id }); return "says" in r ? r : { conversation: r.conversation, run: r.run }; } },
-  { at: `POST ${A}/test`, may: "try", async run(a, w) {
+  { at: `POST ${A}/test`, apart: ({ body }) => (body.model || (body.on && body.on !== "practice") ? undefined : "work"), may: "try", async run(a, w) {
     const { on } = onOf(a);
     if (on && on !== "practice") { const h = await w.tries.hold(nameIn(a), on, { ...(a.body.writes === true ? { writes: true } : {}), signal: w.signal }); w.books.told(nameIn(a)); return h; }
     const r = await w.tries.test(nameIn(a), { tests: list(a.body.tests, "Which tests"), ...(a.body.model ? { model: true } : {}), signal: w.signal }); w.books.told(nameIn(a)); return { tested: r.tested, by: r.by }; } },
@@ -201,10 +201,10 @@ export const agents: Route[] = [
   { at: `POST ${A}/made/clear`, may: "owner", run: (a, w) => w.tries.takeOut(nameIn(a), list(a.body.ids, "Which of what it made") ?? []) },
 
   // ---- its path
-  { at: `GET ${A}/path`, run(a, w) { const { b, p, known } = pathOf(w, nameIn(a), a.q.get("version")); return { path: p, known, taken: taken(p, runsOf(w, nameIn(a)), b.tests) }; } },
+  { at: `GET ${A}/path`, apart: (a, w) => (w.tries.holds(nameIn(a)) ? undefined : "look"), run(a, w) { const { b, p, known } = pathOf(w, nameIn(a), a.q.get("version")); return { path: p, known, taken: taken(p, runsOf(w, nameIn(a)), b.tests) }; } },
   {
     // A try as it went. A test as it last went on this version, or as it is written to go where it was not run yet.
-    at: `GET ${A}/path/play`, run(a, w) {
+    at: `GET ${A}/path/play`, apart: (a, w) => (w.tries.holds(nameIn(a)) ? undefined : "look"), run(a, w) {
       const name = nameIn(a), { b, p } = pathOf(w, name), id = a.q.get("try"), test = a.q.get("test");
       const t = id ? undefined : b.tests.find((x) => x.name === test); if (!id && !t) throw nowhere(`There is no test "${test ?? ""}"`);
       const row = id ? { id } : w.tries.list(name, { kind: "test" }).find((x) => x.says === t!.name && x.revision === b_(w, name)), run = row && w.tries.get(name, row.id).runs[0];
@@ -212,7 +212,7 @@ export const agents: Route[] = [
     },
   },
   {
-    at: `POST ${A}/path/try`, may: "try", async run(a, w) {
+    at: `POST ${A}/path/try`, apart: ({ body }) => (body.whatIf || body.test ? "work" : undefined), may: "try", async run(a, w) {
       const name = nameIn(a), b = a.body, tests = w.books.stand(name).agent.sheet.blueprint.tests;
       if (b.whatIf) { const t = tests.find((x) => x.name === b.test) ?? tests[0]; if (!t) throw new Mistake("It has no test to change. Make one first."); const r = await w.tries.once(name, whatIf(w.books.stand(name).agent.sheet.blueprint, t, b.whatIf, pathOf(w, name).known)); return { run: r.id }; }
       if (b.test) { await w.tries.test(name, { tests: [String(b.test)], signal: w.signal }); return { run: w.tries.list(name, { kind: "test" }).find((x) => x.says === b.test)?.id ?? "" }; }
@@ -222,10 +222,10 @@ export const agents: Route[] = [
   },
 
   // ---- versions
-  { at: `GET ${A}/versions`, run: (a, w): Version[] => versions(w, nameIn(a)).map(({ value: _, ...v }) => v) },
-  { at: `GET ${A}/versions/:revision`, run(a, w): VersionFull { const all = versions(w, nameIn(a)), it = all.find((v) => v.revision === a.at.revision); if (!it) throw nowhere("That version is not kept here any more"); const { value, ...v } = it; return { ...v, blueprint: value, back: { says: inWords(all[0]!.value, value), patch: between(all[0]!.value, value) } }; } },
-  { at: `POST ${A}/versions/:revision/back`, run: (a, w) => backTo(a, w, a.at.revision!, a.from()) },
-  { at: `POST ${A}/undo`, run(a, w) { const from = a.from(), last = kept(w, nameIn(a))[1]; if (!last) throw new Mistake("There is no change to take back"); return backTo(a, w, last.revision, from); } },
+  { at: `GET ${A}/versions`, apart: "look", run: (a, w): Version[] => versions(w, nameIn(a)).map(({ value: _, ...v }) => v) },
+  { at: `GET ${A}/versions/:revision`, apart: "look", run(a, w): VersionFull { const all = versions(w, nameIn(a)), it = all.find((v) => v.revision === a.at.revision); if (!it) throw nowhere("That version is not kept here any more"); const { value, ...v } = it; return { ...v, blueprint: value, back: { says: inWords(all[0]!.value, value), patch: between(all[0]!.value, value) } }; } },
+  { at: `POST ${A}/versions/:revision/back`, apart: "look", run: (a, w) => backTo(a, w, a.at.revision!, a.from()) },
+  { at: `POST ${A}/undo`, apart: "look", run(a, w) { const from = a.from(), last = kept(w, nameIn(a))[1]; if (!last) throw new Mistake("There is no change to take back"); return backTo(a, w, last.revision, from); } },
 
   // ---- the coding agent
   { at: `POST ${A}/work`, async run(a, w) { openAgent(w.root, nameIn(a)); return { run: await w.work.start(nameIn(a), text(a.body.say, "what to do"), a.body.worker) }; } },

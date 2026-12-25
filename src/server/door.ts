@@ -9,11 +9,14 @@ import { NoSuch } from "../blueprint/file.ts";
 import { Mistake } from "../cli/types.ts";
 import type { Event, Me } from "./api.ts";
 import { mayOf, sameKey } from "./people.ts";
-import { Bytes, matcher, Refusal, type Ask, type Route, type World } from "./route.ts";
+import { Bytes, Json, matcher, Refusal, type Ask, type Route, type World } from "./route.ts";
 import type { Events } from "./events.ts";
+import type { Lane } from "./apart.ts";
 
 export interface DoorOptions {
   world: World; events: Events; routes: Route[];
+  /** Runs a route away from this thread. Absent: all is done here. */
+  apart?: (lane: Lane, route: Route, ask: Ask) => Promise<unknown>;
   /** Made new at every start. */
   key: string;
   /** Whose key somebody else's is. */
@@ -47,7 +50,7 @@ export function door(o: DoorOptions): { server: Server; listen(port: number): Pr
     // What was not read is let past, so that the answer arrives and not a broken line.
     if (!q.readableEnded) q.resume();
     if (body instanceof Bytes) { r.writeHead(status, { ...head, "content-type": body.type, "content-disposition": "attachment" }).end(body.data); return; }
-    let out: string | Buffer = JSON.stringify(body ?? {}); head["content-type"] = "application/json; charset=utf-8";
+    let out: string | Buffer = body instanceof Json ? body.text : JSON.stringify(body ?? {}); head["content-type"] = "application/json; charset=utf-8";
     if (out.length > 20_000 && /\bbr\b/.test(String(q.headers["accept-encoding"] ?? ""))) { out = await new Promise<Buffer>((y, n) => brotliCompress(out, { params: { [constants.BROTLI_PARAM_QUALITY]: 4 } }, (e, b) => (e ? n(e) : y(b)))); head["content-encoding"] = "br"; }
     r.writeHead(status, head).end(q.method === "HEAD" ? undefined : out);
   };
@@ -108,7 +111,8 @@ export function door(o: DoorOptions): { server: Server; listen(port: number): Pr
     const bytes = SENDS.has(method) ? await read(q, route.most ?? 2_000_000) : Buffer.alloc(0), json = /\bjson\b/.test(String(q.headers["content-type"] ?? ""));
     let body: any = {}; if (bytes.length && method !== "PUT") { if (!json) return give(q, r, 415, { error: "Send it as JSON" }); try { body = JSON.parse(bytes.toString("utf8")); } catch { return give(q, r, 400, { error: "That is not JSON" }); } if (typeof body !== "object" || body === null) return give(q, r, 400, { error: "Send named values" }); }
     const ask: Ask = { method, path, at, q: url.searchParams, body, bytes, who, from() { const m = String(q.headers["if-match"] ?? "").replace(/^W\//, "").replace(/^"|"$/g, ""); if (!m) throw new Refusal(428, "Say in If-Match which revision this change was made from", { next: ["Read it again, and send its revision"] }); return m; } };
-    return give(q, r, 200, await route.run(ask, o.world));
+    const lane = o.apart && (typeof route.apart === "function" ? route.apart(ask, o.world) : route.apart);
+    return give(q, r, 200, await (lane ? o.apart!(lane, route, ask) : route.run(ask, o.world)));
   }
 
   const server = createServer({ keepAliveTimeout: 30_000 }, (q, r) => {
