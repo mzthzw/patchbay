@@ -45,7 +45,7 @@ export function extrasOf(platform: Platform, facts: Facts | undefined): Extra {
     else if (/returned (on the sign-in redirect|with the token)/i.test(v)) out.back.push({ name: a.name });
     else if (got) { const host = /call that account's (\w+)/i.exec(v); out.fetch.push({ in: a.in, name: a.name, field: got[1]!, at: got[2]!, ...(host ? { host: host[1]! } : {}) }); }
     else if (under) out.token = { kind: "key", in: "header", name: a.name, prefix: `${under[1]} ` };
-    else if (a.in === "header" && /^the (access )?token\b/i.test(v) && !keys.includes(bare(a.name))) out.token = { kind: "key", in: "header", name: a.name };
+    else if (a.in === "header" && /^the (access )?token\b/i.test(v)) out.token = { kind: "key", in: "header", name: a.name };
     else if (a.in !== "path" && plain && bare(a.name) !== "contenttype") out.fixed.push({ in: a.in, name: a.name, value: plain });
     else if (/^(authorization|useragent|ifmatch|contenttype|accept)$/.test(bare(a.name)) || keys.includes(bare(a.name)) || /\b(key|token)\b/i.test(v) || /optional|recommended|without it/i.test(v)) continue;
     else out.ask.push({ in: a.in, name: a.name, label: words(a.name), secret: false, find: `${v.charAt(0).toUpperCase()}${v.slice(1)}`, ...(a.in !== "path" || platform.host.includes(`{${a.name}}`) ? { optional: true as const } : {}) });

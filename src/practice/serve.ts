@@ -24,13 +24,20 @@ export function routesOf(ops: Operation[]): (method: string, path: string, query
   return (method, path, query, body) => {
     const fits = (by.get(method) ?? []).filter((r) => r.path.test(path));
     const said = fits.filter(({ op }) => {
-      if (op.call.protocol === "graphql") return new RegExp(`\\b${op.call.action}\\b`).test(body);
+      if (op.call.protocol === "graphql") return asked(body) === op.call.action;
       if (op.call.protocol === "soap") return soapAsks(op, body);
       const fixed = new URLSearchParams(op.call.path.split("?")[1] ?? "");
       return [...fixed].every(([k, v]) => query.get(k) === v);
     });
     return said[0]?.op;
   };
+}
+
+/** The first field that a GraphQL request asks for, past its own name, its variables and another name given to the field. */
+function asked(body: string): string | undefined {
+  let q = body; try { q = (JSON.parse(body) as { query?: string }).query ?? body; } catch { /* sent as it is */ }
+  const at = /^\s*(?:(?:query|mutation|subscription)\b[^({]*(?:\((?:[^()"]|"[^"]*"|\([^()]*\))*\))?[^{]*)?\{\s*(?:\w+\s*:\s*)?(\w+)/.exec(q.replace(/#[^\n]*/g, ""));
+  return at?.[1];
 }
 
 async function read(req: IncomingMessage): Promise<Uint8Array | undefined> {

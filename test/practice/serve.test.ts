@@ -47,6 +47,10 @@ test("one address with many calls is told apart by what the body asks for", () =
   assert.equal(find("POST", "/hr", q, soapRequest(ops[1]!, { Id: "1" }))?.id, "hr.Get_Worker");
   assert.equal(find("POST", "/hr", q, soapRequest(ops[0]!, { Id: "1" }))?.id, "hr.Get_Workers");
   assert.equal(find("POST", "/graphql", q, JSON.stringify({ query: "query { issue(id: 1) { id } }" }))?.id, "gl.issue");
+  // By the first thing it asks for, and not by a name further in.
+  const two = routesOf([gql("customer"), gql("order"), gql("refundCreate")]), said = (query: string) => two("POST", "/graphql", q, JSON.stringify({ query }))?.id;
+  assert.equal(said("query { order(id: 1) { id customer { id } } }"), "gl.order"); assert.equal(said("query customer($id: ID! = \"{\") { found: order(id: $id) { customer { id } } }"), "gl.order");
+  assert.equal(said("mutation refundCreate($input: RefundInput!) { refundCreate(input: $input) { order { id } } }"), "gl.refundCreate"); assert.equal(said("{ customer(id: 1) { id } }"), "gl.customer"); assert.equal(said("{ shop { order } }"), undefined);
   assert.equal(find("GET", "/hr", q, ""), undefined);
 });
 

@@ -66,7 +66,7 @@ export function differs(b: Blueprint, k: Known, o: Out, carries: Carry[], said =
     if (c.how !== "not" || c.at.endsWith(".rights")) continue;
     if (c.at.startsWith("tests.")) { out.push({ id: "tests", says: "Its examples.", so: "They cannot be played there. Play them here after a change, and write it out again." }); continue; }
     const s = about(c.at, said);
-    out.push({ id: c.at, says: s ? text(s) : `${PART[c.at.split(".")[0]!] ?? "One part of it"}.`, so: o.kind !== "project" && /\bas a project\b/.test(c.so ?? "") ? `It is left out in ${n}. The finished program, for whoever looks after your computers, has it.` : own(c.so, o.name) ?? own(c.says, o.name) ?? `It cannot be done there. Whoever sets it up can read why on their page.` });
+    out.push({ id: c.at, says: s ? text(s) : `${PART[c.at.split(".")[0]!] ?? "One part of it"}.`, so: own(c.so, o.name) ?? own(c.says, o.name) ?? `It cannot be done there. Whoever sets it up can read why on their page.` });
   }
   // Several of the same are one line: an action in four steps that cannot be done is one action.
   const by = new Map<string, Differs>(); for (const d of out) { const key = `${d.says}|${d.so}`; if (!by.has(key)) by.set(key, d); } return [...by.values()];
