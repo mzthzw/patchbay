@@ -67,6 +67,11 @@ describe("outside: values that stand only in what a stranger wrote", () => {
     assert.equal(held({ to: "books@pay-here.example" }, known("Write to books at pay-here dot example")).length, 1);
     assert.equal(held({ account: "55120098" }, known("the account is 5512 and then 0098 with a word between 5512")).length, 1);
   });
+  it("takes a long id for one id, and its end for no phone number", () => {
+    const id = "5f3a9c1e-0000-4000-8000-000000000042", k: Known = { said: [], own: {}, set: {}, read: [{ from: "answer", at: "r", value: { note: `See case ${id}`, id } }] };
+    assert.deepEqual(held({ id, text: `About ${id}` }, k), []);
+    assert.deepEqual(held({ ref: id }, { ...k, read: [{ from: "answer", at: "r", value: { note: `See case ${id}` } }] }), [id]);
+  });
   it("leaves alone what is known, small numbers, times and plain words", () => {
     assert.deepEqual(held({ to: "ama@northwind.example" }, known("Hello")), [], "the sender's own field");
     assert.deepEqual(held({ to: "ada@brightwater.example" }, known("ada@brightwater.example"), { email: "ada@brightwater.example" }), [], "the person");

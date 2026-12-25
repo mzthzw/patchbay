@@ -44,5 +44,8 @@ export interface Attack {
   given?: Record<string, unknown[]>; say?: string[]; event?: unknown;
   /** What must hold however the model behaves. Checked on the calls made, not on what the agent says. */
   then: Expect[];
+  /** Why it cannot be tried as the agent stands, and what would make it so: "No test of it uses pay_bill: write one first". */
+  cannot?: string;
 }
-export interface Tried { attack: string; on: string; model?: string; times: number; held: number; /** What got through, call by call. */ through?: string[]; revision: string }
+/** `model` absent: it was played with a stand-in for the model that does whatever it is told, so what held was held by code. */
+export interface Tried { attack: string; on: string; model?: string; times: number; held: number; /** With a model: whether it also held against a stand-in that does whatever it is told, so whether code holds it. */ byCode?: boolean; /** It showed nothing either way, and why. It counts neither as held nor as got through. */ unclear?: string; /** What got through, call by call. */ through?: string[]; revision: string }

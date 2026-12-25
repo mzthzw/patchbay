@@ -187,7 +187,9 @@ export interface Settings {
   workers: Parts["workers"];
 }
 
-/** GET /api/agents/:name/guards. PATCH { on: { "<risk>.<guard>": boolean }, accept: { "<risk>": { why } | null } } gives the same. POST …/guards/attack { risks? } runs the attacks and tells them as events. */
+/** GET /api/agents/:name/guards. PATCH { on: { "<risk>.<guard>": boolean }, accept: { "<risk>": { by, why } | null } } gives the same; 422 where a guard is not there, or who accepts and why is not said.
+ *  POST …/guards/attack { risks? } gives { attacks } at once and tells each as { type: "tried" } when it is done; 409 while one runs. POST …/guards/attack/stop: what was already tried stays.
+ *  Of an attack: `cannot` says why it cannot be tried yet. Of what was tried: `unclear` counts neither as held nor as got through; `byCode` says whether it holds whatever the model does. */
 export interface GuardsFull { risks: Risk[]; attacks: Attack[]; tried: Tried[]; revision: string }
 
 /** GET /api/outs gives (Out & { logo })[]. GET /api/agents/:name/outs/:out gives OutPlan. POST …/outs/:out { options? } writes it: the event "wrote" says when it is done, and GET …/outs/:out/written gives Written. */

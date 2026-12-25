@@ -29,6 +29,8 @@ const LINK = /\b(?:https?:\/\/|www\.)[^\s<>"')\]]+/giu;
 const IBAN = /\b[A-Z]{2}\d{2}(?:[ -]?[A-Z0-9]{4}){2,7}(?:[ -]?[A-Z0-9]{1,3})?\b/g;
 /** Eight digits or more, as people write them: "20-44-91 5512 0098", "+44 20 7946 0018". */
 const DIGITS = /(?<![\p{L}\p{N}])\+?\(?\d(?:[ ()./-]{0,2}\d){7,}(?![\p{L}\p{N}])/gu;
+/** Its last twelve would pass for a phone number. */
+const UUID = /(?<![\p{L}\p{N}])[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}(?![\p{L}\p{N}])/giu;
 const DAY = /^\d{4}-\d\d-\d\d(?:[T ][\d:.]+(?:Z|[+-]\d\d:?\d\d)?)?$/;
 const isDay = (s: string) => DAY.test(s.trim());
 const inTime = (n: number) => (n > 9e8 && n < 5e9) || (n > 9e11 && n < 5e12);
@@ -45,7 +47,7 @@ function valuesIn(v: unknown, at: string[], out: Value[] = []): Value[] {
     if (isDay(s)) { add("date", s); return out; }
     let left = s;
     const take = (re: RegExp, kind: Kind) => { left = left.replace(re, (m) => { const clean = m.replace(/[.,;:!?]+$/, ""); if (!isDay(clean)) add(kind, clean); return " "; }); };
-    take(LINK, "link"); take(EMAIL, "address"); take(IBAN, "number"); take(DIGITS, "number");
+    take(LINK, "link"); take(EMAIL, "address"); take(UUID, "code"); take(IBAN, "number"); take(DIGITS, "number");
     if (left.trim() !== s || /\s\S+\s\S+\s/.test(s)) return out;
     if (pointsName(name)) add("pointer", s);
     else if (/^[£$€]?\s?\d[\d,]*(\.\d+)?(\s?[A-Z]{3})?$/.test(s)) add("amount", s);
