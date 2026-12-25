@@ -5,7 +5,7 @@ import type { Flow, FlowStep } from "../flows/types.ts";
 import type { Shelf } from "../blueprint/shelf.ts";
 import { patched } from "../blueprint/file.ts";
 import { between } from "../blueprint/versions.ts";
-import type { Platform } from "../catalogue/types.ts";
+import type { Platform, Unit } from "../catalogue/types.ts";
 import { frontFace, HINTS, platformName, SYSTEMS, WORK } from "./known.ts";
 import { leaveOut, partsOf } from "./parts.ts";
 import { jobTests } from "./jobs.ts";
@@ -49,7 +49,7 @@ export const toolOf = (b: Blueprint, call: string) => b.tools.find((t) => single
 export const callOf = single;
 
 /** Adds a tool and a test for each call that has none. */
-export function withCalls(b: Blueprint, calls: (string | { call: string; says?: string | undefined })[], shelf: Shelf, zone?: string): Blueprint {
+export function withCalls(b: Blueprint, calls: (string | { call: string; says?: string | undefined })[], shelf: Shelf, zone?: string, currency?: string): Blueprint {
   const out = structuredClone(b), made: Made[] = [], old: Made[] = out.tools.flatMap((tool) => { const id = single(tool), op = id && shelf.get(id); return op ? [{ tool, op }] : []; });
   for (const want of calls) {
     const { call: id, says } = typeof want === "string" ? { call: want, says: undefined } : want, op = shelf.get(id);
@@ -57,7 +57,7 @@ export function withCalls(b: Blueprint, calls: (string | { call: string; says?: 
     const use = out.platforms.find((p) => p.id === op.id.split(".")[0]);
     if (!use) continue;
     const taken = [...out.tools.map((t) => t.name), ...(out.flows ?? []).map((f) => f.id)];
-    const tool = settleTool(toolFor(op, shelf, { taken, says, head: use.alias, zone, platform: platformName(shelf, use.id) }), use, shelf);
+    const tool = settleTool(toolFor(op, shelf, { taken, says, head: use.alias, zone, currency, money: use.money, platform: platformName(shelf, use.id) }), use, shelf);
     out.tools.push(tool); made.push({ tool, op, ...(says ? { says } : {}) });
   }
   const names = new Set(out.tests.map((t) => t.name));
@@ -163,6 +163,19 @@ export interface LayOptions {
   bases?: string[]; zone?: string; now?: string;
 }
 
+/** Says how a platform counts money. A tool that was made without knowing is made again; one that somebody has changed stays as it is. */
+export function counting(b: Blueprint, id: string, unit: Unit, shelf: Shelf, zone?: string, currency?: string): Blueprint {
+  const out = structuredClone(b), use = out.platforms.find((p) => (p.alias ?? p.id) === id)!, was = use.money, like = (x: unknown, y: unknown) => JSON.stringify(x) === JSON.stringify(y);
+  use.money = unit;
+  out.tools = out.tools.map((t) => {
+    const s = t.steps.length === 1 && "call" in t.steps[0]! ? t.steps[0].call : undefined, op = s && s.split(".")[0] === id ? shelf.get(use.id + s.slice(id.length)) : undefined;
+    if (!op) return t;
+    const made = (money: Unit | undefined) => settleTool(toolFor(op, shelf, { head: use.alias, zone, currency, money, platform: platformName(shelf, use.id) }), use, shelf), old = made(was), now = made(unit);
+    return like(t.input, old.input) && like(t.steps, old.steps) ? { ...t, input: now.input, steps: now.steps } : t;
+  });
+  return out;
+}
+
 /** The change that puts a plan into an agent, as a merge patch. */
 export function lay(plan: Plan, shelf: Shelf, options: LayOptions = {}): Record<string, unknown> {
   const base = whole(options.base), off = new Set(options.without), on = <T extends Item>(list: T[] | undefined): T[] => (list ?? []).filter((x) => !off.has(x.id));
@@ -186,7 +199,7 @@ export function lay(plan: Plan, shelf: Shelf, options: LayOptions = {}): Record<
   const who = { alone: alone(b), talked: talked(b), outside: outside(b.fronts) };
   for (const p of on(plan.platforms)) { const found = !p.missing && shelf.platform(p.platform); if (!found || !shelf.count(p.platform)) continue; note(`platforms.${p.platform}`, p); if (!b.platforms.some((x) => x.id === p.platform)) b.platforms.push(useOf(found, who)); }
   const actions = on(plan.actions).filter((a) => b.platforms.some((p) => p.id === a.platform));
-  b = withCalls(b, actions.map((a) => ({ call: a.call, says: a.says })), shelf, options.zone);
+  b = withCalls(b, actions.map((a) => ({ call: a.call, says: a.says })), shelf, options.zone, plan.currency);
   for (const a of actions) { const t = toolOf(b, a.call); if (t) note(`tools.${t.name}`, a); }
 
   // ---- rules

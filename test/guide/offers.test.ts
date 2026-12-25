@@ -11,11 +11,13 @@ import { Catalogue } from "../../src/catalogue/index.ts";
 import { patched } from "../../src/blueprint/file.ts";
 import { shelfAt } from "../../src/blueprint/shelf.ts";
 import type { Blueprint } from "../../src/blueprint/types.ts";
-import { answer, askOf, lay, plan } from "../../src/guide/index.ts";
+import { answer, askOf, decide, lay, plan } from "../../src/guide/index.ts";
 import { amountsIn, amountsOf, amountsRules, amountsText } from "../../src/guide/amounts.ts";
 import { whole } from "../../src/guide/lay.ts";
 import { thoughtsOf } from "../../src/guide/thoughts.ts";
 import { toolFor } from "../../src/guide/tools.ts";
+import { fill } from "../../src/runtime/values.ts";
+import { amountIn } from "../../src/runtime/money.ts";
 import { left } from "../../src/guide/words.ts";
 
 const root = new URL("../../", import.meta.url).pathname.replace(/%20/g, " "), shelf = shelfAt(root), zone = "Europe/London";
@@ -54,12 +56,29 @@ test("a table of who agrees by amount is read, refuses gaps, and judges pounds w
   assert.equal(amountsText(t.rows), "1000:ines@calderfold.example,10000:osric@calderfold.example,more:helena@calderfold.example"); assert.deepEqual(amountsOf(amountsText(t.rows)), t);
   for (const bad of ["up to 1000 ines@calderfold.example", "up to 1000, above that osric@calderfold.example", "up to 1000 ines@calderfold.example, up to 500 osric@calderfold.example, above that helena@calderfold.example"]) assert.ok("wrong" in amountsOf(bad), bad);
   const refund = toolFor(shelf.get("stripe.refunds.create")!, shelf), where = amountsIn({ tools: [refund] }, () => true);
-  assert.deepEqual(where, { "stripe.refunds.create": "amount / 100" });
+  assert.deepEqual(where, { "stripe.refunds.create": "amount" });
   assert.deepEqual(checkFiles([readBook(stringify(amountsRules("desk", "Desk", t.rows, where, "GBP"), { lineWidth: 0 }), "desk-amounts")], { catalogue: new Catalogue(join(root, "catalogue")) }).findings.filter((f) => f.level === "stop"), []);
 });
-test("a tool that counts in pence takes pounds, and no currency that is counted otherwise", () => {
-  const t = toolFor(shelf.get("stripe.refunds.create")!, shelf), s = t.steps[0] as { with: Record<string, unknown> };
-  assert.equal(s.with.amount, "input.amount * 100"); assert.ok(t.input.currency!.choices!.includes("gbp")); assert.ok(!t.input.currency!.choices!.includes("jpy"));
+test("a tool takes money as people write it, sends what the platform counts, and offers no currency that counts otherwise", () => {
+  const made = (call: string, currency?: string, money?: "whole" | "smallest") => { const op = shelf.get(call)!, t = toolFor(op, shelf, { currency, money }), w = (t.steps[0] as { with: Record<string, unknown> }).with, sent = (input: Record<string, unknown>) => amountIn(op, fill(w, { input } as never), { use: money }); return { t, w, sent }; };
+  const gbp = made("stripe.payment-intents.create", "GBP"), jpy = made("stripe.payment-intents.create", "JPY"), kwd = made("stripe.payment-intents.create", "KWD"), xero = made("xero.accounting.payments.create", "GBP");
+  assert.equal(gbp.w.amount, "input.amount * 100"); assert.ok(gbp.t.input.currency!.choices!.includes("gbp")); assert.ok(!gbp.t.input.currency!.choices!.includes("jpy"));
+  assert.equal(jpy.w.amount, "input.amount"); assert.deepEqual(jpy.t.input.currency!.choices!.slice(0, 2), ["jpy", "krw"]); assert.ok(!jpy.t.input.currency!.choices!.includes("gbp")); assert.match(jpy.t.input.amount!.about, /1250/);
+  assert.equal(kwd.w.amount, "input.amount * 1000");
+  // Read back by the engine, each is what the person typed.
+  assert.deepEqual(gbp.sent({ amount: 12.5, currency: "gbp" }), { amount: 12.5, currency: "GBP", small: true }); assert.deepEqual(jpy.sent({ amount: 5000, currency: "jpy" }), { amount: 5000, currency: "JPY", small: true });
+  assert.deepEqual(Object.keys(xero.t.input).filter((k) => /amount/.test(k)), ["amount"]); assert.doesNotMatch(JSON.stringify(xero.w), /\*/); assert.equal(xero.sent({ amount: 50 })!.amount, 50);
+});
+test("where nobody knows how a platform counts, it is asked with the two answers check has, and the tool is made again", () => {
+  const b = made("Charge a customer's card in Airwallex when I ask for it, and wait for my yes over 200 GBP"), x = patched(b, { platforms: b.platforms }) as Blueprint;
+  x.tools = [{ ...toolFor(shelf.get("airwallex.charges.create")!, shelf, { platform: "Airwallex" }), ask: { over: 200, field: "input.amount", currency: "GBP" } }]; x.platforms = [{ ...b.platforms[0]!, id: "airwallex" }]; delete x.flows; x.starts = [{ on: "message" }]; x.tests = [];
+  const q = ask(x, "money.airwallex"); assert.deepEqual(q.choices!.map((c) => c.id), ["whole", "smallest"]); assert.equal(q.pick, undefined);
+  const at = (y: Blueprint) => check(y, shelf).filter((p) => /pounds or in pence/.test(p.says)); assert.equal(at(x).length, 1);
+  for (const unit of ["whole", "smallest"] as const) { const y = take(x, "money.airwallex", unit); assert.equal(y.platforms[0]!.money, unit); assert.equal(at(y).length, 0); assert.notEqual(y.tools[0]!.input.amount!.about, x.tools[0]!.input.amount!.about); assert.deepEqual(y.tools[0]!.ask, x.tools[0]!.ask); }
+  // Nobody but a person may settle it.
+  assert.equal(decide({ blueprint: x, zone }, shelf, "all").blueprint.platforms[0]!.money, undefined); assert.throws(() => decide({ blueprint: x, zone }, shelf, "money.airwallex"), /only you/);
+  // One that somebody has put right by hand is left alone.
+  const own = structuredClone(x); own.tools[0]!.input.amount!.about = "In pounds"; assert.deepEqual(take(own, "money.airwallex", "smallest").tools, own.tools);
 });
 test("a credit between two firms is no decision about a person's life", () => {
   const warned = (s: string) => plan(s, shelf, { zone }).cannot.some((c) => /about a person/.test(c.what));

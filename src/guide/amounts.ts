@@ -33,8 +33,8 @@ export function amountsIn(b: Pick<Blueprint, "tools">, writes: (call: string) =>
   return out;
 }
 function path(v: unknown, at: string): string | undefined {
-  const pence = typeof v === "string" && /^=?\s*input\.amount\s*\*\s*100$/.test(v); if (pence) return `${at} / 100`;
-  if (v === "input.amount" || v === "= input.amount") return at;
+  // What it counts in is the engine's to say: a fact that is money comes in pounds or yen, whatever is sent.
+  if (typeof v === "string" && /^=?\s*input\.amount(\s*\*\s*\d+)?$/.test(v)) return at;
   if (Array.isArray(v)) { for (const [i, x] of v.entries()) { const p = path(x, `${at}[${i}]`); if (p) return p; } return undefined; }
   if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) { const p = path(x, at ? `${at}.${k}` : k); if (p) return p; }
   return undefined;

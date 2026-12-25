@@ -6,9 +6,10 @@ import type { Shelf } from "../blueprint/shelf.ts";
 import type { Allow, Blueprint, Front, FrontId, HostId, PlatformUse, Start, Tool } from "../blueprint/types.ts";
 import type { Effect } from "../catalogue/types.ts";
 import type { Handover, Place, Watch } from "../live/types.ts";
+import { unknownIn } from "../runtime/money.ts";
 import { amountsBook, amountsIn, amountsOf, amountsText } from "./amounts.ts";
 import { EXACT, FRONTS, frontFace, HOSTS, hostFace, NAMES, platformName, system, SYSTEMS, type SystemId, WORK } from "./known.ts";
-import { alone, asking, callOf, deadline, DEADLINE, followUp, joined, lay, outside, rights, talked, toolOf, useOf, whole, withCalls, without as drop } from "./lay.ts";
+import { alone, asking, callOf, counting, deadline, DEADLINE, followUp, joined, lay, outside, rights, talked, toolOf, useOf, whole, withCalls, without as drop } from "./lay.ts";
 import { companyOf, weekCron } from "../options/company.ts";
 import { added, keep } from "./parts.ts";
 import { actionsIn, homeOf, plan, platformsIn, type Lack, type Meant } from "./plan.ts";
@@ -60,6 +61,7 @@ export function questions(seen: Seen, shelf: Shelf): Question[] {
   const text = b.asked || b.job, r = once(shelf, `read ${text}`, () => read(text, shelf.platforms()));
   const firm = companyOf(seen.house), zone = firm.zone ?? seen.zone ?? "UTC", now = new Date().toISOString();
   const uses = uniq([...(seen.uses ?? []), ...(firm.platforms ?? [])]), week = weekCron(firm);
+  const coin = firm.currency ?? r.limits[0]?.currency;
   const lone = alone(b), talks = talked(b), out_ = outside(b.fronts);
   const name = (id: string) => platformName(shelf, id);
   const effect = (t: Tool): Effect[] => t.steps.flatMap(function go(s): Effect[] { return "call" in s ? [shelf.get(s.call)?.effect ?? "read"] : "do" in s ? s.do.flatMap(go) : []; });
@@ -84,7 +86,7 @@ export function questions(seen: Seen, shelf: Shelf): Question[] {
     if (mine.length) return askAll(patched(x, lay({ ...(({ host: _, ...rest }) => rest)(p), platforms: mine, actions: p.actions.filter((a) => a.platform === id), starts: p.starts.filter((y) => y.start.on === "event" && y.start.platform === id && !x.starts.some((z) => z.on === "event")), fronts: [], knowledge: [], kept: [] }, shelf, { base: x, zone, now })) as Blueprint);
     const next = joined(structuredClone(x), id, shelf);
     const m: Meant = { id, platform: id, name: name(id), sure: "said", why: "", systems };
-    return askAll(withCalls(next, actionsIn(r, [m], shelf, lone && out_).map((a) => ({ call: a.call, says: a.says })), shelf, zone));
+    return askAll(withCalls(next, actionsIn(r, [m], shelf, lone && out_).map((a) => ({ call: a.call, says: a.says })), shelf, zone, coin));
   };
   const without = (x: Blueprint, id: string, systems: SystemId[]): Blueprint => {
     const calls = new Set(actionsIn(r, [{ id, platform: id, name: id, sure: "said", why: "", systems }], shelf, false).map((a) => a.call));
@@ -149,12 +151,12 @@ export function questions(seen: Seen, shelf: Shelf): Question[] {
       const plenty = uniq([...offer, ...usual.map((u) => u.call), ...(offer.length + usual.length ? [] : shelf.find(b.job, { platforms: [p.id], limit: 8 }).map((h) => h.id))]).slice(0, 14);
       q({ id: `actions.${id}`, step: "actions", ask: `What should it do in ${name(p.id)}?`, why: empty ? (wanted ? `You asked it to “${cut(wanted, 80)}”, and it has nothing to do that with.` : "Nothing in the job says what it does there.") : "It can do these and nothing else.", kind: "many", choices: plenty.map((c) => ({ id: c, label: label(c), about: `${cap(VERB[shelf.get(c)?.effect ?? "read"])} · ${shelf.get(c)?.title ?? ""}` })), other: "Find another action", pick: { value: empty ? uniq([...acts.filter((a) => a.said).map((a) => a.call), ...plenty.filter((c) => shelf.get(c)?.effect === "read").slice(0, 2)]) : simple, why: empty ? "Reading comes first. More can be added" : "They follow from the job" }, before: "try", plain: { choices: Object.fromEntries(plenty.map((c) => [c, { label: label(c), about: cap(VERB[shelf.get(c)?.effect ?? "read"]) }])) } }, 30,
         { now: simple.length ? simple : undefined, ...(empty ? {} : { known: "They follow from the job" }), did: (v) => { const n = list(v).length; return n ? `Does ${plural(n, "thing")} in ${name(p.id)}` : `Does nothing in ${name(p.id)}`; },
-          set: (v) => { const want = list(v).map((c) => { const op = shelf.get(c); if (!op) { const near = shelf.near(c, { limit: 3 }); throw new Unfit(`There is no action "${c}".${near.length ? ` Nearest: ${near.join(", ")}.` : ""}`); } return op.id; }); const cut_ = tools.filter((t) => { const c = callOf(t); return c && !want.includes(c); }).map((t) => `tools.${t.name}`); const x = cut_.length ? drop(b, cut_, shelf).blueprint : copy(); const y = askAll(withCalls(x, want.map((call) => ({ call, says: acts.find((a) => a.call === call)?.says })), shelf, zone)); return empty ? following(y) : y; } });
+          set: (v) => { const want = list(v).map((c) => { const op = shelf.get(c); if (!op) { const near = shelf.near(c, { limit: 3 }); throw new Unfit(`There is no action "${c}".${near.length ? ` Nearest: ${near.join(", ")}.` : ""}`); } return op.id; }); const cut_ = tools.filter((t) => { const c = callOf(t); return c && !want.includes(c); }).map((t) => `tools.${t.name}`); const x = cut_.length ? drop(b, cut_, shelf).blueprint : copy(); const y = askAll(withCalls(x, want.map((call) => ({ call, says: acts.find((a) => a.call === call)?.says })), shelf, zone, coin)); return empty ? following(y) : y; } });
       // What was asked for in so many words, and is not there: an agent that cannot send must not look finished.
       const short = empty ? [] : acts.filter((a) => a.said && a.effect !== "read" && !tools.some((t) => effect(t).includes(a.effect)) && !(b.reach ?? []).some((x) => x.platform === id && x.effects.includes(a.effect)));
       if (short.length) q({ id: `actions.asked.${id}`, step: "actions", ask: `You asked it to “${cut(short[0]!.said!, 80)}”, and it has nothing to do that with. Put it in?`, why: "Without it the work stops short of that.", kind: "yes/no", pick: { value: true, why: "It is in your own words" }, before: "try" }, 29,
         { now: undefined, did: (v) => (v === true || v === "yes" ? `Can ${all(short.map((a) => lead(a.says)))} in ${name(p.id)}` : `Cannot ${all(short.map((a) => lead(a.says)), "or")} in ${name(p.id)}, though you spoke of it`),
-          set: (v) => { if (v !== true && v !== "yes") return copy(); return following(askAll(withCalls(copy(), short.map((a) => ({ call: a.call, says: a.says })), shelf, zone))); } });
+          set: (v) => { if (v !== true && v !== "yes") return copy(); return following(askAll(withCalls(copy(), short.map((a) => ({ call: a.call, says: a.says })), shelf, zone, coin))); } });
     }
     const did = uniq(tools.flatMap((t) => effect(t))), writes = WRITES.filter((e) => did.includes(e) || b.reach?.some((x) => x.platform === id && x.effects.includes(e)));
     if (writes.length) {
@@ -198,6 +200,13 @@ export function questions(seen: Seen, shelf: Shelf): Question[] {
     const over = r.limits.find((l) => l.who), signs = typeof firm.signs === "object" && is === "person" && does.has("money") && lookup(b, shelf, firm.signs.email) ? firm.signs : undefined;
     q({ id: "rules.approver", step: "rules", ask: does.has("money") ? "Who says yes to money?" : "Who says yes when the person asking may not?", why: over ? `You said “${cut(over.from, 60)}”.` : "It can move money, and waits for this person each time.", kind: "one", choices: [{ id: "person", label: "Whoever is talking to it" }, ...who.map((w) => ({ id: w.id, label: w.label, about: w.about }))], ...(who.some((w) => w.id === "manager") || lookup(b, shelf, "x") ? { other: "Somebody by email address" } : {}), pick: signs ? { value: signs.email, why: `${signs.name} says yes to money in your company` } : { value: is === "else" ? "person" : is, why: "It can be somebody else as soon as you name them" }, before: "write" }, 45,
       { now: is === "else" ? b.rules.approver : is, group: "money", ...(b.rules.approver && b.rules.approver !== "person" ? { known: "It is set" } : {}), did: (v) => (v === "person" ? "Whoever is talking to it says yes" : `${who.find((w) => w.id === v)?.label ?? String(v)} says yes`), set: (v) => { const x = copy(), k = String(v); const w = who.find((y) => y.id === k); if (k === "person") x.rules.approver = "person"; else if (w) x.rules.approver = w.is; else { const l = lookup(b, shelf, k); if (!l) throw new Unfit(`"${k}" is no email address, or none of its systems can look one up.`); x.rules.approver = l; } return x; } });
+  }
+  // Whether 5000 is fifty pounds or five thousand hangs on the platform, and a few descriptions do not say.
+  for (const p of b.platforms) {
+    const id = p.alias ?? p.id, open = p.money ? undefined : b.tools.flatMap((t) => { const c = callOf(t), op = c?.split(".")[0] === id ? shelf.get(p.id + c.slice(id.length)) : undefined, f = op && op.effect !== "read" ? unknownIn(op) : undefined; return f ? [f] : []; })[0];
+    if (!open && !(p.money && b.guide?.[`money.${id}`])) continue;
+    q({ id: `money.${id}`, step: "rules", ask: `How does ${name(p.id)} count money?`, why: `Its description of the calls does not say, and a limit or a yes above an amount hangs on it. An example on ${name(p.id)}'s page about payments shows it.`, kind: "one", choices: [{ id: "whole", label: "In whole money", about: "50 is 50.00" }, { id: "smallest", label: "In the smallest coin", about: "5000 is 50.00" }], before: "try", administrator: true, plain: { ask: `When ${name(p.id)} is sent 5000, is that 50.00 or 5,000.00?`, why: "Whoever looks after it can say. Without that, nothing here knows how large an amount is.", choices: { whole: { label: "5,000.00" }, smallest: { label: "50.00" } } } }, 47,
+      { now: p.money, group: "money", did: (v) => `${name(p.id)} counts ${v === "whole" ? "in whole money" : "in the smallest coin"}`, set: (v) => counting(b, id, one(v, [{ id: "whole", label: "" }, { id: "smallest", label: "" }], `money.${id}`) as "whole", shelf, zone, coin) });
   }
   // Two amounts or more with somebody for each, or money that several people answer for: one approver does not hold that.
   const sums = amountsIn(b, (c) => (shelf.get(c)?.effect ?? "read") !== "read"), many = r.limits.length > 1 || /\b(directors?|board|partners?|finance (lead|manager)|head of|depending on (the )?(amount|size))\b/i.test(text);

@@ -119,6 +119,8 @@ export interface Plan {
   title: string; job: string;
   /** Word for word. */
   asked: string;
+  /** What amounts are in: the company's own currency, or the one that was named. */
+  currency?: string;
   /** How it should work, as told to the model. */
   instructions: string;
   starts: (Item & { start: Start })[];

@@ -171,10 +171,10 @@ export function reply(text: string, seen: Seen, here: Here, shelf: Shelf): Reply
         const open = stand(), q = [open.next, ...open.also, ...open.settled.map((x) => x.ask)].find((a) => a && /^platforms\./.test(a.id) && a.choices?.some((c) => c.id === add[0]) && a.choices.some((c) => go.includes(c.id)));
         if (fetched(add[0]!)) { /* Its actions come first, and the same is said again. */ }
         else if (q) take(q.id, add[0]);
-        else { const works = read(b().asked ?? b().job, shelf.platforms()), out = without(b(), go.filter(has).map((id) => `platforms.${id}`), shelf), x = asking(withCalls(joined(out.blueprint, add[0]!, shelf), actionsIn(works, [{ id: add[0]!, platform: add[0]!, name: add[0]!, sure: "said", why: "", systems: NAMES.find((n) => n.id === add[0])?.systems ?? [] }], shelf, false).map((a) => ({ call: a.call, says: a.says })), shelf, seen.zone), shelf); edit(`platforms.${add[0]}`, add[0], x, `${platformName(shelf, add[0]!)} takes the place of ${all(go.map((id) => platformName(shelf, id)))}`); }
+        else { const works = read(b().asked ?? b().job, shelf.platforms()), out = without(b(), go.filter(has).map((id) => `platforms.${id}`), shelf), x = asking(withCalls(joined(out.blueprint, add[0]!, shelf), actionsIn(works, [{ id: add[0]!, platform: add[0]!, name: add[0]!, sure: "said", why: "", systems: NAMES.find((n) => n.id === add[0])?.systems ?? [] }], shelf, false).map((a) => ({ call: a.call, says: a.says })), shelf, seen.zone, companyOf(seen.house).currency), shelf); edit(`platforms.${add[0]}`, add[0], x, `${platformName(shelf, add[0]!)} takes the place of ${all(go.map((id) => platformName(shelf, id)))}`); }
         did = true;
         // "HubSpot, Stripe and Gmail, not Outlook": the first takes its place, and the others come in beside it.
-        for (const id of add.slice(1).filter((x) => !b().platforms.some((p) => p.id === x))) if (!fetched(id)) { const works = read(b().asked ?? b().job, shelf.platforms()); edit(`platforms.${id}`, id, asking(withCalls(joined(b(), id, shelf), actionsIn(works, [{ id, platform: id, name: id, sure: "said", why: "", systems: NAMES.find((n) => n.id === id)?.systems ?? [] }], shelf, false).map((a) => ({ call: a.call, says: a.says })), shelf, seen.zone), shelf), `It works in ${platformName(shelf, id)} too`); }
+        for (const id of add.slice(1).filter((x) => !b().platforms.some((p) => p.id === x))) if (!fetched(id)) { const works = read(b().asked ?? b().job, shelf.platforms()); edit(`platforms.${id}`, id, asking(withCalls(joined(b(), id, shelf), actionsIn(works, [{ id, platform: id, name: id, sure: "said", why: "", systems: NAMES.find((n) => n.id === id)?.systems ?? [] }], shelf, false).map((a) => ({ call: a.call, says: a.says })), shelf, seen.zone, companyOf(seen.house).currency), shelf), `It works in ${platformName(shelf, id)} too`); }
       }
       if (did) return true;
     }
@@ -225,12 +225,12 @@ export function reply(text: string, seen: Seen, here: Here, shelf: Shelf): Reply
         if (!has(id) && fetched(id)) { did = true; continue; }
         if (!acts.length && has(id) && every.length) { t.says.push(`It can do that in ${platformName(shelf, id)} already`); return true; }
         if (!acts.length && (has(id) || m.sure !== "said")) continue;
-        x = asking(withCalls(joined(x, id, shelf), acts.map((a) => ({ call: a.call, says: a.says })), shelf, seen.zone), shelf);
+        x = asking(withCalls(joined(x, id, shelf), acts.map((a) => ({ call: a.call, says: a.says })), shelf, seen.zone, companyOf(seen.house).currency), shelf);
         said.push(acts.length ? `${acts.length === 1 ? acts[0]!.says : `${plural(acts.length, "thing")} it can do`} in ${platformName(shelf, id)}` : platformName(shelf, id));
       }
       if (said.length) { if (firm.works.length) x = { ...x, instructions: line(x.instructions, s) }; did = edit("actions", said, x, `Added: ${lead(all(said))}`) || did; }
     }
-    if (!did && /^(also|and|add|let it|it should( also)?|have it|make it)\b/i.test(s)) { const ids = (here_.length ? here_ : b().platforms.map((p) => p.id)).filter(has), a = byWords(s, ids, !/^\W*(also |and |add |let it |it should (also )?)*(read|look|find|get|list|check|see)\b/i.test(s)); if (a) did = edit(`actions.${a.call}`, a.call, asking(withCalls(b(), [{ call: a.call, says: a.says }], shelf, seen.zone), shelf), `Added: ${lead(a.says)} in ${platformName(shelf, a.platform)}`); }
+    if (!did && /^(also|and|add|let it|it should( also)?|have it|make it)\b/i.test(s)) { const ids = (here_.length ? here_ : b().platforms.map((p) => p.id)).filter(has), a = byWords(s, ids, !/^\W*(also |and |add |let it |it should (also )?)*(read|look|find|get|list|check|see)\b/i.test(s)); if (a) did = edit(`actions.${a.call}`, a.call, asking(withCalls(b(), [{ call: a.call, says: a.says }], shelf, seen.zone, companyOf(seen.house).currency), shelf), `Added: ${lead(a.says)} in ${platformName(shelf, a.platform)}`); }
     if (did) return true;
     // ---- settings
     const manners = mannersIn(s.replace(/,? please[.!]*$/i, "")); if (manners) { let any = false; for (const [id, v] of manners) any = setting(id, v) || any; if (!any) t.says.push("It is set that way already"); return true; }

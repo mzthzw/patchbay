@@ -4,8 +4,10 @@ import type { Blueprint, Field, PlatformUse, Test, Tool, Turn } from "../bluepri
 import { inspect } from "../blueprint/check.ts";
 import { patched } from "../blueprint/file.ts";
 import { platformOf, type Shelf } from "../blueprint/shelf.ts";
-import type { Effect, Operation, Param, Shape } from "../catalogue/types.ts";
+import type { Effect, Operation, Param, Shape, Unit } from "../catalogue/types.ts";
 import type { Hold } from "../catalogue/facts.ts";
+import { placesOf } from "../rules/numbers.ts";
+import { isAmount, unitOf } from "../runtime/money.ts";
 import { fixed, isSetting, listAt, paramShape, shapeAt } from "../runtime/calls.ts";
 import { cap, cut, lead, snake, spaced } from "./words.ts";
 
@@ -115,17 +117,20 @@ export interface Made { tool: Tool; op: Operation; /** What it is for, in a few 
 /** Whether what it takes can be put in fields: a list as the whole body, or a set of filters it cannot do without, cannot. */
 export const fillable = (op: Operation) => op.body?.type !== "array" && !op.params.some((p) => p.required && p.in !== "header" && p.type === "object");
 
-/** A tool that makes one call. `says`: what it is for, in place of the vendor's own title. */
-export function toolFor(op: Operation, shelf: Shelf, options: { platform?: string | undefined; taken?: Iterable<string> | undefined; says?: string | undefined; head?: string | undefined; zone?: string | undefined } = {}): Tool {
+/** A tool that makes one call. `says`: what it is for, in place of the vendor's own title. `money`: how this platform counts, where its description does not say. `currency`: the company's own. */
+export function toolFor(op: Operation, shelf: Shelf, options: { platform?: string | undefined; taken?: Iterable<string> | undefined; says?: string | undefined; head?: string | undefined; zone?: string | undefined; money?: Unit | undefined; currency?: string | undefined } = {}): Tool {
   const facts = shelf.facts(platformOf(op.id)), where = options.platform ?? shelf.platform(platformOf(op.id))?.name ?? platformOf(op.id);
   const input: Tool["input"] = {}, given: Record<string, unknown> = {};
   const free = (name: string) => { let n = name, i = 2; while (input[n]) n = `${name}_${i++}`; return n; };
-  // Some platforms count in pence. People and rules do not, so the tool takes 12.50 and sends 1250: only in currencies that have a hundred to one.
-  const pence = !!facts?.holds?.some((h) => /smallest unit|minor units?/i.test(h.says));
-  const coins: string[] = []; let counted = false;
+  // Some platforms count in the smallest coin. People do not, so the tool takes 12.50 and sends 1250. Yen have no smaller
+  // coin and dinars have a thousand, so it is offered the currencies that count as the company's own does, and no others.
+  const own = (options.currency ?? "GBP").toUpperCase(), digits = (c: string) => op.money?.places?.[c] ?? placesOf(c), like = digits(own), sum = like ? (12.5).toFixed(like) : "1250", alike = CURRENCIES.filter((c) => digits(c) === like);
+  const coins: string[] = [], coined = [...op.params.map((p) => p.name), ...Object.keys(op.body?.fields ?? {})].some((k) => /^currency/i.test(k)); let counted = false;
   const ask = (path: string[], shape: Shape, name: string, about: string, required: boolean) => {
-    const n = free(name), small = pence && /^(amount|total|price|value)/.test(name) && /^(integer|number)$/.test(shape.type ?? "");
-    input[n] = field(small ? { ...shape, type: "number" } : shape, small ? "How much, as people write it: 12.50" : about, required); put(given, path, small ? `input.${n} * 100` : `input.${n}`);
+    const names = path.filter((x) => !/^\d+$/.test(x)), key = names.at(-1)!, beside = Object.keys((names.length > 1 && op.body ? shapeAt(op.body, path.slice(0, -1).map((x) => (/^\d+$/.test(x) ? "*" : x))).shape : op.body)?.fields ?? {});
+    const n = free(name), sort = shape.type ?? "", is = /^(integer|number|string)$/.test(sort) && isAmount(key, names.at(-2) ?? "", beside), unit = is ? unitOf(op, key, shape, options.money) : undefined, small = unit === "smallest" && sort !== "string";
+    const { note: _, ...bare } = shape, how = small ? `How much, as people write it: ${sum}${coined ? "" : `. In ${own}, or another that counts as it does`}` : unit === "smallest" ? `How much, in the smallest coin: ${like ? 12.5 * 10 ** like : 1250} is ${sum} ${own}` : unit === "whole" ? "How much, as people write it: 12.50" : `How much, as ${where} counts it`;
+    input[n] = field(small ? { ...bare, type: "number" } : is ? bare : shape, is ? how : about, required); put(given, path, small && like ? `input.${n} * ${10 ** like}` : `input.${n}`);
     if (small) counted = true; if (/^currency/.test(name) && !input[n]!.choices) coins.push(n);
   };
   const params = op.params.filter((p) => !fixed(op, p) && !isSetting(p) && !(p.in === "query" && /^(\$?(top|skip|count|expand|select|orderby)|limit|page|page_?size|per_?page|cursor|offset|fields|starting_after|ending_before|include\w*|unitdp|summarizeErrors)$/i.test(p.name)));
@@ -165,7 +170,7 @@ export function toolFor(op: Operation, shelf: Shelf, options: { platform?: strin
     }
   }
   zones(given, op.body, options.zone ?? "UTC");
-  if (counted) for (const n of coins) input[n] = { ...input[n]!, type: "choice", about: "In which currency. Only those with a hundred to one: yen and the like are counted differently", choices: platformOf(op.id) === "stripe" ? HUNDRED : HUNDRED.map((c) => c.toUpperCase()) };
+  if (counted) for (const n of coins) input[n] = { ...input[n]!, type: "choice", about: `In which currency. Only those that count as ${own} does`, choices: platformOf(op.id) === "stripe" ? alike.map((c) => c.toLowerCase()) : alike };
   const name = nameFor(op, options.taken);
   const title = options.says ?? plainTitle(op);
   const what = op.effect === "read" ? `${title} in ${where}. Use it to look things up; it changes nothing` : `${title} in ${where}. ${AFTER[op.effect]}`;
@@ -180,8 +185,8 @@ function zones(v: unknown, s: Shape | undefined, zone: string): void {
   if (o.dateTime !== undefined && s.fields?.timeZone && o.timeZone === undefined) o.timeZone = zone;
   for (const [k, x] of Object.entries(o)) zones(x, s.fields?.[k], zone);
 }
-/** Currencies of a hundred to one, from the amounts at https://docs.stripe.com/currencies that are written with two places. */
-const HUNDRED = "gbp eur usd aed ars aud brl cad chf cop czk dkk hkd huf idr ils inr myr nok nzd php pln ron sek sgd zar".split(" ");
+/** Those that are offered. How many places each has is in src/rules/numbers.ts, and in catalogue/money.json where a platform counts otherwise. */
+const CURRENCIES = "GBP EUR USD AED ARS AUD BRL CAD CHF COP CZK DKK HKD HUF IDR ILS INR MYR NOK NZD PHP PLN RON SEK SGD ZAR JPY KRW VND CLP ISK UGX KWD BHD JOD OMR TND".split(" ");
 const plainTitle = (op: Pick<Operation, "title">) => { const t = cut(op.title.replace(/\s+/g, " ").replace(/\.$/, ""), 120); return /^[A-Z]{2}/.test(t) ? t : cap(t); };
 const AFTER: Record<Exclude<Effect, "read">, string> = {
   create: "Use it to add something new, once everything needed is known", change: "Use it to change what is there, after reading it first", delete: "Use it only when asked to remove something, after reading it first",

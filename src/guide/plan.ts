@@ -284,7 +284,7 @@ export function plan(asked: string, shelf: Shelf, options: PlanOptions = {}): Pl
   const unplaced = (listed && !drop.has("rules.list") ? nothing.filter((x) => x.why !== NAMED) : nothing).filter(jobless);
   const extra = [...gates.map((a) => `${cap(a.who)} says yes${a.what ? ` to this: ${a.what}` : ""}. Ask, and wait for the answer.`), ...(listed ? [`Keep one list of these, each with where it stands, by when it has to be done and who has it, and say what is missing or late: ${bare.map((x) => lead(x.words)).join("; ")}.`] : []), ...r.told.filter((x) => x.kind === "only" || x.kind === "always").map((x) => x.says), ...manner];
   return {
-    title: t.title ?? titleOf(text), job, asked: text,
+    title: t.title ?? titleOf(text), job, asked: text, ...((firm.currency ?? r.limits[0]?.currency) ? { currency: firm.currency ?? r.limits[0]!.currency } : {}),
     instructions: t.instructions ?? instructionsOf(r, does, extra),
     starts, which, platforms, actions, knowledge: knowledge.filter((x) => !drop.has(x.id)), rules: rules.filter((x) => !drop.has(x.id)),
     ...(flow.length ? { flow } : {}), ...(team.length ? { team } : {}),
