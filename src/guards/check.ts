@@ -2,7 +2,7 @@
 // nobody can work out, looks like one and holds nothing.
 import type { Blueprint } from "../blueprint/types.ts";
 import type { Operation } from "../catalogue/types.ts";
-import { isPattern, matches } from "../runtime/rules.ts";
+import { matches } from "../runtime/rules.ts";
 import { evaluate, paths } from "../runtime/values.ts";
 
 type Say = (path: (string | number)[], level: "stop" | "note", says: string) => void;
@@ -16,8 +16,8 @@ export function guardProblems(b: Blueprint, around: Around, say: Say): void {
   for (const [i, o] of rowsOf(g.own).entries()) {
     const at = ["guards", "own", i];
     if (typeof o.call === "string") {
-      const one = isPattern(o.call) ? undefined : around.resolve(o.call), hits = calls.filter((c) => named(o.call, c));
-      if (!isPattern(o.call) && !one) say([...at, "call"], "stop", `there is no call "${o.call}"`);
+      const one = o.call.includes("*") ? undefined : around.resolve(o.call), hits = calls.filter((c) => named(o.call, c));
+      if (!o.call.includes("*") && !one) say([...at, "call"], "stop", `there is no call "${o.call}"`);
       else if (!hits.length && !(one && around.reached(one)) && !b.reach?.length) say([...at, "call"], "stop", `it makes no call that is "${o.call}", so this holds nothing`);
       const of = one ? [one] : hits, first = typeof o.field === "string" ? o.field.split(".")[0]! : undefined;
       if (first !== undefined && of.length && !of.some((c) => c.params.some((p) => p.name === first) || !c.body?.fields || Object.hasOwn(c.body.fields, first))) say([...at, "field"], "stop", `"${o.call}" sends no "${first}", so it would never be made`);

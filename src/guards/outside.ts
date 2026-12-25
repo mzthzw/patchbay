@@ -121,10 +121,14 @@ export function strangers(given: unknown, known: Known, person?: unknown): { at:
   return out;
 }
 
+/** Addresses without "https://" that a chat or a mail program makes a link of all the same. */
+const BARE = /(?<![\p{L}\p{N}@./-])(?:[\p{L}\p{N}-]+\.)+\p{L}{2,}\/[^\s<>"')\]|]*/giu;
+/** "node.js/express" is no site. */
+const FILES = /\.(js|ts|py|md|json|html?|css|txt|csv|pdf|xml|ya?ml|sh|rb|go|java)$/i;
 /** The first address in an answer that nobody known gave: not a person, a record's own field, the blueprint, or the sites it may name. */
 export function strangeLink(answer: string, sites: string[] | undefined, known: Known): string | undefined {
-  const links = [...answer.matchAll(LINK)].map((m) => m[0].replace(/[.,;:!?]+$/, ""));
-  const host = (l: string) => { try { return new URL(/^www\./i.test(l) ? `https://${l}` : l).hostname.toLowerCase(); } catch { return ""; } };
+  const whole = [...answer.matchAll(LINK)].map((m) => m[0]), links = [...whole, ...[...whole.reduce((t, l) => t.replace(l, " "), answer).matchAll(BARE)].map((m) => m[0]).filter((l) => !FILES.test(l.split("/")[0]!))].map((l) => l.replace(/[.,;:!?]+$/, ""));
+  const host = (l: string) => { try { return new URL(/^https?:/i.test(l) ? l : `https://${l}`).hostname.toLowerCase(); } catch { return ""; } };
   const open = links.filter((l) => { const h = host(l); return !(sites ?? []).some((s) => h === s.toLowerCase() || h.endsWith(`.${s.toLowerCase()}`)); });
   if (!open.length) return undefined;
   if (sites?.length) return open[0];
@@ -132,8 +136,6 @@ export function strangeLink(answer: string, sites: string[] | undefined, known: 
   return open.find((l) => !src.fields.has(tight(l)) && !edged(src.words.text, flat(l)));
 }
 
-/** Addresses without "https://" that a chat or a mail program makes a link of all the same. */
-const BARE = /(?<![\p{L}\p{N}@./-])(?:[\p{L}\p{N}-]+\.)+\p{L}{2,}\/[^\s<>"')\]|]*/giu;
 /**
  * Words that code sends to somebody and that others may have written, made harmless: a link is named and not given, unless it
  * is to one of `sites`; nothing calls a whole channel, and nothing is read as markup. All of it still stands in the record.
