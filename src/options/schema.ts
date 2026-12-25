@@ -16,7 +16,7 @@ export function schemaOf(k: Kind): Schema {
     case "colour": return { type: "string", pattern: "^#[0-9a-fA-F]{6}$" };
     case "list": return { type: "array", items: schemaOf(k.of) };
     case "map": return { type: "object", additionalProperties: schemaOf(k.of) };
-    case "rows": { const line: Schema = { type: "object", properties: Object.fromEntries(Object.entries(k.fields).map(([f, d]) => [f, { ...schemaOf(d.value), description: d.label }])), required: Object.keys(k.fields), additionalProperties: false }; return k.single ? line : { type: "array", items: line }; }
+    case "rows": { const line: Schema = { type: "object", properties: Object.fromEntries(Object.entries(k.fields).map(([f, d]) => [f, { ...schemaOf(d.value), description: d.label }])), required: Object.keys(k.fields).filter((f) => !k.fields[f]!.may), additionalProperties: false }; return k.single ? line : { type: "array", items: line }; }
     case "pick": return k.many ? { type: "array", items: { type: "string" } } : { type: "string" };
     default: return { type: "string" };
   }

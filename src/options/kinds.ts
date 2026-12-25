@@ -35,7 +35,7 @@ export function wrong(k: Kind, v: unknown): string | undefined {
     case "map": return isObject(v) ? Object.values(v).map((x) => wrong(k.of, x)).find(Boolean) : "give names with a value each";
     case "rows": {
       const line = (x: unknown): string | undefined => { if (!isObject(x)) return `give ${and(Object.keys(k.fields))}`; const odd = Object.keys(x).find((f) => !k.fields[f]); if (odd) return `there is no "${odd}" here, only ${and(Object.keys(k.fields))}`;
-        for (const [f, d] of Object.entries(k.fields)) { const w = x[f] === undefined ? "it is missing" : wrong(d.value, x[f]); if (w) return `${f}: ${w}`; } return undefined; };
+        for (const [f, d] of Object.entries(k.fields)) { const w = x[f] === undefined ? (d.may ? undefined : "it is missing") : wrong(d.value, x[f]); if (w) return `${f}: ${w}`; } return undefined; };
       return k.single ? line(v) : Array.isArray(v) ? v.map(line).find(Boolean) : "give a list of lines";
     }
     case "pick": return k.many ? (Array.isArray(v) && v.every((x) => typeof x === "string" && x) ? twice(v) : `give a list of ${k.from}`) : typeof v === "string" && v.trim() ? undefined : `choose from ${k.from}`;
@@ -53,7 +53,7 @@ export function said(k: Kind, v: unknown): string {
     case "number": return `${typeof v === "number" ? v.toLocaleString("en-GB") : String(v)}${k.unit ? (k.unit === "%" ? "%" : ` ${k.unit}`) : ""}`;
     case "list": return Array.isArray(v) ? and(v.map((x) => said(k.of, x))) : String(v);
     case "map": return isObject(v) ? Object.entries(v).map(([a, b]) => `${a}: ${said(k.of, b)}`).join("; ") || "none" : String(v);
-    case "rows": return (Array.isArray(v) ? v : [v]).map((x) => (isObject(x) ? Object.entries(k.fields).map(([f, d]) => `${lower(d.label)} ${said(d.value, x[f])}`).join(", ") : String(x))).join("; ");
+    case "rows": return (Array.isArray(v) ? v : [v]).map((x) => (isObject(x) ? Object.entries(k.fields).filter(([f, d]) => !d.may || x[f] !== undefined).map(([f, d]) => `${lower(d.label)} ${said(d.value, x[f])}`).join(", ") : String(x))).join("; ");
     default: return Array.isArray(v) ? and(v.map(String)) : String(v);
   }
 }

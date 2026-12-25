@@ -12,7 +12,7 @@ function typeOf(k: Kind): string {
     case "yes/no": return "boolean"; case "number": return "number";
     case "choice": { const t = k.of.map((c) => JSON.stringify(c.id)).join(" | "); return k.many ? many(t) : t; }
     case "list": return many(typeOf(k.of)); case "map": return `Record<string, ${typeOf(k.of)}>`;
-    case "rows": { const t = `{ ${Object.entries(k.fields).map(([f, d]) => `${f}: ${typeOf(d.value)}`).join("; ")} }`; return k.single ? t : many(t); }
+    case "rows": { const t = `{ ${Object.entries(k.fields).map(([f, d]) => `${f}${d.may ? "?" : ""}: ${typeOf(d.value)}`).join("; ")} }`; return k.single ? t : many(t); }
     case "pick": return k.many ? "string[]" : "string"; default: return "string";
   }
 }

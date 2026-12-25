@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { BLUEPRINT, type Schema } from "../../src/blueprint/schema.ts";
-import { ownPlace, PLACES, viewOf } from "../../src/options/full.ts";
+import { ownPlace, PLACES, usualOf, viewOf } from "../../src/options/full.ts";
 import { GROUPS, option, options } from "../../src/options/index.ts";
 import { wrong } from "../../src/options/kinds.ts";
 import { parts } from "../../src/options/paths.ts";
@@ -38,11 +38,11 @@ test("what is told to the model covers every choice", () => {
     const ids = o.value.is === "yes/no" ? ["yes", "no"] : o.value.is === "choice" ? o.value.of.map((c) => c.id) : assert.fail(o.id); assert.deepEqual(Object.keys(o.tell).sort(), ids.sort(), o.id);
   } else if (o.tell) assert.match(o.tell as string, /\{value\}/, o.id);
 });
-const WAITING = ["handover"];
+const WAITING = ["handover"], HELD = ["platforms.per-day"]; // HELD: the engine writes its place, and nobody sees it until then.
 test("every place is one the blueprint has", () => {
   const whole: Record<string, Schema> = { ...BLUEPRINT.properties, ...placeSchemas() };
   for (const o of all) {
-    const ps = parts(o.at); if (WAITING.includes(ps[0]!.key) && !whole[ps[0]!.key]) continue;
+    const ps = parts(o.at); if (HELD.includes(o.id)) { assert.ok(!used(o), o.id); continue; } if (WAITING.includes(ps[0]!.key) && !whole[ps[0]!.key]) continue;
     if (/^(fronts|host)\[/.test(o.at) && ownPlace(o)) { for (const id of ps[0]!.of!) assert.ok((ps[0]!.key === "fronts" ? frontSchema(id) : hostSchema(id)).properties![ps.at(-1)!.key], `${o.at} for ${id}`); continue; }
     let s: Schema | undefined = { properties: whole };
     for (const p of ps) { s = s?.properties?.[p.key] ?? s?.oneOf?.map((x) => x.properties?.[p.key]).find(Boolean) ?? (typeof s?.additionalProperties === "object" ? s.additionalProperties : undefined); if (p.of && s?.items) s = s.items.oneOf ? { oneOf: s.items.oneOf } : s.items; }
@@ -58,4 +58,10 @@ test("what counts as in use is read somewhere", () => {
 test("vendor facts name the vendor's page", () => { for (const o of all) for (const n of o.not ?? []) if (/\d/.test(n.why)) assert.match(n.page ?? "", /^https:\/\//, `${o.id}: ${n.why}`); });
 test("what goes with a written agent reaches for nothing else", () => {
   for (const f of ["index", "make", "paths", "kinds", "full", "places", "list/answers", "list/work", "list/people", "list/fronts", "list/keeping"]) for (const [line, from] of readFileSync(join(root, `src/options/${f}.ts`), "utf8").matchAll(/^import .* from "(.+)";$/gm)) assert.ok(/^import type /.test(line) || /^\.{1,2}\/(list\/)?(index|make|paths|kinds|full|answers|work|people|fronts|keeping)\.ts$/.test(from!) || from === "../runtime/values.ts", `${f}: ${line}`);
+});
+test("one's own payment needs another only where another is named, and the second of two may be left to the stand-in", () => {
+  const usual = (approver?: unknown) => usualOf(option("approvals.not-own")!, { does: ["money"], rules: { ask: {}, ...(approver ? { approver } : {}) } }).is;
+  assert.equal(usual(), "yes"); assert.equal(usual("person"), "yes"); assert.equal(usual({ platform: "xero", call: "x", field: "y" }), "no");
+  const two = option("approvals.two")!.value, whole = { over: 500, currency: "GBP" };
+  assert.equal(wrong(two, whole), undefined); assert.equal(wrong(two, { ...whole, who: "Finance" }), undefined); assert.match(wrong(two, { over: 500 })!, /currency/); assert.match(wrong(two, { ...whole, who: 4 })!, /who/);
 });

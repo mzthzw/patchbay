@@ -13,9 +13,9 @@ export const long = (like?: string): Kind => ({ is: "text", long: true, ...(like
 export const list = (of: Kind): Kind => ({ is: "list", of });
 export const time: Kind = { is: "time" };
 export const pick = (from: Extract<Kind, { is: "pick" }>["from"], many = false): Kind => ({ is: "pick", from, ...(many ? { many } : {}) });
-export const rows = (fields: Record<string, [label: string, value: Kind]>): Kind => ({ is: "rows", fields: Object.fromEntries(Object.entries(fields).map(([k, [label, value]]) => [k, { label, value }])) });
+export const rows = (fields: Record<string, [label: string, value: Kind, may?: "may be empty"]>): Kind => ({ is: "rows", fields: Object.fromEntries(Object.entries(fields).map(([k, [label, value, may]]) => [k, { label, value, ...(may ? { may: true as const } : {}) }])) });
 /** The same with one line only. */
-export const row = (fields: Record<string, [label: string, value: Kind]>): Kind => ({ ...rows(fields), single: true } as Kind);
+export const row = (fields: Record<string, [label: string, value: Kind, may?: "may be empty"]>): Kind => ({ ...rows(fields), single: true } as Kind);
 
 /** The usual value and why; then, where something holds, another. The first that holds is taken. */
 export const usual = (is: unknown, why: string, ...or: [when: string, is: unknown, why: string][]): Usual => ({ is, why, ...(or.length ? { or: or.map(([when, is, why]) => ({ when, is, why })) } : {}) });

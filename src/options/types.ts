@@ -68,7 +68,7 @@ export type Kind =
   | { is: "time" } | { is: "span"; least?: string; most?: string } | { is: "colour" } | { is: "file"; types: string[] }
   | { is: "list"; of: Kind } | { is: "map"; key: string; of: Kind }
   /** Several fields together, once for each line of a table: who says yes from which amount. */
-  | { is: "rows"; fields: Record<string, { label: string; value: Kind }>; /** One line and no more: kept as itself, not as a list. */ single?: true }
+  | { is: "rows"; fields: Record<string, { label: string; value: Kind; /** It may be left empty. */ may?: true }>; /** One line and no more: kept as itself, not as a list. */ single?: true }
   /** Chosen from the customer's own account or the catalogue: people, channels, calls, fields. */
   | { is: "pick"; from: "people" | "groups" | "channels" | "calls" | "fields" | "platforms" | "agents" | "bases" | "zones" | "currencies" | "languages" | "models" | "voices"; many?: boolean };
 

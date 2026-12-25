@@ -18,9 +18,10 @@ export function doesOf(b: Blueprint, effect: (call: string) => string | undefine
   return [...new Set(["read", ...(b.tools ?? []).flatMap((t) => of(t.steps)), ...(b.reach ?? []).flatMap((r) => r.effects ?? [])])];
 }
 
-const NOT_YET = new Set<string>([]);
+/** Stand in a part the engine had, and nothing reads them there yet. */
+const NOT_YET = new Set<string>(["platforms.per-day"]);
 /** Whether anything holds to it: the model is told, the engine had it before, or code reads it. */
-export const used = (o: Option): boolean => !NOT_YET.has(parts(o.at)[0]!.key) && (o.tell !== undefined || !ownPlace(o) || READ.includes(o.id));
+export const used = (o: Option): boolean => !NOT_YET.has(o.id) && (o.tell !== undefined || !ownPlace(o) || READ.includes(o.id));
 const lower = (s: string) => (/^[A-Z][a-z]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 

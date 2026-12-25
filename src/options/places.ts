@@ -150,12 +150,10 @@ export interface CallsSettings {
 }
 
 export interface ApprovalsSettings {
-  /** Who says yes from which amount. */
-  byAmount?: ({ over: number; currency: string; who: string })[];
   /** Your own request. Usual: yes. */
   notOwn?: "yes" | "no";
   /** Two people. */
-  two?: { over: number; currency: string };
+  two?: { over: number; currency: string; who?: string };
   /** Where they are asked. Usual: here. */
   where?: "here" | "direct" | "channel" | "email";
   /** Which channel. */
