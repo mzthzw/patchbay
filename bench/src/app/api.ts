@@ -3,6 +3,7 @@ import type { AgentFull, Guest, Library, Settings, Version, VersionFull } from "
 import type { Connection, Started } from "../../../src/server/connect.ts";
 import type { Effect } from "../../../src/catalogue/types.ts";
 import type { RuleBook } from "../../../src/rules/types.ts";
+import type { Example } from "../../../src/server/examples.ts";
 import type { Jobs } from "../reading/shapes.ts";
 import type { Where } from "../../../src/guide/types.ts";
 import { ask, whole } from "../data/api.ts";
@@ -35,6 +36,9 @@ export const from = {
   endGuest: (id: string) => ask<unknown>("DELETE", `/people/${e(id)}`),
   jobsWith: (platform: string) => ask<Jobs>("GET", `/library/jobs?${new URLSearchParams({ q: platform, limit: "40" })}`),
   library: () => ask<Library>("GET", "/library"),
+  examples: () => ask<Example[]>("GET", "/library/examples"),
+  /** `instead`: for each thing whose name is taken here, "here" or another name for the one that comes. */
+  copyExample: (id: string, body: { title: string; instead: Record<string, string> }) => ask<AgentFull>("POST", `/library/examples/${e(id)}`, body),
   records: (platform: string) => ask<CallsOf[]>("GET", `/platforms/${e(platform)}/calls`),
   calls: (platform: string, want: string) => ask<CallRow[]>("GET", `/platforms/${e(platform)}/calls?${want}`),
   book: (name: string) => ask<RuleBook>("GET", `/rules/${e(name)}`),

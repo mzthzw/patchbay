@@ -92,9 +92,12 @@ export const commands: Command[] = [
     },
   },
   {
-    name: "new", about: "Make an agent from one sentence that says what it is for. It is a first layout to go on from, never a finished one", does: "files",
-    args: [name, { name: "job", about: "What it should do, in the person's own words", type: "text", required: true }, { name: "platforms", about: "Platforms it uses, where the sentence does not say", type: "list" }, { name: "empty", about: "Only its name and job, with nothing laid out", type: "yes/no" }],
+    name: "new", about: "Make an agent from one sentence that says what it is for, or as a copy of an example. From a sentence it is a first layout to go on from, never a finished one", does: "files",
+    args: [name, { name: "job", about: "What it should do, in the person's own words. Needed unless it is a copy", type: "text" }, { name: "platforms", about: "Platforms it uses, where the sentence does not say", type: "list" }, { name: "empty", about: "Only its name and job, with nothing laid out", type: "yes/no" }, { name: "from", about: "An example to copy, as in examples/<name>, with the rule books and knowledge it needs", type: "text" }, { name: "instead", about: "With --from, for a name that is taken here: rules/payables=here to use the one that is here, rules/payables=other-name to bring the example's under another", type: "list" }],
     async run(g, here) {
+      if (g.from) return copied(g, here);
+      if (!g.job) throw new Mistake("Say what it is for, or which example to copy", [`patchbay new ${g.name} --job "..."`, `patchbay new ${g.name} --from <example>`]);
+      if (g.instead) throw new Mistake("--instead goes with --from");
       const shelf = shelfOf(here);
       for (const p of g.platforms ?? []) if (!shelf.platform(p)) throw new Mistake(`there is no platform "${p}"; nearest: ${nearest(p, shelf.platforms().map((x) => x.id), 3, 0).join(", ")}`);
       const by = here.caller === "person" ? "person" as const : "agent" as const, zone = Intl.DateTimeFormat().resolvedOptions().timeZone, base = { name: g.name, title: titled(g.name), job: g.job, asked: g.job };
@@ -261,6 +264,13 @@ export const commands: Command[] = [
   },
 ];
 
+/** `new --from`: an example, under a new name. */
+async function copied(g: Record<string, any>, here: Here) {
+  if (g.job || g.platforms || g.empty) throw new Mistake("A copy brings its own job and platforms: give --from without --job, --platforms and --empty");
+  const instead: Record<string, string> = {}; for (const x of g.instead ?? []) { const [, k, v] = /^([^=]+)=([^=]+)$/.exec(String(x).trim()) ?? []; if (!k || !v) throw new Mistake(`"${x}" is not one of these: rules/payables=here, rules/payables=other-name`); instead[k.trim()] = v.trim(); }
+  const { copyExample } = await import("../server/examples.ts"), got = copyExample(here.root, g.from, { name: g.name, ...(g.name === g.from ? {} : { title: titled(g.name) }), instead }, shelfOf(here), here.caller === "person" ? "terminal" : here.caller);
+  return { text: [`Made agents/${got.name}, a copy of examples/${g.from}`, ...got.brought.map((x) => `With it: ${x}`), ...got.used.map((x) => `Uses what is here: ${x}`)].join("\n"), data: got, next: [`patchbay check ${got.name}`, `patchbay test ${got.name}`] };
+}
 const titled = (n: string) => { const s = n.replace(/-/g, " "); return s[0]!.toUpperCase() + s.slice(1); };
 async function reads(here: Here, n: string, part?: string) {
   const [{ openAgent }, { keyOf }, { stringify }] = await Promise.all([agentsAt(), import("../blueprint/file.ts"), import("yaml")]);

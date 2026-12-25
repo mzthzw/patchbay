@@ -1,5 +1,6 @@
 // What the screens outside one agent know, fed by the server's answers and its events.
 import type { Library } from "../../../src/server/api.ts";
+import type { Example } from "../../../src/server/examples.ts";
 import type { Connection } from "../../../src/server/connect.ts";
 import { data, live } from "../data/state.ts";
 import { keepSame } from "../lib/patch.ts";
@@ -13,6 +14,9 @@ export const minute = store({ n: 0 }); if (typeof document !== "undefined") setI
 /** What the library holds. */
 export const shelf = store<{ at: Library | null }>({ at: null });
 export const loadShelf = () => from.library().then((at) => shelf.set((s) => ({ at: keepSame(s.at, at) })), () => {});
+/** The whole agents that come with Patchbay. */
+export const examples = store<{ all: Example[] | null; bad: string }>({ all: null, bad: "" });
+export const loadExamples = () => from.examples().then((all) => examples.set((s) => ({ all: keepSame(s.all, all), bad: "" })), (e) => examples.set({ bad: words(e) }));
 /** What is signed in to. */
 export const joined = store<{ all: Connection[] | null; bad: string }>({ all: null, bad: "" });
 export const loadJoined = () => from.connections().then((all) => joined.set((s) => ({ all: keepSame(s.all, all), bad: "" })), (e) => joined.set({ bad: words(e) }));

@@ -4,13 +4,14 @@ import { join } from "node:path";
 import { agentsIn, basesIn, openAgent } from "../blueprint/agents.ts";
 import type { Effect, Operation } from "../catalogue/types.ts";
 import { heard, type Heard } from "../guide/heard.ts";
-import type { CallRow, CallsOf, JobRow, Jobs, Library, Logo, Parts, PlatformRow, Settings } from "./api.ts";
+import type { AgentFull, CallRow, CallsOf, JobRow, Jobs, Library, Logo, Parts, PlatformRow, Settings } from "./api.ts";
+import { copyExample, examplesIn, Taken, type Example } from "./examples.ts";
 import { job, library, like, shelf as jobShelf } from "./jobs.ts";
 import { marksAt, type Marks } from "./marks.ts";
 import { partsWith, workersHere } from "./parts.ts";
 import { peopleAt } from "./people.ts";
 import { rowsOf } from "./rules.ts";
-import { nowhere, type Route, type World } from "./route.ts";
+import { nowhere, Refusal, type Route, type World } from "./route.ts";
 import { Mistake } from "../cli/types.ts";
 
 const marks = new Map<string, Marks>(), marksOf = (w: World) => marks.get(w.root) ?? marks.set(w.root, marksAt(w.root)).get(w.root)!;
@@ -61,6 +62,14 @@ export const about: Route[] = [
       const say = q.get("like"), all = library(q.get("q") ?? "", q.get("area") ?? "", most(q.get("limit"), 24, 1000));
       if (!say) return all;
       const jobs = like(say.slice(0, 2000), w.shelf.named(say.slice(0, 2000)).map((x) => x.platform)); return { ...all, jobs, of: jobs.length };
+    },
+  },
+  { at: "GET /api/library/examples", run: (_, w): Example[] => examplesIn(w.root) },
+  {
+    at: "POST /api/library/examples/:id", run({ at, body }, w): AgentFull {
+      const instead = Object.fromEntries(Object.entries(body.instead && typeof body.instead === "object" ? body.instead as Record<string, unknown> : {}).map(([k, v]) => [k, String(v)]));
+      try { const { name } = copyExample(w.root, at.id!, { ...(body.title ? { title: String(body.title) } : {}), instead }, w.shelf, "page"), got = w.books.full(name); w.tell({ type: "changed", agent: name, revision: got.revision, by: "page", paths: [] }); w.books.told(name); return got; }
+      catch (e) { if (e instanceof Taken) throw new Refusal(409, e.message, { taken: e.taken }); if (e instanceof Mistake && /^there (is no example|are no examples)/.test(e.message)) throw nowhere(e.message); throw e; }
     },
   },
   { at: "GET /api/library/jobs/*id", run: ({ at }): JobRow => { const j = job(at.id!); if (!j) throw nowhere(`There is no job "${at.id}"`); return j; } },

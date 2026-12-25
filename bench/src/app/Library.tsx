@@ -9,19 +9,20 @@ import { Failed, Search } from "../ui/Parts.tsx";
 import { Table, type Column } from "../ui/Table.tsx";
 import { Tabs } from "../ui/Tabs.tsx";
 import { from, type Library as Shelf } from "./api.ts";
+import { Examples } from "./Examples.tsx";
 import { fits } from "./finder.ts";
 import { called } from "./names.ts";
 import { Slow } from "./Pages.tsx";
-import { loadShelf, shelf } from "./state.ts";
+import { examples, loadExamples, loadShelf, shelf } from "./state.ts";
 import { Who } from "./Who.tsx";
 
 const e = encodeURIComponent, inArea = (id: string) => `/library?area=${e(id)}`;
-const PARTS = ["jobs", "platforms", "knowledge", "rules", "flows"] as const;
+const PARTS = ["jobs", "examples", "platforms", "knowledge", "rules", "flows"] as const;
 /** What an agent can be made of and started from. */
 export default function Library() {
-  const at = shelf.use((s) => s.at), [show, setShow] = useParam("show"), part = PARTS.find((p) => p === show) ?? "jobs"; useEffect(() => { void loadShelf(); }, []);
+  const at = shelf.use((s) => s.at), whole = examples.use((s) => s.all?.length), [show, setShow] = useParam("show"), part = PARTS.find((p) => p === show) ?? "jobs"; useEffect(() => { void loadShelf(); void loadExamples(); }, []);
   return <><div className="place-top"><div><h1>Library</h1><p className="place-says">Jobs to start an agent from, and what an agent can be made of.</p></div></div>
-    <Tabs label="What the library holds" value={part} onChange={(v) => setShow(v === "jobs" ? undefined : v)} tabs={[{ id: "jobs", says: "Jobs", ...(at ? { n: at.jobs } : {}) }, { id: "platforms", says: "Platforms", ...(at ? { n: at.platforms } : {}) }, { id: "knowledge", says: "Knowledge", ...(at ? { n: at.bases.length } : {}) }, { id: "rules", says: "Rule books", ...(at ? { n: at.books.length } : {}) }, { id: "flows", says: "Flows", ...(at ? { n: at.flows.length } : {}) }]}>{part === "jobs" ? <Jobs /> : part === "platforms" ? <Platforms /> : <Made part={part} />}</Tabs></>;
+    <Tabs label="What the library holds" value={part} onChange={(v) => setShow(v === "jobs" ? undefined : v)} tabs={[{ id: "jobs", says: "Jobs", ...(at ? { n: at.jobs } : {}) }, { id: "examples", says: "Examples", ...(whole === undefined ? {} : { n: whole }) }, { id: "platforms", says: "Platforms", ...(at ? { n: at.platforms } : {}) }, { id: "knowledge", says: "Knowledge", ...(at ? { n: at.bases.length } : {}) }, { id: "rules", says: "Rule books", ...(at ? { n: at.books.length } : {}) }, { id: "flows", says: "Flows", ...(at ? { n: at.flows.length } : {}) }]}>{part === "jobs" ? <Jobs /> : part === "examples" ? <Examples /> : part === "platforms" ? <Platforms /> : <Made part={part} />}</Tabs></>;
 }
 
 /** Areas of work first, then the jobs of one. Words typed look through all of them, or through the area that is open. */
