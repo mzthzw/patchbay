@@ -52,8 +52,9 @@ const VALUE_FUNCTIONS: Record<string, string> = {
   join: "join(steps.find.Invoices.Number, \" and \")", unique: "unique([\"a\", \"b\", \"a\"])", round: "round(input.amount / 7, 2)", lower: "lower(input.name)", upper: "upper(input.name)", date: "date(now)", days: "days(today, steps.find.Invoices[1].DueDate)", or: "or(input.note, \"no note\")",
 };
 const VALUE_NAMES: Record<(typeof ROOTS)[number], string> = {
-  input: "what the tool or flow was given", steps: "the answers of earlier steps, each by its id", person: "who is asking: id, name, email, groups", item: "inside `each` and inside [ ]: the one looked at", event: "what a platform or a web address sent", memory: "what was kept from before",
+  input: "what the tool or flow was given", steps: "the answers of earlier steps, each by its id", person: "who is asking: id, name, email, zone, team", item: "inside `each` and inside [ ]: the one looked at", event: "what a platform or a web address sent", memory: "what was kept from before",
   setting: "the settings of this agent, by name", result: "in a setting and a start that reads: what the call gave", results: "in a test's script: what each tool gave, by its name", today: "the day", now: "the day and time",
+  failed: "why a step did not work that has `failed: go on`, by the step's id",
   dates: "in a flow: its named dates", clocks: "in a flow: its clocks", was: "in `moved`: the dates as they were before", run: "in a flow: its own run",
 };
 
