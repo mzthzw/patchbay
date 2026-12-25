@@ -19,7 +19,7 @@ const payment: Shape = { type: "object", required: ["invoiceId", "amount"], fiel
 const message: Shape = { type: "object", required: ["channel", "text"], fields: { channel: T, text: T } };
 const path = (name: string) => ({ name, in: "path" as const, required: true, type: "string" });
 const query = (name: string, more: Partial<Operation["params"][number]> = {}) => ({ name, in: "query" as const, required: false, type: "string", ...more });
-const op = (id: string, title: string, record: string, effect: Operation["effect"], method: string, at: string, more: Partial<Operation> = {}): Operation => ({ id, source: "made-up", title, record, effect, call: { protocol: "rest", method, path: at }, params: [], ...more });
+const op = (id: string, title: string, record: string, effect: Operation["effect"], method: string, at: string, more: Partial<Operation> = {}): Operation => ({ id, source: "made-up", title, record, effect, call: { protocol: "rest", method, path: at }, params: [], money: { number: "whole" }, ...more });
 const page = { how: "cursor" as const, ask: "cursor", next: "next", size: "limit" };
 const many = (name: string, items: Shape): Shape => ({ type: "object", fields: { [name]: { type: "array", items }, next: T } });
 

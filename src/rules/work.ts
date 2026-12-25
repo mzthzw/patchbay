@@ -4,7 +4,7 @@
 import { addDays, addTo, dayNumber, dayOf, dayText, isDate, isDay, isSpan, momentAt, spanText, stamp, workingBetween, type Span, type Working } from "./days.ts";
 import { dotted, parse, print, type Compare, type Node } from "./language.ts";
 import { isMoney, minus, moneyText, over, plus, round, times, type Money } from "./numbers.ts";
-import type { Fact } from "./types.ts";
+import type { Coins, Fact } from "./types.ts";
 
 /** Why something could not be worked out. */
 export class Unclear {
@@ -36,6 +36,8 @@ export interface Case {
   /** What is not here is only not known yet: for working out beforehand which rules can hold. */
   open?: true;
   before: readonly { call: string; given: Record<string, unknown>; got: unknown; at: string }[];
+  /** Reads an amount as the platform counts it. */
+  coin?: Coins;
   /** Facts already known or read, before their kind is checked. An `Unclear` here is a read that failed. */
   known: Map<string, unknown>;
 }

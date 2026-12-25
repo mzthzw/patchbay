@@ -156,7 +156,7 @@ export const BLUEPRINT: Schema = object({
   platforms: list(object({
     id: text("A platform in the catalogue"), as: one(["person", "service"], "Whose rights it works with. person: each signs in as themselves. service: one account for everybody"), auth: text("Kind of sign-in, e.g. oauth-code"),
     alone: object({ auth: text("Kind of sign-in, e.g. oauth-client"), scopes: list(text()) }, ["auth"], "With as: person, the account for work that starts with nobody there"),
-    alias: text("Needed when one platform is connected twice", { pattern: NAME }), scopes: list(text()), on: one(["practice", "sandbox", "live"], "What it is tried on"), where: map(text(), "Blanks in its address that are no secret"), access,
+    alias: text("Needed when one platform is connected twice", { pattern: NAME }), scopes: list(text()), on: one(["practice", "sandbox", "live"], "What it is tried on"), where: map(text(), "Blanks in its address that are no secret"), money: one(["smallest", "whole"], "How it counts money, where its description does not say. smallest: 5000 is 50.00 pounds. whole: 5000 is 5,000 pounds"), access,
   }, ["id", "as", "auth"])),
   tools: list(object({
     name: text("What the model calls", { pattern: TOOL_NAME }),

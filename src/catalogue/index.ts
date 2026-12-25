@@ -6,7 +6,8 @@ import { join } from "node:path";
 import { lay, open, unpack, type Kept, type KeptOperation, type PlatformFile } from "./store.ts";
 import type { Facts } from "./facts.ts";
 import { Names, Search, searchTable, type Filter, type Hit, type Product, type Table } from "./search.ts";
-import type { Effect, Operation, Platform, PlatformEvent, Shape, Source } from "./types.ts";
+import { countsOf } from "../runtime/money.ts";
+import type { Counts, Effect, Operation, Platform, PlatformEvent, Shape, Source } from "./types.ts";
 import { hitsText, operationText, partText } from "./text.ts";
 import { singular, stem, words } from "./words.ts";
 export type { Filter, Hit, Product } from "./search.ts";
@@ -111,6 +112,16 @@ export class Catalogue {
     return this.#facts.get(platform);
   }
 
+  #counts: Record<string, Counts> | undefined;
+  /** How a platform counts its money: from catalogue/money.json (tools/money.ts), and one of your own from its calls. */
+  #money(platform: string): Counts | undefined {
+    const at = join(this.#dir, "money.json"), all = (this.#counts ??= existsSync(at) ? JSON.parse(readFileSync(at, "utf8")) as Record<string, Counts> : {});
+    if (!Object.hasOwn(all, platform)) { all[platform] = {}; all[platform] = countsOf((this.#load(platform)?.file.operations ?? []).map((o) => this.get(o.id)!)); }
+    const page = this.facts(platform)?.money, key = `page/${platform}`;
+    if (page) return (all[key] ??= { ...all[platform], integer: page.unit, ...(page.places ? { places: page.places } : {}) });
+    return Object.keys(all[platform]!).length ? all[platform] : undefined;
+  }
+
   #find(id: string): { platform: Loaded; operation: KeptOperation } | undefined {
     const name = id.split(".")[0]!;
     const platform = this.#load(name);
@@ -181,8 +192,8 @@ export class Catalogue {
     if (!found) return;
     const { operation: o, platform: { file: { shapes } } } = found;
     if (part !== undefined) { const at = this.#part(o, part, shapes); return at && lay(at.shape, shapes, DEEP, at.sending); }
-    const { body, result, ...rest } = o;
-    return { ...rest, ...(body ? { body: lay(body, shapes, DEEP, true) } : {}), ...(result ? { result: lay(result, shapes, DEEP) } : {}) };
+    const { body, result, ...rest } = o, money = this.#money(id.split(".")[0]!);
+    return { ...rest, ...(money ? { money } : {}), ...(body ? { body: lay(body, shapes, DEEP, true) } : {}), ...(result ? { result: lay(result, shapes, DEEP) } : {}) };
   }
 
   /** One call, or a part of one, as plain text with its rules and where its ids come from. For a model, and for `patchbay show`. */

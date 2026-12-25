@@ -125,6 +125,8 @@ export interface PlatformUse {
   on?: "practice" | "sandbox" | "live";
   /** Blanks in the platform's address that are no secret, e.g. { instance: "northwind" }. Those left out become settings. */
   where?: Record<string, string>;
+  /** How it counts money, where its own description does not say. smallest: 5000 is 50.00 pounds. whole: 5000 is 5,000 pounds. */
+  money?: "smallest" | "whole";
   /** What it may do there, as deep as anyone cares to go. Absent: reads run, the rest as `rules.ask` says. It narrows what the login may do, and never widens it. */
   access?: Access;
 }

@@ -47,29 +47,3 @@ export function asks(rules: Rules, tool: Pick<Tool, "ask">, effects: Effect[], s
   if (reads) return rules.ask.read === "always";
   return writes.some((e) => rules.ask[e] !== "never");
 }
-
-const AMOUNT = /^(amount|total|totalamount|amountdue|paymentamount|value|sum|grandtotal|unitamount|price)$/;
-const CURRENCY = /^(currency|currencycode|currency_code|currencyid|ccy)$/i;
-
-/** How much money a call moves, as far as what is sent says. */
-export function amountIn(op: Operation, sent: unknown): { amount: number; currency?: string } | undefined {
-  let best: { amount: number; rank: number } | undefined, currency: string | undefined;
-  const look = (v: unknown, depth: number) => {
-    if (Array.isArray(v)) return v.forEach((x) => look(x, depth));
-    if (!isObject(v)) return;
-    for (const [k, x] of Object.entries(v)) {
-      const name = k.toLowerCase().replace(/[^a-z]/g, "");
-      if (typeof x === "string" && CURRENCY.test(k)) currency ??= x.toUpperCase();
-      const n = typeof x === "number" ? x : typeof x === "string" && /^-?\d+(\.\d+)?$/.test(x) ? Number(x) : NaN;
-      if (AMOUNT.test(name) && !Number.isNaN(n)) {
-        const rank = depth * 10 + (name.includes("amount") ? 0 : 1);
-        // Several at the same depth are several payments.
-        if (!best || rank < best.rank) best = { amount: Math.abs(n), rank }; else if (rank === best.rank) best.amount += Math.abs(n);
-      }
-      if (typeof x === "object") look(x, depth + 1);
-    }
-  };
-  look(sent, 0);
-  void op;
-  return best ? { amount: best.amount, ...(currency ? { currency } : {}) } : undefined;
-}

@@ -102,7 +102,7 @@ function near(names: string[], under: Part): string[] {
 export const PATTERNS: Record<string, string> = {
   [SPAN]: 'a length of time, such as "3 days" or "2 working days"', [TOOL_NAME]: "a name in lowercase, with _ between words",
   "^[a-z][a-z0-9]*(-[a-z0-9]+)*$": "a name in lowercase, with - between words", "^[A-Za-z][A-Za-z0-9_]*$": "a name of letters, digits and _", "^[a-z][a-z0-9_]*$": "a name in lowercase, with _ between words",
-  "^\\d{4}-\\d\\d-\\d\\d$": 'a day, such as "2026-06-15"', "^/": "text that starts with /", "^[A-Z]{3}$": "a currency in three capitals, such as GBP",
+  "^\\d{4}-\\d\\d-\\d\\d$": 'a day, such as "2026-06-15"', "^/": "text that starts with /", "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$": "an email address", "^[A-Z]{3}$": "a currency in three capitals, such as GBP",
   "^([01]\\d|2[0-3]):[0-5]\\d$": 'a time, such as "09:30"', "^#[0-9a-fA-F]{6}$": 'a colour, such as "#1a5fb4"', "^\\d+ ?(minutes?|hours?|days?|working days?|weeks?|months?|years?)$": 'a length of time, such as "3 days"',
 };
 const or = (l: string[]) => (l.length < 2 ? l.join("") : `${l.slice(0, -1).join(", ")} or ${l.at(-1)}`);

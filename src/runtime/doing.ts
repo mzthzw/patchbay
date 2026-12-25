@@ -5,7 +5,7 @@ import type { Blueprint, CallUse, PlatformUse, Tool } from "../blueprint/types.t
 import type { Operation } from "../catalogue/types.ts";
 import { openRules } from "../rules/index.ts";
 import { outside } from "../guards/outside.ts";
-import type { RuleBook, Ruling, Who } from "../rules/types.ts";
+import type { Coins, RuleBook, Ruling, Who } from "../rules/types.ts";
 import { may, seen, sending, type May } from "./access.ts";
 import { fixed, isObject, isSetting, listAt, misfits, undoes } from "./calls.ts";
 import { dayIn } from "./clock.ts";
@@ -13,7 +13,8 @@ import { breaks } from "./facts.ts";
 import { nameOf, whoseFor, type Login } from "./logins.ts";
 import { Unread, type Bytes, type Listed, type Moment, type Person, type Read, type RuleKeeper } from "./ports.ts";
 import type { Recorder } from "./record.ts";
-import { amountIn, matches } from "./rules.ts";
+import { amountAt, amountIn, amountText, coinsIn, currencySeen, unsureOf, type Amount } from "./money.ts";
+import { matches } from "./rules.ts";
 import { signed } from "./signed.ts";
 import { update } from "./stores.ts";
 import { empty, evaluate, same, text, waits, type Scope } from "./values.ts";
@@ -107,7 +108,7 @@ const idsIn = (op: Operation, given: Record<string, unknown>) => Object.entries(
 
 export async function look(scene: Scene, want: Want): Promise<Looked> {
   const { w, person } = scene, { op, use } = want, b = w.blueprint, name = platformName(w, use), read = op.effect === "read";
-  const m = may(b, op, { platform: nameOf(use), ...(want.tool ? { tool: want.tool } : {}), ...(want.scope ? { scope: want.scope } : {}), ...(want.found ? { found: true } : {}), person: person ?? { groups: [] }, ...(w.house ? { fixed: w.house } : {}) });
+  let m = may(b, op, { platform: nameOf(use), ...(want.tool ? { tool: want.tool } : {}), ...(want.scope ? { scope: want.scope } : {}), ...(want.found ? { found: true } : {}), person: person ?? { groups: [] }, ...(w.house ? { fixed: w.house } : {}) });
   if (m.go === "no") throw new Stopped("off", `"${op.title}" in ${name} was not done: ${m.says}.${want.found ? " Nothing else will get round this. Tell the person it is not something you may do here." : ""}`);
   if (!read && scene.draft) throw new Stopped("off", `"${op.title}" was not done: a person has this conversation now, and what is written is for them to do.`);
   if (want.found) {
@@ -116,8 +117,9 @@ export async function look(scene: Scene, want: Want): Promise<Looked> {
   }
 
   const cut = sending(want.given, m.send);
+  m = asksOver(scene, want, cut.given, m);
   if (cut.wrong.length) throw new Stopped("off", `"${op.title}" was not done: ${cut.wrong.join(", ")} may not be sent.`);
-  const moment = (given: Record<string, unknown>) => ({ on: onOf(op, use), fields: given, agent: b.name, conversation: scene.talk, person: person ?? nobody, today: scene.today, before: scene.before, setting: scene.settings, now: clockOf(w).now(), ...(want.scope ? { roots: around(op, want.scope) } : {}), ...(want.yes?.length ? { yes: want.yes } : {}) });
+  const moment = (given: Record<string, unknown>) => ({ on: onOf(op, use), fields: given, agent: b.name, conversation: scene.talk, person: person ?? nobody, today: scene.today, before: scene.before, setting: scene.settings, now: clockOf(w).now(), coin: coinsOf(scene, op, use, given), ...(want.scope ? { roots: around(op, want.scope) } : {}), ...(want.yes?.length ? { yes: want.yes } : {}) });
   let given = cut.given;
   const looked: Looked = { want, may: m, given, asks: [], say: [], hide: [], rulings: [], moment: moment(given), keepers: [] };
 
@@ -138,7 +140,7 @@ export async function look(scene: Scene, want: Want): Promise<Looked> {
 
   if (!read) {
     if (b.guards?.outside !== "mark" && !open) {
-      const v = (w.outside ?? outside).follow({ ...looked.moment, fields: loose(op, given) }, { ...scene.known, own: scene.settings, set: want.set });
+      const v = (w.outside ?? outside).follow({ ...looked.moment, fields: loose(op, given) }, { ...scene.known, own: scene.settings, set: want.set, coins: Object.fromEntries(Object.entries(coinsIn(op, given, { use: use.money, currency: seenIn(scene, given) })).filter(([, a]) => a.small).map(([k, a]) => [k, String(a.amount)])) });
       looked.rulings.push(...(v.rulings ?? []).map((r) => ({ ...r, effect: op.effect, at: new Date(clockOf(w).now()).toISOString() })));
       if (v.go === "stop") throw new Stopped("rule", v.tell ?? "This follows from something written by somebody outside, and was not done.", { rulings: v.rulings ?? [] });
       if (v.go === "ask") for (const a of v.ask ?? [{ rule: "outside", says: "A value in it stands only in text that somebody outside wrote.", who: "person" as Who }]) looked.asks.push(a.who === "person" ? { ...a, who: approver(b) } : a);
@@ -161,7 +163,7 @@ export async function look(scene: Scene, want: Want): Promise<Looked> {
     if (held.length) throw new Stopped("wrong", `"${op.title}" was not sent, because ${name} would refuse it: ${held.slice(0, 4).map((x) => x.says).join(" ")}`);
   }
   await guarded(scene, op, use, given, open, false);
-  if (op.effect === "money" && !open) { passes(b, op, given); await spending(scene, op, given, false); }
+  if (op.effect === "money" && !open) { passes(scene, op, use, given); await spending(scene, op, use, given, false); }
   return looked;
 }
 /** Who says yes where no rule names anybody. */
@@ -195,19 +197,52 @@ async function guarded({ w, person, talk, today, settings }: Scene, op: Operatio
   }
 }
 
+// ---- how much money it is
+
+const seenIn = (s: Scene, given: unknown, got?: unknown) => currencySeen([...s.before.map((b) => b.got), ...(got === undefined ? [] : [got])], given);
+/** How much a call moves, in pounds and not in pence, with the currency of the record it is about where the call names none. */
+export function movedBy(s: Scene, op: Operation, use: PlatformUse, given: unknown, usual?: string, got?: unknown): Amount | undefined {
+  const seen = seenIn(s, given, got) ?? (isObject(got) && typeof got.currency === "string" && got.currency.length === 3 ? got.currency.toUpperCase() : undefined), a = amountIn(op, given, { use: use.money, currency: seen ?? usual });
+  return a && !a.currency && seen ? { ...a, currency: seen } : a;
+}
+/** What a rule book is told of a number in a call, or in the answer of a read. */
+const coinsOf = (s: Scene, op: Operation, use: PlatformUse, given: Record<string, unknown>): Coins => (path, n, usual, from) => {
+  const hit = from ? find(s.w, from.call) : { op, use };
+  if (!hit) return undefined;
+  const seen = from ? undefined : seenIn(s, given), a = amountAt(hit.op, from ? "result" : "body", path, from ? from.answer : given, n, { use: hit.use.money, currency: seen ?? usual });
+  return a && { amount: a.amount, ...(a.currency ?? seen ? { currency: a.currency ?? seen! } : {}), ...(a.unsure ? { unsure: unsureOf(platformName(s.w, hit.use), a.unsure) } : {}) };
+};
+/** `ask: { over }` of a tool: the amount as people say it, whatever the platform counts in. */
+function asksOver(s: Scene, want: Want, given: Record<string, unknown>, m: May): May {
+  const ask = want.tool?.ask;
+  if (!isObject(ask) || m.level !== "tool" || m.go === "no" || want.op.effect === "read") return m;
+  const { over, field, currency } = ask as { over: number; field: string; currency?: string }, bare = (v: string) => v.trim().replace(/^=\s*/, "").replace(/^\{([^{}]*)\}$/, "$1").trim();
+  const pathTo = (v: unknown, path: string[] = []): string[] | undefined => { if (typeof v === "string") return bare(v) === bare(field) ? path : undefined; if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) { const p = pathTo(x, [...path, k]); if (p) return p; } return undefined; };
+  const steps = (list: Tool["steps"]): { call: string; with?: unknown }[] => list.flatMap((x) => ("call" in x ? [x] : "each" in x ? steps(x.do) : []));
+  const a = movedBy(s, want.op, want.use, given, currency);
+  // What the tool compares goes straight into a call, this one or another of its writes: it is counted as that call counts it.
+  let at = pathTo(want.set), n = at && Number(at.reduce<unknown>((v, k) => (v as Record<string, unknown> | undefined)?.[k], given)), hit: { op: Operation; use: PlatformUse } | undefined = at && want;
+  if (!at && want.scope) for (const x of steps(want.tool!.steps)) { const h = find(s.w, x.call); if (h && h.op.effect !== "read" && (at = pathTo(x.with))) { hit = h; try { n = Number(evaluate(field, want.scope)); } catch { n = NaN; } break; } }
+  const one = at && Number.isFinite(n) ? amountAt(hit!.op, "body", at, hit === want ? given : {}, n!, { use: hit!.use.money, currency: a?.currency ?? currency }) : want.op.effect === "money" ? a : undefined;
+  if (!one) return m;
+  const other = one.currency ?? a?.currency, more = !!one.unsure || Math.abs(one.amount) > over || (!!currency && !!other && other !== currency.toUpperCase());
+  return more ? { ...m, go: "ask" } : at ? { ...m, go: "yes" } : m;
+}
+
 /** `handover.over`: what moves more goes to a person, and so does what cannot be told. */
-function passes(b: Blueprint, op: Operation, given: Record<string, unknown>) {
-  const o = b.handover?.over, a = o && amountIn(op, given);
-  if (!o || (a && a.amount <= o.amount && (!o.currency || !a.currency || a.currency === o.currency))) return;
-  throw new Stopped("over", `"${op.title}" was not done: ${a ? `it moves ${a.amount}${a.currency ? ` ${a.currency}` : ""}` : "how much it moves cannot be told"}, and more than ${o.amount}${o.currency ? ` ${o.currency}` : ""} is for a person to do.`);
+function passes(s: Scene, op: Operation, use: PlatformUse, given: Record<string, unknown>) {
+  const o = s.w.blueprint.handover?.over, a = o && movedBy(s, op, use, given, o.currency);
+  if (!o || (a && !a.unsure && a.amount <= o.amount && (!o.currency || !a.currency || a.currency === o.currency.toUpperCase()))) return;
+  throw new Stopped("over", `"${op.title}" was not done: ${a?.unsure ? unsureOf(platformName(s.w, use), a.unsure) : a ? `it moves ${amountText(a)}` : "how much it moves cannot be told"}, and more than ${o.amount}${o.currency ? ` ${o.currency}` : ""} is for a person to do.`);
 }
 
 /** Money moved today, against `rules.spend`. What cannot be worked out is not let through. */
-async function spending({ w, today }: Scene, op: Operation, given: Record<string, unknown>, take: boolean): Promise<(() => Promise<void>) | undefined> {
-  const s = w.blueprint.rules?.spend;
+async function spending(scene: Scene, op: Operation, use: PlatformUse, given: Record<string, unknown>, take: boolean): Promise<(() => Promise<void>) | undefined> {
+  const { w, today } = scene, s = w.blueprint.rules?.spend;
   if (!s) return undefined;
-  const a = amountIn(op, given);
+  const a = movedBy(scene, op, use, given, s.currency);
   if (!a) throw new Stopped("limit", `"${op.title}" was not done: how much it moves cannot be told from what is sent, and this agent has a limit of ${s.perDay} ${s.currency} a day.`);
+  if (a.unsure) throw new Stopped("limit", `"${op.title}" was not done: this agent has a limit of ${s.perDay} ${s.currency} a day, and ${unsureOf(platformName(w, use), a.unsure)}.`);
   if (a.currency && a.currency !== s.currency.toUpperCase()) throw new Stopped("limit", `"${op.title}" was not done: it is in ${a.currency} and the limit is ${s.perDay} ${s.currency} a day.`);
   const key = `spent/${w.blueprint.name}/${today}`;
   let over: number | undefined;
@@ -224,7 +259,7 @@ export async function make(scene: Scene, looked: Looked): Promise<unknown> {
   const id = rec.step({ kind: "call", call: op.id, platform: nameOf(use), effect: op.effect, title: op.title, state: "running", send: seen(given, m.see).got, may: { go: m.go, from: m.from, says: m.says }, ...(looked.rulings.length ? { rulings: looked.rulings } : {}), ...(want.in ? { in: want.in } : {}), ...(want.step ? { step: want.step } : {}), ...(want.turn !== undefined ? { turn: want.turn } : {}) });
   let back: (() => Promise<void>) | undefined;
   try {
-    if (op.effect === "money") back = await spending(scene, op, given, true);
+    if (op.effect === "money") back = await spending(scene, op, use, given, true);
     await guarded(scene, op, use, given, false, true);
     const { value, login, status, more } = await send(scene, op, use, given, { key: want.key, ...(want.pages ? { pages: want.pages } : {}) });
     if (more) looked.say.push("There are more than these: only the first pages were read. Do not take what is missing here as not there.");
@@ -233,7 +268,7 @@ export async function make(scene: Scene, looked: Looked): Promise<unknown> {
     const show = (w.rules as { show?: (m: Moment, got: unknown) => Promise<{ got: unknown; left: number; hid: string[]; rulings: Ruling[] }> } | undefined)?.show;
     if (show && op.effect === "read") { const s = await show.call(w.rules, looked.moment, got); got = s.got; hidden = [...hidden, ...s.hid]; if (s.left) looked.say.push(`${s.left} more were left out, because a rule keeps them from this person.`); }
     rec.more(id, { state: "done", status, got, as: login.as, ...(hidden.length ? { hidden: [...new Set(hidden)] } : {}) });
-    if (op.effect !== "read") { const made = rec.changed({ platform: nameOf(use), effect: op.effect, call: op.id, what: whatOf(op, given, value), as: login.as, ...undoOf(scene, op, use, given, value) }); w.tell?.({ type: "changed", changed: made }); }
+    if (op.effect !== "read") { const made = rec.changed({ platform: nameOf(use), effect: op.effect, call: op.id, what: moneyOf(whatOf(op, given, value), op.effect === "money" ? movedBy(scene, op, use, given, undefined, value) : undefined), as: login.as, ...undoOf(scene, op, use, given, value) }); w.tell?.({ type: "changed", changed: made }); }
     scene.before.push({ call: op.id, given, got, at: new Date(clockOf(w).now()).toISOString() });
     scene.known.read.push({ from: "answer", call: op.id, at: new Date(clockOf(w).now()).toISOString(), value: got });
     for (const k of looked.keepers) await k.done(looked.moment, got);
@@ -369,6 +404,14 @@ export const zoneOf = (w: World): string => w.blueprint.starts.find((s) => "zone
 
 const NAMES = /^(number|name|title|subject|summary|reference|display_?name|invoice_?number|document_?number|key|label|email|text|channel)$/i;
 /** "Invoice INV-0042", from what was sent and what came back. */
+/** What a write that waits is called, with its amount, and every amount in it the way people write them. */
+export function priced(s: Scene, { want: { op, use }, given }: { want: Want; given: Record<string, unknown> }, what: string): { about: string; coins?: Record<string, string> } {
+  if (op.effect === "read") return { about: what };
+  const a = movedBy(s, op, use, given), small = Object.entries(coinsIn(op, given, { use: use.money, currency: a?.currency })).filter(([, x]) => x.small && x.amount);
+  return { about: op.effect === "money" ? moneyOf(what, a) : what, ...(small.length ? { coins: Object.fromEntries(small.map(([k, x]) => [k, x.currency ?? a?.currency ? amountText({ ...x, currency: x.currency ?? a!.currency! }) : amountText(x)])) } : {}) };
+}
+/** "Refund re_41, 50 GBP". */
+export const moneyOf = (what: string, a: Amount | undefined) => (a && a.currency && !a.unsure ? `${what}, ${amountText(a)}` : what);
 export function whatOf(op: Operation, given: unknown, got: unknown): string {
   const kind = op.record[0]!.toUpperCase() + op.record.slice(1);
   const name = (v: unknown, deep = 2): string | undefined => {

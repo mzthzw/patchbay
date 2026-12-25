@@ -14,6 +14,7 @@ import { isObject, listAt, misfits, paramShape, place, shapeAt, strongest } from
 import { isZone, nextTime, readCron } from "../runtime/clock.ts";
 import { may, namesOf, rights, scopesFor, sending, shown } from "../runtime/access.ts";
 import { about as concerns, breaks } from "../runtime/facts.ts";
+import { unknownIn } from "../runtime/money.ts";
 import { OWN } from "../runtime/names.ts";
 import { inReach, isPattern, matches } from "../runtime/rules.ts";
 import { expressions, FLOW_ROOTS, paths, reading, ROOTS } from "../runtime/values.ts";
@@ -468,8 +469,21 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
       if (typeof f.from === "string") { const r = resolve(f.from); if (r.op) mark(r, who); else { const n = near(f.from, ["read"]); say([...at, name, "from"], "stop", `there is no call "${f.from}"${n.length ? `; nearest: ${n.join(", ")}` : ""}`, n.map((x) => put([...at, name, "from"], x))); } }
     }
   }
+  /** What a tool is held to in money, where nobody says whether its platform counts in pounds or in pence. */
+  function counted(name: string, ask: Tool["ask"]) {
+    const spend = isObject(rules?.spend), over = isObject(b.handover) && isObject((b.handover as { over?: unknown }).over), books = !!rules?.books?.some((n) => typeof n === "string" && Object.values(options.book?.(n)?.book?.facts ?? {}).some((f) => f?.type === "money"));
+    for (const id of by.get(name) ?? by.get(`flow ${name}`) ?? []) {
+      const op = calls.get(id)!, use = platforms.find((p) => p.id === platformOf(id)), n = use ? platforms.indexOf(use) : -1;
+      const held = op.effect === "money" ? [...(spend ? [`the limit of ${String(rules!.spend!.perDay)} ${rules!.spend!.currency} a day`] : []), ...(over ? ["what is handed over"] : [])] : [];
+      if (op.effect !== "read" && isObject(ask) && "over" in ask) held.push(`asking over ${String(ask.over)}`);
+      if (!use || (!held.length && !(books && op.effect === "money"))) continue;
+      const field = unknownIn(op, use.money);
+      if (field) say(["platforms", n, "money"], held.length ? "stop" : "note", `it is not known whether ${home.get(use.alias ?? use.id)?.name ?? use.id} counts "${field}" of ${id} in pounds or in pence: its description does not say, and ${held.length ? `${held.join(" and ")} hangs on it` : "a rule about money may hang on it"}`, [put(["platforms", n, "money"], "whole", "5000 is 5,000 pounds"), put(["platforms", n, "money"], "smallest", "5000 is 50.00 pounds")], { step: "platforms" });
+    }
+  }
   /** Whether what it does is asked about, and what is missing for money. */
   function asking(name: string, did: Effect[], ask: Tool["ask"], askAt: Path) {
+    counted(name, ask);
     if (strongest(did) === "read" || !rules || !sound(["rules"])) return;
     if (ask === undefined) for (const e of new Set(did)) if (e !== "read" && !rules.ask?.[e] && [...(by.get(name) ?? by.get(`flow ${name}`) ?? [])].some((id) => calls.get(id)?.effect === e && may(settled, calls.get(id)!).level === "rules") && !out.some((p) => p.at === `rules.ask.${e}`)) say(["rules", "ask", e], "note", `"${name}" ${VERB[e]} and no rule says whether to ask first, so it asks every time`, [put(["rules", "ask", e], "always", "Always ask"), put(["rules", "ask", e], "never", "Run without asking")]);
     if (!did.includes("money")) return;

@@ -13,7 +13,7 @@ import { fitted, type Block } from "./model.ts";
 import type { Moment, Person } from "./ports.ts";
 import { Recorder, runId } from "./record.ts";
 import { repeatOf } from "./repeat.ts";
-import { amountIn } from "./rules.ts";
+import { amountIn } from "./money.ts";
 import type { RunFull, RunRow, Waiting } from "./run.ts";
 import { nothingYet, runSteps, type Planned, type Yeses } from "./steps.ts";
 import { under, update } from "./stores.ts";
@@ -218,7 +218,7 @@ export function flowsOf(w: World, o: Uses): FlowsAtWork {
     async spent(run) {
       const book = (await w.store.get(bookKey(run)))?.value as Book | undefined, doc = (await store.get(runKey(run)))?.value as Doc | undefined, in1 = flows.find((f) => f.id === doc?.flow)?.most?.spend?.currency ?? "";
       let amount = 0;
-      for (const c of book?.before ?? []) { const op = w.calls.get(c.call); if (op?.effect !== "money") continue; const a = amountIn(op, c.given); if (!a) return { amount: 0, currency: "an amount that cannot be told" }; if (a.currency && a.currency !== in1.toUpperCase()) return { amount: a.amount, currency: a.currency }; amount += a.amount; }
+      for (const c of book?.before ?? []) { const hit = find(w, c.call), op = hit?.op; if (op?.effect !== "money") continue; const a = amountIn(op, c.given, { use: hit!.use.money, currency: in1 }); if (!a || a.unsure) return { amount: 0, currency: "an amount that cannot be told" }; if (a.currency && a.currency !== in1.toUpperCase()) return { amount: a.amount, currency: a.currency }; amount += a.amount; }
       return { amount, currency: in1 };
     },
     tell: (run) => inside(run.id, async (x) => {

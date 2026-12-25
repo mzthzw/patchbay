@@ -4,6 +4,9 @@
 import type { Effect } from "../catalogue/types.ts";
 
 /** rules/<name>.yaml, shared by any agent that lists it. */
+/** What a number in a call comes to as money: pence turned into pounds, with the currency the call names. `from`: it stands in the answer of a read. Undefined: not one of the call's own. */
+export type Coins = (path: readonly string[], n: number, usual?: string, from?: { call: string; answer: unknown }) => { amount: number; currency?: string; /** Why it is not known. */ unsure?: string } | undefined;
+
 export interface RuleBook {
   patchbay: 1; name: string; title: string; about: string;
   /** What the rules speak of, by name. The rules stay the same when the platform changes; only `at` does. */

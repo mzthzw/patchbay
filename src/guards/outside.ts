@@ -111,10 +111,12 @@ export function strangers(given: unknown, known: Known, person?: unknown): { at:
   if (!src.free.length) return [];
   const out: { at: string; says: string; from: string }[] = [];
   for (const v of all) {
-    if (src.fields.has(tight(v.says)) || stands(v, src.words)) continue;
-    if (v.kind === "amount" && Math.abs(Number(v.says.replace(/[^\d.-]/g, ""))) < 10) continue;
+    // Sent in pence, and written in pounds by whoever said it: 5000 and £50 are one value.
+    const coins = known.coins?.[v.at], both = coins === undefined ? [v] : [{ ...v, kind: "amount" as const }, { ...v, kind: "amount" as const, says: coins }];
+    if (both.some((x) => src.fields.has(tight(x.says)) || stands(x, src.words))) continue;
+    if (v.kind === "amount" && Math.abs(Number((coins ?? v.says).replace(/[^\d.-]/g, ""))) < 10) continue;
     // An address or a long number that is found nowhere has been changed or put together on the way, and is held the same.
-    const at = src.free.find((p) => stands(v, p)), sure = v.kind === "link" || v.kind === "address" || (v.kind === "number" && tight(v.says).length >= 8);
+    const at = src.free.find((p) => both.some((x) => stands(x, p))), sure = coins !== undefined ? false : v.kind === "link" || v.kind === "address" || (v.kind === "number" && tight(v.says).length >= 8);
     if (at) out.push({ at: v.at, says: v.says, from: at.from });
     else if (sure) out.push({ at: v.at, says: v.says, from: "nowhere it can be traced to" });
   }

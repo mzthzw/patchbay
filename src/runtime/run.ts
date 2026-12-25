@@ -81,7 +81,7 @@ export interface Waiting {
   asker: string; who: string;
   says: string;
   /** Everything it covers. One yes is for all of it, exactly as shown. */
-  writes: { call: string; title: string; platform: string; effect: Effect; send: unknown; /** Where a value came from, when it came from outside: { "to": "an email from ama@northwind.example" }. */ from?: Record<string, string> }[];
+  writes: { call: string; title: string; platform: string; effect: Effect; send: unknown; /** Amounts in it that the platform counts in pence, by their path, as people write them: { amount: "50 GBP" }. */ coins?: Record<string, string>; /** Where a value came from, when it came from outside: { "to": "an email from ama@northwind.example" }. */ from?: Record<string, string> }[];
   /** What asked for it: a setting, a rule, or a value that came from outside. */
   because: { says: string; rule?: string; from?: string }[];
   /** More than yes or no is wanted. */

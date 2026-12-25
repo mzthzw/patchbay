@@ -2,7 +2,7 @@
 // a rule that is beaten falls away; then one that stops, or cannot be worked out, stops it; then what must be done first,
 // limits, and who must say yes. Nothing here can be talked round: it sees fields and answers, never the model's reasons.
 import type { Moment, OpenRules, Person, Read, RuleKeeper, Store, Think, Verdict } from "../runtime/ports.ts";
-import { asOf, finder, formula, look, ready, readFor, type Fault, type ReadyBook, type ReadyRule } from "./book.ts";
+import { asOf, coined, finder, formula, look, ready, readFor, type Fault, type ReadyBook, type ReadyRule } from "./book.ts";
 import { dayIn } from "./days.ts";
 import { compile } from "./work.ts";
 import { dotted, parse, walk } from "./language.ts";
@@ -10,7 +10,7 @@ import { isMoney, moneyText, plus } from "./numbers.ts";
 import { fits, placeText, watches, type Place } from "./place.ts";
 import { modelReader, readable, type Reader } from "./reader.ts";
 import { whoIn } from "./tables.ts";
-import type { Per, RuleBook, Ruling, Who } from "./types.ts";
+import type { Coins, Per, RuleBook, Ruling, Who } from "./types.ts";
 import { context, equal, inCurrency, nothing, say, toNumber, truth, unclear, Unclear, type Case, type Cx } from "./work.ts";
 
 /** A yes that was given: whose, and to which rule. */
@@ -26,6 +26,8 @@ export type RuleMoment = Moment & {
   known?: Record<string, unknown>;
   /** The time, where it is not now. */
   now?: number;
+  /** Reads an amount as the platform counts it. Absent: numbers are taken as they stand. */
+  coin?: Coins;
 };
 export type RuleVerdict = Omit<Verdict, "ask"> & {
   ask?: { rule: string; says: string; who: Who; within?: string; late?: unknown; /** Ids and emails of people whose yes will not count. */ not?: string[] }[];
@@ -76,7 +78,7 @@ class Books {
 const caseOf = (s: Scene, b: ReadyBook, fields = s.fields): Case => {
   const m = s.moment;
   return {
-    fields, now: s.now, today: b.book.calendar && m.now !== undefined ? dayIn(b.env.days.zone, s.now) : m.today, before: m.before, known: s.known.get(b) ?? new Map(),
+    fields, now: s.now, today: b.book.calendar && m.now !== undefined ? dayIn(b.env.days.zone, s.now) : m.today, before: m.before, known: s.known.get(b) ?? new Map(), ...(m.coin ? { coin: m.coin } : {}),
     roots: { ...m.roots, person: m.person, setting: m.setting, call: "call" in m.on ? { id: m.on.call, platform: m.on.platform, record: m.on.record, effect: m.on.effect } : "tool" in m.on ? { tool: m.on.tool } : undefined, ...("answer" in m.on ? { answer: m.on.answer } : {}) },
   };
 };
@@ -178,8 +180,8 @@ export function openKeeper(books: RuleBook[], uses: RuleUses): Keeper {
       if (unclear(given)) { if (given.kind === "unread" && given.name && given.name !== name && !known.has(given.name)) return await fetchFact(b, given.name, s); return void known.set(name, new Unclear("broken", `${name} could not be read: ${given.why}`, name)); }
       const key = `${how.call} ${JSON.stringify(given)}`;
       if (!s.got.has(key)) s.got.set(key, uses.read(how.call, given as Record<string, unknown>, s.moment.person));
-      const got = await s.got.get(key), v = compile(parse(how.give), { ...b.env, facts: Object.create(null), words: new Map() })(context(b.env, { ...caseOf(s, b), fields: got && typeof got === "object" && !Array.isArray(got) ? (got as Record<string, unknown>) : { answer: got }, known: new Map() }));
-      known.set(name, unclear(v) ? new Unclear(v.kind, v.kind === "missing" ? `${name} is not there: ${how.call} gave no ${how.give}` : `${name}: ${v.why}`, name) : v);
+      const got = await s.got.get(key), v = compile(parse(how.give), { ...b.env, facts: Object.create(null), words: new Map() })(context(b.env, { ...caseOf(s, b), fields: got && typeof got === "object" && !Array.isArray(got) ? (got as Record<string, unknown>) : { answer: got }, known: new Map() })), whole = coined(v, parse(how.give), cx, b.env.facts[name], name, { call: how.call, answer: got });
+      known.set(name, unclear(whole) ? new Unclear(whole.kind, whole.kind === "missing" ? `${name} is not there: ${how.call} gave no ${how.give}` : `${name}: ${whole.why}`, name) : whole);
     } catch (e) { known.set(name, new Unclear("broken", `${name} could not be read: ${(e as Error).message}`, name)); }
   }
   /** Fills in what is written after "=", at any depth. */
@@ -392,7 +394,7 @@ export function openKeeper(books: RuleBook[], uses: RuleUses): Keeper {
     let n: number, currency: string | undefined;
     if (t.of === "calls") n = 1;
     else {
-      const v = a.r.also ? a.r.also(cx) : new Unclear("unknown", "it does not say what to add up");
+      const v = a.r.also ? coined(a.r.also(cx), a.r.alsoTree, cx, { type: "money", ...(t.currency ? { currency: t.currency } : {}) }, t.of) : new Unclear("unknown", "it does not say what to add up");
       if (unclear(v)) return v;
       if (isMoney(v)) { currency = t.currency ?? a.r.book.book.currency ?? v.currency; const z = inCurrency(v, currency, cx.env); if (unclear(z)) return z; n = z.amount; }
       else { const x = toNumber(v); if (unclear(x)) return x; if (t.currency) return new Unclear("kind", `${t.of} is ${x} with no currency, and the limit is in ${t.currency}`); n = x; }

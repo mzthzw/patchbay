@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import type { Step, Tool } from "../blueprint/types.ts";
 import type { Effect } from "../catalogue/types.ts";
 import { isObject } from "./calls.ts";
-import { clockOf, find, look, make, onOf, platformName, Stopped, whatOf, type Asking, type Looked, type Scene, type Want } from "./doing.ts";
+import { clockOf, find, look, make, onOf, platformName, priced, Stopped, whatOf, type Asking, type Looked, type Scene, type Want } from "./doing.ts";
 import { repeatOf } from "./repeat.ts";
 import { heardOf } from "./telling.ts";
 import { evaluate, fill, isLater, Later, truthy, ValueError, waits, type Scope } from "./values.ts";
@@ -15,7 +15,7 @@ export interface Kept { done: Record<string, { got: unknown; read?: true }>; /**
 export const nothingYet = (): Kept => ({ done: {}, begun: {} });
 
 /** One write that waits for a yes. `open`: it hangs on an answer that is not there yet, so its values cannot be shown. */
-export interface Planned { at: string; step: string; turn?: number; call: string; title: string; platform: string; record: string; effect: Effect; given: Record<string, unknown>; was?: Record<string, unknown>; asks: Asking[]; about: string; open?: true }
+export interface Planned { at: string; step: string; turn?: number; call: string; title: string; platform: string; record: string; effect: Effect; given: Record<string, unknown>; was?: Record<string, unknown>; asks: Asking[]; about: string; open?: true; /** Amounts sent in pence, by their path, as people write them. */ coins?: Record<string, string> }
 export interface Yeses { writes: Planned[]; by: { rule: string; by: { id: string; name: string; email?: string; groups?: string[] }; at: string }[] }
 
 export interface Steps {
@@ -168,7 +168,7 @@ class Going {
 
   planned(l: Looked, at: string, step: string, turn?: number): Planned {
     const { op, use } = l.want, was = op.effect === "change" ? before(this.scene, l) : undefined;
-    return { at, step, ...(turn !== undefined ? { turn } : {}), ...onOf(op, use), title: this.titleOf(op.title), given: plainly(l.given), ...(was ? { was } : {}), asks: l.asks, about: whatOf(op, l.given, was ?? {}) };
+    return { at, step, ...(turn !== undefined ? { turn } : {}), ...onOf(op, use), title: this.titleOf(op.title), given: plainly(l.given), ...(was ? { was } : {}), asks: l.asks, ...priced(this.scene, l, whatOf(op, l.given, was ?? {})) };
   }
 
   /** A tool that makes one write is known by its own name, which says more than the vendor's: "Send the reminder". */
