@@ -23,7 +23,7 @@ export interface Searched {
   gate?: (doc: KeptDoc) => Promise<boolean | undefined>;
 }
 export interface Ask1 { ask: string; who: ReadonlySet<Label>; give: number; today: string }
-export interface Given extends Hit { base: string; score: number; fit: number; /** Said word for word. */ exact?: true }
+export interface Given extends Hit { base: string; score: number; fit: number; /** Holds one word of several that were asked, and not in a heading. */ stray?: true; /** Said word for word. */ exact?: true }
 export interface Answer {
   given: Given[]; rows: Piece[]; found: Known;
   /** Words read as another, since nothing has them as written. */
@@ -39,7 +39,7 @@ export interface Answer {
 /** How a close reading is weighed. Set by trying them on the example bases and on published sets; see test/knowledge. */
 export const CLOSE = { near: 0.35, heads: 0.25, fit: 0.6, yes: 0.62, partly: 0.36, join: 60, look: 40 };
 
-interface Read { fit: number; heads: number; near: number; words: number }
+interface Read { /** How many of the ideas it holds. */ held: number; fit: number; heads: number; near: number; words: number }
 
 /** One piece against the question. `rare`: what each idea weighs, from what this person may read. */
 export function closely(ideas: Idea[], rare: number[], usual: [number, number, number], hit: Hit, language: Language): Read {
@@ -79,7 +79,7 @@ export function closely(ideas: Idea[], rare: number[], usual: [number, number, n
     for (let x = 0, y = 0; x < a.length && y < c.length; ) { d = Math.min(d, Math.abs(c[y]! - a[x]!)); if (a[x]! < c[y]!) x++; else y++; }
     if (d < 25) near += w / Math.max(1, d) ** 0.6;
   }
-  return { fit: fit / all, heads: heads / all, near: could ? near / could : 0, words };
+  return { held: held.filter(Boolean).length, fit: fit / all, heads: heads / all, near: could ? near / could : 0, words };
 }
 
 const newest = (a: Hit, b: Hit) => (b.doc.changed ?? "").localeCompare(a.doc.changed ?? "") || (a.piece.id < b.piece.id ? -1 : 1);
@@ -118,7 +118,8 @@ export async function search(bases: Searched[], ask: Ask1): Promise<Answer> {
       for (const h of f.finds.hits) {
         const r = closely(ideas[f.base]!, rare, [4, 6, 180], h, language(b));
         const exact = h.piece.kind === "answer" && [...h.piece.heads, ...(h.piece.also ?? [])].some((q) => plain(q, language(b)) === asked);
-        given.push({ ...h, base: b.name, fit: r.fit, score: r.words * (1 + CLOSE.near * r.near + CLOSE.heads * r.heads + CLOSE.fit * r.fit) + (exact ? 1000 : 0), ...(exact ? { exact: true as const } : {}) });
+        const stray = r.held === 1 && ideas[f.base]!.length > 1 && !r.heads;
+        given.push({ ...h, base: b.name, fit: r.fit, ...(stray ? { stray: true as const } : {}), score: r.words * (1 + CLOSE.near * r.near + CLOSE.heads * r.heads + CLOSE.fit * r.fit) + (exact ? 1000 : 0), ...(exact ? { exact: true as const } : {}) });
       }
     }
     const byWords = given.filter((g) => g.words !== undefined || g.fit > 0).sort((a, b) => b.score - a.score || (a.piece.id < b.piece.id ? -1 : 1));
@@ -156,7 +157,7 @@ export async function search(bases: Searched[], ask: Ask1): Promise<Answer> {
     // Something was refused: it is asked again without that, so that nothing about it can be told from the rest.
     if (stopped && round < 8) { await find(); continue; }
     const best = Math.max(0, ...out.map((g) => (g.exact ? 1 : g.fit)));
-    let known: Known = rows.length || best >= CLOSE.yes ? "yes" : best >= CLOSE.partly ? "partly" : "no";
+    let known: Known = rows.length || best >= CLOSE.yes ? "yes" : best >= CLOSE.partly && out.some((g) => g.exact || (!g.stray && g.fit >= CLOSE.partly)) ? "partly" : "no";
     const closest = Math.max(-1, ...out.map((g) => { const m = bases.find((b) => b.name === g.base)!.head.meaning; return g.near !== undefined && m?.floor !== undefined ? g.near - m.floor : -1; }));
     if (known === "no" && closest > 0) known = "partly";
     else if (known === "partly" && closest > 0.12) known = "yes";

@@ -78,3 +78,8 @@ test("check: a new source that nobody was named for is a mistake with its line, 
   writeFileSync(at, yaml(r.root).replace("readers:\n", 'readers:\n  - { group: yard, sources: ["yard/other/**"] }\n')); await r.run(["kb", "build", "staff"]);
   const part = await check(); assert.equal(part.length, 1, part.join("\n")); assert.match(part[0]!, /^note.*nobody may see yard\/yard\.md: "readers" names parts of the source, and not this one/);
 });
+test("how long: a time is the answer, though the page says no such word; one word in common is not an answer", async () => {
+  const r = await repo({ ...FILES, "knowledge/staff/papers/kilns.md": "# Kilns\n\n## Classes\n\n| Class | What it is | Cool it for |\n|---|---|---|\n| 1 | Small | 4 hours |\n| 2 | Large | 30 hours |\n\n## Who does what\n\n- Orla Fenn fires class 1 and class 2 kilns.\n- Bram Tolley checks a class 1 kiln.\n\n## Returns\n\nA cracked tile is booked in and sent back.\n" }); await r.run(["kb", "build", "staff"]);
+  const got = await r.run(["kb", "ask", "staff", "how long must a class 1 kiln stand"]); assert.match(got.text.split("\n").slice(0, 12).join("\n"), /4 hours/, got.text);
+  const none = await r.run(["kb", "ask", "staff", "how do I book a helicopter"]); assert.doesNotMatch(none.text, /cracked tile/, none.text);
+});

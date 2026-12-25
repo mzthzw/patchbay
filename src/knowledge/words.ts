@@ -174,6 +174,9 @@ contact, get in touch, reach
 opening hours, business hours, office hours
 `.trim().split("\n").map((l) => l.split(",").map((w) => w.trim()));
 
+/** "How long" and "how soon" are answered by a time, and "long" is seldom in the answer. */
+const TIMES = ["minute", "hour", "day", "week", "month", "year"].map((w) => stem(w, "en"));
+
 /** From each way of saying something, as stems, to the other ways. */
 type Meanings = Map<string, { way: string[]; others: string[][] }[]>;
 function meanings(language: Language, own?: string[][]): Meanings {
@@ -209,11 +212,13 @@ export function ideasOf(question: string, language: Language = "en", own?: strin
     const twin = all.find((x, n) => n > i && x.at === w.at);
     places.push({ word: w.word, at: w.at, ...(twin ? { joined: twin.word } : {}) });
   });
-  const kept = places.filter((p) => !asked!.has(p.word) || p.joined), use = kept.length ? kept : places;
+  const plain = language === "en" ? wordsOf(question, language, true) : [], timed = new Set(plain.filter((w, i) => /^(?:long|soon|quick|quickli|fast)$/.test(w.word) && plain[i - 1]?.word === "how").map((w) => w.at));
+  const kept = places.filter((p) => !asked!.has(p.word) || p.joined || timed.has(p.at)), use = kept.length ? kept : places;
   const out: Idea[] = use.map((p) => ({ ways: [{ words: [p.word], weight: 1 }] }));
   const add = (i: number, words: string[], weight: number) => { const w = out[i]!.ways; if (!w.some((x) => same(x.words, words)) && !words.includes(use[i]!.word)) w.push({ words, weight }); };
   use.forEach((p, i) => {
     if (p.joined) add(i, [p.joined], 1);
+    if (timed.has(p.at)) for (const t of TIMES) add(i, [t], 0.6);
     // One word here and two there, or the other way round.
     const next = use[i + 1];
     if (next?.at === p.at + 1 && !/\d/.test(p.word + next.word)) { const one = stem(p.word + next.word, language); add(i, [one], 0.9); add(i + 1, [one], 0.9); }

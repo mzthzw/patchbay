@@ -16,3 +16,20 @@ all: first 26 of 48, first three 28 of 48, wrongly "not here" 20, rightly "not h
   kind two-places: first 4 of 4, first three 4 of 4, wrongly "not here" 0
   kind typo: first 3 of 4, first three 4 of 4, wrongly "not here" 0
 passages: in one piece 48, over several 0, in none 0
+
+2. Seen: made after number 1 was known, to mend two tests of the recall handbook. The questions themselves had not been read.
+   "How long" is answered by a time; one word in common, outside a heading, is no answer. Its code went in with this record.
+2026-12-25, commit 4d1e5fc with changes to src/knowledge that are not committed, documents of 3ba1ac8, by words alone, 4 bases, 49 pieces, 60 questions
+all: first 27 of 48, first three 29 of 48, wrongly "not here" 19, rightly "not here" 7 of 12 (in part 5, as if it were there 0)
+  customer-incident-desk-contracts: first 8 of 12, first three 8 of 12, wrongly "not here" 4, rightly "not here" 0 of 3 (in part 3, as if it were there 0)
+  customer-incident-desk-handbook: first 6 of 12, first three 6 of 12, wrongly "not here" 6, rightly "not here" 3 of 3 (in part 0, as if it were there 0)
+  product-recall-handbook: first 7 of 12, first three 8 of 12, wrongly "not here" 4, rightly "not here" 2 of 3 (in part 1, as if it were there 0)
+  product-recall-products: first 6 of 12, first three 7 of 12, wrongly "not here" 5, rightly "not here" 2 of 3 (in part 1, as if it were there 0)
+  kind exception: first 6 of 8, first three 6 of 8, wrongly "not here" 2
+  kind none: rightly "not here" 7 of 12 (in part 5, as if it were there 0)
+  kind number: first 7 of 8, first three 7 of 8, wrongly "not here" 1
+  kind other-words: first 0 of 16, first three 0 of 16, wrongly "not here" 16
+  kind same-words: first 7 of 8, first three 8 of 8, wrongly "not here" 0
+  kind two-places: first 4 of 4, first three 4 of 4, wrongly "not here" 0
+  kind typo: first 3 of 4, first three 4 of 4, wrongly "not here" 0
+passages: in one piece 48, over several 0, in none 0
