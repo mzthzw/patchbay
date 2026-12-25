@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, test } from "node:test";
 import { Mistake } from "../../src/cli/types.ts";
-import { madeOf, pageIs, ready, STAMP } from "../../src/server/page.ts";
+import { madeOf, pageIs, ready, STAMP, whyOf } from "../../src/server/page.ts";
 
 const root = mkdtempSync(join(tmpdir(), "patchbay-page-")), put = (path: string, text = "{}") => { mkdirSync(dirname(join(root, path)), { recursive: true }); writeFileSync(join(root, path), text); }, from = ["bench/index.html", "bench/src/main.tsx"];
 after(() => rmSync(root, { recursive: true, force: true }));
@@ -29,6 +29,10 @@ test("a page that is there is left alone until something it is made of has chang
   built(); assert.deepEqual(await start(), { said: [], built: 0 });
   put(from[1]!, "two"); assert.equal(pageIs(root), "old"); let r = await start(); assert.equal(r.built, 1);
   r = await start("it does not parse"); assert.equal(r.no, undefined); assert.match(r.said.at(-1)!, /the page from before is opened\. Why: it does not parse/);
+});
+test("a failed build is told by what is wrong and where, not by its heading", () => {
+  assert.equal(whyOf("node:internal/modules/run_main:123\n    ^\n\n\x1b[31mBuild failed with 1 error:\x1b[0m\n\n[builtin:vite-transform] Identifier expected.\n    ╭─[ bench/src/a.ts:12:7 ]\n"), "Identifier expected. (bench/src/a.ts:12:7)");
+  assert.equal(whyOf("x\nError: ENOSPC: no space left on device, write\n"), "Error: ENOSPC: no space left on device, write"); assert.equal(whyOf(""), undefined);
 });
 test("the start file is read by a shell and by node alike", { skip: process.platform === "win32" }, () => {
   const file = join(import.meta.dirname, "../../patchbay"), a = spawnSync(file, ["--version"], { encoding: "utf8" }), b = spawnSync(process.execPath, [file, "--version"], { encoding: "utf8" });

@@ -18,11 +18,17 @@ export function pageIs(root: string, dist = join(root, "bench/dist")): "here" | 
   try { const s = JSON.parse(readFileSync(join(dist, STAMP), "utf8")) as Stamp; return madeOf(root, s.from) === s.sum ? "here" : "old"; } catch { return "old"; }
 }
 
+/** The one line of a failed build that says what is wrong, and where. */
+export function whyOf(said: string): string | undefined {
+  const lines = said.replace(/\x1b\[[0-9;]*m/g, "").split("\n").map((l) => l.trim()).filter(Boolean), head = lines.findIndex((l) => /^(Error: )?Build failed with/.test(l)), place = /╭─\[ (.+?) \]/.exec(said.replace(/\x1b\[[0-9;]*m/g, ""))?.[1];
+  const line = (head >= 0 ? lines[head + 1] : undefined) ?? lines.find((l) => /error|cannot|not found|no space/i.test(l)); return line && `${line.replace(/^\[[^\]]+\] /, "")}${place && !line.includes(place) ? ` (${place})` : ""}`;
+}
+
 /** Runs the build in a process of its own, so that what it needs is never loaded here. Gives why it failed, or nothing. */
 const build = (root: string, signal: AbortSignal) => new Promise<string | undefined>((done) => {
   const p = spawn(process.execPath, [join(root, "bench/build.ts"), "--quiet"], { cwd: join(root, "bench"), stdio: ["ignore", "ignore", "pipe"], signal, windowsHide: true }); let said = "";
   p.stderr.on("data", (d: Buffer) => { said = (said + d).slice(0, 20_000); }); p.on("error", (e) => done(e.message));
-  p.on("close", (code) => done(code === 0 ? undefined : said.split("\n").map((l) => l.replace(/\x1b\[[0-9;]*m/g, "").trim()).find((l) => /error|cannot|not found|no space/i.test(l)) || `it ended with ${code}`));
+  p.on("close", (code) => done(code === 0 ? undefined : whyOf(said) ?? `it ended with ${code}`));
 });
 
 const NEEDS = ["platforms.json", "index.json", "search.json.gz", "data"];
