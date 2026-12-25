@@ -7,7 +7,7 @@ import { follows, seen } from "../../src/basic/tries.ts";
 import type { Known } from "../../src/basic/types.ts";
 import { technical } from "../../src/basic/words.ts";
 import { shelfAt } from "../../src/blueprint/shelf.ts";
-import type { Blueprint } from "../../src/blueprint/types.ts";
+import type { Blueprint, Test } from "../../src/blueprint/types.ts";
 import { path, play } from "../../src/path/index.ts";
 import { runTest } from "../../src/runtime/trial.ts";
 
@@ -32,6 +32,7 @@ test("nothing told of an example speaks of insides, and everybody in it is inven
 });
 test("a button pressed once is no example of its work", () => {
   for (const b of made) for (const t of b.tests) assert.equal(single(t), !t.given, t.name); for (const b of made) for (const t of examples(b, k)) assert.ok(!single(t), t.name);
+  const reply = { name: "Reply on a ticket", say: ["Please reply on a ticket."], script: [{ use: "list_threads" }, { use: "reply" }, { say: "Done." }], then: [{ asks: true }] } as Test; assert.ok(single(reply), "also where it looks up first which one"); assert.ok(!single({ ...reply, name: "The late ones", say: ["Please chase the late ones."] }));
 });
 test("where nothing here fits what it does, there is no example", () => {
   assert.deepEqual(examples({ ...late, tools: [] }, k), []); assert.deepEqual(examples({ ...late, job: "Keep the calendar tidy", tools: late.tools.filter((t) => t.name === "send_mail") }, k), []);

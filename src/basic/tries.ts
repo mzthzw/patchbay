@@ -8,6 +8,7 @@ import { join, putGo } from "./change.ts";
 import { act, asked, madeIn, nameOf, type Made } from "./sentences.ts";
 import type { Known, Patch } from "./types.ts";
 import { whenWords } from "./when.ts";
+import { handedOn, written } from "./coins.ts";
 import { cap, count, field, human, money, several, technical, thing, uniq } from "./words.ts";
 
 /** What sets an example off, in the words of whoever reads it. */
@@ -30,12 +31,13 @@ const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v =
 const HIDDEN = /^\[(hidden|email|phone|card|iban|address|name|[a-z ]+)\]$/i, LONG = /^(text|body|message|content|html|description|note|notes|comment|reply|summary)$/i;
 const plain = (v: unknown): string => typeof v === "boolean" ? v ? "yes" : "no" : typeof v === "number" ? v.toLocaleString("en-GB") : typeof v === "string" ? v.replace(/<[^>]+>/g, "").trim() : Array.isArray(v) ? v.map(plain).filter(Boolean).join(", ") : isObject(v) ? Object.values(v).map(plain).filter(Boolean).slice(0, 4).join(", ") : "";
 const INNER = /(^|_)(id|uuid|guid|key|token|cursor|etag)$|I[dD]$|^[0-9a-f]{8}-[0-9a-f-]{20,}$/;
-/** What was given to an action, as a letter would show it. What the record leaves out comes from the example itself, if it is there. */
-export function letter(given: Record<string, unknown>, own: Record<string, unknown> = {}): Letter {
+/** What was given to an action, as a letter would show it. What the record leaves out comes from the example itself, if it is there. `coins`: amounts that count in pence, by their path, as people write them. */
+export function letter(sent: Record<string, unknown>, own: Record<string, unknown> = {}, coins: Record<string, string> = {}): Letter {
+  const given = written(sent, coins) as Record<string, unknown>;
   const facts: Letter["facts"] = []; let words: string | undefined;
   for (const [k, v] of Object.entries(given)) {
     const is = plain(typeof v === "string" && HIDDEN.test(v) && own[k] !== undefined ? own[k] : v); if (!is) continue;
-    if (typeof v === "string" && (LONG.test(k) || is.length > 160) && !words) { words = is; continue; }
+    if (typeof v === "string" && !(k in coins) && (LONG.test(k) || is.length > 160) && !words) { words = is; continue; }
     const name = field(k); if (INNER.test(k) || INNER.test(is) || name === "one detail") continue;
     facts.push({ name: cap(name), is: HIDDEN.test(is) ? "Kept out of the record" : /amount|total|price/i.test(k) && typeof v === "number" ? money(v, typeof given.currency === "string" ? given.currency : undefined) : is });
   }
@@ -62,8 +64,9 @@ export function seen(b: Blueprint, k: Known, runs: RunFull[], t?: Pick<Test, "sc
       return;
     }
     const w = write.known ? thing(write.op) : human(tool ?? "something"), what = write.known ? cap(`${/^[aeiou]/.test(w) ? "an" : "a"} ${w}`) : `“${cap(w)}”`, done = !write.known ? "done" : DONE[write.op.effect] ?? "done", a = s.asked ?? calls.find((c) => c.asked)?.asked;
+    const given = isObject(s.send) ? s.send : {}, call = s.kind === "call" ? s : calls.findLast((c) => c.call === write.op.id || c.call === `${write.name}${write.op.id.slice(write.op.id.indexOf("."))}`), sent = isObject(call?.send) ? call.send : given, coins = write.known ? handedOn(given, sent, k.coins?.(write.op.id, sent, write.use?.money) ?? {}) : {};
     const says = went === "waits" ? `waits for a yes from ${a?.who ? who(a.who) : asked(b)}` : went === "refused" ? a?.answer === "too late" ? `was not ${done}, for nobody answered` : a ? `was not ${done}, for ${who(a.by)} said no` : `was not ${done}: it is not allowed to` : went === "failed" ? `could not be ${done}` : went === "stopped" ? `was not ${done}` : a?.answer === "yes" ? `was ${done} once ${who(a.by ?? a.who)} had said yes` : `was ${done} without asking`;
-    out.push({ kind: "did", id: s.id, ...(tool ? { tool } : {}), ...(platform ? { platform } : {}), what: `${what}${where && ` in ${where}`}`, says, went, asked: !!a, ...(a?.by ? { by: a.by } : {}), letter: letter(isObject(s.send) ? s.send : {}, own) });
+    out.push({ kind: "did", id: s.id, ...(tool ? { tool } : {}), ...(platform ? { platform } : {}), what: `${what}${where && ` in ${where}`}`, says, went, asked: !!a, ...(a?.by ? { by: a.by } : {}), letter: letter(given, own, coins) });
   };
   for (const run of runs) {
     const me = run.steps.find((s) => s.kind === "person")?.as; who = (n) => n === me || !n ? "the person asking" : n;

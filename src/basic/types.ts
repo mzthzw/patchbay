@@ -6,6 +6,8 @@ import type { Effect } from "../catalogue/types.ts";
 export interface Known {
   /** A call of the catalogue, by its id with the platform's own name in front. */
   call(id: string): Act | undefined;
+  /** Amounts in what is sent to a call that it counts in pence, by their path, as people write them. */
+  coins?(id: string, sent: Record<string, unknown>, use?: "smallest" | "whole"): Record<string, string>;
   /** A platform's name as people say it. */
   platform(id: string): string | undefined;
   /** Titles of bases, rule books and other agents, by their name here. */

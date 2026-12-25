@@ -1,6 +1,7 @@
 // The agent as the basic pages read it: its sentences, what is left for Advanced, and what was settled without asking.
 import { useEffect, useMemo } from "react";
 import type { Blueprint } from "../../../src/blueprint/types.ts";
+import { coinsOf } from "../../../src/basic/coins.ts";
 import { PAGES, pageOf, type PageId } from "../../../src/basic/pages.ts";
 import { rest } from "../../../src/basic/rest.ts";
 import { tell } from "../../../src/basic/sentences.ts";
@@ -17,7 +18,7 @@ export function useSaid(): Said | null {
   const b = data.use((s) => s.agent?.blueprint), marks = data.use((s) => s.platforms), agents = data.use((s) => s.agents), ids = useMemo(() => telling(b), [b]), call = useCalls(b, ids), got = ids.map((i) => call(i) === undefined ? "" : call(i) ? "1" : "0").join("");
   return useMemo(() => {
     if (!b) return null; const of = new Map(ids.map((i) => [homeOf(b, i), call(i)]));
-    const k: Known = { call: (id) => { const c = of.get(id); return c ? { id: c.id, title: c.title, record: c.record, effect: c.effect } : undefined; }, platform: (id) => platform(id)?.name, agent: (n) => agents?.find((a) => a.name === n)?.title };
+    const k: Known = { call: (id) => { const c = of.get(id); return c ? { id: c.id, title: c.title, record: c.record, effect: c.effect } : undefined; }, coins: (id, sent, use) => { const c = of.get(id); return c ? coinsOf(c, sent, use) : {}; }, platform: (id) => platform(id)?.name, agent: (n) => agents?.find((a) => a.name === n)?.title };
     return { b, k, all: tell(b, k), more: rest(b, k), busy: ids.some((i) => call(i) === undefined) || !marks };
   }, [b, got, marks, agents]);
 }

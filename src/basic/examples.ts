@@ -15,7 +15,7 @@ const day = (d: string) => `${Number(d.slice(8, 10))} ${MONTHS[Number(d.slice(5,
 const pounds = (n: number) => money(n, "GBP"), low = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 /** An example that only presses one button: "Please send email." It shows that the action works, not what the agent is for. */
-export const single = (t: Test) => !t.given && (t.script ?? []).filter((x) => "use" in x).length <= 1 && (t.say ?? []).length === 1 && typeof t.say![0] === "string" && /^(Please [^.]{1,60}\.|Can you [^?]{1,60} for me\?)$/.test(t.say![0]);
+export const single = (t: Test) => !t.given && ((t.script ?? []).filter((x) => "use" in x).length <= 1 || /* It looks up first what it is to be done to. */ t.say?.[0] === `Please ${t.name.charAt(0).toLowerCase()}${t.name.slice(1)}.`) && (t.say ?? []).length === 1 && typeof t.say![0] === "string" && /^(Please [^.]{1,60}\.|Can you [^?]{1,60} for me\?)$/.test(t.say![0]);
 
 /** The first day from the fifteenth of June on which it begins by itself, with the hour. */
 export function begun(b: Pick<Blueprint, "starts">): { today: string; label: string; own: boolean } {
@@ -149,7 +149,7 @@ export function inside(b: Blueprint, k: Known, t: Test): Inside {
     if ("say" in x) { ends = x.say.includes("{{") ? undefined : x.say; continue; } if (!("use" in x)) continue;
     const ms = made.filter((m) => m.tool?.name === x.use), w = ms.find((m) => m.op.effect !== "read" || !m.known); if (!ms.length) continue;
     if (!w) { looked.push(ms[0]!); continue; }
-    const what = w.known ? thing(w.op) : human(x.use), a = letter(Object.fromEntries(Object.entries(x.with ?? {}).filter(([, v]) => !(typeof v === "string" && v.startsWith("results."))))), ask = w.known ? w.may.go === "ask" : asks, goes = w.op.effect === "send" ? "goes out" : "happens"; should.push({ ...(w.use ? { platform: w.use.id } : {}), says: `${ask ? `It asks before this ${goes}` : `This ${goes} without asking`}: ${/^[aeiou]/.test(what) ? "an" : "a"} ${what}${w.use ? ` in ${nameOf(w.use, w.use.id, k)}` : ""}`, letter: a });
+    const what = w.known ? thing(w.op) : human(x.use), given = Object.fromEntries(Object.entries(x.with ?? {}).filter(([, v]) => !(typeof v === "string" && v.startsWith("results.")))), a = letter(given, {}, w.known ? k.coins?.(w.op.id, given, w.use?.money) : {}), ask = w.known ? w.may.go === "ask" : asks, goes = w.op.effect === "send" ? "goes out" : "happens"; should.push({ ...(w.use ? { platform: w.use.id } : {}), says: `${ask ? `It asks before this ${goes}` : `This ${goes} without asking`}: ${/^[aeiou]/.test(what) ? "an" : "a"} ${what}${w.use ? ` in ${nameOf(w.use, w.use.id, k)}` : ""}`, letter: a });
   }
   const by = new Map<string, Made[]>(); for (const m of looked) by.set(m.use?.id ?? m.name, [...by.get(m.use?.id ?? m.name) ?? [], m]);
   if (looked.length) should.unshift({ says: `It looks at ${listed([...by.values()].map((ms) => `${listed(uniq(ms.map((m) => several(thing(m.op)))))} in ${nameOf(ms[0]!.use, ms[0]!.use?.id ?? ms[0]!.name, k)}`))}` });
