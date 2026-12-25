@@ -14,7 +14,7 @@ import { Label } from "../ui/index.ts";
 import { Link } from "../ui/Link.tsx";
 import { advanced } from "./across.ts";
 import { onPage, plainly, type Said } from "./known.ts";
-import { Sentence } from "./Sentence.tsx";
+import { Pressable, Sentence } from "./Sentence.tsx";
 
 export const built = STEPS.map((s) => s.id);
 const HEADS: { id: string; says: string; of: About[] }[] = [{ id: "when", says: "When", of: ["when"] }, { id: "who", says: "For whom", of: ["who"] }, { id: "reads", says: "What it reads", of: ["reads"] }, { id: "does", says: "What it does", of: ["does"] }, { id: "work", says: "How it goes about it", of: ["work"] }, { id: "knows", says: "What it knows", of: ["knows"] }];
@@ -26,7 +26,7 @@ export function TheJob({ said }: { said: Said }) {
   const here = onPage(said, "job"), job = here.filter((s) => s.about === "job"), name = said.b.name, g = guide.use((s) => s.name === name ? s : null), box = useRef<HTMLDivElement>(null); useTravel(box, here.map(text).join("\n"));
   const groups = useMemo(() => settled(said.b, said.k, g?.where ?? undefined), [said, g?.where]);
   const open = useMissing(said), ask = open ? <Missing said={said} open={open} /> : null, chosen = groups.length > 0, /* It can do nothing until this is said, so it comes before all the rest. */ first = idle(said.b) && ask;
-  return <><h1>{said.b.title || "The job"}</h1>
+  return <><h1><Name said={said} /></h1>
     <div className="basic-top">{job.length ? job.map((s) => <Sentence key={s.id} s={s} className="said-job" />) : <p className="basic-lead">Nothing is written down about the job yet.</p>}</div>
     {first && <div className="basic-first">{first}</div>}
     {/* Beside the sentences stands what was settled, or else what is still open. With neither they have the whole width. */}
@@ -34,6 +34,11 @@ export function TheJob({ said }: { said: Said }) {
       {chosen ? <Settled said={said} groups={groups} /> : ask && !first && <div className="basic-beside">{ask}</div>}</div>
     <Advanced said={said} />
   </>;
+}
+
+/** Its name, changed where it stands. */
+function Name({ said: { b } }: { said: Said }) {
+  const says = b.title || "The job"; return <Pressable part={{ id: "title", says, edit: { kind: "text", ask: "What is it called?", value: b.title, put: (v) => v ? { title: v } : {} } }} s={{ id: "title", about: "job", bits: [], at: ["title"], open: { step: "job", part: "title" } }} />;
 }
 
 /** What only the person knows: one question at a time, and the blanks somebody left for them. */

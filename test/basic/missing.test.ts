@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { patched } from "../../src/blueprint/file.ts";
 import { shelfAt } from "../../src/blueprint/shelf.ts";
 import type { Blueprint } from "../../src/blueprint/types.ts";
-import { idle, nextAsk } from "../../src/basic/missing.ts";
+import { idle, nextAsk, unlaid } from "../../src/basic/missing.ts";
 import { lay, whole } from "../../src/guide/lay.ts";
 import { plan } from "../../src/guide/plan.ts";
 import type { Ask } from "../../src/guide/types.ts";
@@ -28,7 +28,7 @@ test("one press on the first of them, and it has something to try or is asked wh
 test("none leaves nothing to try, so documents are asked about, or the same again without none, and it can still be answered", () => {
   for (const w of HINTS) {
     let b = wished(w); const a = next(b)!; b = say(b, a, "none"); assert.ok(idle(b), w); const then = both(b); const again = then?.instead ?? then?.ask; if (then?.instead) assert.equal(then.ask.id, "knowledge", w);
-    assert.equal(again?.step, "platforms", w); assert.ok(!again!.choices!.some((c) => c.id === "none"), w); assert.equal(again!.pick, undefined); assert.match(again!.why, /nothing to try/);
+    assert.equal(again?.step, "platforms", w); assert.ok(!again!.choices!.some((c) => c.id === "none"), w); assert.equal(again!.pick, undefined); assert.match(again!.why, /^You said none/);
     b = say(b, again!, again!.choices![0]!.id); assert.notEqual(next(b)?.id, "knowledge", w); assert.ok(!both(b)?.instead, w);
   }
 });
@@ -43,4 +43,10 @@ test("documents are asked about with a way back to a system, and once", () => {
   const none = { ask: q("platforms.mail", "platforms", ["gmail", "none"]), value: "none", by: "person" as const, did: "" }, n = nextAsk(b, { next: q("front", "front", ["web"]), also: [q("knowledge", "knowledge", ["none"])], settled: [none] });
   assert.equal(n?.ask.id, "knowledge"); assert.deepEqual(n?.instead?.choices?.map((c) => c.id), ["gmail"]);
   assert.equal(nextAsk(b, { next: q("front", "front", ["web"]), also: [], settled: [none] })?.ask.id, "platforms.mail");
+});
+
+test("one of which only the wish is there has its plan laid first, and then what was said is not asked about", () => {
+  const wish = "Twelve shops buy from me on 30 days and I lose an hour every week working out who owes what.", new_ = { ...whole({ name: "of-a-wish" }), job: wish, asked: wish, starts: [], platforms: [], tools: [], fronts: [] } as unknown as Blueprint; assert.ok(unlaid(new_));
+  let b = wished(wish); assert.ok(!unlaid(b)); assert.deepEqual(b.starts.flatMap((s) => s.on === "schedule" ? [s.cron] : []), ["0 9 * * 1"]); assert.notEqual(b.title, "New agent");
+  const a = next(b)!; b = say(b, a, a.choices![0]!.id); const w = where({ blueprint: b, zone }, shelf, { level: "basic" }); for (const q of [w.next, ...w.also]) assert.doesNotMatch(q?.why ?? "", /Nothing in the job says/);
 });

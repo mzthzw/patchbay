@@ -10,6 +10,7 @@ import { whenWords } from "../../../src/basic/when.ts";
 import type { TryFull, TryRow } from "../../../src/server/api.ts";
 import { change, data, platform } from "../data/state.ts";
 import { guide, look } from "../data/guide.ts";
+import { house, loadHouse } from "../app/state.ts";
 import { calm } from "../lib/shown.ts";
 import { cx } from "../lib/words.ts";
 import { Failed, Label, Mark, useSmall } from "../ui/index.ts";
@@ -19,6 +20,7 @@ import { planned, play as follow } from "../../../src/path/play.ts";
 import { usePath } from "../path/data.ts";
 import { PathShort } from "../path/Short.tsx";
 import type { Said } from "./known.ts";
+import { bring as bringTo, follow as followTo, hold } from "./view.ts";
 import { Missing, useMissing } from "./TheJob.tsx";
 import { answer, begin, could, exampleOf, loadTried, play, putRight, sayTo, settle, tried, type Cannot } from "./trying.ts";
 
@@ -27,13 +29,15 @@ interface Item { id: string; /** Stays the same when it is kept, played or its h
 
 /** What stands in where no model is signed in. It picks an action by the words and writes nothing worth reading. */
 const PLAIN = "no model";
+/** Played from the words written down with the example, with no model in it. */
+const written = (i: Pick<Item, "full">) => i.full?.by === "script";
 const low = (s: string) => s.replace(/^[A-Z]/, (c) => /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun|January|February|March|April|May|June|July|August|September|October|November|December)/.test(s) ? c : c.toLowerCase());
 
 function useItems(said: Said): Item[] {
   const order = useRef<{ name: string; keys: string[] }>({ name: "", keys: [] });
   const s = tried.use((x) => x), revision = data.use((x) => x.agent?.revision ?? ""), { b, k } = said;
   return useMemo(() => {
-    const of = (row: TryRow | undefined, test?: Test): Pick<Item, "row" | "full" | "all" | "print" | "fresh"> => { const full = row && s.full[row.id], all = full ? seen(b, k, full.runs, test).filter((x) => full.by !== PLAIN || x.kind !== "said") : []; return { ...(row ? { row } : {}), ...(full ? { full } : {}), all, fresh: !!full && String(row!.revision) === String(revision), print: all.length ? print(all) : "" }; };
+    const of = (row: TryRow | undefined, test?: Test): Pick<Item, "row" | "full" | "all" | "print" | "fresh"> => { const full = row && s.full[row.id], all = full ? seen(b, k, full.runs, test).filter((x) => full.by !== PLAIN || x.kind !== "said") : []; return { ...(row ? { row } : {}), ...(full ? { full } : {}), all, fresh: !!full && String(row!.revision) === String(revision), /* What the example says itself is not what somebody can say is right. */ print: print_(all, full?.by === "script") }; };
     const rows = s.name === b.name ? s.rows ?? [] : [];
     const item = ({ key, test, made }: ReturnType<typeof allOf>[number]): Item => ({ id: `tests.${test.name}`, key, name: test.name, test, ...(made ? { made } : {}), ...(single(test) ? { one: true as const } : {}), ...of(rows.find((r) => r.kind === "test" && r.says === test.name), test) }), there = allOf(b, k), had = order.current;
     // The list stands still: playing one, keeping one or changing the agent moves none of them.
@@ -41,6 +45,7 @@ function useItems(said: Said): Item[] {
     return [...tests.filter((i) => !i.one), ...tests.filter((i) => i.one), ...rows.filter((r) => r.kind !== "test").map((r): Item => ({ id: r.id, key: r.id, name: r.kind === "start" ? `Begun by itself, ${low(r.says)}` : `“${r.says}”`, ...of(r) }))];
   }, [b, k, said.busy, s.rows, s.full, s.name, revision]);
 }
+const print_ = (all: Seen[], script: boolean) => { const own = script ? all.filter((x) => x.kind !== "said") : all; return own.length ? print(own) : ""; };
 /** Which telling of it stands there: another one after every play. */
 const toldOf = (i: Item | undefined) => i?.full ? `${i.full.id}|${i.full.at}` : "";
 /** What was set going here: the one it belongs to, what stood there before, and from where it is told. */
@@ -51,7 +56,7 @@ function standing(i: Item, busy: boolean, right: Right): { says: string; bad?: b
   if (busy) return { says: "Playing" }; if (!i.row) return { says: "Not played yet" }; if (!i.fresh) return { says: "The agent has changed since this was played" };
   if (i.test && i.row.ok === false) return { says: "Not what it was to do", bad: true };
   const r = i.test && right[i.test.name]; if (r) return r.print === i.print ? { says: "You said this is right" } : { says: "Something else came of it than what you said is right", bad: true };
-  return { says: i.full?.waiting.length ? "It waits for your answer" : came(i.all) };
+  return { says: i.full?.waiting.length ? "It waits for your answer" : came(i.all, written(i)) };
 }
 
 const LEAD = "Examples of its own work, played on made-up people and records. Nothing is sent to anybody, and nothing changes in your systems.";
@@ -63,28 +68,37 @@ export function TryIt({ said }: { said: Said }) {
 /** It can do nothing yet, so what it works in is asked here too, and the examples come as soon as that is said. */
 function NoneYet({ said }: { said: Said }) {
   const open = useMissing(said), asks = open?.asks ?? [], g = guide.use((s) => s), here = g.name === said.b.name, bad = here ? g.bad : "";
-  return <><h1>Try it</h1><p className="basic-lead">There is nothing to play yet, for it does not know what it works in.{asks.length ? " Say that here, and examples of its work take the place of the question." : here && g.where ? <> <Link className="text" to={`/a/${encodeURIComponent(said.b.name)}/basic/job`}>Go to the job</Link></> : null}</p>
+  return <><h1>Try it</h1><p className="basic-lead">Choose what it works in first. Then you can try it on examples.{!asks.length && here && g.where ? <> <Link className="text" to={`/a/${encodeURIComponent(said.b.name)}/basic/job`}>Go to the job</Link></> : null}</p>
     {asks.length ? <div className="basic-first"><Missing said={said} open={{ ...open!, blanks: [] }} /></div> : bad ? <Failed says={bad} again={() => void look(said.b.name)} /> : null}</>;
 }
 
+/** Whether the page is too narrow for two things side by side, which the chat beside it can make it too. */
+function useNarrow() {
+  const el = useRef<HTMLHeadingElement>(null), [on, set] = useState(false);
+  useLayoutEffect(() => { const box = el.current?.closest(".basic"); if (!box) return; const look = () => set(box.clientWidth > 0 && box.clientWidth < 860); look(); const seen = new ResizeObserver(look); seen.observe(box); return () => seen.disconnect(); }, []);
+  return [el, on] as const;
+}
 function Playing({ said }: { said: Said }) {
-  const name = said.b.name, items = useItems(said), { rows, bad, now, right, cannot } = tried.use((s) => s), [at, setAt] = useState(""), [just, setJust] = useState<Just | null>(null), stage = useRef<HTMLElement>(null), small = useSmall(), again = useRef<{ tests: string[]; revision: string } | null>(null), [next, setNext] = useState<string[]>([]), /* The one being told on the right: what came of it is not said here before it is said there. */ [told, setTold] = useState(""), revision = data.use((x) => x.agent?.revision ?? ""), saving = data.use((x) => x.saving);
+  const name = said.b.name, items = useItems(said), { rows, bad, now, right, cannot } = tried.use((s) => s), [at, setAt] = useState(""), [just, setJust] = useState<Just | null>(null), stage = useRef<HTMLElement>(null), stood = useRef<{ id: string; y: number } | null>(null), [box, narrow] = useNarrow(), again = useRef<{ tests: string[]; revision: string } | null>(null), [next, setNext] = useState<string[]>([]), /* The one being told on the right: what came of it is not said here before it is said there. */ [told, setTold] = useState(""), revision = data.use((x) => x.agent?.revision ?? ""), saving = data.use((x) => x.saving);
   useEffect(() => { void loadTried(name); }, [name]);
-  const own = items.filter((i) => !i.test), item = items.find((i) => i.key === at) ?? items[0], loading = !rows && !bad;
-  // On a phone what is played lies below the list; elsewhere it stands beside it, unless somebody has gone far down.
-  const bring = (far = small) => requestAnimationFrame(() => { const s = stage.current, y = s?.getBoundingClientRect().top ?? 0; if (s && (far || y < 0 || y > innerHeight * .7)) s.scrollIntoView({ behavior: calm() ? "auto" : "smooth", block: "start" }); });
-  const show = (key: string) => { setAt(key); if (key !== item?.key) setJust(null); if (small) bring(); };
+  const own = items.filter((i) => !i.test), /* Under its own row nothing is open until somebody opens it. */ item = items.find((i) => i.key === at) ?? (narrow ? undefined : items[0]), loading = !rows && !bad;
+  // Where there is room the one that is open stands beside the list, elsewhere directly under its row.
+  const bring = () => requestAnimationFrame(() => { const s = stage.current; if (s) bringTo(s.closest(".try-list li") ?? s); });
+  const show = (key: string) => { setAt(key); if (key !== item?.key) setJust(null); if (narrow) bring(); };
+  const press = (i: Item) => { if (!narrow) return show(i.key); const row = document.getElementById(i.id); if (row) stood.current = { id: i.id, y: row.getBoundingClientRect().top }; if (i === item) setAt(""); else show(i.key); };
+  useLayoutEffect(() => { const s = stood.current, row = s && document.getElementById(s.id); stood.current = null; if (row) hold(row, s!.y); }, [item?.key]);
   const at_ = (t: string) => now.includes(t) || next.includes(t);
   // An example made here is kept with the agent when it is first played: what is played is what goes along with it.
-  const run = async (tests: string[]) => { if (tests.some(at_)) return; bring(); /* Whatever is on show stays on show, and is told there as it was played. */ if (item) { setAt(item.key); setJust(item.test && tests.includes(item.test.name) ? { key: item.key, was: toldOf(item) } : null); } const made = items.filter((i) => i.made && tests.includes(i.name)); if (made.length) { again.current = { tests, revision }; setNext(tests); change({ tests: Object.fromEntries(made.map((i) => [i.name, i.test])) }, made.length === 1 ? "The example is kept with the agent" : `${made.length} examples are kept with the agent`); return; } await play(name, tests); };
+  const run = async (tests: string[]) => { if (tests.some(at_)) return; bring(); /* Whatever is on show stays on show, and is told there as it was played. */ const on = item ?? items.find((i) => i.test && tests.includes(i.test.name)); if (on) { setAt(on.key); setJust(on.test && tests.includes(on.test.name) ? { key: on.key, was: toldOf(on) } : null); } const made = items.filter((i) => i.made && tests.includes(i.name)); if (made.length) { again.current = { tests, revision }; setNext(tests); change({ tests: Object.fromEntries(made.map((i) => [i.name, i.test])) }, made.length === 1 ? "The example is kept with the agent" : `${made.length} examples are kept with the agent`); return; } await play(name, tests); };
   // After a change the same example is played again, as soon as the change is kept; and so is one that could not be played, whoever made the change.
   const here = useRef(false);
   useEffect(() => { if (saving) return; const first = !here.current, c = tried.get().cannot; here.current = true; if (!again.current && c && c.revision !== revision) { if (first || !c.tests.length) settle(); else again.current = { tests: c.tests, revision: c.revision }; } const a = again.current; if (!a) return; again.current = null; setNext([]); if (a.revision === revision) return; const there = a.tests.filter((n) => said.b.tests.some((x) => x.name === n)); if (there.length) void play(name, there); }, [revision, saving]);
   const mend = (p: Record<string, unknown>, says: string) => { bring(); again.current = item?.test ? { tests: [item.test.name], revision } : null; if (item?.test) { setNext([item.test.name]); setAt(item.key); setJust({ key: item.key, was: toldOf(item) }); } change(p, says); };
   const keep = async (i: Item) => { if (!i.row) return; if (i.test) { putRight(name, i.test.name, i.print); return; } try { const t = await exampleOf(name, i.row.id); putRight(name, t.name, i.print); change({ tests: { [t.name]: t } }, "Kept as an example"); setAt(bareName(t.name)); again.current = { tests: [t.name], revision }; } catch (x) { could(x, { tests: [], try: i.key, keep: true }); } };
-  const line = (i: Item) => { const s = standing(i, !!i.test && at_(i.test.name) || told === i.key, right); return <li key={i.key}><button type="button" id={i.id} data-part={i.id} className="try-one" aria-current={i === item ? "true" : undefined} onClick={() => show(i.key)}><span className="try-name">{i.name}</span><span className={cx("try-stands", s.bad && "try-bad")}>{loading ? "Reading" : s.says}</span></button></li>; };
   const examples_ = items.filter((i) => i.test && !i.one), ones = items.filter((i) => i.one), all = examples_.map((i) => i.name), busy = all.some(at_), typed = now.includes("");
-  return <><h1>Try it</h1><p className="basic-lead">{LEAD}</p>
+  const open = item && <section ref={stage} className="try-stage" aria-labelledby="try-h"><Stage key={item.key} said={said} i={item} {...(narrow ? { under: true } : {})} tells={setTold} busy={item.test ? at_(item.test.name) : false} answering={typed} cannot={cannot && (cannot.try ? cannot.try === item.key : item.test && cannot.tests.length) ? cannot : null} just={just?.key === item.key ? just : null} right={right} play={() => item.test && void run([item.test.name])} keep={() => void keep(item)} mend={mend} before={() => setJust({ key: item.key, was: toldOf(item), from: Math.max(0, item.all.findIndex((x) => x.kind === "did" && x.went === "waits")) })} done={(id) => { if (id) setAt(id); }} /></section>;
+  const line = (i: Item) => { const s = standing(i, !!i.test && at_(i.test.name) || told === i.key, right); return <li key={i.key}><button type="button" id={i.id} data-part={i.id} className="try-one" {...(narrow ? { "aria-expanded": i === item } : {})} aria-current={i === item ? "true" : undefined} onClick={() => press(i)}><span className="try-name">{i.name}</span><span className={cx("try-stands", s.bad && "try-bad")}>{loading ? "Reading" : s.says}</span></button>{narrow && i === item && open}</li>; };
+  return <><h1 ref={box}>Try it</h1><p className="basic-lead">{LEAD}</p>
     {bad && !rows ? <Failed says="What was played before could not be read." again={() => void loadTried(name)} /> : <div className="try">
       <div className="try-list">
         <div className="basic-head"><h2 id="try-examples" tabIndex={-1}>Examples</h2>{all.length > 0 && <button type="button" className="text" aria-disabled={busy || undefined} onClick={() => { if (!busy) void run(all); }}>{busy ? "Playing" : all.length === 1 ? "Play it" : `Play all ${all.length}`}</button>}</div>
@@ -93,7 +107,7 @@ function Playing({ said }: { said: Said }) {
         {own.length > 0 && <><h2 className="try-own">What you tried</h2><ul>{own.map(line)}</ul></>}
         <Own said={said} busy={typed} cannot={cannot && !cannot.tests.length && !cannot.try ? cannot : null} done={(id) => { if (id) { show(id); setJust({ key: id, was: "" }); } }} />
       </div>
-      <section ref={stage} className="try-stage" aria-labelledby="try-h">{item ? <Stage key={item.key} said={said} i={item} tells={setTold} busy={item.test ? at_(item.test.name) : false} answering={typed} cannot={cannot && (cannot.try ? cannot.try === item.key : item.test && cannot.tests.length) ? cannot : null} just={just?.key === item.key ? just : null} right={right} play={() => item.test && void run([item.test.name])} keep={() => void keep(item)} mend={mend} before={() => setJust({ key: item.key, was: toldOf(item), from: Math.max(0, item.all.findIndex((x) => x.kind === "did" && x.went === "waits")) })} done={(id) => { if (id) setAt(id); }} /> : loading ? null : <><h2 id="try-h">Nothing to show yet</h2><p className="note">What comes of it stands here.</p></>}</section>
+      {!narrow && (open ?? <section className="try-stage" aria-labelledby="try-h">{loading ? null : <><h2 id="try-h">Nothing to show yet</h2><p className="note">What comes of it stands here.</p></>}</section>)}
     </div>}
   </>;
 }
@@ -130,20 +144,20 @@ function Way({ i, now, open }: { i: Item; /** Which thing is being told; none on
   return <div className="try-way" data-telling={now !== undefined || undefined}><PathShort path={path} play={play} {...(at === undefined ? {} : { at })} /></div>;
 }
 
-function Stage({ said, i, tells, busy, answering, cannot, just, right, play, keep, mend, before, done }: { said: Said; i: Item; tells: (key: string) => void; busy: boolean; answering: boolean; cannot: Cannot | null; just: Just | null; right: Right; play: () => void; keep: () => void; mend: (p: Record<string, unknown>, says: string) => void; before: () => void; done: (id?: string) => void }) {
-  const { b, k } = said, first = i.test ? begins(b, i.test) : [], not = missed(b, k, i.full?.tested?.met), small = useSmall(), [more, setMore] = useState(false), [wrong, setWrong] = useState(false), [skip, setSkip] = useState(""), list = useRef<HTMLOListElement>(null), did = i.test && right[i.test.name]?.print === i.print && !!i.print, waits = i.full?.waiting[0], plain = i.full?.by === PLAIN;
+function Stage({ said, i, under, tells, busy, answering, cannot, just, right, play, keep, mend, before, done }: { said: Said; i: Item; /** It stands under its row, which has its name. */ under?: true; tells: (key: string) => void; busy: boolean; answering: boolean; cannot: Cannot | null; just: Just | null; right: Right; play: () => void; keep: () => void; mend: (p: Record<string, unknown>, says: string) => void; before: () => void; done: (id?: string) => void }) {
+  const { b, k } = said, first = i.test ? begins(b, i.test) : [], not = missed(b, k, i.full?.tested?.met), small = useSmall(), [more, setMore] = useState(false), [wrong, setWrong] = useState(false), [skip, setSkip] = useState(""), list = useRef<HTMLOListElement>(null), did = i.test && right[i.test.name]?.print === i.print && !!i.print, waits = i.full?.waiting[0], plain = i.full?.by === PLAIN, script = written(i), only = script && i.all.every((x) => x.kind === "said"), wrote = i.all.findIndex(hasWords);
   const told = toldOf(i), beats = useMemo(() => beatsOf(i.all), [i.all]), fresh = !!just && !!told && told !== just.was && skip !== told, n = useBeat(fresh, told, beats.wait, just?.from ? beats.of[just.from]?.on ?? 0 : 0), end = n >= beats.wait.length, telling = fresh && !end, all = more || fresh ? i.all : i.all.slice(0, 9);
   useLayoutEffect(() => { if (!telling) return; tells(i.key); return () => tells(""); }, [telling, i.key]);
   useEffect(() => { setWrong(false); setMore(false); }, [i.row?.id]);
   // The button that was pressed goes when the play or the fault takes its place; whoever goes by the keyboard is left at the name, not at the top of the page.
   const name = useRef<HTMLHeadingElement>(null), held = useRef(false); useEffect(() => { const box = name.current?.closest("section"); if (!box) return; const at = () => { held.current = box.contains(document.activeElement); }; box.addEventListener("focusin", at); const out = (e: Event) => { if (!box.contains(e.target as Node)) held.current = false; }; document.addEventListener("focusin", out); document.addEventListener("pointerdown", out); return () => { box.removeEventListener("focusin", at); document.removeEventListener("focusin", out); document.removeEventListener("pointerdown", out); }; }, []);
-  useEffect(() => { if (held.current && (!document.activeElement || document.activeElement === document.body)) name.current?.focus({ preventScroll: true }); });
+  useEffect(() => { if (held.current && (!document.activeElement || document.activeElement === document.body)) (under ? document.getElementById(i.id) : name.current)?.focus({ preventScroll: true }); });
   // What has just happened is brought into view, until somebody moves the page themselves.
   const hands = useRef(false); useEffect(() => { if (!telling) return; hands.current = false; const own = () => { hands.current = true; }; for (const e of ["wheel", "touchmove", "keydown", "pointerdown"]) addEventListener(e, own, { passive: true }); return () => { for (const e of ["wheel", "touchmove", "keydown", "pointerdown"]) removeEventListener(e, own); }; }, [telling]);
-  useEffect(() => { if (telling && !hands.current) list.current?.querySelector(":scope > li[data-now]")?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, [n, telling]);
+  useEffect(() => { const li = telling && !hands.current && list.current?.querySelector(":scope > li[data-now]"); if (li) followTo(li, li.closest(".try-stage")?.querySelector(".try-way[data-telling]") ?? null); }, [n, telling]);
   const now = beats.of.reduce((at, x, j) => x.on <= n ? j : at, -1), w = useMemo(() => i.test ? inside(b, k, i.test) : null, [b, k, i.test]), answered = (yes: boolean) => { if (answering || !waits) return; before(); void answer(b.name, i.full!.conversation, waits.id, yes, i.key).then(done); };
   return <>
-    <div className="basic-head"><h2 id="try-h" ref={name} tabIndex={-1}>{i.name}</h2>{telling ? <button type="button" className="text" onClick={() => setSkip(told)}>Show all of it</button> : i.test && i.row && !cannot && <button type="button" className="text" aria-disabled={busy || undefined} onClick={play}>{busy ? "Playing" : "Play it again"}</button>}</div>
+    <div className="basic-head"><h2 id="try-h" ref={name} tabIndex={-1} className={under && "sr"}>{i.name}</h2>{telling ? <button type="button" className="text" onClick={() => setSkip(told)}>Show all of it</button> : i.test && i.row && !cannot && <button type="button" className="text" aria-disabled={busy || undefined} onClick={play}>{busy ? "Playing" : "Play it again"}</button>}</div>
     {cannot ? <Cannot_ said={said} c={cannot} busy={busy} mend={mend} {...(i.test ? { again: play } : {})} /> : !i.row && <div className="try-go"><button type="button" className="button" aria-disabled={busy || undefined} onClick={play}>{busy ? "Playing it now" : "Play this example"}</button></div>}
     {(i.full || i.test) && <Way i={i} now={telling ? now : undefined} open={telling && now >= 0 && n < beats.of[now]!.answered} />}
     {first.map((f, x) => <div key={x} className="try-first"><p className="note">{f.by}{f.says ? ":" : "."}</p>{f.says && <p className="try-said">{f.says}</p>}</div>)}
@@ -152,19 +166,19 @@ function Stage({ said, i, tells, busy, answering, cannot, just, right, play, kee
       {!i.full && w ? <Has key="has" w={w} />
         : !i.full ? <p key="wait" className="note" role="status">Reading what came of it</p>
         : <section key="did" aria-label="What it did" className={cx("try-went", (busy || !i.fresh) && "try-old")}>{w && <h3>What it did</h3>}
-          <ol ref={list}>{all.map((s, x) => { const at = beats.of[x]!, on = n >= at.on; return <li key={s.id} className="beat" data-on={on || undefined} data-now={x === now || undefined} inert={!on}><Told s={s} test={!!i.test} answered={n >= at.answered} /></li>; })}</ol>
+          <ol ref={list}>{all.map((s, x) => { const at = beats.of[x]!, on = n >= at.on; return <li key={s.id} className="beat" data-on={on || undefined} data-now={x === now || undefined} inert={!on}><Told s={s} test={!!i.test} answered={n >= at.answered} {...(script && hasWords(s) ? { from: <Written b={b} first={x === wrote} /> } : {})} /></li>; })}</ol>
           {i.all.length > all.length && <button type="button" className="text" onClick={() => setMore(true)}>Show the other {i.all.length - all.length}</button>}
           {!i.all.length && <p>Nothing came of it.</p>}</section>}
       {w && !(small && i.full) && <Should key="should" w={w} />}
     </div>
     {i.full && <div className="beat try-end" data-on={end || undefined} inert={!end}>
       {i.test && not.length > 0 && <div className="try-not"><h3>This is not what the example was to show</h3><ul>{not.map((x) => <li key={x}>{x}</li>)}</ul></div>}
-      {plain && <p className="note">No model is signed in yet, so it could not read its job. It took the one action whose words fit best and wrote no answer. <Link className="text" to="/connections">Sign in to a model</Link></p>}
+      {plain && <p className="note">No model is signed in yet, so it could not read its job. It took the one action whose words fit best and wrote no answer. <Link className="text" to={MODELS}>Sign in to a model</Link></p>}
       {waits ? <div className="try-asks"><h3>It asks before it goes on</h3><p>{waits.says}</p><div className="basic-do"><button type="button" className="button" aria-disabled={answering || undefined} onClick={() => answered(true)}>{answering ? "One moment" : "Yes, do it"}</button><button type="button" className="button button-2" aria-disabled={answering || undefined} onClick={() => answered(false)}>No, leave it</button></div></div>
-        : i.fresh && !busy && !plain && <Judge did={!!did} own={!i.test} open={wrong} setOpen={setWrong} keep={keep} back={() => i.test && putRight(b.name, i.test.name, null)} all={wrongs(b, k, i.all)} mend={mend} part={i.id} name={i.name} />}
+        : i.fresh && !busy && !plain && !only && <Judge did={!!did} own={!i.test} open={wrong} setOpen={setWrong} keep={keep} back={() => i.test && putRight(b.name, i.test.name, null)} all={wrongs(b, k, i.all)} mend={mend} part={i.id} name={i.name} />}
     </div>}
     {i.row && w && <Within key={i.row.id} says={small ? "What is in this example, and what it should do" : "What is in this example"}><Has w={w} />{small && <Should w={w} />}</Within>}
-    <p className="sr" role="status">{busy ? "Playing" : fresh && end ? `Played. ${not.join(" ") || came(i.all)}` : ""}</p>
+    <p className="sr" role="status">{busy ? "Playing" : fresh && end ? `Played. ${not.join(" ") || came(i.all, script)}` : ""}</p>
   </>;
 }
 
@@ -192,16 +206,22 @@ function Within({ says, children }: { says: string; children: ReactNode }) { con
 const mail = (s: string): ReactNode => /^\S+@\S+$/.test(s) ? s.split(/(?<=@)|(?=\.)/).flatMap((x, j) => j ? [<wbr key={j} />, x] : [x]) : s;
 const Paper = ({ l }: { l: Letter }) => l.facts.length > 0 || l.words ? <div className="try-paper">{l.facts.length > 0 && <dl>{l.facts.map((f) => <div key={f.name}><dt>{f.name}</dt><dd>{mail(f.is)}</dd></div>)}</dl>}{l.words && <p className="try-words">{l.words}</p>}</div> : null;
 
-/** `answered`: in the telling, its question has had its answer. */
-function Told({ s, test, answered }: { s: Seen; test: boolean; answered: boolean }): ReactNode {
+const MODELS = "/settings?part=models", hasWords = (s: Seen) => s.kind === "said" || s.kind === "did" && !!s.letter.words;
+/** Words that stand in the example and that no model wrote. The way to its own words is said once. */
+function Written({ b, first }: { b: Said["b"]; first: boolean }) {
+  const models = house.use((s) => s.at?.models); useEffect(() => { if (!models) void loadHouse(); }, []); const none = !!models && models.find((m) => m.through === b.model.through)?.state !== "ready";
+  return <p className="note try-from">Written for this example.{first && none && <> <Link className="text" to={MODELS}>Sign in to a model</Link> to hear its own words.</>}</p>;
+}
+/** `answered`: in the telling, its question has had its answer. `from`: said of words that are not its own. */
+function Told({ s, test, answered, from }: { s: Seen; test: boolean; answered: boolean; from?: ReactNode }): ReactNode {
   const mark = "platform" in s && s.platform ? <Mark logo={platform(s.platform)?.logo} name={platform(s.platform)?.name ?? s.platform} size={18} beside /> : null;
   if (s.kind === "looked") { const more = (s.found ?? 0) - s.names.length; return <div className="try-line">{mark}<p>{s.says}{s.names.length > 0 && <span className="note"> {s.names.join(", ")}{more > 0 && ` and ${more.toLocaleString("en-GB")} more`}</span>}</p></div>; }
-  if (s.kind === "said") return <div className="try-answer"><p className="note">It says:</p><p className="try-said">{s.says}</p></div>;
+  if (s.kind === "said") return <div className="try-answer">{from ?? <p className="note">It says:</p>}<p className="try-said">{s.says}</p></div>;
   if (s.kind === "trouble") return <p>{s.says}</p>;
   // In an example the letter comes first, then the question, then what became of it.
   const asks = test && s.asked;
   return <div className={cx("try-letter", (s.went !== "done" || !answered) && "try-undone")}><div className="try-line">{mark}<p><b>{s.what}</b>{asks ? "" : ` ${answered ? s.says : "waits for a yes or a no"}.`}</p></div>
-    <Paper l={s.letter} />{asks && <><Asked s={s} answered={answered} /><p className="try-became" data-on={answered || undefined}>It {s.says}.</p></>}</div>;
+    <Paper l={s.letter} />{from}{asks && <><Asked s={s} answered={answered} /><p className="try-became" data-on={answered || undefined}>It {s.says}.</p></>}</div>;
 }
 
 /** The question as it was put, and which answer this example gives. Nothing here can be pressed: the answer is part of the example. */

@@ -58,7 +58,7 @@ const yes = { who: "Jo Hale", answer: "yes", by: "Jo Hale", at: "" } as NonNulla
 test("what was sent is told as a letter, with whose yes it had", () => {
   const b = small(), [did, said] = seen(b, k2, sent(yes)); assert.ok(did?.kind === "did" && said?.kind === "said");
   assert.equal(did.says, "was sent once the person asking had said yes"); assert.deepEqual(did.letter, { facts: [{ name: "To", is: "ines.falk@harrowmere.example" }, { name: "Subject", is: "June" }], words: "Dear Ines" });
-  const no = seen(b, k2, sent({ ...yes, answer: "no" }, "asking"))[0]!; assert.ok(no.kind === "did" && no.went === "refused"); assert.match(no.says, /was not sent, for the person asking said no/);
+  const no = seen(b, k2, sent({ ...yes, answer: "no" }, "asking"))[0]!; assert.ok(no.kind === "did" && no.went === "refused"); assert.match(no.says, /was not sent, because the person asking said no/);
   const waits = seen(b, k2, sent({ who: "Finance", answer: "waiting" } as RunStep["asked"], "asking")); assert.match(came(waits), /waits for a yes from Finance/); assert.match(came(seen(b, k2, sent())), /was sent without asking/);
 });
 test("what the record leaves out comes from the example, and else is said to be left out", () => {
@@ -77,3 +77,8 @@ test("what an example missed is said without a name from the inside", () => {
   assert.equal(says.length, 3); for (const s of says) assert.deepEqual(technical(s), [], s); assert.match(says[1]!, /2 times/);
 });
 test("the same outcome has the same print, another one another", () => { const b = small(); assert.equal(print(seen(b, k2, sent(yes))), print(seen(b, k2, sent(yes)))); assert.notEqual(print(seen(b, k2, sent(yes))), print(seen(b, k2, sent()))); });
+
+test("words that stand in the example count for nothing in what came of it", () => {
+  const said = { kind: "said", id: "a", says: "Nobody is late." } as const, looked = { kind: "looked", id: "b", says: "It looked in Xero", went: "done", names: [] } as unknown as Parameters<typeof came>[0][number];
+  assert.match(came([looked, said]), /answered/); assert.doesNotMatch(came([looked, said], true), /answered/); assert.equal(came([said], true), "Nothing was looked up or changed.");
+});

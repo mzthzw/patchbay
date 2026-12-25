@@ -65,7 +65,7 @@ export function seen(b: Blueprint, k: Known, runs: RunFull[], t?: Pick<Test, "sc
     }
     const w = write.known ? thing(write.op) : human(tool ?? "something"), what = write.known ? cap(`${/^[aeiou]/.test(w) ? "an" : "a"} ${w}`) : `“${cap(w)}”`, done = !write.known ? "done" : DONE[write.op.effect] ?? "done", a = s.asked ?? calls.find((c) => c.asked)?.asked;
     const given = isObject(s.send) ? s.send : {}, call = s.kind === "call" ? s : calls.findLast((c) => c.call === write.op.id || c.call === `${write.name}${write.op.id.slice(write.op.id.indexOf("."))}`), sent = isObject(call?.send) ? call.send : given, coins = write.known ? handedOn(given, sent, k.coins?.(write.op.id, sent, write.use?.money) ?? {}) : {};
-    const says = went === "waits" ? `waits for a yes from ${a?.who ? who(a.who) : asked(b)}` : went === "refused" ? a?.answer === "too late" ? `was not ${done}, for nobody answered` : a ? `was not ${done}, for ${who(a.by)} said no` : `was not ${done}: it is not allowed to` : went === "failed" ? `could not be ${done}` : went === "stopped" ? `was not ${done}` : a?.answer === "yes" ? `was ${done} once ${who(a.by ?? a.who)} had said yes` : `was ${done} without asking`;
+    const says = went === "waits" ? `waits for a yes from ${a?.who ? who(a.who) : asked(b)}` : went === "refused" ? a?.answer === "too late" ? `was not ${done}, because nobody answered` : a ? `was not ${done}, because ${who(a.by)} said no` : `was not ${done}: it is not allowed to` : went === "failed" ? `could not be ${done}` : went === "stopped" ? `was not ${done}` : a?.answer === "yes" ? `was ${done} once ${who(a.by ?? a.who)} had said yes` : `was ${done} without asking`;
     out.push({ kind: "did", id: s.id, ...(tool ? { tool } : {}), ...(platform ? { platform } : {}), what: `${what}${where && ` in ${where}`}`, says, went, asked: !!a, ...(a?.by ? { by: a.by } : {}), letter: letter(given, own, coins) });
   };
   for (const run of runs) {
@@ -99,8 +99,9 @@ export function follows(way: Play, run: RunFull, all: Seen[]): { play: Play; at:
   });
   return { play: { ...way, beats }, at };
 }
-/** In a line: what came of it. */
-export function came(all: Seen[]): string {
+/** In a line: what came of it. `written`: its words are the example's own and no model's, so nothing is said of them. */
+export function came(seen: Seen[], written = false): string {
+  const all = written ? seen.filter((x) => x.kind !== "said") : seen; if (!all.length && seen.length) return "Nothing was looked up or changed.";
   const did = all.filter((x) => x.kind === "did"), waits = did.find((x) => x.went === "waits"), done = did.filter((x) => x.went === "done");
   if (waits) return `${waits.what} ${waits.says}.`;
   if (done.length) return done.length === 1 ? `${done[0]!.what} ${done[0]!.says}.` : `${count(done.length, "thing")} were done${done.every((x) => x.asked) ? ", each after a yes" : ""}.`;

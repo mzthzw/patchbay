@@ -19,7 +19,7 @@ export function useSaid(): Said | null {
   return useMemo(() => {
     if (!b) return null; const of = new Map(ids.map((i) => [homeOf(b, i), call(i)]));
     const k: Known = { call: (id) => { const c = of.get(id); return c ? { id: c.id, title: c.title, record: c.record, effect: c.effect } : undefined; }, coins: (id, sent, use) => { const c = of.get(id); return c ? coinsOf(c, sent, use) : {}; }, platform: (id) => platform(id)?.name, agent: (n) => agents?.find((a) => a.name === n)?.title };
-    return { b, k, all: tell(b, k), more: rest(b, k), busy: ids.some((i) => call(i) === undefined) || !marks };
+    return { b, k, all: tell(b, k), /* Its name is changed at the top of the job. */ more: rest(b, k).filter((r) => r.id !== "title"), busy: ids.some((i) => call(i) === undefined) || !marks };
   }, [b, got, marks, agents]);
 }
 const NONE: RuleBook[] = [];

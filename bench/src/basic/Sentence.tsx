@@ -19,7 +19,7 @@ const built = STEPS.map((s) => s.id);
 function reason(guide: Record<string, unknown> | undefined, id: string): Settled | undefined { for (let at = id; at; at = at.includes(".") ? at.slice(0, at.lastIndexOf(".")) : "") { const m = guide?.[at] as Settled | undefined; if (m) return m; } return undefined; }
 const WHO: Record<Row["by"], string> = { guide: "Chosen for you", agent: "Put in by the coding agent", known: "From your own words" };
 
-function Pressable({ part, s }: { part: Part; s: S }) {
+export function Pressable({ part, s }: { part: Part; s: S }) {
   const [open, setOpen] = useState(false), met = useRef(false), el = useRef<HTMLSpanElement>(null), small = useSmall(), mark = useFilled(part.id), [seen, setSeen] = useState<Filled>(), name = where.use((w) => w.route.agent), m = data.use((d) => reason(d.agent?.blueprint.guide, part.id)), title = part.edit?.ask ?? part.says, id = `${part.id}.field`; met.current ||= open;
   // Looked at, the mark goes; what it said stays in the panel while that is open.
   const press = () => { if (!open) setSeen(mark); mark?.look(); setOpen(!open); }, keys = (e: KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); press(); } };
