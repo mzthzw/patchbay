@@ -91,3 +91,12 @@ test("what a place would not carry is said in few words, its tests as one", () =
   assert.deepEqual(left([not("fronts.slack"), not("fronts.teams"), not("rules.books.pay.P-1")]), ["2 front ends", "a rule"]);
   assert.deepEqual(left([{ at: "tests.One", how: "code" }]), []);
 });
+test("a system that is not here is said with the way to bring it in, and a name nobody knows is told", () => {
+  const with_ = { ...shelf, absent: (says: string) => (/\bADP\b/.test(says) ? [{ name: "ADP", why: "It publishes no description.", how: "Save its description, then run: node tools/own.ts --id adp" }] : []) } as typeof shelf;
+  const p = plan("Every Friday, take the hours from ADP and enter them in Xero.", with_, { zone }), adp = p.platforms.find((x) => x.platform === "adp")!;
+  assert.match(adp.missing!, /tools\/own\.ts --id adp/); assert.ok(p.cannot.some((c) => /ADP/.test(c.what) && c.instead)); assert.ok(p.platforms.some((x) => x.platform === "xero" && !x.missing));
+  // Found nowhere: told, also where the words beside it found a place, and none of the days and months.
+  const q = plan("Read our bookings in Oakrota and Fernshift on Mondays and email the ward manager.", shelf, { zone });
+  for (const name of ["Oakrota", "Fernshift"]) assert.ok(q.unplaced.some((u) => u.words.includes(name) && /does not know/.test(u.why)), name); assert.ok(!q.unplaced.some((u) => /Monday/.test(u.words)));
+  assert.doesNotMatch(JSON.stringify([p, q]), /patchbay add/);
+});

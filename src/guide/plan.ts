@@ -11,6 +11,7 @@ import { DEED, spots } from "./clauses.ts";
 import { EXACT, FRONTS, frontFace, hostFace, platformName, system, SYSTEMS, type SystemId, WORK, type Work } from "./known.ts";
 import { needsOf } from "./needs.ts";
 import { CARRIERS, PLAIN, read, untimed, type Reading } from "./read.ts";
+import { absentOf, bringsIn, strangers } from "./absent.ts";
 import { eventFor, eventName, eventsOf } from "./events.ts";
 import { instructionsOf, jobOf, thingIn, titleOf } from "./say.ts";
 import { fillable } from "./tools.ts";
@@ -43,12 +44,13 @@ export interface Meant { id: SystemId | string; platform?: string; name: string;
 
 export function platformsIn(r: Reading, shelf: Shelf, uses: string[] = [], kinds: string[] = []): Meant[] {
   const out: Meant[] = [], here = (id: string) => shelf.platform(id);
-  const bring = (name: string) => `${name} is not in the catalogue yet. \`patchbay add <address or file>\` brings it in from its API description.`;
+  const bring = (name: string) => `${name} is not in the catalogue yet. ${bringsIn(name)}`;
   for (const n of r.named) {
     if (out.some((o) => o.platform === n.platform)) { const o = out.find((x) => x.platform === n.platform)!; o.systems = uniq([...o.systems, ...n.systems]); continue; }
     const p = here(n.platform), name = p ? platformName(shelf, p.id) : n.name, systems = n.systems.length ? n.systems : SYSTEMS.filter((s) => s.from.includes(n.platform)).map((s) => s.id);
     out.push({ id: n.platform, platform: n.platform, name, sure: "said", why: quote(n.from), systems, ...(p ? {} : { missing: bring(n.name) }) });
   }
+  for (const a of absentOf(shelf, r.text)) if (!out.some((o) => o.name.toLowerCase() === a.name.toLowerCase())) out.push({ id: slug(a.name), platform: slug(a.name), name: a.name, sure: "said", why: quote(a.name), systems: [], missing: `${a.name} is not in the catalogue. ${a.why} ${a.how}` });
   const google = out.some((o) => /^(google|gmail)/.test(o.platform ?? ""));
   for (const s of r.systems) {
     const serves = system(s.id), had = out.find((o) => o.platform && (serves.from.includes(o.platform) || o.systems.includes(s.id)));
@@ -59,9 +61,9 @@ export function platformsIn(r: Reading, shelf: Shelf, uses: string[] = [], kinds
     const said = quote(...uniq([s.from, ...s.words]).slice(0, 4)), why = theirs ? `${said}, and you use ${platformName(shelf, theirs)}` : `${said}. Which one is not said`;
     const weak = !s.sure && !kinds.includes(s.id) ? { weak: true as const, likely: uniq([...near.filter((id) => uses.includes(id)), ...near]).filter((id) => here(id)).slice(0, 3) } : {};
     if (pick) out.push({ ...weak, id: s.id, platform: pick, name: platformName(shelf, pick), sure: theirs ? "likely" : "guess", why, systems: [s.id] });
-    else out.push({ ...weak, id: s.id, name: cap(serves.name), sure: "guess", why: said, systems: [s.id], missing: `None of its kind is in the catalogue yet. Name yours, and \`patchbay add <address or file>\` brings it in.` });
+    else out.push({ ...weak, id: s.id, name: cap(serves.name), sure: "guess", why: said, systems: [s.id], missing: `None of its kind is in the catalogue yet. Name yours. ${bringsIn()}` });
   }
-  for (const o of r.own) out.push({ id: `own-${slug(o.name)}`, name: `Your ${o.name}`, sure: "guess", why: `${quote(o.from)}. Which one is not said`, systems: [], missing: "Which one it is was not said. Name it, or bring it in with `patchbay add <address or file>`." });
+  for (const o of r.own) out.push({ id: `own-${slug(o.name)}`, name: `Your ${o.name}`, sure: "guess", why: `${quote(o.from)}. Which one is not said`, systems: [], missing: `Which one it is was not said. Name it. ${bringsIn()}` });
   return out;
 }
 
@@ -124,8 +126,10 @@ export function actionsIn(r: Reading, meant: Meant[], shelf: Shelf, alone: boole
       const lack = () => { if (firm && work.effect !== "read") lacks.push({ platform: m.platform!, says: work.says, from }); };
       if (exact === null) { lack(); continue; }
       const hits = shelf.find(work.find, { platforms: [m.platform], effects: [work.effect], limit: 8 }).filter((h) => about(work.find, `${h.title} ${h.id}`) && fillable(shelf.get(h.id)!));
+      // "tickets.incidents.list" holds both words, and the tickets themselves are what is meant: a call goes after the one it sits under.
+      const over = (id: string) => id.slice(0, id.lastIndexOf(".") + 1), under = (id: string) => hits.some((o) => o.id !== id && over(id) !== over(o.id) && over(id).startsWith(over(o.id)));
       // Its own calls for the person signed in, or those for any account, by who it works as.
-      const ranked = hits.map((h, i) => ({ h, s: i + (/\.(me|my)\./.test(`.${h.id}.`) ? (alone ? 4 : -4) : 0) + (/\bbeta|\bbulk|\bbatch|deprecated/i.test(h.id) ? 3 : 0) + h.id.split(".").length * 0.4 })).sort((a, b) => a.s - b.s).map((x) => x.h.id);
+      const ranked = hits.map((h, i) => ({ h, s: i + (/\.(me|my)\./.test(`.${h.id}.`) ? (alone ? 4 : -4) : 0) + (/\bbeta|\bbulk|\bbatch|deprecated/i.test(h.id) ? 3 : 0) + (under(h.id) ? 6 : 0) + h.id.split(".").length * 0.4 })).sort((a, b) => a.s - b.s).map((x) => x.h.id);
       const best = shelf.get(exact ? `${m.platform}.${exact}` : ranked[0] ?? "");
       if (!best) { lack(); continue; }
       if (mine.some((a) => a.call === best.id)) continue;
@@ -325,7 +329,10 @@ function unplacedIn(r: Reading, meant: Meant[], acts: Pick<Act, "from">[], plan:
     if (last && gap.length < 8 && !/[.!?;\n]/.test(gap) && (why !== NAMED || last.why !== NAMED)) { last.words = r.text.slice(last.to - last.words.length, c.at[1]); last.to = c.at[1]; last.why = "Nothing it can do or be told by came of this"; }
     else out.push({ words: c.words, why, to: c.at[1] });
   }
-  return out.map(({ words, why }) => ({ words, why }));
+  // A name nobody here knows is told, also where the rest of its sentence found a place.
+  const met = strangers(r.text, [...r.named.flatMap((n) => [n.from, n.name]), ...meant.map((m) => m.name), ...r.languages, ...(r.host ? [r.host.from] : [])]), unknown = (n: string) => `The guide does not know “${n}”. If it is a system you use, ${lead(bringsIn(n))}`;
+  const told = out.map(({ words, why }) => { const n = met.find((s) => words.includes(s.name)); return { words, why: n && (why !== NAMED || words === n.name) ? unknown(n.name) : why }; });
+  return [...told, ...met.filter((s) => !out.some((o) => o.words.includes(s.name))).map((s) => ({ words: s.name, why: unknown(s.name) }))];
 }
 
 /** The cloud somebody with these platforms most likely has. */

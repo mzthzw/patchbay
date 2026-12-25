@@ -1,5 +1,6 @@
 // What a coding agent put in beside the guide's own plan. Every name in it is checked: one that is passed over in silence
 // looks to the agent as if it had been taken.
+import { bringsIn } from "./absent.ts";
 import type { Shelf } from "../blueprint/shelf.ts";
 import { nearest } from "../blueprint/words.ts";
 import { Mistake } from "../cli/types.ts";
@@ -29,7 +30,7 @@ export function thoughtsOf(raw: unknown, shelf: Shelf): Thoughts {
   }
   if (!wrong.length) {
     const t = raw as Thoughts;
-    for (const p of t.platforms ?? []) if (!shelf.platform(p.id)) wrong.push(`There is no platform "${p.id}".${like(p.id, shelf.platforms().map((x) => x.id))} \`patchbay add <address or file>\` brings one in.`);
+    for (const p of t.platforms ?? []) if (!shelf.platform(p.id)) wrong.push(`There is no platform "${p.id}".${like(p.id, shelf.platforms().map((x) => x.id))} ${bringsIn()}`);
     for (const a of t.actions ?? []) if (!shelf.get(a.call)) { const near = shelf.near(a.call, { limit: 3 }); wrong.push(`There is no call "${a.call}".${near.length ? ` Nearest: ${near.join(", ")}.` : ""}`); }
   }
   if (wrong.length) throw new Mistake(`Nothing was laid out. ${wrong.join(" ")}`);
