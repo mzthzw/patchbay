@@ -36,7 +36,7 @@ export function shown(a: About, w: { group?: Group; all?: boolean } = {}): Shown
   return options(w.group).filter((o) => (w.all || used(o)) && holds(o.when, scope)).flatMap((o) => spots(b, o.at).map((s) => one(o, s, a, usual)));
 }
 /** Belong to one agent and make no sense for all: its name, its words, its mailbox. */
-const OWN = /^(answers\.(name|example|greeting|starters|sign)|actions\.ask|starts\.every|people\.from|platforms\.|knowledge\.(when|give)|memory\..*-keep|abilities\.(read|make)|handover\.|front\.(channels|email-address|email-from|email-folder|slack-command|whatsapp-templates|widget-sites|widget-pages|sms-sender)|voice\.(transfer|machine-says)|host\.domain|release\.(group|share))$|^platforms\./;
+const OWN = /^(answers\.(name|example|greeting|starters|sign)|actions\.ask|starts\.every|people\.from|platforms\.|knowledge\.(when|give)|memory\..*-keep|abilities\.(read|make)|handover\..*|records\.tell-.*|front\.(channels|email-address|email-from|email-folder|slack-command|whatsapp-templates|widget-sites|widget-pages|sms-sender)|voice\.(transfer|machine-says)|host\.domain|release\.(group|share))$|^platforms\./;
 /** Every setting a company can say for all its agents, as it has said it: `now` is the company's value, and `house` says whether it is fixed. Any of them can be. */
 export function forCompany(house: House | undefined, w: { group?: Group } = {}): Shown[] {
   return options(w.group).filter((o) => used(o) && !OWN.test(o.id)).map((o) => { const { usual, ...rest } = o, now = house?.set[o.id]; return { ...rest, usual: usual.is, why: usual.why, ...(now !== undefined && now !== null ? { now, house: { name: house!.title, value: now, fixed: !!house!.fixed?.includes(o.id) } } : {}), used: true }; });
@@ -64,6 +64,7 @@ export function set(a: About, id: string, value: unknown): { blueprint: Blueprin
   if (value !== null) fits(o, value);
   let b = a.blueprint, at = of ? all.filter((s) => s.of === of) : all;
   const first = parts(o.at)[0]!;
+  if (value !== null && (first.key === "handover" || first.key === "watch") && !b[first.key]) throw new Mistake(first.key === "watch" ? "nobody is told yet when something is wrong; say who first" : "nobody takes over from it yet; say who first", [`patchbay guide ${b.name}`]);
   // Memory of a kind is there once something is said about it, and gone when what it keeps is taken out.
   if (first.key === "memory") {
     const about = first.of![0] as "person", field = parts(o.at)[1]!.key, days = option(`memory.${about}-days`)!.usual.is as number;

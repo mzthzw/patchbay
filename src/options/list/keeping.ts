@@ -1,4 +1,4 @@
-import { inGroup, list, num, one, pick, some, span, text, usual, yes } from "../make.ts";
+import { inGroup, list, num, one, pick, row, some, span, text, time, usual, yes } from "../make.ts";
 
 const p = inGroup("privacy");
 export const privacy = [
@@ -17,7 +17,7 @@ export const privacy = [
   p("decides", "Decisions about people", "Whether it may refuse or choose somebody by itself, such as an applicant or a loan.", one(["person", "A person decides"], ["agent", "It decides"]), usual("person", "In the EU and the UK people have rights against decisions made by machine alone"), 2, { mind: "Look at article 22 of the GDPR first (gdpr-info.eu/art-22-gdpr)", tell: { person: "Never decide by yourself to refuse, choose or judge a person. Give the facts to somebody who decides.", agent: "" } }),
 ];
 
-const r = inGroup("records");
+const r = inGroup("records"), w = inGroup("records", "watch");
 export const records = [
   r("keep", "How long its record is kept", "What it did, for whom and who said yes. Kept apart from conversations.", span("30 days", "10 years"), usual("1 year", "A year's accounts can be gone over", ["does contains \"money\"", "7 years", "Many companies keep their accounts for that long"]), 2),
   r("detail", "How much it writes down", "Only what it did, or also what it read.", one(["did", "What it changed and sent"], ["read", "Also what it looked at"], ["all", "Also the words"]), usual("read", "Who has seen what is the first question after a mishap"), 2, { mind: "The words hold other people's details" }),
@@ -26,6 +26,15 @@ export const records = [
   r("sealed", "Record that cannot be changed", "Each line carries a seal of the one before, so that a change shows.", yes, usual(false, "The usual record is enough", ["does contains \"money\"", true, "An auditor will ask"]), 3),
   r("summary", "A summary now and then", "What it did, what it could not do and what it cost, sent to whoever answers for it.", one(["none", "None"], ["week", "Each week"], ["month", "Each month"]), usual("none", "Nobody asked for one", ["alone == true", "month", "Otherwise nobody notices work that has stopped being useful"]), 2),
   r("not-able", "What it could not do", "Whether it keeps a list of questions it had no answer to.", yes, usual(true, "It shows what is missing"), 3),
+  // Who is told is the guide's question; these are the rest of it.
+  w("tell-every", "Told again", "While the same thing goes on, how long until it is told again. The wait doubles each time.", num(5, 1440, "minutes"), usual(60, "One fault at a platform would otherwise fill a channel"), 3, { at: "watch.every", when: "watch is not empty" }),
+  w("tell-quiet", "Hours without news", "Nothing is sent between these times but a failed run, a change nobody knows went through, and a limit that stopped it.", row({ from: ["From", time], to: ["Until", time], zone: ["Time zone", pick("zones")] }), usual(null, "Somebody hears at any hour"), 2, { at: "watch.quiet", when: "watch is not empty" }),
+  w("tell-unanswered", "Nobody answered", "After how many minutes somebody is told that a question or a handover is still waiting.", num(5, 10080, "minutes"), usual(240, "Half a working day is long enough to wait"), 2, { at: "watch.about.unanswered", when: "watch is not empty" }),
+  w("tell-empty", "Work that comes to nothing", "Whether somebody is told when it did nothing five times running, and used to do something.", yes, usual(true, "Work that has stopped finding anything looks the same as a quiet week"), 3, { at: "watch.about.empty", when: "watch is not empty" }),
+  w("tell-missed", "Work that was missed", "Whether somebody is told when something came due while it was not running.", yes, usual(true, "What was missed is not done later by itself"), 3, { at: "watch.about.missed", when: "watch is not empty" }),
+  w("tell-down", "A platform that does not answer", "Whether somebody is told when a platform is down or takes no more calls.", yes, usual(true, "It cannot do its work until the platform is back"), 3, { at: "watch.about.down", when: "watch is not empty" }),
+  w("tell-signin", "Nobody signed in", "Whether somebody is told when a sign-in has run out and it cannot go on alone.", yes, usual(true, "Only a person can sign in again"), 2, { at: "watch.about.signin", when: "watch is not empty" }),
+  w("tell-alarm", "When it is not running at all", "An address the host itself writes to, since an agent that has stopped cannot say so.", text("it@example.com"), usual(null, "None was given"), 2, { at: "watch.alarm", when: "watch is not empty" }),
   r("run-link", "A number for each run", "Whether its messages carry a short number, so that somebody can find the run.", yes, usual(false, "People do not need it", ["alone == true", true, "It is the only way back to what happened"]), 3),
 ];
 

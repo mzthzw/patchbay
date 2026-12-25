@@ -52,6 +52,14 @@ test("memory comes with what it keeps, and goes with it", () => {
   const b = set({ blueprint: agent() }, "memory.person-keep", "How they like reports").blueprint; assert.deepEqual(b.memory, [{ about: "person", keep: "How they like reports", days: 180 }]);
   assert.equal(set({ blueprint: b }, "memory.person-keep", null).blueprint.memory, undefined);
 });
+test("who is told and who takes over come first, and what goes with them after", () => {
+  for (const [id, v, part] of [["records.tell-every", 30, "watch"], ["handover.meanwhile", "draft", "handover"]] as const) {
+    assert.throws(() => set({ blueprint: agent() }, id, v), /say who first/); assert.ok(!shown({ blueprint: agent() }, { group: id.split(".")[0] as "records" }).some((x) => x.id === id));
+    const to = { who: "Ines Corley", where: { bench: true as const } }, a = { blueprint: agent({ [part]: part === "watch" ? { tell: to } : { to: [to] } } as never) }, b = set(a, id, v).blueprint as unknown as Record<string, Record<string, unknown>>;
+    assert.ok(shown(a, { group: id.split(".")[0] as "records" }).some((x) => x.id === id)); assert.equal(Object.values(b[part]!).at(-1), v);
+  }
+  const { watch } = set({ blueprint: agent({ watch: { tell: { who: "Ines Corley", where: { bench: true } } } } as never) }, "records.tell-empty", false).blueprint; assert.deepEqual(watch!.about, { empty: false });
+});
 test("typed words become values", () => {
   const t = (id: string, s: string) => typed(option(id)!.value, s);
   assert.equal(t("approvals.remind", "4 h"), "4 hours"); assert.equal(t("approvals.remind", "an hour"), "1 hour"); assert.equal(t("limits.sends", "1,000"), 1000); assert.equal(t("limits.warn", "80%"), 80);
