@@ -53,7 +53,7 @@ Five whole agents to read stand in `src/blueprint/examples/agents/`.
 | `agents/<name>/code/` | Code for a step that cannot be written as a value. Last resort | `patchbay test <name>` |
 | `rules/<name>.yaml` | A rule book: who may do what, up to how much, who agrees | `patchbay rules check <name>` |
 | `knowledge/<name>/` | Pages it may look things up in | `patchbay kb check <name>` |
-| `flows/<name>.yaml` | Work that takes days or several people, shared between agents | `patchbay flow check <name>` |
+| `flows/<name>.yaml` | Work that takes days or several people, on its own: to try, and to copy from. An agent runs those written in its own `flows` | `patchbay flow check <name>` |
 | `options/` | What the company has settled for all its agents | `patchbay company` |
 
 Leave alone, unless the person asked you to work on Patchbay itself: `catalogue/`, `src/`, `bench/`, `test/`. If a call is missing or wrong in the catalogue, say so. Do not mend it by hand.

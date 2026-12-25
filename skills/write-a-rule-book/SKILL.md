@@ -89,7 +89,7 @@ Do not edit it. End the old one (`ends: 2026-12-31`) and start a new one with it
 ## Before you say it is done
 
 - `patchbay rules check <book>` has nothing marked wrong. It also says what it could not tell; look at those yourself.
-- Try the ordinary case and one on each side of every limit: `patchbay rules try <book> --call <id> --given '<json>'`. A book that stops everything passes the check and is useless.
+- Try the ordinary case and one on each side of every limit: `patchbay rules try <book> --call <id> --given '<json>'`. A book that stops everything passes the check and is useless. It says who has to agree and by when. `--facts '{"refund":"25.01 GBP"}'` sets a fact by hand, and `--before '<json>'` gives the calls made earlier, for a rule that counts or needs one.
 - Give the rules that matter most `tests`, so a later change that breaks one is caught.
 - For a book in use, `patchbay rules whatif <book> --past <file> --to <changed book>` shows which past calls would have come out differently.
 - Tell the person which rules are held by code and which only by the second reader.

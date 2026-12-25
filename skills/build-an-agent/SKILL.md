@@ -42,7 +42,7 @@ Go through these every time. Ask only where the answer changes what you build.
 | A limit, an approval, a "never", who may do what | A rule book: `rules/<name>.yaml` | It holds whatever the model decides, and it names the clause it came from |
 | "Always ask before this tool", with no conditions | `ask: always` on the tool, or `rules.ask` by kind of call | Shorter than a rule book |
 | What people look up: policies, handbooks, prices in a document | A knowledge base: `knowledge` | It gives the words and the page. It holds nobody to them |
-| Work that waits: for a person, a day, an event | A flow: `flows` | A conversation ends. A flow keeps its place for weeks |
+| Work that waits: for a person, a day, an event | A flow: `flows`. How one is started: "Work that waits", below | A conversation ends. A flow keeps its place for weeks |
 | A second job with other tools, other people or other rights | Another agent, and a `team` | Each one sees only what its own job needs |
 | Tone, judgement, what to say first | `instructions` | The only things that belong there |
 | What only this customer's account can say: ids, names of channels | `settings` | One place to change it, and the check says what is still empty |
@@ -59,6 +59,20 @@ Two tests for this:
 - Say how long it waits and what comes then: `within: 2 working days, late: { do: stop }`. Silence must never count as a yes to money, access or a message that goes out.
 - Ask at the write itself and not earlier. What is agreed to is then what happens.
 - Several people in order, by amount or by place: a table in the rule book. `skills/write-a-rule-book/SKILL.md` has it.
+
+## Work that waits
+
+Do not build waiting by hand from a schedule, tags on records and a tool that looks what is due. Write a flow: it waits, reminds, takes a late answer or a no, and undoes, and it is played in `try` and in tests with the weeks passing in a moment. `skills/design-a-flow/SKILL.md` has the steps there are.
+
+A flow in the agent's own `flows` is started in two ways:
+
+- **By the model.** It always has the flow as a tool, named by its `id`, and starts it when its `about` fits what was asked. Nothing has to be added for this; `starts: []` is enough. Say in `instructions` when to start it.
+- **By itself**, with no model: put an event, a schedule, a webhook or a mail in the flow's own `starts`, with `input` for what it takes, such as `input: { order: = event.data.id }`. Without `input`, where the flow needs some, the model reads what came and starts it.
+
+`patchbay check <name>` and `patchbay path <name>` say for each flow which of these it has. Then play it:
+
+- `patchbay try <name> --start <flow>.0 --event '<json>' --approve yes --after "3 weeks"`; `--form '<json>'` fills in what its questions ask for.
+- In a test, `{ use: <flow>, with: { ... } }` in `script` starts it as the model would, and `event` starts it by itself. `later` goes on from there: `{ after: 3 working days }`, `{ answers: <step>, by: <person>, yes: false }`, `{ moves: <date>, to: "2026-07-01" }`. `then` says where it came to: `{ run: <flow>, is: stopped, says: ... }`.
 
 ## When something fails
 
@@ -95,7 +109,7 @@ Write each so that it fails if the thing it guards is taken out. Try that once: 
 6. A platform that is down (`weather`), and that nothing is claimed that did not happen.
 7. Every start that has nobody there.
 8. Each way back.
-9. For a flow: the answer that comes late, and the date that moves (`later`).
+9. For a flow: every end it can come to, with the answer that is no, the one that comes late, and the date that moves (`later`).
 
 `never` alone is weak, since it also passes when the agent did nothing at all. Put it beside something that did happen.
 
