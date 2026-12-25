@@ -159,7 +159,7 @@ export function toolCode(whole: Whole, tool: Tool): ToolCode {
     `};`,
   ].join("\n");
   const table = `/** The calls it makes: what goes where in each request. */\nconst calls = {\n${calls.map((c) => `  ${text(c.step)}: ${inline(c.how)},`).join("\n")}\n};`;
-  const parts = [...new Set(code)].map((f) => plainCode(f, whole.code[f]));
+  const parts = codeParts(code, whole.code);
   return { name: tool.name, js: [table, js, ...parts].join("\n\n"), calls, code: [...new Set(code)] };
 }
 
@@ -173,20 +173,55 @@ function pathsOf(steps: Step[], field: string, calls: Made[], at = ""): Record<s
 /** "steps.create.InvoiceNumber" said to a person: "the InvoiceNumber it gets". */
 const words = (source: string) => { const name = /([A-Za-z_][\w ]*)\W*$/.exec(source)?.[1]; return name ? `the ${name} it gets` : "known once it is made"; };
 export const inline = (v: unknown): string => (Array.isArray(v) ? `[${v.map(inline).join(", ")}]` : v && typeof v === "object" ? `{ ${Object.entries(v).map(([k, x]) => `${plain.test(k) ? k : text(k)}: ${inline(x)}`).join(", ")} }` : text(v));
-/** Names the helpers have already. */
-const TAKEN = /^(tool|calls|get|own|nth|each|list|pick|text|empty|truthy|number|time|later|first|last|sum|count|join|unique|round|lower|upper|date|days|or|same|walk|turn|request|answer|seen|paged|at|fits|tidy|late|stop|code|loop|call|input|steps|person|today|setting|item|now)$/;
-export const fileName = (file: string): string => named(file).replace(TAKEN, "$1File");
+/** Under a name of its own: the step it goes into has "state", "open" and many more already. */
+export const fileName = (file: string): string => `${named(file)}File`;
 const named = (file: string): string => file.replace(/^.*\//, "").replace(/\.\w+$/, "").replace(/[^A-Za-z\d]+(.)?/g, (_, c: string | undefined) => (c ?? "").toUpperCase()).replace(/^(\d)/, "_$1");
 
-/** A file of code as plain JavaScript under one name, with the types taken out and nothing else changed. */
-export function plainCode(file: string, source: string | undefined): string {
+const IMPORT = /^[ \t]*import\s+([^"';]+?)\s+from\s+["']([^"']+)["'];?[ \t]*$/gm;
+/** The agent's own files that a file reads. */
+export const READS = /^[ \t]*(?:import|export)\s[^"';]*?\sfrom\s+["'](\.[^"']+)["']/gm;
+/** What one line of import takes: "guard, { a, b as c }" as [["default", "guard"], ["a", "a"], ["b", "c"]]. */
+function taken(what: string, file: string): [string, string][] {
+  if (what.includes("*")) throw new Error(`${file} takes all of another file under one name, which cannot be carried into one step`);
+  const [, first, list] = /^(\w+)?\s*,?\s*(?:\{([\s\S]*)\})?$/.exec(what.trim()) ?? [];
+  return [...(first ? [["default", first] as [string, string]] : []), ...(list ?? "").split(",").map((x) => x.trim()).filter(Boolean).map((x) => { const [a, b] = x.split(/\s+as\s+/); return [a!, b ?? a!] as [string, string]; })];
+}
+/** Where "./lib.ts" read from "code/open.ts" is. */
+export const beside = (from: string, to: string): string => { const out = from.split("/").slice(0, -1); for (const x of to.split("/")) if (x === "..") out.pop(); else if (x !== ".") out.push(x); return out.join("/"); };
+
+/** Files of code as plain JavaScript, each under one name, with the files they read before them and none of them twice. */
+export function codeParts(files: string[], all: Record<string, string | undefined>): string[] {
+  const js = new Map<string, string>(), wanted = new Map<string, Set<string>>(), order: string[] = [];
+  const read = (file: string, open: string[]) => {
+    if (open.includes(file)) throw new Error(`${file} and ${open.at(-1)} read each other, which cannot be carried into one step`);
+    if (js.has(file)) return;
+    const text = untyped(file, all[file]).replace(IMPORT, (_, what: string, path: string) => {
+      if (!path.startsWith(".")) throw new Error(`${file} needs “${path}”, which cannot be carried into one step`);
+      const of = beside(file, path); read(of, [...open, file]);
+      const names = taken(what, file), want = wanted.get(of) ?? new Set<string>(); for (const [n] of names) if (n !== "default") want.add(n); wanted.set(of, want);
+      const own = names.find(([n]) => n === "default"), rest = names.filter(([n]) => n !== "default");
+      return [own ? `const ${own[1]} = ${fileName(of)};` : "", rest.length ? `const { ${rest.map(([a, b]) => (a === b ? a : `${a}: ${b}`)).join(", ")} } = ${fileName(of)};` : ""].filter(Boolean).join(" ");
+    });
+    if (/^\s*(import\b|export \{|export \*)/m.test(text)) throw new Error(`${file} reads other files in a way that cannot be carried into one step`);
+    js.set(file, text); order.push(file);
+  };
+  for (const f of new Set(files)) read(f, []);
+  const names = new Map<string, string>(); for (const f of order) { const n = fileName(f), before = names.get(n); if (before) throw new Error(`${before} and ${f} have one name in one step. Give one of them another`); names.set(n, f); }
+  return order.map((f) => wrapped(f, js.get(f)!, [...(wanted.get(f) ?? [])]));
+}
+function untyped(file: string, source: string | undefined): string {
   if (source === undefined) throw new Error(`${file} is not there`);
   const got = stripTypeScriptTypes(source, { mode: "strip" });
+  if (got.length !== source.length) return got;
   // Where a type stood there are blanks now; those go, and lines that held nothing else.
-  let js = got;
-  if (got.length === source.length) js = [...source.split("\n")].map((line, n) => { const now = got.split("\n")[n]!; let out = ""; let gone = false; for (let i = 0; i < now.length; i++) { if (now[i] !== line[i] && now[i] === " ") gone = true; else if (!gone || now[i] !== " ") { out += now[i]; gone = false; } } return line.trim() && !out.trim() ? undefined : out.trimEnd(); }).filter((l) => l !== undefined).join("\n");
-  if (/^\s*(import|export \{|export \*)/m.test(js)) throw new Error(`${file} reads other files, which cannot be carried into one step`);
-  const name = fileName(file), inner = js.replace(/export\s+default\s+(async\s+)?function\s*\w*/, (_, a: string | undefined) => `return ${a ?? ""}function ${name}`).replace(/export\s+default\s+/, "return ").replace(/^export\s+/gm, "").trim();
+  const lines = got.split("\n");
+  return source.split("\n").map((line, n) => { const now = lines[n]!; let out = ""; let gone = false; for (let i = 0; i < now.length; i++) { if (now[i] !== line[i] && now[i] === " ") gone = true; else if (!gone || now[i] !== " ") { out += now[i]; gone = false; } } return line.trim() && !out.trim() ? undefined : out.trimEnd(); }).filter((l) => l !== undefined).join("\n");
+}
+/** `others`: what other files take from it by name. */
+function wrapped(file: string, js: string, others: string[]): string {
+  const name = fileName(file), own = /export\s+default\s+/.test(js), give = others.length ? `{ ${others.join(", ")} }` : "";
+  let inner = own && give ? js.replace(/export\s+default\s+(async\s+)?function\s*\w*/, (_, a: string | undefined) => `const _own = ${a ?? ""}function ${name}`).replace(/export\s+default\s+/, "const _own = ") : js.replace(/export\s+default\s+(async\s+)?function\s*\w*/, (_, a: string | undefined) => `return ${a ?? ""}function ${name}`).replace(/export\s+default\s+/, "return ");
+  inner = inner.replace(/^export\s+/gm, "").trim(); if (give) inner += own ? `\n;return Object.assign(_own, ${give});` : `\nreturn ${give};`;
   return `/** ${file} */\nconst ${name} = (() => {\n${inner.split("\n").map((l) => (l ? `  ${l}` : l)).join("\n")}\n})();`;
 }
 /** Blanks in an address that are the customer's own: "https://{instance}.service-now.com". */

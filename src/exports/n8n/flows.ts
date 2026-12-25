@@ -7,7 +7,7 @@ import { bundle } from "../bundle.ts";
 import { value } from "../code/values.ts";
 import { helpersOf, STEPS } from "../code/js.ts";
 import { every, eventsOf, groupsOf, readFlow, type Read } from "../flows.ts";
-import { fileName, inline, plainCode } from "../tool.ts";
+import { codeParts, fileName, inline } from "../tool.ts";
 import type { Whole } from "../types.ts";
 import { addCall, type Ways } from "./calls.ts";
 import { calling, code, Flow, made, taking, uuid, ways } from "./draw.ts";
@@ -108,7 +108,7 @@ export function flowFlow(whole: Whole, f: FlowDef, o: FlowsGiven): FlowFlow {
     `// ${f.title}`, `// This runs again after everything that comes back, and says what comes next. The steps are in "flows": change them there.`,
     `const flows = ${JSON.stringify(read.json, null, 2)};`, "",
     `/** The calls it makes: what goes where in each request. */`, `const calls = {\n${[...read.work.map((w) => ({ n: w.node, m: w.made })), ...read.seek.map((s) => ({ n: s.node, m: s.made }))].map(({ n, m }) => `  ${text(n)}: ${inline({ ...m.how, step: undefined })},`).join("\n")}\n};`,
-    ...(read.code.length ? [read.code.map((c) => plainCode(c, whole.code[c])).join("\n\n")] : []),
+    ...(read.code.length ? [codeParts(read.code, whole.code).join("\n\n")] : []),
     ...(back.length ? ["/** n8n's own nodes give an answer in their own words. This puts it back as the platform says it. */", `const inItsWords = {\n${back.join("\n")}\n};`, WHY] : []),
     "", `const before = $(${text(NEXT)}).isExecuted ? $(${text(NEXT)}).first().json.state : undefined, begun = $(${text(BEGUN)}).first().json, { asked, setting } = begun, now = Date.now(), doneBefore = before?.before ?? [];`,
     `const about = { person: asked.person ?? undefined, front: asked.front, reply: asked.reply, session: "flow:" + $execution.id, today: new Intl.DateTimeFormat("en-CA", { timeZone: ${text(zone)} }).format(new Date(now)), now: new Date(now).toISOString(), setting };`,

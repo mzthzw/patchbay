@@ -11,7 +11,15 @@ import { madeOf } from "../blueprint/used.ts";
 import type { Operation } from "../catalogue/types.ts";
 import type { Base } from "../knowledge/types.ts";
 import { may } from "../runtime/access.ts";
+import { beside, READS } from "./tool.ts";
 import type { Whole } from "./types.ts";
+
+/** Files of code, and the files of the agent's own that they read. */
+function withRead(files: string[], read: (file: string) => string | undefined): Record<string, string> {
+  const out: Record<string, string> = {}, next = [...files];
+  for (let f = next.shift(); f; f = next.shift()) { if (Object.hasOwn(out, f)) continue; const text = read(f); if (text === undefined) continue; out[f] = text; for (const m of text.matchAll(READS)) next.push(beside(f, m[1]!)); }
+  return out;
+}
 
 /** `anyway`: also one that is not finished, to see what would become of it. */
 export function wholeOf(root: string, name: string, shelf: Shelf, o: { anyway?: boolean } = {}, over: string[] = []): Whole & { revision: string } {
@@ -31,7 +39,7 @@ export function wholeOf(root: string, name: string, shelf: Shelf, o: { anyway?: 
     bases, ...(Object.keys(anew).length ? { anew } : {}), ...(bases.length ? { built: (base: string) => { const at = builtIn(join(root, "knowledge", base)); return at && bases.some((x) => x.name === base) ? new Uint8Array(readFileSync(join(at, INDEX))) : undefined; } } : {}),
     // Two agents may each have the other in their team: each is written once.
     team: (b.team?.members ?? []).filter((m) => m.agent !== name && !over.includes(m.agent)).map((m) => wholeOf(root, m.agent, shelf, o, [...over, name])),
-    code: Object.fromEntries([...code].flatMap((f) => { const text = folder.read(f); return text === undefined ? [] : [[f, text]]; })),
+    code: withRead([...code], (f) => folder.read(f)),
     ...(b.host ? { host: b.host.id } : {}), ...fixed, ...(made.told ? { told: made.told } : {}),
   };
 }

@@ -10,6 +10,7 @@ import { SIGNED } from "../events.ts";
 import { every, groupsOf } from "../flows.ts";
 import { callsOn, scopesOf } from "../scopes.ts";
 import { alwaysOf, envName } from "../service/always.ts";
+import { READS } from "../tool.ts";
 import type { Login, Whole, Written } from "../types.ts";
 
 const nameOf = (u: PlatformUse) => u.alias ?? u.id, own = (file: string) => readFileSync(join(import.meta.dirname, file), "utf8");
@@ -83,7 +84,7 @@ export function standing(whole: Whole, { folder = "agent", who = "What people me
   if (settings.length) env.push("", "# Settings", ...settings.flatMap(([k, s]) => [`# ${s.about}`, `SETTING_${k.replace(/\W+/g, "_").toUpperCase()}=`]));
   const effect = (id: string) => whole.calls[id]?.effect ?? Object.values(whole.calls).find((o) => id.endsWith(o.id.slice(o.id.indexOf("."))))?.effect, callsIn = (steps: unknown): string[] => [...JSON.stringify(steps).matchAll(/"call":"([^"]+)"/g)].map((m) => m[1]!), reads = b.tools.filter((t) => callsIn(t.steps).every((c) => effect(c) === "read")).map((t) => t.name);
   const agent = { ...one(whole), scopes, always, base, blanks, events, signed: Object.fromEntries(ids.filter((id) => SIGNED[id]).map((id) => [id, SIGNED[id]])), groups: groupsOf(whole), reads, ...(elsewhere.length ? { elsewhere } : {}), ...(whole.team.length ? { team: whole.team.map(one) } : {}) };
-  const code = family(whole).flatMap((w, i) => Object.entries(w.code).map(([f, text]) => ({ path: `${i ? `team/${w.blueprint.name}/` : ""}${f.replace(/\.ts$/, ".mjs")}`, text: stripTypeScriptTypes(text, { mode: "strip" }).replace(/[ \t]+$/gm, "") })));
+  const code = family(whole).flatMap((w, i) => Object.entries(w.code).map(([f, text]) => ({ path: `${i ? `team/${w.blueprint.name}/` : ""}${f.replace(/\.ts$/, ".mjs")}`, text: stripTypeScriptTypes(text, { mode: "strip" }).replace(/[ \t]+$/gm, "").replace(READS, (line) => line.replace(/\.ts(["'])$/, ".mjs$1")) })));
   const tests = family(whole).flatMap((w) => (w.blueprint.tests.length ? [{ agent: w.blueprint.name, tests: w.blueprint.tests }] : []));
   const bases = [...new Map(family(whole).flatMap((w) => w.bases.map((x) => [x.name, { base: x, w }] as const))).values()], anew = bases.some((x) => x.base.refresh);
   return {
