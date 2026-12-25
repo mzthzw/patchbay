@@ -162,7 +162,7 @@ export const commands: Command[] = [
       };
       /** What a question asks for that was not given. */
       const lacks = (w: Waiting) => Object.entries(w.form ?? {}).filter(([k, f]) => f.required && form?.[k] === undefined).map(([k]) => k);
-      const later = async (id: string) => { for (const span of spans) { const r = await tries.say(n, { conversation: id, after: span }); show.push(`${span} later`, runLines(r.turned!.run, { values: g.values })); runs.push(r.turned!.run); ok &&= r.turned!.run.state !== "failed"; await after(id); } };
+      const later = async (id: string) => { for (const span of spans) { const r = await tries.say(n, { conversation: id, after: span }); show.push(`${span} later`, runLines(r.turned!.run, { values: g.values }), r.unread ?? ""); runs.push(r.turned!.run); ok &&= r.turned!.run.state !== "failed"; await after(id); } };
       if (g.start !== undefined) {
         const r = await tries.start(n, g.start, { on, ...(g.event === undefined ? {} : { event: json(g.event, "--event") }) });
         if (!("turned" in r)) return { text: r.says, data: r };

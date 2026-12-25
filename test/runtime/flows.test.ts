@@ -109,6 +109,17 @@ test("a script that does not fit says so", async () => {
   await assert.rejects(p.turn({ system: "", tools: [], messages: [], model: { id: "claude-opus-5-6" }, key: "k", gives: { a: { type: "text", about: "A" } } }, () => {}), /Fields are wanted here \(a\)/);
 });
 
+const THINKS = flow([{ id: "days", title: "A day", wait: { for: "1 day" } }, { id: "act", title: "Act", think: "Chase {input.invoice}", tools: ["chase"], gives: { sent: { type: "text", about: "What was sent", required: true } } }, { id: "long", title: "Six weeks", wait: { for: "6 weeks" } }] as FlowStep[]);
+test("the yes a thinking step waits for is answered by the step's name, what it gives ends its work, and what it called still counts weeks later", async () => {
+  const r = await runTest(withFlow(THINKS), T({ approve: "wait", script: [{ use: "collect", with: { invoice: "i-1" } }, { say: "Under way" }, { use: "chase", with: { invoice: "i-1" } }, { give: { sent: "INV-0042" } }], later: [{ after: "1 day" }, { answers: "act" }, { after: "50 days" }], then: [{ calls: "chat.messages.send", times: 1 }, { run: "collect", is: "done" }] }));
+  assert.deepEqual(r.met.filter((m) => !m.ok).map((m) => m.says), []); assert.deepEqual(r.notes, []);
+});
+test("a script that does not fit a step is told, and not hidden behind a run that waits to try again", async () => {
+  const f = structuredClone(THINKS); f.steps.splice(1, 1, { id: "act", title: "Act", think: "Is it late?", gives: { late: { type: "yes/no", about: "Whether it is", required: true } }, again: { times: 3, wait: "1 hour" } } as FlowStep);
+  const r = await runTest(withFlow(f), T({ script: [{ use: "collect", with: { invoice: "i-1" } }, { say: "Under way" }, { say: "It is" }], later: [{ after: "1 day" }], then: [] }));
+  assert.equal(r.ok, false); assert.match(r.met.filter((m) => !m.ok).map((m) => m.says).join(), /Fields are wanted here \(late\)/);
+});
+
 // ---- time, where work also starts by the clock
 
 const every = (steps: FlowStep[], more: Partial<Flow> = {}): Flow => flow(steps, { id: "rounds", title: "Make the rounds", input: {}, starts: [{ on: "schedule", cron: "0 9 * * 1", zone: "UTC" }] as never, ...more });

@@ -138,7 +138,7 @@ export class Tries {
     try { return await work(c.signal); } catch (e) { throw plainly(e); } finally { end(); delete g.stop; }
   }
 
-  async say(agent: string, o: SayOptions, hear?: (o: Out) => void): Promise<{ conversation: string; run: string; turned?: Turned; full?: TryFull }> {
+  async say(agent: string, o: SayOptions, hear?: (o: Out) => void): Promise<{ conversation: string; run: string; turned?: Turned; full?: TryFull; /** What time going by did not play. */ unread?: string }> {
     if (o.stop) { const g = this.#of(agent, o.conversation ?? "", o.whose); g.stop?.abort(new Error("stopped by the person")); return { conversation: g.id, run: "" }; }
     const g = o.conversation ? this.#of(agent, o.conversation, o.whose) : await this.#open(agent, o.on, undefined, o.whose), person = this.#person(g, o.as);
     if (o.after !== undefined) return this.#after(g, o.after, hear);
@@ -167,12 +167,12 @@ export class Tries {
     return { conversation: g.id, run: full.id, turned, full };
   }
   /** Time goes by for its flows and its questions. What came of it is kept with the try each run began as. */
-  async #after(g: Going, span: string, hear?: (o: Out) => void): Promise<{ conversation: string; run: string; turned: Turned; full: TryFull }> {
+  async #after(g: Going, span: string, hear?: (o: Out) => void): Promise<{ conversation: string; run: string; turned: Turned; full: TryFull; unread?: string }> {
     const { agent, clock } = g.world;
     if (g.on !== "practice") throw new Mistake("Time can only be moved on practice");
-    let until: number;
+    let until: number, unread: string | undefined;
     try { until = after(clock.now(), span, working()); } catch (e) { throw new Mistake((e as Error).message); }
-    const was = new Set((await flowing(agent)).map((r) => r.id)), late = await this.#within(g, (signal) => letPass(agent, clock, { until, signal }), hear);
+    const was = new Set((await flowing(agent)).map((r) => r.id)), late = await this.#within(g, (signal) => letPass(agent, clock, { until, signal, reads: 12, unread: (ways) => { unread = `It began by itself twelve times with a model reading what came. Later times were not played: ${ways.map((x) => startSays(x.start)).join("; ")}`; } }), hear);
     const all: Turned[] = [...late];
     for (const a of await agent.all()) if (a.w.blueprint.flows?.length) for (const r of await a.flows().keeper.runs()) if (was.has(r.id)) all.push({ ...(await a.flows().of(r.id)), text: "", parts: [] });
     // Somebody was told, and no run came of it: it stands with the last one.
@@ -181,7 +181,7 @@ export class Tries {
     if (!all.length) throw new Mistake("Nothing in this conversation waits for time to pass");
     let full!: TryFull;
     for (const t of all) full = await this.#kept(g, "say", t.run);
-    return { conversation: g.id, run: full.id, turned: all.at(-1)!, full };
+    return { conversation: g.id, run: full.id, turned: all.at(-1)!, full, ...(unread ? { unread } : {}) };
   }
   /** Everybody a conversation knows, whoever began it first. */
   whoIn(agent: string, conversation: string): string[] { const g = this.#of(agent, conversation); return [g.world.me.name, ...Object.keys(g.world.people)]; }

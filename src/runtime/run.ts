@@ -69,6 +69,8 @@ export interface Changed {
   undone?: { at: string; by: string };
 }
 
+/** The step a conversation thinks for, as its place in the run; undefined for any other conversation. */
+export const thoughtOf = (talk = ""): string | undefined => /^[^/]+\/(.+)~\d+$/.exec(talk)?.[1];
 /** Something that waits for a yes. */
 export interface Waiting {
   kind: "yes";

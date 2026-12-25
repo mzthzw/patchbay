@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { beginStart, cronSays, tick } from "../../src/runtime/starts.ts";
-import { runTest } from "../../src/runtime/trial.ts";
+import { beginStart, cronSays, startSays, tick } from "../../src/runtime/starts.ts";
+import { letPass, runTest } from "../../src/runtime/trial.ts";
 import { LATE, made, model, on } from "../help/play.ts";
 import type { Blueprint, Start } from "../../src/blueprint/types.ts";
 
@@ -21,6 +21,11 @@ describe("work that begins by itself", () => {
     assert.equal(run.start.says, "Every day at 09:30"); assert.equal(run.state, "done"); assert.equal(run.person, undefined);
     assert.ok(w.practice.log().filter((l) => l.call !== "chat.channels.list").every((l) => !l.as), "nobody's own sign-in");
     assert.match(JSON.stringify(port.asks[0]!.messages), /nobody is there/);
+  });
+  it("as time goes by in a try, begins no more often than a model may be asked, and says what was left", async () => {
+    const w = await on(starting(daily), model({ say: "One" }, { say: "Two" })), left: string[] = [];
+    const ran = await letPass(w.agent, w.clock, { until: w.clock.now() + 5 * 864e5, reads: 2, unread: (ways) => left.push(...ways.map((x) => startSays(x.start))) });
+    assert.deepEqual([ran.length, left], [2, ["Every day at 09:30"]]);
   });
   it("tells of what was missed and does not do it late", async () => {
     const w = await on(starting(daily), model());

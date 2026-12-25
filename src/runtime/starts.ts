@@ -85,7 +85,7 @@ export async function tick(agent: Agent, tell?: Tell): Promise<{ ran: Turned[]; 
   await w.store.set(beat, now, { keep: 40 * 86400 });
   // Read before anything is gone on with, because afterwards it is no longer due.
   const past = last !== undefined && now - last > LATE ? await overdue(agent, now) : [];
-  const got = await begun(agent, tell), bad: unknown[] = [];
+  const { ran, missed } = await begun(agent, tell), got = { ran, missed }, bad: unknown[] = [];
   if (past.length || got.missed.length) {
     const at = (ms: number) => `${new Date(ms).toISOString().slice(0, 16).replace("T", " ")} UTC`;
     await hear(w, { about: "missed", same: "missed", says: `Nothing was running ${last === undefined ? "for a while" : `from ${at(last)} to ${at(now)}`}. ${[...got.missed.map((m) => `${m.says} was due at ${at(Date.parse(m.due))} and was not done.`), ...past].join(" ")}` });
@@ -102,8 +102,8 @@ async function overdue(agent: Agent, now: number): Promise<string[]> {
   return out;
 }
 /** Only what starts by the clock, without the runs that wait. `only`: of these. */
-export async function begun(agent: Agent, tell?: Tell, only: (way: WayIn) => boolean = () => true): Promise<{ ran: Turned[]; missed: Missed[] }> {
-  const w = agent.w, now = clockOf(w).now(), ran: Turned[] = [], missed: Missed[] = [];
+export async function begun(agent: Agent, tell?: Tell, only: (way: WayIn) => boolean = () => true): Promise<{ ran: Turned[]; missed: Missed[]; /** Those that began. */ ways: WayIn[] }> {
+  const w = agent.w, now = clockOf(w).now(), ran: Turned[] = [], missed: Missed[] = [], ways: WayIn[] = [];
   let bad: unknown;
   for (const way of startsOf(w.blueprint)) {
     const { key, i, start: s, flow } = way;
@@ -119,10 +119,14 @@ export async function begun(agent: Agent, tell?: Tell, only: (way: WayIn) => boo
     if (due === undefined) continue;
     if (now - due > LATE) { missed.push({ agent: w.blueprint.name, ...(flow ? { flow: flow.id } : {}), start: i, says: startSays(s), due: new Date(due).toISOString(), ...(last ? { last: new Date(last).toISOString() } : {}), why: "Nothing was running then" }); continue; }
     // One that cannot begin keeps none of the others back.
-    try { const r = await beginStart(agent, key, {}, tell); if (r) ran.push(r); } catch (e) { bad ??= e; await hear(w, { about: "failed", same: `start/${key}`, says: `What begins by itself (${startSays(s)}) could not begin: ${(e as Error).message}` }); }
+    try { const r = await beginStart(agent, key, {}, tell); if (r) { ran.push(r); ways.push(way); } } catch (e) { bad ??= e; await hear(w, { about: "failed", same: `start/${key}`, says: `What begins by itself (${startSays(s)}) could not begin: ${(e as Error).message}` }); }
   }
   if (bad) throw bad;
-  return { ran, missed };
+  return { ran, missed, ways };
+}
+/** Whether it would begin by the clock between these two moments. */
+export function fallsDue({ start: s }: WayIn, from: number, to: number): boolean {
+  return timed(s) && (s.on === "condition" ? after(from, s.every, working()) : nextTime(s.cron, s.zone, from) ?? Infinity) <= to;
 }
 const timed = (s: FlowStart): s is Extract<Start, { on: "schedule" | "nothing" | "condition" }> => s.on === "schedule" || s.on === "nothing" || s.on === "condition";
 /** When the next of them falls due, once `begun` has seen them; Infinity where none does. */

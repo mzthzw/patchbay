@@ -2,6 +2,7 @@
 // agent.ts cannot tell which it has.
 import type { Abilities, Field, Model, Turn } from "../blueprint/types.ts";
 import { isObject } from "./calls.ts";
+import { thoughtOf } from "./run.ts";
 import { fill, type Scope } from "./values.ts";
 
 export type Block =
@@ -51,22 +52,24 @@ export interface ModelPort {
 /** The model could not be reached or refused the request itself. `says` is for whoever looks after the agent. */
 export class ModelError extends Error { override name = "ModelError"; next: string | undefined; constructor(says: string, next?: string) { super(says); this.next = next; } }
 
-export interface Script extends ModelPort { /** Turns not played yet. */ left(): Turn[]; /** It was asked for more than it holds. */ short: number }
+export interface Script extends ModelPort { /** Turns not played yet. */ left(): Turn[]; /** It was asked for more than it holds. */ short: number; /** Where it did not fit what was asked. */ off: string[] }
 /** Plays the turns of a test in order, one tool for each turn. `weather` is told when a platform's changes. */
 export function scripted(turns: Turn[], weather: (w: Turn & { platform: string }) => void = () => {}): Script {
   const left = [...turns];
   let n = 0;
   const used = { in: 0, out: 0, cached: 0 };
   const script: Script = {
-    name: "script", short: 0, left: () => [...left],
+    name: "script", short: 0, off: [], left: () => [...left],
     async turn(ask, say) {
       while (left[0] && "platform" in left[0]) weather(left.shift() as Turn & { platform: string });
       const next = left.shift();
       if (next && "model" in next) throw new ModelError("The model gives no answer");
       if (!next) { script.short++; if (ask.gives) throw new ModelError(`The script ends before the fields it needs here: ${Object.keys(ask.gives).join(", ")}`); return { content: [{ type: "text", text: "" }], stop: "end_turn", used, model: "script" }; }
       const scope: Scope = { results: ask.results ?? {} };
+      // What a step gives ends its work with the tools: it need not say a last word first.
+      if ("give" in next && !ask.gives && thoughtOf(ask.key) !== undefined) { left.unshift(next); return { content: [{ type: "text", text: "" }], stop: "end_turn", used, model: "script" }; }
       // Fields and turns are not taken for each other, or a script that is one short would fail somewhere else.
-      if (!!ask.gives !== "give" in next) { left.unshift(next); throw new ModelError(ask.gives ? `Fields are wanted here (${Object.keys(ask.gives).join(", ")}), and the script goes on with ${JSON.stringify(next).slice(0, 120)}: put a \`give\` before it` : `The script goes on with a \`give\`, and no fields are wanted here: ${JSON.stringify(next).slice(0, 120)}`); }
+      if (!!ask.gives !== "give" in next) { left.unshift(next); const says = ask.gives ? `Fields are wanted here (${Object.keys(ask.gives).join(", ")}), and the script goes on with ${JSON.stringify(next).slice(0, 120)}: put a \`give\` before it` : `The script goes on with a \`give\`, and no fields are wanted here: ${JSON.stringify(next).slice(0, 120)}`; script.off.push(says); throw new ModelError(says); }
       if ("give" in next) return { content: [{ type: "text", text: JSON.stringify(fill(next.give, scope)) }], stop: "end_turn", used, model: "script" };
       if ("say" in next) { const text = String(fill(next.say, scope)); say(text); return { content: [{ type: "text", text }], stop: "end_turn", used, model: "script" }; }
       const { use, with: given } = next as { use: string; with?: Record<string, unknown> };
