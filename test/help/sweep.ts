@@ -69,11 +69,13 @@ export function ask(op: Operation, p: PracticePlatform): Record<string, unknown>
 }
 function point(p: PracticePlatform, name: string, s: Shape, own: Kind): unknown {
   if (s.type === "object" || s.type === "array") return undefined;
+  // Named by its address: https://api.calendly.com/organizations/AAA.
+  if (s.format === "uri") { const r = p.kinds.get(name) && p.records(p.kinds.get(name)!)[0], uri = r && p.show(r).uri; if (typeof uri === "string") return uri; }
   const k = /^ids?$/i.test(name) || loose(name) === own.key + "id" ? own : p.link(name, s, own), id = k && p.records(k)[0]?.id;
   return id === undefined ? undefined : s.type === "integer" || s.type === "number" ? Number(id) : id;
 }
 function body(s: Shape, p: PracticePlatform, own: Kind, name = ""): unknown {
-  if (s.type === "array") { const id = p.link(name, s, own); return [s.items?.type !== "object" && id ? p.records(id)[0]!.id : body(s.items ?? { type: "string" }, p, own, name)]; }
+  if (s.type === "array") { const id = p.link(name, s, own); return [s.items?.type !== "object" && id && !s.items?.choices?.length ? p.records(id)[0]!.id : body(s.items ?? { type: "string" }, p, own, name)]; }
   if (s.type === "object") {
     const target = name ? p.link(name, s, own) : undefined;
     return Object.fromEntries((s.required ?? []).filter((k) => !s.fields?.[k]?.readOnly).map((k) => [k, !s.fields?.[k] ? "x" : target && (loose(k) === "id" || loose(k) === target.key + "id" || loose(k) === loose(target.id)) ? p.records(target)[0]!.id : body(s.fields[k]!, p, own, k)]));

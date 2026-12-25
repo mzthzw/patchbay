@@ -110,3 +110,35 @@ test("what one of NetSuite's services writes the other reads, and what a test gi
   assert.deepEqual(await found(ask, "R-7"), [made.writeResponse.baseRef["@internalId"]]);
   await ask(2, { baseRef: { "@externalId": "R-7" } }); assert.deepEqual(await found(ask, "R-7"), []);
 });
+
+test("Jira finds an issue by its key, status, own fields and age, and changes only what was asked", async () => {
+  const issue = { id: "10012", key: "INC-12", fields: { project: { key: "INC" }, labels: ["customer-incident"], summary: "Payments are down", status: { name: "Open" }, created: "2026-06-10T10:00:00.000+0000" }, properties: { desk: { ticket: 7003 } } };
+  const ask = on("jira", ["search.jql.search", "issue.create", "issue.get", "issue.update", "issue.transitions.list", "issue.transitions.create"], { Issue: [issue] });
+  const of = async (jql: string) => { const got = await ask("search.jql.search", { jql, fields: ["summary"] }); assert.equal(got.status, 200, `${jql}: ${JSON.stringify(got.body)}`); return got.body.issues.map((i: any) => i.key).sort(); };
+  for (const q of ["key = INC-12", "issuekey in (INC-12, INC-99)", 'statusCategory = "To Do"', "statusCategory != Done", "created >= -7d", 'created >= "-1w"', "created >= startOfMonth()", "resolution = Unresolved", "text ~ payments", "issue.property[desk].ticket = 7003"]) assert.deepEqual(await of(q), ["INC-12"], q);
+  for (const q of ["key = INC-99", "statusCategory = Done", "created >= -2d", "created >= startOfDay(-1d)", "created >= startOfWeek()", "text ~ kettle", "issue.property[desk].ticket = 7004"]) assert.deepEqual(await of(q), [], q);
+  // Its search gives ids alone unless it is asked for more.
+  assert.deepEqual((await ask("search.jql.search", { jql: "key = INC-12" })).body.issues, [{ id: "10012" }]);
+
+  const made = await ask("issue.create", { fields: { project: { key: "INC" }, issuetype: { name: "Task" }, summary: "New one" }, properties: [{ key: "desk", value: { ticket: 7004 } }, { key: "other", value: 1 }] });
+  assert.equal(made.body.key, "INC-13"); assert.deepEqual(await of("project = INC AND status = \"To Do\""), ["INC-13"]); assert.deepEqual(await of("issue.property[desk].ticket = 7004"), ["INC-13"]);
+
+  const at = { issueIdOrKey: "INC-12" };
+  assert.equal((await ask("issue.update", { ...at, update: { labels: [{ add: "seen" }, { remove: "customer-incident" }] } })).status, 204);
+  const seen = (await ask("issue.get", { ...at, fields: ["labels", "status"], properties: ["desk"] })).body; assert.deepEqual(seen.fields.labels, ["seen"]); assert.equal(seen.fields.status.name, "Open"); assert.deepEqual(seen.properties, { desk: { ticket: 7003 } });
+  assert.equal((await ask("issue.update", { ...at, update: { comment: [{ add: { body: "x" } }] } })).status, 501, "what it cannot do it says");
+
+  const done = (await ask("issue.transitions.list", at)).body.transitions.find((t: any) => t.name === "Done").id;
+  assert.equal((await ask("issue.transitions.create", { ...at, transition: { id: "99" } })).status, 400);
+  assert.equal((await ask("issue.transitions.create", { ...at, transition: { id: done } })).status, 204);
+  assert.deepEqual(await of("statusCategory = Done"), ["INC-12"]); assert.deepEqual(await of("resolution = Unresolved"), ["INC-13"]);
+});
+
+test("who is on call is found by the escalation policy", async () => {
+  const ask = on("pagerduty", ["oncalls.list"], { Oncall: [{ escalation_policy: { id: "P1" }, escalation_level: 1, user: { id: "U1", summary: "Ada Quill" } }, { escalation_policy: { id: "P2" }, escalation_level: 1, user: { id: "U2", summary: "Bo Marsh" } }] });
+  const got = await ask("oncalls.list", { "escalation_policy_ids[]": ["P1"] }); assert.deepEqual(got.body.oncalls.map((o: any) => o.user.summary), ["Ada Quill"], JSON.stringify(got.body));
+});
+
+test("a file is sent as it is and names no record", async () => {
+  const ask = on("eu-ted", ["notices.validate"], {}); assert.equal((await ask("notices.validate", { notice: "PG5vdGljZS8+" })).status, 200);
+});

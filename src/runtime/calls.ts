@@ -107,6 +107,8 @@ export function misplaced(op: Operation, placed: Placed, skip: (v: unknown) => b
       for (const k of s.required ?? []) if (v[k] === undefined && !s.fields?.[k]?.readOnly && !quiet(k)) out.push({ at: [...at, k], why: "missing", says: `"${k}" is needed` });
       return;
     }
+    // byte[]: a file, sent as it is.
+    if (s.type === "array" && s.items?.format === "byte" && typeof v === "string") return;
     if (s.type === "array") {
       if (!Array.isArray(v)) return void wrong();
       if (s.items) v.forEach((x, i) => fit(x, s.items!, [...at, String(i)]));

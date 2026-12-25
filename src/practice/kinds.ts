@@ -140,7 +140,7 @@ export class Kinds {
     // "State of the issue; either 'open' or 'closed'": what it may be, said in words only.
     for (const [k, s] of Object.entries(kind.fields)) if (s.type === "string" && !s.choices && /^(status|state)$/i.test(k)) { const said = [...(s.note ?? "").matchAll(/['"`]([a-z][\w -]{1,30})['"`]/gi)].map((m) => m[1]!); if (said.length > 1 && /either|one of|can be|may be|possible|allowed/i.test(s.note!)) kind.fields[k] = { ...s, choices: [...new Set(said)] }; }
     const names = Object.keys(kind.fields);
-    const rank = (n: string) => { const l = loose(n); return l === "internalid" ? 101 : l === "id" ? 100 : l === kind.key + "id" ? 95 : l === "sid" || l === "sysid" || l === "uuid" || l === "gid" || l === "guid" ? 85 : l === kind.key + "reference" ? 82 : l === "ts" ? 75 : l === "key" ? 60 : l === kind.key + "number" || l === "number" ? 50 : l === "name" || l === "code" ? 30 : /^[a-z]+id$/.test(l) && kind.key.includes(l.slice(0, -2)) ? 80 : 0; };
+    const rank = (n: string) => { const l = loose(n); return l === "internalid" ? 101 : l === "id" ? 100 : l === kind.key + "id" ? 95 : l === "sid" || l === "sysid" || l === "uuid" || l === "gid" || l === "guid" ? 85 : l === kind.key + "reference" ? 82 : l === "ts" ? 75 : l === "key" ? 60 : l === kind.key + "number" || l === "number" ? 50 : l === "name" || l === "code" ? 30 : /^[a-z]+id$/.test(l) && kind.key.endsWith(l.slice(0, -2)) ? 80 : 0; };
     if (!known?.id) kind.id = names.filter((n) => rank(n) > 0).sort((a, b) => rank(b) - rank(a))[0] ?? "id";
   }
 

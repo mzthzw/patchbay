@@ -76,6 +76,8 @@ export class PracticePlatform {
   #repeats = new Map<string, { sent: string; reply: Reply }>();
   #spent = { at: 0, calls: 0 };
   #count = 0;
+  /** What the request now being answered gave. */
+  #asked: Record<string, unknown> = {};
   #blank: Rec | undefined;
   #seen: { size: number; links: WeakMap<Shape, Map<string, Kind | undefined>> } = { size: 0, links: new WeakMap() };
 
@@ -100,7 +102,9 @@ export class PracticePlatform {
       this.#records.set(kind, (list = []));
       this.#making.add(kind);
       const many = /organi[sz]ation$|^tenant$|^team$|^me$|^setting|^preference/.test(kind.key) && !kind.company ? 1 : kind.people ? 10 : kind.company ? 8 : 12;
-      for (let i = 0; i < many; i++) list.push(this.#make(kind, i));
+      const stock = notesFor(this.id).stock?.[kind.key];
+      if (stock) for (const x of stock) { const rec = this.#make(kind, list.length); rec.data = structuredClone(x); rec.id = text(x[kind.id]); rec.said = new Set(Object.keys(x)); list.push(rec); }
+      else for (let i = 0; i < many; i++) list.push(this.#make(kind, i));
       if (kind.people) for (let i = 0; i < this.#people.length; i++) if (!list.some((r) => this.#is(r, this.#people[i]!))) list.push(this.#make(kind, many + i));
       this.#making.delete(kind);
     }
@@ -118,7 +122,7 @@ export class PracticePlatform {
     for (const item of list) {
       if (!isObject(item)) continue;
       const rec = this.#make(kind, records.length);
-      const spelt = this.#spell(item, kind.fields); this.#take(rec, spelt, { check: false }); rec.said = new Set(Object.keys(spelt));
+      const spelt = this.#spell(item, kind.fields); this.#take(rec, spelt, { check: false }); rec.said = new Set(Object.keys(spelt)); this.#settles(rec, spelt);
       // Given under another name than the one its calls use: Twilio's `sid` where no call here says what an account looks like.
       const told = Object.hasOwn(item, kind.id) ? undefined : Object.keys(item).find((k) => loose(k) === loose(kind.id) && typeof item[k] !== "object") ?? Object.keys(item).find((k) => /^(id|gid|sid|uuid|guid|internalid)$/.test(loose(k)) || loose(k) === kind.key + "id");
       const id = (told ? item[told] : this.#path(rec.data, kind.id)) ?? rec.id;
@@ -165,7 +169,7 @@ export class PracticePlatform {
     const look = (o: Record<string, unknown>, deep: number) => {
       for (const [k, v] of Object.entries(o)) {
         const n = loose(k);
-        if ((typeof v === "string" || typeof v === "number") && (n === "name" || n === "displayname" || n === "realname" || /number$|^key$|^code$|email(address)?$|^(user|login|handle|title|subject|dealname|slug|userprincipalname|shortdescription|summary)(name)?$/.test(n) || n === r.kind.key + "name" || n === r.kind.key + "id")) out.push(String(v));
+        if ((typeof v === "string" || typeof v === "number") && (n === "name" || n === "displayname" || n === "realname" || /number$|^key$|^code$|email(address)?$|^(user|login|handle|title|subject|dealname|slug|userprincipalname|shortdescription|summary)(name)?$/.test(n) || n === r.kind.key + "name" || n === r.kind.key + "id" || n === "uri")) out.push(String(v));
         else if (isObject(v) && deep > 0 && /properties|attributes|profile|fields|data/i.test(k)) look(v, deep - 1);
       }
     };
@@ -193,9 +197,16 @@ export class PracticePlatform {
     agree(rec.data, about, fresh);
     // Counted from one, beside an id of its own: an issue's number.
     const count = Object.keys(kind.fields).find((k) => loose(k) === "number" && k !== kind.id && kind.fields[k]!.type === "integer");
+    this.#settles(rec, {});
     if (count) rec.data[count] = 1 + Math.max(0, ...(this.#records.get(kind) ?? []).map((r) => Number(r.data[count]) || 0));
     return rec;
   }
+  /** What the platform makes of a record by itself, where our notes know it. */
+  #settles(rec: Rec, said: Record<string, unknown>, all?: Rec[]) { notesFor(this.id).settles?.[rec.kind.key]?.(rec.data, said, all?.map((r) => r.data)); }
+  /** What a request means for a record, where that is not simply its fields. */
+  #sent(kind: Kind, sent: Record<string, unknown>, now: Record<string, unknown>): Record<string, unknown> { return notesFor(this.id).sent?.[kind.key]?.(sent, now) ?? sent; }
+  /** A field under its own name, where a filter has another for it. */
+  #called(kind: Kind, path: string): string { for (const [re, to] of notesFor(this.id).names?.[kind.key] ?? []) if (re.test(path)) return path.replace(re, to); return path; }
   #setId(rec: Rec) {
     const s = rec.kind.fields[rec.kind.id];
     rec.data[rec.kind.id] = s?.type === "integer" || s?.type === "number" ? Number(rec.id) : rec.id;
@@ -225,7 +236,7 @@ export class PracticePlatform {
     return known.get(key);
   }
   #points(name: string, s: Shape, own: Kind): Kind | undefined {
-    if (name === own.id) return undefined;
+    if (name === own.id || s.format === "byte") return undefined;
     const bare = loose(name), object = s.type === "object" ? s.fields : s.type === "array" ? s.items?.fields : undefined;
     let word = singular(bare.replace(/(uniqid|ids?|reference|ref|uuid|guid|gid|sid)$/, "")) || "";
     const tailed = word !== bare && word !== singular(bare);
@@ -510,7 +521,7 @@ export class PracticePlatform {
       if (!op.params.some((x) => x.in === "query" && x.name === k)) url.searchParams.delete(k);
     }
     // And one in the part before it, which is the customer's own.
-    const before = hostOf(op, this.platform) + (op.call.base ?? ""); for (const p of op.params) if (p.in === "path" && placed.path[p.name] === undefined && before.includes(`{${p.name}}`)) placed.path[p.name] = "given";
+    const before = hostOf(op, this.platform) + (op.call.base ?? ""); for (const p of op.params) if (p.in === "path" && placed.path[p.name] === undefined && before.includes(`{${p.name}}`)) placed.path[p.name] = p.choices?.[0] ?? "given";
     for (const name of new Set(url.searchParams.keys())) {
       const p = op.params.find((x) => x.in === "query" && (x.name === name || x.name === name.replace(/\[\]$/, "")));
       const all = url.searchParams.getAll(name);
@@ -551,7 +562,7 @@ export class PracticePlatform {
     const use = this.kinds.uses.get(op.id) ?? { kind: this.kinds.add(op.record) };
     const action = op.id.split(".").at(-1)!;
     const all: Record<string, unknown> = { ...placed.query, ...placed.path };
-    let kind = use.kind;
+    let kind = use.kind; this.#asked = { ...all, ...(isObject(placed.body) ? placed.body : {}) };
     const named = op.params.find((p) => NAMES_KIND.test(p.name) && placed[p.in][p.name] !== undefined && !op.call.path.endsWith(`{${p.name}}`));
     if (named) kind = this.kinds.get(String(all[named.name])) ?? this.kinds.add(String(all[named.name]));
 
@@ -568,7 +579,7 @@ export class PracticePlatform {
 
     // A whole query in one text says itself which records are meant.
     const queries = Object.entries({ ...all, ...(isObject(placed.body) ? placed.body : {}) }).filter(([k, v]) => typeof v === "string" && (WHERE.test(k) || /^\s*select\s/i.test(v)));
-    const me = this.#who ?? this.me, now: Now = { today: this.today, me: [me.name, me.email, me.id ?? "", this.#mine(kind)].filter(Boolean) };
+    const me = this.#who ?? this.me, now: Now = { today: this.today, at: new Date(this.#now()).toISOString(), me: [me.name, me.email, me.id ?? "", this.#mine(kind)].filter(Boolean) };
     const sql = queries.find(([, v]) => /^\s*select\s/i.test(v as string));
     if (sql) return this.#sql(op, use.gives, readFilter<Rec>(sql[1] as string, now), entry);
 
@@ -598,10 +609,10 @@ export class PracticePlatform {
         if (!/remove-|unassign|unlink|detach/.test(action)) { const list = this.records(kind); list.splice(list.indexOf(rec), 1); }
         return op.result ? { status: 200, value: this.#answer(op, spot, [rec]) } : { status: 204 };
       }
-      const change = isObject(sent) ? sent : Array.isArray(sent) && isObject(sent[0]) ? sent[0] : {};
-      this.#held(op, kind, change, rec);
+      const said = isObject(sent) ? sent : Array.isArray(sent) && isObject(sent[0]) ? sent[0] : {};
+      this.#held(op, kind, said, rec); const change = this.#sent(kind, said, rec.data);
       if (!/^(send|email|remind|notify|copy|duplicate|clone|export|download)/.test(action)) this.#take(rec, change, { check: true, skip: [target.name] });
-      this.#act(rec, action, change);
+      this.#act(rec, action, change); this.#settles(rec, change);
       touch(rec.data, this.today, kind);
       agree(rec.data, rec.about, false, change);
       return op.result ? { status: 200, value: this.#answer(op, spot, [rec]) } : { status: /^(send|email)/.test(action) || !op.result ? 204 : 200 };
@@ -617,11 +628,16 @@ export class PracticePlatform {
       return op.result ? { status: 200, value: this.#answer(op, spot, [rec]) } : { status: 204 };
     }
 
+    const does = notesFor(this.id).does?.[op.id.split(".").slice(-3).join(".")], from = does && this.kinds.get(does.from), holder = from && parents.map((p) => this.#one(from, p.value)).find(Boolean);
+    if (does && holder) {
+      const wrong = does.run(holder.data, isObject(placed.body) ? placed.body : {}, this.under(kind, parents).map((r) => r.data)); if (wrong) throw new Refusal(400, "bad_value", wrong);
+      entry.touched.push(`${from!.name} ${holder.id}`); touch(holder.data, this.today, from!); return { status: 204 };
+    }
     // Something new, one or many.
     const items = Array.isArray(sent) ? sent : [sent ?? {}];
     const made: Rec[] = [];
     for (const item of items) {
-      const given = isObject(item) ? item : {};
+      let given = isObject(item) ? item : {};
       // An id in the body of an upsert means the one that is there.
       const id = this.#path(given, kind.id);
       const there = id !== undefined && typeof id !== "object" && !empty(id) ? this.#one(kind, String(id)) : undefined;
@@ -629,10 +645,10 @@ export class PracticePlatform {
       this.#held(op, kind, given, there);
       if (there && op.effect !== "read") { this.#take(there, given, { check: true }); touch(there.data, this.today, kind); agree(there.data, there.about, false, given); made.push(there); continue; }
       const list = this.records(kind);
-      const rec = this.#new(kind, 1000 + this.#count++);
+      const rec = this.#new(kind, 1000 + this.#count++); given = this.#sent(kind, given, {});
       this.#take(rec, given, { check: true });
       for (const p of parents) this.#put(rec, p.thing, p.value);
-      agree(rec.data, rec.about, true, given);
+      agree(rec.data, rec.about, true, given); this.#settles(rec, given, list);
       list.push(rec);
       this.#ripple(rec);
       made.push(rec);
@@ -668,7 +684,7 @@ export class PracticePlatform {
       const flat = { ...(op.effect !== "read" && isObject(body) && op.effect !== "create" && op.effect !== "send" && op.effect !== "money" ? body : {}), ...(op.effect === "read" && isObject(placed.body) && op.call.protocol !== "soap" ? placed.body : {}), ...placed.query } as Record<string, unknown>;
       const many = this.kinds.uses.get(op.id)?.gives?.many && !/^get(-|$)/.test(action) || LIST.test(action);
       for (const [name, value] of Object.entries(flat)) {
-        const n = loose(name);
+        const n = loose(name); if (op.body?.fields?.[name]?.format === "byte") continue;
         const own = n === loose(kind.id) || n === kind.key + "id" || n === "id" || (n === kind.key && !many && typeof value !== "object") || (this.kinds.get(n) === kind && !many && typeof value !== "object") || (n === "number" && op.effect === "read" && !many);
         if (own && !WHERE.test(name) && (!many || op.effect !== "read") && (typeof value === "string" || typeof value === "number")) { target = { name, value }; used.add(name); break; }
       }
@@ -729,6 +745,7 @@ export class PracticePlatform {
         let at = this.#hung(r, p.thing);
         // Invented records are shared out among the nearest thing they are listed under; further up goes with it.
         // One that a test gives without saying where it hangs is found wherever it is looked for, unless the test gives several such places.
+        if (at === undefined && !r.made && notesFor(this.id).stock?.[kind.key]) return true;
         if (at === undefined && !r.made && this.#given.has(kind) && !(this.#given.has(holder) && among.length > 1)) return true;
         if (at === undefined && !r.made) at = r.within[p.thing] = p === parents[0] && among.length ? among[r.index % Math.min(among.length, 4)]!.id : p.value;
         return at === undefined || at === p.value || (p !== parents[0] && !r.made && r.within[p.thing] !== undefined);
@@ -869,7 +886,8 @@ export class PracticePlatform {
       for (const [k, f] of Object.entries(s.fields)) if (r && out[k] === undefined) { const n = loose(k); if (n === "id" || n === r.kind.key + "id" || k === r.kind.id) out[k] = this.#shaped(r.id, f, r, 0); else if (r.data[k] !== undefined && f.type !== "object" && f.type !== "array") out[k] = this.#shaped(r.data[k], f, r, 0); else if (n === "created") out[k] = true; else if (n === "errors" && f.type === "array") out[k] = []; else if (r.within[n] !== undefined) out[k] = r.within[n]; }
       return out;
     }
-    const shown = recs.map((r) => this.#project(r, spot.shape));
+    const only = op.effect === "read" ? (r: Rec, v: unknown) => (isObject(v) ? notesFor(this.id).picked?.[r.kind.key]?.(v, this.#asked, op.id) ?? v : v) : (_: Rec, v: unknown) => v;
+    const shown = recs.map((r) => only(r, this.#project(r, spot.shape)));
 
     const value = spot.many ? shown : shown[0] ?? {};
     if (!spot.path.length) return value;
@@ -1001,6 +1019,7 @@ export class PracticePlatform {
 
   /** The value under a name in any of the ways a filter writes it: Contact.Name, contact_id, properties.dealname. */
   #look(rec: Rec, path: string): unknown {
+    path = this.#called(rec.kind, path); if (path === "*") return worded(rec.data);
     const parts = path.replace(/\[\*?\]/g, "").split(".");
     let v: unknown = rec.data, at: Rec | undefined = rec;
     for (let i = 0; i < parts.length; i++) {
@@ -1021,6 +1040,7 @@ export class PracticePlatform {
   #path(data: Record<string, unknown>, name: string): unknown { const v = get(data, loose(name)); return isObject(v) && LINK in v ? v[LINK] : v; }
   #knows(kind: Kind, path: string): boolean {
     if (kind.open || !Object.keys(kind.fields).length) return true;
+    path = this.#called(kind, path); if (path === "*") return true;
     const [head, ...rest] = path.split(".");
     if (/^count\(/i.test(path) || /^(id|attributes)$/i.test(head!)) return true;
     const f = this.#field(kind, head!);
@@ -1082,6 +1102,8 @@ const dig = (v: unknown, path: string[]): unknown => path.reduce<any>((x, k) => 
 function set(o: Record<string, unknown>, path: string[], v: unknown) { let at = o; for (const k of path.slice(0, -1)) at = (isObject(at[k]) ? at[k] : (at[k] = {})) as Record<string, unknown>; at[path.at(-1)!] = v; }
 const first = (choices?: string[]) => choices?.find((c) => /^(new|draft|open|todo|to do|not.?started|pending|active|submitted)$/i.test(c)) ?? choices?.[0];
 function typed(v: string, p: Param): unknown { const t = p.type.replace(/\[\]$/, ""); return (t === "integer" || t === "number") && v !== "" && !Number.isNaN(Number(v)) ? Number(v) : t === "boolean" && /^(true|false)$/.test(v) ? v === "true" : v; }
+/** Every word that stands in a record. */
+const worded = (v: unknown): string => (typeof v === "string" ? v : v !== null && typeof v === "object" ? Object.values(v).map(worded).filter(Boolean).join("\n") : "");
 function touch(data: Record<string, unknown>, today: string, kind: Kind) { for (const [k, s] of Object.entries(kind.fields)) if (/^(updated|modified|lastmodified|sysupdated|updatedat|updateddate|modifieddate)/.test(loose(k)) && s.type !== "object") data[k] = s.type === "integer" ? Date.parse(`${today}T09:00:00Z`) / 1000 : s.format === "date" ? today : `${today}T09:00:00Z`; }
 function renamed(r: Rec, name: unknown) { if (typeof name !== "string") return; if (r.about.names === "company") r.about.company = { ...r.about.company, name }; else if (r.about.names === "person") r.about.person = { ...r.about.person, name }; }
 /** The first id asked for in a SOAP request's references. */

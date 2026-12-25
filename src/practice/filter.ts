@@ -16,7 +16,7 @@ export interface Filter<R> {
   order: { field: string; down: boolean }[];
   select?: string[]; from?: string; most?: number; skip?: number;
 }
-export interface Now { today: string; me: string[] }
+export interface Now { today: string; me: string[]; /** The moment, for "-7d". Absent: nine in the morning. */ at?: string }
 
 type Token = { k: "name" | "text" | "number" | "op" | "date"; v: string; at: number };
 const OPS: Record<string, string> = { "==": "=", "=": "=", eq: "=", "!=": "!=", "<>": "!=", ne: "!=", ">": ">", gt: ">", "<": "<", lt: "<", ">=": ">=", ge: ">=", "<=": "<=", le: "<=", "~": "has", "!~": "hasnt" };
@@ -31,7 +31,7 @@ export const isFilter = (s: string): boolean => new RegExp(`^\\s*\\(?\\s*(not\\s
 
 function tokens(s: string): Token[] {
   const out: Token[] = [];
-  const re = /\s+|(DateTime(?:Offset)?\s*\(\s*\d+(?:\s*,\s*\d+)*\s*\)|(?:datetime|datetimeoffset|date|guid)'[^']*'|Guid\("[^"]*"\))|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.|'')*')|(\d{4}-\d\d-\d\d(?:T[\d:.]+(?:Z|[+-]\d\d:?\d\d)?)?)|(-?\d+(?:\.\d+)?(?![\w]))|(==|!=|<>|>=|<=|!~|&&|\|\||[=<>~(),![\]])|([A-Za-z_@$][\w@$]*(?:(?:[./]|\[)[A-Za-z_@$*][\w@$*]*\]?)*(?::[\w-]+)?)/gy;
+  const re = /\s+|(DateTime(?:Offset)?\s*\(\s*\d+(?:\s*,\s*\d+)*\s*\)|(?:datetime|datetimeoffset|date|guid)'[^']*'|Guid\("[^"]*"\))|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.|'')*')|(\d{4}-\d\d-\d\d(?:T[\d:.]+(?:Z|[+-]\d\d:?\d\d)?)?)|(-?\d+(?:\.\d+)?(?![\w])|[-+]\d+[wdhmMyQ]\b)|(==|!=|<>|>=|<=|!~|&&|\|\||[=<>~(),![\]])|([A-Za-z][A-Za-z\d_]*-\d+(?![\w-])|[A-Za-z_@$][\w@$]*(?:(?:[./]|\[)[A-Za-z_@$*][\w@$*]*\]?)*(?::[\w-]+)?)/gy;
   let last = 0, m: RegExpExecArray | null;
   while (last < s.length) {
     re.lastIndex = last;
@@ -41,9 +41,10 @@ function tokens(s: string): Token[] {
     if (m[1]) { const n = m[1].match(/\d+/g) ?? []; out.push(/^DateTime/i.test(m[1]) && m[1].includes("(") ? { k: "date", v: `${n[0]}-${(n[1] ?? "1").padStart(2, "0")}-${(n[2] ?? "1").padStart(2, "0")}`, at: m.index } : { k: /^guid/i.test(m[1]) ? "text" : "date", v: m[1].replace(/^\w+\(?["']|["']\)?$/g, ""), at: m.index }); }
     else if (m[2]) out.push({ k: "text", v: m[2].slice(1, -1).replace(/''/g, "'").replace(/\\(.)/g, "$1"), at: m.index });
     else if (m[3]) out.push({ k: "date", v: m[3], at: m.index });
-    else if (m[4]) out.push({ k: "number", v: m[4], at: m.index });
+    else if (m[4]) out.push({ k: /[a-z]$/i.test(m[4]) ? "text" : "number", v: m[4], at: m.index });
     else if (m[5]) out.push({ k: "op", v: m[5], at: m.index });
-    else if (m[6]) out.push({ k: "name", v: m[6], at: m.index });
+    // INC-12 is a record's key, and no field is called so.
+    else if (m[6]) out.push({ k: /^[A-Za-z]\w*-\d+$/.test(m[6]) ? "text" : "name", v: m[6], at: m.index });
   }
   return out;
 }
@@ -100,14 +101,14 @@ export function readFilter<R>(source: string, now: Now): Filter<R> {
   };
   type Get = (r: R, l: Look<R>) => unknown;
   /** A field, a constant, or a function of them. */
-  const operand = (right = false): { get: Get; field?: string } => {
+  const operand = (right = false): { get: Get; field?: string; ago?: string } => {
     const x = t[i++];
     if (!x) return fail();
     if (x.k === "number") return { get: () => Number(x.v) };
-    if (x.k === "text" || x.k === "date") { const v = x.v; return { get: () => v }; }
+    if (x.k === "text" || x.k === "date") { const v = x.v; return { get: () => v, ...(AGO.test(v) ? { ago: moved(moment(now), v) } : {}) }; }
     if (x.k !== "name") { i--; return fail(); }
     if (/^(true|false)$/i.test(x.v)) return { get: () => /^t/i.test(x.v) };
-    if (/^(null|empty|none)$/i.test(x.v)) return { get: () => null };
+    if (/^(null|empty|none|unresolved)$/i.test(x.v)) return { get: () => null };
     const rel = relative(x.v, now);
     if (rel) return { get: () => rel };
     if (peek()?.v === "(") {
@@ -136,9 +137,15 @@ export function readFilter<R>(source: string, now: Now): Filter<R> {
       case "tolower": case "toupper": case "lower": case "upper": case "trim": return { get: words(self) };
       case "length": return { get: (r, l) => words(self)(r, l).length };
       case "date": case "todate": return { get: (r, l) => String(self(r, l) ?? "").slice(0, 10) };
-      case "now": case "today": case "currentdate": case "utcnow": return { get: () => now.today };
+      case "now": case "utcnow": return { get: () => moment(now) };
+      case "today": case "currentdate": return { get: () => now.today };
       case "currentuser": case "me": return { get: () => now.me };
-      case "startofday": case "startofweek": case "startofmonth": case "endofday": return { get: () => (f === "startofmonth" ? now.today.slice(0, 8) + "01" : now.today) };
+      case "startofday": case "startofweek": case "startofmonth": case "startofyear": case "endofday": case "endofweek": case "endofmonth": case "endofyear": {
+        const unit = { day: "d", week: "w", month: "M", year: "y" }[f.replace(/^(start|end)of/, "")]!, by = a[0]?.get(undefined as R, () => undefined), day = new Date(`${now.today}T00:00:00Z`);
+        const from = unit === "d" ? now.today : unit === "w" ? addDays(now.today, -((day.getUTCDay() + 6) % 7)) : unit === "M" ? `${now.today.slice(0, 8)}01` : `${now.today.slice(0, 4)}-01-01`;
+        let at = `${from}T00:00:00.000Z`; if (f.startsWith("end")) at = new Date(Date.parse(moved(at, `+1${unit}`)) - 1000).toISOString();
+        if (by !== undefined) at = moved(at, typeof by === "number" ? `${by < 0 ? "" : "+"}${by}${unit}` : String(by)); return { get: () => at };
+      }
       default: throw new BeyondPractice(`${name}()`);
     }
   };
@@ -189,7 +196,7 @@ export function readFilter<R>(source: string, now: Now): Filter<R> {
     i++;
     const right = operand(true);
     return (r, l) => {
-      const a = left.get(r, l), b = right.get(r, l);
+      const a = left.get(r, l), b = right.ago !== undefined && /[<>]/.test(op) ? right.ago : right.get(r, l);
       if (Array.isArray(b)) return b.some((x) => equal(a, x)) === (op === "=");
       if (op === "=") return equal(a, b);
       if (op === "!=") return !equal(a, b);
@@ -210,6 +217,14 @@ const like = (v: unknown, pattern: string, wild: boolean) => {
 };
 export const orders = (list: string) => list.split(",").map((x) => x.trim()).filter(Boolean).map((x) => { const m = /^(-?)([\w.@/]+)(?:[\s:|]+(asc|desc|ascending|descending)\w*)?(?:\s+nulls\s+\w+)?$/i.exec(x); if (!m) throw new FilterError(`cannot order by "${x}"`); return { field: m[2]!.replaceAll("/", "."), down: m[1] === "-" || /^desc/i.test(m[3] ?? "") }; });
 
+/** "-7d", "+2w": so long from now. */
+const AGO = /^[-+]\d+[wdhmMyQ]$/, moment = (now: Now) => now.at ?? `${now.today}T09:00:00.000Z`;
+function moved(at: string, by: string): string {
+  const m = /^([-+]?)(\d+)([wdhmMyQ])$/.exec(by); if (!m) throw new FilterError(`cannot read "${by}" as a stretch of time`);
+  const n = Number(m[2]) * (m[1] === "-" ? -1 : 1), d = new Date(at), long = { w: 7 * 86_400_000, d: 86_400_000, h: 3_600_000, m: 60_000 }[m[3]!];
+  if (long) return new Date(d.getTime() + n * long).toISOString();
+  d.setUTCMonth(d.getUTCMonth() + n * (m[3] === "y" ? 12 : m[3] === "Q" ? 3 : 1)); return d.toISOString();
+}
 /** Days with names: TODAY, LAST_N_DAYS:30 (its start), THIS_MONTH, -7d. */
 function relative(word: string, now: Now): string | undefined {
   const w = word.toUpperCase();
