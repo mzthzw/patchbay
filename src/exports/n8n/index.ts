@@ -16,14 +16,14 @@ import type { Workflow } from "./draw.ts";
 
 const V = "2.50.20";
 /** The last time what this writes was run in a real n8n: test/exports/n8n/run.ts, all 13 runs of the late invoices sample, and recall.ts, the product recall example, as written at this commit. Say a later day only after running it again. */
-const RUN = { on: "2026-12-25", says: "on 25 December 2026, with the late invoices sample (13 runs) and the product recall example (31 runs: 28 of its tests and 3 questions to its handbook), as written at e0c71ec. All came out as in Patchbay's own. Tests of a clock, a mailbox or time going by were not run there" };
+const RUN = { on: "2026-12-25", says: "on 25 December 2026, with the late invoices sample (13 runs) and the product recall example (31 runs: 28 of its tests and 3 questions to its handbook), as written at 3382a5b. All came out as in Patchbay's own. Tests of a clock, a mailbox or time going by were not run there" };
 export const out: Out = {
   id: "n8n", name: "n8n", kind: "automation", for: "n8n 2.50 and later 2.x",
   taken: [
     { says: "With n8n's own command: n8n import:workflow --separate --input=workflows", page: "https://docs.n8n.io/hosting/cli-commands/" },
     { says: "Over n8n's API, with set-up.mjs, which is written with it", page: "https://docs.n8n.io/api/" },
   ],
-  proved: { level: "run", on: RUN.on, version: `${V}, against the practice platforms, with the late invoices sample and the product recall example as written at e0c71ec` },
+  proved: { level: "run", on: RUN.on, version: `${V}, against the practice platforms, with the late invoices sample and the product recall example as written at 3382a5b` },
   each: { how: "back", says: "n8n keeps one login for everybody. The sign-in service that is written with it holds each person's own, and makes those calls.", page: "https://docs.n8n.io/credentials/" },
 };
 

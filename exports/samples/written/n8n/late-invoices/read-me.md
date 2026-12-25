@@ -108,4 +108,4 @@ Written for n8n 2.50 and later 2.x.
 
 ## What was checked
 
-- The way it is written was run in n8n 2.50.20, against the practice platforms, on 25 December 2026, with the late invoices sample as written at d427991: 13 runs, all as in Patchbay's own. This agent's own workflows are held to the shape n8n takes.
+- The way it is written was run in n8n 2.50.20, against the practice platforms, on 25 December 2026, with the late invoices sample as written at fe00777: 13 runs, all as in Patchbay's own. This agent's own workflows are held to the shape n8n takes.
