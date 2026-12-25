@@ -81,6 +81,7 @@ export function why(b: Blueprint, k: Known, raw: string, status: number, known: 
     if (/no reason to start/.test(raw)) return plain("again", "There was nothing for it to begin on.", "It did not begin");
     if (/conversation has ended/.test(raw)) return plain("again", "The one this belongs to has ended, so it takes no more answers. Begin it again from the start.", "Your answer did not reach it");
     if (/still working/.test(raw)) return plain("again", "It is still busy with the last one.");
+    if (/\bmodel\b/i.test(raw)) return plain("again", "The model did not answer. Its sign-in may have ended: that is under Settings, Models.");
     if (/rule book|^rules\//.test(raw)) return plain("ask", "The limits it shares with others in the company cannot be used yet.");
     if (/^knowledge\/|\bbase\b/.test(raw)) return plain("ask", "What it is to know from has not been read yet.");
     return plain("ask", "There is something in the way that this page has no plain words for. The chat can look at it with you.");

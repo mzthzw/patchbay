@@ -5,12 +5,14 @@ import type { Test } from "../../../src/blueprint/types.ts";
 import { allOf, bareName, holding, inside, single, type Inside } from "../../../src/basic/examples.ts";
 import { why } from "../../../src/basic/faults.ts";
 import { idle } from "../../../src/basic/missing.ts";
-import { begins, came, follows, missed, print, seen, wrongs, type Letter, type Seen, type Wrong } from "../../../src/basic/tries.ts";
+import { begins, came, deeds, follows, missed, print, seen, wrongs, type Letter, type Seen, type Wrong } from "../../../src/basic/tries.ts";
 import { whenWords } from "../../../src/basic/when.ts";
 import type { TryFull, TryRow } from "../../../src/server/api.ts";
-import { change, data, platform } from "../data/state.ts";
+import { change, data, loadParts, platform } from "../data/state.ts";
 import { guide, look } from "../data/guide.ts";
+import { through } from "../../../src/blueprint/abilities.ts";
 import { house, loadHouse } from "../app/state.ts";
+import { MODEL } from "../app/words.ts";
 import { calm } from "../lib/shown.ts";
 import { cx } from "../lib/words.ts";
 import { Failed, Label, Mark, useSmall } from "../ui/index.ts";
@@ -25,7 +27,7 @@ import { Missing, useMissing } from "./TheJob.tsx";
 import { answer, begin, could, exampleOf, loadTried, play, putRight, sayTo, settle, tried, type Cannot } from "./trying.ts";
 
 /** One thing in the list: an example of the agent's, or something typed in. */
-interface Item { id: string; /** Stays the same when it is kept, played or its hour changes. */ key: string; name: string; test?: Test; /** Made here from its job, and not kept with the agent yet. */ made?: true; /** Tries one action and no more. */ one?: true; row?: TryRow; full?: TryFull; all: Seen[]; /** Played as the agent is now. */ fresh: boolean; print: string }
+interface Item { id: string; /** Stays the same when it is kept, played or its hour changes. */ key: string; name: string; test?: Test; /** Made here from its job, and not kept with the agent yet. */ made?: true; /** Tries one action and no more. */ one?: true; row?: TryRow; full?: TryFull; all: Seen[]; /** Played as the agent is now. */ fresh: boolean; print: string; /** Its own model played it. */ mine?: true; /** The same from its written words, to stand beside what the model did. */ beside?: { full: TryFull; all: Seen[] } }
 
 /** What stands in where no model is signed in. It picks an action by the words and writes nothing worth reading. */
 const PLAIN = "no model";
@@ -37,15 +39,27 @@ function useItems(said: Said): Item[] {
   const order = useRef<{ name: string; keys: string[] }>({ name: "", keys: [] });
   const s = tried.use((x) => x), revision = data.use((x) => x.agent?.revision ?? ""), { b, k } = said;
   return useMemo(() => {
-    const of = (row: TryRow | undefined, test?: Test): Pick<Item, "row" | "full" | "all" | "print" | "fresh"> => { const full = row && s.full[row.id], all = full ? seen(b, k, full.runs, test).filter((x) => full.by !== PLAIN || x.kind !== "said") : []; return { ...(row ? { row } : {}), ...(full ? { full } : {}), all, fresh: !!full && String(row!.revision) === String(revision), /* What the example says itself is not what somebody can say is right. */ print: print_(all, full?.by === "script") }; };
+    const of = (row: TryRow | undefined, test?: Test): Pick<Item, "row" | "full" | "all" | "print" | "fresh"> => { const full = row && s.full[row.id], all = full ? seen(b, k, full.runs, test).filter((x) => full.by !== PLAIN || x.kind !== "said") : []; return { ...(row ? { row } : {}), ...(full ? { full } : {}), all, fresh: !!full && String(row!.revision) === String(revision), /* What the example says itself is not what somebody can say is right. */ print: print_(all, full?.by === "script", !!test) }; };
     const rows = s.name === b.name ? s.rows ?? [] : [];
-    const item = ({ key, test, made }: ReturnType<typeof allOf>[number]): Item => ({ id: `tests.${test.name}`, key, name: test.name, test, ...(made ? { made } : {}), ...(single(test) ? { one: true as const } : {}), ...of(rows.find((r) => r.kind === "test" && r.says === test.name), test) }), there = allOf(b, k), had = order.current;
+    // What its model did comes first for as long as the agent is as it was then. After a change only the written words are played again: the model is asked when a person says so.
+    const last = (t: Test, script: boolean) => rows.find((r) => r.kind === "test" && r.says === t.name && (r.by === "script") === script);
+    const both = (t: Test) => { const own = of(last(t, true), t), its = of(last(t, false), t); return its.full && (its.fresh || !own.row) ? { ...its, mine: true as const, ...(own.full && own.fresh ? { beside: { full: own.full, all: own.all } } : {}) } : own; };
+    const item = ({ key, test, made }: ReturnType<typeof allOf>[number]): Item => ({ id: `tests.${test.name}`, key, name: test.name, test, ...(made ? { made } : {}), ...(single(test) ? { one: true as const } : {}), ...both(test) }), there = allOf(b, k), had = order.current;
     // The list stands still: playing one, keeping one or changing the agent moves none of them.
     const keys = holding(had.name === b.name ? had.keys : [], there.map((t) => t.key)); /* What it does is still being read: the order is not settled yet. */ if (!said.busy) order.current = { name: b.name, keys }; const tests = there.map(item).sort((x, y) => keys.indexOf(x.key) - keys.indexOf(y.key));
     return [...tests.filter((i) => !i.one), ...tests.filter((i) => i.one), ...rows.filter((r) => r.kind !== "test").map((r): Item => ({ id: r.id, key: r.id, name: r.kind === "start" ? `Begun by itself, ${low(r.says)}` : `“${r.says}”`, ...of(r) }))];
   }, [b, k, said.busy, s.rows, s.full, s.name, revision]);
 }
-const print_ = (all: Seen[], script: boolean) => { const own = script ? all.filter((x) => x.kind !== "said") : all; return own.length ? print(own) : ""; };
+const print_ = (all: Seen[], script: boolean, test: boolean) => { const own = script ? all.filter((x) => x.kind !== "said") : test ? deeds(all) : all; return own.length ? print(own) : ""; };
+/** Under which name it is kept that somebody called it right. */
+const rightAs = (i: Item) => i.mine ? `${i.test!.name}, with its model` : i.test!.name;
+/** The model it thinks with, once somebody is signed in to it here. */
+function useModel(b: Said["b"]): { name: string; at: string } | null {
+  const models = house.use((s) => s.at?.models), parts = data.use((s) => s.parts); useEffect(() => { if (!models) void loadHouse(); if (!parts) void loadParts(); }, []);
+  const at = through(b); return models?.find((m) => m.through === at)?.state === "ready" ? { name: parts?.models.find((m) => m.id === b.model.id)?.name ?? b.model.id, at: MODEL[at] ?? at } : null;
+}
+const nameOfModel = (i: Item) => data.get().parts?.models.find((m) => m.id === i.full?.by)?.name ?? i.full?.by ?? "";
+const TOLD = "patchbay.own-model", toldOnce = () => { try { return !!localStorage.getItem(TOLD); } catch { return false; } };
 /** Which telling of it stands there: another one after every play. */
 const toldOf = (i: Item | undefined) => i?.full ? `${i.full.id}|${i.full.at}` : "";
 /** What was set going here: the one it belongs to, what stood there before, and from where it is told. */
@@ -55,7 +69,7 @@ type Right = Record<string, { print: string }>;
 function standing(i: Item, busy: boolean, right: Right): { says: string; bad?: boolean } {
   if (busy) return { says: "Playing" }; if (!i.row) return { says: "Not played yet" }; if (!i.fresh) return { says: "The agent has changed since this was played" };
   if (i.test && i.row.ok === false) return { says: "Not what it was to do", bad: true };
-  const r = i.test && right[i.test.name]; if (r) return r.print === i.print ? { says: "You said this is right" } : { says: "Something else came of it than what you said is right", bad: true };
+  const r = i.test && right[rightAs(i)]; if (r) return r.print === i.print ? { says: "You said this is right" } : { says: "Something else came of it than what you said is right", bad: true };
   return { says: i.full?.waiting.length ? "It waits for your answer" : came(i.all, written(i)) };
 }
 
@@ -89,14 +103,14 @@ function Playing({ said }: { said: Said }) {
   useLayoutEffect(() => { const s = stood.current, row = s && document.getElementById(s.id); stood.current = null; if (row) hold(row, s!.y); }, [item?.key]);
   const at_ = (t: string) => now.includes(t) || next.includes(t);
   // An example made here is kept with the agent when it is first played: what is played is what goes along with it.
-  const run = async (tests: string[]) => { if (tests.some(at_)) return; bring(); /* Whatever is on show stays on show, and is told there as it was played. */ const on = item ?? items.find((i) => i.test && tests.includes(i.test.name)); if (on) { setAt(on.key); setJust(on.test && tests.includes(on.test.name) ? { key: on.key, was: toldOf(on) } : null); } const made = items.filter((i) => i.made && tests.includes(i.name)); if (made.length) { again.current = { tests, revision }; setNext(tests); change({ tests: Object.fromEntries(made.map((i) => [i.name, i.test])) }, made.length === 1 ? "The example is kept with the agent" : `${made.length} examples are kept with the agent`); return; } await play(name, tests); };
+  const run = async (tests: string[], model = false) => { if (tests.some(at_)) return; bring(); /* Whatever is on show stays on show, and is told there as it was played. */ const on = item ?? items.find((i) => i.test && tests.includes(i.test.name)); if (on) { setAt(on.key); setJust(on.test && tests.includes(on.test.name) ? { key: on.key, was: toldOf(on) } : null); } const made = items.filter((i) => i.made && tests.includes(i.name)); if (made.length) { again.current = { tests, revision }; setNext(tests); change({ tests: Object.fromEntries(made.map((i) => [i.name, i.test])) }, made.length === 1 ? "The example is kept with the agent" : `${made.length} examples are kept with the agent`); return; } await play(name, tests, model); };
   // After a change the same example is played again, as soon as the change is kept; and so is one that could not be played, whoever made the change.
   const here = useRef(false);
   useEffect(() => { if (saving) return; const first = !here.current, c = tried.get().cannot; here.current = true; if (!again.current && c && c.revision !== revision) { if (first || !c.tests.length) settle(); else again.current = { tests: c.tests, revision: c.revision }; } const a = again.current; if (!a) return; again.current = null; setNext([]); if (a.revision === revision) return; const there = a.tests.filter((n) => said.b.tests.some((x) => x.name === n)); if (there.length) void play(name, there); }, [revision, saving]);
   const mend = (p: Record<string, unknown>, says: string) => { bring(); again.current = item?.test ? { tests: [item.test.name], revision } : null; if (item?.test) { setNext([item.test.name]); setAt(item.key); setJust({ key: item.key, was: toldOf(item) }); } change(p, says); };
-  const keep = async (i: Item) => { if (!i.row) return; if (i.test) { putRight(name, i.test.name, i.print); return; } try { const t = await exampleOf(name, i.row.id); putRight(name, t.name, i.print); change({ tests: { [t.name]: t } }, "Kept as an example"); setAt(bareName(t.name)); again.current = { tests: [t.name], revision }; } catch (x) { could(x, { tests: [], try: i.key, keep: true }); } };
+  const keep = async (i: Item) => { if (!i.row) return; if (i.test) { putRight(name, rightAs(i), i.print); return; } try { const t = await exampleOf(name, i.row.id); putRight(name, t.name, i.print); change({ tests: { [t.name]: t } }, "Kept as an example"); setAt(bareName(t.name)); again.current = { tests: [t.name], revision }; } catch (x) { could(x, { tests: [], try: i.key, keep: true }); } };
   const examples_ = items.filter((i) => i.test && !i.one), ones = items.filter((i) => i.one), all = examples_.map((i) => i.name), busy = all.some(at_), typed = now.includes("");
-  const open = item && <section ref={stage} className="try-stage" aria-labelledby="try-h"><Stage key={item.key} said={said} i={item} {...(narrow ? { under: true } : {})} tells={setTold} busy={item.test ? at_(item.test.name) : false} answering={typed} cannot={cannot && (cannot.try ? cannot.try === item.key : item.test && cannot.tests.length) ? cannot : null} just={just?.key === item.key ? just : null} right={right} play={() => item.test && void run([item.test.name])} keep={() => void keep(item)} mend={mend} before={() => setJust({ key: item.key, was: toldOf(item), from: Math.max(0, item.all.findIndex((x) => x.kind === "did" && x.went === "waits")) })} done={(id) => { if (id) setAt(id); }} /></section>;
+  const open = item && <section ref={stage} className="try-stage" aria-labelledby="try-h"><Stage key={item.key} said={said} i={item} {...(narrow ? { under: true } : {})} tells={setTold} busy={item.test ? at_(item.test.name) : false} answering={typed} cannot={cannot && (cannot.try ? cannot.try === item.key : item.test && cannot.tests.length) ? cannot : null} just={just?.key === item.key ? just : null} right={right} play={(model) => item.test && void run([item.test.name], model)} keep={() => void keep(item)} mend={mend} before={() => setJust({ key: item.key, was: toldOf(item), from: Math.max(0, item.all.findIndex((x) => x.kind === "did" && x.went === "waits")) })} done={(id) => { if (id) setAt(id); }} /></section>;
   const line = (i: Item) => { const s = standing(i, !!i.test && at_(i.test.name) || told === i.key, right); return <li key={i.key}><button type="button" id={i.id} data-part={i.id} className="try-one" {...(narrow ? { "aria-expanded": i === item } : {})} aria-current={i === item ? "true" : undefined} onClick={() => press(i)}><span className="try-name">{i.name}</span><span className={cx("try-stands", s.bad && "try-bad")}>{loading ? "Reading" : s.says}</span></button>{narrow && i === item && open}</li>; };
   return <><h1 ref={box}>Try it</h1><p className="basic-lead">{LEAD}</p>
     {bad && !rows ? <Failed says="What was played before could not be read." again={() => void loadTried(name)} /> : <div className="try">
@@ -144,9 +158,9 @@ function Way({ i, now, open }: { i: Item; /** Which thing is being told; none on
   return <div className="try-way" data-telling={now !== undefined || undefined}><PathShort path={path} play={play} {...(at === undefined ? {} : { at })} /></div>;
 }
 
-function Stage({ said, i, under, tells, busy, answering, cannot, just, right, play, keep, mend, before, done }: { said: Said; i: Item; /** It stands under its row, which has its name. */ under?: true; tells: (key: string) => void; busy: boolean; answering: boolean; cannot: Cannot | null; just: Just | null; right: Right; play: () => void; keep: () => void; mend: (p: Record<string, unknown>, says: string) => void; before: () => void; done: (id?: string) => void }) {
-  const { b, k } = said, first = i.test ? begins(b, i.test) : [], not = missed(b, k, i.full?.tested?.met), small = useSmall(), [more, setMore] = useState(false), [wrong, setWrong] = useState(false), [skip, setSkip] = useState(""), list = useRef<HTMLOListElement>(null), did = i.test && right[i.test.name]?.print === i.print && !!i.print, waits = i.full?.waiting[0], plain = i.full?.by === PLAIN, script = written(i), only = script && i.all.every((x) => x.kind === "said"), wrote = i.all.findIndex(hasWords);
-  const told = toldOf(i), beats = useMemo(() => beatsOf(i.all), [i.all]), fresh = !!just && !!told && told !== just.was && skip !== told, n = useBeat(fresh, told, beats.wait, just?.from ? beats.of[just.from]?.on ?? 0 : 0), end = n >= beats.wait.length, telling = fresh && !end, all = more || fresh ? i.all : i.all.slice(0, 9);
+function Stage({ said, i, under, tells, busy, answering, cannot, just, right, play, keep, mend, before, done }: { said: Said; i: Item; /** It stands under its row, which has its name. */ under?: true; tells: (key: string) => void; busy: boolean; answering: boolean; cannot: Cannot | null; just: Just | null; right: Right; play: (model?: boolean) => void; keep: () => void; mend: (p: Record<string, unknown>, says: string) => void; before: () => void; done: (id?: string) => void }) {
+  const { b, k } = said, first = i.test ? begins(b, i.test) : [], not = missed(b, k, i.full?.tested?.met), small = useSmall(), [more, setMore] = useState(false), [wrong, setWrong] = useState(false), [skip, setSkip] = useState(""), list = useRef<HTMLOListElement>(null), did = i.test && right[rightAs(i)]?.print === i.print && !!i.print, waits = i.full?.waiting[0], plain = i.full?.by === PLAIN, script = written(i), only = script && i.all.every((x) => x.kind === "said"), wrote = i.all.findIndex(hasWords), model = useModel(b), [once] = useState(toldOnce), tuck = small || !!i.beside;
+  const told = toldOf(i), beats = useMemo(() => beatsOf(i.all), [i.all]), fresh = !!just && i.fresh && !!told && told !== just.was && skip !== told, n = useBeat(fresh, told, beats.wait, just?.from ? beats.of[just.from]?.on ?? 0 : 0), end = n >= beats.wait.length, telling = fresh && !end, all = more || fresh ? i.all : i.all.slice(0, 9);
   useLayoutEffect(() => { if (!telling) return; tells(i.key); return () => tells(""); }, [telling, i.key]);
   useEffect(() => { setWrong(false); setMore(false); }, [i.row?.id]);
   // The button that was pressed goes when the play or the fault takes its place; whoever goes by the keyboard is left at the name, not at the top of the page.
@@ -157,27 +171,30 @@ function Stage({ said, i, under, tells, busy, answering, cannot, just, right, pl
   useEffect(() => { const li = telling && !hands.current && list.current?.querySelector(":scope > li[data-now]"); if (li) followTo(li, li.closest(".try-stage")?.querySelector(".try-way[data-telling]") ?? null); }, [n, telling]);
   const now = beats.of.reduce((at, x, j) => x.on <= n ? j : at, -1), w = useMemo(() => i.test ? inside(b, k, i.test) : null, [b, k, i.test]), answered = (yes: boolean) => { if (answering || !waits) return; before(); void answer(b.name, i.full!.conversation, waits.id, yes, i.key).then(done); };
   return <>
-    <div className="basic-head"><h2 id="try-h" ref={name} tabIndex={-1} className={under && "sr"}>{i.name}</h2>{telling ? <button type="button" className="text" onClick={() => setSkip(told)}>Show all of it</button> : i.test && i.row && !cannot && <button type="button" className="text" aria-disabled={busy || undefined} onClick={play}>{busy ? "Playing" : "Play it again"}</button>}</div>
-    {cannot ? <Cannot_ said={said} c={cannot} busy={busy} mend={mend} {...(i.test ? { again: play } : {})} /> : !i.row && <div className="try-go"><button type="button" className="button" aria-disabled={busy || undefined} onClick={play}>{busy ? "Playing it now" : "Play this example"}</button></div>}
+    <div className="basic-head"><h2 id="try-h" ref={name} tabIndex={-1} className={under && "sr"}>{i.name}</h2>{telling ? <button type="button" className="text" onClick={() => setSkip(told)}>Show all of it</button> : i.test && i.row && !cannot && <span className="try-ways">{!i.mine && <button type="button" className="text" aria-disabled={busy || undefined} onClick={() => play()}>{busy ? "Playing" : "Play it again"}</button>}
+      {model && (i.mine || !busy) && <button type="button" className="text" aria-disabled={busy || undefined} aria-describedby={once ? undefined : "try-own-account"} onClick={() => { if (busy) return; try { localStorage.setItem(TOLD, "1"); } catch { /* It is said again next time. */ } play(true); }}>{busy ? "Playing" : `Play it with ${model.name}${i.mine ? " again" : ""}`}</button>}</span>}</div>
+    {model && !once && i.test && i.row && !cannot && !telling && !busy && !i.mine && <p id="try-own-account" className="note">{model.name} is asked on your own account with {model.at}, which counts what it uses. The records stay made up.</p>}
+    {cannot ? <Cannot_ said={said} c={cannot} busy={busy} mend={mend} {...(i.test ? { again: () => play(cannot.model) } : {})} /> : !i.row && <div className="try-go"><button type="button" className="button" aria-disabled={busy || undefined} onClick={() => play()}>{busy ? "Playing it now" : "Play this example"}</button></div>}
     {(i.full || i.test) && <Way i={i} now={telling ? now : undefined} open={telling && now >= 0 && n < beats.of[now]!.answered} />}
     {first.map((f, x) => <div key={x} className="try-first"><p className="note">{f.by}{f.says ? ":" : "."}</p>{f.says && <p className="try-said">{f.says}</p>}</div>)}
     {i.row && i.full && !i.fresh && !busy && <p className="try-note" role="status">The agent has changed since this was played, so this is how it was before.</p>}
     <div className={cx(w && "try-what")}>
       {!i.full && w ? <Has key="has" w={w} />
         : !i.full ? <p key="wait" className="note" role="status">Reading what came of it</p>
-        : <section key="did" aria-label="What it did" className={cx("try-went", (busy || !i.fresh) && "try-old")}>{w && <h3>What it did</h3>}
+        : <section key="did" aria-label="What it did" className={cx("try-went", (busy || !i.fresh) && "try-old")}>{w && <h3>{i.mine ? `What it did with ${nameOfModel(i)}` : "What it did"}</h3>}
           <ol ref={list}>{all.map((s, x) => { const at = beats.of[x]!, on = n >= at.on; return <li key={s.id} className="beat" data-on={on || undefined} data-now={x === now || undefined} inert={!on}><Told s={s} test={!!i.test} answered={n >= at.answered} {...(script && hasWords(s) ? { from: <Written b={b} first={x === wrote} /> } : {})} /></li>; })}</ol>
           {i.all.length > all.length && <button type="button" className="text" onClick={() => setMore(true)}>Show the other {i.all.length - all.length}</button>}
           {!i.all.length && <p>Nothing came of it.</p>}</section>}
-      {w && !(small && i.full) && <Should key="should" w={w} />}
+      {i.beside ? <section key="beside" aria-label="As it is written" className="try-went"><h3>As it is written in the example</h3><ol>{i.beside.all.map((s) => <li key={s.id}><Told s={s} test answered {...(hasWords(s) ? { from: <Written b={b} first={false} /> } : {})} /></li>)}</ol></section>
+        : w && !(small && i.full) && <Should key="should" w={w} />}
     </div>
     {i.full && <div className="beat try-end" data-on={end || undefined} inert={!end}>
       {i.test && not.length > 0 && <div className="try-not"><h3>This is not what the example was to show</h3><ul>{not.map((x) => <li key={x}>{x}</li>)}</ul></div>}
       {plain && <p className="note">No model is signed in yet, so it could not read its job. It took the one action whose words fit best and wrote no answer. <Link className="text" to={MODELS}>Sign in to a model</Link></p>}
       {waits ? <div className="try-asks"><h3>It asks before it goes on</h3><p>{waits.says}</p><div className="basic-do"><button type="button" className="button" aria-disabled={answering || undefined} onClick={() => answered(true)}>{answering ? "One moment" : "Yes, do it"}</button><button type="button" className="button button-2" aria-disabled={answering || undefined} onClick={() => answered(false)}>No, leave it</button></div></div>
-        : i.fresh && !busy && !plain && !only && <Judge did={!!did} own={!i.test} open={wrong} setOpen={setWrong} keep={keep} back={() => i.test && putRight(b.name, i.test.name, null)} all={wrongs(b, k, i.all)} mend={mend} part={i.id} name={i.name} />}
+        : i.fresh && !busy && !plain && !only && <Judge did={!!did} own={!i.test} open={wrong} setOpen={setWrong} keep={keep} back={() => i.test && putRight(b.name, rightAs(i), null)} all={wrongs(b, k, i.all)} mend={mend} part={i.id} name={i.name} />}
     </div>}
-    {i.row && w && <Within key={i.row.id} says={small ? "What is in this example, and what it should do" : "What is in this example"}><Has w={w} />{small && <Should w={w} />}</Within>}
+    {i.row && w && <Within key={i.row.id} says={tuck ? "What is in this example, and what it should do" : "What is in this example"}><Has w={w} />{tuck && <Should w={w} />}</Within>}
     <p className="sr" role="status">{busy ? "Playing" : fresh && end ? `Played. ${not.join(" ") || came(i.all, script)}` : ""}</p>
   </>;
 }

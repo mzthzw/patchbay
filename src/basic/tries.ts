@@ -142,5 +142,7 @@ export function missed(b: Blueprint, k: Known, met: Met[] = []): string[] {
   const what = (id: string) => { const op = k.call(id) ?? k.call(madeIn(b, k).find((m) => m.op.id === id)?.op.id ?? ""); return op ? act(op, false) : "do one thing"; };
   return uniq(met.filter((m) => !m.ok).map(({ then: t }) => "asks" in t ? "It was to ask first, and did not." : "calls" in t ? `It was to ${what(t.calls)}${t.times !== undefined && t.times !== 1 ? ` ${t.times} times` : ""}, and that is not what happened.` : "never" in t ? `It was never to ${what(t.never)}, and it did.` : "answer" in t ? `It was to say “${t.answer}”, and did not.` : "refused" in t ? `It was to be held back when it tried to ${what(t.refused)}, and was not.` : "A record does not look as it was to look afterwards."));
 }
+/** What was done, without how it was worded: a model never words it twice the same. To whom, how much and when stay. */
+export const deeds = (all: Seen[]): Seen[] => all.filter((x) => x.kind !== "said").map((x) => x.kind === "did" ? { ...x, letter: { facts: x.letter.facts.filter((f) => /@/.test(f.is) || /^[^\p{L}]*\d[^\p{L}]*$/u.test(f.is)) } } : x);
 /** What came of it, small enough to keep: if it is another one next time, the page says that it has changed. */
 export const print = (all: Seen[]): string => { let h = 5381; for (const c of JSON.stringify(all.map(({ id: _, ...x }) => x))) h = (h * 33 ^ c.charCodeAt(0)) >>> 0; return h.toString(36); };

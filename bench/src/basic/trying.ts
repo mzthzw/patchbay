@@ -9,7 +9,7 @@ import { store } from "../lib/store.ts";
 const e = encodeURIComponent, words = (x: unknown) => x instanceof Error ? x.message : String(x), at = (name: string) => `/agents/${e(name)}`;
 interface Kept { print: string }
 /** What could not be played, and what was answered instead. It stays until the same is played, or somebody goes on to something else. `tests`: the examples; none for something typed in or set going, and `try` for a question that was being answered. */
-export interface Cannot { tests: string[]; try?: string; /** It was to be kept as an example. */ keep?: true; raw: string; status: number; revision: string }
+export interface Cannot { tests: string[]; try?: string; /** It was to be kept as an example. */ keep?: true; /** It was to be played with its model. */ model?: true; raw: string; status: number; revision: string }
 interface State { name: string; rows: TryRow[] | null; bad: string; full: Record<string, TryFull>; /** Names of examples that are being played, and "" for something typed in. */ now: string[]; right: Record<string, Kept>; cannot: Cannot | null }
 const NONE: State = { name: "", rows: null, bad: "", full: {}, now: [], right: {}, cannot: null };
 export const tried = store<State>(NONE);
@@ -22,18 +22,18 @@ export async function loadTried(name: string) {
   if (!mine(name)) tried.set({ ...NONE, name, right: read(name) });
   try {
     const rows = await ask<TryRow[]>("GET", `${at(name)}/tries?limit=100`); if (!mine(name)) return;
-    const newest = new Set<string>(), want = rows.filter((r) => r.kind !== "test" || !newest.has(r.says) && !!newest.add(r.says)).slice(0, 40);
+    /* The newest from its written words, and the newest with its model. */ const newest = new Set<string>(), of = (r: TryRow) => `${r.by === "script"}|${r.says}`, want = rows.filter((r) => r.kind !== "test" || !newest.has(of(r)) && !!newest.add(of(r))).slice(0, 60);
     tried.set({ rows: want, bad: "" });
     for (const r of want) { const have = tried.get().full[r.id]; if (have && have.at === r.at) continue; const full = await ask<TryFull>("GET", `${at(name)}/tries/${e(r.id)}`); if (!mine(name)) return; tried.set((s) => ({ full: { ...s.full, [r.id]: full } })); }
   } catch (x) { if (mine(name)) tried.set({ bad: words(x) }); }
 }
 const busy = (what: string[], on: boolean) => tried.set((s) => ({ now: on ? [...s.now, ...what.filter((w) => !s.now.includes(w))] : s.now.filter((w) => !what.includes(w)) }));
-export const could = (x: unknown, what: Pick<Cannot, "tests" | "try" | "keep">) => tried.set({ cannot: { ...what, raw: words(x), status: x instanceof Refused ? x.status : typeof x === "string" ? 200 : 0, revision: data.get().agent?.revision ?? "" } });
+export const could = (x: unknown, what: Pick<Cannot, "tests" | "try" | "keep" | "model">) => tried.set({ cannot: { ...what, raw: words(x), status: x instanceof Refused ? x.status : typeof x === "string" ? 200 : 0, revision: data.get().agent?.revision ?? "" } });
 export const settle = () => tried.set({ cannot: null });
-/** Plays examples by name. */
-export async function play(name: string, tests: string[]) {
+/** Plays examples by name, from their written words, or with the agent's own model where a person asked for that. On practice either way. */
+export async function play(name: string, tests: string[], model = false) {
   if (!tests.length) return; busy(tests, true);
-  try { await ask("POST", `${at(name)}/test`, { tests }); await loadTried(name); if (mine(name)) settle(); } catch (x) { if (mine(name)) could(x, { tests }); }
+  try { await ask("POST", `${at(name)}/test`, { tests, on: "practice", ...(model ? { model } : {}) }); await loadTried(name); if (mine(name)) settle(); } catch (x) { if (mine(name)) could(x, { tests, ...(model ? { model } : {}) }); }
   if (mine(name)) busy(tests, false);
 }
 type Going = { conversation: string; run: string } | { says: string };

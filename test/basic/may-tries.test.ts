@@ -7,7 +7,7 @@ import type { RuleBook } from "../../src/rules/types.ts";
 import type { RunFull, RunStep } from "../../src/runtime/run.ts";
 import { forbid, mayDo, type Line } from "../../src/basic/may.ts";
 import { tell } from "../../src/basic/sentences.ts";
-import { came, letter, missed, print, seen, wrongs } from "../../src/basic/tries.ts";
+import { came, deeds, letter, missed, print, seen, wrongs } from "../../src/basic/tries.ts";
 import { partsIn, text, type Act, type Known } from "../../src/basic/types.ts";
 import { technical } from "../../src/basic/words.ts";
 
@@ -81,4 +81,9 @@ test("the same outcome has the same print, another one another", () => { const b
 test("words that stand in the example count for nothing in what came of it", () => {
   const said = { kind: "said", id: "a", says: "Nobody is late." } as const, looked = { kind: "looked", id: "b", says: "It looked in Xero", went: "done", names: [] } as unknown as Parameters<typeof came>[0][number];
   assert.match(came([looked, said]), /answered/); assert.doesNotMatch(came([looked, said], true), /answered/); assert.equal(came([said], true), "Nothing was looked up or changed.");
+});
+
+test("the same deeds in other words are the same to whoever called them right, and another amount is not", () => {
+  const sent = (to: string, subject: string, words: string, is = "£640") => [{ kind: "did", id: "a", what: "An email", says: "was sent", went: "done", asked: true, letter: { facts: [{ name: "To", is: to }, { name: "Subject", is: subject }, { name: "Amount", is }], words } }, { kind: "said", id: "b", says: words }] as Parameters<typeof deeds>[0], of = (x: Parameters<typeof deeds>[0]) => print(deeds(x));
+  assert.equal(of(sent("a@b.example", "Invoice 412", "Hello")), of(sent("a@b.example", "About invoice 412", "Good morning"))); assert.notEqual(of(sent("a@b.example", "x", "y")), of(sent("c@b.example", "x", "y"))); assert.notEqual(of(sent("a@b.example", "x", "y")), of(sent("a@b.example", "x", "y", "£650")));
 });

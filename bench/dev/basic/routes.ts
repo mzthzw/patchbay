@@ -41,7 +41,7 @@ export function basic({ agents, change, full, tell }: World) {
         if (t[2] === "tries") { if (!t[3]) send(T.list(name, { ...(q.get("kind") ? { kind: q.get("kind")! } : {}), limit: Number(q.get("limit") ?? 100) }).map((r) => ({ ...r, revision: as(r.revision) }))); else if (t[4]) send(T.testOf(name, t[3], q.get("name") ?? undefined)); else if (method === "DELETE") { T.remove(name, t[3]); send({}); } else { const r = T.get(name, t[3]); send({ ...r, revision: as(r.revision) }); } }
         else if (t[2] === "say") { const r = await T.say(name, body.handed ? { conversation: body.conversation, handed: body.handed, act: actOf(body) } : body); send({ conversation: r.conversation, run: r.run }); }
         else if (t[2] === "start") { const r = await T.start(name, typeof body.start === "string" ? body.start : Number(body.start ?? 0), {}); send("says" in r ? r : { conversation: r.conversation, run: r.run }); }
-        else { await T.test(name, body.tests ? { tests: body.tests } : {}); const all = T.tests(name); if (all) its.tests = { passed: Object.values(all.by).filter(Boolean).length, of: all.of }; send({}); }
+        else { await T.test(name, { ...(body.tests ? { tests: body.tests } : {}), ...(body.model ? { model: true } : {}) }); const all = T.tests(name); if (all) its.tests = { passed: Object.values(all.by).filter(Boolean).length, of: all.of }; send({}); }
       } catch (e) { send({ error: (e as Error).message }, 400); }
       return true;
     }
