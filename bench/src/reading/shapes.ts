@@ -2,7 +2,7 @@
 import type { Blueprint } from "../../../src/blueprint/types.ts";
 import type { Effect } from "../../../src/catalogue/types.ts";
 import type { Plan } from "../../../src/guide/types.ts";
-import type { Reading as Kept } from "../../../src/learn/types.ts";
+import type { LearnEvent, Reading as Kept } from "../../../src/learn/types.ts";
 import type { AgentFull, Logo } from "../../../src/server/api.ts";
 export type { Decide, Found, LearnEvent, Line, OnCase, Open, Opened, Passage, Source, Strip, Who } from "../../../src/learn/types.ts";
 export type { Logo, Plan };
@@ -10,7 +10,7 @@ export type { Logo, Plan };
 /** As it is read here: with the version a save is made from. */
 export type Reading = Kept & { revision?: string };
 /** Somebody decided something: told to every page that has it open. */
-export interface Decided { type: "decided"; reading: string; revision: string }
+export type Decided = Extract<LearnEvent, { type: "decided" }>;
 export interface ReadingRow { name: string; title: string; begun: string; state: Reading["state"]; sources: number; found: number; undecided: number; agent?: string }
 
 /** POST /api/heard { say }: what a sentence already says, with the words it was heard in. Ids are the plan's own: "platforms.xero". */

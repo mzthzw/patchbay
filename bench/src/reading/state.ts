@@ -6,7 +6,7 @@ import { chosen, met, mineStill, places, stands, without, type Met } from "./bot
 import { firstPlace, orderOf, type Shown } from "./links.ts";
 import { server, words } from "./server.ts";
 import type { Refused } from "../data/api.ts";
-import type { Decide, Decided, Found, LearnEvent, Line, Reading, Stands } from "./shapes.ts";
+import type { Decide, Found, LearnEvent, Line, Reading, Stands } from "./shapes.ts";
 
 type One = NonNullable<Decide["found"]>[string];
 interface Part { part: string; state: "running" | "done" | "failed"; done?: number; of?: number; says?: string }
@@ -40,7 +40,7 @@ async function refresh() { const { name } = get(), was = puts; try { const at = 
 
 /** Opens a file, at a line if one is given. */
 export function show(file: string, at = "", keep = false) {
-  const s = get(), other = s.file !== file; set({ file, ...(keep ? {} : { line: "" }), seek: at || other ? { at, n: (s.seek?.n ?? 0) + 1, soft: !other } : s.seek }); const had = s.texts[file];
+  const s = get(), other = s.file !== file; set({ file, ...(keep ? {} : { line: "" }), seek: at || other ? { at, n: (s.seek?.n ?? 0) + 1, soft: !other } : s.seek }); const had = s.texts[file]; /* What could not be read has no lines to ask for: its page says why. */ if (s.at?.sources.find((x) => x.id === file)?.state === "failed") return;
   if (!had || "bad" in had) void server.source(s.name, file).then((o) => { if (get().name === s.name) set((x) => ({ texts: { ...x.texts, [file]: o.lines } })); }, (e) => { if (get().name === s.name) set((x) => ({ texts: { ...x.texts, [file]: { bad: words(e) } } })); });
 }
 /** Picks a finding and brings the page to a line it came from. */
@@ -96,11 +96,11 @@ let came: LearnEvent[] = [], due = 0;
 function take() {
   due = 0; const { at, name } = get(), some = came.filter((e) => e.reading === name); came = []; if (!at || !some.length) return; const next: Reading = { ...at, sources: [...at.sources], cases: [...at.cases], found: [...at.found] }; let part = get().part, done = false; /* What is being saved here is not written over by what comes. */ const saves = new Set([...(flying ? [flying] : []), ...queue].flatMap(places));
   const into = <T extends { id: string }>(list: T[], x: T, keep?: (was: T) => T) => { const i = list.findIndex((y) => y.id === x.id); if (i < 0) list.push(x); else list[i] = keep ? keep(list[i]!) : x; };
-  for (const e of some) { if (e.type === "source") into(next.sources, e.source); else if (e.type === "case") into(next.cases, e.case); else if (e.type === "found") into(next.found, e.found, (was) => saves.has(`found.${e.found.id}`) ? was : was.decided && !e.found.decided ? { ...e.found, says: was.says, decided: was.decided } : e.found); else { const { type: _, reading: __, ...rest } = e; part = rest; if (e.state === "running") next.state = "running"; if (e.state === "failed") next.state = "failed"; if (e.part === "tests" && e.state === "done") { next.state = "done"; done = true; } } }
+  for (const e of some) { if (e.type === "source") into(next.sources, e.source); else if (e.type === "case") into(next.cases, e.case); else if (e.type === "found") into(next.found, e.found, (was) => saves.has(`found.${e.found.id}`) ? was : was.decided && !e.found.decided ? { ...e.found, says: was.says, decided: was.decided } : e.found); else if (e.type === "learn") { const { type: _, reading: __, ...rest } = e; part = rest; if (e.state === "running") next.state = "running"; if (e.state === "failed") next.state = "failed"; if (e.part === "tests" && e.state === "done") { next.state = "done"; done = true; } } }
   set({ at: next, part: done ? null : part }); calmly(); if (!get().file) { const s = next.sources.find((x) => x.state === "read"); if (s) show(s.id); } if (done) void refresh();
 }
 /** Hears what is found while the page is open. */
 export function hear() {
-  const off = live((e) => { const d = e as unknown as Decided; if (d.type === "decided") { /* Our own saves answer for themselves, and bring what others did with them. */ if (d.reading === get().name && !get().saving && d.revision !== rev) void refresh(); return; } const x = e as unknown as LearnEvent; if (!("reading" in (x as object))) return; came.push(x); due ||= requestAnimationFrame(take); }); let link = data.get().link;
+  const off = live((e) => { const x = e as unknown as LearnEvent; if (x.type === "decided") { /* Our own saves answer for themselves, and bring what others did with them. */ if (x.reading === get().name && !get().saving && x.revision !== rev) void refresh(); return; } if (!("reading" in (x as object))) return; came.push(x); due ||= requestAnimationFrame(take); }); let link = data.get().link;
   const stop = data.on(() => { const l = data.get().link; if (l === link) return; const back = link === "down" && l !== "down"; link = l; if (back && get().name) void refresh(); }); return () => { off(); stop(); cancelAnimationFrame(due); due = 0; came = []; };
 }

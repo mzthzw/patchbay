@@ -25,8 +25,11 @@ const start = (name: string, title: string, asked?: string): Held => ({ patchbay
 const read = (s: Source): Source => ({ ...s, state: "read" });
 const all = new Map<string, Held>();
 all.set("refund-desk", { ...start("refund-desk", "Refund desk"), begun: "2026-12-24T09:12:00.000Z", state: "done", sources: firm.map((x) => read(x.source)), cases: calls.map((c) => c.made), found: structuredClone(found), open: structuredClone(open) });
+/** What the real server gives for a sound file, and what it asks before a model reads for more than a dollar. */
+const RECORDING: Source = { id: "other-1", file: "calls/2026-03-28 1140.mp3", title: "28 March, 11:40", kind: "other", state: "failed", says: "It is a recording, and a transcript is needed. The tool it was recorded with may have one already. Save it as .vtt, .srt, .docx or .txt and bring that." };
+const PRICE = { id: "price", says: "Let a model read all of it, for about 1.80 dollars?", why: "So far only plain patterns were looked for. A model finds far more. It would be asked 52 times.", choices: ["Yes, go on", "No, this is enough"] };
 // Every first decision here meets somebody else's: one time on the same finding, the next on another.
-all.set("refund-desk-two", { ...all.get("refund-desk")!, name: "refund-desk-two", found: structuredClone(found), open: structuredClone(open), log: [], met: new Set() });
+all.set("refund-desk-two", { ...all.get("refund-desk")!, name: "refund-desk-two", found: structuredClone(found), sources: [...firm.map((x) => read(x.source)), RECORDING], open: [PRICE, ...structuredClone(open)], log: [], met: new Set() });
 all.set("refund-desk-live", start("refund-desk-live", "Refund desk"));
 
 type Tell = (e: LearnEvent) => void;

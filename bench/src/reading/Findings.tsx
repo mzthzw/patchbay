@@ -8,7 +8,7 @@ import { Pick } from "../ui/Pick.tsx";
 import { Tip } from "../ui/Tip.tsx";
 import { agreed, GROUPS, groupOf, KINDS, linksOf, tally, undecided, unit } from "./links.ts";
 import { Tally } from "./marks.tsx";
-import { Questions } from "./Open.tsx";
+import { Price, Questions } from "./Open.tsx";
 import { plainly } from "./Page.tsx";
 import { saysWhen } from "./plain.ts";
 import { Rule, Try, wrongWith } from "./Rule.tsx";
@@ -89,6 +89,7 @@ export function Findings({ scroller, foot }: { scroller: RefObject<HTMLDivElemen
   return <div ref={box} className="rd-list" data-picked={pick || undefined} onKeyDown={keys} onPointerEnter={() => { busy.list = true; }} onPointerLeave={() => { busy.list = false; calmly(); }}>
     <div className="rd-tools" data-stays="head"><h2>Found</h2>{line ? <><span className="rd-of">From {lineOf?.title}{lineOf?.strip ? " at" : ","} {line}</span><button type="button" className="text" onClick={() => pickLine("")}>Show all</button></> : <><Pick label="Show" look="plain" value={kind} options={[{ id: "all", says: "Everything", end: at.found.length }, { id: "left", says: "Not decided", end: left }, ...kinds.map((k) => ({ id: k.id as string, says: k.more, end: at.found.filter((f) => f.kind === k.id).length }))]} onChange={setKind} />
       <span className="rd-tools-end">{made > 0 && <button type="button" className="text" onClick={undo}>Undo</button>}{easy.length > 0 && <button type="button" className="button button-2" onClick={() => decide({ found: Object.fromEntries(easy.map((f) => [f.id, { is: "kept" as const }])) }, `Kept ${easy.length} written and done`)}>Keep {easy.length} agreed</button>}</span></>}</div>
+    {!line && kind === "all" && <Price />}
     {held > 0 && <button type="button" className="rd-new" onClick={settle}>{held} more found</button>}
     {GROUPS.map((g) => { const some = shown.filter((s) => s.group === g.id); return some.length > 0 && <section key={g.id} aria-labelledby={`rd-${g.id}`}><div className="rd-group" data-key={`group-${g.id}`}><h3 id={`rd-${g.id}`}>{g.says}</h3>{g.note && <p>{g.note}</p>}</div><ul>{some.map((s) => <Finding key={s.id} f={by.get(s.id)!} at={at} open={pick === s.id} change={change === s.id} setChange={setChange} />)}</ul></section>; })}
     {!shown.length && <p className="rd-none">{at.found.length ? line ? "Nothing was taken from this line." : "None of this kind." : at.state === "running" || at.state === "waiting" ? "Nothing found yet." : "Nothing was found in these files."}</p>}

@@ -82,5 +82,6 @@
 }
 /* What is told at the foot of the window stands above the bar with "Make the agent". */
 :root .notices { bottom: max(52px, calc(var(--rd-foot, 0px) + 14px)); }
+.rd-unread { max-width: 68ch; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); } .rd-unread p + p { margin-top: 8px; color: var(--ink-2); } .rd-price .rd-question { border-top: 0; }
 /* Decided by two people at once. */
 .rd-both { display: grid; gap: 22px; } .rd-both h3 { margin-bottom: 8px; font-size: 14px; line-height: 20px; } .rd-both small { white-space: pre-line; overflow-wrap: anywhere; }
