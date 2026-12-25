@@ -1,7 +1,5 @@
-#!/usr/bin/env node
+#!/bin/sh
+":" //; f=$0; case $f in */*) ;; *) f=./$f ;; esac; while [ -L "$f" ]; do l=$(readlink "$f"); case $l in /*) f=$l ;; *) f=${f%/*}/$l ;; esac; done; command -v node >/dev/null 2>&1 || { echo "Patchbay needs Node 22.18 or newer, and there is none here. Get it from https://nodejs.org" >&2; exit 2; }; exec node "${f%/*}/src/cli/begin.cjs" "$@"
 // Patchbay on the terminal. `./patchbay help` lists what it can do; with no words it opens the application.
-const [major, minor] = process.versions.node.split(".").map(Number);
-if (major < 22 || (major === 22 && minor < 18)) { console.error(`Patchbay needs Node 22.18 or newer; this is ${process.versions.node}. Get it from https://nodejs.org`); process.exit(2); }
-(await import("node:module")).enableCompileCache?.();
-await import("./src/cli/strip.js");
-import("./src/cli/main.ts").then((m) => m.main(process.argv.slice(2))).then((code) => process.exit(code), (e) => { console.error(/ERR_MODULE_NOT_FOUND/.test(e.code ?? "") ? "Its parts are not here yet. Run: npm install" : e.message); process.exit(2); });
+// A shell reads the two lines above and hands over; `node patchbay` reads the one below. Both come to the same place.
+import "./src/cli/begin.cjs";

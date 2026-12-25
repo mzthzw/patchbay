@@ -86,7 +86,7 @@ export function door(o: DoorOptions): { server: Server; listen(port: number): Pr
       if (path !== "/" && file(q, r, o.page, path.slice(1), path.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "no-cache")) return;
       if (extname(path)) return give(q, r, 404, { error: "There is no such file" });
       if (file(q, r, o.page, "index.html", "no-cache")) return;
-      return plainPage(r, 200, "The page has not been built", "Run npm run build in the bench folder, then open this again. The terminal has all of Patchbay without it.");
+      return plainPage(r, 200, "The page has not been built", "In the terminal, in Patchbay's folder, run: npm run build. Then open this again.");
     }
 
     const who = whoIs(keyOf(q));

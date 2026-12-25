@@ -13,6 +13,7 @@ import { connections } from "./connections.ts";
 import { door } from "./door.ts";
 import { Events } from "./events.ts";
 import { workersHere } from "./parts.ts";
+import { ready } from "./page.ts";
 import { peopleAt } from "./people.ts";
 import type { Route, World } from "./route.ts";
 import { rules } from "./rules.ts";
@@ -61,6 +62,7 @@ export async function open(shop: Shop, signal: AbortSignal): Promise<number> {
   const had = await running(shop); if (had) { say("Patchbay is running already. Here is its window."); await show(`http://localhost:${had.port}/?key=${had.key}`); return 0; }
   let s: Running;
   try { s = await serve(shop); } catch (e) { if ((e as NodeJS.ErrnoException).code !== "EADDRINUSE") throw e; s = await serve(shop, { port: 0 }); say(`Something else has port ${PORT}, so this one has another.`); }
+  if (!(await fit(shop, s, say, signal))) return 0;
   return stay(shop, s, signal, async () => { say(`Patchbay is open at ${s.address}  Press Ctrl and C to close it.`); await show(s.open); });
 }
 /** `patchbay serve`: the same with no window. It says the address to open, which holds its key. */
@@ -68,9 +70,12 @@ export async function serveOnly(shop: Shop, signal: AbortSignal, o: { port?: num
   const say = (s: string) => process.stdout.write(`${s}\n`), port = o.port ?? PORT, had = o.port === undefined ? await running(shop) : undefined;
   if (had) { const at = `http://localhost:${had.port}/?key=${had.key}`; say(o.json ? JSON.stringify({ port: had.port, open: at, already: true }) : `Patchbay is running already. Open ${at}`); return 0; }
   let s: Running;
-  try { s = await serve(shop, { port }); } catch (e) { if ((e as NodeJS.ErrnoException).code !== "EADDRINUSE") throw e; throw new Mistake(`Something else has port ${port}`, ["patchbay serve --port 0"]); }
+  try { s = await serve(shop, { port }); } catch (e) { if ((e as NodeJS.ErrnoException).code !== "EADDRINUSE") throw e; throw new Mistake(`Something else has port ${port}`, ["./patchbay serve --port 0"]); }
+  if (!(await fit(shop, s, o.json ? (l) => process.stderr.write(`${l}\n`) : say, signal))) return 0;
   return stay(shop, s, signal, () => { say(o.json ? JSON.stringify({ port: s.port, open: s.open }) : `Patchbay is at ${s.address}\nOpen ${s.open}\nPress Ctrl and C to stop it.`); });
 }
+/** The port is taken first, so that nobody waits for a page and then hears that there is no room for it. */
+async function fit(shop: Shop, s: Running, say: (line: string) => void, signal: AbortSignal): Promise<boolean> { try { await ready(shop.root, say, signal); } catch (e) { await s.close(); throw e; } if (signal.aborted) await s.close(); return !signal.aborted; }
 /** Leaves word of itself for a second start, unless another has, and stays until it is stopped. */
 async function stay(shop: Shop, s: Running, signal: AbortSignal, ready: () => void | Promise<void>): Promise<number> {
   const note = noteAt(shop);

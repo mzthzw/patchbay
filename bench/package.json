@@ -9,21 +9,21 @@
   "scripts": {
     "dev": "vite --port 8801 --strictPort",
     "stand-in": "node dev/server.ts",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && node build.ts",
     "check": "tsc --noEmit",
     "test": "node --test 'test/**/*.test.ts'"
   },
   "dependencies": {
+    "@vitejs/plugin-react": "6.4.0",
     "motion": "15.0.3",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "vite": "8.4.6"
   },
   "devDependencies": {
     "@types/node": "26.6.12",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
-    "@vitejs/plugin-react": "6.4.0",
-    "typescript": "7.1.2",
-    "vite": "8.4.6"
+    "typescript": "7.1.2"
   }
 }

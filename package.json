@@ -7,8 +7,10 @@
   "engines": {
     "node": ">=22.18"
   },
+  "workspaces": ["bench"],
   "scripts": {
     "check": "tsc --noEmit",
+    "build": "node bench/build.ts",
     "test": "node --import ./src/cli/strip.js --test 'test/**/*.test.ts'",
     "commands": "node --import ./src/cli/strip.js tools/commands.ts",
     "pull": "node tools/pull.ts",
