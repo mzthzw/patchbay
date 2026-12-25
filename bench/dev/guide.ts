@@ -1,12 +1,14 @@
 // Plays the guide from the invoice chaser until src/guide is here. Same shapes, made-up answers.
+import { fileURLToPath } from "node:url";
 import type { Blueprint } from "../../src/blueprint/types.ts";
 import type { Ask, Plan, Where } from "../../src/guide/types.ts";
 import type { StepId } from "../../src/server/api.ts";
 import { known } from "./calls.ts";
 import { call as callOf, shelf } from "./shelf.ts";
-import { LIST } from "./platforms.ts";
+import { listed } from "./list.ts";
 import { chaser, parts, toolFor } from "./session.ts";
 
+const REPO = fileURLToPath(new URL("../../", import.meta.url));
 type Sure = "said" | "likely" | "guess";
 const late = (job: string) => /invoice|late|overdue|owe|paid|paying|debt/i.test(job);
 const name = (id: string) => known(id)?.name ?? id;
@@ -15,7 +17,7 @@ const action = (call: string, why: string, sure: Sure = "likely"): Plan["actions
 export function plan(b: Blueprint): Plan {
   const job = b.job, base = { title: b.title, job, asked: job, instructions: "", settings: {}, asks: [] as Ask[], which: [], unplaced: job.split(/(?<=[.!?])\s+/).slice(1).map((words) => ({ words: words.replace(/[.!?]+$/, ""), why: "No start, action or rule came of this" })) };
   if (!late(job)) {
-    const said = LIST.filter((p) => new RegExp(`\\b${p.name.replace(/[^\w ]/g, ".")}\\b`, "i").test(job)).slice(0, 4).map((p) => p.id), first = said.length ? said : ["zendesk"], reads = first.flatMap((id) => shelf(known).calls(id).filter((o) => o.effect === "read" && o.id.endsWith(".list")).slice(0, 2).map((o) => action(o.id, "Finds what the job is about")));
+    const said = listed(REPO).filter((p) => new RegExp(`\\b${p.name.replace(/[^\w ]/g, ".")}\\b`, "i").test(job)).slice(0, 4).map((p) => p.id), first = said.length ? said : ["zendesk"], reads = first.flatMap((id) => shelf(known).calls(id).filter((o) => o.effect === "read" && o.id.endsWith(".list")).slice(0, 2).map((o) => action(o.id, "Finds what the job is about")));
     const full: Plan = { ...base, starts: [{ id: "starts.message", says: "When someone writes", why: "The job names no time", sure: "likely", start: { on: "message" } }], platforms: [...first.map((id) => ({ id: `platforms.${id}`, platform: id, name: name(id), says: name(id), why: said.length ? "The job names it" : "Holds this kind of work for most firms", sure: said.length ? "said" as const : "guess" as const })), ...(first.includes("slack") ? [] : [{ id: "platforms.slack", platform: "slack", name: "Slack", says: "Slack", why: "To tell a person when something is odd", sure: "guess" as const }])], actions: reads, knowledge: [], rules: [{ id: "rules.ask", says: "Anything but a read waits for a yes", why: "Usual until you say otherwise", sure: "likely" }], fronts: [{ id: "fronts.web", says: "A web page", why: "Works for everyone from the first day", sure: "likely", front: { id: "web" } }], cannot: [] };
     full.asks = asks({ ...b, ...patchOf(full, []) }); return full;
   }

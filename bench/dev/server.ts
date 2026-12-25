@@ -1,5 +1,5 @@
 // Stands in for src/server while it is being written. Keeps to src/server/api.ts, answers with the made-up session.
-//   node dev/server.ts [--port 8802] [--more <folder of platform lists>] [--fill 800]
+//   node dev/server.ts [--port 8802] [--more <folder of platform lists, where there is no catalogue>] [--fill 800]
 // GET /api/dev/drop?for=8   the server goes away for 8 seconds
 // GET /api/dev/slow?by=900  every answer waits
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
@@ -9,14 +9,14 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import type { Blueprint } from "../../src/blueprint/types.ts";
 import type { AgentFull, AgentRow, Event, Logo, Parts, PlatformRow, StepId } from "../../src/server/api.ts";
-import type { Category, Operation } from "../../src/catalogue/types.ts";
+import type { Operation } from "../../src/catalogue/types.ts";
 import { app } from "./app/routes.ts";
 import { basic } from "./basic/routes.ts";
 import { callsOf, count } from "./calls.ts";
 import { access, call as callOf, counts, docsOf, found, made, shelf, tried } from "./shelf.ts";
 import { answer as settle, patchOf, plan, where, type Settled } from "./guide.ts";
 import { knowledge } from "./knowledge.ts";
-import { LIST } from "./platforms.ts";
+import { listed, type Known } from "./list.ts";
 import { paths } from "./path/routes.ts";
 import { PEOPLE } from "./app/world.ts";
 import { reading } from "./reading/routes.ts";
@@ -33,16 +33,11 @@ type Mark = Logo & { tile?: boolean };
 const read = <T>(file: string, otherwise: T): T => { try { return JSON.parse(readFileSync(file, "utf8")) as T; } catch { return otherwise; } };
 
 // Platforms and their marks. Read again whenever asked, since both are still being gathered.
-type Known = { id: string; name: string; vendor: string; category: Category; does: string; colour?: string; auth?: { kind: string }[] };
 const marks = () => read<Record<string, Mark>>(join(LOGOS, "logos.json"), {});
 const mark = (id: string, colour: string, all = marks()): Mark => { const m = all[id]; return m ? { ...(m.file ? { file: m.file } : {}), colour: m.colour ?? colour, ...(m.dark ? { dark: m.dark } : {}), ...(m.tile ? { tile: true } : {}) } : { colour }; };
-const plain = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 function platforms(): Known[] {
-  const all = new Map<string, Known>(LIST.map((p) => [p.id, p as Known]));
-  const add = (list: Known[]) => { for (const p of list) { if (!p.name || !p.category || p.id === "oracle") continue; const same = [...all.values()].find((x) => plain(x.name) === plain(p.name)); if (same && same.id !== p.id) all.delete(same.id); all.set(p.id, { ...all.get(p.id), ...p }); } };
-  const kept = read<Known[] | { platforms: Known[] }>(join(REPO, "catalogue/platforms.json"), []); add(Array.isArray(kept) ? kept : kept.platforms ?? []);
-  if (args.more && existsSync(args.more)) for (const f of readdirSync(args.more)) if (f.endsWith(".json")) { const d = read<{ platforms?: Known[] }>(join(args.more, f), {}); if (Array.isArray(d.platforms)) add(d.platforms); }
-  const out = [...all.values()]; const most = Number(args.fill ?? 0); const real = out.length;
+  const more = args.more && existsSync(args.more) ? readdirSync(args.more).filter((f) => f.endsWith(".json")).flatMap((f) => { const d = read<{ platforms?: Known[] }>(join(args.more!, f), {}); return Array.isArray(d.platforms) ? d.platforms : []; }) : [];
+  const out = listed(REPO, more); const most = Number(args.fill ?? 0); const real = out.length;
   for (let i = 0; out.length < most; i++) { const p = out[i % real]!; out.push({ ...p, id: `${p.id}--${2 + Math.floor(i / real)}`, name: `${p.name} ${2 + Math.floor(i / real)}` }); }
   return out;
 }
@@ -154,4 +149,4 @@ const books_ = books({ agents: () => [...agents.values()].map((h) => h.blueprint
 const bases = knowledge({ tell: tell as never, people: PEOPLE });
 const guards_ = guards({ agents, change: (name) => change(name, {}, "page"), tell: (e) => tell(e) });
 const outs_ = outputs({ agents, call: (id) => { const o = callOf(one, id); return o && "call" in o ? o as Operation : undefined; }, logo: (id) => mark(id, "#8a8a8a"), tell: (e) => tell(e) });
-createServer((req, res) => { answer(req, res).catch((e: unknown) => { if (!res.headersSent) res.writeHead(500, { "content-type": "application/json" }); res.end(JSON.stringify({ error: String(e) })); }); }).listen(Number(args.port), "127.0.0.1", () => console.log(`stand-in on http://127.0.0.1:${args.port}, ${list().length} platforms, ${list().filter((p) => marks()[p.id]).length} with marks`));
+const stand = createServer((req, res) => { answer(req, res).catch((e: unknown) => { if (!res.headersSent) res.writeHead(500, { "content-type": "application/json" }); res.end(JSON.stringify({ error: String(e) })); }); }).listen(Number(args.port), "127.0.0.1", () => console.log(`stand-in on http://127.0.0.1:${(stand.address() as { port: number }).port}, ${list().length} platforms, ${list().filter((p) => marks()[p.id]).length} with marks`));
