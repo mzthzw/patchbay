@@ -10,7 +10,7 @@ import type { Known, Outside } from "../runtime/world.ts";
 
 /** Fields people write freely in, whatever the platform calls them. */
 const FREE = /^(.*[_\s-])?(body|text|html|content|contents|description|desc|note|notes|comment|comments|message|messages|subject|summary|snippet|preview|memo|details|remarks|reason|bio|about|transcript|caption|title|headline|narrative|instructions)$/i;
-const freeName = (k: string) => FREE.test(k.replace(/([a-z0-9])([A-Z])/g, "$1_$2")) || /^(html|text|plain|rich)?_?(body|content|text)_?(html|text|plain|preview|value)?$/i.test(k);
+export const freeName = (k: string) => FREE.test(k.replace(/([a-z0-9])([A-Z])/g, "$1_$2")) || /^(html|text|plain|rich)?_?(body|content|text)_?(html|text|plain|preview|value)?$/i.test(k);
 /** Fields that give back what was looked for, and so prove nothing. */
 const ECHO = /^(q|query|filter|filters|search|search_?term|term)$/i;
 /** Fields that say who or which: any value in them counts, not only those that look like an address or a number. */

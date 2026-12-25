@@ -32,7 +32,7 @@ export interface RunRow {
 export interface RunFull extends RunRow { steps: RunStep[]; flow?: Run; changed: Changed[] }
 export interface RunStep {
   id: string; at: string; ms?: number;
-  kind: "person" | "agent" | "think" | "tool" | "call" | "yes" | "rule" | "look up" | "hand over" | "error";
+  kind: "person" | "agent" | "think" | "tool" | "call" | "yes" | "rule" | "look up" | "hand over" | "told" | "error";
   /** The step it is part of: a call within a tool. */
   in?: string;
   /** Where in the blueprint it stands, as a problem names it: "tools.chase.steps.tell". A turn of a loop is told by `turn`. */

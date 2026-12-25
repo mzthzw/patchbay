@@ -9,6 +9,8 @@ import { approval, covers } from "./asking.ts";
 import { isObject } from "./calls.ts";
 import { find, nobody, settingsOf, Stopped, todayOf, zoneOf, clockOf, type Scene } from "./doing.ts";
 import { strangeLink } from "../guards/outside.ts";
+import type { Handed } from "../live/types.ts";
+import { acted, allHanded, causeIn, changeHanded, handedOf, handOver, isOpen, noteOf, sentence, untaken, wants, type Act, type Cause } from "./handover.ts";
 import { fieldsFrom, flowsOf, helpersOf, standing, type FlowAsk, type FlowsAtWork, type From, type Thought } from "./flows.ts";
 import { hider, type Hider } from "./hide.ts";
 import { basesIn, cutTo, findCalls, kit, readCall, sharedIn } from "./kit.ts";
@@ -23,6 +25,7 @@ import { Recorder, runId } from "./record.ts";
 import type { RunFull, Waiting } from "./run.ts";
 import { freshen, nothingYet, runSteps, type Kept, type Planned, type Yeses } from "./steps.ts";
 import { update } from "./stores.ts";
+import { deliver, hear, notices, tellWaiting } from "./telling.ts";
 import { fill, text, ValueError, type Scope } from "./values.ts";
 import type { FileValue } from "./wire.ts";
 import { counts, needsFor, type Need } from "./who.ts";
@@ -64,6 +67,10 @@ interface Talk {
   bases?: string[];
   /** A step of a flow waits for what this comes to. */
   thought?: { agent: string; key: string };
+  /** A person has it, or had it last: the id of that handover. */
+  handed?: string;
+  /** Its runs, oldest first, and how often each tool came to nothing. */
+  runs?: string[]; fails?: Record<string, number>;
   last: number;
 }
 export interface Turned { run: RunFull; text: string; waiting: Waiting[]; parts: Part[] }
@@ -89,11 +96,17 @@ export class Agent {
       rec.step({ kind: "person", says: m.text, ...(m.person ? { as: m.person.name } : {}) });
       const content: Block[] = [...this.#cutShort(talk, m.person, tell)];
       if (m.person) talk.person = m.person;
+      const held = talk.handed ? await handedOf(this.w, talk.handed) : undefined;
+      if (isOpen(held) && held.live && this.w.blueprint.handover?.meanwhile !== "draft") return this.#passes(talk, rec, held, m.text, content);
+      if (held && !isOpen(held)) { content.push(givenBack(held)); delete talk.handed; }
       await this.#now(talk, content, m.person);
       for (const f of m.files ?? []) content.push(...await this.#file(talk, f));
       talk.said.push(m.text);
       content.push({ type: "text", text: m.shared && m.person ? `${m.person.name}: ${m.text}` : m.text });
+      const cause = this.w.blueprint.handover && !isOpen(held) ? causeIn(this.w.blueprint.handover, m.text) : undefined;
+      if (cause) content.push({ type: "text", text: noteOf(await this.#handOver(talk, rec, m.person, cause)) });
       talk.messages.push({ role: "user", content });
+      if (isOpen(held) && held.live) return this.#drafts(talk, rec, held, m.text, m.person, m.signal);
       return this.#go(talk, rec, tell, m.person, m.signal);
     });
   }
@@ -219,8 +232,18 @@ export class Agent {
 
   // ---- the turns
 
-  async #go(talk: Talk, rec: Recorder, tell: Tell, person?: Person, signal?: AbortSignal): Promise<Turned> {
-    const { w } = this, scene = this.#scene(talk, rec, person, signal), parts: Part[] = [], out: Tell = (o) => { if (o.type === "part") parts.push(o.part); tell(o); };
+  async #go(talk: Talk, rec: Recorder, tell: Tell, person?: Person, signal?: AbortSignal, draft?: true): Promise<Turned> {
+    const { w } = this, b = w.blueprint, going = `going/${b.name}/${rec.run.id}`;
+    // While it is there, the run is under way. What stops without taking it away was cut off, and is found by lookAfter.
+    await w.store.set(going, { talk: talk.id, at: this.#now_() }, { keep: 3 * 86400 });
+    try { return await this.#turns(talk, rec, tell, person, signal, draft); } catch (e) {
+      if (!signal?.aborted) { rec.end("failed", (e as Error).message); await rec.save(); await hear(w, { about: "failed", same: `failed/${(e as Error).message.slice(0, 60)}`, says: `${this.#what(rec)} could not go on: ${(e as Error).message}`, run: rec.run.id }, rec); }
+      throw e;
+    } finally { await w.store.delete(going); }
+  }
+  #what(rec: Recorder) { const s = rec.run.start; return s.on === "message" ? `An answer to ${rec.run.person ?? "somebody"}` : `What began by itself (${s.says})`; }
+  async #turns(talk: Talk, rec: Recorder, tell: Tell, person?: Person, signal?: AbortSignal, draft?: true): Promise<Turned> {
+    const { w } = this, scene = { ...this.#scene(talk, rec, person, signal), ...(draft ? { draft } : {}) }, parts: Part[] = [], out: Tell = (o) => { if (o.type === "part") parts.push(o.part); tell(o); };
     // What a rule may still stop is not shown piece by piece.
     const held = !!w.rules;
     let most = 64_000, paused = 0, sent = 0, lost = 0;
@@ -236,10 +259,13 @@ export class Agent {
       } catch (e) {
         if (!(e instanceof ModelError)) { rec.more(id, { state: "failed", says: signal?.aborted ? "It was stopped." : (e as Error).message }); if (signal?.aborted) return this.#end(talk, rec, out, "stopped", "It was stopped.", parts); throw e; }
         rec.more(id, { state: "failed", says: e.message });
-        out({ type: "part", part: { kind: "problem", says: "I cannot answer just now, because the model behind me cannot be reached. Nothing was lost: try again in a while.", next: e.message } });
-        return this.#end(talk, rec, out, "failed", e.message, parts);
+        // It was handed over a moment ago, and the model was only to say so. Or it is the second time running, and then a person takes it.
+        const h = await this.#stuck(talk, rec, person, "model", "The model gives no answer");
+        if (h) out({ type: "text", text: sentence(h) }); else out({ type: "part", part: { kind: "problem", says: "I cannot answer just now, because the model behind me cannot be reached. Nothing was lost: try again in a while.", next: e.message } });
+        return this.#end(talk, rec, out, "failed", e.message, parts, h ? sentence(h) : "");
       }
       rec.used(a.used, a.model);
+      if (talk.fails?.model) delete talk.fails.model;
       if (a.kept) talk.kit = { ...talk.kit, ...a.kept };
       rec.more(id, { state: "done", says: a.model });
       for (const f of a.files ?? []) { const url = await this.#keepFile(talk, f); out({ type: "part", part: { kind: "file", name: f.name, type: f.type, bytes: f.data.length, url } }); }
@@ -398,6 +424,13 @@ export class Agent {
         rec.more(step, { state: "done", got: got.pieces.map((p) => ({ from: p.id, title: p.title })) });
         return { content: got.text };
       }
+      if (u.name === OWN.hand && b.handover) {
+        const because = input.because === "unsure" || input.because === "upset" ? input.because : "asked", open = talk.handed ? await handedOf(w, talk.handed) : undefined;
+        if (isOpen(open)) { rec.more(step, { state: "done", got: `It is with ${open.who} already` }); return { content: noteOf(open) }; }
+        const h = await this.#handOver(talk, rec, scene.person, { kind: because, says: { asked: "They asked for a person", unsure: "The agent is not sure of the answer", upset: "They are upset" }[because], ...(input.why ? { agentSays: String(input.why) } : {}) });
+        rec.more(step, { state: "done", got: `It is with ${h.who}` });
+        return { content: noteOf(h) };
+      }
       if (u.name === "remember" || u.name === "forget") {
         const m = memoryOf(b, w.store, () => this.#now_()), of = input.case ? this.#case(String(input.case)) : undefined;
         const got = u.name === "remember" ? await m.remember(String(input.about ?? ""), String(input.text ?? ""), scene.person, of) : await m.forget(String(input.id ?? ""), scene.person, of);
@@ -430,8 +463,97 @@ export class Agent {
         }
       }
       const some = Object.entries(kept.done).filter(([, v]) => !v.read).length;
-      return no(`${e.message}${some ? ` Before that, ${some === 1 ? "one write" : `${some} writes`} of this tool had been done and still stand${some === 1 ? "s" : ""}.` : ""}`, e.kind === "failed" || e.kind === "not known" || e.kind === "wrong" ? "failed" : "refused");
+      const handed = await this.#handsOn(talk, rec, scene.person, u.name, e);
+      return no(`${e.message}${some ? ` Before that, ${some === 1 ? "one write" : `${some} writes`} of this tool had been done and still stand${some === 1 ? "s" : ""}.` : ""}${handed ? `\n${noteOf(handed)}` : ""}`, e.kind === "failed" || e.kind === "not known" || e.kind === "wrong" ? "failed" : "refused");
     }
+  }
+
+  // ---- handing over to a person
+
+  /** Hands it over once. Whoever has it already keeps it. */
+  async #handOver(talk: Talk, rec: Recorder, person: Person | undefined, cause: Cause): Promise<Handed> {
+    const h = await handOver({ w: this.w, rec, person, talk, open: [...(talk.open?.pending ?? []), ...talk.away].flatMap((p) => p.writes.map((x) => `${x.about}, which waits for ${p.needs[0]?.label ?? "a yes"}`)) }, cause);
+    talk.handed = h.id;
+    return h;
+  }
+  /** Something came to nothing. The second time running a person gets it, where the blueprint says so. */
+  async #stuck(talk: Talk, rec: Recorder, person: Person | undefined, what: string, says: string): Promise<Handed | undefined> {
+    const had = talk.handed ? await handedOf(this.w, talk.handed) : undefined;
+    if (isOpen(had)) return had.run === rec.run.id ? had : undefined;
+    const n = ((talk.fails ??= {})[what] = (talk.fails[what] ?? 0) + 1);
+    return n >= 2 && wants(this.w.blueprint.handover, "failed twice") ? this.#handOver(talk, rec, person, { kind: "failed twice", says: `${says}, twice` }) : undefined;
+  }
+  /** What a tool was stopped by, where that is for a person to deal with. */
+  async #handsOn(talk: Talk, rec: Recorder, person: Person | undefined, tool: string, e: Stopped): Promise<Handed | undefined> {
+    const h = this.w.blueprint.handover, first = e.message.split(/(?<=[.!?])\s/)[0]!.replace(/[.]$/, "");
+    if (!h) return undefined;
+    if (["failed", "not known", "wrong", "gone"].includes(e.kind)) return this.#stuck(talk, rec, person, tool, first);
+    const rule = e.rulings.map((r) => r.rule).find((r) => !h.rules || h.rules.includes(r)), had = talk.handed ? await handedOf(this.w, talk.handed) : undefined;
+    const cause: Cause | undefined = e.kind === "over" ? { kind: "amount", says: first } : e.kind === "no right" && wants(h, "no right to it") ? { kind: "no right to it", says: first } : e.kind === "rule" && wants(h, "rule") && (rule || !h.rules) ? { kind: "rule", says: first, ...(rule ? { rule } : {}) } : undefined;
+    return cause && !isOpen(had) ? this.#handOver(talk, rec, person, cause) : undefined;
+  }
+  /** A person has the conversation: what is written goes to them, and the agent says nothing. */
+  async #passes(talk: Talk, rec: Recorder, held: Handed, said: string, content: Block[]): Promise<Turned> {
+    if (content.length) talk.messages.push({ role: "user", content }, { role: "assistant", content: [{ type: "text", text: `[${held.who} has this conversation.]` }] });
+    const at = this.#iso(), to = held.told.findLast((t) => !t.failed), who = talk.person?.name;
+    await changeHanded(this.w, held.id, (h) => ({ ...h, said: [...h.said, { by: "person" as const, ...(who ? { name: who } : {}), at, text: said, since: true as const }].slice(-200) }));
+    if (to) try { await deliver(this.w, to.where, { id: held.id, about: "handover", title: `${held.title}: ${who ?? "they"} wrote again`, text: `${who ?? "They"}: ${said}`, who: to.who, says: said, ...(to.thread ? { thread: to.thread } : {}) }, rec, talk.person); } catch (e) { rec.step({ kind: "told", state: "failed", says: `${to.who} could not be told: ${(e as Error).message}` }); }
+    rec.end("done", `${held.taken?.by ?? held.who} has this conversation`);
+    await this.#keep(talk, rec);
+    return { run: rec.run, text: "", waiting: [], parts: [] };
+  }
+  /** The same, but the agent writes what it would answer, for them to send. It only reads. */
+  async #drafts(talk: Talk, rec: Recorder, held: Handed, said: string, person?: Person, signal?: AbortSignal): Promise<Turned> {
+    talk.messages.at(-1)!.content.push({ type: "text", text: `[${held.taken?.by ?? held.who} has this conversation. Write the answer you would give: it goes to them as a draft, and the person does not see it.]` });
+    const got = await this.#go(talk, rec, () => {}, person, signal, true), at = this.#iso();
+    await changeHanded(this.w, held.id, (h) => ({ ...h, said: [...h.said, { by: "person" as const, ...(person ? { name: person.name } : {}), at, text: said, since: true as const }].slice(-200), ...(got.text ? { drafts: [...(h.drafts ?? []), { at, text: got.text }].slice(-10) } : {}) }));
+    return { ...got, text: "", parts: [] };
+  }
+  /** What the colleague does with it: takes it, writes to the person, gives it back with a word for the agent, or closes it. What they write is for whoever shows the conversation to put in it. */
+  async handed(id: string, act: Act): Promise<Handed> { return acted(this.w, id, act); }
+  /** Everything that was handed over, oldest first. */
+  handovers(): Promise<Handed[]> { return allHanded(this.w); }
+
+  // ---- looking after it
+
+  /** What nobody would hear of otherwise: runs that were cut off, questions and handovers nobody took, and messages put off until now. */
+  async lookAfter(tell: Tell = this.w.tell ?? (() => {}), seen: string[] = []): Promise<Turned[]> {
+    const { w } = this, b = w.blueprint, now = this.#now_(), out: Turned[] = [];
+    for (const m of await this.#members(seen)) out.push(...await m.lookAfter(tell, [...seen, b.name]));
+    for (const key of await w.store.list(`going/${b.name}/`)) {
+      const g = (await w.store.get(key))?.value as { talk: string; at: number } | undefined, id = key.split("/").at(-1)!;
+      if (!g || now - g.at < 2 * BUSY * 1000 || await w.store.get(`busy/${b.name}/${g.talk}`)) continue;
+      await w.store.delete(key);
+      let rec: Recorder; try { rec = await this.#again(id, tell); } catch { continue; }
+      if (rec.run.state !== "running") continue;
+      rec.end("failed", "It was cut off: whatever it ran in stopped in the middle."); await rec.save();
+      await hear(w, { about: "failed", same: "cut off", says: `${this.#what(rec)} was cut off in the middle, and nothing has gone on with it since.${rec.run.writes ? ` ${rec.run.writes === 1 ? "One write was" : `${rec.run.writes} writes were`} done before that.` : ""}`, run: id }, rec);
+    }
+    for (const { handed, say } of await untaken(w)) if (say && handed.conversation) out.push(await this.#alone(handed.conversation, async (talk) => {
+      const rec = await this.#again(handed.run, tell);
+      rec.step({ kind: "agent", says: say }); await rec.save();
+      if (talk) { talk.messages.push({ role: "user", content: [{ type: "text", text: `[The system told the person: ${say}]` }] }, { role: "assistant", content: [{ type: "text", text: say }] }); await this.#keep(talk, rec); }
+      tell({ type: "text", text: say });
+      return { run: rec.run, text: say, waiting: [], parts: [] };
+    }));
+    for (const x of await this.#unanswered()) if (x.at <= now) await hear(w, { about: "unanswered", same: `unanswered/${x.id}`, says: x.says });
+    await tellWaiting(w);
+    return out;
+  }
+  /** Questions and handovers that wait, and when it is time to say so. Each is told of once. */
+  async #unanswered(): Promise<{ id: string; at: number; says: string }[]> {
+    const w = this.w, b = w.blueprint, after = b.watch?.about?.unanswered ?? 240;
+    if (!b.watch || after === false) return [];
+    const had = new Set((await notices(w)).map((n) => n.same)), on = (since: string) => Date.parse(since) + after * 6e4;
+    return [
+      ...(await this.waiting()).filter((x) => x.agent === b.name).map((x) => ({ id: x.id, at: on(x.since), says: `${x.who || "Somebody"} was asked on ${x.since.slice(0, 16).replace("T", " at ")} UTC and has not answered: ${x.says}` })),
+      ...(await allHanded(w)).filter((x) => x.state === "waiting").map((x) => ({ id: x.id, at: on(x.at), says: `Nobody has taken what was handed to ${x.who} on ${x.at.slice(0, 16).replace("T", " at ")} UTC: ${x.because.says}.` })),
+    ].filter((x) => !had.has(`unanswered/${x.id}`));
+  }
+  /** When lookAfter next has something to do. */
+  async nextLook(): Promise<number> {
+    const w = this.w;
+    return Math.min(Infinity, ...(await allHanded(w)).flatMap((x) => (x.state === "waiting" && x.next ? [Date.parse(x.next.at)] : [])), ...(w.blueprint.watch ? (await notices(w)).filter((n) => n.times).map((n) => Date.parse(n.due)) : []), ...(await this.#unanswered()).map((x) => x.at));
   }
 
   // ---- the team
@@ -713,6 +835,8 @@ export class Agent {
 
   async #keep(talk: Talk, rec: Recorder) {
     talk.last = this.#now_();
+    if (talk.runs?.at(-1) !== rec.run.id) talk.runs = [...(talk.runs ?? []).filter((x) => x !== rec.run.id), rec.run.id].slice(-20);
+    if (rec.run.state === "running") await this.w.store.set(`going/${talk.agent}/${rec.run.id}`, { talk: talk.id, at: talk.last }, { keep: 3 * 86400 });
     // Enough of the past for the rules to look back on, and no more than a store will take.
     if (talk.before.length > 300) talk.before.splice(0, talk.before.length - 300);
     if (talk.read.length > 300) talk.read.splice(0, talk.read.length - 300);
@@ -723,6 +847,8 @@ export class Agent {
     const alone = rec.run.start.on !== "message" && rec.run.start.on !== "agent";
     const why = [...rec.run.steps].reverse().find((s) => s.state === "passed over" || s.state === "refused")?.says;
     rec.end(state === "done" && alone && !rec.run.writes ? "empty" : state, state === "done" && alone && !rec.run.writes ? why ?? says : says);
+    if (state === "failed") await hear(this.w, { about: "failed", same: rec.run.steps.at(-1)?.kind === "think" ? "model" : `failed/${says.slice(0, 60)}`, says: `${this.#what(rec)} could not go on: ${says}`, run: rec.run.id }, rec);
+    if (alone) await this.#idle(rec);
     await this.#keep(talk, rec);
     const out: Turned = { run: rec.run, text: said, waiting: [], parts };
     if (talk.thought && rec.run.asked) {
@@ -732,6 +858,13 @@ export class Agent {
     }
     if (talk.parent && rec.run.asked) { const p = talk.parent, w = await this.w.team?.(p.agent); if (w) this.#after.push(() => new Agent(w).#memberDone(p, this.w.blueprint.name, out, tell)); }
     return out;
+  }
+  /** Work that begins by itself and comes to nothing again and again, where it used to do something. */
+  async #idle(rec: Recorder) {
+    const { w } = this, key = `idle/${w.blueprint.name}/${rec.run.start.says}`;
+    if (!w.blueprint.watch) return;
+    const n = await update<{ row: number; did: boolean }>(w.store, key, (was) => (rec.run.state === "empty" ? { row: (was?.row ?? 0) + 1, did: !!was?.did } : { row: 0, did: !!was?.did || rec.run.state === "done" }), 60 * 86400);
+    if (n?.did && n.row === 5) await hear(w, { about: "empty", same: key, says: `${this.#what(rec)} has done nothing five times running, and it used to do something. Last: ${rec.run.says}`, next: "Look whether what it reads is still there.", run: rec.run.id }, rec);
   }
   /** What the end of this turn sets going in the agent that asked. Its answer is then the one that counts. */
   #after: (() => Promise<Turned | undefined>)[] = [];
@@ -765,6 +898,11 @@ export class Agent {
     return [about(". You cannot read this kind of file; a tool that takes a file can be given it by name")];
   }
 }
+/** A person had the conversation and has let go of it. */
+const givenBack = (h: Handed): Block => {
+  const since = h.said.filter((s) => s.since).map((s) => `${s.by === "colleague" ? s.name ?? h.who : s.name ?? "The person"}: ${s.text}`), by = h.taken?.by ?? h.who;
+  return { type: "text", text: [`[${by} had this conversation and ${h.state === "closed" ? "has closed what it was about" : "gives it back to you"}.${h.note ?? h.closed?.says ? ` They say: ${h.note ?? h.closed?.says}` : ""}`, ...(since.length ? ["Written meanwhile:", ...since] : []), "You answer again from here.]"].join("\n") };
+};
 /** What a member is told: its part, and what the team has found. */
 const briefed = (b: { say: string; shared: Record<string, unknown>; gives?: Record<string, unknown> }): string => [
   b.say, Object.keys(b.shared).length ? `Found so far:\n${Object.entries(b.shared).map(([k, v]) => `- ${k}: ${text(v)}`).join("\n")}` : "",

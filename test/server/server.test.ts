@@ -132,3 +132,22 @@ test("without a key Claude Code is not started, and it says how to go on", async
   const { raw } = await up({ work: () => ({ installed: (w) => w === "claude", key: async () => undefined, secrets: async () => [] }) }), r = await raw("POST", `${A}/work`, { body: { say: "Do it" } });
   assert.equal(r.status, 400); assert.match(r.json.error, /needs a key/); assert(r.json.next.includes("claude"));
 });
+
+test("handing over while it is tried: the desk is told, a colleague takes it and gives it back, and time goes by", async () => {
+  const { raw, agent, heard } = await up(), a = await agent(), front = a.blueprint.fronts[0]!.id;
+  const put = await raw("PATCH", A, { headers: { "if-match": a.revision }, body: { handover: { to: [{ who: "Accounts", where: { front, channel: "#accounts" } }, { who: "Night desk", where: { front, channel: "#night" } }], after: [{ minutes: 10, then: "next" }], meanwhile: "silent" }, watch: { tell: { who: "Ops", where: { front, channel: "#ops" } } } } });
+  assert.equal(put.status, 200, put.text); assert.deepEqual((put.json as AgentFull).problems.filter((p) => p.level === "stop"), []);
+  const event = heard("handed"), said = await raw("POST", `${A}/say`, { body: { text: "I want to speak to a human" } }); assert.equal(said.status, 200, said.text);
+  assert.equal(((await event) as { handed: { who: string } }).handed.who, "Accounts");
+  const c = said.json.conversation, get = async (id: string) => (await raw("GET", `${A}/tries/${id}`)).json as TryFull, first = await get(said.json.run), h = first.handed![0]!;
+  assert.match(first.told![0]!.text, /They asked for a person/);
+  const later = await raw("POST", `${A}/say`, { body: { conversation: c, after: "11 minutes" } }); assert.equal(later.status, 200, later.text); assert.equal((await get(later.json.run)).handed![0]!.who, "Night desk");
+  const act = (body: object) => raw("POST", `${A}/say`, { body: { conversation: c, handed: h.id, by: "Ada Quill", ...body } });
+  assert.equal((await act({ act: "take" })).status, 200); assert.equal((await act({ act: "take", by: "Bo Marr" })).status, 400); assert.equal((await act({ act: "dance" })).status, 400);
+  await act({ act: "say", text: "It is moved to Friday." }); const back = await act({ act: "back", text: "Friday is agreed." }), end = (await get(back.json.run)).handed![0]!;
+  assert.equal(end.state, "given back"); assert.equal(end.note, "Friday is agreed."); assert.equal(end.said.at(-1)!.text, "It is moved to Friday.");
+});
+test("a change to an item of a list that is gone is refused by name", async () => {
+  const { raw, agent } = await up(), a = await agent(), r = await raw("PATCH", A, { headers: { "if-match": a.revision }, body: { tools: { not_there: { use: "Only this" } } } });
+  assert.equal(r.status, 400); assert.match(r.text, /there is no \\"not_there\\" to change; there is /); assert.equal((await agent()).revision, a.revision);
+});

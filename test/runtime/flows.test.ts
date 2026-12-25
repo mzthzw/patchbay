@@ -6,6 +6,7 @@ import type { Flow, FlowStep } from "../../src/flows/types.ts";
 import { NotTheirs, TooLate } from "../../src/runtime/agent.ts";
 import { scripted } from "../../src/runtime/model.ts";
 import { happened, tick } from "../../src/runtime/starts.ts";
+import { toldBy } from "../../src/runtime/telling.ts";
 import { runTest } from "../../src/runtime/trial.ts";
 import { made, model, on } from "../help/play.ts";
 
@@ -122,4 +123,12 @@ test("what starts by the clock starts on the way, in turn with what waits, and o
 test("a start the model has to read is not played on the way in a scripted test, and says so", async () => {
   const r = await runTest(withFlow(flow([say("first", "First"), { id: "days", title: "Ten days", wait: { for: "10 days" } }]), (b) => { free(b); b.starts.push({ on: "schedule", cron: "0 9 * * 1", zone: "UTC", do: "Look round" }); }), T({ later: [{ after: "3 weeks" }], script: [{ use: "collect", with: { invoice: "i-1" } }, { say: "Under way" }] }));
   assert.match(r.notes.join(), /Every Monday at 09:00.*did not play that/);
+});
+test("one that is stuck is told to whoever watches, once, and a no is not", async () => {
+  const watched = (b: Blueprint) => { b.watch = { tell: { who: "Ops", where: { front: "web", channel: "#ops" } } }; };
+  const x = await on(withFlow(flow([look, say("tell", "Late")]), (b) => { free(b); watched(b); }), model(...START), { weather: [{ platform: "chat", does: "says no" }] } as never); await x.say("Collect it");
+  const [run] = await x.agent.flows().keeper.runs(); assert.equal(run!.state, "stuck");
+  await tick(x.agent); const told = (await toldBy(x.agent.w)).filter((t) => /is stuck/.test(t.text)); assert.equal(told.length, 1); assert.match(told[0]!.text, /Collect a late invoice for Jo Hale is stuck/);
+  const y = await on(withFlow(flow([look, say("tell", "Late")]), watched), model(...START)); await y.say("Collect it");
+  await y.agent.answer((await y.agent.waiting())[0]!.id, { person: y.me, yes: false }); assert.equal((await toldBy(y.agent.w)).length, 0);
 });

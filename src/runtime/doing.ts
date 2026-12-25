@@ -36,6 +36,10 @@ export interface Scene {
   signal?: AbortSignal | undefined;
   /** What a platform said this person has no right to, in this conversation. */
   shut: { platform: string; record: string; effect: string; ids: string[] }[];
+  /** It carries a word to somebody, and what goes wrong with that is not told the same way. */
+  told?: true;
+  /** A person has the conversation, and what is worked out is for them: nothing is written. */
+  draft?: true;
 }
 
 export interface Want {
@@ -57,7 +61,7 @@ export interface Want {
 export interface Asking { rule: string; says: string; who: Who; within?: string; late?: unknown; not?: string[]; from?: Record<string, string> }
 export interface Looked { want: Want; may: May; given: Record<string, unknown>; asks: Asking[]; say: string[]; hide: string[]; rulings: Ruling[]; moment: Moment; keepers: RuleKeeper[] }
 
-export type StopKind = "off" | "rule" | "wrong" | "no right" | "sign in" | "limit" | "failed" | "not known" | "gone";
+export type StopKind = "off" | "rule" | "wrong" | "no right" | "sign in" | "limit" | "failed" | "not known" | "gone" | "over";
 /** It was not done, and why. `says` is for the model, which passes it on. */
 export class Stopped extends Error {
   override name = "Stopped"; kind: StopKind; status: number | undefined; use: PlatformUse | undefined; rulings: Ruling[];
@@ -66,7 +70,7 @@ export class Stopped extends Error {
 
 export const clockOf = (w: World): Clock => w.clock ?? realClock;
 export const nobody: Person = { id: "", name: "nobody" };
-const platformName = (w: World, use: PlatformUse) => w.calls.platform(use.id)?.name ?? nameOf(use);
+export const platformName = (w: World, use: PlatformUse) => w.calls.platform(use.id)?.name ?? nameOf(use);
 export const onOf = (op: Operation, use: PlatformUse) => ({ call: op.id, platform: nameOf(use), record: op.record, effect: op.effect });
 
 /** The call an id stands for, with the entry of `platforms` it belongs to. A platform connected twice is told by its alias. */
@@ -102,6 +106,7 @@ export async function look(scene: Scene, want: Want): Promise<Looked> {
   const { w, person } = scene, { op, use } = want, b = w.blueprint, name = platformName(w, use), read = op.effect === "read";
   const m = may(b, op, { platform: nameOf(use), ...(want.tool ? { tool: want.tool } : {}), ...(want.scope ? { scope: want.scope } : {}), ...(want.found ? { found: true } : {}), person: person ?? { groups: [] }, ...(w.house ? { fixed: w.house } : {}) });
   if (m.go === "no") throw new Stopped("off", `"${op.title}" in ${name} was not done: ${m.says}.${want.found ? " Nothing else will get round this. Tell the person it is not something you may do here." : ""}`);
+  if (!read && scene.draft) throw new Stopped("off", `"${op.title}" was not done: a person has this conversation now, and what is written is for them to do.`);
   if (want.found) {
     const ids = idsIn(op, want.given), shut = scene.shut.find((s) => s.platform === nameOf(use) && s.record === op.record && s.effect === op.effect && (!s.ids.length || s.ids.some((i) => ids.includes(i))));
     if (shut) throw new Stopped("no right", `Not tried: ${name} has already said that ${who(scene)} does not have the right to this. Tell them so.`, { status: 403, use });
@@ -147,7 +152,7 @@ export async function look(scene: Scene, want: Want): Promise<Looked> {
     if (held.length) throw new Stopped("wrong", `"${op.title}" was not sent, because ${name} would refuse it: ${held.slice(0, 4).map((x) => x.says).join(" ")}`);
   }
   await guarded(scene, op, use, given, open, false);
-  if (op.effect === "money" && !open) await spending(scene, op, given, false);
+  if (op.effect === "money" && !open) { passes(b, op, given); await spending(scene, op, given, false); }
   return looked;
 }
 /** Who says yes where no rule names anybody. */
@@ -179,6 +184,13 @@ async function guarded({ w, person, talk, today, settings }: Scene, op: Operatio
     else full = Number((await w.store.get(key))?.value ?? 0) >= most;
     if (full) throw new Stopped("limit", `"${op.title}" was not done: it has reached its limit of ${most} ${what} for ${l.per === "day" ? "today" : "this conversation"}. Tell the person.`);
   }
+}
+
+/** `handover.over`: what moves more goes to a person, and so does what cannot be told. */
+function passes(b: Blueprint, op: Operation, given: Record<string, unknown>) {
+  const o = b.handover?.over, a = o && amountIn(op, given);
+  if (!o || (a && a.amount <= o.amount && (!o.currency || !a.currency || a.currency === o.currency))) return;
+  throw new Stopped("over", `"${op.title}" was not done: ${a ? `it moves ${a.amount}${a.currency ? ` ${a.currency}` : ""}` : "how much it moves cannot be told"}, and more than ${o.amount}${o.currency ? ` ${o.currency}` : ""} is for a person to do.`);
 }
 
 /** Money moved today, against `rules.spend`. What cannot be worked out is not let through. */

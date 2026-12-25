@@ -17,6 +17,7 @@ import { amountIn } from "./rules.ts";
 import type { RunFull, RunRow, Waiting } from "./run.ts";
 import { nothingYet, runSteps, type Planned, type Yeses } from "./steps.ts";
 import { under, update } from "./stores.ts";
+import { hear } from "./telling.ts";
 import { ValueError } from "./values.ts";
 import { counts, needsFor, type Need } from "./who.ts";
 import type { Known, Tell, World } from "./world.ts";
@@ -226,6 +227,7 @@ export function flowsOf(w: World, o: Uses): FlowsAtWork {
       x.rec.run.flow = o.hider.hide(run) as Run;
       if (run.state === "waiting" || run.state === "running") delete x.rec.run.ended;
       const says = run.says ?? (run.waits ? `Waits for ${run.waits.who ?? { person: "somebody", time: run.next?.slice(0, 16).replace("T", " ") ?? "the time to come", event: "something to happen" }[run.waits.on]}` : "");
+      if (run.state === "stuck" && x.rec.run.state !== "failed" && !/ said no\b/.test(says)) await hear(w, { about: "failed", same: `flow/${x.doc.flow}/${says.slice(0, 60)}`, says: `${x.flow?.title ?? x.doc.flow}${x.doc.person ? ` for ${x.doc.person.name}` : ""} is stuck: ${says || "it cannot go on"}`, next: "It goes on from where it stands once that is dealt with", run: run.id }, x.rec);
       x.rec.end(run.state === "stuck" ? "failed" : run.state === "done" && !x.rec.run.writes && !x.rec.run.asked ? "empty" : run.state, says);
     }),
   });

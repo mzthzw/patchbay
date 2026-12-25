@@ -31,10 +31,10 @@ export const isLater = (v: unknown): v is Later => v instanceof Later;
 /** Whether any part of a value is still to come. */
 export const waits = (v: unknown): boolean => isLater(v) || (typeof v === "string" ? /⟦[^⟧]*⟧/.test(v) : Array.isArray(v) ? v.some(waits) : typeof v === "object" && v !== null && !(v instanceof Uint8Array) && Object.values(v).some(waits));
 
-/** Names a value may start from. `item` exists inside a loop, `result` in a start that reads something, `results` inside a test's script. */
+/** Names a value may start from. `item` exists inside a loop, `result` in a start that reads something, `results` inside a test's script, `failed` where a step went on without its answer. */
 /** What only a flow has: its named dates and clocks, what stood before a change, and its own run. */
 export const FLOW_ROOTS = ["dates", "clocks", "was", "run"] as const;
-export const ROOTS = ["input", "steps", "person", "item", "event", "memory", "setting", "result", "results", "today", "now", ...FLOW_ROOTS] as const;
+export const ROOTS = ["input", "steps", "person", "item", "event", "memory", "setting", "result", "results", "today", "now", "failed", ...FLOW_ROOTS] as const;
 
 const FUNCTIONS: Record<string, { args: [number, number]; run: (...a: any[]) => unknown; about: string }> = {
   count: { args: [1, 1], about: "how many", run: (v) => (Array.isArray(v) ? v.length : empty(v) ? 0 : 1) },

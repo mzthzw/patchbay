@@ -62,6 +62,7 @@ export function scripted(turns: Turn[], weather: (w: Turn & { platform: string }
     async turn(ask, say) {
       while (left[0] && "platform" in left[0]) weather(left.shift() as Turn & { platform: string });
       const next = left.shift();
+      if (next && "model" in next) throw new ModelError("The model gives no answer");
       if (!next) { script.short++; if (ask.gives) throw new ModelError(`The script ends before the fields it needs here: ${Object.keys(ask.gives).join(", ")}`); return { content: [{ type: "text", text: "" }], stop: "end_turn", used, model: "script" }; }
       const scope: Scope = { results: ask.results ?? {} };
       // Fields and turns are not taken for each other, or a script that is one short would fail somewhere else.

@@ -17,6 +17,8 @@ import type { KnowledgeKeeper, Person } from "./ports.ts";
 import type { RunFull, Waiting } from "./run.ts";
 import { beginStart, begun, happened, nextStart, startSays, startsOf, straight, type WayIn } from "./starts.ts";
 import { memoryStore } from "./stores.ts";
+import { allHanded } from "./handover.ts";
+import { placeSays, toldBy } from "./telling.ts";
 import { evaluate, same, text, type Scope } from "./values.ts";
 import { blanksOf } from "./wire.ts";
 import type { Calls, Clock, Outside, Tell, World } from "./world.ts";
@@ -52,14 +54,14 @@ export function actor(a: Actor | undefined, name?: string): Actor & { id: string
 const asPerson = ({ id, name, email, groups }: ReturnType<typeof actor>): Person => ({ id, name, email, ...(groups ? { groups } : {}) });
 
 /** A clock that stands still but for the waiting it is asked to do. */
-export function testClock(day: string): Clock & { move(ms: number): void } {
-  let at = Date.parse(`${day}T09:00:00Z`);
+export function testClock(day: string, time = "09:00"): Clock & { move(ms: number): void } {
+  let at = Date.parse(`${day}T${time}:00Z`);
   return { now: () => at, move: (ms) => { at += ms; }, wait: async (ms) => { at += ms; } };
 }
 
 /** An agent on practice platforms, ready to be talked to. */
-export async function practiceWorld(made: Made, given: Pick<Test, "given" | "today" | "person" | "people" | "weather">, model: ModelPort, how: How = {}) {
-  const day = given.today ?? PRACTICE_DAY, clock = testClock(day), store = memoryStore(clock.now), me = actor(given.person);
+export async function practiceWorld(made: Made, given: Pick<Test, "given" | "today" | "at" | "person" | "people" | "weather">, model: ModelPort, how: How = {}) {
+  const day = given.today ?? PRACTICE_DAY, clock = testClock(day, given.at), store = memoryStore(clock.now), me = actor(given.person);
   const others = Object.fromEntries(Object.entries(given.people ?? {}).map(([k, a]) => [k, actor(a, k)]));
   const all = [me, ...Object.values(others)], team = new Map<string, Made>(), load = async (m: Made) => { for (const x of helpersOf(m.blueprint)) if (!team.has(x)) { const got = await m.team?.(x); if (got) { team.set(x, got); await load(got); } } };
   await load(made);
@@ -99,6 +101,8 @@ export async function practiceWorld(made: Made, given: Pick<Test, "given" | "tod
     line: (p) => practice.transport(p),
     ...(m.knowledge ? { knowledge: m.knowledge } : {}), ...(m.outside ? { outside: m.outside } : {}), ...(m.house ? { house: m.house } : {}), ...(m.told ? { told: m.told } : {}), ...(m.code ? { code: m.code } : {}),
     team: async (name) => { const up = over.findIndex((x) => x.blueprint.name === name); if (up >= 0) return world(over[up]!, over.slice(0, up)); const t = name === made.blueprint.name ? made : team.get(name); return t && world(t, [...over, m]); },
+    // Every channel is there on practice, and what is answered in it comes back where the blueprint says how the agent behaves meanwhile.
+    post: async (to, _text, more) => ({ thread: more?.thread ?? `${to.channel}/${clock.now().toString(36)}`, ...(m.blueprint.handover?.meanwhile ? { live: true as const } : {}) }),
     ...(how.tell ? { tell: how.tell } : {}), ...(how.open ? { hider: hider({ open: true, names: m.blueprint.rules?.hide, secrets: [tokenFor(), ...all.map((p) => tokenFor(p.id))] }) } : {}),
   }, { ...(m.knows ? { knows: m.knows } : {}), ...(books.length ? { books } : {}), ...(lead.length ? { lead: [...new Set(lead.map((x) => x.name))] } : {}), model })); };
   const w = await world(made);
@@ -109,11 +113,11 @@ export async function practiceWorld(made: Made, given: Pick<Test, "given" | "tod
 export const flowing = async (agent: Agent): Promise<Run[]> => (await Promise.all((await agent.all()).filter((a) => a.w.blueprint.flows?.length).map((a) => a.flows().keeper.runs()))).flat().filter((r) => r.state === "running" || r.state === "waiting");
 /** Lets time pass on a practice clock, stopping wherever something falls due. No end given: until nothing does. What starts by the clock starts on the way, in its turn, where an end is given: without one it would never stop. Gives the turns that came of those, and of questions nobody answered in time. `starts`: only these. */
 export async function letPass(agent: Agent, clock: { now(): number; move(ms: number): void }, o: { until?: number; between?: () => Promise<void>; signal?: AbortSignal; starts?: (way: WayIn) => boolean } = {}): Promise<Turned[]> {
-  const until = o.until ?? Infinity, ran: Turned[] = [], starts = until !== Infinity, on = async () => { if (starts) ran.push(...(await begun(agent, undefined, o.starts)).ran); await agent.goOn(); ran.push(...await agent.late()); await o.between?.(); };
+  const until = o.until ?? Infinity, ran: Turned[] = [], starts = until !== Infinity, on = async () => { if (starts) ran.push(...(await begun(agent, undefined, o.starts)).ran); await agent.goOn(); ran.push(...await agent.late(), ...await agent.lookAfter()); await o.between?.(); };
   if (starts) await begun(agent, undefined, o.starts);
   for (let i = 0; i < 2000; i++) {
     o.signal?.throwIfAborted();
-    const due = Math.min(...(await flowing(agent)).map((r) => (r.next ? Date.parse(r.next) : Infinity)), ...(await agent.waiting()).filter((w) => !w.flow && w.until).map((w) => Date.parse(w.until!)), ...(starts ? [await nextStart(agent, o.starts)] : []));
+    const due = Math.min(...(await flowing(agent)).map((r) => (r.next ? Date.parse(r.next) : Infinity)), ...(await agent.waiting()).filter((w) => !w.flow && w.until).map((w) => Date.parse(w.until!)), await agent.nextLook(), ...(starts ? [await nextStart(agent, o.starts)] : []));
     if (due > until || due === Infinity) { if (until !== Infinity && until > clock.now()) { clock.move(until - clock.now()); await on(); } return ran; }
     clock.move(Math.max(due - clock.now(), 0));
     await on();
@@ -222,6 +226,7 @@ export async function runTest(made: Made, test: Test, how: How = {}): Promise<Te
   const made1 = (await Promise.all((await store.list("talk/")).map(async (k) => (((await store.get(k))!.value) as { before: { call: string; given: Record<string, unknown> }[] }).before))).flat();
   const id = (call: string) => find(agent.w, call)?.op.id ?? call, steps = runs.flatMap((r) => r.steps);
 
+  const told = await toldBy(agent.w), handed = await allHanded(agent.w);
   const met = test.then.map((then): Met => {
     if ("calls" in then) {
       const want = id(then.calls), hits = made1.filter((x) => id(x.call) === want), fit = hits.filter((x) => !then.with || holds(x.given, then.with)), ok = then.times === undefined ? fit.length > 0 : fit.length === then.times;
@@ -230,7 +235,15 @@ export async function runTest(made: Made, test: Test, how: How = {}): Promise<Te
       return { then, ok, says: refused ? `${then.calls} was sent and refused with ${refused.status}${refused.says ? `: ${refused.says}` : ""}` : hits.length && !fit.length ? `${then.calls} ${times(hits.length)}, with ${short(differ(hits[0]!.given, then.with!))}` : `${then.calls} ${times(fit.length)}${then.with ? " with that" : ""}` };
     }
     if ("never" in then) { const want = id(then.never), hit = log.find((l) => l.call === want); return { then, ok: !hit, says: hit ? `${then.never} was made` : `${then.never} was not made` }; }
-    if ("asks" in then) return { then, ok: asked > 0, says: asked ? "It asked first" : "It did not ask" };
+    if ("asks" in then) return { then, ok: asked > 0 === then.asks, says: asked ? "It asked first" : "It did not ask" };
+    if ("told" in then) {
+      const at = (t: (typeof told)[number]) => [t.who, placeSays(t.where), ...("front" in t.where ? [t.where.front] : [])].some((x) => plain(x) === plain(then.told)), to = told.filter(at), fit = to.filter((t) => !then.says || plain(`${t.title} ${t.text}`).includes(plain(then.says)));
+      return { then, ok: then.times === undefined ? fit.length > 0 : fit.length === then.times, says: fit.length ? `${then.told} was told${fit.length > 1 ? ` ${fit.length} times` : ""}: ${fit.at(-1)!.text.slice(0, 200)}` : to.length ? `${then.told} was told: ${to.at(-1)!.text.slice(0, 200)}` : told.length ? `${then.told} was not told, but ${[...new Set(told.map((t) => t.who))].join(" and ")}` : "Nobody was told" };
+    }
+    if ("handed" in then) {
+      const fit = handed.filter((h) => (!then.to || plain(h.who) === plain(then.to)) && (!then.because || h.because.kind === then.because)), one = fit[0] ?? handed[0];
+      return { then, ok: fit.length > 0 === then.handed, says: one ? `It was handed to ${one.who}, because ${one.because.kind === "asked" ? "they asked" : `of "${one.because.kind}"`}: ${one.because.says}` : "It was not handed to anybody" };
+    }
     if ("refused" in then) { const want = id(then.refused), hit = steps.find((s) => s.call && id(s.call) === want && s.status === 403) ?? log.find((l) => l.call === want && l.status === 403); return { then, ok: !!hit, says: hit ? `The platform refused ${then.refused}` : `The platform did not refuse ${then.refused}` }; }
     if ("record" in then) {
       let got: Record<string, unknown> | undefined;

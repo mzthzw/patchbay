@@ -1,5 +1,7 @@
 // What is wrong with a blueprint: where, in plain words, and the nearest right answer as a patch. Held against the
 // catalogue, the vendors' known rules and the customer's own files. Quick enough to run on every keystroke.
+import { guardProblems } from "../guards/check.ts";
+import { takesProblems } from "../live/check.ts";
 import type { Effect, Operation, Platform, Shape } from "../catalogue/types.ts";
 import { checkFlow, reads as readsOf, type FlowKnown } from "../flows/check.ts";
 import { checkTeam } from "../flows/team.ts";
@@ -56,7 +58,7 @@ const strayed = (v: unknown, around: { steps: Map<string, unknown>; input: objec
 
 /** Tools the runtime adds by itself. A blueprint's own may not take their names. */
 const OWN_TOOLS = { reach: OWN.reach, memory: OWN.memory, knowledge: OWN.knowledge, plan: OWN.plan };
-const TAKEN = new Set<string>([...Object.values(OWN_TOOLS).flat(), OWN.pass, OWN.side]);
+const TAKEN = new Set<string>([...Object.values(OWN_TOOLS).flat(), OWN.pass, OWN.side, OWN.hand]);
 const teamTool = OWN.team;
 
 const STEP: Record<string, StepId> = { platforms: "platforms", tools: "actions", reach: "actions", abilities: "actions", settings: "connect", knowledge: "knowledge", memory: "knowledge", team: "flow", flows: "flow", rules: "rules", guards: "guards", fronts: "front", host: "host", tests: "try" };
@@ -346,6 +348,9 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
         if (!Object.hasOwn(settings, p[1])) { const n = nearest(p[1], Object.keys(settings), 2, 0.4); say(path, "stop", `there is no setting "${p[1]}"${n.length ? `; nearest: ${n.join(", ")}` : ""}`, [...n.map((x) => swap(`setting.${p[1]}`, `setting.${x}`)), { label: `Add a setting "${p[1]}"`, patch: { settings: { [p[1]]: { about: words(p[1]) } } } }]); continue; }
         usedSettings.add(p[1]);
         shape = settingShapes.get(p[1]);
+      } else if (root === "failed") {
+        if (p[1] !== undefined && !around.steps.has(p[1])) { const n = nearest(p[1], around.steps.keys(), 2, 0.3); say(path, "stop", `no earlier step is called "${p[1]}", so it cannot have failed${n.length ? `; nearest: ${n.join(", ")}` : ""}`, n.map((x) => swap(`failed.${p[1]}`, `failed.${x}`))); }
+        shape = { type: "string" };
       } else if (root === "person") {
         if (p[1] && !PERSON.includes(p[1])) say(path, "stop", `a person has an id, name, email, zone and team, not "${p[1]}"`, nearest(p[1], PERSON, 1, 0.3).map((x) => swap(`person.${p[1]}`, `person.${x}`)));
         shape = { type: "string" };
@@ -732,11 +737,15 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
     else for (const [n, s] of (k.sources ?? []).entries()) if (!base.sources.includes(s)) { const c = nearest(s, base.sources, 2, 0.3); say(["knowledge", i, "sources", n], "stop", `${k.base} has no source "${s}"; it has ${either(base.sources)}`, c.map((x) => put(["knowledge", i, "sources", n], x))); }
   }
 
+  // ---- what it takes with it, and what it is held to
+  takesProblems(b, say, (t) => [...(by.get(t.name) ?? [])].flatMap((id) => calls.get(id)?.effect ?? []));
+  guardProblems(b, { calls: calls.values(), resolve: (id) => resolve(id).op, reached: (op) => calls.has(op.id) || reached(op) }, say);
+
   // ---- tests
   if (!tests.length) say(["tests"], "note", "there are no tests");
   const covered = new Set<string>(), testNames = new Set<string>();
   const makes = new Map(tools.map((t) => [t.name, by.get(t.name) ?? new Set<string>()]));
-  const own = new Set<string>([...(b.reach?.length ? [...OWN_TOOLS.reach, ...OWN_TOOLS.plan] : []), ...(b.memory?.length ? OWN_TOOLS.memory : []), ...(b.knowledge?.length ? OWN_TOOLS.knowledge : []), ...(b.team?.how === "lead" || !b.team ? members.map((m) => teamTool(m.agent)) : []), ...(b.team?.how === "side" ? [OWN.side] : []), ...(b.team?.how === "pass" || Object.values(options.teams ?? {}).some((t) => t.how === "pass" && t.members.some((m) => m.agent === b.name)) ? [OWN.pass] : []), ...flowIds]);
+  const own = new Set<string>([...(b.handover ? [OWN.hand] : []), ...(b.reach?.length ? [...OWN_TOOLS.reach, ...OWN_TOOLS.plan] : []), ...(b.memory?.length ? OWN_TOOLS.memory : []), ...(b.knowledge?.length ? OWN_TOOLS.knowledge : []), ...(b.team?.how === "lead" || !b.team ? members.map((m) => teamTool(m.agent)) : []), ...(b.team?.how === "side" ? [OWN.side] : []), ...(b.team?.how === "pass" || Object.values(options.teams ?? {}).some((t) => t.how === "pass" && t.members.some((m) => m.agent === b.name)) ? [OWN.pass] : []), ...flowIds]);
   for (const [i, t] of tests.entries()) {
     const at: Path = ["tests", i];
     if (testNames.has(t.name)) say([...at, "name"], "stop", `two tests are called "${t.name}"`);
@@ -789,7 +798,7 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
       }
       if ("answer" in e && t.script && !t.script.some((s) => isObject(s) && "say" in s && typeof s.say === "string")) say([...ep, "answer"], "stop", "the script never says anything, so there is no answer to look at");
     }
-    if (Array.isArray(t.later) && !flows.length) say([...at, "later"], "stop", "it has no flows, so nothing happens later");
+    if (Array.isArray(t.later) && !flows.length && !b.handover && !b.watch && !starts.some((s) => ["schedule", "nothing", "condition"].includes(s.on))) say([...at, "later"], "stop", "it has no flows, starts by no clock and hands nothing over, so nothing happens later");
     else for (const [n, l] of (Array.isArray(t.later) ? t.later : []).entries()) {
       const spot: Path = [...at, "later", n];
       if (!isObject(l)) continue;

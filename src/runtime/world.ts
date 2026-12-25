@@ -3,6 +3,7 @@ import type { Facts } from "../catalogue/facts.ts";
 import type { Effect, Operation, Platform } from "../catalogue/types.ts";
 import type { Blueprint } from "../blueprint/types.ts";
 import type { Fixed } from "./access.ts";
+import type { Handed, Notice } from "../live/types.ts";
 import type { Hider } from "./hide.ts";
 import type { Logins } from "./logins.ts";
 import type { ModelPort } from "./model.ts";
@@ -48,7 +49,10 @@ export type Out =
   | { type: "part"; part: Part }
   | { type: "waiting"; waiting: Waiting }
   | { type: "run"; run: RunRow; step?: RunStep }
-  | { type: "changed"; changed: Changed };
+  | { type: "changed"; changed: Changed }
+  /** Somebody was told by code, or could not be. */
+  | { type: "told"; notice: Notice }
+  | { type: "handed"; handed: Handed };
 export type Tell = (out: Out) => void;
 
 export interface World {
@@ -78,6 +82,8 @@ export interface World {
   /** Another agent it works with, by name: a member of its team, or the one that leads it. */
   team?(name: string): Promise<World | undefined>;
   tell?: Tell;
+  /** Says something in a channel of a front end, or to an address, by code. `live`: what is answered there comes back into the conversation it is about. */
+  post?(to: { front: string; channel: string }, text: string, more?: { title?: string; thread?: string }): Promise<{ thread?: string; live?: true }>;
   /** Who is in a group, by email or id, where the rule books say so. A person's sign-in may name groups as well. */
   groups?: Record<string, string[]>;
 }

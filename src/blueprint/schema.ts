@@ -8,7 +8,7 @@ export interface Schema {
   required?: string[];
   additionalProperties?: Schema | boolean;
   items?: Schema;
-  enum?: (string | number)[];
+  enum?: (string | number | boolean)[];
   pattern?: string;
   minimum?: number;
   /** One of these, told apart by which field is present, or by the value of `on`. */
@@ -37,7 +37,7 @@ const when = text("Only when this holds, e.g. steps.find.Invoices is not empty")
 
 const step: Schema = { oneOf: [] };
 step.oneOf!.push(
-  object({ id: text("Later steps read its answer as steps.<id>", { pattern: ID }), call: text("Id of a call in the catalogue"), with: map(true, "The call's parameters and body fields, side by side"), pages: whole("How many pages of a list to read at most", 1), when }, ["id", "call"]),
+  object({ id: text("Later steps read its answer as steps.<id>", { pattern: ID }), call: text("Id of a call in the catalogue"), with: map(true, "The call's parameters and body fields, side by side"), pages: whole("How many pages of a list to read at most", 1), when, failed: one(["go on"], "Where the platform does not answer or refuses, go on without it; failed.<id> then holds why. Absent: the tool ends there") }, ["id", "call"]),
   object({ id: text(undefined, { pattern: ID }), each: text("A list from an earlier step. Inside, `item` is one of it"), do: list(step), most: whole("Most times round", 1), when }, ["id", "each", "do", "most"]),
   object({ id: text(undefined, { pattern: ID }), stop: text("What to tell the model instead of going on"), when }, ["id", "stop", "when"]),
   object({ id: text(undefined, { pattern: ID }), code: text("A file beside agent.yaml, e.g. code/match.ts"), when }, ["id", "code"]),
@@ -80,6 +80,31 @@ flowStep.oneOf!.push(
 
 const allow = one(["yes", "ask", "no"]);
 const byEffect = (d?: string) => object(Object.fromEntries(EFFECTS.map((e) => [e, allow])), [], d);
+/** Where a message goes, by code. */
+const place: Schema = { oneOf: [
+  object({ front: text("One of its front ends, by its id"), channel: text("A channel there, or an address") }, ["front", "channel"], "In a channel of one of its front ends"),
+  object({ tool: text("One of its tools, run by code"), platform: text("Where that tool works, for whoever reads this"), with: map(true, "Its input, from {title}, {text}, {who}, {id}, {says}. Absent: inputs with such names are filled") }, ["tool"], "Through one of its own tools, run by code"),
+  object({ bench: { type: "boolean", enum: [true], description: "Nobody is told: it stands in the record" } }, ["bench"], "Only its own page and record: nobody is told"),
+] };
+const calendar = object({ zone: text("e.g. Europe/London"), week: text("e.g. mon-fri"), hours: text("e.g. 09:00-17:00"), off: list(day, "Days nobody works") }, ["zone"], "When somebody is there. Absent: always");
+export const REASONS = ["asked", "rule", "unsure", "upset", "failed twice", "topic", "amount", "no right to it"] as const;
+const handover = object({
+  to: list(object({ who: text("A group, a person or person.manager"), where: { ...place, description: "Where they are told" }, when: text("e.g. topic == \"complaint\", amount > 500"), hours: calendar }, ["who", "where"]), "The first that fits and is there"),
+  on: list(one([...REASONS]), "What else makes it hand over; asked always does"),
+  topics: list(object({ name: text("What to call it, as desks and people read it"), words: list(text(), "Any of these words in what somebody writes") }, ["name", "words"]), "Subjects that a person takes, found by their words"), over: object({ amount: { type: "number", minimum: 0, description: "A call that moves more than this is not made" }, currency: text("e.g. GBP. An amount in another one goes to a person as well", { pattern: "^[A-Z]{3}$" }) }, ["amount"], "Money a person has to move"),
+  rules: list(text("A rule's id"), "For rule: only these. Absent: any that stops it"), after: list(object({ minutes: whole("So many, counted while somebody is there", 1), then: one(["next", "say so", "take a message"], "Tell the next desk that fits, tell the person asking, or leave a message and go on") }, ["minutes", "then"]), "When nobody takes it"), meanwhile: one(["silent", "draft"], "While a person has the conversation: say nothing, or write answers for them to send. Absent: silent"),
+}, ["to"], "Who takes over from it");
+const flag = (description: string): Schema => ({ type: "boolean", description });
+const clockTime = (d: string) => text(d, { pattern: "^([01]\\d|2[0-3]):[0-5]\\d$" });
+const watch = object({
+  tell: object({ who: text("Who is told"), where: { ...place, description: "Where it is said" }, or: { ...place, description: "Where to say it when it cannot be said there" } }, ["who", "where"], "Who hears of it, and where"),
+  about: object({
+    failed: flag("A run could not go on, or the model gave no answer"), down: flag("A platform did not answer or was not working"), unsure: flag("It is not known whether a write was done"),
+    limit: flag("One of its limits was reached"), signin: flag("Nobody is signed in for work that begins by itself"), missed: flag("Something came due while nothing was running"),
+    empty: flag("Work that begins by itself did nothing five times running, and used to do something"), unanswered: { oneOf: [whole("Minutes", 1), { type: "boolean", enum: [false] }], description: "Nobody answered a question or took a handover after so many minutes. Absent: 240" },
+  }, [], "Each is on unless it is false"),
+  every: whole("Minutes before the same is told again. Absent: 60", 1), quiet: object({ from: clockTime("e.g. 20:00"), to: clockTime("e.g. 07:00"), zone: text("e.g. Europe/London") }, ["from", "to", "zone"], "Nothing is sent between these but a failed run, an unknown write and a limit"),
+}, ["tell"], "Who is told, by code, when it cannot go on");
 const PER = ["conversation", "person", "day", "month"];
 const access = object({
   all: one(["read", "write", "none"], "read: reads only. none: only what is turned on below. Absent: everything, as rules.ask says"),
@@ -169,14 +194,15 @@ export const BLUEPRINT: Schema = object({
     limits: list(object({ calls: whole(undefined, 1), writes: whole(undefined, 1), per: one(["conversation", "day"]) }, ["per"])),
     accepted: list(object({ risk: text(), by: text(), on: text(), why: text() }, ["risk", "by", "on", "why"])),
   }),
+  handover, watch,
   fronts: list(object({ id: one([...FRONTS]), options: map() }, ["id"])),
   host: object({ id: one([...HOSTS]), region: text(), options: map() }, ["id"]),
   tests: list(object({
-    name: text(), given: map({ type: "array", items: any }, "Records to start with, e.g. { xero.Invoice: [...] }"), today: text(undefined, { pattern: "^\\d{4}-\\d\\d-\\d\\d$" }),
+    name: text(), given: map({ type: "array", items: any }, "Records to start with, e.g. { xero.Invoice: [...] }"), today: text(undefined, { pattern: "^\\d{4}-\\d\\d-\\d\\d$" }), at: text("The time it begins, in UTC, e.g. 14:30. Absent: 09:00", { pattern: "^([01]\\d|2[0-3]):[0-5]\\d$" }),
     person: actor, people: map(actor), say: list({ oneOf: [text(), object({ by: text("One of people"), say: text() }, ["by", "say"])] }), event: any,
     weather: list(weather(WEATHER, { from: whole("From this call on, counted from 1", 1) }), "Platforms that are slow, down or odd while it runs"),
     approve: { oneOf: [one(["yes", "no", "wait"]), object({ by: text("One of people"), yes: { type: "boolean" } }, ["by", "yes"])] },
-    script: list({ oneOf: [object({ use: text("A tool's name"), with: map() }, ["use"]), object({ say: text() }, ["say"]), object({ give: map(true, "What a thinking step of a flow gives back") }, ["give"]), weather([...WEATHER, "is well"])] }),
+    script: list({ oneOf: [object({ use: text("A tool's name"), with: map() }, ["use"]), object({ say: text() }, ["say"]), object({ model: one(["is down"], "The model gives no answer at this turn") }, ["model"]), object({ give: map(true, "What a thinking step of a flow gives back") }, ["give"]), weather([...WEATHER, "is well"])] }),
     later: list({ oneOf: [
       object({ after: span }, ["after"]),
       object({ until: day }, ["until"]),
@@ -184,10 +210,12 @@ export const BLUEPRINT: Schema = object({
       object({ event: text("e.g. docusign.envelope-completed"), body: any }, ["event"]),
       object({ moves: text("One of the flow's dates"), to: day }, ["moves", "to"]),
     ] }, "What happens to its flows afterwards, in order. Absent: questions are answered as approve says and time runs until they end"),
-    then: list({ tell: ["calls", "never", "asks", "refused", "record", "answer", "run"], oneOf: [
+    then: list({ tell: ["calls", "never", "asks", "told", "handed", "refused", "record", "answer", "run"], oneOf: [
       object({ calls: text("A call's id"), with: map(), times: whole() }, ["calls"]),
       object({ never: text() }, ["never"]),
-      object({ asks: { type: "boolean" } }, ["asks"]),
+      object({ asks: { type: "boolean" } }, ["asks"], "false: it must not ask"),
+      object({ told: text("Who was told by code, or the channel or tool"), says: text("Words in it"), times: whole("Exactly so often") }, ["told"], "Somebody was told by code"),
+      object({ handed: { type: "boolean", description: "Whether it was" }, to: text("Who it went to"), because: one([...REASONS], "What made it") }, ["handed"], "Whether it was handed to a person"),
       object({ refused: text("A call the platform gave them no right to") }, ["refused"]),
       object({ record: text("e.g. xero.Invoice INV-0042"), is: map() }, ["record", "is"]),
       object({ answer: text("Words that must be in what it says") }, ["answer"]),
@@ -195,4 +223,4 @@ export const BLUEPRINT: Schema = object({
     ] }),
   }, ["name", "then"])),
   guide: map(object({ by: one(["person", "guide", "known", "agent"]), why: text(), value: any, since: text(), kept: text() }, ["by"]), "Who put in what, and why: the guide's questions, and the parts of the agent by name"),
-}, ["patchbay", "name", "title", "job", "instructions", "model", "starts", "platforms", "tools", "rules", "fronts", "host", "tests"]);
+}, ["patchbay", "name", "title", "job", "instructions", "model", "starts", "platforms", "rules", "fronts", "host", "tests"]);

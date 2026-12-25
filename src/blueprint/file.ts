@@ -71,6 +71,8 @@ function load(folder: Folder) {
     blueprint[key] = out;
     origins[key] = from;
   }
+  // An agent that finds its own way, or only answers, has none to write down.
+  if (blueprint.tools === undefined && isObject(main.js)) blueprint.tools = [];
   return { files, docs, faults, origins, raw, blueprint: blueprint as unknown as Blueprint, words };
 }
 
@@ -123,6 +125,9 @@ export function keyOf(item: unknown): string | undefined {
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const equal = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
+/** A change names an item of a list that is not there. */
+export class NoSuch extends Error { override name = "NoSuch"; constructor(key: string, has: string[]) { super(`there is no "${key}" to change${has.length ? `; there is ${has.slice(0, 12).join(", ")}` : ""}. It may have been taken out meanwhile. To add one, give it its own name as well`); } }
+
 /**
  * JSON merge patch (RFC 7386) with one addition: a list whose items have a name may be patched by name,
  * so { tools: { chase: { use: "..." }, old: null } } changes one tool, drops another and leaves the rest alone.
@@ -135,7 +140,12 @@ export function patched(value: unknown, patch: unknown): unknown {
       const i = out.findIndex((x) => keyOf(x) === key);
       if (p === null) { if (i >= 0) out.splice(i, 1); }
       else if (i >= 0) out[i] = patched(out[i], p);
-      else out.push(patched({}, p));
+      else {
+        // One that is new brings its own name. Without it, this was meant for one that somebody has taken out meanwhile.
+        const added = patched({}, p);
+        if (isObject(added) && keyOf(added) === undefined) throw new NoSuch(key, out.map(keyOf).filter((x) => x !== undefined));
+        out.push(added);
+      }
     }
     return out;
   }

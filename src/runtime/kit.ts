@@ -35,6 +35,10 @@ export function kit(w: World, person: Person | undefined, only?: string[], team?
   if (w.knowledge) out.push({ name: w.knowledge.tool.name, description: w.knowledge.tool.use, input_schema: schemaOf(w.knowledge.tool.input) });
   for (const f of b.flows ?? []) out.push({ name: f.id, description: `Starts "${f.title}": ${f.about}${/[.!?]$/.test(f.about) ? "" : "."} It answers at once with how far it got. From there it goes on by itself, for days if it has to, and asks whoever it needs.`, input_schema: schemaOf(f.input) });
   if (w.team) out.push(...teamTools(b, team));
+  if (b.handover) {
+    const why = ["asked", ...["unsure", "upset"].filter((x) => b.handover!.on?.includes(x as never))], when: Record<string, string> = { asked: "the person wants to deal with a person", unsure: "you are not sure enough of the answer and a wrong one would matter", upset: "the person is upset and you are not helping" };
+    out.push({ name: OWN.hand, description: `Hands this over to a person, with everything said and done so far. Use it when ${why.map((x) => when[x]).join(", or when ")}. The system also does it by itself for what the blueprint names.`, input_schema: schemaOf({ because: { type: "choice", about: "Why", choices: why, required: true }, why: { type: "text", about: "One or two sentences for the colleague: what is wanted and what is in the way", required: true } }) });
+  }
   if (!only) return out;
   const bases = basesIn(only), look = w.knowledge?.tool;
   return out.filter((t) => only.includes(t.name) || (t.name === look?.name && bases.length)).map((t) => (t.name === look?.name && bases.length && look.input.base ? { ...t, input_schema: schemaOf({ ...look.input, base: { ...look.input.base, choices: bases } }) } : t));

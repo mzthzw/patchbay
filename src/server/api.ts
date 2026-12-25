@@ -12,6 +12,8 @@ import type { Allow, Blueprint, CallUse, FrontId, HostId } from "../blueprint/ty
 import type { Category, Effect } from "../catalogue/types.ts";
 import type { Carry, Out, OutId, Written } from "../exports/types.ts";
 import type { Attack, Risk, Tried } from "../guards/types.ts";
+import type { Handed, Notice } from "../live/types.ts";
+import type { ToldOf } from "../runtime/telling.ts";
 import type { Base, Built } from "../knowledge/types.ts";
 import type { LearnEvent } from "../learn/types.ts";
 import type { House, Shown } from "../options/types.ts";
@@ -87,6 +89,8 @@ export type BookFull = RuleBook & { revision: string; /** What is wrong in the f
  * POST /api/agents/:name/say { conversation?, text, as?, on?, files? } gives { conversation, run }. `as`: a name from its tests' people.
  * POST /api/agents/:name/say { conversation, approve, yes, says?, form?, as? } answers what it asked there. `form`: what a step of a flow asks for beside the yes, by the names in the waiting one's `form`. 409 with { waiting } when what would be written has changed since.
  * POST /api/agents/:name/say { conversation, after: "3 days" } lets time pass there, on practice, for the flows and questions that wait for it.
+ * POST /api/agents/:name/say { conversation, handed: <id>, act: "take" | "say" | "back" | "close", by?, text? } does what the colleague it was handed to would do. The person sees what they `say`. It answers { conversation, run }.
+ *   While a person has a conversation, what is said to the agent is passed on to them and it answers nothing, or a draft that stands in `handed[].drafts`.
  * POST /api/agents/:name/say { conversation, stop: true }.
  * POST /api/agents/:name/start { start, event?, on? } plays work that begins by itself. `start`: its number from 0, or "hire.0" for the first start of the flow "hire". It gives { conversation, run }, or { says } when there was no reason to start.
  * POST /api/agents/:name/test { tests?: string[], model?: true } plays its tests, from their scripts or with the real model. The events "ran" and "test" tell how it goes.
@@ -95,7 +99,7 @@ export type BookFull = RuleBook & { revision: string; /** What is wrong in the f
  * `on`: "practice", the usual, or "sandbox" or "live" for a platform signed in to under Connections. On live every write asks, whatever the agent says.
  */
 export interface TryRow { id: string; kind: "say" | "start" | "test"; says: string; at: string; on: On; /** A test: whether it passed. */ ok?: boolean; state: RunRow["state"]; conversation: string; revision: string; calls: number; writes: number; /** "script" or a model. */ by: string }
-export interface TryFull extends TryRow { runs: RunFull[]; tested?: Tested; /** What it still asks. */ waiting: Waiting[] }
+export interface TryFull extends TryRow { runs: RunFull[]; tested?: Tested; /** What it still asks. */ waiting: Waiting[]; /** Who was told by code, without the model, in this conversation: a desk it was handed to, or whoever `watch` names. */ told?: ToldOf[]; /** What was handed to a person, and how it stands. */ handed?: Handed[] }
 export interface Tried1 { ms: number; sent: { method: string; url: string; body?: unknown }; status: number; got: unknown; says?: string }
 
 /**
@@ -203,6 +207,10 @@ export type Event = { n: number; at: number; agent?: string } & (
   /** A run of any kind began, went on or ended. `step` is the one that changed. */
   | { type: "ran"; run: RunRow; step?: RunStep }
   | { type: "waiting"; waiting: Waiting; state: "asked" | "yes" | "no" | "too late" }
+  /** Somebody is told by code, or could not be (`failed`). */
+  | { type: "told"; conversation: string; notice: Notice }
+  /** It was handed to a person, or that person did something with it. */
+  | { type: "handed"; conversation: string; handed: Handed }
   | { type: "tried"; tried: Tried }
   /** Something the agent worked out that could be kept. Its patch is applied only when a person says so. */
   | { type: "suggest"; suggestion: Suggestion }

@@ -20,6 +20,8 @@ import type { Person } from "../runtime/ports.ts";
 import type { On, RunFull, Waiting } from "../runtime/run.ts";
 import { startSays, startsOf, beginStart } from "../runtime/starts.ts";
 import { flowing, letPass, practiceWorld, runTest, type Made, type Tested } from "../runtime/trial.ts";
+import { NotSo, type Act } from "../runtime/handover.ts";
+import { toldBy } from "../runtime/telling.ts";
 import type { Out } from "../runtime/world.ts";
 import { WireError } from "../runtime/wire.ts";
 import type { Tried1, TryFull, TryRow } from "./api.ts";
@@ -32,8 +34,8 @@ import { plainModel } from "./plain.ts";
 
 const MOST = 100;
 type World = Awaited<ReturnType<typeof practiceWorld>>;
-interface Going { id: string; agent: string; made: Made; world: World; by: string; on: On; stop?: AbortController; hear: { tell?: (o: Out) => void }; /** The try each run is kept as: one that waited and went on is still one. */ kept: Map<string, string>; /** Who began it, where more than one person uses this. */ whose?: string | undefined }
-export interface SayOptions { whose?: string; conversation?: string; text?: string; as?: string; on?: On; files?: { name: string; type: string; data: Uint8Array }[]; approve?: string; yes?: boolean; says?: string; /** Where a flow asks for more than a yes. */ form?: Record<string, unknown>; /** Lets this much time pass, on practice: "3 days", "2 working days". */ after?: string; stop?: true }
+interface Going { id: string; agent: string; made: Made; world: World; by: string; on: On; stop?: AbortController; hear: { tell?: (o: Out) => void }; /** The try each run is kept as: one that waited and went on is still one. */ kept: Map<string, string>; last?: RunFull; /** Who began it, where more than one person uses this. */ whose?: string | undefined }
+export interface SayOptions { whose?: string; conversation?: string; text?: string; as?: string; on?: On; files?: { name: string; type: string; data: Uint8Array }[]; approve?: string; yes?: boolean; says?: string; /** Where a flow asks for more than a yes. */ form?: Record<string, unknown>; /** Lets this much time pass, on practice: "3 days", "2 working days". */ after?: string; /** What the colleague it was handed to does. */ handed?: string; act?: Act; stop?: true }
 
 export const idNow = () => `${Date.now().toString(36)}${randomBytes(3).toString("hex")}`;
 
@@ -65,8 +67,14 @@ export class Tries {
   async #kept(g: Going, kind: TryRow["kind"], run: RunFull): Promise<TryFull> {
     const all = (await Promise.all((await g.world.store.list("run/")).map(async (k) => (await g.world.store.get(k))!.value as RunFull))).filter((r) => r.began >= run.began).sort((a, b) => a.began.localeCompare(b.began));
     const runs = [run, ...all.filter((r) => r.id !== run.id && r.agent !== run.agent)];
-    const id = g.kept.get(run.id) ?? idNow(); g.kept.set(run.id, id);
-    return this.#keep(g.agent, { id, kind, says: run.start.says, at: new Date().toISOString(), on: g.on, state: run.state, conversation: g.id, revision: g.made.version, calls: runs.reduce((n, r) => n + r.calls, 0), writes: runs.reduce((n, r) => n + r.writes, 0), by: g.by, runs, waiting: await g.world.agent.waiting() });
+    const id = g.kept.get(run.id) ?? idNow(); g.kept.set(run.id, id); g.last = run;
+    return this.#keep(g.agent, { id, kind, says: run.start.says, at: new Date().toISOString(), on: g.on, state: run.state, conversation: g.id, revision: g.made.version, calls: runs.reduce((n, r) => n + r.calls, 0), writes: runs.reduce((n, r) => n + r.writes, 0), by: g.by, runs, waiting: await g.world.agent.waiting(), ...(await this.#heard(g)) });
+  }
+
+  /** Who was told by code, and what a person was given to go on with. */
+  async #heard(g: Going): Promise<Pick<TryFull, "told" | "handed">> {
+    const all = await g.world.agent.all(), told = (await Promise.all(all.map((a) => toldBy(a.w)))).flat(), handed = (await Promise.all(all.map((a) => a.handovers()))).flat();
+    return { ...(told.length ? { told } : {}), ...(handed.length ? { handed } : {}) };
   }
 
   /** A test that holds it to what came of a try. Nothing is saved: it goes into the agent like any other change. */
@@ -113,6 +121,8 @@ export class Tries {
       if (o.type === "text") { text += o.text; say(false); }
       else if (o.type === "break") say(true);
       else if (o.type === "part") { say(true); this.#tell({ type: "part", agent: g.agent, conversation: g.id, id: `${id}p${++part}`, part: o.part }); }
+      else if (o.type === "told") this.#tell({ type: "told", agent: g.agent, conversation: g.id, notice: o.notice });
+      else if (o.type === "handed") this.#tell({ type: "handed", agent: g.agent, conversation: g.id, handed: o.handed });
       else if (o.type === "waiting") this.#tell({ type: "waiting", agent: g.agent, waiting: o.waiting, state: "asked" });
       else if (o.type === "run") {
         this.#tell({ type: "ran", agent: g.agent, run: o.run, ...(o.step ? { step: o.step } : {}) });
@@ -132,6 +142,13 @@ export class Tries {
     if (o.stop) { const g = this.#of(agent, o.conversation ?? "", o.whose); g.stop?.abort(new Error("stopped by the person")); return { conversation: g.id, run: "" }; }
     const g = o.conversation ? this.#of(agent, o.conversation, o.whose) : await this.#open(agent, o.on, undefined, o.whose), person = this.#person(g, o.as);
     if (o.after !== undefined) return this.#after(g, o.after, hear);
+    if (o.handed) {
+      const mine = (await Promise.all((await g.world.agent.all()).map(async (a) => ((await a.handovers()).some((h) => h.id === o.handed) ? a : undefined)))).find(Boolean);
+      if (!mine || !o.act) throw new Mistake("There is no such handover in this conversation");
+      try { await this.#within(g, () => mine.handed(o.handed!, o.act!), hear); } catch (e) { throw e instanceof NotSo ? new Mistake(e.message) : e; }
+      const run = (await g.world.store.get(`run/${mine.w.blueprint.name}/${(await mine.handovers()).find((h) => h.id === o.handed)!.run}`))!.value as RunFull, full = await this.#kept(g, "say", run);
+      return { conversation: g.id, run: full.id, full };
+    }
     const turned = await this.#within(g, async (signal) => {
       if (o.approve) {
         const w = (await g.world.agent.waiting()).find((x) => x.id === o.approve);
@@ -158,6 +175,9 @@ export class Tries {
     const was = new Set((await flowing(agent)).map((r) => r.id)), late = await this.#within(g, (signal) => letPass(agent, clock, { until, signal }), hear);
     const all: Turned[] = [...late];
     for (const a of await agent.all()) if (a.w.blueprint.flows?.length) for (const r of await a.flows().keeper.runs()) if (was.has(r.id)) all.push({ ...(await a.flows().of(r.id)), text: "", parts: [] });
+    // Somebody was told, and no run came of it: it stands with the last one.
+    const { told } = await this.#heard(g), had = g.last && this.get(g.agent, g.kept.get(g.last.id)!).told?.length;
+    if (!all.length && g.last && (told?.length ?? 0) > (had ?? 0)) all.push({ run: g.last, text: "", waiting: [], parts: [] });
     if (!all.length) throw new Mistake("Nothing in this conversation waits for time to pass");
     let full!: TryFull;
     for (const t of all) full = await this.#kept(g, "say", t.run);
@@ -182,7 +202,7 @@ export class Tries {
   /** Plays tools by name, with no model in between. */
   async plays(agent: string, turns: Turn[], o: { yes?: boolean } = {}): Promise<{ turned: Turned[]; full: TryFull; waiting: Waiting[] }> {
     const g = await this.#open(agent, "practice", scripted([...turns, { say: "" }])), all: Turned[] = [];
-    all.push(await this.#within(g, (signal) => g.world.agent.say({ talk: g.id, text: turns.map((t) => ("use" in t ? t.use : "say" in t ? t.say : "give" in t ? "what it thought" : t.platform)).join(", "), person: g.world.me, signal }, g.hear.tell)));
+    all.push(await this.#within(g, (signal) => g.world.agent.say({ talk: g.id, text: turns.map((t) => ("use" in t ? t.use : "say" in t ? t.say : "give" in t ? "what it thought" : "model" in t ? "the model is down" : t.platform)).join(", "), person: g.world.me, signal }, g.hear.tell)));
     if (o.yes !== undefined) for (let i = 0; i < 12; i++) { const [w] = await g.world.agent.waiting(); if (!w) break; const r = await this.say(agent, { conversation: g.id, approve: w.id, yes: o.yes }); if (r.turned) all.push(r.turned); }
     return { turned: all, full: await this.#kept(g, "say", all.at(-1)!.run), waiting: await g.world.agent.waiting() };
   }

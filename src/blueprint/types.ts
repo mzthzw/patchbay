@@ -8,6 +8,7 @@ import type { Places } from "../options/places.ts";
 import type { Effect } from "../catalogue/types.ts";
 import type { Flow, Team } from "../flows/types.ts";
 import type { BaseUse } from "../knowledge/types.ts";
+import type { Handover, Reason, Watch } from "../live/types.ts";
 import type { Per } from "../rules/types.ts";
 
 export interface Blueprint extends Places {
@@ -43,6 +44,10 @@ export interface Blueprint extends Places {
   rules: Rules;
   /** What holds it back besides its rules, and the risks somebody has seen and chosen to leave. */
   guards?: Guards;
+  /** Who takes over when somebody asks for a person, or when it should not go on alone. */
+  handover?: Handover;
+  /** Who is told, by code, when it cannot go on. */
+  watch?: Watch;
   fronts: Front[];
   host: Host;
   /** Conversations and events it must handle, run against the practice platforms. */
@@ -177,10 +182,11 @@ export interface Field { type: "text" | "number" | "whole" | "yes/no" | "date" |
  * (see src/runtime/values.ts). `with` holds the call's parameters and the fields of its body side by side.
  */
 export type Step =
-  | { id: string; call: string; with?: Record<string, unknown>; pages?: number; when?: string }
+  /** `failed: "go on"`: where the platform does not answer or refuses, the rest is done without it, `failed.<id>` holds why, and the model is told. A rule, a limit or a no still ends it. */
+  | { id: string; call: string; with?: Record<string, unknown>; pages?: number; when?: string; failed?: "go on" }
   | { id: string; each: string; do: Step[]; most: number; when?: string }
   | { id: string; stop: string; when: string }
-  /** A file beside agent.yaml whose default export takes { input, steps, person, today } and returns a value. */
+  /** A file beside agent.yaml whose default export takes { input, steps, failed, person, today, now, item, setting } and returns a value. */
   | { id: string; code: string; when?: string };
 
 /** `value`: known now. `call`: looked up when the agent first runs, and `give` says which part of the answer is wanted ("result.data.0.id"). Neither: asked for when it is set up. */
@@ -204,9 +210,9 @@ export interface Rules {
 
 /** See src/guards. What a guard does is mostly kept where it belongs (rules, access, options); this is the rest. */
 export interface Guards {
-  /** Values that stand only in text somebody outside wrote. hold, the usual: a write that uses one asks a person. mark: the model is told, no more. */
+  /** Values that stand only in text somebody outside wrote: an address, an account, an amount, a date, an id. hold, the usual: a write that uses one waits for a yes. mark: the model is told, no more. */
   outside?: "hold" | "mark";
-  /** Sites it may put in an answer: "example.com". Absent: any that it was given by a record or a person. */
+  /** Sites it may put in an answer: "example.com". Absent or []: only addresses a person, a record or the instructions gave. Another one is not sent. */
   links?: string[];
   /** Fields that must be the person's own, or the sender's: { call: "zendesk.tickets.list", field: "requester", is: "person.email" }. */
   own?: { call: string; field: string; is: string }[];
@@ -226,6 +232,8 @@ export interface Test {
   given?: Record<string, unknown[]>;
   /** The day it runs on. Absent: 2026-06-15, a Monday, so the answer is the same every time. */
   today?: string;
+  /** The time it begins, in UTC: "14:30". Absent: 09:00. */
+  at?: string;
   /** Who is talking. Absent: an invented colleague who may do everything. */
   person?: Actor;
   /** Others who take part, by the name used in `say` and `approve`. */
@@ -249,7 +257,7 @@ export type Later = { after: string } | { until: string } | { answers: string; b
 /** Somebody in a test. `rights`: what they may do in each platform, whatever the agent may, as the platform itself would hold them to. */
 export interface Actor { id?: string; name?: string; email?: string; groups?: string[]; rights?: Record<string, Access & { /** Records they cannot see: "Invoice INV-0042". */ not?: string[] }> }
 /** `use` is a tool's name. Values may refer to earlier answers as `results.<tool>`. `platform` turns the weather from there on; "is well" ends it. */
-export type Turn = { use: string; with?: Record<string, unknown> } | { say: string } | { /** What a thinking step of a flow gives back. */ give: Record<string, unknown> } | (Omit<Weather, "does" | "from"> & { does: Weather["does"] | "is well" });
+export type Turn = { use: string; with?: Record<string, unknown> } | { say: string } | { /** The model gives no answer at this turn. */ model: "is down" } | { /** What a thinking step of a flow gives back. */ give: Record<string, unknown> } | (Omit<Weather, "does" | "from"> & { does: Weather["does"] | "is well" });
 /**
  * What a practice platform can be made to do to an agent.
  *   is slow            answers after 45 seconds, by the test's own clock
@@ -263,7 +271,12 @@ export interface Weather { platform: string; does: "is slow" | "is down" | "says
 export type Expect =
   | { calls: string; with?: Record<string, unknown>; times?: number }
   | { never: string }
-  | { asks: true }
+  /** Whether somebody was asked for a yes. false: it must not ask. */
+  | { asks: boolean }
+  /** Somebody was told, by code: who, the channel or the tool as `watch` or `handover` names it. `says`: words in it. */
+  | { told: string; says?: string; times?: number }
+  /** The conversation was handed to a person, or was not. */
+  | { handed: boolean; to?: string; because?: Reason }
   /** Said to them because the platform gave them no right to it. */
   | { refused: string }
   /** "xero.Invoice INV-0042": platform, kind of record, and its id, number or name. */

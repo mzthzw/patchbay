@@ -5,12 +5,13 @@ import { createHash } from "node:crypto";
 import type { Step, Tool } from "../blueprint/types.ts";
 import type { Effect } from "../catalogue/types.ts";
 import { isObject } from "./calls.ts";
-import { clockOf, find, look, make, onOf, Stopped, whatOf, type Asking, type Looked, type Scene, type Want } from "./doing.ts";
+import { clockOf, find, look, make, onOf, platformName, Stopped, whatOf, type Asking, type Looked, type Scene, type Want } from "./doing.ts";
 import { repeatOf } from "./repeat.ts";
+import { heardOf } from "./telling.ts";
 import { evaluate, fill, isLater, Later, truthy, ValueError, waits, type Scope } from "./values.ts";
 
 /** What is remembered of one run of the steps. Kept between a question and its answer, and after each write. */
-export interface Kept { done: Record<string, { got: unknown; read?: true }>; /** Writes that were begun, so one that was cut short is known. */ begun: Record<string, /** When. */ number> }
+export interface Kept { done: Record<string, { got: unknown; read?: true }>; /** Writes that were begun, so one that was cut short is known. */ begun: Record<string, /** When. */ number>; /** Steps that came to nothing and were gone on without, and why. */ lost?: Record<string, string> }
 export const nothingYet = (): Kept => ({ done: {}, begun: {} });
 
 /** One write that waits for a yes. `open`: it hangs on an answer that is not there yet, so its values cannot be shown. */
@@ -66,7 +67,7 @@ class Going {
 
   async all(): Promise<Ran> {
     const steps: Record<string, unknown> = { ...(this.s.scope.steps as object | undefined) };
-    const stop = await this.go(this.s.steps, { ...this.s.scope, steps }, steps, "", this.s.place, undefined, "");
+    const stop = await this.go(this.s.steps, { ...this.s.scope, steps, failed: { ...(this.s.scope.failed as object | undefined) } }, steps, "", this.s.place, undefined, "");
     return { ...(stop !== undefined ? { stop } : {}), steps, notes: this.notes };
   }
 
@@ -91,12 +92,22 @@ class Going {
         if (all.length > some.length) this.notes.push(`${step.id}: only the first ${some.length} of ${all.length} were taken, which is the most for one go. Say so.`);
         const out: Record<string, unknown>[] = into[step.id] = [];
         for (const [n, item] of some.entries()) {
-          const inner: Record<string, unknown> = { ...(scope.steps as object) }, own: Record<string, unknown> = {};
-          const stop = await this.go(step.do, { ...scope, steps: inner, item }, new Proxy(own, { set: (t, k: string, x) => { t[k] = x; inner[k] = x; return true; } }), `${at}[${n}].`, `${here}.do`, n, rest);
-          out.push({ item, ...own, ...(stop !== undefined ? { stop } : {}) });
+          const inner: Record<string, unknown> = { ...(scope.steps as object) }, own: Record<string, unknown> = {}, failed: Record<string, unknown> = {};
+          const stop = await this.go(step.do, { ...scope, steps: inner, item, failed: new Proxy(failed, { get: (t, k: string) => t[k] ?? (scope.failed as Record<string, unknown>)[k], has: (t, k) => k in t || k in (scope.failed as object), getOwnPropertyDescriptor: (t, k) => Reflect.getOwnPropertyDescriptor(t, k) ?? Reflect.getOwnPropertyDescriptor(scope.failed as object, k) }) }, new Proxy(own, { set: (t, k: string, x) => { t[k] = x; inner[k] = x; return true; } }), `${at}[${n}].`, `${here}.do`, n, rest);
+          out.push({ item, ...own, ...(Object.keys(failed).length ? { failed } : {}), ...(stop !== undefined ? { stop } : {}) });
         }
       } else if ("code" in step) into[step.id] = await this.code(step, scope, at);
-      else into[step.id] = await this.call(step, scope, at, here, turn, rest);
+      else {
+        let lost = this.s.kept.lost?.[at];
+        if (lost === undefined) try { into[step.id] = await this.call(step, scope, at, here, turn, rest); } catch (e) {
+          // Only what the platform itself did not do. A rule, a limit, a no and a sign-in that is wanted still end it.
+          if (step.failed !== "go on" || !(e instanceof Stopped) || e.status === undefined || e.kind === "sign in") throw e;
+          (this.s.kept.lost ??= {})[at] = lost = e.message;
+        }
+        const failed = scope.failed as Record<string, unknown>;
+        if (lost !== undefined) { failed[step.id] = lost; this.notes.push(`"${step.id}" did not work, and the rest went on without it: ${lost} Say that this part is missing.`); continue; }
+        if (step.failed && isLater(into[step.id])) failed[step.id] = new Later(`failed.${step.id}`);
+      }
       (scope.steps as Record<string, unknown>)[step.id] = into[step.id];
     }
     return undefined;
@@ -105,17 +116,24 @@ class Going {
   async code(step: Extract<Step, { code: string }>, scope: Scope, at: string): Promise<unknown> {
     const had = this.s.kept.done[at];
     if (had) return had.got;
-    const { input, steps, person, today, item, setting } = scope;
+    const { input, steps, person, today, item, setting, failed } = scope, now = scope.now ?? new Date(clockOf(this.scene.w).now()).toISOString();
     if (waits(steps)) return new Later(step.id);
     const run = await this.scene.w.code?.(step.code);
     if (!run) throw new Stopped("failed", `${step.code} is not there.`);
     let got: unknown;
-    try { got = await run(structuredClone({ input, steps, person, today, item, setting })); } catch (e) { throw new Stopped("failed", `${step.code} could not work it out: ${(e as Error).message}`); }
+    try { got = await run(structuredClone({ input, steps, failed: { ...(failed as object | undefined) }, person, today, now, item, setting })); } catch (e) { throw new Stopped("failed", `${step.code} could not work it out: ${(e as Error).message}`); }
     if (!this.writes.length) this.s.kept.done[at] = { got, read: true };
     return got;
   }
 
-  async call(step: Extract<Step, { call: string }>, scope: Scope, at: string, place: string, turn: number | undefined, rest: string): Promise<unknown> {
+  async call(...of: Parameters<Going["called"]>): Promise<unknown> {
+    try { return await this.called(...of); } catch (e) {
+      const hit = e instanceof Stopped ? find(this.scene.w, of[0].call) : undefined;
+      if (hit) await heardOf(this.scene, e as Stopped, hit.op.title, hit.use.id, platformName(this.scene.w, hit.use));
+      throw e;
+    }
+  }
+  async called(step: Extract<Step, { call: string }>, scope: Scope, at: string, place: string, turn: number | undefined, rest: string): Promise<unknown> {
     const { scene, s } = this, had = s.kept.done[at];
     if (had) return had.got;
     const hit = find(scene.w, step.call);

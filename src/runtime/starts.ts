@@ -9,6 +9,7 @@ import { isObject } from "./calls.ts";
 import { clockOf, reader, settingsOf, todayOf } from "./doing.ts";
 import type { Missed, RunFull } from "./run.ts";
 import { update } from "./stores.ts";
+import { hear } from "./telling.ts";
 import { evaluate, fill, truthy } from "./values.ts";
 import type { Tell } from "./world.ts";
 
@@ -76,15 +77,34 @@ const LATE = 10 * 6e4;
 /**
  * Starts whatever is due. Two at once are safe: each time is taken by one of them. What came due while nothing was running,
  * and is more than ten minutes late, is not done but told, because work that was meant for the morning may be wrong at night.
+ * Everything else that hangs on the clock is done here as well: flows, questions nobody answered, handovers nobody took, and
+ * the word to whoever `watch` names.
  */
 export async function tick(agent: Agent, tell?: Tell): Promise<{ ran: Turned[]; missed: Missed[] }> {
-  const got = await begun(agent, tell);
-  await agent.goOn(tell);
+  const w = agent.w, now = clockOf(w).now(), beat = `beat/${w.blueprint.name}`, last = (await w.store.get(beat))?.value as number | undefined;
+  await w.store.set(beat, now, { keep: 40 * 86400 });
+  // Read before anything is gone on with, because afterwards it is no longer due.
+  const past = last !== undefined && now - last > LATE ? await overdue(agent, now) : [];
+  const got = await begun(agent, tell), bad: unknown[] = [];
+  if (past.length || got.missed.length) {
+    const at = (ms: number) => `${new Date(ms).toISOString().slice(0, 16).replace("T", " ")} UTC`;
+    await hear(w, { about: "missed", same: "missed", says: `Nothing was running ${last === undefined ? "for a while" : `from ${at(last)} to ${at(now)}`}. ${[...got.missed.map((m) => `${m.says} was due at ${at(Date.parse(m.due))} and was not done.`), ...past].join(" ")}` });
+  }
+  for (const go of [() => agent.goOn(tell), async () => { got.ran.push(...await agent.late(tell)); }, async () => { got.ran.push(...await agent.lookAfter(tell)); }]) try { await go(); } catch (e) { bad.push(e); }
+  if (bad.length) throw bad[0];
   return got;
+}
+/** What ran out while nothing was running, and is only dealt with now. */
+async function overdue(agent: Agent, now: number): Promise<string[]> {
+  const late = (iso?: string) => !!iso && Date.parse(iso) < now - LATE, at = (iso: string) => `${iso.slice(0, 16).replace("T", " ")} UTC`, out: string[] = [];
+  for (const x of await agent.waiting()) if (x.agent === agent.w.blueprint.name && !x.flow && late(x.until)) out.push(`The time ${x.who} had for an answer ran out at ${at(x.until!)}: ${x.says}`);
+  for (const a of await agent.all()) if (a.w.blueprint.flows?.length) for (const r of await a.flows().keeper.runs()) if ((r.state === "waiting" || r.state === "running") && late(r.next)) out.push(`Something in "${a.w.blueprint.flows.find((f) => f.id === r.flow)?.title ?? r.flow}" was due at ${at(r.next!)} and is done only now.`);
+  return out;
 }
 /** Only what starts by the clock, without the runs that wait. `only`: of these. */
 export async function begun(agent: Agent, tell?: Tell, only: (way: WayIn) => boolean = () => true): Promise<{ ran: Turned[]; missed: Missed[] }> {
   const w = agent.w, now = clockOf(w).now(), ran: Turned[] = [], missed: Missed[] = [];
+  let bad: unknown;
   for (const way of startsOf(w.blueprint)) {
     const { key, i, start: s, flow } = way;
     if (!timed(s) || !only(way)) continue;
@@ -98,9 +118,10 @@ export async function begun(agent: Agent, tell?: Tell, only: (way: WayIn) => boo
     });
     if (due === undefined) continue;
     if (now - due > LATE) { missed.push({ agent: w.blueprint.name, ...(flow ? { flow: flow.id } : {}), start: i, says: startSays(s), due: new Date(due).toISOString(), ...(last ? { last: new Date(last).toISOString() } : {}), why: "Nothing was running then" }); continue; }
-    const r = await beginStart(agent, key, {}, tell);
-    if (r) ran.push(r);
+    // One that cannot begin keeps none of the others back.
+    try { const r = await beginStart(agent, key, {}, tell); if (r) ran.push(r); } catch (e) { bad ??= e; await hear(w, { about: "failed", same: `start/${key}`, says: `What begins by itself (${startSays(s)}) could not begin: ${(e as Error).message}` }); }
   }
+  if (bad) throw bad;
   return { ran, missed };
 }
 const timed = (s: FlowStart): s is Extract<Start, { on: "schedule" | "nothing" | "condition" }> => s.on === "schedule" || s.on === "nothing" || s.on === "condition";

@@ -20,6 +20,7 @@ export function systemOf(w: World, tools: { name: string; later?: boolean }[]): 
     "- Ask when what is wanted is unclear and a wrong guess would matter. Otherwise go on.",
   ].join("\n"));
   if (never.length) out.push(`Never:\n${never.map((n) => `- ${n}`).join("\n")}`);
+  if (!b.handover) out.push("There is no person this conversation can be passed to from here. If somebody asks for one, say so plainly, and never say that somebody will get in touch.");
   if (w.told?.length) out.push(w.told.join("\n"));
   if (w.rules?.prompt) out.push(w.rules.prompt);
   if (w.knowledge?.prompt) out.push(w.knowledge.prompt);

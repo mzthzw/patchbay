@@ -15,6 +15,7 @@ import { settleTool, toolFor } from "../guide/tools.ts";
 import type { Changed, Done } from "../guide/types.ts";
 import { answer, decide, where, type Mode } from "../guide/where.ts";
 import { added, keep, leaveOut } from "../guide/parts.ts";
+import type { Act } from "../runtime/handover.ts";
 import type { On } from "../runtime/run.ts";
 import { slug } from "../guide/words.ts";
 import { path, planned, play, taken, whatIf } from "../path/index.ts";
@@ -96,7 +97,15 @@ function onOf({ body, who }: Ask): { on?: On } {
   const on = body.on as unknown; if (on !== undefined && on !== "practice" && on !== "sandbox" && on !== "live") throw new Mistake("It is tried on practice, sandbox or live");
   if (!who.owner && (on === "sandbox" || on === "live")) throw new Refusal(403, "Only whoever is signed in tries it on their account"); return who.owner ? (on ? { on } : {}) : { on: "practice" };
 }
-const sayOf = (b: any) => ({ ...(b.conversation ? { conversation: String(b.conversation) } : {}), ...(b.text === undefined ? {} : { text: String(b.text) }), ...(b.as ? { as: String(b.as) } : {}), ...(b.on ? { on: b.on } : {}), ...(b.approve ? { approve: String(b.approve), yes: b.yes === true, ...(b.form && typeof b.form === "object" ? { form: b.form } : {}) } : {}), ...(b.after ? { after: String(b.after) } : {}), ...(b.says ? { says: String(b.says) } : {}), ...(b.stop ? { stop: true as const } : {}) });
+const actOf = (b: any): Act => {
+  const by = String(b.by ?? "").trim() || "A colleague", says = b.text === undefined ? undefined : String(b.text).trim();
+  if (b.act === "take") return { act: "take", by };
+  if (b.act === "say") { if (!says) throw new Mistake("There is nothing to say"); return { act: "say", by, text: says }; }
+  if (b.act === "back") return { act: "back", by, ...(says ? { note: says } : {}) };
+  if (b.act === "close") return { act: "close", by, ...(says ? { says } : {}) };
+  throw new Mistake("`act` is take, say, back or close");
+};
+const sayOf = (b: any) => ({ ...(b.conversation ? { conversation: String(b.conversation) } : {}), ...(b.text === undefined ? {} : { text: String(b.text) }), ...(b.as ? { as: String(b.as) } : {}), ...(b.on ? { on: b.on } : {}), ...(b.approve ? { approve: String(b.approve), yes: b.yes === true, ...(b.form && typeof b.form === "object" ? { form: b.form } : {}) } : {}), ...(b.after ? { after: String(b.after) } : {}), ...(b.handed ? { handed: String(b.handed), act: actOf(b) } : {}), ...(b.says ? { says: String(b.says) } : {}), ...(b.stop ? { stop: true as const } : {}) });
 
 export const agents: Route[] = [
   { at: "GET /api/agents", run: ({ who }, w) => agentsIn(w.root).filter((n) => mayOf(who, n)).flatMap((n) => { try { return [w.books.row(n)]; } catch { return []; } }).sort((a, b) => b.changed.localeCompare(a.changed)) },

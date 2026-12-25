@@ -5,6 +5,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { extname, join, normalize, sep } from "node:path";
 import { brotliCompress, constants } from "node:zlib";
 import { Stale } from "../blueprint/agents.ts";
+import { NoSuch } from "../blueprint/file.ts";
 import { Mistake } from "../cli/types.ts";
 import type { Event, Me } from "./api.ts";
 import { mayOf, sameKey } from "./people.ts";
@@ -117,6 +118,7 @@ export function door(o: DoorOptions): { server: Server; listen(port: number): Pr
       if (e instanceof Refusal) return give(q, r, e.status, { error: says, ...e.more });
       if (e instanceof Stale) return give(q, r, 409, { error: says, ...next, clash: e.clash });
       if ((e as { waiting?: unknown }).waiting) return give(q, r, 409, { error: says, waiting: (e as { waiting: unknown }).waiting });
+      if (e instanceof NoSuch) return give(q, r, 400, { error: says });
       if (e instanceof Mistake) return give(q, r, /^there is no (agent|try)\b|has no try/i.test(says) ? 404 : 400, { error: says, ...next });
       if (process.env.PATCHBAY_TRACE) console.error(e);
       return give(q, r, 500, { error: "That could not be done, and the fault is in Patchbay", says: says.split("\n")[0]!.slice(0, 200) });
