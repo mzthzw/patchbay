@@ -64,7 +64,7 @@ html[data-start] .page-board { border-color: transparent; } html[data-start] .ba
 @media (max-width: 1000px) { .brand span { display: none; } .brand { margin-right: 4px; } }
 @media (max-width: 859px) {
   .top { gap: 2px; padding: 0 8px 0 12px; } .where { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 6px; } .where b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; font-weight: 650; } .top .quiet { width: 42px; height: 42px; }
-  .strand { padding-left: 4px; } .bead { padding-inline: 14px; } .page-board { width: 100%; border: 0; } html[data-start] .bay::before { display: none; } .page-tabs { padding-top: 42px; } .page-tabs .scroll { top: 42px; } .bay { top: calc(var(--top) + var(--strand)); }
+  .strand { padding-left: 4px; } .bead { padding-inline: 14px; } .page-board { width: 100%; border: 0; } html[data-start] .bay::before { display: none; } .page-tabs { padding-top: 42px; } .page-tabs .scroll { top: 42px; } .bay { top: calc(var(--top) + var(--strand) + 42px); } .bay-free { top: calc(var(--top) + 42px); }
   .inner { padding-top: 22px; } h1 { font-size: 23px; line-height: 28px; } .field, .finder-ask input { font-size: 16px; }
   .finder { width: 100vw; height: calc(100dvh - 8px); margin: 8px 0 0; border-width: 1px 0 0; border-radius: 10px 10px 0 0; } .found { min-height: 46px; } .found .marks { display: none; }
 }

@@ -4,7 +4,7 @@ import { test } from "node:test";
 import type { Flow, FlowStep } from "../../src/flows/types.ts";
 import { checkFlow } from "../../src/flows/check.ts";
 import { diff, merge, reverse } from "../src/lib/patch.ts";
-import { add, find, fresh, idFor, KINDS, listOf, move, onward, patchFor, rowsOf, swap, take } from "../src/app/flow/shape.ts";
+import { add, find, fresh, idFor, KINDS, listOf, move, onward, patchFor, rowsOf, stepIn, swap, take } from "../src/app/flow/shape.ts";
 import { faultsOf } from "../src/app/flow/faults.ts";
 import { eventSays, groupSays } from "../../src/path/words.ts";
 import { calendarSays, weekDays, weekText, whoSays } from "../src/app/flow/said.ts";
@@ -53,3 +53,4 @@ test("a step says what it does and where, for whoever cannot see its mark", () =
   const b = { platforms: [{ id: "gmail", as: "service" }], tools: [], flows: [] } as never, call = (effect: string) => () => ({ effect }) as never;
   assert.equal(acts(b, say("a", { do: [{ id: "x", call: "gmail.messages.send" }] }), call("send")), "Sends something, in Gmail"); assert.equal(acts(b, say("a", { do: [] }), call("read")), "Does nothing yet"); assert.equal(acts(b, { id: "w", title: "W", wait: { event: "gmail.message.received" } } as FlowStep, call("read")), "Waits, in Gmail");
 });
+test("a fault leads to the step it is in", () => { const { steps } = deep(); assert.equal(stepIn(steps, "flows.f.steps.a.do.x.call"), "a"); assert.equal(stepIn(steps, "flows.f.steps.loop.steps.in1.do.c.call"), "in1"); assert.equal(stepIn(steps, "flows.f.steps.a.do.c.call"), "a"); assert.equal(stepIn(steps, "flows.f.starts"), undefined); });

@@ -19,7 +19,7 @@ import { again as playAgain, want, wanted } from "./start/sound.ts";
 import { house, keepHouse, loadHouse } from "./state.ts";
 import { Team } from "./Team.tsx";
 import { setWay, way } from "./way.ts";
-import { MODEL, MODELS, PRIVACY } from "./words.ts";
+import { MODEL, MODELS, PRIVACY, setSays } from "./words.ts";
 
 const PARTS = [{ id: "company", says: "Company" }, { id: "agents", says: "All agents" }, { id: "models", says: "Models" }, { id: "people", says: "People" }, { id: "privacy", says: "Privacy" }, { id: "machine", says: "This machine" }, { id: "look", says: "Look" }] as const;
 type Part = (typeof PARTS)[number]["id"]; const words = (x: unknown) => x instanceof Error ? x.message : String(x);
@@ -49,14 +49,14 @@ const STATE = { ready: "Ready", "not signed in": "Not signed in", "not looked": 
 function Models() {
   const models = house.use((s) => s.at!.models), [open, setOpen] = useState<string | null>(null), [looking, setLooking] = useState(false), look = () => { setLooking(true); void loadHouse().finally(() => setLooking(false)); };
   return <><section aria-labelledby="ways"><div className="opts-top"><h2 id="ways">How they are reached</h2><button type="button" className="text" aria-busy={looking || undefined} onClick={look}>Look again</button></div>
-    <ul className="ways">{models.map((x) => <li key={x.through}><b>{MODEL[x.through] ?? x.through}</b><span>{STATE[x.state]}{x.says && !(KEYED.includes(x.through) && x.state !== "ready") && <small>{x.says}</small>}</span>{KEYED.includes(x.through) && <button type="button" className="button button-2" onClick={() => setOpen(x.through)}>{x.state === "ready" ? "Change the key" : "Give a key"}</button>}</li>)}</ul></section>
+    <ul className="ways">{models.map((x) => <li key={x.through}><b>{MODEL[x.through] ?? x.through}</b><span>{STATE[x.state]}{x.says && !(KEYED.includes(x.through) && x.state !== "ready") && <small>{setSays(x)}</small>}</span>{KEYED.includes(x.through) && <button type="button" className="button button-2" onClick={() => setOpen(x.through)}>{x.state === "ready" ? "Change the key" : "Give a key"}</button>}</li>)}</ul></section>
     <section className="opts-next"><Options only={MODELS} /></section><Key of={open} ready={models.find((x) => x.through === open)?.state === "ready"} close={() => setOpen(null)} /></>;
 }
 function Key({ of, ready, close }: { of: string | null; ready: boolean; close: () => void }) {
   const [last, keep] = useState(of), [had, setHad] = useState(ready), [key, setKey] = useState(""), [bad, setBad] = useState(""), [busy, setBusy] = useState(false), field = useRef<HTMLInputElement>(null); useEffect(() => { setKey(""); setBad(""); if (of) { keep(of); setHad(ready); } }, [of]); const x = of ?? last; if (!x) return null; const name = MODEL[x] ?? x;
   const act = async (what: () => Promise<unknown>, says: string) => { setBusy(true); try { await what(); setKey(""); await loadHouse(); close(); notice(says); } catch (e) { setBad(words(e)); field.current?.focus(); } finally { setBusy(false); } };
   const save = () => { if (!key.trim()) { setBad("There is no key in that."); field.current?.focus(); return; } void act(() => from.modelKey(x, key.trim()), `The key for ${name} is kept`); };
-  return <Sheet open={!!of} close={close} title={`Key for ${name}`} note="It goes to this machine's keychain. It is never written to a file or shown again." keep={!!key} foot={<button type="button" className="button" aria-busy={busy || undefined} onClick={save}>Keep it</button>}>
+  return <Sheet open={!!of} close={close} title={`Key for ${name}`} note="It is kept sealed on this machine and never shown again." keep={!!key} foot={<button type="button" className="button" aria-busy={busy || undefined} onClick={save}>Keep it</button>}>
     <form className="opt-one" onSubmit={(e) => { e.preventDefault(); save(); }}><Label says="Key" id="set-key" bad={bad}>{(p) => <input {...p} ref={field} className="field mono" type="password" autoComplete="off" spellCheck={false} value={key} onChange={(e) => { setKey(e.target.value); setBad(""); }} />}</Label>{had && <div><Sure says="Take the key out" ask={`Agents that ask ${name} stop answering.`} yes="Take it out" act={() => void act(() => from.dropModelKey(x), `The key for ${name} is gone from this machine`)} /></div>}</form></Sheet>;
 }
 

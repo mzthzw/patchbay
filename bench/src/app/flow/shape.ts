@@ -19,6 +19,8 @@ export function rowsOf(steps: FlowStep[], list: ListId = "", depth = 0): Row[] {
 }
 export const listOf = (steps: FlowStep[], list: ListId): FlowStep[] | undefined => list === "" ? steps : steps.flatMap(function all(s): { list: ListId; steps: FlowStep[] }[] { return inside(s).flatMap((x) => [x, ...x.steps.flatMap(all)]); }).find((x) => x.list === list)?.steps;
 export const find = (steps: FlowStep[], id: string): Row | undefined => rowsOf(steps).find((r) => r.s.id === id);
+/** The step an address in the blueprint is in, "flows.leaver.steps.lock.do.x.call": the innermost one that is there. */
+export const stepIn = (steps: FlowStep[], at: string): string | undefined => { const way = at.split("."), own = way.findIndex((w, i) => i > 3 && ["do", "undo", "with"].includes(w)); return way.slice(3, own < 0 ? undefined : own).findLast((id) => find(steps, id)); };
 
 /** The steps with one list among them made anew. Every step around it that is not touched stays the same object. */
 export function within(steps: FlowStep[], list: ListId, make: (l: FlowStep[]) => FlowStep[]): FlowStep[] {

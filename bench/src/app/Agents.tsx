@@ -11,7 +11,7 @@ import { minute } from "./state.ts";
 import { homeOf } from "./way.ts";
 
 export const STEP: Record<StepId, string> = { job: "Job", platforms: "Platforms", actions: "Actions", connect: "Connect", knowledge: "Knowledge", rules: "Rules", guards: "Guardrails", flow: "Flow", front: "Front end", host: "Host", try: "Try", write: "Outputs" };
-const far = ({ state: s }: AgentRow) => s.problems ? `${s.problems} to finish, first in ${STEP[s.step]}` : s.written ? "Finished" : "Ready to write out";
+const far = ({ state: s }: AgentRow) => s.problems ? `${s.problems} to finish, next is ${STEP[s.step]}` : s.written ? "Finished" : "Ready to write out";
 export const OUT: Partial<Record<OutId, string>> = { project: "Project", make: "Make", zapier: "Zapier", "power-automate": "Power Automate", "logic-apps": "Logic Apps", "step-functions": "Step Functions", "node-red": "Node-RED", activepieces: "Activepieces", windmill: "Windmill", pipedream: "Pipedream", workato: "Workato", "copilot-studio": "Copilot Studio", "m365-agent": "Microsoft 365", agentforce: "Agentforce", dify: "Dify", flowise: "Flowise", langflow: "Langflow", langgraph: "LangGraph", "openai-agents": "OpenAI Agents", "claude-agent": "Claude Agent SDK", crewai: "CrewAI", elevenlabs: "ElevenLabs", vapi: "Vapi", retell: "Retell", mcp: "MCP server", skill: "Skill", openapi: "OpenAPI", handbook: "Handbook" };
 /** The steps on the way and how many are behind it. Written out, it is at the end. */
 const WAY = Object.keys(STEP) as StepId[], done = ({ state: s }: AgentRow) => !s.problems ? s.written ? 1 : .94 : Math.max(.04, WAY.indexOf(s.step) / WAY.length);

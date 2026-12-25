@@ -25,7 +25,7 @@ function lacks(s: FlowStep): Fault[] {
 const PLAIN: [RegExp, string | ((m: RegExpExecArray) => string)][] = [
   [/^it must give back at least one field/, "It gives nothing back yet."], [/^if nobody answers it waits for ever/, "If nobody answers it waits for ever. Say how long it may take."], [/^say how long to wait first/, "Say how long it may take, or it is never late."],
   [/^if a later step fails, nothing takes this back/, "If a later step fails, nothing takes this back."], [/^any event of that name/, "Any event of that name will do, whoever it is about."], [/^no way leads to it/, "No way leads to it. Every step before it goes somewhere else."],
-  [/^"(.*)" cannot be read: (.*)/, (m) => `“${m[1]}” cannot be read: ${m[2]}.`], [/^there is no call "(.*)"/, (m) => `There is no call ${m[1]}.`], [/^it does not say who hears/, "It does not say who hears when it is stuck."], [/^it has no steps/, "It has no steps yet."],
+  [/^"(.*)" cannot be read: (.*)/, (m) => `“${m[1]}” cannot be read: ${m[2]}.`], [/^there is no call "(.*)"/, (m) => `There is no call ${m[1]}. Put another in its place, or take it out.`], [/^it does not say who hears/, "It does not say who hears when it is stuck."], [/^it has no steps/, "It has no steps yet."],
   [/^the agent has no tool "(.*)"/, (m) => `It has no action called ${human(m[1]!).toLowerCase()}.`], [/ go round for ever/, "It goes round for ever. Nothing leads out."],
 ];
 /** The checker names steps by id and parts by their name in the file. Here they are named as on the page. */

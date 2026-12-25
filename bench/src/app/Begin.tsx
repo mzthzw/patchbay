@@ -22,7 +22,7 @@ import { Slow } from "./Pages.tsx";
 import { HOW, SignIn } from "./SignIn.tsx";
 import { house, joined, keepHouse, loadHouse, loadJoined } from "./state.ts";
 import { setWay, way, type Way } from "./way.ts";
-import { MODEL } from "./words.ts";
+import { MODEL, setSays } from "./words.ts";
 
 const e = encodeURIComponent, here = (id: Part) => `/begin?at=${id}`, words = (x: unknown) => x instanceof Error ? x.message : String(x);
 const LIST = new Intl.ListFormat("en-GB");
@@ -65,7 +65,7 @@ function Ask({ id, q, says, form, go: onward = "Go on", keep: hold, next, later 
   const inside = <><h1 ref={head} tabIndex={-1}>{q}</h1>{says && <p className="begin-says">{says}</p>}
     <div ref={sum} className="signin-bad" role="alert" tabIndex={-1} hidden={!bad.length && !no}>{no ? <b>{no}</b> : bad.length > 0 && <Wrongs bad={bad} />}</div>
     {children}
-    <div className="foot begin-foot"><button type={form ? "submit" : "button"} className="button" aria-busy={busy || undefined} onClick={form ? undefined : () => void send()}>{onward}</button><button type="button" className="text" onClick={() => { if (!onLater?.()) on(); }}>{later}</button>{before && <Link className="text begin-back" to={here(before.id)}>Back</Link>}</div></>;
+    <div className="foot begin-foot">{before && <Link className="text begin-back" to={here(before.id)}>Back</Link>}<button type="button" className="text" onClick={() => { if (!onLater?.()) on(); }}>{later}</button><button type={form ? "submit" : "button"} className="button" aria-busy={busy || undefined} onClick={form ? undefined : () => void send()}>{onward}</button></div></>;
   return form ? <form noValidate onSubmit={(x) => { x.preventDefault(); void send(); }}>{inside}</form> : <div>{inside}</div>;
 }
 
@@ -80,14 +80,13 @@ function Worker() {
 }
 
 function Models() {
-  const all = house.use((s) => s.at!), models = all.models, set = all.house.set["model.through"] as string | undefined, [pick, setPick] = useState<string | null>(null), on = pick ?? set ?? models.find((x) => x.state === "ready")?.through ?? models[0]?.through ?? null, one = models.find((x) => x.through === on), [key, setKey] = useState(""), [bad, setBad] = useState(""), [looking, setLooking] = useState(false), byKey = on === "anthropic" || on === "openai", name = MODEL[on ?? ""] ?? on ?? "";
-  const again = () => { setLooking(true); void loadHouse().finally(() => setLooking(false)); };
+  const all = house.use((s) => s.at!), models = all.models, set = all.house.set["model.through"] as string | undefined, [pick, setPick] = useState<string | null>(null), on = pick ?? set ?? models.find((x) => x.state === "ready")?.through ?? models[0]?.through ?? null, one = models.find((x) => x.through === on), [key, setKey] = useState(""), [bad, setBad] = useState(""), byKey = on === "anthropic" || on === "openai", name = MODEL[on ?? ""] ?? on ?? "";
   return <Ask id="models" form q="How are models reached?" says="An agent thinks with a model. This is the account that is asked and that pays for it. Each agent can have another." keep={async () => {
     setBad(""); if (!on) return []; if (one?.state !== "ready" && byKey) { if (!key.trim()) { setBad(`${name} needs a key.`); return [{ at: "begin-key", says: `The key for ${name} is empty.` }]; } await from.modelKey(on, key.trim()); setKey(""); }
     if (set !== on) await keepHouse({ set: { "model.through": on } }); else if (byKey) await loadHouse(); return [];
   }}>
     <Choices label="How models are reached" value={on} onChange={(v) => { setPick(v); setBad(""); setKey(""); }} options={models.map((x) => ({ id: x.through, says: MODEL[x.through] ?? x.through, note: x.state === "ready" ? x.says ?? "Ready on this machine" : x.through === "anthropic" || x.through === "openai" ? "With a key of the company's own" : "With the cloud account this machine is signed in to" }))} />
-    {one && one.state !== "ready" && <div className="begin-under">{byKey ? <Label says={`Key for ${name}`} id="begin-key" bad={bad} note="Kept in this machine's keychain. It is never written to a file or shown again.">{(p) => <input {...p} className="field mono" type="password" value={key} autoComplete="off" spellCheck={false} onChange={(x) => setKey(x.target.value)} />}</Label> : <><p>{name} cannot be reached from this machine yet.{one.says && <> {one.says}, then look again.</>}</p><p className="begin-more"><button type="button" className="text" aria-busy={looking || undefined} onClick={again}>Look again</button></p></>}</div>}
+    {one && one.state !== "ready" && <div className="begin-under">{byKey ? <Label says={`Key for ${name}`} id="begin-key" bad={bad} note="Kept sealed on this machine and never shown again.">{(p) => <input {...p} className="field mono" type="password" value={key} autoComplete="off" spellCheck={false} onChange={(x) => setKey(x.target.value)} />}</Label> : <><p>{name} cannot be reached from this machine yet.{one.says && <> {setSays(one)}</>} You can go on without it.</p></>}</div>}
   </Ask>;
 }
 

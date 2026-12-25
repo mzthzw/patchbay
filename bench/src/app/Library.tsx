@@ -1,7 +1,7 @@
 import { Fragment, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { data } from "../data/state.ts";
 import type { JobRow, Jobs as Got } from "../reading/shapes.ts";
-import { go, useParam } from "../lib/route.ts";
+import { at as stepAt, go, useParam } from "../lib/route.ts";
 import { KINDS, many } from "../lib/words.ts";
 import { Link } from "../ui/Link.tsx";
 import { Mark } from "../ui/Mark.tsx";
@@ -13,7 +13,6 @@ import { fits } from "./finder.ts";
 import { called } from "./names.ts";
 import { Slow } from "./Pages.tsx";
 import { loadShelf, shelf } from "./state.ts";
-import { homeOf } from "./way.ts";
 import { Who } from "./Who.tsx";
 
 const e = encodeURIComponent, inArea = (id: string) => `/library?area=${e(id)}`;
@@ -53,8 +52,8 @@ const BOOKS: Column<Books>[] = [{ id: "title", head: "Rule book", width: "minmax
 const FLOWS: Column<Flows>[] = [{ id: "title", head: "Flow", width: "minmax(180px, 1fr)", cell: (f) => <b>{f.title}</b>, by: (f) => f.title }, { id: "about", head: "What it does", width: "minmax(240px, 2fr)", cell: (f) => <span title={flowSays(f)}>{flowSays(f)}</span> }, { id: "steps", head: "Steps", width: "80px", end: true, cell: (f) => f.steps, by: (f) => f.steps }, { id: "agent", head: "In", width: "minmax(140px, 1fr)", cell: (f) => <Uses of={[f.agent]} />, by: (f) => f.agent }];
 /** What the company has made for its agents. Each can be used by several of them. */
 function Made({ part }: { part: "knowledge" | "rules" | "flows" }) {
-  const at = shelf.use((s) => s.at), busy = !at, none = { knowledge: "What an agent looks things up in: policies, manuals, agreed answers. One is made in an agent's Knowledge step.", rules: "What an agent is held to, clause by clause. One is made from a policy, or in an agent's Rules step.", flows: "Work that goes on over days, in a fixed order. One is made in an agent's Flow step." }[part], empty = <><b>None yet.</b> {none}</>;
+  const at = shelf.use((s) => s.at), busy = !at, none = { knowledge: "What an agent looks things up in: policies, manuals, agreed answers. One is made in an agent's Knowledge step.", rules: "What an agent is held to, clause by clause. One is made from a policy, or in an agent's Rules step.", flows: "Work that goes on over days, in a fixed order. One is made in an agent's Flow step." }[part], agents = data.use((s) => s.agents?.length), empty = <><b>None yet.</b> {none}{agents === 0 && <> There is no agent yet. <Link className="text" to="/new">Make one</Link></>}</>;
   return <div className="shelf-made">{part === "knowledge" ? <Table label="Knowledge bases" rows={at?.bases ?? []} busy={busy} columns={BASES} id={(b) => b.name} open={(b) => go(`/library/knowledge/${e(b.name)}`)} opens={(b) => `Open ${b.title}`} phone={(b) => <><b>{b.title}</b><small>{b.about}</small></>} empty={empty} />
     : part === "rules" ? <Table label="Rule books" rows={at?.books ?? []} busy={busy} columns={BOOKS} id={(b) => b.name} open={(b) => go(`/library/rules/${e(b.name)}`)} opens={(b) => `Open ${b.title}`} phone={(b) => <><b>{b.title}</b><small>{many(b.rules, "rule")}</small></>} empty={empty} />
-    : <Table label="Flows" rows={at?.flows ?? []} busy={busy} columns={FLOWS} id={(f) => `${f.agent} ${f.id}`} open={(f) => go(homeOf(f.agent, "advanced"))} opens={(f) => `Open ${f.title}`} phone={(f) => <><b>{f.title}</b><small>{flowSays(f) || many(f.steps, "step")}</small></>} empty={empty} />}</div>;
+    : <Table label="Flows" rows={at?.flows ?? []} busy={busy} columns={FLOWS} id={(f) => `${f.agent} ${f.id}`} open={(f) => go(stepAt(f.agent, "flow", { flow: f.id }))} opens={(f) => `Open ${f.title}`} phone={(f) => <><b>{f.title}</b><small>{flowSays(f) || many(f.steps, "step")}</small></>} empty={empty} />}</div>;
 }
