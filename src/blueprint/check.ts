@@ -4,7 +4,7 @@ import type { Effect, Operation, Platform, Shape } from "../catalogue/types.ts";
 import { checkFlow, reads as readsOf, type FlowKnown } from "../flows/check.ts";
 import { checkTeam } from "../flows/team.ts";
 import type { Flow, FlowStart, FlowStep, Team } from "../flows/types.ts";
-import { BRACES } from "../flows/walk.ts";
+import { BRACES } from "../flows/parts.ts";
 import { dotted, parse as parseRule, type Node } from "../rules/language.ts";
 import type { Who } from "../rules/types.ts";
 import { kindsOf, type Kinds } from "../practice/kinds.ts";

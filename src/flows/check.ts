@@ -8,7 +8,7 @@ import type { Who } from "../rules/types.ts";
 import { expressions, paths } from "../runtime/values.ts";
 import { span } from "./time.ts";
 import type { Flow, FlowStep, StepKind } from "./types.ts";
-import { BRACES, children } from "./walk.ts";
+import { BRACES, children } from "./parts.ts";
 
 export interface FlowFinding {
   kind: "shape" | "name" | "condition" | "time" | "never" | "round" | "not there" | "waits" | "undo" | "call" | "limit";

@@ -103,6 +103,24 @@ test("a question with a hole in it is never asked", async () => {
   assert.equal(r.state, "stuck"); assert.deepEqual(b.asked, []);
 });
 
+test("words may name a step this run did not come by, and what somebody was free to leave out", async () => {
+  const text: Flow["steps"][number] = { id: "last", title: "Last", stop: "Not closed: {steps.quick.why} {steps.slow.why} Noted by {input.by}." };
+  const b = new Bed(flow({ input: { by: { type: "text", about: "Who" } }, steps: [
+    { id: "way", title: "Way", choose: [{ when: "today is not empty", go: "slow" }], else: "quick" } as Flow["steps"][number],
+    { id: "quick", title: "Quick", then: "last", ask: "Q?", who: "person", form: { why: { type: "text", about: "Why" } } },
+    { id: "slow", title: "Slow", ask: "S?", who: "person", form: { why: { type: "text", about: "Why" } } }, text,
+  ] })), r = await b.keeper.start("f", {}, by), done = await b.keeper.answer(r.id, "slow", { person: ada });
+  assert.equal(done.says, "Not closed: not given Noted by not given.");
+});
+
+test("a loop among the calls gives each turn's item, and a stop in it ends that turn only", async () => {
+  const b = new Bed(flow({ input: { ids: { type: "text", about: "Which" } }, steps: [{ id: "all", title: "All", do: [{ id: "one", each: "input.ids", most: 5, do: [{ id: "no", stop: "{item} is left", when: "item == \"b\"" }, call("pay", "books.bill.pay", { id: "= item" })] }, call("tell", "chat.post", { list: "= steps.one" })] }] }));
+  b.replies["books.bill.pay"] = (g) => ({ paid: g.id });
+  assert.equal((await b.keeper.start("f", { ids: ["a", "b", "c"] }, by)).state, "done");
+  assert.deepEqual(b.sent.filter((s) => s.call === "books.bill.pay").map((s) => s.with.id), ["a", "c"]);
+  assert.deepEqual(b.sent.at(-1)!.with, { list: [{ item: "a", pay: { paid: "a" } }, { item: "b", stop: "b is left" }, { item: "c", pay: { paid: "c" } }] });
+});
+
 test("an answer nobody gave a sign of: looked for, then asked about, never sent twice", async () => {
   const f = flow({ steps: [{ id: "pay", title: "Pay", do: [call("pay", "books.bill.pay")] }] });
   const b = new Bed(f); b.replies["books.bill.pay"] = () => new Unsure("timed out");

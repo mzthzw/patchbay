@@ -4,12 +4,13 @@ import type { Step } from "../blueprint/types.ts";
 import type { Person, Store } from "../runtime/ports.ts";
 import { empty, evaluate as value, fill, truthy } from "../runtime/values.ts";
 import type { Who } from "../rules/types.ts";
-import { parse } from "../rules/language.ts";
+import { dotted, parse } from "../rules/language.ts";
 import { evaluate, nothing, say, truth, Unclear, unclear, type Env } from "../rules/work.ts";
 import { dayIn } from "../rules/days.ts";
 import { pass } from "./held.ts";
 import { short, type Answer, type Asked, type Doc, type Hold, type Mark, type Question } from "./kept.ts";
 import { after, begin, FlowError, goOn, iso, moment, outAt, pause, reading, working, type Working } from "./time.ts";
+import { BRACES, children } from "./parts.ts";
 import type { Flow, FlowStep } from "./types.ts";
 import type { FlowUses, Needed, Waits } from "./uses.ts";
 import type { Run } from "./types.ts";
@@ -32,8 +33,6 @@ const LONG = 16_000;
 /** Reaching a person is tried again after so many minutes. */
 const MISSED = [1, 5, 15, 60, 240];
 
-/** Values in text: "Pay {input.amount}?" */
-export const BRACES = /\{([^{}]+)\}/g;
 const write = (v: unknown): string => (typeof v === "object" ? say(v) : String(v));
 
 export const people = (w: Who): Who[] => (Array.isArray(w) ? w.flatMap(people) : [w]);
@@ -49,7 +48,6 @@ export function whoIn(w: Who, scope: Values): Who {
 export const ends = (m: Mark | undefined): boolean => !!m && ["done", "skipped", "failed", "undone", "left"].includes(m.s);
 /** Given up, but what may have been sent is remembered as that: going on later must not send it again. */
 export function giveUp(m: Mark, at: string): void { if (m.s === "sending" || m.s === "unsure") m.maybe = true; m.s = "left"; m.t = at; }
-export const children = (s: FlowStep): FlowStep[][] => ("together" in s ? s.together : "steps" in s ? [s.steps] : []);
 const has = (s: FlowStep, what: "undo" | "moved"): boolean => !!s[what]?.length || children(s).flat().some((x) => has(x, what));
 const named = (e: unknown, name: string): boolean => e instanceof Error && e.name === name;
 const plain = <T>(v: T): T => (v === undefined ? v : (JSON.parse(JSON.stringify(v)) as T));
@@ -96,9 +94,22 @@ export class Walk {
   #say(text: string, scope: Values): string {
     return text.replace(BRACES, (_, source: string) => {
       const v = this.#read(source, scope);
-      if (unclear(v) || nothing(v)) throw new FlowError(`what it says needs ${source}, and that is not there`);
-      return write(v);
-    });
+      if (!unclear(v) && !nothing(v)) return write(v);
+      const why = this.#absent(source, scope);
+      if (why === undefined) throw new FlowError(`what it says needs ${source}, and that is not there`);
+      return why;
+    }).replace(/(\S)  +(?=\S)/g, "$1 ").trim();
+  }
+  /** What stands for a value that may well not be there: nothing for a step this run did not come by, and "not given" for what somebody was free to leave out. */
+  #absent(source: string, scope: Values): string | undefined {
+    const [root, name, field] = dotted(parse(source)) ?? [];
+    if (root === "input" && name) return this.#flow.input?.[name] && !this.#flow.input[name].required ? "not given" : undefined;
+    if (root !== "steps" || !name) return undefined;
+    const find = (l: FlowStep[]): FlowStep | undefined => { for (const x of l) { const hit = x.id === name ? x : find(children(x).flat()); if (hit) return hit; } return undefined; }, s = find(this.#flow.steps);
+    if (!s) return undefined;
+    if (!Object.hasOwn(scope.steps as object, name)) return "";
+    const f = field === undefined ? undefined : "think" in s ? s.gives[field] : "ask" in s ? s.form?.[field] : undefined;
+    return f && !f.required ? "not given" : undefined;
   }
 
   // ---- marks
@@ -248,7 +259,8 @@ export class Walk {
     for (const k of Object.keys(this.doc.marks)) if (k.startsWith(`${path}.`)) delete this.doc.marks[k];
     return this.#done(path, r.got);
   }
-  async calls(steps: Step[], base: string, sc: Inside, again: FlowStep["again"], title: string): Promise<Got> {
+  /** `round`: a turn of a loop among them, where a stop ends that turn and not the run, as in a tool. */
+  async calls(steps: Step[], base: string, sc: Inside, again: FlowStep["again"], title: string, round = false): Promise<Got> {
     const got: Values = {};
     for (const s of steps) {
       const path = `${base}${s.id}`, inner: Inside = { ...sc, steps: { ...sc.steps, ...got } }, m = this.doc.marks[path];
@@ -256,12 +268,12 @@ export class Walk {
       if (m?.s === "skipped") continue;
       if (m?.s === "failed") return { k: "fail", says: m.says ?? "it failed", at: path };
       const scope = this.scope(inner);
-      if ("stop" in s) { if (truthy(value(s.when, scope))) return this.#fail(path, String(fill(s.stop, scope))); continue; }
+      if ("stop" in s) { if (truthy(value(s.when, scope))) { const says = String(fill(s.stop, scope)); return round ? { k: "next", got: { ...got, stop: says } } : this.#fail(path, says); } continue; }
       if (!m && s.when !== undefined && !truthy(value(s.when, scope))) { this.mark(path).s = "skipped"; continue; }
       if ("each" in s) {
         if (!this.doc.marks[`${path}:items`]) { const v = value(s.each, scope), items = Array.isArray(v) ? v : empty(v) ? [] : [v]; if (items.length > s.most) return this.#fail(path, `there are ${items.length}, and it may do ${s.most} at most`); await this.#done(`${path}:items`, items); }
         const all: unknown[] = [];
-        for (const [i, item] of (await this.#items(path)).entries()) { const r = await this.calls(s.do, `${path}[${i}].`, { ...inner, item, loop: true }, again, title); if (r.k !== "next") return r; all.push(r.got); }
+        for (const [i, item] of (await this.#items(path)).entries()) { const r = await this.calls(s.do, `${path}[${i}].`, { ...inner, item, loop: true }, again, title, true); if (r.k !== "next") return r; all.push({ item, ...(r.got as Values) }); }
         await this.#done(path, all); got[s.id] = plain(all); continue;
       }
       const r = await this.#call(s, path, inner, again, title);
