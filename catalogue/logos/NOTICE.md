@@ -21,8 +21,11 @@ Not used: Microsoft's published icon sets (Azure, Dynamics 365, Power Platform, 
 (https://learn.microsoft.com/en-us/azure/architecture/icons/). Google Cloud's icon page (https://cloud.google.com/icons)
 states no terms for its downloads, so they are not used either.
 
-Marks marked "Trade mark of its owner" were taken from the owner's own site. A set's licence covers its files, not the
-trade marks in them.
+Marks marked "Trade mark of its owner" (320 of 599) were taken from the owner's own site or its own GitHub page, and have
+no open licence. A set's licence covers its files, not the trade marks in them. The licence of this repository gives no
+right to any mark.
+
+If a mark is yours and you want it changed or taken out, open an issue and it will be done.
 
 The MIT licence, for the svgl and devicon files:
 
