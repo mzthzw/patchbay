@@ -44,9 +44,14 @@ export const GOES: Record<string, [path: string, why: string][]> = {
 };
 export function goesOf(p: Part): [string, string][] { for (let at: Part | undefined = p; at && at.path; at = at.up) { const g = GOES[at.path]; if (g) return g.filter(([to]) => to !== p.path); } return []; }
 
+const EVENT = "What came in is `event`, as the platform sends it, e.g. `= event.ticket.id` in a flow's `input`. What it holds is not known here, so `check` cannot see a wrong name in it: take the id, and read the record with a call";
 /** What a part's own words leave out. */
 const MORE: Record<string, string> = {
   flows: "The model starts a flow by its id, as it would use a tool. `starts` is only for what sets it going with no model",
+  "flows.steps": "Inside one step's `do`, an earlier call is `steps.<call>`, e.g. `steps.read.ticket`. From any later step it is `steps.<step>.<call>`, e.g. `steps.look.read.ticket`",
+  "starts.event": EVENT,
+  "flows.starts.event": EVENT,
+  "watch.tell.where": "A front named here stands in `fronts` too",
   "flows.steps.stop": "It ends the flow there. A flow also ends by itself after its last step",
   approvals: "Read: `notOwn`, `two`, `standIn`, `expires`, `nobody`. The others are not read yet, so leave them out. Who says yes is `rules.approver`; who agrees to how much is a rule book. Where a rule says how long it waits, that goes before `expires`; a flow's own `ask` step says it for itself",
   limits: "Read: `amount`, `writes`, `sends`, `samePerson`, `recordDay`, `personDay`, `talk`. The others are not read yet, so leave them out. How much money it moves in a day is `rules.spend`, and how many calls it makes to a platform in a day is `perDay` of that platform",
@@ -64,6 +69,7 @@ export function frontPage(): string {
   const all = shape().root.parts, plain = all.filter((p) => !settingsGroup(p)), wide = Math.max(...all.map((p) => p.name.length)), row = (p: Part) => `  ${p.name.padEnd(wide)}  ${p.needed ? "needed. " : ""}${short(says(p) || `Holds ${homeOf(p).parts.map((x) => x.name).join(", ")}`, 170)}`;
   return ["agent.yaml: one agent, in agents/<name>/agent.yaml", plain.map(row).join("\n"), `Settings, all of which may be left out\n${all.filter((p) => settingsGroup(p) && inUse(p)).map(row).join("\n")}`,
     `Nothing reads these yet, so leave them out: ${all.filter((p) => settingsGroup(p) && !inUse(p)).map((p) => p.name).join(", ")}`,
+    `In YAML a text needs quotes when it starts with # or holds " #" or ": ", and inside { } or [ ] also when it holds a comma`,
     `Languages\n${Object.values(PAGES).map((p) => p()).map((p) => `  ${p.name.padEnd(wide)}  ${p.title}`).join("\n")}`].join("\n\n");
 }
 
