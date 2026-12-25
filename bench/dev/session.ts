@@ -19,7 +19,7 @@ export const chaser: Blueprint = {
     { name: "note_reminder", use: "Write on the customer's record that a reminder went out.", input: { on: { type: "text", about: "Company", required: true }, body: { type: "text", about: "Note", required: true } }, steps: [{ id: "note", call: "hubspot.crm.notes.create", with: { on: "input.on", body: "input.body" } }], ask: "never" },
     { name: "move_due_date", use: "Give a customer a later date to pay by.", input: { invoice: { type: "text", about: "Invoice", required: true }, due: { type: "date", about: "New date", required: true } }, steps: [{ id: "moved", call: "xero.accounting.invoices.change", with: { id: "input.invoice", due: "input.due" } }] },
   ],
-  rules: { ask: { read: "never", create: "always", change: "always", send: "always", money: "always", delete: "always", access: "always" }, approver: "person", never: ["xero.accounting.invoices.void"], hide: ["phone"] },
+  rules: { ask: { read: "never", create: "always", change: "always", send: "always", money: "always", delete: "always", access: "always" }, books: ["reminders"], approver: "person", never: ["xero.accounting.invoices.void"], hide: ["phone"] },
   settings: { bank_account: { about: "The bank account in Xero that customers pay into", type: "text" } },
   knowledge: [{ base: "credit-policy", when: "Before promising a date, a payment plan or a discount" }],
   fronts: [{ id: "teams" }, { id: "email", options: { address: "accounts@tarnbrook.example" } }],

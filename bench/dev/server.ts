@@ -20,6 +20,7 @@ import { LIST } from "./platforms.ts";
 import { paths } from "./path/routes.ts";
 import { PEOPLE } from "./app/world.ts";
 import { reading } from "./reading/routes.ts";
+import { books } from "./rules.ts";
 import { talking } from "./talk/routes.ts";
 import { ahead, chaser, files, history, look, next, others, parts, secrets, suggest } from "./session.ts";
 import { proofOf } from "./proof.ts";
@@ -148,6 +149,7 @@ async function answer(req: IncomingMessage, res: ServerResponse) {
   let raw = ""; if (method !== "GET") for await (const part of req) raw += part; const body = raw ? JSON.parse(raw) as any : {};
   const proof = method === "GET" && path.match(/^\/api\/agents\/([^/]+)\/proof$/); if (proof) { const h = agents.get(proof[1]!); if (!h) return send({ error: `No agent named ${proof[1]}` }, 404); let all: unknown = []; await company({ path: "/api/connections", q: new URLSearchParams({ agent: proof[1]! }), method, body: {}, send: (x: unknown) => { all = x; } }); return send(proofOf(h.blueprint, all as never, (id) => callOf(one, id), h.tests, h.changed)); }
   if (await easy({ path, q, method, body, send })) return;
+  if (books_({ path, method, body, send, from: String(req.headers["if-match"] ?? "") || undefined })) return;
   if (await company({ path, q, method, body, send })) return;
   if (await guards_(req, res, path, async () => body)) return;
   if (await outs_(req, res, path, async () => body)) return;
@@ -189,6 +191,7 @@ history.forEach(([kind, text], i) => tell({ type: "line", agent: "invoice-chaser
 tell({ type: "work", agent: "invoice-chaser", run: "run-0", state: "done", says: "5 of 5 tests pass." }, T0 - 4 * 60e3);
 void work("invoice-chaser", "Close payment links once an invoice is paid", ahead, 4);
 const chat = talking({ agents, shelf: () => shelf(one), changed: (agent, revision) => tell({ type: "changed", agent, revision, by: "terminal", paths: ["chat"] }) });
+const books_ = books({ agents: () => [...agents.values()].map((h) => h.blueprint), shelf: () => shelf(one, { tools: [...agents.values()].flatMap((h) => h.blueprint.tools) } as Blueprint) });
 const bases = knowledge({ tell: tell as never, people: PEOPLE });
 const guards_ = guards({ agents, change: (name) => change(name, {}, "page"), tell: (e) => tell(e) });
 const outs_ = outputs({ agents, call: (id) => { const o = callOf(one, id); return o && "call" in o ? o as Operation : undefined; }, logo: (id) => mark(id, "#8a8a8a"), tell: (e) => tell(e) });

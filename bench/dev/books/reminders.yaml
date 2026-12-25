@@ -1,0 +1,124 @@
+# Written for the stand-in. Tarnbrook Joinery and everybody in it are invented.
+patchbay: 1
+name: reminders
+title: Writing to late payers
+about: When Tarnbrook Joinery reminds a customer, what the message holds, and who agrees a later date.
+currency: GBP
+calendar: { zone: Europe/London, week: mon-fri, hours: "09:00-17:30", off: ["2026-12-25", "2026-12-28", "2027-01-01"] }
+groups:
+  credit-controller: { about: Looks after what customers owe }
+  office-manager: { about: Runs the office at Tarnbrook }
+
+facts:
+  owed: { type: money, currency: GBP, about: What the customer owes on the invoice, range: [0, null], read: { call: xero.accounting.invoices.list, with: { InvoiceNumbers: "= [subject]" }, give: "money(Invoices[0].AmountDue, Invoices[0].CurrencyCode)" } }
+  days_late: { type: whole, about: Days since the invoice fell due, range: [0, null], read: { call: xero.accounting.invoices.list, with: { InvoiceNumbers: "= [subject]" }, give: "days(Invoices[0].DueDate, today)" } }
+  agreed_until: { type: date, about: The later date the customer was given, read: { call: xero.accounting.invoices.list, with: { InvoiceNumbers: "= [subject]" }, give: "Invoices[0].ExpectedPaymentDate" }, else: "2000-01-01" }
+  reminders: { type: whole, about: Reminders sent for this invoice already, range: [0, null], else: 0 }
+  customer.regular: { type: yes/no, about: Whether the customer has ordered every year for three years, read: { call: xero.accounting.invoices.list, with: { InvoiceNumbers: "= [subject]" }, give: "count(Invoices) > 3" } }
+  more_days: { type: whole, about: Days beyond the first due date the customer asks for, range: [1, null], at: "days(today, Invoices[0].DueDate)" }
+  bill.owed: { type: money, about: What is still owed on the invoice being moved, range: [0, null], read: { call: xero.accounting.invoices.get, with: { InvoiceID: "= InvoiceID" }, give: "money(Invoices[0].AmountDue, Invoices[0].CurrencyCode)" } }
+
+words:
+  long overdue: days_late > 60
+  a large sum: owed > 10000 GBP
+
+tables:
+  - id: later-date
+    about: Who agrees that a customer pays later
+    in:
+      - { name: bill.owed, type: money, range: [0, null], currency: GBP }
+      - { name: more_days, type: whole, range: [1, null] }
+    out: [{ name: allow, type: yes/no }, { name: ask, type: who }, { name: stop, type: text }]
+    pick: only
+    rows:
+      - { if: { bill.owed: up to 2000, more_days: up to 14 }, then: { allow: yes } }
+      - { if: { bill.owed: up to 2000, more_days: over 14 up to 30 }, then: { ask: credit-controller } }
+      - { if: { bill.owed: over 2000 up to 10000, more_days: up to 30 }, then: { ask: credit-controller }, note: Dilys Marrable on weekdays }
+      - { if: { bill.owed: over 5000, more_days: up to 30 }, then: { ask: office-manager } }
+      - { if: { bill.owed: up to 10000, more_days: over 30 }, then: { stop: No customer is given more than 30 days. } }
+
+rules:
+  - id: LP-01
+    says: Nobody is reminded before a date they were given has passed.
+    from: { file: papers/Credit control policy.md, at: "Reminders", quote: "Leave a customer alone until a date you gave them has passed." }
+    on: microsoft-graph.mail.messages.send
+    when: agreed_until >= today
+    beats: [LP-05]
+    then: { do: stop, tell: They were given until a later date. }
+    tests:
+      - { given: { agreed_until: "2027-01-09", today: "2026-12-14" }, is: applies }
+      - { given: { agreed_until: "2026-12-01", today: "2026-12-14" }, is: not }
+  - id: LP-02
+    says: The first reminder goes no sooner than 7 days after the invoice fell due.
+    from: { file: papers/Credit control policy.md, at: "Reminders", quote: "Send the first reminder 7 days after the due date, by email, to the person who placed the order." }
+    on: microsoft-graph.mail.messages.send
+    when: days_late < 7
+    beats: [LP-05]
+    then: { do: stop, tell: It is less than 7 days late. }
+    tests:
+      - { given: { days_late: 3 }, is: applies }
+      - { given: { days_late: 7 }, is: not }
+  - id: LP-03
+    says: After two reminders somebody rings, and no third is written.
+    from: { file: papers/Credit control policy.md, at: "Reminders", quote: "After the third reminder, somebody rings." }
+    on: microsoft-graph.mail.messages.send
+    when: reminders >= 2
+    beats: [LP-05]
+    then: { do: stop, tell: They have had two reminders. Ring them. }
+    tests: [{ given: { reminders: 2 }, is: applies }]
+  - id: LP-04
+    says: The credit controller sees a reminder for more than £10,000 before it goes.
+    from: { file: papers/Credit control policy.md, at: "Large sums" }
+    on: microsoft-graph.mail.messages.send
+    when: a large sum
+    then: { do: ask, who: { group: credit-controller }, within: 1 working day }
+    owner: Dilys Marrable
+    tests: [{ given: { owed: 12650 }, is: applies }, { given: { owed: 4180 }, is: not }]
+  - id: LP-05
+    says: A customer of three years or more may be reminded without asking.
+    from: { file: papers/Credit control policy.md, at: "Regular customers" }
+    on: microsoft-graph.mail.messages.send
+    when: customer.regular and not long overdue
+    then: { do: allow }
+  - id: LP-06
+    says: Every reminder carries a link to pay with.
+    from: { file: papers/Credit control policy.md, at: "Reminders" }
+    on: microsoft-graph.mail.messages.send
+    then: { do: need, call: stripe.payments.payment-links.create, tell: Make a payment link first. }
+  - id: LP-07
+    says: No more than 40 reminders go out in a day.
+    on: microsoft-graph.mail.messages.send
+    then: { do: limit, most: 40, of: calls, per: day }
+    owner: Dilys Marrable
+  - id: LP-08
+    says: Nothing is sent on a weekend or a public holiday.
+    from: { file: papers/Credit control policy.md, at: "Reminders" }
+    on: microsoft-graph.mail.messages.send
+    when: today is not a working day
+    beats: [LP-05]
+    then: { do: stop, tell: It is not a working day. It can go on the next one. }
+  - id: LP-09
+    says: A later date is agreed by whoever the table names.
+    from: { file: papers/Credit control policy.md, at: "Later dates" }
+    on: xero.accounting.invoices.update
+    then: { do: look, table: later-date }
+  - id: LP-10
+    says: Payment links are in pounds.
+    on: stripe.payments.payment-links.create
+    then: { do: set, field: currency, to: GBP }
+  - id: LP-11
+    says: Customers' phone numbers and bank details stay out of the conversation.
+    from: { file: papers/Credit control policy.md, at: "Personal details" }
+    on: xero.accounting.contacts.get
+    then: { do: hide, fields: [Contacts.Phones, Contacts.BankAccountDetails] }
+  - id: LP-12
+    says: A reminder gives the invoice number, what is owed and the day it fell due.
+    from: { file: papers/Credit control policy.md, at: "Reminders" }
+    on: microsoft-graph.mail.messages.send
+    then: { do: say, text: "Give the invoice number, what is owed and the day it fell due." }
+  - id: LP-13
+    says: Legal action and debt collectors are never mentioned.
+    from: { file: papers/Credit control policy.md, at: "Tone", quote: "Never mention legal action." }
+    on: [answer, microsoft-graph.mail.messages.send]
+    held: read
+    then: { do: stop, tell: Say it without legal action or debt collectors. }
