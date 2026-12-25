@@ -274,7 +274,7 @@ export function make(platform: Platform, list: { source: Source; reading: Readin
     const open = [...new Set(hasBlank(`${base ?? ""}${path}`))].filter((n) => !said.has(n)).map((n): Param => { const u = d.usual?.[n]; return { name: n, in: "path", required: true, type: "string", ...(u?.choices ? { choices: u.choices } : {}), ...(!cut && u?.value ? { example: u.value } : {}) }; });
     const always = Object.entries(source.headers ?? {}).filter(([n]) => !d.params.some((p) => p.in === "header" && p.name.toLowerCase() === n.toLowerCase())).map(([n, value]): Param => ({ name: n, in: "header", required: true, type: "string", choices: [value] }));
     const params = [...open, ...always, ...d.params];
-    const title = (!cut && vendorTitle(d.summary, e.named, d.method)) || titleOf(e.named, record, d.method);
+    const title = (!cut && vendorTitle(d.summary, e.named, d.method)) || titleOf(e.named, record, d.method, effect, d.path);
     const note = cut || !d.note || sameWords(d.note, title) ? undefined : d.note;
     const alias = d.name && !(cut && source.kind === "postman") ? d.name : undefined;
     const { body, result } = prepared[i]!;

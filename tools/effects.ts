@@ -1,6 +1,7 @@
 // How often the rules say rightly what a call does, against calls marked by hand.
 //   npm run effects                         the score, and every one that is wrong
 //   npm run effects -- --draw 200 --seed 7  draws calls to be marked: first a platform, each as likely as the next, then one of its calls
+//   npm run effects -- --draw 200 --seed 7 --blind        the same, without what the catalogue says of them, for marking first
 //   npm run effects -- --draw 200 --seed 7 --by calls     every call as likely as the next, so the largest platforms weigh most
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -39,7 +40,7 @@ if (import.meta.main) {
     for (const [id, n] of draw(sizes, Number(arg("--draw")), Number(arg("--seed") ?? 1), arg("--by") === "calls" ? "calls" : "platforms")) {
       if (!kept.has(id)) { kept.clear(); kept.set(id, all(id)); }
       const o = kept.get(id)![n]!;
-      console.log(JSON.stringify({ id: o.id, method: o.call.method, path: o.call.path, ...(o.alias ? { name: o.alias } : {}), effect: o.effect, title: o.title, ...(o.note ? { note: o.note.slice(0, 160) } : {}) }));
+      console.log(JSON.stringify({ id: o.id, method: o.call.method, path: o.call.path, ...(o.alias ? { name: o.alias } : {}), ...(args.includes("--blind") ? {} : { effect: o.effect, title: o.title }), ...(o.note ? { note: o.note.slice(0, 160) } : {}) }));
     }
   } else {
     const at = join(ROOT, "test/effects.json");

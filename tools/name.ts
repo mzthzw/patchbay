@@ -1,6 +1,6 @@
 // Ids, titles and records, by rule, from the method and the path. The rules are written out in docs/catalogue.md.
 import { isPlural, kebab, plural, singular, words } from "../src/catalogue/words.ts";
-import type { Source } from "../src/catalogue/types.ts";
+import type { Effect, Source } from "../src/catalogue/types.ts";
 import type { Draft } from "./read/kit.ts";
 export { words };
 
@@ -192,8 +192,12 @@ export function recordOf(n: Named, source: Source): string {
 }
 
 const SAY: Record<string, string> = { update: "Change", replace: "Replace", upsert: "Create or change", get: "Get", list: "List", create: "Create", delete: "Delete" };
+/** An address that ends in "list" may add to it: where the call is no read, its title does not say that it looks. */
+const DOES: Partial<Record<Effect, string>> = { create: "create", change: "update", delete: "delete", send: "send" };
 /** A title made only from the method and the path, so it is ours to ship. */
-export function titleOf(n: Named, record: string, method = ""): string {
+export function titleOf(n: Named, record: string, method = "", effect: Effect = "read", path = ""): string {
+  const does = DOES[effect];
+  if (does && method !== "GET" && /^(list|get|find|search|query|read|lookup)$/.test(n.action)) return titleOf({ ...n, action: does, nouns: /[/]list$/.test(path) ? [...n.nouns, "bulk"] : n.nouns }, record, method);
   const which = whichOf(n)?.which;
   const thing = `${which ? `${which} ` : ""}${record.charAt(0).toLowerCase()}${record.slice(1)}`;
   const under = n.parent && singular(n.parent) !== kebab(record) ? ` of ${an(oneOf(spaced(n.parent)))}` : "";
