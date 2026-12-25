@@ -11,6 +11,7 @@ import { keep, zip } from "../outputs/zip.ts";
 import { Choices, Copy, Failed, Icon, Mark } from "../ui/index.ts";
 import { Link } from "../ui/Link.tsx";
 import type { Said } from "./known.ts";
+import { idle } from "../../../src/basic/missing.ts";
 import { Group, useMissing } from "./TheJob.tsx";
 import { loadTried, tried } from "./trying.ts";
 
@@ -27,7 +28,7 @@ export function TakeAway({ said }: { said: Said }) {
   // The page is of the files that are there; without them, of what would be written.
   const page = useMemo(() => plan ? paper(b, k, plan.out, kept && !old ? { carries: kept.carries, logins: kept.logins, next: kept.next } : { carries: plan.carries, logins: plan.logins }, all) : null, [plan, kept, old, said]);
   const head = <><h1>Take it away</h1><p className="basic-lead">What you have made here is written out as files, and they are yours. It does its work where you have it set up, not here.</p></>;
-  if (!b.tools.length) return <>{head}<p className="take-says basic-top">There is nothing to write out yet, for it cannot do anything. <Link className="text" to={`/a/${encodeURIComponent(name)}/basic/job`}>Go to the job</Link></p></>;
+  if (idle(b)) return <>{head}<p className="take-says basic-top">There is nothing to write out yet, for it cannot do anything. <Link className="text" to={`/a/${encodeURIComponent(name)}/basic/job`}>Go to the job</Link></p></>;
   if (s?.bad && !rows) return <>{head}<Failed says={s.bad} again={() => void open(name, true)} /></>;
   return <>{head}<Before said={said} />
     <div className="take-two basic-top"><div>

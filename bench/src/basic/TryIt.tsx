@@ -4,10 +4,12 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, 
 import type { Test } from "../../../src/blueprint/types.ts";
 import { allOf, bareName, holding, inside, single, type Inside } from "../../../src/basic/examples.ts";
 import { why } from "../../../src/basic/faults.ts";
+import { idle } from "../../../src/basic/missing.ts";
 import { begins, came, follows, missed, print, seen, wrongs, type Letter, type Seen, type Wrong } from "../../../src/basic/tries.ts";
 import { whenWords } from "../../../src/basic/when.ts";
 import type { TryFull, TryRow } from "../../../src/server/api.ts";
 import { change, data, platform } from "../data/state.ts";
+import { guide, look } from "../data/guide.ts";
 import { calm } from "../lib/shown.ts";
 import { cx } from "../lib/words.ts";
 import { Failed, Label, Mark, useSmall } from "../ui/index.ts";
@@ -17,6 +19,7 @@ import { planned, play as follow } from "../../../src/path/play.ts";
 import { usePath } from "../path/data.ts";
 import { PathShort } from "../path/Short.tsx";
 import type { Said } from "./known.ts";
+import { Missing, useMissing } from "./TheJob.tsx";
 import { answer, begin, could, exampleOf, loadTried, play, putRight, sayTo, settle, tried, type Cannot } from "./trying.ts";
 
 /** One thing in the list: an example of the agent's, or something typed in. */
@@ -51,7 +54,20 @@ function standing(i: Item, busy: boolean, right: Right): { says: string; bad?: b
   return { says: i.full?.waiting.length ? "It waits for your answer" : came(i.all) };
 }
 
+const LEAD = "Examples of its own work, played on made-up people and records. Nothing is sent to anybody, and nothing changes in your systems.";
 export function TryIt({ said }: { said: Said }) {
+  const none = idle(said.b), was = useRef(none);
+  useEffect(() => { if (was.current && !none && document.activeElement === document.body) document.getElementById("try-examples")?.focus({ preventScroll: true }); was.current = none; }, [none]);
+  return none ? <NoneYet said={said} /> : <Playing said={said} />;
+}
+/** It can do nothing yet, so what it works in is asked here too, and the examples come as soon as that is said. */
+function NoneYet({ said }: { said: Said }) {
+  const open = useMissing(said), asks = open?.asks ?? [], g = guide.use((s) => s), here = g.name === said.b.name, bad = here ? g.bad : "";
+  return <><h1>Try it</h1><p className="basic-lead">There is nothing to play yet, for it does not know what it works in.{asks.length ? " Say that here, and examples of its work take the place of the question." : here && g.where ? <> <Link className="text" to={`/a/${encodeURIComponent(said.b.name)}/basic/job`}>Go to the job</Link></> : null}</p>
+    {asks.length ? <div className="basic-first"><Missing said={said} open={{ ...open!, blanks: [] }} /></div> : bad ? <Failed says={bad} again={() => void look(said.b.name)} /> : null}</>;
+}
+
+function Playing({ said }: { said: Said }) {
   const name = said.b.name, items = useItems(said), { rows, bad, now, right, cannot } = tried.use((s) => s), [at, setAt] = useState(""), [just, setJust] = useState<Just | null>(null), stage = useRef<HTMLElement>(null), small = useSmall(), again = useRef<{ tests: string[]; revision: string } | null>(null), [next, setNext] = useState<string[]>([]), /* The one being told on the right: what came of it is not said here before it is said there. */ [told, setTold] = useState(""), revision = data.use((x) => x.agent?.revision ?? ""), saving = data.use((x) => x.saving);
   useEffect(() => { void loadTried(name); }, [name]);
   const own = items.filter((i) => !i.test), item = items.find((i) => i.key === at) ?? items[0], loading = !rows && !bad;
@@ -68,10 +84,10 @@ export function TryIt({ said }: { said: Said }) {
   const keep = async (i: Item) => { if (!i.row) return; if (i.test) { putRight(name, i.test.name, i.print); return; } try { const t = await exampleOf(name, i.row.id); putRight(name, t.name, i.print); change({ tests: { [t.name]: t } }, "Kept as an example"); setAt(bareName(t.name)); again.current = { tests: [t.name], revision }; } catch (x) { could(x, { tests: [], try: i.key, keep: true }); } };
   const line = (i: Item) => { const s = standing(i, !!i.test && at_(i.test.name) || told === i.key, right); return <li key={i.key}><button type="button" id={i.id} data-part={i.id} className="try-one" aria-current={i === item ? "true" : undefined} onClick={() => show(i.key)}><span className="try-name">{i.name}</span><span className={cx("try-stands", s.bad && "try-bad")}>{loading ? "Reading" : s.says}</span></button></li>; };
   const examples_ = items.filter((i) => i.test && !i.one), ones = items.filter((i) => i.one), all = examples_.map((i) => i.name), busy = all.some(at_), typed = now.includes("");
-  return <><h1>Try it</h1><p className="basic-lead">Examples of its own work, played on made-up people and records. Nothing is sent to anybody, and nothing changes in your systems.</p>
+  return <><h1>Try it</h1><p className="basic-lead">{LEAD}</p>
     {bad && !rows ? <Failed says="What was played before could not be read." again={() => void loadTried(name)} /> : <div className="try">
       <div className="try-list">
-        <div className="basic-head"><h2>Examples</h2>{all.length > 0 && <button type="button" className="text" aria-disabled={busy || undefined} onClick={() => { if (!busy) void run(all); }}>{busy ? "Playing" : all.length === 1 ? "Play it" : `Play all ${all.length}`}</button>}</div>
+        <div className="basic-head"><h2 id="try-examples" tabIndex={-1}>Examples</h2>{all.length > 0 && <button type="button" className="text" aria-disabled={busy || undefined} onClick={() => { if (!busy) void run(all); }}>{busy ? "Playing" : all.length === 1 ? "Play it" : `Play all ${all.length}`}</button>}</div>
         {all.length ? <ul>{examples_.map(line)}</ul> : <p className="note">There is no whole piece of its work here yet. Write a case from your own week below, and keep it as an example once it is right.</p>}
         {ones.length > 0 && <><div className="basic-head try-own"><h2>One thing at a time</h2><button type="button" className="text" aria-disabled={ones.some((i) => at_(i.name)) || undefined} onClick={() => void run(ones.map((i) => i.name))}>{ones.some((i) => at_(i.name)) ? "Playing" : ones.length === 1 ? "Play it" : `Play all ${ones.length}`}</button></div><ul>{ones.map(line)}</ul></>}
         {own.length > 0 && <><h2 className="try-own">What you tried</h2><ul>{own.map(line)}</ul></>}

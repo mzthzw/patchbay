@@ -16,7 +16,7 @@
 .moves-over { position: absolute; inset: 0; pointer-events: none; } .moves-over span { position: absolute; white-space: pre; will-change: transform, opacity; }
 
 .basic-group { display: grid; gap: 6px 28px; padding: 20px 0 22px; border-top: 1px solid var(--line); } .basic-group > h2 { color: var(--ink-2); font-weight: 500; }
-.basic-asks + .basic-asks { margin-top: 22px; } .basic-asks h3 { font-size: 17px; line-height: 24px; font-weight: 600; } .basic-asks .note { margin: 3px 0 10px; } .basic-asks .field { max-width: 620px; }
+.basic-first { margin: clamp(22px, 2.4vw, 38px) 0; } .basic-or { margin-top: 14px; } .basic-asks + .basic-asks { margin-top: 22px; } .basic-asks h3 { font-size: 17px; line-height: 24px; font-weight: 600; } .basic-asks .note { margin: 3px 0 10px; } .basic-asks .field { max-width: 620px; }
 
 .basic-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; } .basic-settled { padding: 20px 0 22px; border-top: 1px solid var(--line); } .basic-from { margin-top: 14px; } .basic-from h3 { font-size: 13px; line-height: 18px; font-weight: 500; color: var(--ink-3); }
 .basic-one { padding: 12px 0; border-bottom: 1px solid var(--line); } .basic-one > p:first-child { font-size: 15px; line-height: 22px; overflow-wrap: anywhere; } .basic-one .note { margin-top: 3px; } .basic-one-do { display: flex; gap: 18px; margin-top: 7px; font-size: 13px; font-weight: 600; }

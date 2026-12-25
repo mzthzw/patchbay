@@ -1,6 +1,7 @@
 // The job: what it does, when and for whom, as sentences. Below them what was settled without asking, and what Advanced has.
-import { useEffect, useMemo, useRef, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { open as left, said as why, settled, type Row } from "../../../src/basic/settled.ts";
+import { idle, nextAsk } from "../../../src/basic/missing.ts";
 import { text, type About, type Sentence as S } from "../../../src/basic/types.ts";
 import { keep } from "../../../src/guide/parts.ts";
 import { change, data } from "../data/state.ts";
@@ -23,27 +24,30 @@ export function Group({ id, says, all, children }: { id: string; says: string; a
 
 export function TheJob({ said }: { said: Said }) {
   const here = onPage(said, "job"), job = here.filter((s) => s.about === "job"), name = said.b.name, g = guide.use((s) => s.name === name ? s : null), box = useRef<HTMLDivElement>(null); useTravel(box, here.map(text).join("\n"));
-  // What is still to be settled moves on when the agent changes.
-  const still = data.use((d) => d.saving === 0); useEffect(() => { if (still) void look(name); }, [name, said.b, still]);
   const groups = useMemo(() => settled(said.b, said.k, g?.where ?? undefined), [said, g?.where]);
-  const open = useMissing(said), ask = open ? <Missing said={said} open={open} /> : null, chosen = groups.length > 0;
+  const open = useMissing(said), ask = open ? <Missing said={said} open={open} /> : null, chosen = groups.length > 0, /* It can do nothing until this is said, so it comes before all the rest. */ first = idle(said.b) && ask;
   return <><h1>{said.b.title || "The job"}</h1>
     <div className="basic-top">{job.length ? job.map((s) => <Sentence key={s.id} s={s} className="said-job" />) : <p className="basic-lead">Nothing is written down about the job yet.</p>}</div>
+    {first && <div className="basic-first">{first}</div>}
     {/* Beside the sentences stands what was settled, or else what is still open. With neither they have the whole width. */}
-    <div className={chosen || ask ? "basic-two-up" : undefined}><div ref={box} className="basic-main">{HEADS.map((h) => { const all = here.filter((s) => h.of.includes(s.about)); return all.length ? <Group key={h.id} id={h.id} says={h.says} all={all} /> : null; })}{chosen && ask}</div>
-      {chosen ? <Settled said={said} groups={groups} /> : ask && <div className="basic-beside">{ask}</div>}</div>
+    <div className={chosen || ask && !first ? "basic-two-up" : undefined}><div ref={box} className="basic-main">{HEADS.map((h) => { const all = here.filter((s) => h.of.includes(s.about)); return all.length ? <Group key={h.id} id={h.id} says={h.says} all={all} /> : null; })}{chosen && !first && ask}</div>
+      {chosen ? <Settled said={said} groups={groups} /> : ask && !first && <div className="basic-beside">{ask}</div>}</div>
     <Advanced said={said} />
   </>;
 }
 
 /** What only the person knows: one question at a time, and the blanks somebody left for them. */
 export function useMissing({ b }: Said) {
-  const w = guide.use((s) => s.name === b.name ? s.where : null), asks = [w?.next, ...(w?.also ?? [])].filter((a) => !!a && a.level === "basic" && a.kind !== "secret" && a.kind !== "wait").slice(0, 1).map((a) => plainly(a!)), blanks = Object.entries(b.settings ?? {}).filter(([, s]) => s.value === undefined && !s.call);
-  return asks.length || blanks.length ? { asks, blanks } : null;
+  // What is still to be settled moves on when the agent changes.
+  const still = data.use((d) => d.saving === 0); useEffect(() => { if (still) void look(b.name); }, [b, still]);
+  const w = guide.use((s) => s.name === b.name ? s.where : null), next = nextAsk(b, w), asks = next ? [plainly(next.ask)] : [], instead = next?.instead && plainly(next.instead), blanks = Object.entries(b.settings ?? {}).filter(([, s]) => s.value === undefined && !s.call);
+  return asks.length || blanks.length ? { asks, blanks, ...(instead ? { instead } : {}) } : null;
 }
-function Missing({ said: { b }, open: { asks, blanks } }: { said: Said; open: NonNullable<ReturnType<typeof useMissing>> }) {
-  const busy = guide.use((s) => s.busy);
-  return <Group id="missing" says="Still to be said">{asks.map((a) => <div key={a.id} className="basic-asks"><h3 id={`ask-${a.id}`}>{a.ask}</h3><p className="note">{a.why}</p><Answer name={b.name} ask={a} busy={busy} small /></div>)}
+export function Missing({ said: { b }, open: { asks: given, blanks, instead } }: { said: Said; open: NonNullable<ReturnType<typeof useMissing>> }) {
+  const busy = guide.use((s) => s.busy), [turned, turn] = useState(""), asks = instead && turned === instead.id ? [instead] : given, id = asks[0]?.id, /* The same one may be asked again, for another reason. */ now = `${id}|${asks[0]?.why}`, was = useRef(now);
+  // The answer that was pressed goes with its question, so whoever is on the keyboard is taken to the next one.
+  useEffect(() => { if (was.current !== now && id && (!document.activeElement || document.activeElement === document.body)) document.getElementById(`ask-${id}`)?.focus({ preventScroll: true }); was.current = now; }, [now]);
+  return <Group id="missing" says="Still to be said">{asks.map((a) => <div key={a.id} className="basic-asks"><h3 id={`ask-${a.id}`} tabIndex={-1}>{a.ask}</h3><p className="note">{a.why}</p><Answer name={b.name} ask={a} busy={busy} small />{instead && <p className="basic-or"><button type="button" className="text" onClick={() => turn(a === instead ? "" : instead.id)}>{a === instead ? "Give it documents to answer from" : "Choose a system it works in"}</button></p>}</div>)}
     {blanks.map(([n, s]) => <div key={n} className="basic-asks"><Label id={`settings.${n}`} says={s.about ?? n.replaceAll("_", " ")}>{(p) => <input {...p} className="field" data-part={`settings.${n}`} defaultValue="" onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} onBlur={(e) => { const v = e.target.value.trim(); if (v) change({ settings: { [n]: { value: v } } }, "Written down"); }} />}</Label></div>)}</Group>;
 }
 
