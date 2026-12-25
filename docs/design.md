@@ -21,10 +21,10 @@ is being made. So there is no page here for agents at work: no runs, no approval
    built, run and tested before anyone has a login.
 4. **Runtime** (`src/runtime/`). The model loop, sign-in, asking before a write, retries, limits and a log of every
    call. Copied into the project that is written out, so nothing depends on Patchbay afterwards.
-5. **Front ends** (`src/fronts/`). Teams, Slack, Google Chat, WhatsApp, web, email, voice, an API, MCP and more. An
+5. **Front ends** (planned; today Slack, an API and MCP, through the program that is written out). Teams, Slack, Google Chat, WhatsApp, web, email, voice, an API, MCP and more. An
    agent says things in one small set of parts (text, facts, table, form, choice, approval, file); each front end draws
    them its own way.
-6. **Hosts** (`src/hosts/`). Azure, AWS, Google Cloud, Cloudflare, Vercel, Kubernetes, Docker. Each writes the
+6. **Hosts** (planned). Azure, AWS, Google Cloud, Cloudflare, Vercel, Kubernetes, Docker. Each writes the
    infrastructure files, the secrets list, the deploy workflow and a page saying what it costs to leave running.
 7. **Commands** (`patchbay …`) and the same things over MCP, for the coding agent; and a **bench** in the browser, for
    the person: the blueprint as a wiring diagram, the conversation, every call as it happens.

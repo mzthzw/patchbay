@@ -71,12 +71,13 @@ export const selves = (v: object): unknown[] => Object.entries(v).filter(([k, x]
 const equal = (a: unknown, b: unknown): boolean => (a !== null && typeof a === "object" && !Array.isArray(a) && b !== null && typeof b !== "object" ? selves(a).some((x) => plain(x) === plain(b)) : equal1(a, b));
 const equal1 = (a: unknown, b: unknown): boolean => (b === null ? a === null || a === undefined || a === "" : Array.isArray(a) ? a.some((x) => equal(x, b)) : typeof b === "boolean" ? plain(a) === String(b) : order(a, b) === 0);
 
-export function readFilter<R>(source: string, now: Now): Filter<R> {
+/** `only`: it is a condition and nothing else, so "order by" in it is somebody's text. */
+export function readFilter<R>(source: string, now: Now, only = false): Filter<R> {
   const out: Filter<R> = { test: () => true, fields: [], order: [] };
   let s = source.trim();
   if (!s) return out;
-  if (/\^|^(ORDERBY)/.test(s) || /^[\w.]+(=|!=|LIKE|STARTSWITH|IN|>=?|<=?)[^=\s"'(][^\s]*$/.test(s) && !/\s/.test(s) && !/["']/.test(s)) return encoded(s, now);
-  const sql = /^select\s+([\s\S]+?)\s+from\s+([\w.]+)(?:\s+(?:as\s+)?(?!where|order|limit|offset|group)\w+)?([\s\S]*)$/i.exec(s);
+  if (!only && (/\^|^(ORDERBY)/.test(s) || /^[\w.]+(=|!=|LIKE|STARTSWITH|IN|>=?|<=?)[^=\s"'(][^\s]*$/.test(s) && !/\s/.test(s) && !/["']/.test(s))) return encoded(s, now);
+  const sql = only ? null : /^select\s+([\s\S]+?)\s+from\s+([\w.]+)(?:\s+(?:as\s+)?(?!where|order|limit|offset|group)\w+)?([\s\S]*)$/i.exec(s);
   if (sql) {
     if (sql[1]!.trim() !== "*") out.select = sql[1]!.split(/,(?![^(]*\))/).map((x) => x.trim().replace(/\s+as\s+\w+$/i, ""));
     out.from = sql[2]!;
@@ -84,7 +85,7 @@ export function readFilter<R>(source: string, now: Now): Filter<R> {
     if (/\bgroup\s+by\b/i.test(s)) throw new BeyondPractice("grouping");
     s = s.replace(/\boffset\s+(\d+)\s*$/i, (_, n) => { out.skip = Number(n); return ""; }).replace(/\blimit\s+(\d+)\s*$/i, (_, n) => { out.most = Number(n); return ""; }).trim();
   } else if (/^select\b/i.test(s)) throw new FilterError("a SELECT needs a FROM");
-  s = s.replace(/\border\s*by\s+([\s\S]+)$/i, (_, list: string) => { out.order = orders(list); return ""; }).trim();
+  if (!only) s = s.replace(/\border\s*by\s+([\s\S]+)$/i, (_, list: string) => { out.order = orders(list); return ""; }).trim();
   if (sql && s) { if (!/^where\s/i.test(s)) throw new FilterError(`cannot read "${s.slice(0, 24)}"`); s = s.slice(5).trim(); if (!s) throw new FilterError("nothing after WHERE"); }
   if (!s) return out;
   const t = tokens(s);

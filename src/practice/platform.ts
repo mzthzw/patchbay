@@ -13,6 +13,7 @@ import { BeyondPractice, FilterError, isFilter, selves, order as inOrder, orders
 import { COMPANIES, Kinds, loose, NAMES_KIND, one, PEOPLE, singular, type Kind, type Spot } from "./kinds.ts";
 import { notesFor } from "./notes.ts";
 import { cells, NoRange } from "./cells.ts";
+import { ask, houseFor, Refused, type House } from "./warehouse.ts";
 import { operatorTest, wordTest } from "./search.ts";
 import type { Access, Weather } from "../blueprint/types.ts";
 import { may } from "../runtime/access.ts";
@@ -67,6 +68,7 @@ export class PracticePlatform {
   #seed: string;
   #now: () => number;
   #records = new Map<Kind, Rec[]>();
+  #house: House | undefined; #tables = new Map<string, Record<string, unknown>[]>();
   #making = new Set<Kind>();
   #given = new Set<Kind>();
   #trouble: Trouble[] = [];
@@ -84,7 +86,7 @@ export class PracticePlatform {
   constructor(s: Settings) {
     this.platform = s.platform; this.id = s.platform.id;
     this.kinds = new Kinds(s.platform.id, s.operations);
-    this.#ops = new Map(s.operations.map((o) => [o.id, o]));
+    this.#ops = new Map(s.operations.map((o) => [o.id, o])); this.#house = houseFor(this.id, s.operations);
     this.today = s.today ?? PRACTICE_DAY; this.#seed = s.seed ?? s.platform.id; this.#facts = s.facts; this.#scopes = s.scopes;
     this.#now = s.now ?? (() => Date.parse(`${this.today}T09:00:00Z`));
     this.#people = (s.people ?? []).map((x, i) => { const p = person(100 + i), name = x.name ?? p.name, email = x.email ?? (x.name ? `${x.name.toLowerCase().normalize("NFD").replace(/[^a-z ]/g, "").trim().replace(/ +/g, ".")}@${OWN.domain}` : p.email); return { ...p, name, first: name.split(" ")[0]!, last: name.split(" ").slice(1).join(" ") || p.last, email, handle: email.split("@")[0]!, id: x.id, ...(x.rights ? { rights: x.rights } : {}) }; });
@@ -113,6 +115,8 @@ export class PracticePlatform {
 
   /** Puts records of one kind in place of the invented ones. What is not said is filled in believably. */
   give(name: string, list: unknown[]): Rec[] {
+    // A warehouse's tables are the customer's own. What its other calls work on goes by the exact name: User, not USERS.
+    if (this.#house && !(this.kinds.get(name)?.name === name && [...this.kinds.uses.values()].some((u) => u.kind === this.kinds.get(name)))) { const key = name.split(".").at(-1)!.toLowerCase(); this.#tables.set(key, [...(this.#tables.get(key) ?? []), ...list.filter(isObject)]); return []; }
     const kind = this.kinds.get(name) ?? this.kinds.add(name);
     // The same word may be another record in another of the vendor's services. It gets them too where it has all that was said.
     for (const k of this.kinds.twins(kind)) if (!name.includes("@") && (Object.keys(k.fields).length < 6 || list.every((x) => isObject(x) && Object.keys(x).every((f) => f in k.fields)))) this.give(k.key, list);
@@ -135,6 +139,7 @@ export class PracticePlatform {
 
   /** Names given for records that none of the calls here works on. */
   strays(names: string[]): string[] {
+    if (this.#house) return [];
     if ([...this.#ops.values()].some((o) => o.params.some((p) => NAMES_KIND.test(p.name)) || o.params.some((p) => WHERE.test(p.name)) || Object.keys(o.body?.fields ?? {}).some((f) => WHERE.test(f)))) return [];
     const worked = new Set([...this.kinds.uses.values()].map((u) => u.kind));
     return names.filter((n) => { const k = this.kinds.get(n); return !k || !worked.has(k); });
@@ -162,7 +167,7 @@ export class PracticePlatform {
   #is(r: Rec, who: Me): boolean { const names = this.#names(r).map((n) => n.toLowerCase()); return r.id === who.id || [who.email, who.name].some((x) => names.includes(x.toLowerCase())); }
   #anywhere(id: string): Rec | undefined { for (const list of this.#records.values()) { const hit = list.find((r) => r.id === id); if (hit) return hit; } return undefined; }
   /** Forgets every change and starts again from the invented records. */
-  reset() { this.#records.clear(); this.#given.clear(); this.#repeats.clear(); this.#trouble = []; this.#weather = []; this.log.length = 0; }
+  reset() { this.#records.clear(); this.#tables.clear(); this.#given.clear(); this.#repeats.clear(); this.#trouble = []; this.#weather = []; this.log.length = 0; }
   /** What else a record answers to. */
   #names(r: Rec): string[] {
     const out: string[] = [`${21001 + r.index}`];
@@ -576,6 +581,11 @@ export class PracticePlatform {
         const got = cells(op, placed, list, (data) => { const r = this.#new(of, 1000 + this.#count++); for (const k of Object.keys(r.data)) delete r.data[k]; r.data = data; list.push(r); });
         if (got) { if (got.touched) entry.touched.push(`${of.name} ${got.touched}`); return { status: 200, value: got.value }; }
       } catch (e) { if (e instanceof NoRange) throw new Refusal(400, "bad_range", e.message, "range"); throw e; }
+    }
+
+    if (this.#house && op.id.endsWith(this.#house.call)) {
+      try { return { status: 200, value: ask(this.#house, this.#tables, isObject(placed.body) ? placed.body : {}, all, { today: this.today, at: new Date(this.#now()).toISOString(), me: [], ms: this.#now() }) }; }
+      catch (e) { if (e instanceof Refused) throw new Refusal(e.status, e.code, e.message); throw e; }
     }
 
     // A whole query in one text says itself which records are meant.
