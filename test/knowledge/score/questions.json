@@ -1,0 +1,506 @@
+[
+ {
+  "base": "customer-incident-desk-contracts",
+  "question": "how are service credits worked out when outages overlap",
+  "answeredBy": {
+   "file": "files/service-credits.md",
+   "words": "Add up the minutes the service was down for that customer, from the moment they were down until it was back. Outages that overlap count once."
+  },
+  "kind": "same-words"
+ },
+ {
+  "base": "customer-incident-desk-contracts",
+  "question": "what makes a timeline fit for a regulator",
+  "answeredBy": {
+   "file": "files/regulated-customers.md",
+   "words": "- Every entry has the moment in UTC, where it is known from and what happened.\n- Entries are written when things happen."
+  },
+  "kind": "same-words"
+ },
+ {
+  "base": "customer-incident-desk-contracts",
+  "question": "do they need to ask us before we knock something off their bill",
+  "answeredBy": {
+   "file": "files/service-credits.md",
+   "words": "A credit is given without the customer having to ask. If it was missed, they can claim it within the claim window of their contract"
+  },
+  "kind": "other-words"
+ },
+ {
+  "base": "customer-incident-desk-contracts",
+  "question": "our numbers and the monitoring tool don't agree, whose wins",
+  "answeredBy": {
+   "file": "files/service-credits.md",
+   "words": "The usual reason is that the customer was down and the monitors did not see it. The customer's account counts unless there is proof otherwise."
+  },
+  "kind": "other-words"
+ },
+ {
+  "base": "customer-incident-desk-contracts",
+  "question": "can we mention the sick person's name in the paperwork for the hospital",
+  "answeredBy": {
+   "file": "files/regulated-customers.md",
+   "words": "No patient is in a report. What a customer wrote about one stands in their ticket, and it can say how many records were touched."
+  },
+  "kind": "other-words"
+ },
+ {
+  "base": "customer-incident-desk-contracts",
+  "question": "typed the wrong time in the log, can I just fix it",
+  "answeredBy": {
+   "file": "files/regulated-customers.md",
+   "words": "Nothing is changed or taken away. A mistake is put right by a new entry that names the old one."
+  },
+  "kind": "other-words"
+ },
+ {
+  "base": "customer-incident-desk-contracts",
+  "question": "how quickly must a platinum customer get a first answer",
+  "answeredBy": {
+   "file": "files/service-levels.md",
+   "words": "| First reply | 15 minutes | 30 minutes | Next working day |\n| Updates | Every 30 minutes |"
+  },
+  "kind": "number"
+ },
+ {
+  "base": "customer-incident-desk-contracts",
+  "question": "when is the last report to a bank's regulator due",
+  "answeredBy": {
+   "file": "files/regulated-customers.md",
+   "words": "| Final | 30 days after we open the record | The cause, the whole timeline, how long it lasted"
+  },
+  "kind": "number"
+ },
+ {
+  "base": "customer-incident-desk-contracts",
+  "question": "gold ticket came in 17:50 friday, is the reply due 18:20?",
+  "answeredBy": {
+   "file": "files/service-levels.md",
+   "words": "On Gold they stand still outside the covered hours: a ticket at 17:50 on a Friday with a first reply of 30 minutes is due at 08:20 on Monday."
+  },
+  "kind": "exception"
+ },
+ {
+  "base": "customer-incident-desk-contracts",
+  "question": "service was down during work we'd told them about 3 days before, does it count",
+  "answeredBy": {
+   "file": "files/service-credits.md",
+   "words": "Leave out planned work that was announced at least five days before."
+  },
+  "kind": "exception"
+ },
+ {
+  "base": "customer-incident-desk-contracts",
+  "question": "most we'd ever credit a gold customer",
+  "answeredBy": {
+   "file": "files/service-levels.md",
+   "words": "| Most that is credited | 30% of the monthly charge | 15% of the monthly charge | Nothing |"
+  },
+  "kind": "two-places"
+ },
+ {
+  "base": "customer-incident-desk-contracts",
+  "question": "where in salesforce r the terms",
+  "answeredBy": {
+   "file": "files/service-levels.md",
+   "words": "On the service contract, in Special Terms, one line for each: Service level, First reply, Updates, Restore, Cover, Uptime, Credits"
+  },
+  "kind": "typo"
+ },
+ {
+  "base": "customer-incident-desk-contracts",
+  "question": "how big a service credit can the support lead approve on their own?",
+  "answeredBy": null,
+  "kind": "none"
+ },
+ {
+  "base": "customer-incident-desk-contracts",
+  "question": "how many days does a gold customer have to claim a missed credit",
+  "answeredBy": null,
+  "kind": "none"
+ },
+ {
+  "base": "customer-incident-desk-contracts",
+  "question": "what availability band gets a gold customer 5 percent back?",
+  "answeredBy": null,
+  "kind": "none"
+ },
+ {
+  "base": "customer-incident-desk-handbook",
+  "question": "what are the four parts of every update?",
+  "answeredBy": {
+   "file": "files/writing-to-customers.md",
+   "words": "1. What we see. \"Card payments through payments-api are failing for some requests.\"\n2. What we are doing."
+  },
+  "kind": "same-words"
+ },
+ {
+  "base": "customer-incident-desk-handbook",
+  "question": "when is an incident closed?",
+  "answeredBy": {
+   "file": "files/running-an-incident.md",
+   "words": "An incident is closed when the customer confirms that all is well, or when it has held for 24 hours and they have not said otherwise."
+  },
+  "kind": "same-words"
+ },
+ {
+  "base": "customer-incident-desk-handbook",
+  "question": "client wants money back while we're still broken, what do I tell them",
+  "answeredBy": {
+   "file": "files/writing-to-customers.md",
+   "words": "If they ask, say: \"Your account manager will go through that with you after the incident.\""
+  },
+  "kind": "other-words"
+ },
+ {
+  "base": "customer-incident-desk-handbook",
+  "question": "nobody can log on anywhere, which team gets it",
+  "answeredBy": {
+   "file": "files/services.md",
+   "words": "Refused with 401 or 403 is nearly always sign-in. Slow for everybody and clear for sign-in is nearly always payments-api."
+  },
+  "kind": "other-words"
+ },
+ {
+  "base": "customer-incident-desk-handbook",
+  "question": "our graphs look green but the client says nothing works, do we trust them",
+  "answeredBy": {
+   "file": "files/running-an-incident.md",
+   "words": "We believe the customer. Clear monitors are not a reason to wait: in 2025 the customer saw it before our monitors did"
+  },
+  "kind": "other-words"
+ },
+ {
+  "base": "customer-incident-desk-handbook",
+  "question": "should I hold off answering them till a techie has had a look",
+  "answeredBy": {
+   "file": "files/running-an-incident.md",
+   "words": "Write the first reply. It never waits for the engineer."
+  },
+  "kind": "other-words"
+ },
+ {
+  "base": "customer-incident-desk-handbook",
+  "question": "how many mins before the second person gets paged",
+  "answeredBy": {
+   "file": "files/running-an-incident.md",
+   "words": "| 5 | The page goes to the second person on the rota |\n| 10 | The page goes to the third person on the rota |"
+  },
+  "kind": "number"
+ },
+ {
+  "base": "customer-incident-desk-handbook",
+  "question": "notice needed for planned maintenance",
+  "answeredBy": {
+   "file": "files/services.md",
+   "words": "Planned work is announced at least five days ahead and is entered in Datadog as a downtime on the day it is announced."
+  },
+  "kind": "number"
+ },
+ {
+  "base": "customer-incident-desk-handbook",
+  "question": "standard customer says they're completely down, do I open an incident",
+  "answeredBy": {
+   "file": "files/running-an-incident.md",
+   "words": "A customer on the Standard level is helped by normal support, in their queue, at high priority when they are down."
+  },
+  "kind": "exception"
+ },
+ {
+  "base": "customer-incident-desk-handbook",
+  "question": "engineer put a downtime in datadog mid outage, so that's planned work now?",
+  "answeredBy": {
+   "file": "files/services.md",
+   "words": "A downtime that an engineer sets during an incident to quieten the monitors is not planned work."
+  },
+  "kind": "exception"
+ },
+ {
+  "base": "customer-incident-desk-handbook",
+  "question": "second customer just reported the same, do we go public now or wait 20 min",
+  "answeredBy": {
+   "file": "files/running-an-incident.md",
+   "words": "Ask communications for a public notice after twenty minutes, or at once when a second customer reports the same."
+  },
+  "kind": "two-places"
+ },
+ {
+  "base": "customer-incident-desk-handbook",
+  "question": "martha is dwon which servce is tha",
+  "answeredBy": {
+   "file": "files/services.md",
+   "words": "Martha is also a person's first name: \"Martha is down\" is reporting, \"Martha is in pain\" is a patient."
+  },
+  "kind": "typo"
+ },
+ {
+  "base": "customer-incident-desk-handbook",
+  "question": "what day does the on call rota hand over each week?",
+  "answeredBy": null,
+  "kind": "none"
+ },
+ {
+  "base": "customer-incident-desk-handbook",
+  "question": "what's the web address of our public status page",
+  "answeredBy": null,
+  "kind": "none"
+ },
+ {
+  "base": "customer-incident-desk-handbook",
+  "question": "do engineers get paid extra for being called out at night",
+  "answeredBy": null,
+  "kind": "none"
+ },
+ {
+  "base": "product-recall-products",
+  "question": "what are the allergens on the hazelnut and cocoa spread",
+  "answeredBy": {
+   "file": "files/nut-butters.md",
+   "words": "Hazelnuts 52%, sugar, cocoa, skimmed milk powder, sunflower lecithin. Allergens on the label: Hazelnuts, Milk."
+  },
+  "kind": "same-words"
+ },
+ {
+  "base": "product-recall-products",
+  "question": "what goes into the seville marmalade",
+  "answeredBy": {
+   "file": "files/preserves.md",
+   "words": "Seville oranges 45%, sugar, lemon juice. Allergens: none. Keeps 24 months. Sold at £3.95."
+  },
+  "kind": "same-words"
+ },
+ {
+  "base": "product-recall-products",
+  "question": "who mostly eats the almond one",
+  "answeredBy": {
+   "file": "files/nut-butters.md",
+   "words": "Bought by families with small children more than any other we make."
+  },
+  "kind": "other-words"
+ },
+ {
+  "base": "product-recall-products",
+  "question": "how do we stop broken jars getting out of the jam room",
+  "answeredBy": {
+   "file": "files/preserves.md",
+   "words": "Line K has a camera that turns out jars with chips. If glass is found, quality wants the rejects of the same shift kept"
+  },
+  "kind": "other-words"
+ },
+ {
+  "base": "product-recall-products",
+  "question": "dairy turned up in the cashew one, where could it have come from",
+  "answeredBy": {
+   "file": "files/nut-butters.md",
+   "words": "Milk in almond or cashew butter points to the wet clean on line L after hazelnut spread. That is where quality looks first"
+  },
+  "kind": "other-words"
+ },
+ {
+  "base": "product-recall-products",
+  "question": "do the jam and the peanut-type spreads get their containers from the same supplier",
+  "answeredBy": {
+   "file": "files/preserves.md",
+   "words": "The jars come from another glass works than those for the nut butters."
+  },
+  "kind": "other-words"
+ },
+ {
+  "base": "product-recall-products",
+  "question": "how long does blackcurrant keep",
+  "answeredBy": {
+   "file": "files/preserves.md",
+   "words": "Keeps 24 months. Sold at £3.95. A case holds 6 jars. The jars come from another glass works"
+  },
+  "kind": "number"
+ },
+ {
+  "base": "product-recall-products",
+  "question": "price of cashew butter",
+  "answeredBy": {
+   "file": "files/nut-butters.md",
+   "words": "Made on line L on the first shift, before almond butter, with a dry clean between. Sold at £6.45."
+  },
+  "kind": "number"
+ },
+ {
+  "base": "product-recall-products",
+  "question": "hazelnut spread is a case of 6 like everything else?",
+  "answeredBy": {
+   "file": "files/nut-butters.md",
+   "words": "Made on line L on Fridays only, followed by a wet clean, since it has milk in it. Sold at £4.80. A case holds 8 jars."
+  },
+  "kind": "exception"
+ },
+ {
+  "base": "product-recall-products",
+  "question": "can we make more marmalade in June",
+  "answeredBy": {
+   "file": "files/preserves.md",
+   "words": "Seville oranges 45%, sugar, lemon juice. Allergens: none. Keeps 24 months. Sold at £3.95. A case holds 6 jars. Made in January and February only."
+  },
+  "kind": "exception"
+ },
+ {
+  "base": "product-recall-products",
+  "question": "is there any peanut risk in the almond butter",
+  "answeredBy": {
+   "file": "files/nut-butters.md",
+   "words": "The label says \"may contain other nuts\". It does not name peanuts, since none are kept on the site."
+  },
+  "kind": "two-places"
+ },
+ {
+  "base": "product-recall-products",
+  "question": "almond buter item code and",
+  "answeredBy": {
+   "file": "files/nut-butters.md",
+   "words": "## Smooth Almond Butter 340 g, LP-ALM-340\n\nAlmonds 97%, sunflower oil, sea salt. Allergens on the label: Almonds."
+  },
+  "kind": "typo"
+ },
+ {
+  "base": "product-recall-products",
+  "question": "how long should a customer keep the almond butter once opened",
+  "answeredBy": null,
+  "kind": "none"
+ },
+ {
+  "base": "product-recall-products",
+  "question": "how many calories in the hazelnut spread",
+  "answeredBy": null,
+  "kind": "none"
+ },
+ {
+  "base": "product-recall-products",
+  "question": "is the marmalade suitable for diabetics",
+  "answeredBy": null,
+  "kind": "none"
+ },
+ {
+  "base": "product-recall-handbook",
+  "question": "who files the report on the authority's portal?",
+  "answeredBy": {
+   "file": "files/recall-handbook.md",
+   "words": "- Devika Auld, regulatory officer: files the report on the authority's portal."
+  },
+  "kind": "same-words"
+ },
+ {
+  "base": "product-recall-handbook",
+  "question": "which fields of the form have to be filled in",
+  "answeredBy": {
+   "file": "files/authority-portal.md",
+   "words": "Fields 1 to 8 have to be filled in. The others may say \"not known yet\"."
+  },
+  "kind": "same-words"
+ },
+ {
+  "base": "product-recall-handbook",
+  "question": "the govt website is offline and the deadline's nearly up",
+  "answeredBy": {
+   "file": "files/authority-portal.md",
+   "words": "Ring the authority's incident line, read out fields 1 to 8, and write down the name of the person and the time."
+  },
+  "kind": "other-words"
+ },
+ {
+  "base": "product-recall-handbook",
+  "question": "a journalist just phoned, can I comment?",
+  "answeredBy": {
+   "file": "files/recall-handbook.md",
+   "words": "Nobody at the recall desk speaks to a newspaper. Marguerite Sloane does."
+  },
+  "kind": "other-words"
+ },
+ {
+  "base": "product-recall-handbook",
+  "question": "someone says they felt poorly after eating it, what do i do",
+  "answeredBy": {
+   "file": "files/recall-handbook.md",
+   "words": "Stop everything else and give it to a person at once. Write down their name, a telephone number, what they ate and when"
+  },
+  "kind": "other-words"
+ },
+ {
+  "base": "product-recall-handbook",
+  "question": "how do I read the stamp on top, like L26312B",
+  "answeredBy": {
+   "file": "files/recall-handbook.md",
+   "words": "The first letter is the line. The next two figures are the year, the three after that are the day of the year, and the last letter is the shift."
+  },
+  "kind": "other-words"
+ },
+ {
+  "base": "product-recall-handbook",
+  "question": "how long to tell the authority for a class 2",
+  "answeredBy": {
+   "file": "files/recall-handbook.md",
+   "words": "| 2 | It may do some harm | A chemical above its limit, soft plastic | 24 hours | 8 hours |"
+  },
+  "kind": "number"
+ },
+ {
+  "base": "product-recall-handbook",
+  "question": "how long can we keep adding to the report after sending",
+  "answeredBy": {
+   "file": "files/authority-portal.md",
+   "words": "The form can be added to for 30 days. Add the units found and destroyed when the recall is closed."
+  },
+  "kind": "number"
+ },
+ {
+  "base": "product-recall-handbook",
+  "question": "customer has a class 1 jar, send them a returns label?",
+  "answeredBy": {
+   "file": "files/recall-handbook.md",
+   "words": "A customer with a class 1 jar closes it and puts it in the bin. It is thrown away and not posted back"
+  },
+  "kind": "exception"
+ },
+ {
+  "base": "product-recall-handbook",
+  "question": "it's 11pm, do we hold off ringing shops till morning on a glass recall",
+  "answeredBy": {
+   "file": "files/recall-handbook.md",
+   "words": "Nobody is rung or texted between 20:00 and 08:00 over class 2 or 3. Class 1 does not wait for the morning."
+  },
+  "kind": "exception"
+ },
+ {
+  "base": "product-recall-handbook",
+  "question": "only a labelling quality fault but a customer was ill, what class is it",
+  "answeredBy": {
+   "file": "files/recall-handbook.md",
+   "words": "| 1 | It may do serious harm | An allergen that is not on the label, harmful bacteria, glass or metal, or anybody ill whatever the hazard |"
+  },
+  "kind": "two-places"
+ },
+ {
+  "base": "product-recall-handbook",
+  "question": "shipmnt has no batch writen down do we",
+  "answeredBy": {
+   "file": "files/recall-handbook.md",
+   "words": "Some shipments have no batch written down, mostly when the scanner in bay 2 is out. They are treated as the bad batch."
+  },
+  "kind": "typo"
+ },
+ {
+  "base": "product-recall-handbook",
+  "question": "what's the phone number for the authority's incident line?",
+  "answeredBy": null,
+  "kind": "none"
+ },
+ {
+  "base": "product-recall-handbook",
+  "question": "does our insurance cover the cost of a recall?",
+  "answeredBy": null,
+  "kind": "none"
+ },
+ {
+  "base": "product-recall-handbook",
+  "question": "how many years do we keep recall records",
+  "answeredBy": null,
+  "kind": "none"
+ }
+]
