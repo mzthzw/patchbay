@@ -7,7 +7,7 @@ description: Turn a company's policy into a Patchbay rule book (rules/<name>.yam
 
 A rule book is a file, `rules/<name>.yaml`. Each rule says what it watches, when it applies and what then happens. Code holds an agent to it on every call and every answer, whatever the model decides. A rule that cannot be worked out stops the call and says why.
 
-The example to copy from is `rules/payables.yaml`, taken from `rules/policies/supplier-payments.md`.
+The example to copy from is `skills/write-a-rule-book/example/rules/payables.yaml`, taken from `skills/write-a-rule-book/example/rules/policies/supplier-payments.md`. What you write goes in `rules/`, which is the person's own.
 
 ## With a document
 

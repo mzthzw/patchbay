@@ -11,7 +11,7 @@ import { openKeeper, type RuleMoment, type RuleUses } from "../../src/rules/judg
 import { memory } from "../../src/rules/memory.ts";
 import { scriptedReader } from "../../src/rules/reader.ts";
 
-const root = fileURLToPath(new URL("../..", import.meta.url)), file = openBook(root, "payables")!, book = file.book!;
+const root = fileURLToPath(new URL("../../skills/write-a-rule-book/example", import.meta.url)), file = openBook(root, "payables")!, book = file.book!;
 const setting = { books_closed: "2026-04-30", payments_account: "090", finance_channel: "C-FINANCE" };
 const ada = { id: "p-1", name: "Ada Finch", email: "ada.finch@quillstone.example" }, place = (call: string, record: string, effect: string) => ({ call, platform: call.split(".")[0]!, record, effect }) as RuleMoment["on"];
 const ENTER = place("xero.accounting.invoices.create", "Invoice", "create"), APPROVE = place("xero.accounting.invoices.update", "Invoice", "change"), PAY = place("xero.accounting.payments.create", "Payment", "money");

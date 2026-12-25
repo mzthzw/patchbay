@@ -86,7 +86,7 @@ test("a file outside the folder is not read, by name or by a link", () => inFold
 }));
 test("list, show, check, holds, try and whatif", () => inFolder(async (root, go) => {
   assert.deepEqual((await go("rules list")).data, []);
-  mkdirSync(join(root, "rules")); cpSync(join(repo, "rules/payables.yaml"), join(root, "rules/payables.yaml"));
+  mkdirSync(join(root, "rules")); cpSync(join(repo, "skills/write-a-rule-book/example/rules/payables.yaml"), join(root, "rules/payables.yaml"));
   assert.deepEqual((await go("rules list")).data, [{ name: "payables", title: "Paying suppliers", about: "What Quillstone Kitchens allows when a supplier's bill is entered, approved and paid in Xero.", rules: 45 }]);
   assert.match((await go("rules show", { book: "payables", rule: "AP-35" })).text, /6\.7: "Every payment over £10,000/);
   assert.match((await go("rules show", { book: "payables", rule: "approvers" })).text, /finance-director/);
