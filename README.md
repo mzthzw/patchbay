@@ -17,7 +17,7 @@ npm install
 ./patchbay
 ```
 
-On Windows the last line is `node patchbay`. The clone is about 97 MB and the packages about 42 MB; together they take some 320 MB on disk.
+On Windows the last line is `node patchbay`. The download is about 60 MB, and with its packages it takes some 290 MB on disk.
 
 The first start builds the page, which takes a few seconds. Then the application opens in a window of its own where Chrome, Edge, Brave or Chromium is installed, and otherwise in your browser. It answers on this machine only, and the address it opens holds a key that is new at every start. `./patchbay serve` does the same with no window and prints the address. Ctrl and C stops it.
 
@@ -39,7 +39,7 @@ You need no account to begin. Agents are tried on practice platforms with invent
 
 **Two to look at.** Library, Examples has a customer incident desk and a product recall desk, each with its rules, documents and tests. Make a copy and change it.
 
-![The customer incident desk on its board, with six platforms, Slack and Docker plugged in](docs/pictures/try.png)
+![The customer incident desk on its board, with seven platforms, Slack and Docker plugged in](docs/pictures/try.png)
 
 An agent is `agents/<name>/agent.yaml` and whatever stands beside it. You can change it on the page, in the terminal or in an editor, and all three show the same thing.
 
