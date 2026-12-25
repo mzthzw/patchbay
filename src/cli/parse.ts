@@ -1,4 +1,5 @@
 // What was typed, turned into a command and what it was given. A slip of the keys gets the nearest right word.
+import { BLUEPRINT } from "../blueprint/schema.ts";
 import { nearest } from "../blueprint/words.ts";
 import { Mistake, type Arg, type Command } from "./types.ts";
 
@@ -26,6 +27,17 @@ export function fit(c: Command, input: Record<string, unknown>): Record<string, 
   return out;
 }
 
+/** `help` and what it is wanted for: a command, a group of them, or a word that is neither. */
+function helpFor(asked: string[], commands: readonly Command[], json: boolean): Typed | { list: string; json: boolean } {
+  const word = asked.join(" "), c = commands.find((x) => x.name === word);
+  if (c) return { command: c, given: {}, json, help: true };
+  const under = commands.filter((x) => x.name.startsWith(`${asked[0]} `));
+  if (under.length && asked.length === 1) return { list: word, json };
+  const near = nearest(word, commands.map((x) => x.name), 3, 0.4), speaks = commands.filter((x) => !near.includes(x.name) && ` ${`${x.name} ${x.about}`.toLowerCase().replace(/[^a-z]+/g, " ")} `.includes(` ${word.toLowerCase()} `)).slice(0, 3).map((x) => x.name);
+  const next = [...(under.length ? under.map((x) => x.name) : [...near, ...speaks]).map((n) => `patchbay help ${n}`), ...(Object.hasOwn(BLUEPRINT.properties!, word) ? [`patchbay show blueprint ${word}`] : [])];
+  throw new Mistake(`there is no command "${word}"${near.length ? `; nearest: ${near.join(", ")}` : ""}`, next.length ? next : ["patchbay help"]);
+}
+
 export function typed(argv: readonly string[], commands: readonly Command[]): Typed | { list: string; json: boolean } {
   const words: string[] = [], flags: Record<string, unknown> = {};
   let json = false, help = false, i = 0;
@@ -50,7 +62,7 @@ export function typed(argv: readonly string[], commands: readonly Command[]): Ty
     const said = words.join(" ");
     if (!said || said === "help") return { list: "", json };
     const under = commands.filter((c) => c.name.startsWith(`${words[0]} `));
-    if (words[0] === "help") { const c = commands.find((x) => x.name === words.slice(1).join(" ")); if (c) return { command: c, given: {}, json, help: true }; }
+    if (words[0] === "help") return helpFor(words.slice(1), commands, json);
     if (under.length) { if (words.length > 1) throw new Mistake(`there is no "patchbay ${words.slice(0, 2).join(" ")}"`, under.map((c) => usage(c))); return { list: words[0]!, json }; }
     const near = nearest(words[0]!, [...new Set(commands.map((c) => c.name.split(" ")[0]!))], 3, 0.3);
     throw new Mistake(`there is no "patchbay ${words[0]}"${near.length ? `; nearest: ${near.join(", ")}` : ""}`, ["patchbay help"]);

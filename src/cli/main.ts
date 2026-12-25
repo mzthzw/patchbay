@@ -1,4 +1,5 @@
 // `patchbay`: what was typed goes to one command, and what comes of it is said on the terminal.
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { hereFor, runCommand, shopAt } from "./engine.ts";
 import { helpOf, typed, usage } from "./parse.ts";
@@ -28,6 +29,9 @@ export async function main(argv: string[]): Promise<number> {
   const stop = new AbortController(); let twice = false;
   process.on("SIGINT", () => { if (twice) process.exit(130); twice = true; stop.abort(new Error("stopped")); });
   try {
+    if (argv.length === 1 && ["--version", "-v", "version"].includes(argv[0]!)) { await out(JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")).version); return 0; }
+    if (argv[0] === "help" && argv.length === 2 && argv[1] === "serve") { await out(helpOf(SERVE)); return 0; }
+    if (argv[0] === "help" && argv.length === 2 && argv[1] === "mcp") { await out("patchbay mcp\nThe same commands over MCP, for a coding agent, which starts it by itself: claude mcp add patchbay -- ./patchbay mcp"); return 0; }
     const shop = await shopAt(ROOT);
     if (!argv.length) { const { open } = await import("../server/start.ts"); return await open(shop, stop.signal); }
     if (argv[0] === "serve") {

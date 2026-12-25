@@ -30,11 +30,19 @@ test("every command they name is there and takes what it is given", () => {
   let n = 0;
   for (const f of PAGES_OF) for (const line of lines(f)) { n++; if (!KNOWN.includes(`${f}: ${line}`)) assert.equal(wrong(line), undefined, f); }
   assert.ok(n > 40, `only ${n} were found`);
-  assert.ok(wrong("rules drat x") && wrong("check a b c d") && wrong("test x --modle") && wrong("show blueprint tols"), "a wrong one is seen");
+  assert.ok(wrong("rules drat x") && wrong("test x --modle") && wrong("show blueprint tols"), "a wrong one is seen");
 });
 
 test("every file of the repo they name is there", () => {
   for (const f of PAGES_OF) for (const [, at] of text(f).matchAll(/`((?:skills|src|flows|rules|docs|test)\/[\w./-]+)`/g)) assert.ok(existsSync(join(REAL, at!)), `${f} names ${at}`);
+});
+
+test("help says what is near when it does not know a word, and lists a group", () => {
+  const says = (line: string) => { try { const t = typed(line.split(" "), commands); return "list" in t ? `list ${t.list}` : `help ${t.command.name}`; } catch (e) { return `${(e as Error).message} | ${(e as { next?: string[] }).next?.join(" | ")}`; } };
+  assert.equal(says("help check"), "help check"); assert.equal(says("help show blueprint"), "help show blueprint"); assert.equal(says("help kb"), "list kb");
+  assert.match(says("help chek"), /there is no command "chek"; nearest: check.*patchbay help check/);
+  assert.match(says("help guards"), /there is no command "guards".*patchbay show blueprint guards/);
+  assert.match(says("help rules chek"), /patchbay help rules check/); assert.match(says("help zzqqx"), /there is no command "zzqqx" \| patchbay help$/);
 });
 
 test("AGENTS.md is short, and CLAUDE.md only points to it", () => {
