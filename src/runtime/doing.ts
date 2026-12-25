@@ -245,8 +245,8 @@ function asksOver(s: Scene, want: Want, given: Record<string, unknown>, m: May, 
   const steps = (list: Tool["steps"]): { call: string; with?: unknown }[] => list.flatMap((x) => ("call" in x ? [x] : "each" in x ? steps(x.do) : []));
   const a = movedBy(s, want.op, want.use, given, currency);
   // What the tool compares goes straight into a call, this one or another of its writes: it is counted as that call counts it.
-  let at = pathTo(want.set), n = at && Number(at.reduce<unknown>((v, k) => (v as Record<string, unknown> | undefined)?.[k], given)), hit: { op: Operation; use: PlatformUse } | undefined = at && want;
-  if (!at && want.scope) for (const x of steps(want.tool!.steps)) { const h = find(s.w, x.call); if (h && h.op.effect !== "read" && (at = pathTo(x.with))) { hit = h; try { n = Number(evaluate(field, want.scope)); } catch { n = NaN; } break; } }
+  let at = pathTo(want.set), amount = (v: unknown) => (empty(v) ? NaN : Number(v)), n = at && amount(at.reduce<unknown>((v, k) => (v as Record<string, unknown> | undefined)?.[k], given)), hit: { op: Operation; use: PlatformUse } | undefined = at && want;
+  if (!at && want.scope) for (const x of steps(want.tool!.steps)) { const h = find(s.w, x.call); if (h && h.op.effect !== "read" && (at = pathTo(x.with))) { hit = h; try { n = amount(evaluate(field, want.scope)); } catch { n = NaN; } break; } }
   const one = at && Number.isFinite(n) ? amountAt(hit!.op, "body", at, hit === want ? given : {}, n!, { use: hit!.use.money, currency: a?.currency ?? currency }) : want.op.effect === "money" ? a : undefined;
   if (!one) return m;
   const other = one.currency ?? a?.currency, more = !!one.unsure || !!day?.cannot || (a && Math.abs(one.amount) === Math.abs(a.amount) ? measured(one, day) : Math.abs(one.amount)) > over || (!!currency && !!other && other !== currency.toUpperCase());

@@ -60,3 +60,20 @@ for (const [name, change] of [
   assert.deepEqual(ours.filter((c, i) => JSON.stringify(c) !== JSON.stringify(ours[i - 1])), theirs);
   assert.deepEqual(mine.out.result, tool.got); assert.equal(JSON.stringify(mine.out.notes ?? []).includes("went on without it"), name !== "nothing goes wrong");
 });
+
+// The invoice says nothing of its terms, so nothing that hangs on them is known: not a stop, not a step, not a value, not an answer.
+const DUE = "steps.find.Invoices[0].DueDate + steps.find.Invoices[0].Terms * 1 day";
+for (const [name, tool, change] of [
+  ["a stop that cannot be told", "send_reminder", (t: any) => t.steps.splice(3, 0, { id: "early", when: `${DUE} > today`, stop: "It is early" })],
+  ["a step that cannot be told", "send_reminder", (t: any) => { t.steps.find((s: any) => s.id === "email").when = `${DUE} < today`; }],
+  ["a value that cannot be worked out", "send_reminder", (t: any) => { t.steps.find((s: any) => s.id === "note").with.HistoryRecords = [{ Details: `Was due {date(${DUE})}` }]; }],
+  ["an answer that cannot be worked out", "send_reminder", (t: any) => { t.give = { due: `= ${DUE}`, late: `= ${DUE} < today`, to: "steps.customer.Contacts[0].Name" }; }],
+  ["a list that cannot be told", "note_on_all", (t: any) => { t.steps[1].each = "steps.late.Invoices[DueDate + Terms * 1 day < today]"; }],
+] as [string, string, (t: any) => void][]) test(`as in the engine where something is missing: ${name}`, async () => {
+  const { whole: w, made: m } = sample("late-invoices"), blueprints = new Set([w.blueprint, m.blueprint]);
+  for (const b of blueprints) change(b.tools.find((t) => t.name === tool));
+  const t = tests.find((x) => (x.script ?? []).some((s) => "use" in s && s.use === tool))!, { theirs, ours, mine, tool: used } = await both(t, w, m);
+  assert.deepEqual(ours, theirs);
+  if (used.got !== undefined) assert.deepEqual(mine.out.result, used.got); else assert.equal(words(mine.out["not done"]), words(used.says));
+  assert.match(JSON.stringify([mine.out, used]), /Terms is missing/); assert.match(JSON.stringify(mine.out), /Terms is missing/);
+});

@@ -14,7 +14,7 @@ export const chat: Platform = { id: "chat", name: "Chat", vendor: "Chat", catego
 
 const customer: Shape = { type: "object", fields: { customerId: { ...T, readOnly: true }, name: T, email: { type: "string", format: "email" } }, required: ["name"] };
 const line: Shape = { type: "object", fields: { description: T, quantity: N, unitAmount: N, accountCode: T }, required: ["description", "unitAmount"] };
-const invoice: Shape = { type: "object", required: ["customerId", "lines"], fields: { invoiceId: { ...T, readOnly: true }, number: T, customerId: T, status: { type: "string", choices: ["DRAFT", "APPROVED", "PAID", "VOID"] }, dueDate: D, total: { ...N, readOnly: true }, amountDue: { ...N, readOnly: true }, currency: { type: "string", choices: ["GBP", "EUR"] }, reference: T, lines: { type: "array", items: line } } };
+const invoice: Shape = { type: "object", required: ["customerId", "lines"], fields: { invoiceId: { ...T, readOnly: true }, number: T, customerId: T, status: { type: "string", choices: ["DRAFT", "APPROVED", "PAID", "VOID"] }, dueDate: D, date: D, termDays: N, total: { ...N, readOnly: true }, amountDue: { ...N, readOnly: true }, currency: { type: "string", choices: ["GBP", "EUR"] }, reference: T, lines: { type: "array", items: line } } };
 const payment: Shape = { type: "object", required: ["invoiceId", "amount"], fields: { paymentId: { ...T, readOnly: true }, invoiceId: T, amount: N, date: D } };
 const message: Shape = { type: "object", required: ["channel", "text"], fields: { channel: T, text: T } };
 const path = (name: string) => ({ name, in: "path" as const, required: true, type: "string" });

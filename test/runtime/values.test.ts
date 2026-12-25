@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { dayIn, isZone, nextTime, readCron } from "../../src/runtime/clock.ts";
-import { evaluate, expressions, fill, holds, paths, reading } from "../../src/runtime/values.ts";
+import { evaluate, expressions, fill, gap, holds, paths, reading } from "../../src/runtime/values.ts";
 
 const scope = { today: "2026-06-15", now: "2026-06-15T09:00:00Z", input: { over: 50, name: "Orla" }, item: { n: 2 }, steps: { find: { invoices: [{ number: "A", due: 60, day: "2026-06-01" }, { number: "B", due: 20, day: "2026-06-20" }, { number: "C", due: 90.1, day: "2026-05-01" }], next: "" } } };
 const is = (source: string, value: unknown) => assert.deepEqual(evaluate(source, scope), value, source);
@@ -45,4 +45,17 @@ test("a timetable gives its next time in its own zone, across the change of the 
 test("a length of time is multiplied by a number, and only that", () => {
   const at = { today: "2026-06-15", now: "2026-06-15T09:00:00Z", steps: { c: { h: 3 } } };
   assert.equal(evaluate("now + steps.c.h * 1 hour", at), "2026-06-15T12:00:00.000Z"); assert.equal(evaluate("date(today + 2 * 1 week)", at), "2026-06-29");
+});
+
+test("what is missing is neither nought nor no change: a sum with it comes to nothing", () => {
+  const at = { today: "2026-06-15", now: "2026-06-15T09:00:00Z", bill: { date: "2026-05-01", none: "", nul: null, word: "soon", zero: 0, total: "120.50", lines: [{ net: 10 }, { net: null }, { net: 5 }] } };
+  for (const s of [
+    "bill.date + bill.terms * 1 day", "bill.date - bill.terms * 1 day", "bill.date + bill.none * 1 day", "bill.date - bill.nul * 1 week", "bill.date + bill.word * 1 day", "bill.date - bill.word * 1 day", "bill.date + bill.terms", "bill.date + 30", "bill.gone + 30 days",
+    "bill.total + bill.gone", "bill.gone + bill.total", "bill.total - bill.gone", "bill.total * bill.gone", "-bill.gone", "bill.total / bill.zero", "100 * bill.gone / bill.total", "round(bill.gone, 2)",
+    "sum(bill.gone)", "sum(bill.lines.net)", "sum(bill.lines[*].net)", "sum([bill.total, bill.gone])", "count(bill.gone)", "count(bill.gone[net > 1])",
+  ]) assert.equal(evaluate(s, at), undefined, s);
+  for (const c of ["bill.date + bill.terms * 1 day < today", "bill.date + bill.terms * 1 day > today", "bill.date + bill.word * 1 day <= today", "bill.total + bill.gone > 100", "sum(bill.lines.net) < 100", "count(bill.gone) = 0"]) assert.equal(holds(c, at), false, c);
+  // Nothing there is a list with nothing in it, and words are still words.
+  assert.equal(evaluate("sum([])", at), 0); assert.equal(evaluate("count([])", at), 0); assert.equal(evaluate("sum(bill.lines[net > 100].net)", at), 0); assert.equal(evaluate("count(or(bill.gone, []))", at), 0); assert.equal(evaluate('"Dear " + bill.gone', at), "Dear ");
+  assert.equal(gap("bill.date + bill.terms * 1 day < today", at), "bill.terms is missing"); assert.equal(gap("bill.date + bill.word * 1 day", at), 'bill.word is "soon"'); assert.equal(gap("bill.date + bill.zero * 1 day", at), undefined);
 });

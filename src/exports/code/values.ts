@@ -2,7 +2,7 @@
 // few helpers of values.js they use.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { reading, ROOTS, tree, type Node } from "../../runtime/values.ts";
+import { expressions, filtersOf, isSum, nameOf, partsOf, reading, ROOTS, tree, type Node } from "../../runtime/values.ts";
 
 const text = (v: unknown) => JSON.stringify(v);
 const plain = /^[A-Za-z_$][\w$]*$/;
@@ -11,6 +11,21 @@ const COMPARE: Record<string, string> = { ">": "above", "<": "below", ">=": "atL
 const SUMS: Record<string, string> = { "+": "plus", "-": "minus", "*": "times", "/": "dividedBy" };
 /** Names a record may well have a field of, too. The field wins inside a filter, as it does in the engine. */
 const SHARED = ["person", "event", "memory", "setting", "result", "results", "input", "steps", "failed"];
+
+/** What is counted or added up: a list that is not there is not an empty one. `all`: nor may one of a list lack the field. */
+function strict(n: Node, inside: string[], all: boolean): string {
+  if (n.k === "get" && all) {
+    const names: string[] = [];
+    let of: Node = n;
+    while (of.k === "get") { names.unshift(of.name); of = of.of; }
+    if (of.k === "name" && of.name !== "item" && !(ROOTS as readonly string[]).includes(of.name) && inside.length === 1) { names.unshift(of.name); return `allOfField(${inside[0]}, ${names.map(text).join(", ")})`; }
+    return `allOfField(${strict(of, inside, all)}, ${names.map(text).join(", ")})`;
+  }
+  if (n.k === "filter") return write(n, inside).replace(/^list\(/, "listOf(").replace(`(${write(n.of, inside)})`, () => `(${strict(n.of, inside, all)})?`);
+  if (n.k === "all") return `eachOf(${strict(n.of, inside, all)})`;
+  if (n.k === "call" && n.fn === "unique") return `unique(${strict(n.args[0]!, inside, all)})`;
+  return write(n, inside);
+}
 
 /** `inside`: what each open filter calls the one it looks at, outermost first. */
 function write(n: Node, inside: string[]): string {
@@ -37,9 +52,9 @@ function write(n: Node, inside: string[]): string {
     case "filter": return `list(${w(n.of)}).filter(${then((i) => (isYes(n.test) ? write(n.test, i) : `truthy(${write(n.test, i)})`))})`;
     case "pick": return `pick(${w(n.of)}, ${then((i) => `({ ${n.fields.map((f) => `${key(f.as)}: ${write(f.node, i)}`).join(", ")} })`)})`;
     case "list": return `[${n.items.map(w).join(", ")}]`;
-    case "call": return `${n.fn}(${n.args.map(w).join(", ")})`;
+    case "call": return n.fn === "sum" || n.fn === "count" ? `${n.fn}(${strict(n.args[0]!, inside, n.fn === "sum")})` : `${n.fn}(${n.args.map(w).join(", ")})`;
     case "not": return `!${bracket(n.of, yes(n.of))}`;
-    case "neg": return n.of.k === "lit" && typeof n.of.v === "number" ? `-${n.of.v}` : `-number(${w(n.of)})`;
+    case "neg": return n.of.k === "lit" && typeof n.of.v === "number" ? `-${n.of.v}` : `negative(${w(n.of)})`;
     case "empty": return `${n.not ? "!" : ""}empty(${w(n.of)})`;
     case "op": {
       if (n.op === "and" || n.op === "or") return `${group(n.a, n.op, yes(n.a))} ${n.op === "and" ? "&&" : "||"} ${group(n.b, n.op, yes(n.b))}`;
@@ -63,6 +78,26 @@ const group = (n: Node, op: string, s: string) => (n.k === "op" && (n.op === "an
 export const expression = (source: string): string => write(tree(source.trim()), []);
 /** One condition, as true or false. */
 export const condition = (source: string, /** Whose fields the names are, where they are of one thing: "known". */ of?: string): string => { const n = tree(source.trim()), i = of ? [of] : []; return isYes(n) ? write(n, i) : `truthy(${write(n, i)})`; };
+
+/** Why something in an expression could not be worked out, as `gap` of the engine says it. Nothing where it has no sum in it. */
+export function gapOf(source: string, lists = false): string | undefined {
+  const both = (a?: string, b?: string) => (a && b ? `${a} ?? ${b}` : a ?? b), look = (n: Node, inside: string[]): string | undefined => {
+    const w = write(n, inside), more = (x: Node) => look(x, inside);
+    if (n.k === "op" && (n.op === "and" || n.op === "or")) { const b = more(n.b), a = write(n.a, inside), yes = isYes(n.a) ? bracket(n.a, a) : `truthy(${a})`; return both(more(n.a), b && (n.op === "and" ? `(${yes} ? ${b} : undefined)` : `(${yes} ? undefined : ${b})`)); }
+    if (n.k === "op" && !SUMS[n.op]) return both(more(n.a), more(n.b));
+    if (n.k === "not") return more(n.of);
+    if (n.k === "call" && !isSum(n)) { const of = n.args.map(more).reduce(both, undefined); return of && `(${w} === undefined ? ${of} : undefined)`; }
+    const parts = isSum(n) ? partsOf(n) : [];
+    return parts.length ? `lackOf(${w}, [${parts.map((p) => `[${text(p.name)}, ${strict(p.node, inside, p.all)}]`).join(", ")}])` : undefined;
+  };
+  const n = tree(source.trim()), untold = lists ? filtersOf(n).flatMap((f) => { const why = look(f.test, ["item"]); return why ? [`untold(${write(f.of, [])}, ${text(nameOf(f.of) ?? "the list")}, (item) => ${why})`] : []; }) : [];
+  return untold.reduce(both, look(n, []));
+}
+/** The same for each part of a value that has a sum in it: `[["due", ...]]`. */
+export function gapsOf(v: unknown, lists = false): string | undefined {
+  const all = expressions(v).flatMap((e) => { const g = gapOf(e.source, lists); return g ? [`[${text(e.at.join("."))}, () => ${g}]`] : []; });
+  return all.length ? `[${all.join(", ")}]` : undefined;
+}
 
 /** A value of any shape, filled in as the engine fills it: what comes to nothing is left out when it is sent. `wrap` puts something around single expressions. */
 export function value(v: unknown, deep = 0, wrap: (js: string, source: string) => string = (js) => js): string {

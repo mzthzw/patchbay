@@ -16,6 +16,9 @@ async function walk(tool, scope, answers, calls) {
   // Reading a step whose answer is not there stops whatever is being worked out from it, and only that.
   const open = (o) => new Proxy(o, { get: (t, k) => { if (t[k] === PENDING) throw new NotYet(String(k)); return t[k]; } });
   const wait = (work, then) => { try { return work(); } catch (e) { if (!(e instanceof NotYet)) throw e; return then(); } };
+  /** Why a condition could not be told, where a sum in it had nothing to work with. */
+  const unknown = (when) => { try { return when.why?.(); } catch { return undefined; } };
+  const unsure = (name, when) => { const why = unknown(when); if (why) out.notes.push(`"${name}" was passed over, because ${why}. Say so.`); };
   const inside = (at, steps, mine, failed) => {
     const place = (name) => (at + name).replace(/\[\d+\]/g, ""), maybe = (name) => { for (const step of Object.keys(calls)) if ((step === place(name) || step.startsWith(`${place(name)}.`)) && calls[step].effect !== "read") out.writes.push({ at: at + name, step, open: true }); return PENDING; };
     return {
@@ -26,8 +29,10 @@ async function walk(tool, scope, answers, calls) {
         if (had) { if (!("why" in had)) return had.got; if (!goesOn || had.sign) throw new Failed(had.why); failed[name] = had.why; out.notes.push(`"${name}" did not work, and the rest went on without it: ${had.why} Say that this part is missing.`); return undefined; }
         const on = when ? wait(when, () => PENDING) : true;
         if (on === PENDING) return maybe(name);
-        if (!on) return undefined;
-        const given = wait(() => tidy(make()), () => PENDING);
+        if (!on) { unsure(name, when); return undefined; }
+        let given;
+        // What cannot be worked out stops it, once what is still to be read before it is read.
+        try { given = wait(() => tidy(make()), () => PENDING); } catch (e) { if (out.due.length) return maybe(name); throw e.lacks ? new Failed(`"${calls[step].title}" was not sent: ${e.message}.`) : e; }
         if (given === PENDING) return maybe(name);
         if (goesOn) failed[name] = PENDING;
         const later = /⟦[^⟧]*⟧/.test(JSON.stringify(given)), { effect, early } = calls[step];
@@ -37,9 +42,10 @@ async function walk(tool, scope, answers, calls) {
       async loop(name, source, most, each, when) {
         const on = when ? wait(when, () => PENDING) : true;
         if (on === PENDING) return maybe(name);
-        if (!on) return undefined;
+        if (!on) { unsure(name, when); return undefined; }
         const all = wait(() => list(source()), () => PENDING);
         if (all === PENDING) return maybe(name);
+        const why = unknown(source); if (why) out.notes.push(`"${name}": ${why}. Say so.`);
         if (all.length > most) out.notes.push(`${name}: only the first ${most} of ${all.length} were taken, which is the most for one go. Say so.`);
         const rows = [];
         for (const [n, item] of all.slice(0, most).entries()) {
@@ -50,7 +56,11 @@ async function walk(tool, scope, answers, calls) {
         return rows;
       },
       /** True where there is no more to do here. */
-      stop(when, text) { const on = wait(when, () => false); if (on) mine.stop = text(); return on; },
+      stop(when, text) {
+        const on = wait(when, () => PENDING), why = on === false ? unknown(when) : undefined;
+        if (on === true) mine.stop = text(); else if (why) mine.stop = `It went no further, because it cannot be told whether to stop here: ${why}. Tell the person that.`;
+        return on === true || !!why;
+      },
       async code(name, run, when) {
         try { return when && !when() ? undefined : await run(); } catch (e) { if (e instanceof NotYet) return PENDING; throw new Failed(`${name} could not work it out: ${e.message}`); }
       },

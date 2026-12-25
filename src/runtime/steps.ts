@@ -9,7 +9,7 @@ import { clockOf, find, look, make, onOf, platformName, priced, Stopped, whatOf,
 import { cutTo } from "./kit.ts";
 import { repeatOf } from "./repeat.ts";
 import { heardOf } from "./telling.ts";
-import { evaluate, fill, isLater, Later, truthy, ValueError, waits, type Scope } from "./values.ts";
+import { evaluate, fill, gap, gaps, isLater, Later, truthy, ValueError, waits, type Scope } from "./values.ts";
 import { TWO } from "./yeses.ts";
 import { NotYet } from "../flows/uses.ts";
 import { quietEnd, quietOf } from "./quiet.ts";
@@ -103,16 +103,19 @@ class Going {
       if (step.when !== undefined && !("stop" in step)) {
         const v = evaluate(step.when, scope);
         if (isLater(v)) { this.maybe(step, scope, at, here, turn); into[step.id] = new Later(step.id); continue; }
-        if (!truthy(v)) { if (!this.planning) this.scene.rec.step({ kind: "call", state: "passed over", step: here, says: `Passed over: ${step.when} does not hold`, ...(this.s.in ? { in: this.s.in } : {}), ...(turn !== undefined ? { turn } : {}) }); continue; }
+        if (!truthy(v)) { const why = gap(step.when, scope); if (why) this.notes.push(`"${step.id}" was passed over, because ${why}. Say so.`); if (!this.planning) this.scene.rec.step({ kind: "call", state: "passed over", step: here, says: `Passed over: ${step.when} does not hold`, ...(this.s.in ? { in: this.s.in } : {}), ...(turn !== undefined ? { turn } : {}) }); continue; }
       }
       if ("stop" in step) {
         const v = evaluate(step.when, scope);
         // Worked out again when it is known; the yes then covers only what is really written.
         if (isLater(v)) continue;
         if (truthy(v)) return String(fill(step.stop, scope) ?? "");
+        // What it was to stop at may well be so. Going on would take what is missing for an answer.
+        const why = gap(step.when, scope); if (why) return `It went no further, because it cannot be told whether to stop here: ${why}. Tell the person that.`;
       } else if ("each" in step) {
         const v = evaluate(step.each, scope);
         if (isLater(v)) { this.maybe(step, scope, at, here, turn); into[step.id] = new Later(step.id); continue; }
+        const why = gap(step.each, scope, true); if (why) this.notes.push(`"${step.id}": ${why}. Say so.`);
         const all = Array.isArray(v) ? v : v === undefined || v === null || v === "" ? [] : [v], some = all.slice(0, step.most);
         if (all.length > some.length) this.notes.push(`${step.id}: only the first ${some.length} of ${all.length} were taken, which is the most for one go. Say so.`);
         const out: Record<string, unknown>[] = into[step.id] = [];
@@ -166,6 +169,8 @@ class Going {
     const { op, use } = hit, read = op.effect === "read";
     let given: Record<string, unknown>;
     try { given = (fill(step.with ?? {}, scope) ?? {}) as Record<string, unknown>; } catch (e) { if (e instanceof ValueError) throw new Stopped("wrong", `"${op.title}" was not sent: ${e.message}.`); throw e; }
+    // Left out, a due date is today's and a filter lets everything through.
+    const not = gaps(step.with ?? {}, scope); if (not.length) throw new Stopped("wrong", `"${op.title}" was not sent: ${not.join("; ")}.`);
     const want: Want = { op, use, given, tool: s.tool, ...(s.found ? { found: true } : {}), scope, key: keyOf(`${s.key}/${at}`), step: place || undefined, turn, in: s.in, pages: step.pages, set: step.with, yes: this.yes?.by };
     if (this.planning && this.writes.length && read) {
       // A read that follows a write is made again when the write is done. Now it is made only if a later write hangs on it.

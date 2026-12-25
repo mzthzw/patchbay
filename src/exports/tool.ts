@@ -12,7 +12,7 @@ import { may, type May } from "../runtime/access.ts";
 import { fixed, listAt } from "../runtime/calls.ts";
 import { reading, tree, type Node } from "../runtime/values.ts";
 import { blanksOf, build, hostOf } from "../runtime/wire.ts";
-import { condition, expression, value } from "./code/values.ts";
+import { condition, expression, gapOf, gapsOf, value } from "./code/values.ts";
 import type { Whole } from "./types.ts";
 
 export const nameOf = (p: Pick<PlatformUse, "id" | "alias">): string => p.alias ?? p.id;
@@ -110,6 +110,11 @@ function kindOf(s: Shape | undefined, deep: number): unknown {
   return inner.length ? Object.fromEntries(inner) : undefined;
 }
 
+/** A condition, with why it could not be told where a sum in it had nothing to work with. */
+const asked = (when: string) => { const why = gapOf(when); return why ? `known(() => ${condition(when)}, () => ${why})` : `() => ${condition(when)}`; };
+const listed = (each: string) => { const why = gapOf(each, true); return why ? `known(() => ${expression(each)}, () => ${why})` : `() => ${expression(each)}`; };
+const gives = (give: unknown) => { const lacks = gapsOf(give, true); return lacks ? `withGaps(${value(give, 1)}, ${lacks})` : value(give, 1); };
+
 /** The steps, what each call is, and the parts of code it needs, in full. */
 export function toolCode(whole: Whole, tool: Tool): ToolCode {
   const calls: Made[] = [], code: string[] = [], outer = new Set<string>(), lost = /"failed":"go on"/.test(JSON.stringify(tool.steps));
@@ -119,11 +124,11 @@ export function toolCode(whole: Whole, tool: Tool): ToolCode {
     const out: string[] = [], p = pad(deep), late = new Set(later);
     const hangs = (v: unknown) => [...hangsOn(v)].some((x) => late.has(x));
     for (const [i, s] of list.entries()) {
-      const rest = JSON.stringify(list.slice(i + 1)), when = "when" in s && s.when !== undefined && !("stop" in s) ? `, () => ${condition(s.when)}` : "";
-      if ("stop" in s) { out.push(`${p}if (stop(() => ${condition(s.when)}, () => ${value(s.stop, deep)})) return;`); continue; }
+      const rest = JSON.stringify(list.slice(i + 1)), when = "when" in s && s.when !== undefined && !("stop" in s) ? `, ${asked(s.when)}` : "";
+      if ("stop" in s) { out.push(`${p}if (stop(${asked(s.when)}, () => ${value(s.stop, deep)})) return;`); continue; }
       if ("each" in s) {
         const inner = lines(s.do, deep + 1, `${at}${s.id}.`, late, loops + 1);
-        out.push(`${p}${put(s.id)} = await loop(${text(s.id)}, () => ${expression(s.each)}, ${s.most}, async (item, steps, { call, loop, stop, code, late${lost ? ", failed" : ""} }) => {`, ...inner, `${p}}${when});`);
+        out.push(`${p}${put(s.id)} = await loop(${text(s.id)}, ${listed(s.each)}, ${s.most}, async (item, steps, { call, loop, stop, code, late${lost ? ", failed" : ""} }) => {`, ...inner, `${p}}${when});`);
         if (effect(s) || hangs(s.each)) late.add(s.id);
         continue;
       }
@@ -133,7 +138,7 @@ export function toolCode(whole: Whole, tool: Tool): ToolCode {
       const base = hostOf(op, whole.platforms[use.id]!), how = { ...howOf(whole, op, use, m, s.pages, s.with ?? {}), ...(early ? { early } : {}), ...(tool.ask !== undefined && m.level === "tool" ? { ask: { go: m.go, level: m.level, from: m.from, says: m.says } } : {}) };
       calls.push({ step: at + s.id, id: nameOf(use) + op.id.slice(use.id.length), title: op.title, op, use, loops, how, may: m, url: base + op.call.path });
       const wrap = (js: string, source: string) => { const names = [...hangsOn(`= ${source}`)].filter((x) => late.has(x)); return names.length ? `late(() => ${js}, ${text(words(source))})` : js; };
-      const made = value(s.with ?? {}, deep, late.size ? wrap : undefined);
+      const lacks = gapsOf(s.with ?? {}), filled = value(s.with ?? {}, deep, late.size ? wrap : undefined), made = lacks ? `sure(${filled}, ${lacks})` : filled;
       out.push(`${p}// ${op.title}${use.alias ? ` (${use.alias})` : ""}${s.when ? `, only when ${s.when}` : ""}${s.failed ? ". The rest goes on without it" : ""}`, `${p}${put(s.id)} = call(${text(s.id)}, () => (${made})${when || (s.failed ? ", undefined" : "")}${s.failed ? ", true" : ""});`);
       if (op.effect !== "read" || hangs(s.with) || (s.when && hangs(`= ${s.when}`))) late.add(s.id);
     }
@@ -149,7 +154,7 @@ export function toolCode(whole: Whole, tool: Tool): ToolCode {
     `  async steps({ input, steps, person, today, now, setting, event, memory }, { call, loop, stop, code, late${lost ? ", failed" : ""} }) {`,
     ...body.map((l) => l.split("\n").map((x) => `  ${x}`).join("\n")),
     `  },`,
-    tool.give ? `  give: ({ input, steps, ${lost ? "failed, " : ""}person, today, now, setting, event, memory }) => (${value(tool.give, 1)}),` : `  last: ${text(last)},`,
+    tool.give ? `  give: ({ input, steps, ${lost ? "failed, " : ""}person, today, now, setting, event, memory }) => (${gives(tool.give)}),` : `  last: ${text(last)},`,
     ...(over && calls.some((c) => c.may.level === "tool") ? [`  // It asks over ${over.over}${over.currency ? ` ${over.currency}` : ""}. "at": where the amount goes, which says what it is counted in. One that cannot be read is asked about.`, `  asks: ({ input, person, today, setting }, steps) => { let n; try { n = ${expression(over.field)}; } catch { /* Asked. */ } return { most: ${over.over},${over.currency ? ` currency: ${text(over.currency.toUpperCase())},` : ""} at: ${inline(goes)}, n }; },`] : []),
     `};`,
   ].join("\n");

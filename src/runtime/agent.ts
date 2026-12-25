@@ -26,7 +26,7 @@ import type { RunFull, Waiting } from "./run.ts";
 import { changedIn, freshen, nothingYet, runSteps, type Kept, type Planned, type Yeses } from "./steps.ts";
 import { update } from "./stores.ts";
 import { deliver, hear, notices, tellWaiting } from "./telling.ts";
-import { fill, text, ValueError, type Scope } from "./values.ts";
+import { fill, gaps, text, told, ValueError, type Scope } from "./values.ts";
 import type { FileValue } from "./wire.ts";
 import { tooMany } from "./caps.ts";
 import { NotYet } from "../flows/uses.ts";
@@ -541,7 +541,7 @@ export class Agent {
         await this.#cases(talk, ran.notes);
         if (ran.stop !== undefined) return done(ran.stop, { from: "answer", call: u.name }, ran.notes);
         const steps = (own?.steps ?? [{ id: "call" }]).filter((s) => !("stop" in s)), scoped = { ...scope, steps: ran.steps, failed: ran.failed };
-        const value = own?.give ? fill(own.give, scoped) : ran.steps[steps.findLast((s) => ran.steps[s.id] !== undefined)?.id ?? ""];
+        const value = own?.give ? told(fill(own.give, scoped), gaps(own.give, scoped, true)) : ran.steps[steps.findLast((s) => ran.steps[s.id] !== undefined)?.id ?? ""];
         return done(value ?? "Done.", { from: "answer", call: own ? u.name : call }, ran.notes);
       }
       if (u.name === "find_call") { const got = findCalls(w, scene.person, String(input.words ?? ""), input.platform ? String(input.platform) : undefined); rec.more(step, { state: "done", got }); return { content: got }; }

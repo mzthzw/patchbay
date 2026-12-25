@@ -69,7 +69,7 @@ export function addStarts(o: StartsAt): { lines: Record<number, Began>; looks: T
         ...(s.on === "nothing" ? [
           s.that ? `if (${condition(s.that)}) return [];` : `const some = (v) => (Array.isArray(v) ? v.length > 0 : v && typeof v === "object" ? Object.values(v).some((x) => Array.isArray(x) && x.length > 0) || (Object.keys(v).length > 0 && !Object.values(v).some(Array.isArray)) : !!v);\nif (some(result)) return [];`,
         ] : [
-          `const n = Number(${expression(`= ${s.figure}`)}), past = ${s.over !== undefined ? `n > ${s.over}` : `n < ${s.under}`};`, `if (Number.isNaN(n)) throw new Error(${quoted(`${s.figure} is not a number in the answer of ${s.call}`)});`,
+          `const seen = ${expression(`= ${s.figure}`)}, n = empty(seen) ? NaN : Number(seen), past = ${s.over !== undefined ? `n > ${s.over}` : `n < ${s.under}`};`, `if (Number.isNaN(n)) throw new Error(${quoted(`${s.figure} is not a number in the answer of ${s.call}`)});`,
           `// Once each time it passes the line, and not again until it has been back.`, `const kept = $getWorkflowStaticData("global"), was = kept[${quoted(`past ${i}`)}]; kept[${quoted(`past ${i}`)}] = past;`, `if (!past || was) return [];`,
         ]),
       ].join("\n"), last = plain(["result"]).split("\n").slice(1).join("\n"), h = helpersOf(`${js}\n${last}`, [], STEPS);

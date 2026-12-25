@@ -37,15 +37,15 @@ export const FLOW_ROOTS = ["dates", "clocks", "was", "run"] as const;
 export const ROOTS = ["input", "steps", "person", "item", "event", "memory", "setting", "result", "results", "today", "now", "failed", ...FLOW_ROOTS] as const;
 
 const FUNCTIONS: Record<string, { args: [number, number]; run: (...a: any[]) => unknown; about: string }> = {
-  count: { args: [1, 1], about: "how many", run: (v) => (Array.isArray(v) ? v.length : empty(v) ? 0 : 1) },
-  sum: { args: [1, 1], about: "total of a list of numbers", run: (v) => round(list(v).reduce((t: number, x) => t + num(x), 0), 6) },
+  count: { args: [1, 1], about: "how many; nothing where there is no list to count, so ask `is empty` where none and not there are the same", run: (v) => (Array.isArray(v) ? v.length : absent(v) ? undefined : empty(v) ? 0 : 1) },
+  sum: { args: [1, 1], about: "total of a list of numbers; nothing where one of them is missing", run: (v) => (absent(v) || list(v).some(absent) ? undefined : round(list(v).reduce((t: number, x) => t + num(x), 0), 6)) },
   largest: { args: [1, 1], about: "largest of a list", run: (v) => list(v).reduce((m: unknown, x) => (m === undefined || compare(x, m) > 0 ? x : m), undefined) },
   smallest: { args: [1, 1], about: "smallest of a list", run: (v) => list(v).reduce((m: unknown, x) => (m === undefined || compare(x, m) < 0 ? x : m), undefined) },
   first: { args: [1, 1], about: "first of a list", run: (v) => (Array.isArray(v) ? v[0] : v) },
   last: { args: [1, 1], about: "last of a list", run: (v) => (Array.isArray(v) ? v[v.length - 1] : v) },
   join: { args: [1, 2], about: "a list as text", run: (v, by = ", ") => list(v).filter((x) => !empty(x)).map(text).join(text(by)) },
-  unique: { args: [1, 1], about: "a list without repeats", run: (v) => [...new Map(list(v).map((x) => [JSON.stringify(x), x])).values()] },
-  round: { args: [1, 2], about: "a number to so many places", run: (v, places = 0) => (empty(v) ? undefined : round(num(v), num(places))) },
+  unique: { args: [1, 1], about: "a list without repeats", run: (v) => (absent(v) ? undefined : [...new Map(list(v).map((x) => [JSON.stringify(x), x])).values()]) },
+  round: { args: [1, 2], about: "a number to so many places", run: (...a) => (a.some(empty) ? undefined : round(num(a[0]), num(a[1] ?? 0))) },
   lower: { args: [1, 1], about: "text in small letters", run: (v) => text(v).toLowerCase() },
   upper: { args: [1, 1], about: "text in capitals", run: (v) => text(v).toUpperCase() },
   date: { args: [1, 1], about: "the day, as 2026-03-31", run: (v) => (empty(v) ? undefined : day(v)) },
@@ -54,6 +54,10 @@ const FUNCTIONS: Record<string, { args: [number, number]; run: (...a: any[]) => 
 };
 export const functions = Object.fromEntries(Object.entries(FUNCTIONS).map(([k, f]) => [k, f.about]));
 
+/** Not there at all. A list with nothing in it is there. */
+const absent = (v: unknown): boolean => v === undefined || v === null || v === "";
+/** A number, or one written as text: 1200, "1200.50", "1,200.50". */
+const isNumber = (v: unknown): boolean => (typeof v === "number" ? Number.isFinite(v) : typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(/^\s*-?\d{1,3}(,\d{3})+(\.\d+)?\s*$/.test(v) ? v.replace(/,/g, "") : v)));
 const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : empty(v) ? [] : [v]);
 const round = (n: number, places: number) => { const m = 10 ** places; return Math.round((n + Number.EPSILON * Math.sign(n)) * m) / m; };
 function num(v: unknown): number {
@@ -79,7 +83,7 @@ function stamp(v: unknown): number {
 }
 const day = (v: unknown) => new Date(stamp(v)).toISOString().slice(0, 10);
 
-function shift(value: unknown, n: number, unit: Unit): string {
+function shift(value: unknown, n: number, unit: Unit): string | undefined {
   const whole = typeof value === "string" && value.length === 10;
   const d = new Date(stamp(value));
   if (unit === "minute") d.setTime(d.getTime() + n * 6e4);
@@ -92,6 +96,7 @@ function shift(value: unknown, n: number, unit: Unit): string {
     if (unit === "month") d.setUTCMonth(d.getUTCMonth() + n); else d.setUTCFullYear(d.getUTCFullYear() + n);
     d.setUTCDate(Math.min(date, new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate()));
   }
+  if (Number.isNaN(d.getTime())) return undefined;
   return whole && unit !== "minute" && unit !== "hour" ? d.toISOString().slice(0, 10) : d.toISOString();
 }
 
@@ -237,6 +242,18 @@ function field(of: unknown, name: string): unknown {
   return undefined;
 }
 
+/** For what is counted or added up: a list that is not there is not an empty one. `all`: nor may one of a list lack the field. */
+function whole(n: Node, scope: Scope, all: boolean): unknown {
+  if (n.k === "get") {
+    const each = (of: unknown): unknown => { if (!Array.isArray(of)) return field(of, n.name); const got = of.map(each); return got.some(absent) ? undefined : got.flat(); };
+    const of = whole(n.of, scope, all);
+    return all ? each(of) : field(of, n.name);
+  }
+  if ((n.k === "filter" || n.k === "all") && absent(whole(n.of, scope, all))) return undefined;
+  if (n.k === "call" && n.fn === "unique") { const of = whole(n.args[0]!, scope, all); return absent(of) || isLater(of) ? of : FUNCTIONS.unique!.run(of); }
+  return run(n, scope);
+}
+
 function run(n: Node, scope: Scope): unknown {
   switch (n.k) {
     case "lit": return n.v;
@@ -263,9 +280,9 @@ function run(n: Node, scope: Scope): unknown {
       return Array.isArray(of) ? of.map(one) : empty(of) ? undefined : one(of);
     }
     case "list": return n.items.map((x) => run(x, scope));
-    case "call": { const args = n.args.map((a) => run(a, scope)); return args.find((a) => isLater(a) || (Array.isArray(a) && a.some(isLater))) !== undefined ? args.find(isLater) ?? new Later(n.fn) : FUNCTIONS[n.fn]!.run(...args); }
+    case "call": { const args = n.args.map((a) => (n.fn === "sum" || n.fn === "count" ? whole(a, scope, n.fn === "sum") : run(a, scope))); return args.find((a) => isLater(a) || (Array.isArray(a) && a.some(isLater))) !== undefined ? args.find(isLater) ?? new Later(n.fn) : FUNCTIONS[n.fn]!.run(...args); }
     case "not": { const of = run(n.of, scope); return isLater(of) ? of : !truthy(of); }
-    case "neg": { const of = run(n.of, scope); return isLater(of) ? of : -num(of); }
+    case "neg": { const of = run(n.of, scope); return isLater(of) ? of : empty(of) ? undefined : -num(of); }
     case "empty": { const of = run(n.of, scope); return isLater(of) ? of : empty(of) !== n.not; }
     case "op": return operate(n, scope);
   }
@@ -298,14 +315,22 @@ function operate(n: Node & { k: "op" }, scope: Scope): unknown {
   if (long) {
     const by = long === a ? b : a;
     if (n.op !== "*" && n.op !== "/") throw new ValueError("a stretch of time is added to a day or a moment, which goes first: now + 2 hours");
-    return empty(by) ? undefined : spell(n.op === "*" ? long.n * num(by) : long.n / num(by), long.unit);
+    // A number of days that is missing, or is no number, is not nought days.
+    return !isNumber(by) || (n.op === "/" && num(by) === 0) ? undefined : spell(n.op === "*" ? long.n * num(by) : long.n / num(by), long.unit);
   }
   const span = isSpan(b) ? b : undefined;
   if (span && (n.op === "*" || n.op === "/")) throw new ValueError("nothing can be divided by a stretch of time");
   if (span) return empty(a) ? undefined : shift(a, n.op === "-" ? -span.n : span.n, span.unit);
-  if (n.op === "+" && (typeof a === "string" || typeof b === "string") && ![a, b].every((v) => !Number.isNaN(Number(v)))) return text(a) + text(b);
+  if (n.op === "+") {
+    // Words with nothing after them are still words. A day or an amount with nothing added is not known.
+    const words = (v: unknown) => typeof v === "string" && v !== "" && !isDate(v) && !isNumber(v);
+    if (empty(a) || empty(b)) return words(a) || words(b) ? text(a) + text(b) : undefined;
+    if ((isDate(a) && (typeof b === "number" || /^\d/.test(text(b)))) || (isDate(b) && isNumber(a))) return undefined;
+    if ((typeof a === "string" || typeof b === "string") && !(isNumber(a) && isNumber(b))) return text(a) + text(b);
+  }
   if (empty(a) || empty(b)) return undefined;
   const x = num(a), y = num(b);
+  if (n.op === "/" && y === 0) return undefined;
   return round(n.op === "+" ? x + y : n.op === "-" ? x - y : n.op === "*" ? x * y : x / y, 6);
 }
 /** Half a day is twelve hours. Half a month is nothing anybody could count. */
@@ -315,6 +340,53 @@ const spell = (n: number, unit: Unit): unknown => {
   return { k: "span", n: n * (unit === "week" ? 168 : 24), unit: "hour" };
 };
 const isSpan = (v: unknown): v is { n: number; unit: Unit } => typeof v === "object" && v !== null && (v as Node).k === "span";
+
+// ---- what was missing
+
+const SUMS = new Set(["+", "-", "*", "/"]), COUNTS = new Set(["sum", "count", "round", "days"]);
+/** A sum, a count, or a day worked out from another. */
+export const isSum = (n: Node): boolean => (n.k === "op" && SUMS.has(n.op)) || n.k === "neg" || (n.k === "call" && COUNTS.has(n.fn));
+/** What a sum is made of: each field it reads, by its name. */
+export function partsOf(n: Node, all = false): { name: string; node: Node; all: boolean }[] {
+  if (n.k === "op") return [...partsOf(n.a), ...partsOf(n.b)];
+  if (n.k === "neg") return partsOf(n.of);
+  if (n.k === "call") return (n.fn === "or" ? n.args.slice(-1) : n.args).flatMap((a) => partsOf(a, n.fn === "sum"));
+  if (n.k === "list") return n.items.flatMap((a) => partsOf(a, all));
+  const name = nameOf(n);
+  return name ? [{ name, node: n, all }] : [];
+}
+export const nameOf = (n: Node): string | undefined => (n.k === "name" ? n.name : n.k === "get" ? `${nameOf(n.of) ?? "it"}.${n.name}` : n.k === "at" || n.k === "all" || n.k === "filter" ? nameOf(n.of) : undefined);
+export const lacks = (name: string, v: unknown): string => (empty(v) ? `${name} is missing` : `${name} is ${short(v)}`);
+const lacking = (n: Node, scope: Scope): string | undefined => {
+  if (n.k === "op" && (n.op === "and" || n.op === "or")) { const a = run(n.a, scope); return lacking(n.a, scope) ?? (isLater(a) || truthy(a) === (n.op === "or") ? undefined : lacking(n.b, scope)); }
+  if (n.k === "op" && !SUMS.has(n.op)) return lacking(n.a, scope) ?? lacking(n.b, scope);
+  if (n.k === "not") return lacking(n.of, scope);
+  const sum = isSum(n); if ((!sum && n.k !== "call") || run(n, scope) !== undefined) return undefined;
+  if (!sum && n.k === "call") return n.args.map((a) => lacking(a, scope)).find((x) => x);
+  const parts = partsOf(n).map((p) => [p.name, whole(p.node, scope, p.all)] as const), one = parts.find(([, v]) => empty(v)) ?? parts.find(([, v]) => !isNumber(v) && !isDate(v)) ?? parts.at(-1);
+  return one ? lacks(...one) : undefined;
+};
+/** The filters of an expression, each with the list it looks through. Those inside another filter are not looked at. */
+export const filtersOf = (n: Node): Extract<Node, { k: "filter" }>[] => (n.k === "filter" ? [...filtersOf(n.of), n] : n.k === "op" ? [...filtersOf(n.a), ...filtersOf(n.b)] : n.k === "call" ? n.args.flatMap(filtersOf) : n.k === "list" ? n.items.flatMap(filtersOf) : "of" in n ? filtersOf(n.of) : []);
+/** How many of a list a filter could not tell, and why: they are not among those it let through. */
+const untold = (n: Extract<Node, { k: "filter" }>, scope: Scope): string | undefined => {
+  const of = run(n.of, scope); if (isLater(of)) return undefined;
+  const all = list(of), why = all.map((x) => lacking(n.test, inside(scope, x))).filter((x) => x);
+  return why.length ? `${why.length} of the ${all.length} in ${nameOf(n.of) ?? "the list"} could not be told: ${why[0]}` : undefined;
+};
+/** Why something in an expression could not be worked out: "steps.get.terms is missing". Only of what was needed to answer it. `lists`: also what a filter could not tell. */
+export function gap(source: string, scope: Scope, lists = false): string | undefined {
+  const n = tree(source.trim());
+  return lacking(n, scope) ?? (lists ? filtersOf(n).map((f) => untold(f, scope)).find((x) => x) : undefined);
+}
+/** The same for each field of an answer: "due: steps.get.terms is missing". */
+export const gaps = (value: unknown, scope: Scope, lists = false): string[] => [...new Set(expressions(value).flatMap((e) => { const g = gap(e.source, scope, lists); return g ? [`${e.at.length ? `${e.at.join(".")}: ` : ""}${g}`] : []; }))];
+/** An answer with what could not be worked out said beside it, so that nobody has to guess why it is not there. A "no" that was never worked out is no answer, so it is taken out. */
+export function told(value: unknown, not: string[]): unknown {
+  if (!not.length) return value;
+  if (!value || typeof value !== "object" || Array.isArray(value)) return { ...(empty(value) || value === false ? {} : { answer: value }), not_known: not };
+  return { ...Object.fromEntries(Object.entries(value).filter(([k, v]) => v !== false || !not.some((n) => n.startsWith(`${k}: `)))), not_known: not };
+}
 
 /** Works out one expression. */
 export const evaluate = (source: string, scope: Scope): unknown => run(tree(source.trim()), scope);

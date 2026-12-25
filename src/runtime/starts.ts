@@ -11,7 +11,7 @@ import { clockOf, reader, settingsOf, todayOf } from "./doing.ts";
 import type { Missed, RunFull } from "./run.ts";
 import { update } from "./stores.ts";
 import { hear } from "./telling.ts";
-import { evaluate, fill, truthy } from "./values.ts";
+import { empty, evaluate, fill, truthy } from "./values.ts";
 import type { Tell } from "./world.ts";
 
 export type ByItself = Exclude<Start, { on: "message" } | { on: "agent" }>;
@@ -58,7 +58,7 @@ export async function beginStart(agent: Agent, which: number | string, given: { 
     result = await reader(w)(s.call, fill(s.with ?? {}, scope) as Record<string, unknown>);
     if (s.on === "nothing") { if (s.that ? truthy(evaluate(s.that, { ...scope, result })) : some(result)) return undefined; }
     else {
-      const n = Number(evaluate(s.figure, { ...scope, result })), past = s.over !== undefined ? n > s.over : n < s.under!;
+      const seen = evaluate(s.figure, { ...scope, result }), n = empty(seen) ? NaN : Number(seen), past = s.over !== undefined ? n > s.over : n < s.under!;
       if (Number.isNaN(n)) throw new Error(`${s.figure} is not a number in the answer of ${s.call}`);
       let was = false;
       if (!given.fresh) await update<{ past: boolean }>(w.store, `passed/${w.blueprint.name}/${index}`, (b) => { was = !!b?.past; return { past }; });
