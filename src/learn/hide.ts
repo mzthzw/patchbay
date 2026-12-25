@@ -78,7 +78,7 @@ const BEFORE = once((): [Hidden | "keep" | "date of birth", RegExp][] => [
   ["account", /\b(sort codes?|account( number| no\.?)?|a\/c|routing( number)?|aba|bsb|iban|bic|swift|bank details|konto(nummer|verbindung)?|blz|bankleitzahl|rib|compte|cuenta( bancaria)?|clabe|conto|rekening(nummer)?|numer konta|konta|conta|agência|ifsc|transit)\b/gi],
   ["id number", /\b(national insurance|ni number|ni no|nino|nin|cnic|nric|bvn|ghana card|emirates id|nhs|chi number|social security|ssn|sin|passport|passeport|pasaporte|passaporto|paspoort|reisepass\w*|paszport\w*|(driv(ing|er'?s) )?licen[cs]e( number)?|codice fiscale|partita iva|p\.? ?iva|registre national|rijksregister\w*|zorgverzekering\w*|polisnummer|verzekerde\w*|rfc|nss|führerschein\w*|permis|tax (file |id |identification )?(number|id)?|tfn|medicare( number)?|medicaid|steuer-?id\w*|steueridentifikations\w*|sozialversicherungs\w*|versicherten\w*|personalausweis\w*|ausweis\w*|dni|nie|nif|codice fiscale|bsn|burgerservicenummer|pesel|dowod\w*|dowód\w*|cpf|rg|nir|numéro de sécurité sociale|sécurité sociale|carte vitale|personnummer|cpr(-nummer)?|pps(n| number)?|aadhaar|pan( card| number)?|patente|carta d'identità|cartão de cidadão|steuernummer|ahv|avs|svnr|ird|nhi|chi|afm|amka|rodné číslo|taj|dl|dni|identity (card|number)|id (card|number)|curp|member(ship)? (number|id)|patient (number|id)|policy number|policyholder number|insurance (number|id))\b/gi],
   ["phone", /\b(phone|mobile|tlf|tfn|mob|cell(phone)?|telephone|tel|landline|call me|ring me|reach me|text me|call (him|her|us) (back )?on|contact number|whatsapp|(best|good) number|number (is|to|for me)|my number|my number's|telefon\w*|handy\w*|rufnummer|erreichbar|téléphone|portable|numéro( de)? (portable|téléphone)|mon numéro|mi número|mio numero|mijn nummer|meu número|mój numer|joindre|móvil|teléfono|cellulare|telefono|cell\.?|telefoonnummer|mobiel|nummer|numer telefonu|komórk\w*|telemóvel|celular|cel|movil|komórka|telefone|fax|gsm|natel|rufen sie|zurückrufen|chiamare|chiamat\w*|chiamami|bel (me|mij)|bereikbaar|zadzwo\w+|ligar|me ligue|llam\w+)\b/gi],
-  ["date of birth", /\b(date of birth|d\.?o\.?b\.?|born|birth ?da(y|te)|birthday|geburtsdatum|geboren|geb\.|née?( le)?|date de naissance|fecha de nacimiento|nacid[oa]|nací|data di nascita|nat[oa] il|geboortedatum|data urodzenia|urodzon\w*|data de nascimento|nascid[oa]|nasci|född|født|fødselsdato|födelsedatum)(?![\p{L}])/giu],
+  ["date of birth", /\b(date of birth|d\.?o\.?b\.?|born|birth ?da(?:y|te)(?! (?:cards?|gifts?|presents?|cakes?|part(?:y|ies)|bookings?|invitations?|orders?)\b)|geburtsdatum|geboren|geb\.|née?( le)?|date de naissance|fecha de nacimiento|nacid[oa]|nací|data di nascita|nat[oa] il|geboortedatum|data urodzenia|urodzon\w*|data de nascimento|nascid[oa]|nasci|född|født|fødselsdato|födelsedatum)(?![\p{L}])/giu],
 ]);
 
 /** What a question asks for, so that an answer with nothing beside it is still known for what it is. */
@@ -392,11 +392,13 @@ export function hide(files: Rough[], options: Options = {}): Hid[] {
     for (const m of s.matchAll(re(`${D}(?=[A-Z\\d -]*\\d)[A-Z\\d](?:[ -]?[A-Z\\d]){5,17}${E}`, "gu"))) if (/[A-Z]/.test(m[0]) && !/ (?:AND|TO) /.test(m[0]) && ((near(s, m.index) ?? (asks.includes("id number") ? "id number" : undefined)) === "id number" || (/^[A-Z]{1,3} ?\d{6,9}$/.test(m[0]) && near(s, m.index) !== "keep" && /pass(?:port|eport|aporto)|pasaporte|paspoort|paszport|reisepass|pasfoto|paszporty/i.test(s)))) add(m.index, m.index + m[0].length, "id number", m[0]);
     // Numbers by what stands before them, then by what was asked, then by their look.
     const answers = asks.find((a): a is "card" | "account" | "phone" | "id number" => a === "card" || a === "account" || a === "phone" || a === "id number");
+    const plainly = figures(s), figure = (from: number, to: number) => plainly.some(([a, b]) => from < b && to > a);
     const number = (from: number, to: number, digits: string, raw: string, spoken = false) => {
       let is: Hidden | "keep" | undefined = near(s, from) ?? answers;
       const plus = /^\(?(\+|00)\d/.test(raw), local = /^\(?0/.test(raw) || (spoken && digits[0] === "0");
       if (is === "date of birth" || (is === "keep" && plus)) is = undefined;
       if (is === "card" && digits.length !== 3 && digits.length !== 4 && digits.length < 12) is = undefined;
+      if (is === "card" && digits.length < 12 && !asks.includes("card") && !cardEnd(s, from)) is = undefined;
       if (is === "account" && digits.length < 5) is = undefined;
       if (is === "id number" && digits.length < 5) is = undefined;
       if (is === "phone" && (digits.length < 6 || digits.length > 15)) is = undefined;
@@ -413,15 +415,15 @@ export function hide(files: Rough[], options: Options = {}): Hid[] {
       if (!is && !spoken && /^\d{4}(?: \d{4}){0,2}$/.test(raw) && !/^(?:19|20)\d{2}$/.test(raw) && new RegExp(`^[^\\p{L}\\d]*(?:yes|yeah|it's|its|sure|ja|sí|oui|sì|tak|sim)?[^\\p{L}\\d]*$`, "iu").test(s.slice(Math.max(0, s.slice(0, from).search(/[^.!?\n]*$/)), from))) is = "card";
       if (is && is !== "keep") add(from, to, is, digits);
     };
-    for (const m of s.matchAll(re(`(?:\\(?\\+|(?<![\\p{L}\\p{N}.,£$€/#-]))\\(?\\d(?:[ .()/-]{0,3}\\d){2,18}(?![\\p{L}\\p{N}]|[.,:]\\d|\\s?(?:%|GBP|EUR|USD|PLN|euros?|pounds|dollars|days?|hours?))`, "gu"))) { const d = m[0].replace(/\D/g, ""); if (!isDate(m[0]) && free(m.index, m.index + m[0].length)) number(m.index, m.index + m[0].length, d, m[0]); }
-    for (const m of s.matchAll(SPOKEN())) { const d = spokenDigits(m[0]); if (d.length >= 5) number(m.index, m.index + m[0].length, d, m[0], true); }
+    for (const m of s.matchAll(re(`(?:\\(?\\+|(?<![\\p{L}\\p{N}.,£$€/#-]))\\(?\\d(?:[ .()/-]{0,3}\\d){2,18}(?![\\p{L}\\p{N}]|[.,:]\\d|\\s?(?:%|GBP|EUR|USD|PLN|euros?|pounds|dollars|days?|hours?))`, "gu"))) { const d = m[0].replace(/\D/g, ""); if (!isDate(m[0]) && !figure(m.index, m.index + m[0].length) && free(m.index, m.index + m[0].length)) number(m.index, m.index + m[0].length, d, m[0]); }
+    for (const m of s.matchAll(SPOKEN())) { const d = spokenDigits(m[0]); if (d.length >= 5 && !figure(m.index, m.index + m[0].length)) number(m.index, m.index + m[0].length, d, m[0], true); }
     // Bigger numbers said as words: "vingt-deux, quatre-vingt-un". Only beside a word for what they are, or in answer to it.
-    for (const m of s.matchAll(SAIDNUMBER())) { const n = digitsSaid(m[0]), is = near(s, m.index) ?? answers, words = /\p{L}/u.test(m[0]); if (words && is && is !== "keep" && is !== "date of birth" && (is === "card" ? n >= 3 : n >= 6) && free(m.index, m.index + m[0].length)) add(m.index, m.index + m[0].length, is, m[0]); }
+    for (const m of s.matchAll(SAIDNUMBER())) { const n = digitsSaid(m[0]), is = near(s, m.index) ?? answers, words = /\p{L}/u.test(m[0]); if (words && is && is !== "keep" && is !== "date of birth" && (is === "card" ? n >= 3 && (n >= 12 || asks.includes("card") || cardEnd(s, m.index)) : n >= 6) && !figure(m.index, m.index + m[0].length) && free(m.index, m.index + m[0].length)) add(m.index, m.index + m[0].length, is, m[0]); }
     // A card's end and its three digits, however they are put.
     if (asks.includes("card") || near(s, s.length) === "card" || BEFORE()[1]![1].test(s)) {
       BEFORE()[1]![1].lastIndex = 0;
-      for (const m of s.matchAll(re(`${D}(?:(?:0?[1-9]|1[0-2]) ?/ ?(?:20)?\\d{2}|(?:(?:0?[1-9]|1[0-2]|${MONTHS}),? (?:of )?(?:20)?(?:2[5-9]|3\\d)|${MONTHS},? (?:of )?(?:20\\d{2}|(?:${PAIR}))))${E}`))) if (free(m.index, m.index + m[0].length) && (near(s, m.index) === "card" || asks.includes("card"))) add(m.index, m.index + m[0].length, "card", m[0]);
-      for (const m of s.matchAll(re(`(?<![\\p{L}\\p{N}]|\\d[.,])(?:\\d{3,4}|${SAY}(?: ${SAY}){2,3})${E}(?![.,]\\d)`))) if (free(m.index, m.index + m[0].length) && (near(s, m.index) === "card" || (asks.includes("card") && s.length < 90))) add(m.index, m.index + m[0].length, "card", m[0]);
+      for (const m of s.matchAll(re(`${D}(?:(?:0?[1-9]|1[0-2]) ?/ ?(?:20)?\\d{2}|(?:(?:0?[1-9]|1[0-2]|${MONTHS}),? (?:of )?(?:20)?(?:2[5-9]|3\\d)|${MONTHS},? (?:of )?(?:20\\d{2}|(?:${PAIR}))))${E}`))) if (!figure(m.index, m.index + m[0].length) && free(m.index, m.index + m[0].length) && (near(s, m.index) === "card" || asks.includes("card"))) add(m.index, m.index + m[0].length, "card", m[0]);
+      for (const m of s.matchAll(re(`(?<![\\p{L}\\p{N}]|\\d[.,])(?:\\d{3,4}|${SAY}(?: ${SAY}){2,3})${E}(?![.,]\\d)`))) if (free(m.index, m.index + m[0].length) && !figure(m.index, m.index + m[0].length) && (near(s, m.index) === "card" && (asks.includes("card") || cardEnd(s, m.index)) || (asks.includes("card") && s.length < 90))) add(m.index, m.index + m[0].length, "card", m[0]);
     }
     for (const m of s.matchAll(re(`(?<=(?:expir\\w+|valid (?:until|thru)|exp\\.?)(?: date)?(?: is|:)? )(?:0?[1-9]|1[0-2]) ?[/-] ?(?:20)?\\d{2}${E}`))) add(m.index, m.index + m[0].length, "card", m[0]);
 
@@ -495,6 +497,22 @@ export function hide(files: Rough[], options: Options = {}): Hid[] {
 const DESK = /^(?:.*<)?(?:info|support|help|helpdesk|service|kundenservice|refunds?|returns?|orders?|accounts?|accounts?[._-]?payable|ap|ar|billing|invoices?|payments?|finance|sales|office|bookings?|appointments?|reception|admin|hello|contact|kontakt|claims?|complaints?|collections?|arrears|press|jobs|careers|hr|it|security|privacy|gdpr|dpo|legal|noreply|no-reply|donotreply|team|enquiries|inquiries|customer[._-]?(?:service|care|support)|warehouse|dispatch|purchasing|procurement)@/i;
 const labelIsNobody = (l: string) => !/\p{L}{2}/u.test(l) || /^(speaker|channel|participant|sprecher|user)\b/i.test(l) || tokens(l).every((t) => COMMON.has(t.f) && !GIVEN.has(t.f)) || /^(agent|customer|caller|advis[eo]r|staff|support|bot|ivr|patient|receptionist|borrower|supplier|guest|visitor|kunde|kundin|berater(in)?|client|cliente|conseill(er|ère)|agente|klant|medewerker|klient(ka)?|konsultant(ka)?|operator|internal|external|system)( \d+)?$/i.test(l.trim());
 
+/** Dates, amounts and references, as places in the text. Their figures are never the end of a card, an account or a phone number, whatever word stands near. */
+const FIGURES = [
+  /(?<![\d./-])(?:(?:19|20)\d{2}([./-])(?:0?[1-9]|1[0-2])\1(?:0?[1-9]|[12]\d|3[01])|(?:0?[1-9]|[12]\d|3[01])([./-])(?:0?[1-9]|1[0-2])\2(?:19|20)\d{2})(?![\d/]|[.-]\d)/g,
+  /(?<![\d.,])[£$€]\s?\d[\d,.]*|(?<![\d.,]|\d )\d{1,3}(?:[,.]?\d{3})*[.,]\d{2}(?![\d.,-]| ?\d)|(?<![\d.,]|\d )\d[\d,.]*\s?(?:GBP|EUR|USD|PLN|SEK|NOK|DKK|CHF|£|€)(?!\p{L})/gu,
+  /(?<![\p{L}\d])\p{Lu}{1,6}[-/#]\d{2,8}(?:[-/]\d{1,6})*(?![\p{L}\d])/gu,
+  new RegExp(`(?<![\\p{L}\\d])(?:(?:0?[1-9]|[12]\\d|3[01])(?:st|nd|rd|th)? (?:of )?${MONTHS},? (?:19|20)\\d{2}|${MONTHS} (?:0?[1-9]|[12]\\d|3[01])(?:st|nd|rd|th)?,? (?:19|20)\\d{2})(?!\\d)`, "giu"),
+];
+const figures = (s: string): [number, number][] => FIGURES.flatMap((r) => [...s.matchAll(r)].map((m): [number, number] => [m.index, m.index + m[0].length]));
+/** Three or four figures by themselves are a card's only where that is said: "ending 4417", "the last four are", "the security code", or "card 4417". Business cards and gift cards are goods. */
+const SHORT = /\b(?:cards?|visa|mastercard|amex|debit|kreditkarte\w*|carte( bancaire)?|tarjeta|carta di credito|creditcard|kart[ayę]|cartão|kort\w*)\b/gi;
+function cardEnd(s: string, at: number): boolean {
+  const before = s.slice(Math.max(0, at - 60), at), all = [...before.matchAll(BEFORE()[1]![1])], last = all.at(-1); if (!last) return true;
+  const word = last[0]; SHORT.lastIndex = 0; if (SHORT.exec(word)?.[0] !== word) return !(/ \| /.test(before.slice(last.index)) && !/^[\s|:]*$/.test(before.slice(last.index + word.length)));
+  if (/^cards$/i.test(word) || /\b(?:business|gift|greeting|birthday|christmas|loyalty|membership|appointment|thank[- ]you|place|post|invitation|sim|key|visiting|playing|score|time) $/i.test(before.slice(0, last.index))) return false;
+  const between = before.slice(last.index + word.length); return /^[\s|:]*$/.test(between) || !/[|\d]/.test(between);
+}
 function near(s: string, at: number): Hidden | "keep" | undefined {
   // Back to where the sentence began, or 60 letters: the nearest word that names a number.
   const before = s.slice(Math.max(0, at - 60), at).split(/(?<=[!?\n]|(?<!\b(?:tel|cel|cell|no|nr|n|num|nro|núm|tél|ref|mob|dob|exp|geb))[a-z]\.) /i).at(-1)!;

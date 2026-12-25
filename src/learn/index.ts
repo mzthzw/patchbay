@@ -17,7 +17,7 @@ import { judge, UNSETTLED, went } from "./judge.ts";
 import { answersIn, document, limitsSaid, sentencesOf, type Claim } from "./patterns.ts";
 import { limitsOf, meet } from "./meet.ts";
 import { talksOf } from "./talk.ts";
-import { against, borne, doubtOf, joined, ordered, stood, wins, type Proof, type Stood } from "./prove.ts";
+import { against, borne, changed, doubtOf, joined, ordered, stood, wins, type Proof, type Stood } from "./prove.ts";
 import { api, every, price, reader, tokensOf, Unread, Waiting, type Send } from "./reader.ts";
 import { begin, keyFor, names, Shelf } from "./store.ts";
 import type { Case, Found, LearnEvent, OnCase, Opened, Price, Reader, Reading, Sheet, Source, Work } from "./types.ts";
@@ -34,6 +34,14 @@ export const nobody: Who = { by: "patterns", name: PLAIN };
 export const byHand = (name = "The coding agent"): Who => ({ by: "by hand", name });
 export const withKey = (key: string | undefined, base?: string): Who => ({ by: "api", name: "A model, with the key kept on this machine", send: api(key, base) });
 export interface Around { /** Dollars above which a person is asked first; LARGE when nothing is said. */ large?: number; catalogue: Pick<Catalogue, "named" | "platform">; tell?: (e: LearnEvent) => void; signal?: AbortSignal | undefined; staff?: string[] }
+
+/** What stands beside an ordinary word when a product is meant by it: its whole name ("monday.com"), or being worked in, and no number, street or day after it. */
+export function asProduct(name: string, s: string): boolean {
+  const word = name.replace(/\.\w+$/, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), cap = `${word[0]!.toUpperCase()}${word.slice(1)}`, tail = /\.\w+$/.exec(name)?.[0];
+  if (tail && s.toLowerCase().includes(name.toLowerCase())) return true;
+  if (new RegExp(`(?<![\\p{L}\\p{N}])${cap} (?:app|account|tool|system|software|login|dashboard|workspace|ticket|inbox|record|project|integration|api)s?(?![\\p{L}])`, "u").test(s)) return true;
+  return new RegExp(`(?<![\\p{L}])(?:in|into|via|through|using|uses?|used|inside|log(?:ged)? (?:in to|into)) (?:our |the )?${cap}(?=$|[.;:)!?]|, (?!\\p{Lu}|\\d)| (?!\\p{Lu}|\\d|of\\b|morning|afternoon|evening|night|to\\b(?= \\p{Lu})))`, "u").test(s);
+}
 
 /** The piece of work on one reading. One for each reading in a process, so that files, decisions and the run meet in one place. */
 export class Learner {
@@ -94,7 +102,7 @@ export class Learner {
       step = "rules"; part("rules", "running"); const cases = got.cases.map((c) => borne(c, clean)); r.cases = cases; r.sheet = got.sheet;
       const proof: Proof = { sheet: got.sheet, cases, texts: clean, sources: r.sources, said: limitsSaid(talks.filter((s) => !s.source.held).map(pure)) };
       const back = cases.filter((c) => c.held).length; step = "testing"; part("rules", "done"); part("testing", "running", back ? { says: `Trying each rule on ${back} ${back === 1 ? "case" : "cases"} that ${back === 1 ? "was" : "were"} kept back` } : { says: "Too few cases to keep any back" });
-      const claims = [...got.claims, ...this.#platforms([...docs, ...talks].map(pure))], held = claims.map((c) => ({ c, s: stood(c, proof) })), { all: stands, torn } = wins(against(ordered(joined(held.flatMap((x) => x.s ?? []), proof), proof), proof), proof);
+      const claims = [...got.claims, ...this.#platforms([...docs, ...talks].map(pure))], held = claims.map((c) => ({ c, s: stood(c, proof) })), { all: stands, torn } = wins(against(ordered(joined(changed(held.flatMap((x) => x.s ?? []), proof), proof), proof), proof), proof);
       // Whatever the reader offered is a finding by now, or inside one, or it is told here with why not.
       const seen = new Set(stands.flatMap(function inside(s: Stood): Claim[] { return [s.claim, ...(s.other ? [s.other] : []), ...(s.also ?? []).flatMap(inside)]; }));
       const refused: Refused[] = [...got.untaken, ...held.filter((x) => x.c.offered && !seen.has(x.c)).map((x) => ({ claim: x.c, why: doubtOf(x.c, proof) ?? "nothing in the files bears it out", by: "code" as const }))], before = this.shelf.now().untaken ?? [];
@@ -150,11 +158,14 @@ export class Learner {
 
   /** Products the files name, by the names people use. Said by staff or written down: a customer's own bank is nothing to the agent. */
   #platforms(texts: Text[]): Claim[] {
-    const out = new Map<string, Claim>();
+    const out = new Map<string, Claim>(), plain = new Map<string, boolean>();
+    // A name that is an ordinary word as well (Unit, Front, Monday) is one the catalogue does not take for a product in small letters.
+    const ordinary = (name: string) => { const had = plain.get(name); if (had !== undefined) return had; const is = !name.includes(" ") && !this.#at.catalogue.named(`so ${name.toLowerCase().replace(/\.\w+$/, "")} thing`).length; plain.set(name, is); return is; };
     for (const { source, opened } of texts) for (const l of opened.lines) {
       if (!l.at || l.who === "customer" || l.who === "unknown" || !/[A-Z]/.test(l.words.slice(1))) continue;
       for (const s of sentencesOf(l.words)) for (const n of this.#at.catalogue.named(s)) {
-        const said = new RegExp(`(?<![\\p{L}])${n.name.split(" ").pop()!.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "u").test(s) || /\b(in|on|through|via|using|from)\b/.test(s); if (!said || (l.kind === "turn" && !/\b(in|on|through|via|using|from|with|by) (?:the |our |my )?[A-Z]/.test(s))) continue;
+        const last = n.name.split(" ").pop()!.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), said = new RegExp(`(?<![\\p{L}])${last}`, "u").test(s) || /\b(in|on|through|via|using|from)\b/.test(s); if (!said || (l.kind === "turn" && !/\b(in|on|through|via|using|from|with|by) (?:the |our |my )?[A-Z]/.test(s))) continue;
+        if (ordinary(n.name) && !asProduct(n.name, s)) continue;
         const c = out.get(n.platform) ?? { kind: "platform" as const, says: `${n.name} is used.`, written: [], done: [], platform: n.platform }; (l.kind === "turn" ? c.done : c.written).push({ source: source.id, at: l.at, words: s }); out.set(n.platform, c);
       }
     }

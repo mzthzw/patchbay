@@ -5,7 +5,7 @@ import { cap, cut, lead } from "../guide/words.ts";
 import { plainly } from "../rules/draft.ts";
 import { inDigits } from "./acts.ts";
 import { round } from "./induce.ts";
-import { asFact, count, judge, lineOf, names, sized, tidy, turns, withNumber, withUnit } from "./judge.ts";
+import { asFact, count, judge, lineOf, names, sized, tidy, turns, went, withNumber, withUnit, type Turn } from "./judge.ts";
 import { keyOfClaim, type Claim } from "./patterns.ts";
 import type { Case, Found, Line, Opened, Passage, Sheet, Source } from "./types.ts";
 
@@ -83,7 +83,7 @@ function notesOf(c: Claim, p: Proof): string[] {
 }
 
 /** What is known of a claim once it was held against everything. Undefined: nothing bears it out. */
-export interface Stood { claim: Claim; written: Passage[]; done: Passage[]; otherwise: Passage[]; count?: Found["count"]; tested?: Found["tested"]; stands: Found["stands"]; room?: Found["room"]; practice?: { when: string; from: string; to: string }; rivals?: string[]; tells?: Found["tells"]; /** Another document says otherwise. */ other?: Claim; notes: string[]; /** What was offered as well and is taken into this one. */ also?: Stood[]; /** What comes before it where both speak. */ after?: { by: Stood; kept: number; of: number }[] }
+export interface Stood { claim: Claim; written: Passage[]; done: Passage[]; otherwise: Passage[]; count?: Found["count"]; tested?: Found["tested"]; stands: Found["stands"]; room?: Found["room"]; practice?: { when: string; from: string; to: string; /** Somebody saw the other number, and the cases between the two bear it out. */ seen?: true }; rivals?: string[]; tells?: Found["tells"]; /** Another document says otherwise. */ other?: Claim; notes: string[]; /** What was offered as well and is taken into this one. */ also?: Stood[]; /** What comes before it where both speak. */ after?: { by: Stood; kept: number; of: number }[] }
 export function stood(c: Claim, p: Proof): Stood | undefined {
   const written = c.written.flatMap((x) => quoted(x, p.texts) ?? []), seen = c.done.flatMap((x) => { const q = quoted(x, p.texts); return q && q.who !== "customer" ? [q] : []; });
   let done = seen, otherwise = (c.otherwise ?? []).flatMap((x) => quoted(x, p.texts) ?? []), kept: Found["count"], tested: Found["tested"], notes = notesOf(c, p), tells: Found["tells"], practice: Stood["practice"], space: Found["room"];
@@ -109,6 +109,26 @@ export function stood(c: Claim, p: Proof): Stood | undefined {
   const stands: Found["stands"] = !written.length ? (of + (tested?.of ?? 0) <= 1 || done.length <= 1 ? "once" : "unwritten") : kept && of < 3 && !kept.kept ? "written only" : !of && !otherwise.length ? "written only" : practice || (kept && share < 0.5) ? "not followed" : "agreed";
   return { claim: c, written, done, otherwise, stands, notes, ...(kept ? { count: kept } : {}), ...(tested ? { tested } : {}), ...(space ? { room: space } : {}), ...(practice ? { practice } : {}), ...(c.rivals?.length ? { rivals: c.rivals } : {}), ...(tells ? { tells } : {}) };
 }
+/** The last number on the near side: "> 7", "<= 7", ">= 8" and "< 8" days all part after 7. */
+const parts = (t: Turn, sheet: Sheet) => (sheet.facts[t.fact]?.type === "whole" && (t.op === ">=" || t.op === "<") ? t.value - 1 : t.value);
+const up = (t: Turn) => t.op[0] === ">";
+/** A written limit, and somebody who read the cases gives the same rule with another number. Where the cases between the two went by the other, both are shown and a person is asked. */
+export function changed(all: Stood[], p: Proof): Stood[] {
+  const cases = p.cases.filter((c) => !c.held && !c.aside), gone = new Set<Stood>(), ends = (s: Stood) => JSON.stringify(s.tells?.then);
+  const out = all.map((w) => {
+    if (!w.written.length || !w.tells?.when || w.claim.held || w.tells.then.end === undefined) return w; const mine = turns(w.tells.when, p.sheet).filter((t) => t.op !== "=="), about = names(w.tells.when); let now = w;
+    for (const s of all) {
+      if (s === w || s.written.length || !s.tells?.when || ends(s) !== ends(w) || !about.every((n) => names(s.tells!.when!).includes(n))) continue;
+      const differ = turns(s.tells.when, p.sheet).flatMap((u) => { const t = mine.find((t) => t.fact === u.fact && up(t) === up(u) && t.unit === u.unit); return t && u.op !== "==" && parts(t, p.sheet) !== parts(u, p.sheet) ? [{ t, u }] : []; }); if (differ.length !== 1) continue;
+      const { t, u } = differ[0]!, n = parts(u, p.sheet) + (parts(t, p.sheet) === t.value ? 0 : 1), when = withNumber(w.tells.when, t, n), a = judge(w.tells.when, p.sheet), b = judge(when, p.sheet); if (typeof a === "string" || typeof b === "string") continue;
+      const between = cases.filter((c) => { const x = a.on(c), y = b.on(c); return x !== null && y !== null && x !== y; }), other = between.filter((c) => b.on(c) === went(w.tells!.then, c)), named = (p.said[t.fact] ?? []).filter((x) => x.n === u.value); if (!other.length || other.length / between.length < LEAST || (other.length < 2 && !named.length)) continue;
+      const k = count(w.tells.when, w.tells.then, cases, p.sheet), { tested: _, ...rest } = w; gone.add(s);
+      now = { ...rest, ...(w.tested ? { tested: w.tested } : {}), count: { kept: k.yes.length, of: k.yes.length + k.no.length }, stands: "not followed", practice: { when, from: withUnit(t.value, t, p.sheet), to: withUnit(n, t, p.sheet), seen: true }, otherwise: uniqAt([...other.flatMap((c) => lineOf(w.tells!.then, c) ?? []), ...named.map((x) => x.at), ...w.otherwise]).slice(0, MOST) }; takeIn(now, s); break;
+    }
+    return now;
+  });
+  return out.filter((s) => !gone.has(s));
+}
 /** A rule is not broken where another came before it: a bill with no order number goes back, however large it is. Those cases are taken out of the count, where the other rule turns on something else and holds. */
 export function ordered(all: Stood[], p: Proof): Stood[] {
   // One rule seen to hold may be what another gave way to, so it is gone over until nothing changes.
@@ -121,26 +141,27 @@ const which = (s: Stood, p: Proof): string => { if (!s.tells?.when) return ""; c
 function once(all: Stood[], p: Proof): Stood[] {
   const firm = all.filter((s) => s.tells?.when && !s.claim.rest && s.count && s.count.of >= 3 && s.count.kept / s.count.of >= 0.8).map((s) => ({ s, on: judge(s.tells!.when, p.sheet), about: names(s.tells!.when!) }));
   return all.map((s) => {
-    if (!s.written.length || !s.tells?.when || !s.count || s.count.kept === s.count.of) return s; const mine = names(s.tells.when), others = firm.filter((f) => f.s !== s && !f.about.some((n) => mine.includes(n))), first = (c: Case) => others.some((f) => typeof f.on !== "string" && f.on.on(c) === true && count(undefined, f.s.tells!.then, [c], p.sheet).yes.length === 1);
+    if (!s.written.length || !s.tells?.when || !s.count || s.count.kept === s.count.of) return s; const mine = names(s.tells.when), others = firm.filter((f) => f.s !== s && !f.about.some((n) => mine.includes(n))), first = (c: Case) => others.some((f) => typeof f.on !== "string" && f.on.on(c) === true && went(f.s.tells!.then, c));
     return spared(s, first, p);
   });
 }
 /** The same rule, with the cases left out of the count that went another way because something else came first. */
-function spared(s: Stood, first: (c: Case) => boolean, p: Proof): Stood {
-    if (!s.tells?.when || !s.count) return s; const open = count(s.tells.when, s.tells.then, p.cases.filter((c) => !c.held), p.sheet), back = count(s.tells.when, s.tells.then, p.cases.filter((c) => c.held), p.sheet), no = open.no.filter((c) => !first(c)), late = back.no.filter((c) => !first(c)); if ((no.length === open.no.length && late.length === back.no.length) || !(open.yes.length + no.length)) return s;
-    const of = open.yes.length + no.length, share = of ? open.yes.length / of : 0, { practice, tested: _, ...rest } = s, better = practice && practice.when !== s.tells.when ? (share < 0.75 && of >= 3 ? moved(s.tells.when, s.tells.then, { ...p, cases: p.cases.filter((c) => !first(c)) }) : undefined) : practice, still = better ? { practice: { when: better.when, from: better.from, to: better.to } } : {}, tried = back.yes.length + late.length, gone = new Set([...open.no, ...back.no].filter(first).map((c) => c.source + (c.endAt?.at ?? "")));
+function spared(s: Stood, before: (c: Case) => boolean, p: Proof): Stood {
+    // A case between the written number and the one people go by is what the person is asked about, so nothing takes it out of the count.
+    if (!s.tells?.when || !s.count) return s; const over = s.practice?.seen ? judge(s.practice.when, p.sheet) : undefined, first = (c: Case) => before(c) && !(over && typeof over !== "string" && over.on(c) === false), open = count(s.tells.when, s.tells.then, p.cases.filter((c) => !c.held), p.sheet), back = count(s.tells.when, s.tells.then, p.cases.filter((c) => c.held), p.sheet), no = open.no.filter((c) => !first(c)), late = back.no.filter((c) => !first(c)); if ((no.length === open.no.length && late.length === back.no.length) || !(open.yes.length + no.length)) return s;
+    const of = open.yes.length + no.length, share = of ? open.yes.length / of : 0, { practice, tested: _, ...rest } = s, better = practice && !practice.seen && practice.when !== s.tells.when ? (share < 0.75 && of >= 3 ? moved(s.tells.when, s.tells.then, { ...p, cases: p.cases.filter((c) => !first(c)) }) : undefined) : practice, still = better ? { practice: { when: better.when, from: better.from, to: better.to, ...(practice?.seen ? { seen: true as const } : {}) } } : {}, tried = back.yes.length + late.length, gone = new Set([...open.no, ...back.no].filter(first).map((c) => c.source + (c.endAt?.at ?? "")));
     return { ...rest, ...still, count: { kept: open.yes.length, of }, ...(tried >= TOO_FEW ? { tested: { kept: back.yes.length, of: tried } } : {}), otherwise: s.otherwise.filter((x) => !gone.has(x.source + x.at)), stands: s.stands !== "not followed" ? s.stands : "practice" in still || share < 0.5 ? "not followed" : "agreed" };
 }
 /** Two rules that speak of the same cases and end them differently. Where one is seen to come first, the other says so and is counted without those cases. Where neither is, a person has to say. */
 export function wins(all: Stood[], p: Proof): { all: Stood[]; torn: { a: Stood; b: Stood; of: number; went: [number, number] }[] } {
   const cases = p.cases.filter((c) => !c.held && !c.aside), torn: ReturnType<typeof wins>["torn"] = [], after = new Map<Stood, NonNullable<Stood["after"]>>();
-  const rules = all.flatMap((s) => { const j = s.claim.kind === "rule" && s.tells?.when && s.tells.then.end !== undefined && !s.tells.then.not && !s.claim.rest && !s.claim.held ? judge(s.tells.when, p.sheet) : undefined; return j && typeof j !== "string" ? [{ s, on: new Set(cases.filter((c) => j.on(c) === true)), ends: [s.tells!.then.end!].flat() }] : []; });
+  const rules = all.flatMap((s) => { const j = s.claim.kind === "rule" && s.tells?.when && s.tells.then.end !== undefined && !s.tells.then.not && !s.claim.rest && !s.claim.held ? judge(s.practice?.when ?? s.tells.when, p.sheet) : undefined; return j && typeof j !== "string" ? [{ s, on: new Set(cases.filter((c) => j.on(c) === true)), ends: [s.tells!.then.end!].flat() }] : []; });
   for (const [i, a] of rules.entries()) for (const b of rules.slice(i + 1)) {
     if (a.ends.some((e) => b.ends.includes(e))) continue; const both = [...a.on].filter((c) => b.on.has(c)); if (both.length < 2) continue;
     const na = both.filter((c) => a.ends.includes(c.end)).length, nb = both.filter((c) => b.ends.includes(c.end)).length; if (!na && !nb) continue;
     const [win, lose, n] = na >= nb ? [a, b, na] : [b, a, nb]; if (n / both.length >= 0.75) after.set(lose.s, [...(after.get(lose.s) ?? []), { by: win.s, kept: n, of: both.length }]); else torn.push({ a: a.s, b: b.s, of: both.length, went: [na, nb] });
   }
-  const told = new Map(all.map((s): [Stood, Stood] => { const l = after.get(s); if (!l) return [s, s]; const first = l.map((x) => ({ then: x.by.tells!.then, on: judge(x.by.tells!.when, p.sheet) })); return [s, { ...spared(s, (c) => first.some((f) => typeof f.on !== "string" && f.on.on(c) === true && count(undefined, f.then, [c], p.sheet).yes.length === 1), p) }]; }));
+  const told = new Map(all.map((s): [Stood, Stood] => { const l = after.get(s); if (!l) return [s, s]; const first = l.map((x) => ({ then: x.by.tells!.then, on: judge(x.by.practice?.when ?? x.by.tells!.when, p.sheet) })); return [s, { ...spared(s, (c) => first.some((f) => typeof f.on !== "string" && f.on.on(c) === true && count(undefined, f.then, [c], p.sheet).yes.length === 1), p) }]; }));
   for (const [s, l] of after) told.get(s)!.after = l.map((x) => ({ ...x, by: told.get(x.by)! }));
   return { all: all.map((s) => told.get(s)!), torn: torn.map((t) => ({ ...t, a: told.get(t.a)!, b: told.get(t.b)! })) };
 }
