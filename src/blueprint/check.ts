@@ -17,6 +17,7 @@ import { about as concerns, breaks } from "../runtime/facts.ts";
 import { unknownIn } from "../runtime/money.ts";
 import { asked as askedOf } from "../runtime/wire.ts";
 import { OWN } from "../runtime/names.ts";
+import { fitted } from "../runtime/model.ts";
 import { inReach, isPattern, matches } from "../runtime/rules.ts";
 import { expressions, FLOW_ROOTS, paths, reading, ROOTS } from "../runtime/values.ts";
 import type { Problem, StepId } from "../server/api.ts";
@@ -24,6 +25,7 @@ import { ABILITIES, asked, through } from "./abilities.ts";
 import { keyOf } from "./file.ts";
 import { openAt, type Open } from "./open.ts";
 import { BLUEPRINT } from "./schema.ts";
+import { sift } from "./sift.ts";
 import { patchAt, putAt, renameAt, shapeFaults, type Fix, type Path } from "./shape.ts";
 import { platformOf, widen, type Light, type Shelf } from "./shelf.ts";
 import type { BookFile } from "../rules/file.ts";
@@ -39,10 +41,12 @@ export interface CheckOptions {
   where?: (path: Path) => { file?: string; line: number };
   /** Whether a file beside agent.yaml exists. */
   has?: (file: string) => boolean;
+  /** What stands in it. Without this nothing is said of what only code may use. */
+  read?: (file: string) => string | undefined;
   /** Name of the folder it is in. */
   folder?: string;
   /** Names of the other agents, rule books and knowledge bases here. */
-  agents?: string[]; /** The teams they lead, by the one that leads. */ teams?: Record<string, Team>; /** Everybody in those teams, with all they can do. */ crew?: Blueprint[]; books?: string[]; /** One of those rule books, opened. */ book?: (name: string) => Pick<BookFile, "book" | "line"> | undefined; bases?: { name: string; sources: string[] }[];
+  agents?: string[]; /** The teams they lead, by the one that leads. */ teams?: Record<string, Team>; /** Everybody in those teams, with all they can do. */ crew?: Blueprint[]; books?: string[]; /** One of those rule books, opened. */ book?: (name: string) => Pick<BookFile, "book" | "line"> | undefined; bases?: { name: string; sources: string[]; /** What is wrong in its own file. */ wrong?: { line?: number; says: string }[]; /** Whether its pages have been read since it was last changed. */ read?: "built" | "changed" | "never" }[];
 }
 
 export interface Reached { platform: string; calls: Partial<Record<Effect, number>>; scopes: string[] }
@@ -92,7 +96,8 @@ export { scopesFor };
 export const check = (blueprint: Blueprint, shelf: Shelf, options: CheckOptions = {}): Problem[] => inspect(blueprint, shelf, options).problems;
 
 export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOptions = {}): Inspection {
-  const b = blueprint;
+  // What is of the wrong type is said once, and read past: the rest of the file is still looked at.
+  const past: string[] = [], b = sift(blueprint, BLUEPRINT, (path) => past.push(path.join("\0"))) as Blueprint ?? {} as Blueprint;
   const out: Problem[] = [], bad: string[] = [], open: Open[] = [];
   const said = new Set<string>();
   const show = (path: Path) => {
@@ -100,17 +105,18 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
     return path.map((p) => { const name = Array.isArray(node) && typeof p === "number" ? keyOf(node[p]) ?? String(p) : String(p); node = Array.isArray(node) && typeof p === "string" ? node.find((x) => keyOf(x) === p) : node?.[p]; return name; }).join(".");
   };
   const say = (path: Path, level: Problem["level"], says: string, fixes: Fix[] = [], more: { step?: StepId; from?: string; open?: NonNullable<Problem["open"]> } = {}) => {
-    const at = show(path);
+    const at = show(path), here = path.join("\0");
+    if (bad.length && past.some((x) => here.startsWith(x) && (here.length === x.length || here[x.length] === "\0")) && !bad.includes(here)) return;
     if (said.has(`${at}\0${says}`)) return;
     said.add(`${at}\0${says}`);
     const { step, ...rest } = more;
     out.push({ at, ...options.where?.(path), step: step ?? STEP[String(path[0])] ?? "job", level, says, ...rest, ...(fixes.length ? { fixes } : {}) });
   };
-  const put = (path: Path, value: unknown, label?: string): Fix => putAt(b, path, value, label);
-  const rename = (path: Path, name: string): Fix => renameAt(b, path, name);
+  const put = (path: Path, value: unknown, label?: string): Fix => putAt(blueprint, path, value, label);
+  const rename = (path: Path, name: string): Fix => renameAt(blueprint, path, name);
 
   // ---- the outside
-  shapeFaults(b, BLUEPRINT, (path, says, fixes) => { bad.push(path.join("\0")); say(path, "stop", says, fixes); });
+  shapeFaults(blueprint, BLUEPRINT, (path, says, fixes) => { bad.push(path.join("\0")); say(path, "stop", says, fixes); });
   const sound = (path: Path) => { const p = path.join("\0"); return !bad.some((x) => x === p || x.startsWith(p + "\0")); };
   const list = <T>(v: unknown): T[] => (Array.isArray(v) ? (v.filter(isObject) as T[]) : []);
   const platforms = list<PlatformUse>(b.platforms), tools = list<Tool>(b.tools), flows = list<Flow>(b.flows), tests = list<Test>(b.tests), starts = list<Start>(b.starts);
@@ -139,7 +145,8 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
   if (Array.isArray(b.starts) && !starts.length && !flows.some((f) => f.starts?.length)) say(["starts"], "stop", "nothing sets it going", [put(["starts"], [{ on: "message" }], "Start when someone writes to it")]);
 
   // ---- platforms
-  if (!platforms.length && !members0 && sound(["platforms"])) say(["platforms"], "stop", "pick at least one platform for it to work in");
+  // One that only answers from its knowledge needs none.
+  if (!platforms.length && !members0 && sound(["platforms"]) && !list(b.knowledge).length) say(["platforms"], "stop", "pick at least one platform for it to work in, or a knowledge base to answer from");
   const seen = new Set<string>();
   for (const [i, p] of platforms.entries()) {
     if (typeof p.id !== "string") continue;
@@ -149,8 +156,8 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
     const found = shelf.platform(p.id);
     if (!found) {
       const all = shelf.platforms();
-      const near = nearest(p.id, all.flatMap((r) => [r.id, r.name]), 6, 0.4).map((n) => all.find((r) => r.id === n || r.name === n)!.id).filter((x, n, a) => a.indexOf(x) === n).slice(0, 3);
-      say([...path, "id"], "stop", `there is no platform "${p.id}"${near.length ? `; nearest: ${near.join(", ")}` : "; add its API with `patchbay add <address or file>`"}`, near.map((n) => put([...path, "id"], n)));
+      const near = nearest(p.id, all.flatMap((r) => [r.id, r.name]), 6, 0.6).map((n) => all.find((r) => r.id === n || r.name === n)!.id).filter((x, n, a) => a.indexOf(x) === n).slice(0, 3);
+      say([...path, "id"], "stop", `there is no platform "${p.id}"${near.length ? `; nearest: ${near.join(", ")}` : ""}. To bring it in, save the description of its API and run \`node tools/own.ts --id ${p.id} --name "${p.id}" --file <the file>\`; without one, say to the person that it cannot be reached`, near.map((n) => put([...path, "id"], n)));
       continue;
     }
     home.set(name, found);
@@ -178,7 +185,7 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
     by.set(who, (by.get(who) ?? new Set()).add(r.op.id));
     if (r.use) used.add(r.use.alias ?? r.use.id);
   }
-  const used = new Set<string>();
+  const used = new Set<string>(), confirm = new Map<string, { problem: Problem; says: string; places: string[] }>();
   const kinds = new Map<string, { known: Kinds; all: () => string[] }>();
 
   /** An event is matched by its exact name, so one the platform never sends would never start anything. */
@@ -232,7 +239,7 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
         const mine = nearest(name, Object.keys(around.input), 1, 0.5)[0];
         const finds = around.inputAt && POINTS.test(name) ? shelf.related(op.id).filter((x) => x.needs.endsWith(`.${name}`)).slice(0, 2) : [];
         const wanted = m.at.length === 1 ? shapeOf(op, name) : undefined;
-        say(spot, "stop", `${id}: ${m.says}${finds.length ? `; found with ${finds.map((f) => f.id).join(" or ")}` : ""}`, mine ? [put(spot, `input.${mine}`, `Use the input "${mine}"`)] : m.at.length === 1 && around.inputAt ? [{ label: `Ask for "${name}"`, patch: merge(patchAt(b, [...around.inputAt, inputName(name)], { type: typeName(wanted), about: wanted?.note ?? words(name), required: true }), patchAt(b, spot, `input.${inputName(name)}`)) }] : []);
+        say(spot, "stop", `${id}: ${m.says}${finds.length ? `; found with ${finds.map((f) => f.id).join(" or ")}` : ""}`, mine ? [put(spot, `input.${mine}`, `Use the input "${mine}"`)] : m.at.length === 1 && around.inputAt ? [{ label: `Ask for "${name}"`, patch: merge(patchAt(blueprint, [...around.inputAt, inputName(name)], { type: typeName(wanted), about: wanted?.note ?? words(name), required: true }), patchAt(blueprint, spot, `input.${inputName(name)}`)) }] : []);
       } else say(spot, "stop", `${id}: ${m.says}${close.length ? `; nearest: ${close.join(", ")}` : m.among?.length ? `; it takes ${some(m.among)}` : ""}`, m.why === "unknown" ? close.map((n) => rename(spot, n)) : close.map((n) => put(spot, n)));
     }
     // What the vendor's service holds to, though its description does not say so.
@@ -259,10 +266,21 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
       const find = o.kind === "code" ? shelf.related(op.id).find((x) => x.needs.split(".").at(-1) === o.name) : undefined;
       const read = find && shelf.get(find.id), where = read && listAt(read.result, read.record);
       const idField = where && Object.keys(shapeAt(read!.result, [...where, "*"]).shape?.fields ?? {}).find((k) => /^(id|key|code|sys_id|uuid|gid)$/i.test(k) || k.toLowerCase() === o.name.toLowerCase());
+      // The same value in many places is one thing to confirm, said at the first of them.
+      const same = `${r.head}\0${o.name}\0${JSON.stringify(o.value)}`, was = o.kind === "code" ? confirm.get(same) : undefined;
+      if (was) {
+        const place = show(spot.slice(0, 2)), fix = was.problem.fixes?.[0];
+        if (!was.places.includes(place)) { was.places.push(place); was.problem.says = `${was.says}. The same in ${was.places.slice(1).join(", ") || "another place there"}`; } else if (was.places.length === 1) was.problem.says = `${was.says}. The same in another place there`;
+        // One setting then goes in all of them.
+        if (fix) for (const f of was.problem.fixes!) f.patch = merge(f.patch, patchAt(blueprint, spot, `setting.${name}`));
+        continue;
+      }
       say(spot, "note", `${id}: ${o.says}`, o.kind === "field" ? [] : [
-        { label: `Make it a setting`, patch: merge({ settings: { [name]: { about: `${words(o.name)} in ${platform?.name ?? r.head}`, value: o.value } } }, patchAt(b, spot, `setting.${name}`)) },
-        ...(idField ? [{ label: `Look it up with ${find!.id}`, patch: merge({ settings: { [name]: { about: `${words(o.name)} in ${platform?.name ?? r.head}`, call: find!.id, give: ["result", ...where!, "0", idField].join(".") } } }, patchAt(b, spot, `setting.${name}`)) }] : []),
+        { label: `Make it a setting`, patch: merge({ settings: { [name]: { about: `${words(o.name)} in ${platform?.name ?? r.head}`, value: o.value } } }, patchAt(blueprint, spot, `setting.${name}`)) },
+        ...(idField ? [{ label: `Look it up with ${find!.id}`, patch: merge({ settings: { [name]: { about: `${words(o.name)} in ${platform?.name ?? r.head}`, call: find!.id, give: ["result", ...where!, "0", idField].join(".") } } }, patchAt(blueprint, spot, `setting.${name}`)) }] : []),
       ], { open: o.kind });
+      const now = out.at(-1);
+      if (o.kind === "code" && now?.at === show(spot)) confirm.set(same, { problem: now, says: now.says, places: [show(spot.slice(0, 2))] });
     }
 
     // Asked for at sign-in, or not.
@@ -346,7 +364,7 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
         const f = around.input[p[1]];
         if (f) { shape = fieldShape(f.type); continue; }
         const n = nearest(p[1], Object.keys(around.input), 2, 0.4);
-        say(path, "stop", `${holder} has no input "${p[1]}"${n.length ? `; nearest: ${n.join(", ")}` : ""}`, [...n.map((x) => swap(`input.${p[1]}`, `input.${x}`)), ...(around.inputAt ? [{ label: `Add an input "${p[1]}"`, patch: patchAt(b, [...around.inputAt, p[1]], { type: "text", about: words(p[1]) }) }] : [])]);
+        say(path, "stop", `${holder} has no input "${p[1]}"${n.length ? `; nearest: ${n.join(", ")}` : ""}`, [...n.map((x) => swap(`input.${p[1]}`, `input.${x}`)), ...(around.inputAt ? [{ label: `Add an input "${p[1]}"`, patch: patchAt(blueprint, [...around.inputAt, p[1]], { type: "text", about: words(p[1]) }) }] : [])]);
       } else if (root === "steps") {
         if (p[1] === undefined) continue;
         // In a flow a later step may lead back here, so whether it is done by now is for the flow's own checks.
@@ -543,11 +561,11 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
   const reached = (op: Light) => !!inReach(b.reach, platforms, op);
 
   // ---- flows
-  const flowIds = new Set(flows.map((f) => f.id)), members = list<Team["members"][number]>(b.team?.members);
+  const flowIds = new Set(flows.map((f) => f.id)), members = list<Team["members"][number]>(b.team?.members).map((m) => (typeof m.agent === "string" ? m : { ...m, agent: "" }));
   /** What the flow's own checks may know of this agent. Whether a call is there, and takes what it is sent, is looked at here. */
   const known: FlowKnown = {
-    flows: flows.filter((f) => Array.isArray(f.steps)), members: members.map((m) => m.agent), settings: Object.keys(settings),
-    tools: Object.fromEntries(tools.map((t) => [t.name, (effects.get(t.name) ?? []).some((e) => e !== "read")])), bases: list<{ base: string }>(b.knowledge).map((k) => k.base),
+    flows: flows.filter((f, i) => Array.isArray(f.steps) && sound(["flows", i])), members: members.map((m) => m.agent), settings: Object.keys(settings),
+    tools: Object.fromEntries(tools.map((t) => [t.name, (effects.get(t.name) ?? []).some((e) => e !== "read")])), bases: list<{ base: string }>(b.knowledge).map((k) => k.base).filter(Boolean),
     call: (id) => ({ effect: resolve(id).op?.effect ?? "?" }),
   };
   for (const [fi, flow] of flows.entries()) {
@@ -675,7 +693,7 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
         const what = all.map((e) => { const r = [...new Set(did.filter((o) => o.effect === e).map((o) => o.record))]; return `${VERB[e].replace(/s( |$)/, "$1")}${r.length && r.length < 4 ? ` ${either(r).replaceAll('"', "").replace(/ or ([^ ]+)$/, " and $1")}` : ""}`; });
         const each = kinds.includes("oauth-code");
         say([...path, "as"], "note", `one account for everybody: whoever talks to it can ${what.length > 1 ? `${what.slice(0, -1).join(", ")} and ${what.at(-1)}` : what[0]} in ${found.name}, whatever their own rights there${each ? "" : `. ${found.name} has no sign-in for each person`}`,
-          each ? [{ label: "Have each person sign in", patch: patchAt(b, path, { as: "person", auth: "oauth-code", ...(lone ? { alone: { auth: p.auth === "oauth-code" ? own : p.auth } } : {}) }) }] : [], { step: "connect" });
+          each ? [{ label: "Have each person sign in", patch: patchAt(blueprint, path, { as: "person", auth: "oauth-code", ...(lone ? { alone: { auth: p.auth === "oauth-code" ? own : p.auth } } : {}) }) }] : [], { step: "connect" });
       }
     } else if (p.as === "person") {
       if (p.alone && kinds.length && !kinds.includes(p.alone.auth as never)) say([...path, "alone", "auth"], "stop", `${found.name} does not sign in with "${p.alone.auth}"; use ${either(kinds)}`, [put([...path, "alone", "auth"], own)]);
@@ -759,17 +777,21 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
     // The order things must happen in. Said where nothing here sees to the earlier part.
     for (const h of shelf.facts(p.id)?.holds ?? []) if ("after" in h) for (const op of mine) {
       if (op.effect === "read" || !concerns(h, op)) continue;
-      const first = h.after.toLowerCase().replace(/[^a-z]/g, "");
-      if ([...calls.values()].some((o) => o !== op && platformOf(o.id) === p.id && (matches(h.after, o.id) || o.record.toLowerCase().replace(/[^a-z]/g, "").startsWith(first.replace(/s$/, "")) || o.id.replace(/[^a-z]/g, "").includes(first)))) continue;
+      // "Space lookup" and "Page read" ask for a read of that record. What is only being made has nothing to read yet.
+      const what = h.after.replace(/\s+(lookup|read)$/i, ""), looks = what !== h.after, first = what.toLowerCase().replace(/[^a-z]/g, ""), told = singles(what);
+      if (looks && op.effect !== "change" && singles(op.record).join() === told.join()) continue;
+      if ([...calls.values()].some((o) => o !== op && platformOf(o.id) === p.id && (!looks || o.effect === "read") && ((looks && singles(o.record).every((w) => told.includes(w))) || matches(h.after, o.id) || o.record.toLowerCase().replace(/[^a-z]/g, "").startsWith(first.replace(/s$/, "")) || o.id.replace(/[^a-z]/g, "").includes(first)))) continue;
       const maker = [...by].find(([, ids]) => ids.has(op.id))![0], ti = tools.findIndex((t) => t.name === maker);
-      say(ti >= 0 ? ["tools", ti] : ["platforms", i], "note", `${op.id}: ${h.says} Nothing here looks at the ${h.after.toLowerCase()} first`, [], { from: h.from });
+      say(ti >= 0 ? ["tools", ti] : ["platforms", i], "note", `${op.id}: ${h.says} Nothing here does that first`, [], { from: h.from });
     }
   }
-  for (const [name] of Object.entries(settings)) if (!usedSettings.has(name)) say(["settings", name], "note", "nothing uses it", [put(["settings", name], null, "Take it out")]);
+  const elsewhere = settingsRead([...tools.flatMap((t) => codeOf(t.steps)), ...flows.flatMap((f) => codeOf(f.steps))], JSON.stringify([{ ...b, settings: undefined }, ...(options.book && Array.isArray(rules?.books) ? rules!.books!.map((n) => options.book!(n)?.book ?? "") : [])]), options.read);
+  for (const [name] of Object.entries(settings)) if (!usedSettings.has(name) && !elsewhere(name)) say(["settings", name], "note", "nothing uses it", [put(["settings", name], null, "Take it out")]);
 
   // ---- abilities
   for (const id of asked(b)) {
-    const a = ABILITIES.find((x) => x.id === id)!;
+    const a = ABILITIES.find((x) => x.id === id);
+    if (!a) continue;
     const [group, one] = id.split(".") as [string, string?];
     const path: Path = ["abilities", group, ...(group === "web" ? [one!] : group === "read" || group === "make" ? [((b.abilities as any)[group] as string[]).indexOf(one!)] : [])];
     if (!a.ready) say(path, "note", `"${a.label}" does nothing yet. ${a.how}`);
@@ -784,7 +806,7 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
   for (const [i, m] of members.entries()) {
     const path: Path = ["team", "members", i, "agent"];
     if (m.agent === b.name) say(path, "stop", "an agent cannot be in its own team");
-    else if (options.agents && !options.agents.includes(m.agent)) { const c = nearest(m.agent, options.agents.filter((a) => a !== b.name), 2, 0.3); say(path, "stop", `there is no agent "${m.agent}" here${c.length ? `; nearest: ${c.join(", ")}` : ""}`, c.map((n) => put(path, n))); }
+    else if (m.agent && options.agents && !options.agents.includes(m.agent)) { const c = nearest(m.agent, options.agents.filter((a) => a !== b.name), 2, 0.3); say(path, "stop", `there is no agent "${m.agent}" here${c.length ? `; nearest: ${c.join(", ")}` : ""}`, c.map((n) => put(path, n))); }
   }
   if (b.team && sound(["team"])) for (const f of checkTeam(b.team, b.name, options.teams)) {
     const i = f.at[0] === "members" ? members.findIndex((m) => m.agent === f.at[1]) : -1, path: Path = ["team", ...(i >= 0 ? ["members", i] : f.at)];
@@ -793,7 +815,12 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
   if (options.bases) for (const [i, k] of list<{ base: string; sources?: string[] }>(b.knowledge).entries()) {
     const base = options.bases.find((x) => x.name === k.base);
     if (!base) { const c = nearest(k.base ?? "", options.bases.map((x) => x.name), 2, 0.3); say(["knowledge", i, "base"], "stop", `there is no base knowledge/${k.base}${c.length ? `; nearest: ${c.join(", ")}` : `; make it with \`patchbay kb new ${k.base}\``}`, c.map((x) => put(["knowledge", i, "base"], x))); }
-    else for (const [n, s] of (k.sources ?? []).entries()) if (!base.sources.includes(s)) { const c = nearest(s, base.sources, 2, 0.3); say(["knowledge", i, "sources", n], "stop", `${k.base} has no source "${s}"; it has ${either(base.sources)}`, c.map((x) => put(["knowledge", i, "sources", n], x))); }
+    else {
+      for (const w of base.wrong ?? []) say(["knowledge", i, "base"], "stop", `knowledge/${k.base}/base.yaml${w.line ? `:${w.line}` : ""}  ${w.says}`);
+      if (!base.wrong?.length && !base.sources.length) say(["knowledge", i, "base"], "note", `there is nothing in ${k.base} yet, so it answers nothing; put pages in it with \`patchbay kb add ${k.base} <file>\``);
+      else if (base.read && base.read !== "built") say(["knowledge", i, "base"], "note", `${k.base} ${base.read === "never" ? "has not been read yet" : "has changed since it was read"}, and nothing can be tried until it is: \`patchbay kb build ${k.base}\``);
+    }
+    if (base && !base.wrong?.length) for (const [n, s] of (k.sources ?? []).entries()) if (!base.sources.includes(s)) { const c = nearest(s, base.sources, 2, 0.3); say(["knowledge", i, "sources", n], "stop", `${k.base} has no source "${s}"; it has ${either(base.sources)}`, c.map((x) => put(["knowledge", i, "sources", n], x))); }
   }
 
   // ---- what it takes with it, and what it is held to
@@ -839,6 +866,11 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
       const mine = isObject(does.input) ? does.input : {};
       for (const k of Object.keys(given)) if (!mine[k]) say([...at, "script", n, "with", k], "stop", `"${called}" has no input "${k}"${Object.keys(mine).length ? `; it has ${either(Object.keys(mine))}` : ""}`, nearest(k, Object.keys(mine), 1, 0.4).map((x) => rename([...at, "script", n, "with", k], x)));
       for (const [k, f] of Object.entries(mine)) if (isObject(f) && f.required && given[k] === undefined) say([...at, "script", n, "with", k], "stop", `"${called}" needs "${k}"`);
+        // Held as the tool holds what a model gives it. What is worked out while the test runs cannot be known here.
+        else if (isObject(f) && typeof f.type === "string" && given[k] !== undefined && expressions(given[k]).length === 0) {
+          const place: Path = [...at, "script", n, "with", k], bad = fitted({ [k]: f as unknown as Field }, { [k]: given[k] }).wrong[0], word = f.type === "yes/no" ? { yes: true, no: false }[String(given[k]).toLowerCase()] : undefined;
+          if (bad && sound(place)) say(place, "stop", `for "${called}", ${bad}`, word === undefined ? [] : [put(place, word)]);
+        }
     }
     for (const [n, e] of (Array.isArray(t.then) ? t.then : []).entries()) {
       if (!isObject(e)) continue;
@@ -966,4 +998,19 @@ function locate(given: Record<string, unknown>, name: string, body: Shape | unde
   // Inside the one list or group the call takes, where that is where the field belongs.
   const wrapper = Object.entries(body?.fields ?? {}).find(([k, s]) => Object.hasOwn(given, k) && Object.keys((s.items ?? s).fields ?? {}).some((f) => bare(f) === bare(names[0]!)));
   return wrapper ? [wrapper[0], ...(wrapper[1].type === "array" ? [0] : []), ...names] : names;
+}
+/** The words of a record's name, each as one of its kind. */
+const singles = (s: string): string[] => s.toLowerCase().split(/[^a-z]+/).filter(Boolean).map((w) => w.replace(/s$/, ""));
+/** The files its steps run, those inside other steps too. */
+const codeOf = (steps: unknown): string[] => (Array.isArray(steps) ? steps.filter(isObject).flatMap((s) => [...(typeof s.code === "string" ? [s.code] : []), ...codeOf(s.do), ...codeOf(s.steps), ...(Array.isArray(s.together) ? s.together.flatMap(codeOf) : [])]) : []);
+/** Whether a setting is read outside the steps: in a text, in a rule book, or in code and what that code brings in. */
+function settingsRead(files: string[], text: string, read?: (file: string) => string | undefined): (name: string) => boolean {
+  const seen = new Map<string, string>(), go = (file: string) => {
+    if (seen.has(file)) return;
+    const src = read?.(file) ?? ""; seen.set(file, src);
+    for (const [, to] of src.matchAll(/(?:from|import)\s*\(?\s*["'](\.{1,2}\/[^"']+)["']/g)) { const at = file.split("/").slice(0, -1); for (const x of to!.split("/")) if (x === "..") at.pop(); else if (x !== ".") at.push(x); go(at.join("/")); }
+  };
+  files.forEach(go);
+  const code = [...seen.values()].join("\n"), unsure = files.length > 0 && (!read || /\bsettings?\??\.?\[(?!\s*["'`])/.test(code));
+  return (name) => unsure || new RegExp(`\\bsetting\\.${name}\\b`).test(text) || new RegExp(`\\b${name}\\b`).test(code);
 }

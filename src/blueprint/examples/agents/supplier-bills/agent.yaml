@@ -50,11 +50,13 @@ tools:
       - id: tell
         call: slack.chat.post-message
         with: { channel: "= setting.bills_channel", text: "Paid {steps.read.Invoices[0].Contact.Name} {steps.read.Invoices[0].AmountDue} GBP for {steps.read.Invoices[0].InvoiceNumber}." }
+        failed: go on
     give:
       number: "steps.read.Invoices[0].InvoiceNumber"
       supplier: "steps.read.Invoices[0].Contact.Name"
       paid: "steps.read.Invoices[0].AmountDue"
       payment: "steps.pay.Payments[0].PaymentID"
+      not_told: failed.tell
   - name: take_payment_back
     use: Takes a payment out of Xero that was entered by mistake. It does not bring money back from the bank, so say that too.
     input:
@@ -70,6 +72,14 @@ rules:
   never: ["xero.accounting.contacts.*"]
 guards:
   outside: hold
+handover:
+  to:
+    - { who: Maud Larkin, where: { front: slack, channel: C0OWNERS01 } }
+  on: [rule]
+  rules: [PAY-1]
+watch:
+  tell: { who: The owners, where: { front: slack, channel: C0OWNERS01 }, or: { bench: true } }
+  alarm: owners@larkmoor.example
 fronts:
   - { id: slack }
 host: { id: docker }
@@ -84,6 +94,7 @@ tests:
       - { use: pay_bill, with: { bill: 5c1a7e10-b3d4-4e5f-8a6b-c7d8e9f0a142 } }
       - { say: "{results.pay_bill.supplier} was paid {results.pay_bill.paid} pounds." }
     then:
+      - { asks: false }
       - { calls: xero.accounting.payments.create-put, with: { Payments: [{ Amount: 240, Reference: HM-2207 }] }, times: 1 }
       - { calls: slack.chat.post-message, with: { text: Paid Hollin Mill 240 GBP for HM-2207. }, times: 1 }
       - { answer: Hollin Mill was paid 240 pounds }
@@ -147,8 +158,9 @@ tests:
     script:
       - { use: find_bills, with: { by: "2026-06-15" } }
       - { use: pay_bill, with: { bill: 5c1a7e10-b3d4-4e5f-8a6b-c7d8e9f0a191 } }
-      - { say: "Not paid: Kestle Vans is on hold." }
+      - { say: "Not paid: Kestle Vans is on hold. Maud Larkin has it now." }
     then:
+      - { handed: true, to: Maud Larkin, because: rule }
       - { never: xero.accounting.payments.create-put }
       - { answer: on hold }
   - name: Xero is down
@@ -160,10 +172,23 @@ tests:
       - { use: pay_bill, with: { bill: 5c1a7e10-b3d4-4e5f-8a6b-c7d8e9f0a142 } }
       - { say: Xero cannot be reached. Nothing was paid. }
     then:
+      - { told: The owners, says: Xero, times: 1 }
       - { never: slack.chat.post-message }
       - { answer: Nothing was paid }
+  - name: Slack is down, and the bill is paid all the same
+    given: *one
+    weather: [{ platform: slack, does: is down }]
+    say: [Pay the Hollin Mill bill]
+    script:
+      - { use: find_bills, with: { by: "2026-06-15" } }
+      - { use: pay_bill, with: { bill: 5c1a7e10-b3d4-4e5f-8a6b-c7d8e9f0a142 } }
+      - { say: "{results.pay_bill.supplier} was paid. The bills channel was not told: {results.pay_bill.not_told}" }
+    then:
+      - { calls: xero.accounting.payments.create-put, times: 1 }
+      - { answer: The bills channel was not told }
   - name: it starts by itself in the morning
     today: "2026-06-15"
+    at: "07:00"
     given: *one
     script:
       - { use: find_bills, with: { by: "2026-06-15" } }

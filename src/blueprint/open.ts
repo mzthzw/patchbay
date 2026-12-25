@@ -20,7 +20,8 @@ export function openAt(op: Operation, given: Record<string, unknown>, facts: Fac
     if (Array.isArray(v)) return v.forEach((x, i) => look(x, [...at, String(i)]));
     const name = at.findLast((x) => !/^\d+$/.test(x)) ?? "";
     if (name && ADDED.test(name) && !/^\d+$/.test(at.at(-1)!)) out.push({ kind: "field", name, at, says: `"${name}" is a field of their own, so its name and what it takes must be checked in the account` });
-    if (isObject(v)) return Object.entries(v).forEach(([k, x]) => look(x, [...at, k]));
+    // The key of a key and its value is a name the writer picks, as in a tag or a property.
+    if (isObject(v)) return Object.entries(v).forEach(([k, x]) => { if (!(k === "key" && "value" in v)) look(x, [...at, k]); });
     if (known(v) || (typeof v !== "string" && typeof v !== "number") || v === "" || !CHOSEN.test(name) || ADDED.test(name)) return;
     const s = shapeFor(op, at);
     if (s?.choices || s?.format === "date" || s?.format === "date-time" || SHARED.test(String(v)) || listed.has(String(v).toLowerCase())) return;

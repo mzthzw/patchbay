@@ -76,11 +76,12 @@ A flow in the agent's own `flows` is started in two ways:
 
 ## When something fails
 
-- **A platform is down or refuses.** The tool ends there and the model is told. Where the rest of the tool is worth doing without that step, look up `patchbay show blueprint tools.steps.call`.
+- **A platform is down or refuses.** The tool ends there and the model is told. Where the rest is worth doing without that step, such as a message after a payment, write `failed: go on` on the step and give `failed.<step>` back, so that the person hears what is missing.
 - **It fails half way.** Order the steps so that what is left behind is harmless: read, then decide, then the one write that matters, then the message about it. If two writes belong together, use a flow, where each step has its `undo`.
 - **It runs twice.** Read the record again just before the write, and stop if the work is done already. Do not rely on the model to remember.
 - **The answer is empty.** Add a `stop` with a sentence a person can use: "There is no such bill." An empty list is not a fault, but a write with an empty id is.
-- **Nobody is there.** A schedule or an event starts work with no person signed in. Look up `patchbay show blueprint platforms.alone`, and say who hears about it when it cannot go on.
+- **Nobody is there.** A schedule or an event starts work with no person signed in. Look up `patchbay show blueprint platforms.alone`. Name who hears of it when it cannot go on, and where: `patchbay show blueprint watch`. They are told by code, also when the model is what fails.
+- **It should not go on alone.** Somebody asks for a person, a rule stops it, it is about a subject or an amount that a person takes. Name who takes over and where they are told: `patchbay show blueprint handover`. Without it, whoever asks for a person is told that there is none.
 
 ## Taking it back
 
@@ -106,10 +107,11 @@ Write each so that it fails if the thing it guards is taken out. Try that once: 
 3. Just under and just over every amount.
 4. Each approval: yes, no, and nobody has answered yet (`approve: wait`).
 5. Each rule that stops something, with `never` for the call and `answer` for what the person is told.
-6. A platform that is down (`weather`), and that nothing is claimed that did not happen.
+6. A platform that is down (`weather`), that nothing is claimed that did not happen, and that somebody is told (`told`).
 7. Every start that has nobody there.
 8. Each way back.
-9. For a flow: every end it can come to, with the answer that is no, the one that comes late, and the date that moves (`later`).
+9. What goes to a person (`handed`), with who and why.
+10. For a flow: every end it can come to, with the answer that is no, the one that comes late, and the date that moves (`later`).
 
 `never` alone is weak, since it also passes when the agent did nothing at all. Put it beside something that did happen.
 
@@ -131,7 +133,8 @@ What it does not say, and what the owner of the bakery answered:
 | Who sees it? There are two owners | Either, but not the one who asked |
 | And if they do not answer? | After two working days it is dropped |
 | Is there a most for one day? | 10,000 pounds |
-| Anybody who must not be paid? | Suppliers on hold. Their account number starts with HOLD |
+| Anybody who must not be paid? | Suppliers on hold. Their account number starts with HOLD. Maud deals with those |
+| Who hears when it cannot go on? | Both owners, in their own channel |
 | A payment made by mistake? | Take it out of Xero, after a yes |
 
 Where each part went:
@@ -143,6 +146,8 @@ Where each part went:
 | I want to see anything big | Rule PAY-2 in the book `paying-suppliers`: asks an owner, not the one who asked, with two working days |
 | A most for one day, suppliers on hold | Rules PAY-3 and PAY-1 |
 | Never pay the same bill twice | `pay_bill` reads the bill again just before it pays, and stops when nothing is owed |
+| Maud deals with those on hold | `handover`, for rule PAY-1 |
+| Who hears when it cannot go on | `watch` |
 | A mistake | The tool `take_payment_back`, with `ask: always` |
 | When they are due | `starts.schedule`, weekdays at 8 |
 
@@ -165,4 +170,4 @@ cp src/blueprint/examples/rules/paying-suppliers.yaml rules/
 rm -r agents/supplier-bills rules/paying-suppliers.yaml
 ```
 
-Four more stand beside it in `src/blueprint/examples/agents/`: `stock-lookup` (reads only, with a code step), `order-desk` (refunds, an approver looked up, what each may see), `front-desk` (a team) and `first-days` (two flows that take weeks).
+Four more stand beside it in `src/blueprint/examples/agents/`: `stock-lookup` (reads only, with a code step), `order-desk` (refunds, an approver looked up, what each may see, who takes over), `front-desk` (a team) and `first-days` (two flows that take weeks).

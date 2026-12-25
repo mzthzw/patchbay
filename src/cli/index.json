@@ -1,5 +1,5 @@
 {
-"cli": { "of": "533d81a72413", "commands": [
+"cli": { "of": "2e3c94dfb66c", "commands": [
   {"name":"find","about":"Find calls of any platform by what they do, in plain words. Gives their ids; read one with `show` before using it","does":"read","args":[{"name":"words","about":"What it should do: \"email an invoice\"","type":"text","place":true,"required":true},{"name":"platform","about":"Only these platforms","type":"list"},{"name":"effect","about":"Only calls with these effects","type":"list","choices":["read","create","change","delete","send","money","access"]},{"name":"limit","about":"How many; 12 if left out","type":"number"}]},
   {"name":"show","about":"Read one call in full (what it takes, what comes back, its limits), or a platform, or an agent","does":"read","args":[{"name":"id","about":"A call's id from `find`, a platform's, or an agent's name","type":"text","place":true,"required":true},{"name":"part","about":"Only a part of a call: \"body.lines\", \"result.Invoices\"","type":"text","place":true}]},
   {"name":"platforms","about":"Which platforms are known, and how many calls each has here","does":"read","args":[{"name":"words","about":"Only those whose name holds this","type":"text","place":true}]},
@@ -19,8 +19,8 @@
   {"name":"pull","about":"Fetch a vendor's published description again and read it into the catalogue","does":"outside","args":[{"name":"platform","about":"The platform's id, from `platforms`","type":"text","place":true,"required":true}]},
   {"name":"doctor","about":"What is ready on this machine and what is not, each with what to do about it","does":"read","args":[]}
 ] },
-"blueprint": { "of": "5da0760ee39b", "commands": [
-  {"name":"show blueprint","does":"read","about":"What agent.yaml may hold: every field with what it takes and a true example. Say which part, such as tools.steps, or `values` or `conditions` for how expressions are written","args":[{"name":"part","about":"The field, from the top: tools, tools.steps, starts.schedule. All top fields if left out","type":"text","place":true}]}
+"blueprint": { "of": "2d76528c867d", "commands": [
+  {"name":"show blueprint","does":"read","about":"What agent.yaml may hold: every field with what it takes and a true example. Say which part, such as tools.steps, `values` or `conditions` for how expressions are written, or `example` for a whole agent","args":[{"name":"part","about":"The field, from the top: tools, tools.steps, starts.schedule. Several with commas between them. All top fields if left out","type":"text","place":true}]}
 ] },
 "exports": { "of": "308d186d0648", "commands": [
   {"name":"write","does":"files","about":"Write an agent out in full for another tool, into out/<agent>/<tool>, with a list of how each part of it is carried there. Without --to it says where it can go","args":[{"name":"agent","type":"text","place":true,"required":true,"about":"The agent, as in agents/<name>"},{"name":"to","type":"text","about":"Where: n8n"},{"name":"with","type":"list","about":"Settings of that output, as name=value"}]},

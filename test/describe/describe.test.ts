@@ -20,9 +20,6 @@ import { REAL, repo } from "../help/repo.ts";
 const AGENTS = ["first-days", "front-desk", "order-desk", "stock-lookup", "supplier-bills"], ours = join(REAL, EXAMPLES);
 const all = everyPart(), { shop, run, root } = await repo();
 const stops = (at: string, name: string) => { const r = problemsOf(at, name, shop.shelf); return [...r.agent.sheet.faults.map((f) => JSON.stringify(f)), ...r.problems.filter((p) => p.level === "stop").map((p) => `${p.at}: ${p.says}`)]; };
-/** The checker refuses these in every case today, so there is nothing true to show. Take one out when it is not so. */
-const NONE = new Set(["flows.stuck.table", "flows.stuck.table.table"]);
-
 test("the agents the examples are cut from pass the checker", () => { for (const a of AGENTS) assert.deepEqual(stops(ours, a), [], a); });
 
 test("their own tests pass", async () => {
@@ -36,7 +33,7 @@ test("every part has an example, and what is printed is what stands in the file"
   const files = new Map<string, unknown>();
   for (const p of all) {
     const s = sampleOf(p);
-    if (!s) { assert.ok(NONE.has(p.path) || !inUse(p), `${p.path} has no example`); continue; }
+    if (!s) { assert.ok(!inUse(p), `${p.path} has no example`); continue; }
     assert.doesNotThrow(() => parse(s.yaml), p.path);
     if (!s.from) continue;
     const whole = files.get(s.from.file) ?? parse(readFileSync(join(REAL, s.from.file), "utf8")); files.set(s.from.file, whole);
@@ -60,18 +57,12 @@ test("the example of every setting is taken by the checker", () => {
   for (const host of hosts.size ? [...hosts].map(([id, options]) => ({ id, options })) : [whole.host]) { writeFileSync(at, stringify({ ...whole, host })); assert.deepEqual(stops(root, "order-desk"), []); }
 });
 
-test("whatever may be left out for want of an example is refused still", () => {
-  const at = join(root, "agents/first-days/agent.yaml"), whole = parse(readFileSync(join(ours, "agents/first-days/agent.yaml"), "utf8"));
-  whole.flows[0].stuck = { table: "leads" }; writeFileSync(at, stringify(whole));
-  assert.match(stops(root, "first-days").join(), /table/);
-});
-
 test("every page is short enough to be read over MCP, and says no pattern raw", () => {
   for (const p of all) { const t = partPage(p); assert.ok(t.length < 12_000, `${p.path}: ${t.length}`); assert.doesNotMatch(t, /text that fits/, p.path); }
   for (const k of Object.keys(PAGES)) assert.ok(pageText(PAGES[k]!()).length < 12_000, k);
   const seen = new Set<Schema>(), walk = (s: Schema): void => { if (seen.has(s)) return; seen.add(s); if (s.pattern) assert.ok(PATTERNS[s.pattern], `no words for ${s.pattern}`); [...Object.values(s.properties ?? {}), ...(s.oneOf ?? []), ...(s.items ? [s.items] : []), ...(typeof s.additionalProperties === "object" ? [s.additionalProperties] : [])].forEach(walk); };
   walk(shape().root.schema);
-  for (const p of shape().root.parts) assert.ok(frontPage().includes(`\n  ${p.name} `), p.name);
+  for (const p of shape().root.parts) assert.ok(new RegExp(`\\n  ${p.name} |leave them out: .*\\b${p.name}\\b`).test(frontPage()), p.name);
 });
 
 test("what a part goes with is there", () => { for (const [k, v] of Object.entries(GOES)) for (const n of [k, ...v.map(([to]) => to)]) assert.ok(shape().all.has(n) || PAGES[n], n); });
@@ -95,17 +86,24 @@ test("--json gives a schema that stands by itself", () => {
   }
 });
 
+test("the command shows every part by its name", async () => {
+  for (const p of all) { const r = await run(["show", "blueprint", p.path]); assert.ok(r.text.startsWith(p.path), p.path); assert.doesNotThrow(() => JSON.stringify(r.data), p.path); }
+});
+
 test("the command: the front page, a part, a language, a wrong name", async () => {
-  assert.match((await run("show blueprint")).text, /\n  tools +needed/); assert.match((await run("show blueprint tools.steps")).text, /^tools\.steps\n/); assert.match((await run("show blueprint tools steps")).text, /^tools\.steps\n/);
+  assert.match((await run("show blueprint")).text, /\n  job +needed/); assert.match((await run("show blueprint tools.steps")).text, /^tools\.steps\n/); assert.match((await run("show blueprint tools steps")).text, /^tools\.steps\n/);
   assert.match((await run("show blueprint values")).text, /count\(/); assert.match((await run("show blueprint conditions")).text, /working_days/);
   assert.deepEqual(((await run("show blueprint starts.schedule")).data as { required: string[] }).required, ["on", "cron", "zone", "do"]);
+  // Several at once, a whole agent, and the word people try for a kind of step.
+  for (const s of ["show blueprint tools.steps,values", "show blueprint tools.steps values"]) assert.match((await run(s)).text, /^tools\.steps\n[^]*\n----\n[^]*count\(/);
+  assert.match((await run("show blueprint example")).text, /^src\/blueprint\/examples\/agents\/front-desk\/agent\.yaml\n/); assert.match((await run("show blueprint example order-desk")).text, /name: order-desk/);
+  await assert.rejects(run("show blueprint flows.steps.end"), (e: Error & { next: string[] }) => e.next[0] === "patchbay show blueprint flows.steps.stop");
+  // Each kind in full where there is room; what is worked out is in quotes in a set on one line.
+  const steps = (await run("show blueprint tools.steps")).text; assert.match(steps, /\ncall\n  call  +needed/); assert.match(steps, /user-id: "= input\.email" }/);
   await assert.rejects(run("show blueprint tols"), (e: Error & { next: string[] }) => /there is no "tols"/.test(e.message) && e.next[0] === "patchbay show blueprint tools");
 });
 
 // ---- words for every field
 
 const bare = (p: Part) => !settingsGroup(p) && !p.kind && !(p.schema.description ?? p.core.description) && !(p.schema.enum?.length === 1);
-/** Fields that had no description on 2026-12-24. No other may join them. */
-const WITHOUT = new Set(readFileSync(join(import.meta.dirname, "without-words.txt"), "utf8").split("\n").filter(Boolean));
-test("no new field comes without a description", () => { assert.deepEqual(all.filter(bare).map((p) => p.path).filter((p) => !WITHOUT.has(p)), []); });
-test("every field has a description", { todo: "the list for src/blueprint/schema.ts is handed over" }, () => { assert.deepEqual(all.filter(bare).map((p) => p.path), []); });
+test("every field has a description", () => { assert.deepEqual(all.filter(bare).map((p) => p.path), []); });

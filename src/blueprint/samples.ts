@@ -4,7 +4,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import { Document, isCollection, parse, visit } from "yaml";
+import { Document, isCollection, isScalar, parse, visit } from "yaml";
 import { ownPlace } from "../options/full.ts";
 import { options } from "../options/index.ts";
 import { parts } from "../options/paths.ts";
@@ -29,10 +29,10 @@ export interface Sample {
 interface Seen { file: string; at: Key[]; value: unknown; /** The set of fields it stands in. */ round: unknown; size: number }
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
-/** Short sets and lists on one line, the rest laid out. */
+/** Short sets and lists on one line, the rest laid out. In a set on one line a comma ends a value, so what is worked out stands in quotes there. */
 export function yamlOf(value: unknown): string {
   const doc = new Document(value, { aliasDuplicateObjects: false });
-  visit(doc, { Collection(_, node) { if (isCollection(node) && JSON.stringify(node.toJS(doc)).length <= 96) { node.flow = true; return visit.SKIP; } return undefined; } });
+  visit(doc, { Collection(_, node) { if (isCollection(node) && JSON.stringify(node.toJS(doc)).length <= 96) { node.flow = true; visit(node, { Scalar(at, s) { if (at !== "key" && isScalar(s) && typeof s.value === "string" && s.value.startsWith("=")) s.type = "QUOTE_DOUBLE"; } }); return visit.SKIP; } return undefined; } });
   return doc.toString({ lineWidth: 0 }).trimEnd();
 }
 
@@ -97,13 +97,16 @@ function setting(p: Part): Sample | undefined {
   return { yaml: yamlOf({ [names[0]!]: names[0] === "fronts" ? [at] : at }), value: o ? set[p.name] : set };
 }
 
+/** What a schema takes, without what it says about it. */
+const bare = ({ description: _, ...rest }: Schema): Schema => rest;
+
 /** One example of a part. Undefined: none of the example agents has it, which a test does not allow. */
 export function sampleOf(p: Part): Sample | undefined {
   if (settingsGroup(p)) return setting(p);
   const all = look(), found = (path: string): Seen | undefined => [...(all.get(path) ?? [])].sort((a, b) => a.size - b.size || JSON.stringify(a.round).length - JSON.stringify(b.round).length)[0];
   let hit = found(p.path), of: string | undefined;
   // The same field of a part beside it, where they are one and the same.
-  if (!hit) for (const x of shape().all.values()) if (x !== p && x.name === p.name && (x.schema === p.schema || isDeepStrictEqual(x.schema, p.schema)) && (hit = found(x.path))) { of = x.path; break; }
+  if (!hit) for (const x of shape().all.values()) if (x !== p && x.name === p.name && (x.schema === p.schema || isDeepStrictEqual(bare(x.schema), bare(p.schema))) && (hit = found(x.path))) { of = x.path; break; }
   // What sets a flow going is written as what sets an agent going.
   if (!hit && p.path.startsWith("flows.starts.")) { of = p.path.slice("flows.".length); hit = found(of); }
   if (!hit) return undefined;

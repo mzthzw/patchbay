@@ -64,7 +64,8 @@ export const commands: Command[] = [
       const shelf = shelfOf(here);
       for (const p of g.platform ?? []) if (!shelf.platform(p)) throw new Mistake(`there is no platform "${p}"; nearest: ${nearest(p, shelf.platforms().map((x) => x.id), 3, 0).join(", ")}`, ["patchbay platforms"]);
       const hits = here.catalogue.find(g.words, { ...(g.platform ? { platforms: g.platform } : {}), ...(g.effect ? { effects: g.effect } : {}), limit: g.limit ?? 12 });
-      return { text: hitsText(hits), data: hits, ok: true, ...(hits[0] ? { next: [`patchbay show ${hits[0].id}`] } : { next: ["patchbay platforms"] }) };
+      const not = unspoken(here, g, (hits.length < 12 ? here.catalogue.find(g.words, { ...(g.platform ? { platforms: g.platform } : {}), limit: 12 }) : hits).map((h) => h.id));
+      return { text: [hitsText(hits), ...not.says].join("\n\n"), data: hits, ok: true, next: [...(hits[0] ? [`patchbay show ${hits[0].id}`] : []), ...not.next, ...(hits[0] ? [] : ["patchbay platforms"])] };
     },
   },
   {
@@ -128,7 +129,7 @@ export const commands: Command[] = [
       const [{ patchAgent }, { problemsOf }] = await Promise.all([agentsAt(), usedAt()]), shelf = shelfOf(here), before = new Set(problemsOf(here.root, g.name, shelf).problems.map((p) => `${p.at} ${p.says}`));
       const r = patchAgent(here.root, g.name, json(g.patch, "the patch"), g.from, { by: here.caller === "person" ? "terminal" : here.caller, why: g.because }), all = problemsOf(here.root, g.name, shelf).problems, fresh = all.filter((p) => !before.has(`${p.at} ${p.says}`));
       if (r.changed.length) here.tell({ type: "changed", agent: g.name, revision: r.agent.sheet.revision, files: r.changed, by: here.caller === "person" ? "terminal" : here.caller } as never);
-      return { text: [r.changed.length ? `Changed ${r.changed.map((f) => `agents/${g.name}/${f}`).join(", ")}` : "Nothing was different, so nothing was written.", `revision ${r.agent.sheet.revision}`, fresh.length ? `New since this change:\n${problemLines(g.name, fresh)}` : "", all.length > fresh.length ? `${count(all.length - fresh.length, "thing")} it already had to put right` : ""].filter(Boolean).join("\n"), data: { changed: r.changed, revision: r.agent.sheet.revision, problems: all }, next: [`patchbay check ${g.name}`, `patchbay test ${g.name}`] };
+      return { text: [r.changed.length ? `Changed ${r.changed.map((f) => `agents/${g.name}/${f}`).join(", ")}` : "Nothing was different, so nothing was written.", ...(r.said ?? []), `revision ${r.agent.sheet.revision}`, fresh.length ? `New since this change:\n${problemLines(g.name, fresh)}` : "", all.length > fresh.length ? `${count(all.length - fresh.length, "thing")} it already had to put right` : ""].filter(Boolean).join("\n"), data: { changed: r.changed, revision: r.agent.sheet.revision, problems: all }, next: [`patchbay check ${g.name}`, `patchbay test ${g.name}`] };
     },
   },
   {
@@ -138,7 +139,7 @@ export const commands: Command[] = [
       const flows = names.length === 1 && Array.isArray(seen[0]!.at.agent.sheet.blueprint.flows) ? seen[0]!.at.agent.sheet.blueprint.flows.filter((f) => typeof f?.id === "string") : [], begun: string[] = [];
       if (flows.length) { const { begunWords, knownFrom } = await pathAt(), known = knownFrom(seen[0]!.at.agent.sheet.blueprint, shelf); for (const f of flows) begun.push(`flow ${f.id}: ${begunWords(f, known, flows)}.`); }
       const stops = all.flatMap((a) => a.problems).filter((p) => p.level === "stop").length, notes = all.flatMap((a) => a.problems).length - stops;
-      return { text: [...all.filter((a) => a.problems.length).map((a) => problemLines(a.name, a.problems)), names.length ? (stops || notes ? `${count(stops, "stop")}, ${count(notes, "note")}` : `${names.join(", ")}: nothing wrong`) : "There are no agents yet.", ...begun].join("\n"), data: all, ok: !stops, ...(names.length === 1 ? { next: stops ? [`patchbay agent change ${names[0]} '<patch>' --from <revision> --because "..."`] : [`patchbay test ${names[0]}`] } : {}) };
+      return { text: [...all.filter((a) => a.problems.length).map((a) => problemLines(a.name, a.problems)), names.length ? (stops || notes ? `${count(stops, "stop")}, ${count(notes, "note")}` : `${names.join(", ")}: nothing wrong`) : "There are no agents yet.", ...begun].join("\n"), data: all, ok: !stops, ...(names.length === 1 ? { next: [...await looks(all[0]!.problems), stops ? `patchbay agent change ${names[0]} '<patch>' --from <revision> --because "..."` : `patchbay test ${names[0]}`] } : {}) };
     },
   },
   {
@@ -273,6 +274,28 @@ async function copied(g: Record<string, any>, here: Here) {
   return { text: [`Made agents/${got.name}, a copy of examples/${g.from}`, ...got.brought.map((x) => `With it: ${x}`), ...got.used.map((x) => `Uses what is here: ${x}`)].join("\n"), data: got, next: [`patchbay check ${got.name}`, `patchbay test ${got.name}`] };
 }
 const titled = (n: string) => { const s = n.replace(/-/g, " "); return s[0]!.toUpperCase() + s.slice(1); };
+/** The parts of agent.yaml to look up for what is wrong with its shape, and for the two notes about nobody being there. */
+async function looks(all: { at: string; says: string; level: string }[]): Promise<string[]> {
+  const shape = all.filter((p) => (p.level === "stop" ? /^"[^"]*" (is needed|should be|cannot be)|^there is no "[^"]*" here; it takes/.test(p.says) : /^(handover|watch)$/.test(p.at)));
+  if (!shape.length) return [];
+  const { partAt } = await import("../blueprint/describe.ts"), at = [...new Set(shape.map((p) => partAt(p.at)).filter(Boolean))].slice(0, 4);
+  return at.length ? [`patchbay show blueprint ${at.join(",")}`] : [];
+}
+/** Words of what was asked that none of the calls found speaks of: the nearest calls are always found, and may do something else. */
+const SMALL = new Set("the and for from with who whose what when where which that this their them they our his her its are was were has have had not all any each every one new old into onto over under out off back about after before than then can may must should will does did some somebody someone anyone person people day days today week month year".split(" "));
+function unspoken(here: Here, g: Record<string, any>, found: string[]): { says: string[]; next: string[] } {
+  if (!found.length) return { says: [], next: [] };
+  const said = here.catalogue.named(g.words), of: string[] = g.platform ?? [...new Set(said.map((n) => n.platform))], only = { ...(of.length ? { platforms: of } : {}), limit: 5000 }, named = said.flatMap((n) => [n.name, n.platform]).join(" ").toLowerCase();
+  const words = [...new Set(String(g.words).toLowerCase().split(/[^\p{L}]+/u).slice(1).filter((w) => w.length > 2 && !SMALL.has(w) && !named.includes(w)))];
+  const lost: string[] = [], elsewhere: string[] = [];
+  for (const w of words) { const all = here.catalogue.find(w, only), ids = new Set(all.map((h) => h.id)); if (!all.length) lost.push(w); else if (!of.length && !found.some((id) => ids.has(id))) elsewhere.push(w); }
+  const quoted = (l: string[]) => l.map((w) => `"${w}"`).join(" or ");
+  return {
+    says: [...(lost.length ? [of.length ? `No call of ${of.join(" or ")} speaks of ${quoted(lost)}. One of these may take it as a filter or a field; if none does, say so.` : `No call of any platform here speaks of ${quoted(lost)}. These are only the nearest: if none does what was asked, say so, and do not use one that is like it.`] : []),
+      ...(elsewhere.length ? [`None of these speaks of ${quoted(elsewhere)}; others do.`] : [])],
+    next: elsewhere.slice(0, 2).map((w) => `patchbay find "${w}"`),
+  };
+}
 async function reads(here: Here, n: string, part?: string) {
   const [{ openAgent }, { keyOf }, { stringify }] = await Promise.all([agentsAt(), import("../blueprint/file.ts"), import("yaml")]);
   const a = openAgent(here.root, n), v = part ? partOf(a.sheet.blueprint, part, keyOf) : undefined;

@@ -1,6 +1,7 @@
 // Reading and changing agent.yaml. Comments, order and layout stay as the writer left them; only what changed changes.
 import { createHash } from "node:crypto";
-import { Document, isCollection, isMap, isPair, isScalar, isSeq, LineCounter, parseDocument, type YAMLMap, type Node, type Pair } from "yaml";
+import { Document, isMap, isPair, isScalar, isSeq, LineCounter, parseDocument, type YAMLMap, type Node, type Pair } from "yaml";
+import { print, printed, settled } from "./keep.ts";
 import { BLUEPRINT } from "./schema.ts";
 import type { Blueprint } from "./types.ts";
 
@@ -160,9 +161,9 @@ export function patched(value: unknown, patch: unknown): unknown {
 
 /**
  * Applies a patch and gives the files that changed, as text; null for one to take away. What was in a file of its own stays
- * there, and a new tool or flow goes beside the others.
+ * there, and a new tool or flow goes beside the others. `said`: what a person should hear of it, such as a value that others share.
  */
-export function change(source: string | Folder, patch: unknown): Record<string, string | null> {
+export function change(source: string | Folder, patch: unknown, said: string[] = []): Record<string, string | null> {
   const got = load(typeof source === "string" ? { read: (p) => (p === MAIN ? source : undefined) } : source);
   if (got.faults.length) { const f = got.faults[0]!; throw new Error(`${f.file ?? MAIN} cannot be read, so it cannot be changed: line ${f.line}: ${f.says.split("\n")[0]}`); }
   const next = patched(got.blueprint, patch);
@@ -190,7 +191,7 @@ export function change(source: string | Folder, patch: unknown): Record<string, 
       const value = whole.get(file) && items.length === 1 ? items[0] : items;
       if (!items.length) { out[file] = null; continue; }
       if (equal(value, part.js)) continue;
-      part.doc.contents = settle(part.doc, part.doc.contents as unknown as Node, value) as never;
+      settled(part.doc, value, keyOf, said);
       out[file] = printed(part.doc, got.files[file]!);
     }
     // agent.yaml keeps its pointers where they are, and its own items in their order.
@@ -200,10 +201,12 @@ export function change(source: string | Folder, patch: unknown): Record<string, 
     for (const x of raw) { const file = pointer(x); if (file !== undefined) { if (out[file] !== null) kept.push(x); } else if (n < own.length) kept.push(own[n++]); }
     main[key] = [...kept, ...own.slice(n)];
   }
+  // Read as an empty list where the file says nothing of tools; that is not a change to write down.
+  if (got.raw.tools === undefined && Array.isArray(main.tools) && !main.tools.length) delete main.tools;
   if (!equal(main, got.raw)) {
     const { doc } = got.docs.get(MAIN)!;
     if (!isMap(doc.contents)) doc.contents = doc.createNode({}) as never;
-    settle(doc, doc.contents as unknown as Node, main);
+    settled(doc, main, keyOf, said);
     order(doc.contents as unknown as YAMLMap);
     out[MAIN] = printed(doc, got.files[MAIN]!);
   }
@@ -214,7 +217,7 @@ export function change(source: string | Folder, patch: unknown): Record<string, 
 export function changeText(was: string, patch: unknown): string {
   const doc = parseDocument(was); if (doc.errors.length) throw new Error(`it cannot be read, so it cannot be changed: ${doc.errors[0]!.message.split("\n")[0]}`);
   const next = patched(doc.toJS(), patch); if (!isObject(next) || !isMap(doc.contents)) throw new Error("it is a set of named parts");
-  settle(doc, doc.contents as unknown as Node, next); return printed(doc, was);
+  settled(doc, next, keyOf); return printed(doc, was);
 }
 
 /** A new file. */
@@ -223,71 +226,6 @@ export function write(blueprint: Partial<Blueprint>): string {
   order(doc.contents as unknown as YAMLMap);
   doc.commentBefore = " Everything about this agent. Change it here or on the page; `patchbay check` says what is wrong with it.";
   return print(doc, "");
-}
-
-/** The document as text, with every line that stays the same kept as it was typed. */
-function printed(doc: Document, was: string): string {
-  const next = print(doc, was), then = print(parseDocument(was), was).split("\n"), old = was.split("\n"), now = next.split("\n");
-  if (old.length !== then.length) return next;
-  let a = 0, z = 0;
-  while (a < then.length && a < now.length && then[a] === now[a]) a++;
-  while (z < then.length - a && z < now.length - a && then[then.length - 1 - z] === now[now.length - 1 - z]) z++;
-  const x = then.slice(a, then.length - z), y = now.slice(a, now.length - z);
-  if (x.length * y.length > 4e6) return next;
-  // The longest run of lines both have, so a part put in or taken out does not disturb those after it.
-  const same: Uint32Array[] = Array.from({ length: x.length + 1 }, () => new Uint32Array(y.length + 1));
-  for (let i = x.length - 1; i >= 0; i--) for (let j = y.length - 1; j >= 0; j--) same[i]![j] = x[i] === y[j] ? same[i + 1]![j + 1]! + 1 : Math.max(same[i + 1]![j]!, same[i]![j + 1]!);
-  const mid: string[] = [];
-  for (let i = 0, j = 0; j < y.length; ) if (i < x.length && x[i] === y[j]) { mid.push(old[a + i]!); i++; j++; } else if (i < x.length && same[i + 1]![j]! >= same[i]![j + 1]!) i++; else mid.push(y[j++]!);
-  const out = [...old.slice(0, a), ...mid, ...old.slice(old.length - z)].join("\n");
-  return equal(parseDocument(out).toJS(), doc.toJS()) ? out : next;
-}
-
-/** Whether this file writes `{ a: 1 }` rather than `{a: 1}`. What stands in quotes is text, not a map. */
-const padded = (was: string): boolean => {
-  const bare = was.replace(/"(?:[^"\\\n]|\\.)*"|'[^'\n]*'/g, '""'), of = (r: RegExp) => bare.match(r)?.length ?? 0;
-  return of(/(?:^|[:\-,[])[ \t]*\{[^\s}]/gm) <= of(/(?:^|[:\-,[])[ \t]*\{[ \t]+\S/gm);
-};
-
-function print(doc: Document, was: string): string {
-  // Lists hard against the margin stay that way.
-  const flush = /^[ ]*[\w-]+:[ ]*(#.*)?\n(?:[ ]*#.*\n)*- /m.test(was) && !/^[\w-]+:[ ]*(#.*)?\n(?:[ ]*#.*\n)*[ ]+- /m.test(was);
-  return doc.toString({ lineWidth: 0, indentSeq: !flush, flowCollectionPadding: padded(was) });
-}
-
-/** Makes a node equal to a value while keeping the notes and layout around whatever stays. */
-function settle(doc: Document, node: Node, value: unknown): Node {
-  // What has not changed is left exactly as it was written.
-  if (isCollection(node) && equal(node.toJSON(), value)) return node;
-  if (isMap(node) && isObject(value)) {
-    for (const pair of [...node.items]) if (!Object.hasOwn(value, String(isScalar(pair.key) ? pair.key.value : pair.key))) node.delete(pair.key);
-    for (const [key, v] of Object.entries(value)) {
-      const pair = node.items.find((p) => String(isScalar(p.key) ? p.key.value : p.key) === key) as Pair<unknown, Node | null> | undefined;
-      if (pair) pair.value = pair.value ? settle(doc, pair.value, v) : doc.createNode(v);
-      else node.items.push(doc.createPair(key, v) as never);
-    }
-    return node;
-  }
-  if (isSeq(node) && Array.isArray(value)) {
-    const old = node.items as Node[];
-    const js = old.map((n) => (n && typeof (n as Node).toJSON === "function" ? (n as Node).toJSON() : n));
-    const used = new Set<number>();
-    const pick = (test: (x: unknown, i: number) => boolean) => { const i = js.findIndex((x, n) => !used.has(n) && test(x, n)); if (i >= 0) used.add(i); return i; };
-    // Same item first, then same name, then same position.
-    const from = value.map((v) => pick((x) => equal(x, v)));
-    value.forEach((v, i) => { if (from[i]! < 0 && keyOf(v) !== undefined) from[i] = pick((x) => keyOf(x) === keyOf(v)); });
-    value.forEach((v, i) => { if (from[i]! < 0) from[i] = pick((x, n) => n === i && typeof x === typeof v); });
-    node.items = value.map((v, i) => (from[i]! >= 0 ? settle(doc, old[from[i]!]!, v) : doc.createNode(v))) as never;
-    if (node.items.length && node.flow && node.items.some((x) => isCollection(x))) node.flow = false;
-    return node;
-  }
-  if (isScalar(node) && (value === null || typeof value !== "object")) {
-    if (node.value !== value) { node.value = value; delete node.source; if (typeof value === "string" && value.includes("\n")) node.type = "BLOCK_LITERAL"; }
-    return node;
-  }
-  const fresh = doc.createNode(value) as Node;
-  if (node) { fresh.comment = node.comment ?? null; fresh.commentBefore = node.commentBefore ?? null; }
-  return fresh;
 }
 
 /** New parts go where the schema puts them; parts already there keep their order. */

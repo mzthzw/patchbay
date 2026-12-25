@@ -37,13 +37,12 @@ When a test fails and you cannot see why, try one tool by itself: `patchbay try 
 
 Do not guess a field and do not copy one from memory. Look it up:
 
+- `patchbay show blueprint example` prints a whole small agent, and names the others. Start from it.
 - `patchbay show blueprint` lists the top fields, one line each.
-- `patchbay show blueprint tools.steps` gives one part: what it takes, what is needed, the values allowed, an example that passes `check`, and what it goes with. It goes as deep as the file does.
+- `patchbay show blueprint tools.steps` gives one part: what it takes, what is needed, the values allowed, an example that passes `check`, and what it goes with. It goes as deep as the file does. Ask for several at once with commas: `patchbay show blueprint platforms,tools.steps,values`.
 - `patchbay show blueprint values` is the language inside tools: `= input.bill`, `{person.name}`, `sum(...)`.
 - `patchbay show blueprint conditions` is the language of `when` in rule books and flows. It is not the same one.
 - `--json` gives the JSON Schema of a part.
-
-Five whole agents to read stand in `src/blueprint/examples/agents/`.
 
 ## Where things are written
 
@@ -56,7 +55,7 @@ Five whole agents to read stand in `src/blueprint/examples/agents/`.
 | `flows/<name>.yaml` | Work that takes days or several people, on its own: to try, and to copy from. An agent runs those written in its own `flows` | `patchbay flow check <name>` |
 | `options/` | What the company has settled for all its agents | `patchbay company` |
 
-Leave alone, unless the person asked you to work on Patchbay itself: `catalogue/`, `src/`, `bench/`, `test/`. If a call is missing or wrong in the catalogue, say so. Do not mend it by hand.
+Do not change, unless the person asked you to work on Patchbay itself: `catalogue/`, `src/`, `bench/`, `test/`. Nor do you need to read them: the commands say what is in them. If a call is missing or wrong in the catalogue, say so. Do not mend it by hand.
 
 More on one kind of work: `skills/write-a-rule-book/SKILL.md` and `skills/design-a-flow/SKILL.md`.
 

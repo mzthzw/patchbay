@@ -9,6 +9,7 @@ import { marks } from "../guide/parts.ts";
 import { change, insideOnly, MAIN, patched, read, write, type Folder, type Sheet } from "./file.ts";
 import { openBook } from "../rules/file.ts";
 import type { Team } from "../flows/types.ts";
+import { openBase, standing } from "../knowledge/base.ts";
 import type { Shelf } from "./shelf.ts";
 import type { Blueprint } from "./types.ts";
 import { clashOf, shelfOfCopies, type By, type Clash } from "./versions.ts";
@@ -64,6 +65,15 @@ export function basesIn(root: string): { name: string; sources: string[] }[] {
   });
 }
 
+/** The same with what is wrong in each one's own file, for the checker. */
+function basesHeld(root: string): NonNullable<CheckOptions["bases"]> {
+  return basesIn(root).map((b) => {
+    const f = openBase(root, b.name), wrong = (f?.faults ?? []).map((x) => ({ says: `${x.at ? `${x.at}: ` : ""}${x.says}`, ...(x.line ? { line: x.line } : {}) }));
+    if (f?.base) for (const [i, s] of f.base.sources.entries()) if ("path" in s && s.path && !existsSync(join(f.dir, s.path))) wrong.push({ says: `sources.${s.id}: there is nothing at knowledge/${b.name}/${s.path}`, ...(f.line(["sources", i]) ? { line: f.line(["sources", i])! } : {}) });
+    return { ...b, wrong, ...(f?.base && !wrong.length ? { read: standing(f) } : {}) };
+  });
+}
+
 function placeOf(root: string, name: string): string {
   if (!AGENT_NAME.test(name)) throw new Mistake(`"${name}" cannot be an agent's name: lowercase letters, digits and dashes, e.g. invoice-chaser`);
   return join(root, "agents", name);
@@ -87,20 +97,28 @@ const crewOf = (root: string, agent: Agent): Blueprint[] => [...new Set(Object.v
 
 /** What a blueprint is held against besides the catalogue. */
 export function around(root: string, agent?: Agent): CheckOptions {
-  return { agents: agentsIn(root), books: booksIn(root), book: (n) => openBook(root, n), bases: basesIn(root), ...(agent ? { ...((agent.sheet.blueprint as Partial<Blueprint> | undefined)?.team ? { teams: teamsOf(root, agent), crew: crewOf(root, agent) } : {}), folder: agent.name, where: agent.sheet.where, has: (f) => agent.folder.read(f) !== undefined } : {}) };
+  return { agents: agentsIn(root), books: booksIn(root), book: (n) => openBook(root, n), bases: basesHeld(root), ...(agent ? { ...((agent.sheet.blueprint as Partial<Blueprint> | undefined)?.team ? { teams: teamsOf(root, agent), crew: crewOf(root, agent) } : {}), folder: agent.name, where: agent.sheet.where, has: (f) => agent.folder.read(f) !== undefined, read: (f) => { try { return agent.folder.read(f); } catch { return undefined; } } } : {}) };
 }
+
+/** One slip in a file makes a fault of many lines after it, so each file has one, the first. Files that are not there are each their own. */
+const firstOf = (all: Sheet["faults"]): Sheet["faults"] => all.flatMap((f, i) => {
+  const lost = (x: { says: string }) => /^there is no file |must be a file in the agent's own folder/.test(x.says), same = all.filter((x) => x.file === f.file && !lost(x));
+  if (lost(f)) return same.length ? [] : [f];
+  return all.indexOf(same[0]!) !== i ? [] : [{ ...f, says: `${f.says.split("\n")[0]}${same.length > 1 ? `. ${same.length - 1} more after it, which may all come from this one: put it right and check again` : ""}` }];
+});
 
 export function inspectAgent(root: string, name: string, shelf: Shelf): Inspection & { agent: Agent } {
   const agent = openAgent(root, name);
   // A file that is not YAML is one problem, not the hundred that follow from it.
-  if (agent.sheet.faults.length) return { agent, problems: agent.sheet.faults.map((f) => ({ at: f.file ?? MAIN, ...(f.file ? { file: f.file } : {}), line: f.line, step: "job", level: "stop", says: `cannot be read: ${f.says.split("\n")[0]}` })), calls: new Map(), by: new Map(), effects: new Map(), reach: [], open: [] };
+  if (agent.sheet.faults.length) return { agent, problems: firstOf(agent.sheet.faults).map((f) => ({ at: f.file ?? MAIN, ...(f.file ? { file: f.file } : {}), line: f.line, step: "job", level: "stop", says: `cannot be read: ${f.says}` })), calls: new Map(), by: new Map(), effects: new Map(), reach: [], open: [] };
   return { agent, ...inspect(agent.sheet.blueprint, shelf, around(root, agent)) };
 }
 
 /** Applies a patch. `revision`: what the change was made from; an older one is refused, so nobody's work is lost. */
-export function patchAgent(root: string, name: string, patch: unknown, revision?: string, how: { by?: By; /** Why, as a coding agent gives it. */ why?: string } = {}): { agent: Agent; changed: string[] } {
+export function patchAgent(root: string, name: string, patch: unknown, revision?: string, how: { by?: By; /** Why, as a coding agent gives it. */ why?: string } = {}): { agent: Agent; changed: string[]; /** What a person should hear of how it was written. */ said?: string[] } {
   const agent = openAgent(root, name), copies = shelfOfCopies(root, "agents", name);
   if (revision !== undefined && revision !== agent.sheet.revision) {
+    if (!/^[0-9a-f]{8,}$/.test(revision)) throw new Mistake(`"${revision.slice(0, 40)}" is not a revision of ${name}, which is at ${agent.sheet.revision}. Read it first, so that nothing newer is written over`, [`patchbay show ${name}`]);
     const had = copies.get<Blueprint>(revision), last = copies.all()[0];
     throw new Stale(name, clashOf({ sent: revision, now: agent.sheet.revision, base: had?.value, stands: agent.sheet.blueprint, patch, ...(last?.revision === agent.sheet.revision ? { by: last.by, at: last.at } : { by: "file" }) }));
   }
@@ -112,14 +130,15 @@ export function patchAgent(root: string, name: string, patch: unknown, revision?
     if (Object.keys(put).length) patch = { ...patch, guide: { ...put, ...(patch as any).guide } };
   }
   let files: Record<string, string | null>;
-  try { files = change(agent.folder, patch); } catch (e) { throw new Mistake((e as Error).message); }
+  const said: string[] = [];
+  try { files = change(agent.folder, patch, said); } catch (e) { throw new Mistake((e as Error).message); }
   // An agent is known by its folder. A new name is a new folder, made on purpose.
   if (files[MAIN]) { const next = read({ read: (p) => (p in files ? files[p] ?? undefined : agent.folder.read(p)) }); if (next.blueprint.name !== agent.sheet.blueprint.name && next.blueprint.name !== name) throw new Mistake(`an agent is named by its folder, agents/${name}; copy it to a new folder to give it another name`); }
   const changed = folderAt(agent.path).write(files);
   if (!changed.length) return { agent, changed };
   const next = openAgent(root, name);
   keepAgent(root, next, by, how.why);
-  return { agent: next, changed };
+  return { agent: next, changed, ...(said.length ? { said } : {}) };
 }
 /** Keeps a copy of an agent as it stands, once for each version, so that a later save made from it can be told from newer ones. */
 export function keepAgent(root: string, agent: Agent, by: By, why?: string): void { if (!agent.sheet.faults.length) shelfOfCopies(root, "agents", agent.name).keep({ revision: agent.sheet.revision, by, why, value: agent.sheet.blueprint }); }

@@ -82,7 +82,20 @@ export function findPart(asked: string): Found {
   }
   return { part: at, ...(at.path === names.join(".") ? {} : { as: names.join(".") }) };
 }
+/** The nearest part with fields of its own to a place the checker names, such as tools.find_lamp.steps.lamps.with: tools.steps. */
+export function partAt(place: string): string {
+  let at = shape().root;
+  for (const n of place.split(".")) { const own = homeOf(at), next = own.parts.find((p) => p.name === n) ?? own.parts.filter((p) => p.kind).flatMap((k) => k.parts.filter((p) => p.name === n && (p.parts.length || p.same)))[0]; if (next?.parts.length) at = next; }
+  return at.path;
+}
+/** Words people try for a step, and the kinds that do it. */
+const MEANT: Record<string, string[]> = {
+  tell: ["do", "ask.late"], send: ["do"], message: ["do"], notify: ["do"], call: ["do"], tool: ["do"], if: ["choose"], when: ["choose"], branch: ["choose"], switch: ["choose"], approve: ["ask"], approval: ["ask"], yes: ["ask"],
+  end: ["stop"], finish: ["stop"], done: ["stop"], loop: ["each"], for: ["each"], foreach: ["each"], parallel: ["together"], sleep: ["wait"], delay: ["wait"], agent: ["think"], model: ["think"], handover: ["hand"], flow: ["run"],
+};
 function near(names: string[], under: Part): string[] {
+  const meant = (Object.hasOwn(MEANT, names[0]!.toLowerCase()) ? MEANT[names[0]!.toLowerCase()]! : []).map((x) => `${under.path}.${x}`).filter((x) => shape().all.has(x));
+  if (meant.length) return meant;
   const n = names[0]!, all = [...shape().all.values()], last = names.at(-1)!, end = (p: Part) => p.path.split(".").length;
   // One or two letters wrong is a slip, whatever else the names have in common.
   const alike = (a: string, b: string) => Math.max(likeness(a, b), 1 - distance(a.toLowerCase(), b.toLowerCase()) / Math.max(a.length, b.length));
@@ -134,6 +147,8 @@ export function jsonOf(p: Part, example?: unknown): Record<string, unknown> {
   count(p.schema);
   const defs: Record<string, unknown> = {}, named = new Map<Schema, string>();
   for (const [s, path] of homes) if (s !== p.schema && (round.has(s) || (seen.get(s) ?? 0) > 1)) named.set(s, path);
+  // A list of the same again has no fields, so no path of its own.
+  for (const s of round) if (s !== p.schema && !named.has(s)) named.set(s, `again${named.size}`);
   const out = (s: Schema, top = false): Record<string, unknown> => {
     if (s === p.schema && !top) return { $ref: "#" };
     const name = named.get(s);

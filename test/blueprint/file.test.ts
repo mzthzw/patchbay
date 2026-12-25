@@ -58,10 +58,58 @@ test("agents on disk: made, checked, changed, and not written over by an older c
   assert.deepEqual(agentsIn(root), ["invoice-chaser"]); assert.deepEqual(inspectAgent(root, "invoice-chaser", shelf()).problems, []);
   const was = openAgent(root, "invoice-chaser").sheet.revision, { agent, changed } = patchAgent(root, "invoice-chaser", { title: "Chaser" }, was);
   assert.deepEqual(changed, ["agent.yaml"]); assert.notEqual(agent.sheet.revision, was);
-  assert.throws(() => patchAgent(root, "invoice-chaser", { title: "Late" }, was), Stale); assert.throws(() => patchAgent(root, "invoice-chaser", { name: "other" }), /named by its folder/);
+  assert.throws(() => patchAgent(root, "invoice-chaser", { title: "Late" }, was), Stale); assert.throws(() => patchAgent(root, "invoice-chaser", { title: "Late" }, "latest"), /"latest" is not a revision of invoice-chaser/);
+  assert.throws(() => patchAgent(root, "invoice-chaser", { name: "other" }), /named by its folder/);
   assert.throws(() => openAgent(root, "invoice-chasr"), /nearest: invoice-chaser/); assert.throws(() => openAgent(root, "../x"), /cannot be an agent's name/);
 });
 test("a link that leads out of the folder is refused", () => {
   const out = join(root, "outside"), dir = join(root, "agents", "linked"); mkdirSync(out); mkdirSync(dir, { recursive: true }); writeFileSync(join(out, "a.yaml"), "secret: 1"); symlinkSync(out, join(dir, "tools"));
   const f = folderAt(dir); assert.throws(() => f.read("tools/a.yaml"), /leads outside/); assert.throws(() => f.write({ "tools/b.yaml": "x" }), /leads outside/); assert.equal(readFileSync(join(out, "a.yaml"), "utf8"), "secret: 1");
+});
+
+// ---- anchors, and files laid out in another way than ours
+
+const SHARED = `patchbay: 1
+name:   shared
+title: "Shared"   # as they call it
+job: >-
+  Reads bills
+  and files them.
+settings:
+  team: { about: Who hears, value: "#bills" }
+  box:  { about: Where they land, value: Bills }
+tests:
+  - name: one
+    given: &bill
+      xero.Invoice: [ { id: a1,   amount: 40 } ]   # the small one
+    say: [
+      File it,
+    ]
+  - name: two
+    given: *bill
+    say: [File it]
+  - name: three
+    given: *bill
+    say: [File it twice]
+`;
+const shared = (patch: unknown) => { const said: string[] = [], out = change(SHARED, patch, said)["agent.yaml"]!; return { out, said, d: differ(SHARED, out), now: read(out).blueprint as any }; };
+
+test("a change leaves anchors, and lines laid out in another way than ours, as they were typed", () => {
+  const two = shared({ settings: { team: { value: "#paid" }, box: { value: "Paid" } } });
+  assert.deepEqual(two.d, { gone: ['  team: { about: Who hears, value: "#bills" }', "  box:  { about: Where they land, value: Bills }"], new: ['  team: { about: Who hears, value: "#paid" }', "  box: { about: Where they land, value: Paid }"] }); assert.deepEqual(two.said, []);
+});
+
+test("a set on one line that holds a text of several lines stays on its line", () => {
+  const was = 'patchbay: 1\nname: one\ntests:\n  - name: a\n    given: { Deal: [ { id: d1, note: "First\\nsecond line of a longer text than forty letters", owner: u1 } ] }\n';
+  assert.deepEqual(differ(was, change(was, { tests: { a: { given: { Deal: [{ id: "d1", note: "First\nsecond line of a longer text than forty letters", owner: "u2" }] } } } })["agent.yaml"]!).new, ['    given: { Deal: [ { id: d1, note: "First\\nsecond line of a longer text than forty letters", owner: u2 } ] }']);
+});
+
+test("a value that others share is changed only where it was meant, and that is said", () => {
+  const big = { given: { "xero.Invoice": [{ id: "a1", amount: 9000 }] } }, small = [{ id: "a1", amount: 40 }];
+  const last = shared({ tests: { three: big } });
+  assert.deepEqual(last.now.tests.map((t: any) => t.given["xero.Invoice"][0].amount), [40, 40, 9000]); assert.match(last.said.join(), /\*bill stood for what is written elsewhere too/); assert.ok(last.d.gone.length <= 1, last.d.gone.join("\n"));
+  const first = shared({ tests: { one: big } });
+  assert.deepEqual(first.now.tests.map((t: any) => t.given["xero.Invoice"][0].amount), [9000, 40, 40]); assert.match(first.said.join(), /&bill was changed only where it was meant/);
+  assert.equal(first.out.match(/&bill/g)?.length, 1); assert.equal(first.out.match(/\*bill/g)?.length, 1);
+  const none = shared({ tests: { one: null } }); assert.deepEqual(none.now.tests.map((t: any) => t.given["xero.Invoice"]), [small, small]);
 });
