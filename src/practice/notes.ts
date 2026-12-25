@@ -9,8 +9,27 @@ export interface Notes {
   ids?: Record<string, string>;
   /** Fields of records the description leaves open. */
   kinds?: Record<string, { id?: string; fields: Record<string, Shape> }>;
+  /** Its services all work on the same records: what one writes the others read. */
+  shared?: true;
+  /** Where an answer keeps its records, when its description says only "a record". By the last word of the call's id. */
+  gives?: Record<string, string[]>;
+  /** The field that says what a record is listed under, where that is a record of the same kind: a ticket's incidents name it as their problem. By the end of the call's id. */
+  under?: Record<string, string>;
+  /** The kind of record that is a window on a sheet's cells. */
+  cells?: string;
+  /** Words of its search box: `subject:bill`, `in:inbox`. */
+  search?: Record<string, Word>;
   /** Parameters no longer used by the platform, or filled in by the sign-in. */
   skip?: string[];
+}
+
+/** What a word of a search looks at. `is`: how the value stands to it. */
+export interface Word {
+  at: string; is: "has" | "holds" | "since" | "until" | "newer than" | "older than" | "there";
+  /** For a list of { name, value }: the one of this name. */
+  named?: string;
+  /** Written another way in the record, or a question of its own: `is:read` is that it lacks UNREAD. */
+  as?: Record<string, string>; upper?: true;
 }
 
 const T: Shape = { type: "string" }, N: Shape = { type: "number" }, B: Shape = { type: "boolean" }, D: Shape = { type: "string", format: "date" }, S: Shape = { type: "string", format: "date-time" };
@@ -56,5 +75,16 @@ NOTES.jira = {
     } } } },
   },
 };
+const LABEL: Word = { at: "labelIds", is: "holds", upper: true, as: { anywhere: "", read: "-UNREAD" } }, header = (named: string): Word => ({ at: "payload.headers", named, is: "has" });
+// https://support.google.com/mail/answer/7190
+NOTES.gmail = { search: {
+  in: LABEL, is: LABEL, label: LABEL, category: { ...LABEL, as: { primary: "CATEGORY_PERSONAL", social: "CATEGORY_SOCIAL", promotions: "CATEGORY_PROMOTIONS", updates: "CATEGORY_UPDATES", forums: "CATEGORY_FORUMS" } },
+  from: header("From"), to: header("To"), cc: header("Cc"), bcc: header("Bcc"), subject: header("Subject"), rfc822msgid: header("Message-ID"),
+  after: { at: "internalDate", is: "since" }, newer: { at: "internalDate", is: "since" }, before: { at: "internalDate", is: "until" }, older: { at: "internalDate", is: "until" }, newer_than: { at: "internalDate", is: "newer than" }, older_than: { at: "internalDate", is: "older than" },
+  has: { at: "payload.parts.filename", is: "there", as: { attachment: "yes" } }, filename: { at: "payload.parts.filename", is: "has" },
+} };
+NOTES.zendesk = { ...NOTES.zendesk, same: { ...NOTES.zendesk?.same, ticketincident: "ticket" }, gives: { "tickets.incidents.list": ["tickets"] }, under: { "tickets.incidents.list": "problem_id" } };
+NOTES.netsuite = { shared: true, gives: { search: ["searchResult", "recordList", "record"], get: ["readResponse", "record"], create: ["writeResponse", "baseRef"], update: ["writeResponse", "baseRef"], upsert: ["writeResponse", "baseRef"], delete: ["writeResponse", "baseRef"] } };
+NOTES["google-sheets"] = { cells: "valuerange" };
 const NONE: Notes = {};
 export const notesFor = (platform: string): Notes => NOTES[platform] ?? NONE;

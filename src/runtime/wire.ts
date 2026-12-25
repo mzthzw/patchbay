@@ -1,6 +1,6 @@
 // From a call and its values to a request, and from the answer back to values. Nothing here signs in or sends.
 import type { Operation, Param, Platform, Shape } from "../catalogue/types.ts";
-import { fixed, isObject, listAt, place } from "./calls.ts";
+import { fixed, isObject, listAt, place, MADE_UP } from "./calls.ts";
 import { fromXml, soapAnswer, soapRequest, xmlOf } from "./soap.ts";
 import { empty, text } from "./values.ts";
 
@@ -17,8 +17,6 @@ export class WireError extends Error {}
 export interface FileValue { name: string; type?: string; data: Uint8Array | string }
 const isFile = (v: unknown): v is FileValue => isObject(v) && typeof v.name === "string" && (typeof v.data === "string" || v.data instanceof Uint8Array);
 
-/** Addresses in a description that stand for the customer's own ("https://your-domain.example") say nothing. */
-const MADE_UP = /<[^>]+>|\/\/(your|my|example|tenant|subdomain|company|yourdomain|instance)[-._a-z]*\.|example\.(com|org)|localhost|\/\/\{/i;
 export function hostOf(op: Operation, platform: Platform, base?: Pick<Base, "host">): string {
   const bare = (s: string) => s.replace(/\/+$/, ""), usual = bare(platform.host), own = op.call.base && !MADE_UP.test(op.call.base) ? bare(op.call.base) : usual;
   if (!base?.host) return own;
@@ -26,8 +24,11 @@ export function hostOf(op: Operation, platform: Platform, base?: Pick<Base, "hos
   if (own === usual || own.startsWith(`${usual}/`)) return (there === root(there) ? there + usual.slice(root(usual).length) : there) + own.slice(usual.length);
   return root(own) === root(usual) ? root(there) + own.slice(root(own).length) : own;
 }
+/** A key that stands in the address itself, as Telegram's "/bot{token}". Its place stays marked until the request is signed, so an address that is shown or kept never holds it. */
+export const keyPlaces = (platform: Pick<Platform, "auth">): string[] => platform.auth.flatMap((a) => (a.kind === "key" && a.in === "path" ? [a.name] : []));
+export const placeOf = (name: string) => `%7B${encodeURIComponent(name)}%7D`;
 /** Blanks in the address that are neither a parameter nor known. */
-export const blanksOf = (op: Operation, platform: Platform): string[] => [...new Set([...`${hostOf(op, platform)}${op.call.path}`.matchAll(/\{\+?([^{}]+)\}/g)].map((m) => m[1]!))].filter((n) => !op.params.some((p) => p.in === "path" && p.name === n));
+export const blanksOf = (op: Operation, platform: Platform): string[] => [...new Set([...`${hostOf(op, platform)}${op.call.path}`.matchAll(/\{\+?([^{}]+)\}/g)].map((m) => m[1]!))].filter((n) => !op.params.some((p) => p.in === "path" && p.name === n) && !keyPlaces(platform).includes(n));
 
 /** The path as sent, or an error naming what was not filled in. */
 export function build(op: Operation, platform: Platform, given: Record<string, unknown>, base: Base = {}, /** GraphQL: put after the one thing asked for. */ mark = ""): Wire {
@@ -44,6 +45,7 @@ export function build(op: Operation, platform: Platform, given: Record<string, u
     return open ? one.split("/").map(encodeURIComponent).join("/") : encodeURIComponent(one);
   });
   const host = hostOf(op, platform, base).replace(/\{([^{}]+)\}/g, (_, name: string) => {
+    if (keyPlaces(platform).includes(name)) return placeOf(name);
     const v = known(name);
     if (empty(v)) throw new WireError(`${platform.name} needs its ${platform.blanks.find((b) => b.name === name)?.label.toLowerCase() ?? `"${name}"`}`);
     if (!/^[\w.-]+(:\d{1,5})?$/.test(text(v))) throw new WireError(`"${name}" cannot be ${JSON.stringify(v)}: it is part of an address`);
@@ -115,29 +117,70 @@ function literal(v: unknown, s: Shape | undefined): string {
 function graphql(op: Operation, args: Record<string, unknown>, mark: string): string {
   const sent = { ...args };
   // Lists have no size of their own here and many services refuse a list without one.
-  if (op.pages?.size && sent[op.pages.size] === undefined && sent.last === undefined) sent[op.pages.size] = 50;
+  const size = op.pages?.size, most = rowsOf(op);
+  if (size && sent.last === undefined) sent[size] = Math.min(Number(sent[size] ?? most) || most, most);
   const inner = Object.entries(sent).filter(([, v]) => v !== undefined).map(([k, v]) => `${k}: ${literal(v, op.body?.fields?.[k])}`).join(", ");
-  return `${op.effect === "read" ? "query" : "mutation"} { ${op.call.action}${inner ? `(${inner})` : ""}${mark && ` ${mark}`}${choose(op.result, 0)} }`;
+  return `${op.effect === "read" ? "query" : "mutation"} { ${op.call.action}${inner ? `(${inner})` : ""}${mark && ` ${mark}`}${choose(asked(op), manyOf(op))} }`;
 }
-/** Which fields to ask for: plain ones, and one level into what they point at. */
-function choose(s: Shape | undefined, deep: number): string {
+/**
+ * What a question weighs, as these services count it: one for each thing, times how many of it are asked for. Shopify
+ * refuses one over 1,000 before it runs, whatever the plan. https://shopify.dev/docs/apps/build/apis/graphql-admin/rate-limits
+ */
+const MOST = 900, ROWS = 50, INNER = [20, 10, 5, 2];
+export function weight(s: Shape | undefined, many: number): number {
   if (s?.type === "array") s = s.items;
-  if (!s || s.type !== "object") return "";
-  if (!s.fields) return " { __typename }";
-  const out: string[] = [], many = !!s.fields.nodes;
+  if (s?.type !== "object") return 0;
+  const f = Object.entries(s.fields ?? {}), list = !!(s.fields?.nodes ?? s.fields?.edges);
+  return 1 + f.reduce((n, [k, x]) => n + weight(x, many) * (list && (k === "nodes" || k === "edges") ? many : 1), 0);
+}
+/** How many rows of this list fit in one question. The rest is on the next pages. */
+export const rowsOf = (op: Operation): number => (op.call.protocol === "graphql" && op.pages?.size ? Math.max(1, Math.min(ROWS, Math.floor(MOST / Math.max(1, weight(asked(op), 1))))) : ROWS);
+/** How many of each list inside one record fit. */
+export const manyOf = (op: Operation): number => (op.pages ? 1 : INNER.find((n) => weight(asked(op), n) <= MOST) ?? 1);
+/**
+ * What a GraphQL answer has in it, since only what is asked for comes back: plain fields, and one level into what they point
+ * at. A list inside a record that stands in a list itself costs a page for each, and is asked for by opening that record.
+ * Practice answers with the same and no more, and the check reads its names from here.
+ */
+export function asked(op: Pick<Operation, "call" | "result">): Shape | undefined {
+  if (op.call.protocol !== "graphql" || !op.result) return op.result;
+  let is = picks.get(op.result);
+  // A shape grows when more of it is looked up.
+  const size = Object.keys((op.result.type === "array" ? op.result.items : op.result)?.fields ?? {}).length;
+  if (!is || is.size !== size) picks.set(op.result, is = { size, shape: pick(op.result, 0) });
+  return is.shape;
+}
+const picks = new WeakMap<Shape, { size: number; shape: Shape }>();
+function pick(s: Shape, deep: number): Shape {
+  if (s.type === "array") return s.items ? { ...s, items: pick(s.items, deep) } : s;
+  if (s.type !== "object" || !s.fields) return s;
+  const fields: Record<string, Shape> = {}, many = !!s.fields.nodes;
   for (const [k, f] of Object.entries(s.fields)) {
     if (many && k === "edges") continue;
     const inner = f.type === "array" ? f.items : f;
-    if (inner?.type !== "object") { if (!f.more) out.push(k); continue; }
+    if (inner?.type !== "object") { if (!f.more) fields[k] = f; continue; }
     if (!inner.fields) continue;
-    // A list inside a record costs a page of its own, and is asked for by its own call.
-    const list = inner.fields.nodes || inner.fields.edges;
-    if (deep >= 3 || (list && deep > 0) || (deep >= 1 && f.type === "array" && k !== "nodes")) continue;
-    out.push(`${k}${list ? "(first: 20)" : ""}${deep >= 2 || (deep >= 1 && k !== "nodes" && k !== "pageInfo") ? short(inner) : choose(inner, k === "nodes" ? 1 : deep + 1)}`);
+    const list = inner.fields.nodes || inner.fields.edges, row = k === "nodes" || k === "edges" || k === "node";
+    if (deep >= 3 || (list && deep > 0) || (deep >= 1 && f.type === "array" && !row)) continue;
+    const is = deep >= 2 || (deep >= 1 && !row && k !== "pageInfo") ? short(inner) : pick(inner, row ? 1 : deep + 1);
+    if (is.type === "object" && !Object.keys(is.fields ?? {}).length) continue;
+    fields[k] = f.type === "array" ? { ...f, items: is } : is;
   }
-  return ` { ${out.join(" ") || "__typename"} }`;
+  return { ...s, fields };
 }
-const short = (s: Shape) => { const keep = Object.entries(s.fields ?? {}).filter(([k, f]) => f.type !== "object" && f.type !== "array" && /^(id|name|title|email|displayName|key|identifier|number|url|state|status|login|amount|currencyCode|hasNextPage|endCursor)$/.test(k)).map(([k]) => k); return ` { ${keep.join(" ") || "__typename"} }`; };
+const PLAIN = /^(id|name|title|email|displayName|key|identifier|number|url|state|status|login|amount|currencyCode|hasNextPage|endCursor)$/;
+/** What says which one it is, and an amount that stands one deeper: a price is { shopMoney: { amount, currencyCode } }. */
+function short(s: Shape): Shape {
+  const all = Object.entries(s.fields ?? {}), own = all.filter(([k, f]) => f.type !== "object" && f.type !== "array" && PLAIN.test(k));
+  const under = own.length ? [] : all.filter(([, f]) => f.type === "object" && f.fields?.amount && f.fields.amount.type !== "object").map(([k, f]) => [k, short(f)] as const);
+  return { ...s, fields: Object.fromEntries(under.length ? under : own) };
+}
+/** That, as a question. */
+function choose(s: Shape | undefined, many: number): string {
+  if (s?.type === "array") s = s.items;
+  if (!s || s.type !== "object") return "";
+  return ` { ${Object.entries(s.fields ?? {}).map(([k, f]) => { const inner = f.type === "array" ? f.items : f; return `${k}${inner?.fields?.nodes || inner?.fields?.edges ? `(first: ${many})` : ""}${choose(inner, many)}`; }).join(" ") || "__typename"} }`;
+}
 
 // ---- answers
 
@@ -160,7 +203,12 @@ export function answer(op: Operation, reply: Reply, reason?: string): Answer {
   if (!good) return no(why(value, reason) ?? `answered ${reply.status}`, value, isObject(value) ? text(deep(value, ["code", "error_code", "errorCode", "ErrorNumber", "type"])) || undefined : undefined);
   if (op.call.protocol === "graphql" && isObject(value)) {
     const errors = value.errors;
-    if (Array.isArray(errors) && errors.length) return no(errors.map((e) => (isObject(e) ? text(e.message) : text(e))).join("; "), value);
+    if (Array.isArray(errors) ? errors.length : !empty(errors)) {
+      const all = Array.isArray(errors) ? errors : [errors], codes = all.map((e) => (isObject(e) ? text(deep(e, ["code", "type"])) : "")).join(" "), got = no(all.map((e) => (isObject(e) ? text(e.message) || JSON.stringify(e) : text(e))).join("; "), value, codes.trim() || undefined);
+      // It says that it is busy, or not working, in an answer that is otherwise well.
+      return /THROTTLED|RATE_?LIMIT|TOO_MANY/i.test(codes) ? { ...got, status: 429 } : /INTERNAL_SERVER_ERROR|SERVICE_UNAVAILABLE/i.test(codes) ? { ...got, status: 503 } : got;
+    }
+    if (!("data" in value)) return no(why(value, reason) ?? "the answer has no data in it", value);
     const own = isObject(value.data) ? value.data[op.call.action ?? ""] : undefined;
     const said = isObject(own) ? own.userErrors ?? own.errors : undefined;
     if (Array.isArray(said) && said.length) return no(said.map((e) => (isObject(e) ? text(e.message) : text(e))).join("; "), own);

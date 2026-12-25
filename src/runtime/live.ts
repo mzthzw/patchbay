@@ -1,13 +1,14 @@
 // The way to a real platform. A sign-in goes only to the address it was made for, over https, and never along with a redirect.
 import type { Operation, Platform } from "../catalogue/types.ts";
-import { hostOf, WireError, type Base, type Reply, type Transport, type Wire } from "./wire.ts";
+import { hostOf, keyPlaces, WireError, type Base, type Reply, type Transport, type Wire } from "./wire.ts";
 
 const MOST = 25_000_000, HOPS = 3;
 export const nearby = (host: string) => host === "localhost" || host === "127.0.0.1" || host === "[::1]";
 
 /** Where a call may go: the platform's own address for it, with the names this sign-in was made with. */
 export function originOf(op: Operation, platform: Platform, base: Base = {}): string {
-  return new URL(hostOf(op, platform, base).replace(/\{([^{}]+)\}/g, (_, n: string) => {
+  return new URL(hostOf(op, platform, base).replace(/\{([^{}]+)\}/g, (whole, n: string) => {
+    if (keyPlaces(platform).includes(n)) return whole;
     const v = base.where?.[n]; if (v === undefined || !/^[\w.-]+(:\d{1,5})?$/.test(v)) throw new WireError(`${platform.name} was signed in to without its ${platform.blanks.find((b) => b.name === n)?.label.toLowerCase() ?? n}`); return v;
   })).origin;
 }

@@ -2,21 +2,23 @@
 // invented ones that agree with each other, answers in the platform's own shapes, and refuses what the platform would refuse.
 import type { Facts } from "../catalogue/facts.ts";
 import type { Operation, Param, Platform, Shape } from "../catalogue/types.ts";
-import { isObject, misplaced, paramShape, type Misfit, type Placed } from "../runtime/calls.ts";
+import { isObject, misplaced, paramShape, type Misfit, type Placed, type Want } from "../runtime/calls.ts";
 import { breaks } from "../runtime/facts.ts";
 import { matches } from "../runtime/rules.ts";
 import { fromXml, soapBody, toXml } from "../runtime/soap.ts";
 import { addDays, compare, empty, isDate, same, text } from "../runtime/values.ts";
 import { keyIn, repeatOf } from "../runtime/repeat.ts";
 import { hostOf, type Reply, type Wire } from "../runtime/wire.ts";
-import { BeyondPractice, FilterError, order as inOrder, orders, readFilter, readSearch, type Filter, type Now } from "./filter.ts";
+import { BeyondPractice, FilterError, isFilter, selves, order as inOrder, orders, readFilter, readSearch, type Filter, type Now } from "./filter.ts";
 import { COMPANIES, Kinds, loose, NAMES_KIND, one, PEOPLE, singular, type Kind, type Spot } from "./kinds.ts";
 import { notesFor } from "./notes.ts";
+import { cells, NoRange } from "./cells.ts";
+import { operatorTest, wordTest } from "./search.ts";
 import type { Access, Weather } from "../blueprint/types.ts";
 import { may } from "../runtime/access.ts";
 import { amount, company, idFor, OWN, person, random, titleFor, valueFor, type About, type Person } from "./seeds.ts";
 
-export interface Rec { id: string; kind: Kind; index: number; data: Record<string, unknown>; /** What it hangs from where its fields do not say: { channel: "C01" }. */ within: Record<string, string>; about: About; made: boolean }
+export interface Rec { id: string; kind: Kind; index: number; data: Record<string, unknown>; /** What it hangs from where its fields do not say: { channel: "C01" }. */ within: Record<string, string>; about: About; made: boolean; /** The fields a test gave it. The others are filled in and vouch for nothing. */ said?: Set<string> }
 export interface Entry { call: string; status: number; /** Who was signed in. */ as?: string; /** Records it made, changed or took away. */ touched: string[]; /** Parameters practice took no notice of. */ ignored: string[]; says?: string }
 export interface Trouble { /** An id or pattern. Absent: any call. */ call?: string; times: number; status?: number; /** The answer is lost on the way back, though the work was done. */ lost?: boolean; wait?: number }
 export interface Settings { platform: Platform; operations: Operation[]; facts?: Facts; today?: string; now?: () => number; seed?: string; me?: { id?: string; name?: string; email?: string }; /** Others who may sign in, each with what the platform lets them do. */ people?: Someone[]; /** Scopes the sign-in was given. Absent: all. */ scopes?: string[] }
@@ -27,7 +29,9 @@ type Me = Person & { id?: string; rights?: Someone["rights"] };
 
 export const PRACTICE_DAY = "2026-06-15";
 /** What the practice platforms take as a sign-in. */
-export const TOKEN = "practice";
+export const TOKEN = "practice-sign-in";
+/** Said with an answer that only a made-up platform would give, because it does not know better. */
+export const BEYOND = "x-practice-cannot";
 /** The sign-in of one person, or the account that is nobody's. */
 export const tokenFor = (id?: string) => (id === undefined ? TOKEN : `${TOKEN}.${encodeURIComponent(id)}`);
 
@@ -107,16 +111,18 @@ export class PracticePlatform {
   give(name: string, list: unknown[]): Rec[] {
     const kind = this.kinds.get(name) ?? this.kinds.add(name);
     // The same word may be another record in another of the vendor's services. It gets them too where it has all that was said.
-    for (const k of this.kinds.twins(kind)) if (!name.includes("@") && list.every((x) => isObject(x) && Object.keys(x).every((f) => f in k.fields))) this.give(k.key, list);
+    for (const k of this.kinds.twins(kind)) if (!name.includes("@") && (Object.keys(k.fields).length < 6 || list.every((x) => isObject(x) && Object.keys(x).every((f) => f in k.fields)))) this.give(k.key, list);
     if (!this.#given.has(kind)) { this.#given.add(kind); this.#records.set(kind, []); }
     const records = this.#records.get(kind)!;
     const out: Rec[] = [];
     for (const item of list) {
       if (!isObject(item)) continue;
       const rec = this.#make(kind, records.length);
-      this.#take(rec, this.#spell(item, kind.fields), { check: false });
-      const id = this.#path(rec.data, kind.id) ?? rec.id;
-      if (typeof id !== "object") rec.id = text(id);
+      const spelt = this.#spell(item, kind.fields); this.#take(rec, spelt, { check: false }); rec.said = new Set(Object.keys(spelt));
+      // Given under another name than the one its calls use: Twilio's `sid` where no call here says what an account looks like.
+      const told = Object.hasOwn(item, kind.id) ? undefined : Object.keys(item).find((k) => loose(k) === loose(kind.id) && typeof item[k] !== "object") ?? Object.keys(item).find((k) => /^(id|gid|sid|uuid|guid|internalid)$/.test(loose(k)) || loose(k) === kind.key + "id");
+      const id = (told ? item[told] : this.#path(rec.data, kind.id)) ?? rec.id;
+      if (typeof id !== "object") { rec.id = text(id); if (told && Object.hasOwn(kind.fields, kind.id)) this.#setId(rec); }
       records.push(rec);
       out.push(rec);
     }
@@ -140,7 +146,7 @@ export class PracticePlatform {
 
   #one(kind: Kind, key: string): Rec | undefined {
     const list = this.#open(kind), k = key.replace(/^[#@]/, "");
-    return list.find((r) => r.id === key) ?? list.find((r) => this.#names(r).some((n) => n === key || n.toLowerCase() === k.toLowerCase()));
+    return list.find((r) => r.id === key) ?? list.find((r) => ["@externalId", "externalId"].some((f) => r.data[f] === key)) ?? list.find((r) => this.#names(r).some((n) => n === key || n.toLowerCase() === k.toLowerCase()));
   }
   /** The records whoever is signed in can see. */
   #open(kind: Kind): Rec[] {
@@ -185,11 +191,18 @@ export class PracticePlatform {
     this.#setId(rec);
     if (loose(kind.id) === kind.key + "reference") rec.data[kind.id] = rec.id;
     agree(rec.data, about, fresh);
+    // Counted from one, beside an id of its own: an issue's number.
+    const count = Object.keys(kind.fields).find((k) => loose(k) === "number" && k !== kind.id && kind.fields[k]!.type === "integer");
+    if (count) rec.data[count] = 1 + Math.max(0, ...(this.#records.get(kind) ?? []).map((r) => Number(r.data[count]) || 0));
     return rec;
   }
   #setId(rec: Rec) {
     const s = rec.kind.fields[rec.kind.id];
     rec.data[rec.kind.id] = s?.type === "integer" || s?.type === "number" ? Number(rec.id) : rec.id;
+    // A watch's own "watchId" is its id, and not that of another watch.
+    for (const [k, v] of Object.entries(rec.data)) if (k !== rec.kind.id && loose(k) === rec.kind.key + "id" && isObject(v) && LINK in v && v.kind === rec.kind.key && !rec.said?.has(k)) rec.data[k] = { [LINK]: rec.id, kind: rec.kind.key };
+    // The same id under another of its names, for its other service.
+    if (loose(rec.kind.id) === "internalid" && rec.kind.fields.id) rec.data.id = rec.id;
   }
   #idOf(kind: Kind, i: number): string {
     const s = kind.fields[kind.id], notes = notesFor(this.id).ids;
@@ -408,7 +421,7 @@ export class PracticePlatform {
       this.#check(op, placed, entry);
       this.#twice = sky.has("answers twice") && op.effect === "read";
       const ran = this.#run(op, placed, entry, wire), { status, headers } = ran, less = sky.get("leaves out fields");
-      const value = less ? thinned(ran.value, op.result, less.fields) : ran.value;
+      const all = placed.want ? wanted(ran.value, placed.want) : ran.value, value = less ? thinned(all, op.result, less.fields) : all;
       const reply: Reply = soap
         ? { status: 200, headers: { "content-type": "text/xml" }, body: toXml(op, value) }
         : { status, headers: { "content-type": value === undefined ? "" : "application/json", ...headers }, body: value === undefined ? "" : JSON.stringify(graphql ? { data: { [op.call.action ?? "result"]: value } } : value) };
@@ -420,7 +433,7 @@ export class PracticePlatform {
       return reply;
     } catch (e) {
       if (e instanceof FilterError) e = new Refusal(400, "bad_filter", e.message);
-      if (e instanceof BeyondPractice) e = new Refusal(501, "beyond_practice", `The practice platform cannot work out ${(e as Error).message}. The real one may.`);
+      if (e instanceof BeyondPractice) e = new Refusal(501, "beyond_practice", `This made-up ${this.platform.name} cannot work out ${(e as Error).message}. The real one may.`);
       if (!(e instanceof Refusal)) throw e;
       entry.status = e.status; entry.says = e.message;
       return this.#refuse(e, soap, graphql);
@@ -429,7 +442,7 @@ export class PracticePlatform {
 
   /** No, in the platform's own words where its facts show them. */
   #refuse(e: Refusal, soap: boolean, graphql: boolean): Reply {
-    const headers: Record<string, string> = { "content-type": soap ? "text/xml" : "application/json", ...(e.wait !== undefined ? { [this.#facts?.limits?.find((l) => l.wait)?.wait ?? "Retry-After"]: String(e.wait) } : {}) };
+    const headers: Record<string, string> = { ...(e.code === "beyond_practice" ? { [BEYOND]: "yes" } : {}), "content-type": soap ? "text/xml" : "application/json", ...(e.wait !== undefined ? { [this.#facts?.limits?.find((l) => l.wait)?.wait ?? "Retry-After"]: String(e.wait) } : {}) };
     if (soap) return { status: 500, headers, body: `<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/"><soapenv:Body><soapenv:Fault><faultcode>soapenv:Client.${e.code}</faultcode><faultstring>${e.message.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</faultstring></soapenv:Fault></soapenv:Body></soapenv:Envelope>` };
     const own = this.#facts?.errors;
     if (own && isObject(own.example)) {
@@ -437,10 +450,10 @@ export class PracticePlatform {
       const put = (o: any, path: string[]): boolean => { const [k, ...rest] = path; if (k === undefined || o === null || typeof o !== "object") return false; if (/^\d+$|^\*$/.test(k) || Array.isArray(o)) return put(o[0], /^\d+$|^\*$/.test(k) ? rest : path); if (!rest.length) { o[k] = e.message; return true; } return put(o[k], rest); };
       if (put(body, own.reason.replace(/\[(\d*|\*)\]/g, ".$1").split(".").filter(Boolean))) {
         for (const k of ["status", "statusCode", "code", "Status"]) if (typeof body[k] === "number") body[k] = e.status;
-        return { status: graphql ? 200 : e.status, headers, body: JSON.stringify(body) };
+        return { status: graphql && spoken(e.status) ? 200 : e.status, headers, body: JSON.stringify(body) };
       }
     }
-    if (graphql && e.status < 500 && e.status !== 401 && e.status !== 429) return { status: 200, headers, body: JSON.stringify({ data: null, errors: [{ message: e.message, extensions: { code: e.code } }] }) };
+    if (graphql && spoken(e.status)) return { status: 200, headers, body: JSON.stringify({ data: null, errors: [{ message: e.message, extensions: { code: e.code } }] }) };
     return { status: e.status, headers, body: JSON.stringify({ error: { code: e.code, message: e.message, ...(e.where ? { where: e.where } : {}) } }) };
   }
 
@@ -456,7 +469,7 @@ export class PracticePlatform {
     const url = new URL(wire.url);
     let token: string | undefined;
     for (const a of this.platform.auth) {
-      if (a.kind === "key") token ??= a.in === "query" ? url.searchParams.get(a.name) ?? undefined : head[a.name.toLowerCase()]?.replace(new RegExp(`^${(a.prefix ?? "").trim()}\\s*`, "i"), "");
+      if (a.kind === "key") token ??= a.in === "path" ? (url.pathname.includes(TOKEN) ? url.pathname : undefined) : a.in === "query" ? url.searchParams.get(a.name) ?? undefined : head[a.name.toLowerCase()]?.replace(new RegExp(`^${(a.prefix ?? "").trim()}\\s*`, "i"), "");
       else if (a.kind === "basic") token ??= head.authorization?.startsWith("Basic ") ? Buffer.from(head.authorization.slice(6), "base64").toString().split(":").at(-1) : /<[\w:]*Password[^>]*>([^<]+)</.exec(wire.body ?? "")?.[1];
       else token ??= /^Bearer\s+(.+)$/i.exec(head.authorization ?? "")?.[1] ?? head["x-signature"] ?? (a.kind === "signed" ? head.authorization : undefined);
     }
@@ -497,7 +510,7 @@ export class PracticePlatform {
       if (!op.params.some((x) => x.in === "query" && x.name === k)) url.searchParams.delete(k);
     }
     // And one in the part before it, which is the customer's own.
-    const before = hostOf(op, this.platform); for (const p of op.params) if (p.in === "path" && placed.path[p.name] === undefined && before.includes(`{${p.name}}`)) placed.path[p.name] = "given";
+    const before = hostOf(op, this.platform) + (op.call.base ?? ""); for (const p of op.params) if (p.in === "path" && placed.path[p.name] === undefined && before.includes(`{${p.name}}`)) placed.path[p.name] = "given";
     for (const name of new Set(url.searchParams.keys())) {
       const p = op.params.find((x) => x.in === "query" && (x.name === name || x.name === name.replace(/\[\]$/, "")));
       const all = url.searchParams.getAll(name);
@@ -508,7 +521,7 @@ export class PracticePlatform {
     if (wire.body !== undefined && wire.body !== "") {
       const media = Object.entries(wire.headers).find(([k]) => k.toLowerCase() === "content-type")?.[1] ?? "";
       if (op.call.protocol === "soap") placed.body = soapBody(op, wire.body);
-      else if (op.call.protocol === "graphql") placed.body = graphqlArgs(op, wire.body);
+      else if (op.call.protocol === "graphql") { const q = graphqlAsk(op, wire.body); placed.body = q.args; if (q.want) placed.want = q.want; }
       else if (/form-urlencoded/.test(media)) { const q = new URLSearchParams(wire.body); if (op.call.protocol === "rpc" && q.get("Action") === op.call.action) q.delete("Action"); placed.body = unform(q, op.body); }
       else if (/json|^$/.test(media)) { try { placed.body = JSON.parse(wire.body); } catch { throw new Refusal(400, "bad_json", "The body is not JSON"); } }
       else if (op.body?.type === "string") placed.body = wire.body;
@@ -528,7 +541,7 @@ export class PracticePlatform {
   }
   #check(op: Operation, placed: Placed, entry: Entry) {
     const multipart = /^multipart|octet/.test(op.media ?? "");
-    const off = misplaced(op, multipart ? { ...placed, body: undefined } : placed).filter((m) => !(multipart && !op.params.some((p) => p.name === m.at[0])) && !this.#pardoned(op, placed, m));
+    const off = misplaced(op, multipart ? { ...placed, body: undefined } : placed).filter((m) => !m.maybe && !(multipart && !op.params.some((p) => p.name === m.at[0])) && !this.#pardoned(op, placed, m));
     if (off.length) throw new Refusal(400, off[0]!.why === "missing" ? "missing_field" : "bad_value", off.slice(0, 5).map((m) => m.says + (m.why === "choice" && m.among ? ` (${m.among.slice(0, 8).join(", ")})` : "")).join("; "), off[0]!.at.join("."));
     for (const p of op.params) if (p.in === "header" && p.required && placed.header[p.name] === undefined && !/^(authorization|accept|content-type)$/i.test(p.name)) throw new Refusal(400, "missing_header", `The header ${p.name} is needed`, p.name);
     void entry;
@@ -542,6 +555,17 @@ export class PracticePlatform {
     const named = op.params.find((p) => NAMES_KIND.test(p.name) && placed[p.in][p.name] !== undefined && !op.call.path.endsWith(`{${p.name}}`));
     if (named) kind = this.kinds.get(String(all[named.name])) ?? this.kinds.add(String(all[named.name]));
 
+    const grid = notesFor(this.id).cells;
+    if (grid) {
+      const of = this.kinds.get(grid) ?? this.kinds.add(grid);
+      try {
+        // Nothing is made up for a sheet: it is as it was given, or empty.
+        const list = this.#given.has(of) ? this.records(of) : (this.#given.add(of), this.#records.set(of, []), this.records(of));
+        const got = cells(op, placed, list, (data) => { const r = this.#new(of, 1000 + this.#count++); for (const k of Object.keys(r.data)) delete r.data[k]; r.data = data; list.push(r); });
+        if (got) { if (got.touched) entry.touched.push(`${of.name} ${got.touched}`); return { status: 200, value: got.value }; }
+      } catch (e) { if (e instanceof NoRange) throw new Refusal(400, "bad_range", e.message, "range"); throw e; }
+    }
+
     // A whole query in one text says itself which records are meant.
     const queries = Object.entries({ ...all, ...(isObject(placed.body) ? placed.body : {}) }).filter(([k, v]) => typeof v === "string" && (WHERE.test(k) || /^\s*select\s/i.test(v)));
     const me = this.#who ?? this.me, now: Now = { today: this.today, me: [me.name, me.email, me.id ?? "", this.#mine(kind)].filter(Boolean) };
@@ -554,14 +578,18 @@ export class PracticePlatform {
 
     if (op.effect === "read" && !target) {
       if (!spot && op.result === undefined) return { status: 200, value: {} };
-      const single = spot && !spot.many && !LIST.test(action) && !op.pages;
+      // { count: 12 }: how many there are of what was asked for.
+      const says = Object.keys(op.result?.fields ?? {}), counts = !!says.length && says.every((k) => /^(count|total(_?(count|results|records|size))?)$/i.test(k));
+      const single = spot && !spot.many && !LIST.test(action) && !op.pages && !counts;
       if (single) return { status: 200, value: this.#answer(op, spot, [this.#single(kind, parents)]) };
-      return this.#list(op, kind, placed, parents, used, now, entry, wire, spot);
+      return this.#list(op, kind, placed, parents, used, now, entry, wire, counts ? undefined : spot);
     }
     if (target) {
       let rec = typeof target.value === "object" ? undefined : this.#one(kind, String(target.value));
       // A name the caller chooses, put where nothing was: that makes it.
       if (!rec && (op.call.method === "PUT" || op.effect === "create") && op.effect !== "read" && /(key|name|slug|code|id)$/i.test(target.name) && !/id$/i.test(target.name)) { rec = this.#new(kind, 1000 + this.#count++); rec.id = String(target.value); this.#setId(rec); this.records(kind).push(rec); }
+      // One of a few words the vendor lists, as /mapping/values/{idType}: it names no record.
+      if (!rec && op.effect === "read" && op.params.some((p) => p.name === target.name && p.choices?.length)) rec = this.records(kind)[0];
       if (!rec) throw new Refusal(404, "not_found", `There is no ${words(kind)} ${JSON.stringify(target.value)}`, target.name);
       this.#hangs(rec, parents);
       if (op.effect === "read") return { status: 200, value: this.#answer(op, spot, [rec]) };
@@ -645,14 +673,20 @@ export class PracticePlatform {
         if (own && !WHERE.test(name) && (!many || op.effect !== "read") && (typeof value === "string" || typeof value === "number")) { target = { name, value }; used.add(name); break; }
       }
       // SOAP asks for records by a list of references.
-      if (!target && op.call.protocol === "soap" && op.effect === "read") { const id = firstId(placed.body); if (id) target = { name: "ID", value: id }; }
+      if (!target && op.call.protocol === "soap" && (op.effect === "read" ? action !== "search" : op.effect === "delete")) { const id = firstId(placed.body); if (id) target = { name: "ID", value: id }; }
       const need = op.params.filter((p) => p.required && p.in === "query").map((p) => p.name).concat(op.body?.required ?? []);
       for (const name of need) { const v = placed.query[name] ?? (isObject(placed.body) ? placed.body[name] : undefined); if (used.has(name) || typeof v !== "string" || !/id$/i.test(name) && !this.link(name, { type: "string" }, kind) || !this.kinds.get(name.replace(/_?id$/i, "")) || this.kinds.get(name.replace(/_?id$/i, "")) === kind) continue; if (op.effect === "read" || !(name in kind.fields)) { parents.push({ thing: one(name.replace(/_?id$/i, "")), name, value: v }); used.add(name); } }
     }
     for (const p of parents) {
       const k = this.kinds.get(p.thing);
       if (/^(me|~|-|_|self|default|primary)$/i.test(p.value)) continue;
-      if (k && k !== kind) { const r = this.#one(k, p.value); if (!r) throw new Refusal(404, "not_found", `There is no ${words(k)} ${JSON.stringify(p.value)}`, p.name); p.value = r.id; }
+      if (k && k !== kind) {
+        let r = this.#one(k, p.value);
+        // None was given and no call here reads one, so nobody can say that it is not there.
+        if (!r && !this.#real(k)) { r = this.#make(k, 1000 + this.#count++); r.id = p.value; this.#setId(r); this.records(k).push(r); }
+        if (!r) throw new Refusal(404, "not_found", `There is no ${words(k)} ${JSON.stringify(p.value)}`, p.name);
+        p.value = r.id;
+      }
     }
     return { ...(target ? { target } : {}), parents, used };
   }
@@ -668,6 +702,7 @@ export class PracticePlatform {
   #hung(rec: Rec, thing: string): string | undefined {
     if (rec.within[thing] !== undefined) return rec.within[thing];
     for (const [k, v] of Object.entries(rec.data)) {
+      if (rec.said && !rec.said.has(k)) continue;
       if (isObject(v) && LINK in v && (v.kind === thing || loose(k).replace(/id$/, "") === thing)) return String(v[LINK]);
       if ((typeof v === "string" || typeof v === "number") && (loose(k) === thing + "id" || loose(k) === thing)) return String(v);
     }
@@ -693,6 +728,8 @@ export class PracticePlatform {
       list = list.filter((r) => {
         let at = this.#hung(r, p.thing);
         // Invented records are shared out among the nearest thing they are listed under; further up goes with it.
+        // One that a test gives without saying where it hangs is found wherever it is looked for, unless the test gives several such places.
+        if (at === undefined && !r.made && this.#given.has(kind) && !(this.#given.has(holder) && among.length > 1)) return true;
         if (at === undefined && !r.made) at = r.within[p.thing] = p === parents[0] && among.length ? among[r.index % Math.min(among.length, 4)]!.id : p.value;
         return at === undefined || at === p.value || (p !== parents[0] && !r.made && r.within[p.thing] !== undefined);
       });
@@ -701,9 +738,15 @@ export class PracticePlatform {
   }
 
   #list(op: Operation, kind: Kind, placed: Placed, parents: { thing: string; name: string; value: string }[], used: Set<string>, now: Now, entry: Entry, wire: Asked, spot?: Spot) {
+    // A search over everything says which kind is meant in its own words, and that comes before the rest.
+    const meant = Object.entries(placed.query).flatMap(([k, v]) => (/^filter\[(type|object)\]$/i.test(k) ? [text(v)] : WHERE.test(k) && typeof v === "string" ? [...v.matchAll(/(?:^|\s)(?:type|object):(\w+)/gi)].map((m) => m[1]!) : [])).map((w) => ({ w, k: this.kinds.get(w) }));
+    if (meant.length === 1) { const { w, k } = meant[0]!; if (!k && "filter[type]" in placed.query) throw new Refusal(400, "bad_value", `There is no kind of record called "${w}"`, "filter[type]"); if (k && k !== kind) { kind = k; parents = []; } }
     let list = this.under(kind, parents);
     const given = { ...placed.query, ...Object.fromEntries(Object.entries(placed.header).filter(([k]) => /modified/i.test(k))), ...(op.call.protocol === "soap" ? {} : isObject(placed.body) ? placed.body : {}) } as Record<string, unknown>;
     const look = (r: Rec, path: string) => this.#look(r, path);
+    const by = notesFor(this.id).under?.[op.id.split(".").slice(-3).join(".")];
+    if (by && parents[0]) { const to = parents[0].value; list = this.#open(kind).filter((r) => same(this.#look(r, by), to)); }
+    if (op.call.protocol === "soap") list = this.#envelope(kind, list, placed.body, entry);
     let sort: { field: string; down: boolean }[] = [];
     for (const [name, value] of Object.entries(given)) {
       if (used.has(name) || empty(value) || PAGE.test(name) || name === op.pages?.ask || name === op.pages?.size) continue;
@@ -712,22 +755,32 @@ export class PracticePlatform {
       if (SELECT.test(name) || /^(sort_?order|direction|sort_?direction)$/i.test(name)) continue;
       if (/^filter_?groups$/i.test(name) && Array.isArray(value)) { list = list.filter((r) => value.some((g) => isObject(g) && Array.isArray(g.filters) && g.filters.every((f) => this.#judge(r, f)))); continue; }
       if (/^filters?$/i.test(name) && isObject(value)) { for (const [f, v] of Object.entries(value)) list = list.filter((r) => this.#meets(this.#look(r, f), v)); continue; }
+      if (/^filter\[(type|object)\]$/i.test(name)) continue;
+      // Twilio's `DateSent>`, which means that day or later since an "=" follows it in the address, and names that end in _gte.
+      const sign = /^(.+?)(?:(>=?|<=?)|(?:\[|__|[_.])(gte?|lte?)\]?)$/i.exec(name), by = sign ? this.#field(kind, sign[1]!) : undefined;
+      if (sign && by && typeof value !== "object") { const how = (sign[3] ?? (sign[2]!.startsWith(">") ? "gte" : "lte")).toLowerCase(); list = list.filter((r) => { const o = inOrder(this.#look(r, by), value); return o !== undefined && (how === "gte" ? o >= 0 : how === "gt" ? o > 0 : how === "lte" ? o <= 0 : o < 0); }); continue; }
       const field = this.#field(kind, name);
       if (WHERE.test(name) && typeof value === "string" && !(field && !STRICT.test(name) && !/^(q|query|search)$/i.test(name))) {
-        if (STRICT.test(name)) {
+        if (STRICT.test(name) || isFilter(value)) {
           const f = readFilter<Rec>(value, now);
           const bad = f.fields.find((x) => !this.#knows(kind, x));
+          if (bad && !list.length) continue;
+          if (bad && Object.keys(kind.fields).length < 6) throw new BeyondPractice(`"${bad}" of ${words(kind)} records, since the catalogue does not say what fields they have; give one with it in the test`);
           if (bad) throw new FilterError(`${this.platform.name}'s ${words(kind)} has no "${bad}"`);
           list = list.filter((r) => f.test(r, look));
           if (f.order.length) sort = f.order;
         } else {
-          const s = readSearch(value);
-          for (const p of s.pairs) { if (/^(type|object)$/i.test(p.field)) { if (this.kinds.get(p.value) && this.kinds.get(p.value) !== kind) kind = this.kinds.get(p.value)!, list = [...this.#open(kind)]; continue; } const not = p.field.startsWith("-"), f = not ? p.field.slice(1) : p.field; list = list.filter((r) => { const v = this.#look(r, f), o = inOrder(v, p.value); return (p.op === "=" ? this.#meets(v, p.value) || (/^me$/i.test(p.value) && now.me.includes(text(v))) : o !== undefined && (p.op === ">" ? o > 0 : p.op === "<" ? o < 0 : p.op === ">=" ? o >= 0 : o <= 0)) !== not; }); }
+          const s = readSearch(value), knows = notesFor(this.id).search;
+          if (knows && /(^|\s)OR(\s|$)|[(){}]/.test(value)) throw new BeyondPractice(`"OR" and brackets in a search (${name}: ${value})`);
+          for (const p of s.pairs) { const word = knows?.[p.field.replace(/^-/, "").toLowerCase()]; if (word) { const t = wordTest(word, p.value, now); if (t) list = list.filter((r) => t(r.data) !== p.field.startsWith("-")); continue; } if (/^(type|object)$/i.test(p.field)) { if (this.kinds.get(p.value) && this.kinds.get(p.value) !== kind) kind = this.kinds.get(p.value)!, list = [...this.#open(kind)]; continue; } const not = p.field.startsWith("-"), f = not ? p.field.slice(1) : p.field; if (knows || !this.#knows(kind, f)) throw new BeyondPractice(`"${f}:" in a search of ${words(kind)} records (${name}: ${value})`); list = list.filter((r) => { const v = this.#look(r, f), o = inOrder(v, p.value); return (p.op === "=" ? this.#meets(v, p.value) || (typeof v === "string" && !/^\d+$/.test(p.value) && !this.kinds.all.get(kind.key)?.fields[f]?.choices && v.toLowerCase().includes(p.value.toLowerCase())) || (/^me$/i.test(p.value) && now.me.includes(text(v))) : o !== undefined && (p.op === ">" ? o > 0 : p.op === "<" ? o < 0 : p.op === ">=" ? o >= 0 : o <= 0)) !== not; }); }
           if (s.words.length) list = list.filter((r) => { const all = JSON.stringify(this.show(r)).toLowerCase(); return s.words.every((w) => all.includes(w)); });
         }
         continue;
       }
-      if (field !== undefined) { const wants = Array.isArray(value) ? value : typeof value === "string" ? value.split(",") : [value]; list = list.filter((r) => isObject(value) ? this.#meets(this.#look(r, field), value) : wants.some((w) => this.#meets(this.#look(r, field), w) || (/^@?me$/i.test(text(w)) && now.me.includes(text(this.#look(r, field)))))); continue; }
+      if (field !== undefined) { const wants = Array.isArray(value) ? value : typeof value === "string" ? value.split(",").map((x) => x.trim()) : [value];
+        if (wants.length === 1 && /^(all|any|\*)$/i.test(text(wants[0])) && !kind.fields[field]?.choices?.some((c) => same(c, wants[0]))) continue;
+        // Of a record's many labels, all that are named. Of its one state, any.
+        list = list.filter((r) => Array.isArray(r.data[field]) && !isObject(value) ? wants.every((w) => this.#meets(this.#look(r, field), w)) : isObject(value) ? this.#meets(this.#look(r, field), value) : wants.some((w) => this.#meets(this.#look(r, field), w) || (/^@?me$/i.test(text(w)) && now.me.includes(text(this.#look(r, field)))))); continue; }
       const day = this.#dayField(kind, n);
       if (day && (isDate(value) || (typeof value !== "object" && /^\d{9,}/.test(text(value)))) && (SINCE.test(name) || UNTIL.test(name))) { const from = SINCE.test(name) && !/before|until|latest|end|max/i.test(name); list = list.filter((r) => { const o = inOrder(this.#look(r, day), value); return o === undefined || (from ? o >= 0 : o <= 0); }); continue; }
       entry.ignored.push(name);
@@ -736,6 +789,27 @@ export class PracticePlatform {
     // One was asked for by what is known of it, and there is none.
     if (!list.length && spot && !spot.many && !op.pages) throw new Refusal(404, "not_found", `There is no such ${words(kind)}`);
     return this.#paged(op, spot, list, given, wire);
+  }
+
+  /** What a SOAP body asks for: a field with a word for how it is to match, or a value under a name. The rest is said to be passed over. */
+  #envelope(kind: Kind, list: Rec[], body: unknown, entry: Entry): Rec[] {
+    const walk = (v: unknown, under: string) => {
+      if (!isObject(v)) return;
+      for (const [name, x] of Object.entries(v)) {
+        if (empty(x) || /^@/.test(name) || /^(response|request_?reference|version|page|count)/i.test(name)) continue;
+        const field = this.#field(kind, name);
+        if (isObject(x) && ("@operator" in x || "searchValue" in x)) {
+          const how = text(x["@operator"] ?? "is"), test = operatorTest(how, x.searchValue ?? x.predefinedSearchValue, x.searchValue2);
+          if (!test || x.predefinedSearchValue !== undefined) throw new BeyondPractice(`"${x.predefinedSearchValue ?? how}" in a search (${name})`);
+          if (!field && !this.#knows(kind, name)) throw new BeyondPractice(`"${name}" of ${words(kind)} records; give one with it in the test`);
+          list = list.filter((r) => test(this.#look(r, field ?? name)));
+        } else if (field && typeof x !== "object") list = list.filter((r) => this.#meets(this.#look(r, field), x));
+        else if (isObject(x) || (Array.isArray(x) && x.some(isObject))) for (const y of Array.isArray(x) ? x : [x]) walk(y, name);
+        else entry.ignored.push(under ? `${under}.${name}` : name);
+      }
+    };
+    walk(body, "");
+    return list;
   }
 
   #paged(op: Operation, spot: Spot | undefined, list: Rec[], given: Record<string, unknown>, wire: Asked) {
@@ -809,8 +883,10 @@ export class PracticePlatform {
       for (const [k, f] of Object.entries(fields)) {
         if (into[k] !== undefined) { if (deep === 0 && k === taken[0] && f.type === "object" && taken.length > 1) walk(f.fields ?? {}, into[k] as Record<string, unknown>, deep + 1, f.required); continue; }
         const n = loose(k);
-        if (/^(ok|success|succeeded|done|complete)$/.test(n) && (f.type === "boolean" || f.type === "any")) into[k] = n === "done" || n === "complete" ? !page?.more : true;
+        if (/^(ok|success|succeeded|issuccess|done|complete)$/.test(n) && (f.type === "boolean" || f.type === "any")) into[k] = n === "done" || n === "complete" ? !page?.more : true;
         else if (f.choices?.length === 1) into[k] = f.choices[0];
+        // { status: { isSuccess, statusDetail } }: it went well, so there is nothing more to say.
+        else if (f.type === "object" && Object.entries(f.fields ?? {}).some(([x, y]) => /^(is)?success$/.test(loose(x)) && y.type === "boolean")) into[k] = Object.fromEntries(Object.keys(f.fields!).filter((x) => /^(is)?success$/.test(loose(x))).map((x) => [x, true]));
         else if (page && /^(total|totalcount|totalresults?|totalsize|totalitems|itemcount|count|resultcount|totalrecords|recordcount|odatacount)$/.test(n) && f.type !== "object" && f.type !== "string") into[k] = page.total;
         else if (page && /^(hasmore|hasnextpage|more|morerecords|moreresults|incompleteresults)$/.test(n)) into[k] = n === "incompleteresults" ? false : page.more;
         else if (page && /^(page|pagenumber|currentpage)$/.test(n) && (f.type === "integer" || f.type === "number")) into[k] = Math.floor(page.start / page.size) + 1;
@@ -857,7 +933,7 @@ export class PracticePlatform {
           const id = isObject(v) ? Object.entries(v).find(([x]) => loose(x) === "id" || loose(x) === target.key + "id" || loose(x) === loose(target.id))?.[1] : v;
           const name = isObject(v) ? Object.entries(v).find(([x, y]) => typeof y === "string" && /name$|email|number/i.test(x))?.[1] : undefined;
           let hit = id !== undefined && typeof id !== "object" ? this.#one(target, text(id)) : typeof name === "string" ? this.#one(target, name) : undefined;
-          if (!hit && id !== undefined && typeof id !== "object" && o.check && (this.kinds.uses.size === 0 || this.#real(target)) && !this.#own(text(id))) throw new Refusal(400, "no_such_record", `There is no ${words(target)} ${JSON.stringify(id)}`, k);
+          if (!hit && id !== undefined && typeof id !== "object" && o.check && (this.kinds.uses.size === 0 || this.#real(target)) && !this.#own(text(id)) && !(deep > 0 && !isObject(v) && Object.entries(given).some(([x, y]) => typeof y === "string" && /^(name|email|email_?address)$/i.test(x)))) throw new Refusal(400, "no_such_record", `There is no ${words(target)} ${JSON.stringify(id)}`, k);
           if (!hit && isObject(v) && (name !== undefined || (id !== undefined && !o.check))) { hit = this.#make(target, this.records(target).length); hit.made = o.check; into(hit.data, v, target.fields, deep + 1); if (id !== undefined) hit.id = text(id); else this.#setId(hit); renamed(hit, name); this.records(target).push(hit); }
           if (hit) { data[k] = { [LINK]: hit.id, kind: target.key }; continue; }
           data[k] = v;
@@ -865,6 +941,8 @@ export class PracticePlatform {
         }
         if (isObject(v) && isObject(data[k]) && !(LINK in (data[k] as object))) { into(data[k] as Record<string, unknown>, v, s.fields ?? {}, deep + 1); continue; }
         if (isObject(v)) { const fresh: Record<string, unknown> = {}; into(fresh, v, s.fields ?? {}, deep + 1); data[k] = fresh; continue; }
+        // A label given by its name alone comes back as a label.
+        if (Array.isArray(v) && s.items?.fields?.name && v.some((x) => typeof x === "string")) { data[k] = v.map((x) => (typeof x === "string" ? { name: x } : x)); continue; }
         if (Array.isArray(v) && v.every(isObject)) { data[k] = v.map((x) => { const fresh: Record<string, unknown> = {}; into(fresh, x, s.items?.fields ?? {}, deep + 1); return fresh; }); continue; }
         data[k] = v;
       }
@@ -946,7 +1024,8 @@ export class PracticePlatform {
     const [head, ...rest] = path.split(".");
     if (/^count\(/i.test(path) || /^(id|attributes)$/i.test(head!)) return true;
     const f = this.#field(kind, head!);
-    if (!f) return false;
+    // A field of the customer's own, or one the catalogue does not list, is known by the records given with it.
+    if (!f) return this.records(kind).some((r) => get(r.data, loose(head!)) !== undefined);
     if (!rest.length) return true;
     const s = kind.fields[f], target = s && this.link(f, s, kind);
     return target ? this.#knows(target, rest.join(".")) : s?.type !== "object" || !s.fields || !!s.other || Object.keys(s.fields).some((k) => loose(k) === loose(rest[0]!));
@@ -955,7 +1034,7 @@ export class PracticePlatform {
   #field(kind: Kind, name: string): string | undefined {
     const n = loose(name).replace(/^filter/, ""), s = singular(n), names = Object.keys(kind.fields);
     const inner = () => Object.entries(kind.fields).filter(([, f]) => f.fields).flatMap(([, f]) => Object.keys(f.fields!)).find((k) => loose(k) === n);
-    return names.find((k) => loose(k) === n) ?? names.find((k) => loose(k) === s) ?? names.find((k) => loose(k) === n + "id" || loose(k) + "id" === s || singular(loose(k)) === s.replace(/ids?$/, "")) ?? (/^(id|key)$/.test(s) || s === kind.key + "id" ? kind.id : undefined) ?? inner();
+    return names.find((k) => loose(k) === n) ?? names.find((k) => loose(k) === s) ?? names.find((k) => loose(k) === n + "at" || loose(k) === n + "on") ?? names.find((k) => loose(k) === n + "id" || loose(k) + "id" === s || singular(loose(k)) === s.replace(/ids?$/, "")) ?? (/^(id|key)$/.test(s) || s === kind.key + "id" ? kind.id : undefined) ?? inner();
   }
   #dayField(kind: Kind, n: string): string | undefined {
     const days = Object.entries(kind.fields).filter(([k, s]) => s.format === "date" || s.format === "date-time" || /(date|_at|time|ts)$/i.test(k)).map(([k]) => k);
@@ -981,6 +1060,7 @@ export class PracticePlatform {
   #meets(v: unknown, want: unknown): boolean {
     if (v instanceof Linked) return v.is(text(want));
     if (Array.isArray(v)) return v.some((x) => this.#meets(x, want));
+    if (isObject(v) && !isObject(want)) return selves(v).some((x) => this.#meets(x, want));
     if (isObject(want)) return Object.entries(want).every(([k, x]) => { const o = inOrder(v, x); return /^(gte?|after|from|min)$/i.test(k) ? o !== undefined && (k.toLowerCase() === "gt" ? o > 0 : o >= 0) : /^(lte?|before|to|max)$/i.test(k) ? o !== undefined && (k.toLowerCase() === "lt" ? o < 0 : o <= 0) : true; });
     return same(v, want) || text(v).toLowerCase() === text(want).toLowerCase();
   }
@@ -1009,6 +1089,7 @@ function firstId(v: unknown): string | undefined {
   if (Array.isArray(v)) { for (const x of v) { const id = firstId(x); if (id) return id; } return undefined; }
   if (!isObject(v)) return undefined;
   if (typeof v["#text"] === "string" && v["@type"] !== undefined) return v["#text"];
+  for (const [k, x] of Object.entries(v)) if (/reference|^id$|^baseref$/i.test(k)) { const own = isObject(x) ? x["@internalId"] ?? x["@externalId"] : undefined; if (typeof own === "string") return own; }
   for (const [k, x] of Object.entries(v)) if (/reference|^id$/i.test(k)) { const id = firstId(x); if (id) return id; }
   return undefined;
 }
@@ -1029,20 +1110,37 @@ function unform(q: URLSearchParams, shape: Shape | undefined): unknown {
   }
   return out;
 }
-/** Arguments of the one field a GraphQL request asks for. */
-function graphqlArgs(op: Operation, body: string): unknown {
-  let query: unknown;
-  try { query = JSON.parse(body).query; } catch { throw new Refusal(400, "bad_json", "The body is not JSON"); }
-  if (typeof query !== "string") throw new Refusal(400, "no_query", "There is no query in the body");
+/** A no that GraphQL gives inside an answer that is otherwise well. A platform that is down, busy or does not know who asks is not that. */
+const spoken = (status: number) => status < 500 && status !== 401 && status !== 429;
+/** What of an answer is asked for: each field by the name it is given back under. */
+/** An answer with only what was asked for in it, as every GraphQL service gives it. */
+function wanted(v: unknown, w: Want): unknown {
+  if (Array.isArray(v)) return v.map((x) => wanted(x, w));
+  if (!isObject(v)) return v;
+  return Object.fromEntries(Object.entries(w).flatMap(([as, f]) => {
+    if (v[f.of] === undefined) return [];
+    let one: unknown = v[f.of];
+    const first = f.first;
+    if (first !== undefined && isObject(one)) {
+      const page: Record<string, unknown> = { ...one };
+      for (const k of ["nodes", "edges"]) { const l = page[k]; if (Array.isArray(l) && l.length > first) { page[k] = l.slice(0, first); if (isObject(page.pageInfo)) page.pageInfo = { ...page.pageInfo, hasNextPage: true }; } }
+      one = page;
+    }
+    return [[as, f.in ? wanted(one, f.in) : one]];
+  }));
+}
+/** The arguments of the one field a GraphQL request asks for, and what it wants of the answer. */
+function graphqlAsk(op: Operation, body: string): { args: Record<string, unknown>; want?: Want } {
+  let sent: { query?: unknown };
+  try { sent = JSON.parse(body); } catch { throw new Refusal(400, "bad_json", "The body is not JSON"); }
+  if (typeof sent?.query !== "string") throw new Refusal(400, "no_query", "There is no query in the body");
+  const query: string = sent.query;
   const at = query.indexOf(op.call.action ?? "\0");
   if (at < 0) throw new Refusal(400, "wrong_field", `The query does not ask for ${op.call.action}`);
   let i = at + op.call.action!.length;
   const space = () => { while (/[\s,]/.test(query[i] ?? "")) i++; };
-  space();
-  if (query[i] !== "(") return {};
-  i++;
-  const bad = (): never => { throw new Refusal(400, "bad_query", `Cannot read the query at "${(query as string).slice(i, i + 20)}"`); };
-  const name = () => { const m = /^[_A-Za-z]\w*/.exec((query as string).slice(i)) ?? bad(); i += m[0].length; space(); return m[0]; };
+  const bad = (): never => { throw new Refusal(400, "bad_query", `Cannot read the query at "${query.slice(i, i + 20)}"`); };
+  const name = () => { const m = /^[_A-Za-z]\w*/.exec(query.slice(i)) ?? bad(); i += m[0].length; space(); return m[0]; };
   const value = (): unknown => {
     space();
     const c = query[i]!;
@@ -1053,9 +1151,33 @@ function graphqlArgs(op: Operation, body: string): unknown {
     i += m[0].length;
     return m[0] === "true" ? true : m[0] === "false" ? false : m[0] === "null" ? null : Number.isNaN(Number(m[0])) ? m[0] : Number(m[0]);
   };
-  const out: Record<string, unknown> = {};
-  for (space(); query[i] !== ")"; space()) { if (i >= query.length) bad(); const k = name(); if (query[i] !== ":") bad(); i++; out[k] = value(); }
-  return out;
+  const given = (): Record<string, unknown> => {
+    const out: Record<string, unknown> = {};
+    space();
+    if (query[i] !== "(") return out;
+    i++;
+    for (space(); query[i] !== ")"; space()) { if (i >= query.length) bad(); const k = name(); if (query[i] !== ":") bad(); i++; out[k] = value(); }
+    i++; space();
+    return out;
+  };
+  const marks = () => { for (space(); query[i] === "@"; space()) { i++; name(); given(); } };
+  const want = (into: Want = {}): Want | undefined => {
+    marks();
+    if (query[i] !== "{") return undefined;
+    i++;
+    for (space(); query[i] !== "}"; space()) {
+      if (i >= query.length) bad();
+      if (query.startsWith("...", i)) { i += 3; space(); if (/^on\b/.test(query.slice(i, i + 3))) { name(); name(); } want(into); continue; }
+      let as = name(), of = as;
+      if (query[i] === ":") { i++; space(); of = name(); }
+      const args = given(), inner = want();
+      into[as] = { of, ...(typeof args.first === "number" ? { first: args.first } : {}), ...(inner ? { in: inner } : {}) };
+    }
+    i++; space();
+    return into;
+  };
+  const args = given(), wants = want();
+  return { args, ...(wants ? { want: wants } : {}) };
 }
 
 const TOTAL = /^(total|totalamount|amounttotal|grandtotal|totalprice|invoicetotal|totalgross)$/, SUB = /^(subtotal|netamount|totalnet|subtotalamount|totalexcludingtax|amountsubtotal)$/, TAX = /^(totaltax|tax|taxamount|totaltaxamount|vat)$/, PAID = /^(amountpaid|paidamount|totalpaid)$/, DUE = /^(amountdue|amountremaining|balance|balancedue|outstanding|openamount|amountoutstanding|remainingamount)$/;

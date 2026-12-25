@@ -11,12 +11,15 @@ import { sweep } from "../help/sweep.ts";
 
 const root = join(import.meta.dirname, "../.."), shelf = existsSync(join(root, "catalogue/index.json")) ? shelfAt(root) : undefined;
 const compiled = (id: string) => !!shelf && !!shelf.calls(id)?.length;
-const SAMPLE = 40;
+// All of them take four minutes: PATCHBAY_ALL=1. Otherwise one platform in twelve, and those people use most.
+const ALL = process.env.PATCHBAY_ALL === "1", SAMPLE = ALL ? 40 : 15;
+const ALWAYS = new Set(["github", "hubspot", "jira", "microsoft-graph", "netsuite", "salesforce", "shopify", "slack", "stripe", "workday", "xero", "zendesk"]);
 
 test("every platform answers its own calls from their descriptions", { skip: !shelf && "the catalogue is not compiled" }, async () => {
   const bad: string[] = [];
   let calls = 0, answered = 0;
-  for (const p of shelf!.platforms()) {
+  for (const [n, p] of shelf!.platforms().entries()) {
+    if (!ALL && n % 12 !== 0 && !ALWAYS.has(p.id)) continue;
     const all = shelf!.calls(p.id) ?? [];
     if (!all.length) continue;
     const some = all.filter((_, i) => i % Math.ceil(all.length / SAMPLE) === 0).map((o) => shelf!.get(o.id)!);

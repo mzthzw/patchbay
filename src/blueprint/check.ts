@@ -9,12 +9,13 @@ import type { Flow, FlowStart, FlowStep, Team } from "../flows/types.ts";
 import { BRACES } from "../flows/parts.ts";
 import { dotted, parse as parseRule, type Node } from "../rules/language.ts";
 import type { Who } from "../rules/types.ts";
-import { kindsOf, type Kinds } from "../practice/kinds.ts";
+import { kindsOf, one, type Kind, type Kinds } from "../practice/kinds.ts";
 import { isObject, listAt, misfits, paramShape, place, shapeAt, strongest } from "../runtime/calls.ts";
 import { isZone, nextTime, readCron } from "../runtime/clock.ts";
 import { may, namesOf, rights, scopesFor, sending, shown } from "../runtime/access.ts";
 import { about as concerns, breaks } from "../runtime/facts.ts";
 import { unknownIn } from "../runtime/money.ts";
+import { asked as askedOf } from "../runtime/wire.ts";
 import { OWN } from "../runtime/names.ts";
 import { inReach, isPattern, matches } from "../runtime/rules.ts";
 import { expressions, FLOW_ROOTS, paths, reading, ROOTS } from "../runtime/values.ts";
@@ -212,6 +213,7 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
     const missing = new Set<string>();
     for (const m of misfits(op, given, known)) {
       const spot: Path = [...withAt, ...m.at.map(index)];
+      if (m.maybe) { say(spot, "note", `${id}: ${m.says}`); continue; }
       const close = m.among && m.got !== undefined ? nearest(m.got, m.among, 3, m.why === "choice" ? 0.3 : 0.4) : [];
       if (m.why === "missing") {
         const name = m.at.at(-1)!;
@@ -259,8 +261,9 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
       const pi = platforms.indexOf(r.use);
       say(["platforms", pi, "scopes"], "stop", `${id} needs ${op.scopes.length === 1 ? `the scope "${op.scopes[0]}"` : `one of the scopes ${either(op.scopes.slice(0, 3))}`}, which is not asked for`, op.scopes.slice(0, 2).map((s) => put(["platforms", pi, "scopes"], [...scopes, s], `Ask for ${s}`)));
     }
-    if (op.result) origin.set(op.result, { op, path: [] });
-    return op.result ?? { type: "any" };
+    const back = askedOf(op);
+    if (back) origin.set(back, { op, path: [] });
+    return back ?? { type: "any" };
   }
 
   function steps(all: Step[], path: Path, around: Around): Shape | undefined {
@@ -378,6 +381,11 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
       const got = shapeAt(from, rest);
       if (!got.missing) { if (got.shape && base) origin.set(got.shape, { op: base.op, path: [...base.path, ...names] }); return got.shape; }
       const { name, among, after } = got.missing;
+      if (base?.op.call.protocol === "graphql" && base.op.result && !shapeAt(base.op.result, [...base.path, ...names]).missing) {
+        const opens = shelf.calls(base.op.id.split(".")[0]!).find((c) => c.effect === "read" && c.record === base.op.record && c.id !== base.op.id && shelf.get(c.id)?.body?.required?.includes("id"));
+        say(path, "stop", `${base.op.id} does not ask for "${names.join(".")}": a list inside each of many records costs too much, and nothing would come back. ${opens ? `Open each by itself with ${opens.id}` : "Read each record by itself"}`);
+        return undefined;
+      }
       const before = rest.slice(0, after).filter((x) => x !== "*");
       // The usual slip: the list sits one level down.
       const inner = after === 0 ? listAt(from) : undefined;
@@ -809,7 +817,7 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
         if (!r.op) { const mine = nearest(id, [...calls.keys(), ...names], 2, 0.4), c = mine.length ? mine : near(id); say([...ep, key], "stop", `there is no call "${id}"${c.length ? `; nearest: ${c.join(", ")}` : ""}`, c.map((x) => put([...ep, key], x))); continue; }
         if (key === "calls" && ![...by].some(([, ids]) => ids.has(r.op!.id)) && !reached(r.op) && !crewMakes(r.op)) { const c = nearest(id, [...by.values()].flatMap((s) => [...s]), 2, 0.3); say([...ep, key], "stop", `nothing it does makes "${id}"${c.length ? `; nearest that something does: ${c.join(", ")}` : ""}`, c.map((x) => put([...ep, key], x))); }
         for (const [name, ids] of makes) if (ids.has(r.op.id)) covered.add(name);
-        if ("calls" in e && isObject(e.with)) for (const m of misfits(r.op, e.with, (v) => typeof v === "string" && reading(v).kind !== "text")) if (m.why === "unknown" && m.at.length === 1) say([...ep, "with", ...m.at], "stop", `${id}: ${m.says}`, nearest(m.got!, m.among ?? [], 1).map((x) => rename([...ep, "with", ...m.at], x)));
+        if ("calls" in e && isObject(e.with)) for (const m of misfits(r.op, e.with, (v) => typeof v === "string" && reading(v).kind !== "text")) if (m.why === "unknown" && !m.maybe && m.at.length === 1) say([...ep, "with", ...m.at], "stop", `${id}: ${m.says}`, nearest(m.got!, m.among ?? [], 1).map((x) => rename([...ep, "with", ...m.at], x)));
       }
       if ("record" in e && typeof e.record === "string") record(e.record.split(" ")[0]!, [...ep, "record"], isObject(e.is) ? Object.keys(e.is) : [], [...ep, "is"], (n) => e.record.replace(e.record.split(" ")[0]!, n));
       if ("run" in e && typeof e.run === "string") {
@@ -859,7 +867,14 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
       return say(path, "stop", `${title} has no "${kind}" records${c.length ? `; nearest: ${c.join(", ")}` : ""}`, c.map((n) => (whole ? put(path, whole(`${head}.${n}`)) : rename(path, `${head}.${n}`))));
     }
     if (found.open || !Object.keys(found.fields).length) return;
-    for (const f of fields) if (!Object.hasOwn(found.fields, f) && !Object.values(found.fields).some((s) => s.more)) { const c = nearest(f, Object.keys(found.fields), 3, 0.4); say([...at, f], "stop", `${title}'s ${found.name} has no "${f}"${c.length ? `; nearest: ${c.join(", ")}` : ""}`, whole ? c.map((n) => rename([...at, f], n)) : []); }
+    const less = fields.some((f) => !Object.hasOwn(found.fields, f)) && !Object.values(found.fields).some((s) => s.more), full = less ? fullOf(use.id, found) : undefined; if (less && !full) return;
+    for (const f of fields) if (full && !Object.hasOwn(full, f)) { const c = nearest(f, Object.keys(full), 3, 0.4); say([...at, f], "stop", `${title}'s ${found.name} has no "${f}"${c.length ? `; nearest: ${c.join(", ")}` : ""}`, whole ? c.map((n) => rename([...at, f], n)) : []); }
+  }
+  /** Every field of a record that any call of the platform tells of, and not only the agent's own. Nothing where some of them are the customer's own. */
+  function fullOf(id: string, kind: Kind): Record<string, unknown> | undefined {
+    const at = kind.key.split("@")[0]!, among = kindsOf(id, shelf.calls(id).filter((o) => one(o.record) === at).slice(0, 60).flatMap((o) => shelf.get(o.id) ?? [])), all = [...among.all.values()].filter((k) => k.key.split("@")[0] === at);
+    const fields = Object.assign({}, kind.fields, ...all.map((k) => k.fields)) as Record<string, Shape>;
+    return Object.keys(fields).length < 4 || all.some((k) => k.open) || Object.values(fields).some((s) => s.more) ? undefined : fields;
   }
   /** Records the agent's own calls speak of, in full, and the names of the rest. */
   function recordsOf(id: string) {

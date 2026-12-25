@@ -56,6 +56,8 @@ export function ask(op: Operation, p: PracticePlatform): Record<string, unknown>
     // Named by something other than its id where the blank says so: {JournalNumber}, {login}.
     const seen = rec && p.show(rec)[name], by = own && (typeof seen === "string" || typeof seen === "number") ? seen : rec?.id;
     out[name] = x.choices?.[0] ?? by ?? sample(name, paramShape(x));
+    // One that hangs from another of its kind is asked for there.
+    if (own && rec) for (const x of parents) { const at = rec.within[x.thing]; if (at === undefined || at === x.value) continue; for (const k of Object.keys(out)) if (out[k] === x.value) out[k] = at; }
     if (!own) parents.push({ thing: word && !/^(or|api)?$/.test(word) ? one(word) : one(before), value: String(out[name]) });
   }
   for (const x of op.params) {

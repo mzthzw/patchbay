@@ -7,7 +7,7 @@ import { notesFor } from "./notes.ts";
 /** Letters and digits only, lowercase: "Purchase_Order" and "purchaseOrder" are one. */
 export const loose = (s: string): string => { let v = LOOSE.get(s); if (v === undefined) { v = s.toLowerCase().replace(/[^a-z0-9]/g, ""); if (LOOSE.size < 20_000) LOOSE.set(s, v); } return v; };
 const LOOSE = new Map<string, string>();
-export const singular = (s: string) => (/(ss|us|is|news|series)$/i.test(s) ? s : /ies$/i.test(s) ? s.slice(0, -3) + "y" : /(ch|sh|x|ss|z)es$/i.test(s) ? s.slice(0, -2) : /s$/i.test(s) ? s.slice(0, -1) : s);
+export const singular = (s: string) => (/(ss|us|is|news|series)$/i.test(s) ? s : /ies$/i.test(s) ? s.slice(0, -3) + "y" : /(ch|sh|x|ss|z|[tnprl]us)es$/i.test(s) ? s.slice(0, -2) : /s$/i.test(s) ? s.slice(0, -1) : s);
 export const one = (s: string) => singular(loose(s));
 const pascal = (s: string) => s.replace(/(^|[^A-Za-z0-9]+)([A-Za-z0-9])/g, (_, __, c: string) => c.toUpperCase());
 
@@ -23,6 +23,9 @@ export const COMPANIES = /^(company|companies|account|organization|organisation|
 
 /** Path parameters whose value says which kind of record is meant: /table/{tableName}. */
 export const NAMES_KIND = /^(table(_?name|_?id_?or_?name)?|s?object(_?name|_?type|_?api_?name)?|record_?type|entity(_?name|_?set|_?type)?|resource_?type|module(_?name|_?api_?name)?|collection(_?name)?)$/i;
+
+/** A reference to a record: its ids and no more, whatever else the description lets it carry. */
+const refs = (s: Shape): Shape | undefined => { const ids = Object.entries(s.fields ?? {}).filter(([f]) => /^@?(internal)?id$/i.test(f)); return ids.length ? { type: "object", fields: Object.fromEntries(ids) } : undefined; };
 
 function spot(op: Operation, shape: Shape | undefined, side: "sends" | "gives", want: string): Spot | undefined {
   if (!shape) return undefined;
@@ -95,15 +98,18 @@ export class Kinds {
     for (const op of operations) {
       const want = one(notes.same?.[one(op.record)] ?? op.record);
       let gives = spot(op, op.result, "gives", want), sends = spot(op, op.body, "sends", want);
+      const told = notes.gives?.[op.id.split(".").slice(-3).join(".")] ?? notes.gives?.[op.id.split(".").at(-1)!], there: Shape | undefined = told && op.result && (at(op.result, told) ?? (op.result.fields ? undefined : { type: "array" }));
+      if (told && there) gives = { path: told, many: there.type === "array", shape: (there.type === "array" ? undefined : refs(there)) ?? { type: "any" } };
       // Only the outcome comes back from some creates ({ id, success }); that is not the record's shape.
       if (gives && op.effect !== "read" && !gives.path.length && !gives.many && Object.keys(gives.shape.fields ?? {}).length <= 4 && sends && Object.keys(sends.shape.fields ?? {}).length !== 0 && Object.keys(gives.shape.fields ?? {}).some((f) => /^(success|ok|errors?|status|result|message)$/i.test(f))) gives = undefined;
-      const said = gives?.path.at(-1);
+      const said = told && there ? undefined : gives?.path.at(-1);
       const word = said && !PLAIN.test(said) ? singular(said) : op.record;
       const kind = this.#kind(notes.same?.[one(word)] ?? word, op.source, [gives?.shape.fields, op.effect === "read" ? undefined : sends?.shape.fields]);
       this.uses.set(op.id, { kind, ...(sends ? { sends } : {}), ...(gives ? { gives } : {}) });
       if (gives?.shape.type === "any" || (gives && gives.shape.type === "object" && !gives.shape.fields)) kind.open ||= !Object.keys(kind.fields).length;
     }
     this.#plain();
+    if (notes.shared) this.#joined();
     for (const kind of this.all.values()) this.#settle(kind);
   }
 
@@ -117,14 +123,24 @@ export class Kinds {
       now.key = `${base}@${now.source}`; it.key = base; this.all.delete(key); this.all.set(base, it); this.all.set(now.key, now);
     }
   }
+  /** One record described by several services, and by some of them hardly at all, is one here. */
+  #joined() {
+    for (const [key, k] of [...this.all]) {
+      const into = key.includes("@") && this.all.get(key.split("@")[0]!); if (!into) continue;
+      into.fields = union(into.fields, k.fields); into.open ||= k.open; this.all.delete(key);
+      for (const u of this.uses.values()) if (u.kind === k) u.kind = into;
+    }
+  }
   /** The other records that go by the same word. */
   twins(kind: Kind): Kind[] { const base = kind.key.split("@")[0]!; return [...this.all.values()].filter((k) => k !== kind && k.key.split("@")[0] === base); }
 
   #settle(kind: Kind) {
     const known = notesFor(this.#platform).kinds?.[kind.key];
     if (known) { kind.fields = sharper(union(kind.fields, known.fields), known.fields); kind.id = known.id ?? kind.id; }
+    // "State of the issue; either 'open' or 'closed'": what it may be, said in words only.
+    for (const [k, s] of Object.entries(kind.fields)) if (s.type === "string" && !s.choices && /^(status|state)$/i.test(k)) { const said = [...(s.note ?? "").matchAll(/['"`]([a-z][\w -]{1,30})['"`]/gi)].map((m) => m[1]!); if (said.length > 1 && /either|one of|can be|may be|possible|allowed/i.test(s.note!)) kind.fields[k] = { ...s, choices: [...new Set(said)] }; }
     const names = Object.keys(kind.fields);
-    const rank = (n: string) => { const l = loose(n); return l === "id" ? 100 : l === kind.key + "id" ? 95 : l === "sysid" || l === "uuid" || l === "gid" || l === "guid" ? 85 : l === kind.key + "reference" ? 82 : l === "ts" ? 75 : l === "key" ? 60 : l === kind.key + "number" || l === "number" ? 50 : l === "name" || l === "code" ? 30 : /^[a-z]+id$/.test(l) && kind.key.includes(l.slice(0, -2)) ? 80 : 0; };
+    const rank = (n: string) => { const l = loose(n); return l === "internalid" ? 101 : l === "id" ? 100 : l === kind.key + "id" ? 95 : l === "sid" || l === "sysid" || l === "uuid" || l === "gid" || l === "guid" ? 85 : l === kind.key + "reference" ? 82 : l === "ts" ? 75 : l === "key" ? 60 : l === kind.key + "number" || l === "number" ? 50 : l === "name" || l === "code" ? 30 : /^[a-z]+id$/.test(l) && kind.key.includes(l.slice(0, -2)) ? 80 : 0; };
     if (!known?.id) kind.id = names.filter((n) => rank(n) > 0).sort((a, b) => rank(b) - rank(a))[0] ?? "id";
   }
 

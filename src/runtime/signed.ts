@@ -1,7 +1,7 @@
 // Puts a sign-in on a request. Where the tokens come from is in signin.ts.
 import { createHash, createHmac, randomUUID } from "node:crypto";
 import type { Auth } from "../catalogue/types.ts";
-import type { Wire } from "./wire.ts";
+import { placeOf, type Wire } from "./wire.ts";
 
 /** What signing needs. `token` for all but basic and signed. */
 export interface Credential { token?: string; user?: string; secret?: string; [more: string]: string | undefined }
@@ -14,7 +14,11 @@ export function signed(wire: Wire, auth: Auth | undefined, c: Credential, now = 
   const url = new URL(wire.url), headers = { ...wire.headers };
   if (auth.kind === "key") {
     if (!c.token) throw new Error("there is no key to sign in with");
-    if (auth.in === "query") url.searchParams.set(auth.name, c.token);
+    if (auth.in === "path") {
+      if (!/^[\w.~:%@!$&'()*+,;=-]+$/.test(c.token) || /^\.+$/.test(c.token)) throw new Error("the key holds signs that cannot stand in an address, so it was not sent");
+      if (!url.pathname.includes(placeOf(auth.name))) throw new Error("the address has no place for the key");
+      url.pathname = url.pathname.replace(placeOf(auth.name), () => encodeURIComponent(c.token!).replaceAll("%3A", ":"));
+    } else if (auth.in === "query") url.searchParams.set(auth.name, c.token);
     else headers[auth.name] = `${auth.prefix ? auth.prefix.trimEnd() + (/[\s=:]$/.test(auth.prefix) || !/\w$/.test(auth.prefix) ? auth.prefix.slice(auth.prefix.trimEnd().length) : " ") : ""}${c.token}`;
   } else if (auth.kind === "basic") headers.Authorization = `Basic ${base64(`${c.user ?? ""}:${c.secret ?? ""}`)}`;
   else if (auth.kind === "signed" && /oauth ?1|tba|token.based|hmac-sha256$/i.test(auth.scheme) && !/aws|sigv4/i.test(auth.scheme)) headers.Authorization = oauth1(wire, url, c, now);

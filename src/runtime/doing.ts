@@ -20,7 +20,7 @@ import { update } from "./stores.ts";
 import { empty, evaluate, same, text, waits, type Scope } from "./values.ts";
 import { originOf } from "./live.ts";
 import { keyed, repeatOf } from "./repeat.ts";
-import { answer, build, listOf, nextPage, WireError, type Answer, type Reply, type Wire } from "./wire.ts";
+import { answer, build, listOf, nextPage, rowsOf, WireError, type Answer, type Reply, type Wire } from "./wire.ts";
 import { realClock, type Clock, type Known, type World } from "./world.ts";
 
 /** What one piece of work happens in: whose it is, what went before it, and where it is written down. */
@@ -156,7 +156,7 @@ export async function look(scene: Scene, want: Want): Promise<Looked> {
     if (m.go === "ask" && m.level === "house" && !looked.asks.length) looked.asks.push({ rule: `setting:${m.from || m.level}`, says: m.says, who: approver(b) });
   }
 
-  const wrong = misfits(op, given, waits).filter((x) => !op.params.some((p) => p.name === x.at[0] && (isSetting(p) || fixed(op, p))));
+  const wrong = misfits(op, given, waits).filter((x) => !x.maybe && !op.params.some((p) => p.name === x.at[0] && (isSetting(p) || fixed(op, p))));
   if (wrong.length) throw new Stopped("wrong", `"${op.title}" was not sent, because it would be refused: ${wrong.slice(0, 6).map((x) => x.says).join("; ")}.`);
   if (!read) {
     const facts = w.calls.facts(use.id), held = breaks(facts, op, given, { unknown: waits });
@@ -326,6 +326,7 @@ export async function send(scene: Pick<Scene, "w" | "person" | "settings"> & Par
       }
       const got = reply && answer(op, reply, facts?.errors?.reason);
       if (reply && got?.ok) return { got, reply };
+      if (reply?.headers["x-practice-cannot"] && got && !got.ok) throw new Stopped("failed", `${got.says} Nothing was sent anywhere, and this says nothing of the real ${name}.`, { use });
       const status = got && !got.ok ? got.status : 0, says = got && !got.ok ? got.says : why;
       if (status === 401 && !renewed) {
         renewed = true;
@@ -352,19 +353,23 @@ export async function send(scene: Pick<Scene, "w" | "person" | "settings"> & Par
   const first = await once(sent);
   let { value } = first.got, more: true | undefined;
   const list = listOf(op, value);
-  if (list && (o.pages ?? 1) > 1) {
+  // A question that would be too heavy is asked in smaller ones, and what was asked for is still what comes.
+  const size = op.pages?.size, per = op.call.protocol === "graphql" && size ? rowsOf(op) : 0, want = per && size ? Number(sent[size] ?? per) || per : 0, most = (o.pages ?? 1) * (want > per ? Math.min(20, Math.ceil(want / per)) : 1);
+  if (list && most > 1) {
     const rows = [...list];
     let last: { value: unknown; next?: string } = first.got, asked = sent;
     for (let page = 2; ; page++) {
       const next = nextPage(op, asked, last, rows.length);
       if (!next) break;
-      if (page > o.pages!) { more = true; break; }
+      if (page > most || (want > per && rows.length >= want * (o.pages ?? 1))) { more = true; break; }
       const got = "url" in next ? await once(sent, next.url) : await once(asked = next.given);
       last = got.got;
       const found = listOf(op, last.value) ?? [];
       if (!found.length) break;
       rows.push(...found);
     }
+    const end = want > per ? want * (o.pages ?? 1) : Infinity;
+    if (rows.length > end) { rows.length = end; more = true; }
     value = placed(value, op, rows);
   } else if (list && nextPage(op, sent, first.got, list.length)) {
     // Where pages are only counted and nobody said how long one is, a list of three is a whole list: no page is that short.

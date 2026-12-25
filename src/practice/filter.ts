@@ -21,9 +21,17 @@ export interface Now { today: string; me: string[] }
 type Token = { k: "name" | "text" | "number" | "op" | "date"; v: string; at: number };
 const OPS: Record<string, string> = { "==": "=", "=": "=", eq: "=", "!=": "!=", "<>": "!=", ne: "!=", ">": ">", gt: ">", "<": "<", lt: "<", ">=": ">=", ge: ">=", "<=": "<=", le: "<=", "~": "has", "!~": "hasnt" };
 
+/** NetSuite's, for the records of its REST service. https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_1545222128.html */
+const SUITE: Record<string, string> = {
+  EMPTY: "empty", EMPTY_NOT: "not empty", IS: "=", IS_NOT: "!=", EQUAL: "=", EQUAL_NOT: "!=", ANY_OF: "=", ANY_OF_NOT: "!=", ON: "=", ON_NOT: "!=", CONTAIN: "has", CONTAIN_NOT: "hasnt", START_WITH: "starts", END_WITH: "ends",
+  GREATER: ">", GREATER_OR_EQUAL: ">=", LESS: "<", LESS_OR_EQUAL: "<=", AFTER: ">", ON_OR_AFTER: ">=", BEFORE: "<", ON_OR_BEFORE: "<=",
+};
+/** Whether what stands in a search box is a filter and not words to look for: name contains 'x', companyName IS "x", 'id' in parents. */
+export const isFilter = (s: string): boolean => new RegExp(`^\\s*\\(?\\s*(not\\s+)?[\\w.]+\\s*(=|!=|<=?|>=?|\\s(${Object.keys(SUITE).join("|")})\\b)|^\\s*\\(?\\s*(not\\s+)?[\\w.]+\\s+(contains|has)\\s+['"{]|['"]\\s+in\\s+\\w`).test(s);
+
 function tokens(s: string): Token[] {
   const out: Token[] = [];
-  const re = /\s+|(DateTime(?:Offset)?\s*\(\s*\d+(?:\s*,\s*\d+)*\s*\)|(?:datetime|datetimeoffset|date|guid)'[^']*'|Guid\("[^"]*"\))|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.|'')*')|(\d{4}-\d\d-\d\d(?:T[\d:.]+(?:Z|[+-]\d\d:?\d\d)?)?)|(-?\d+(?:\.\d+)?(?![\w]))|(==|!=|<>|>=|<=|!~|&&|\|\||[=<>~(),!])|([A-Za-z_@$][\w@$]*(?:(?:[./]|\[)[A-Za-z_@$*][\w@$*]*\]?)*(?::[\w-]+)?)/gy;
+  const re = /\s+|(DateTime(?:Offset)?\s*\(\s*\d+(?:\s*,\s*\d+)*\s*\)|(?:datetime|datetimeoffset|date|guid)'[^']*'|Guid\("[^"]*"\))|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.|'')*')|(\d{4}-\d\d-\d\d(?:T[\d:.]+(?:Z|[+-]\d\d:?\d\d)?)?)|(-?\d+(?:\.\d+)?(?![\w]))|(==|!=|<>|>=|<=|!~|&&|\|\||[=<>~(),![\]])|([A-Za-z_@$][\w@$]*(?:(?:[./]|\[)[A-Za-z_@$*][\w@$*]*\]?)*(?::[\w-]+)?)/gy;
   let last = 0, m: RegExpExecArray | null;
   while (last < s.length) {
     re.lastIndex = last;
@@ -42,9 +50,12 @@ function tokens(s: string): Token[] {
 
 const plain = (v: unknown): string => (v === null || v === undefined ? "" : typeof v === "object" ? JSON.stringify(v) : String(v)).toLowerCase();
 const DAY = /^\d{4}-\d\d-\d\d/;
+/** Mon, 15 Jun 2026 09:00:00 +0000, as Twilio and mail write it. */
+const POSTAL = /^(?:[a-z]{3}, )?\d{1,2} [a-z]{3} \d{4} \d\d:\d\d/i, iso = <T>(v: T): T | string => (typeof v === "string" && POSTAL.test(v) && !Number.isNaN(Date.parse(v)) ? new Date(v).toISOString() : v);
 /** Less than, equal, more than; undefined where the two cannot be put in order. */
 export function order(a: unknown, b: unknown): number | undefined {
   if (a === null || a === undefined || a === "" || b === null || b === undefined) return undefined;
+  a = iso(a); b = iso(b);
   if (typeof a === "number" && typeof b === "string" && DAY.test(b)) b = Date.parse(b) / (a > 1e11 ? 1 : 1000);
   if (typeof b === "number" && typeof a === "string" && DAY.test(a) && b > 1e8) a = Date.parse(a) / (b > 1e11 ? 1 : 1000);
   const x = Number(a), y = Number(b);
@@ -53,7 +64,11 @@ export function order(a: unknown, b: unknown): number | undefined {
   if (DAY.test(s) && DAY.test(t)) { if (s.length === 10 || t.length === 10) { s = s.slice(0, 10); t = t.slice(0, 10); } else { s = new Date(s).toISOString(); t = new Date(t).toISOString(); } }
   return s < t ? -1 : s > t ? 1 : 0;
 }
-const equal = (a: unknown, b: unknown) => (b === null ? a === null || a === undefined || a === "" : Array.isArray(a) ? a.some((x) => plain(x) === plain(b)) : typeof b === "boolean" ? plain(a) === String(b) : order(a, b) === 0);
+/** Text, a number or a record's own name for itself: a status is "Open", an assignee is its account id or its address. */
+const SELF = /^(id|gid|sid|key|name|value|code|number|login|username|user_?name|display_?name|account_?id|public_?id|email|email_?address|.{2,}id)$/i;
+export const selves = (v: object): unknown[] => Object.entries(v).filter(([k, x]) => SELF.test(k) && x !== null && x !== "" && typeof x !== "object").map(([, x]) => x);
+const equal = (a: unknown, b: unknown): boolean => (a !== null && typeof a === "object" && !Array.isArray(a) && b !== null && typeof b !== "object" ? selves(a).some((x) => plain(x) === plain(b)) : equal1(a, b));
+const equal1 = (a: unknown, b: unknown): boolean => (b === null ? a === null || a === undefined || a === "" : Array.isArray(a) ? a.some((x) => equal(x, b)) : typeof b === "boolean" ? plain(a) === String(b) : order(a, b) === 0);
 
 export function readFilter<R>(source: string, now: Now): Filter<R> {
   const out: Filter<R> = { test: () => true, fields: [], order: [] };
@@ -139,6 +154,24 @@ export function readFilter<R>(source: string, now: Now): Filter<R> {
     let no = false;
     if (word === "not") { no = true; i++; }
     const w = peek()?.v.toLowerCase() ?? "";
+    if ((w === "in" || w === "includes") && left.field === undefined && t[i + 1]?.k === "name") { i++; const of = operand(); return (r, l) => { const v = of.get(r, l), x = left.get(r, l); return (Array.isArray(v) ? v.some((y) => equal(y, x)) : equal(v, x)) !== no; }; }
+    const said = SUITE[peek()?.v ?? ""];
+    if (said) {
+      i++;
+      if (said === "empty" || said === "not empty") return (r, l) => { const v = left.get(r, l); return (v === undefined || v === null || v === "") === (said === "empty"); };
+      const list: Get[] = [];
+      if (peek()?.v === "[") { i++; while (peek() && peek()!.v !== "]") { list.push(operand(true).get); if (peek()?.v === ",") i++; } if (!peek()) fail(); i++; } else list.push(operand(true).get);
+      const first = (r: R, l: Look<R>) => { const v = list[0]!(r, l), us = typeof v === "string" && /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(v); return us ? `${us[3]}-${us[1]!.padStart(2, "0")}-${us[2]!.padStart(2, "0")}` : v; };
+      return (r, l) => {
+        const v = left.get(r, l), y = first(r, l), o = order(v, y);
+        switch (said) {
+          case "=": return list.some((g, n) => equal(v, n ? g(r, l) : y)); case "!=": return !list.some((g, n) => equal(v, n ? g(r, l) : y));
+          case "has": return plain(v).includes(plain(y)); case "hasnt": return !plain(v).includes(plain(y));
+          case "starts": return plain(v).startsWith(plain(y)); case "ends": return plain(v).endsWith(plain(y));
+          default: return o !== undefined && (said === ">" ? o > 0 : said === "<" ? o < 0 : said === ">=" ? o >= 0 : o <= 0);
+        }
+      };
+    }
     if (w === "in" || w === "includes") {
       i++;
       if (peek()?.v !== "(") fail();
@@ -229,8 +262,9 @@ function encoded<R>(s: string, now: Now): Filter<R> {
 export function readSearch<R>(source: string): { pairs: { field: string; op: string; value: string }[]; words: string[] } {
   const pairs: { field: string; op: string; value: string }[] = [], words: string[] = [];
   for (const m of source.matchAll(/(-?[\w.]+)(:|>=|<=|>|<)("[^"]*"|\S+)|"([^"]*)"|(\S+)/g)) {
-    if (m[1]) pairs.push({ field: m[1], op: m[2] === ":" ? "=" : m[2]!, value: m[3]!.replace(/^"|"$/g, "") });
-    else words.push((m[4] ?? m[5])!.toLowerCase());
+    // An address, a time and "Re:" are words.
+    if (m[1] && !/^\d+$/.test(m[1]) && !m[3]!.startsWith("//")) pairs.push({ field: m[1], op: m[2] === ":" ? "=" : m[2]!, value: m[3]!.replace(/^"|"$/g, "") });
+    else words.push((m[4] ?? m[5] ?? m[0]).toLowerCase());
   }
   return { pairs, words };
 }

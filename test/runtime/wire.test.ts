@@ -4,7 +4,8 @@ import { test } from "node:test";
 import type { Operation, Platform } from "../../src/catalogue/types.ts";
 import { signed } from "../../src/runtime/signed.ts";
 import { soapAnswer, soapRequest } from "../../src/runtime/soap.ts";
-import { answer, build, nextPage } from "../../src/runtime/wire.ts";
+import { answer, blanksOf, build, nextPage } from "../../src/runtime/wire.ts";
+import { originOf } from "../../src/runtime/live.ts";
 import { breaks, taught } from "../../src/runtime/facts.ts";
 import { facts, ledger, operations } from "../help/ledger.ts";
 
@@ -19,6 +20,13 @@ test("a call goes to its own address, with each value in its place", () => {
   assert.equal(build(get("ledger.invoices.list"), ledger, { status: "PAID", limit: 5 }, { where }).url, "https://northwind.ledger.example/v1/invoices?status=PAID&limit=5");
   const made = build(get("ledger.payments.create"), ledger, { invoiceId: "i", amount: 2 }, { where });
   assert.equal(made.method, "POST"); assert.deepEqual(JSON.parse(made.body as string), { invoiceId: "i", amount: 2 });
+});
+test("a key that stands in the address is put there only as it is sent", () => {
+  const bot: Platform = { ...at, host: "https://bots.example/bot{token}", auth: [{ kind: "key", in: "path", name: "token" }] }, send = op({ effect: "send", call: { protocol: "rest", method: "POST", path: "/sendMessage" } });
+  const wire = build(send, bot, {}); assert.equal(wire.url, "https://bots.example/bot%7Btoken%7D/sendMessage"); assert.deepEqual(blanksOf(send, bot), []); assert.equal(originOf(send, bot), "https://bots.example");
+  assert.equal(signed(wire, bot.auth[0], { token: "7100:AAx-y_z" }).url, "https://bots.example/bot7100:AAx-y_z/sendMessage");
+  for (const token of ["a/../../steal", "..", "a?b=c", "a b"]) assert.throws(() => signed(wire, bot.auth[0], { token }), /cannot stand in an address/);
+  assert.throws(() => signed({ ...wire, url: "https://bots.example/sendMessage" }, bot.auth[0], { token: "a" }), /no place for the key/);
 });
 test("nothing climbs out of its place in the address, and nothing is sent half filled in", () => {
   for (const id of ["..", "."]) assert.throws(() => build(get("ledger.invoices.get"), ledger, { invoiceId: id }, { where }), /cannot be/);

@@ -1,4 +1,5 @@
 // What a call needs, worked out from its description: where each value goes, what is missing, what does not fit.
+import { ownField } from "../catalogue/own.ts";
 import type { Effect, Operation, Param, Shape } from "../catalogue/types.ts";
 import { empty, isDate, text } from "./values.ts";
 
@@ -13,7 +14,9 @@ export function undoes<T extends { id: string; effect: Effect; record: string }>
   return op.effect === "create" || op.effect === "send" ? among.find((o) => o.effect === "delete" && o.record === op.record && o.id.slice(0, o.id.lastIndexOf(".")) === head && /\.(delete|remove)$/.test(o.id)) : undefined;
 }
 
-export interface Placed { path: Record<string, unknown>; query: Record<string, unknown>; header: Record<string, unknown>; body?: unknown; unknown: string[] }
+/** The fields a question asks for, by the name each has in the answer. */
+export interface Want { [as: string]: { of: string; first?: number; in?: Want } }
+export interface Placed { path: Record<string, unknown>; query: Record<string, unknown>; header: Record<string, unknown>; body?: unknown; unknown: string[]; /** What of the answer was asked for, where the question itself says so. */ want?: Want }
 
 /** Splits `with` into parameters and body. A name that is both goes to both. `body` stands for the whole body where the call has no field of that name. */
 export function place(op: Operation, given: Record<string, unknown>): Placed {
@@ -30,11 +33,13 @@ export function place(op: Operation, given: Record<string, unknown>): Placed {
     if (inBody) body[name] = value;
     else if (!params.length) {
       if (name === "body" && op.body) whole = value;
-      else if (open) body[name] = value;
+      // One the customer added, or one beside those an example shows: it goes along, and the platform says whether it takes it.
+      else if (open || (fields && (op.body!.seen || ownField(op, name)))) body[name] = value;
       else out.unknown.push(name);
     }
   }
-  if (whole !== undefined) out.body = isObject(whole) ? { ...whole, ...body } : whole;
+  // As it is where nothing is laid beside it: a file, or what a step yet to come will give.
+  if (whole !== undefined) out.body = isObject(whole) && Object.keys(body).length ? { ...whole, ...body } : whole;
   else if (op.body && (Object.keys(body).length || op.body.type === "object")) out.body = body;
   if (out.body !== undefined && isObject(out.body) && !Object.keys(out.body).length && !op.body?.required?.length) delete out.body;
   return out;
@@ -43,7 +48,7 @@ export function place(op: Operation, given: Record<string, unknown>): Placed {
 /** Names `with` may use for a call. */
 export const namesFor = (op: Operation): string[] => [...op.params.map((p) => p.name), ...Object.entries(op.body?.fields ?? {}).filter(([, s]) => !s.readOnly).map(([n]) => n)];
 
-export interface Misfit { at: string[]; why: "missing" | "unknown" | "type" | "choice"; says: string; among?: string[]; got?: string }
+export interface Misfit { at: string[]; why: "missing" | "unknown" | "type" | "choice"; says: string; among?: string[]; got?: string; /** The description does not know, so it is said and nothing is refused: a field the customer added, or one beside those of an example. */ maybe?: true }
 
 const KIND: Record<string, string> = { string: "text", number: "a number", integer: "a whole number", boolean: "true or false", object: "a set of fields", array: "a list" };
 const paramShape = (p: Param): Shape => {
@@ -60,13 +65,19 @@ const quiet = (name: string) => name.startsWith("@");
 /** What does not fit. `skip` tells values not known yet (expressions) from the rest. */
 export const misfits = (op: Operation, given: Record<string, unknown>, skip?: (v: unknown) => boolean): Misfit[] => misplaced(op, place(op, given), skip, isObject(given.body) || Array.isArray(given.body) ? ["body"] : []);
 
+/** Addresses in a description that stand for the customer's own ("https://your-domain.example") say nothing. */
+export const MADE_UP = /<[^>]+>|\/\/(your|my|example|tenant|subdomain|company|yourdomain|instance)[-._a-z]*\.|example\.(com|org)|localhost|\/\/\{/i;
+/** A blank of such an address, which is not the one used. Nothing hangs on it. */
+const idle = (op: Operation, p: Param): boolean => p.in === "path" && !!op.call.base && MADE_UP.test(op.call.base) && !op.call.path.includes(`{${p.name}}`) && !op.call.path.includes(`{+${p.name}}`);
+
 /** The same for a request already taken apart. `under`: what the body is called in the places given back. */
 export function misplaced(op: Operation, placed: Placed, skip: (v: unknown) => boolean = () => false, under: string[] = []): Misfit[] {
   const out: Misfit[] = [];
+  const added = (name: string, at: string[]) => { const says = ownField(op, name); if (says) out.push({ at, why: "unknown", says, got: name, maybe: true }); return !!says; };
   for (const name of placed.unknown) out.push({ at: [name], why: "unknown", says: `${op.title.toLowerCase() === op.title ? op.title : `"${op.title}"`} takes no "${name}"`, among: namesFor(op), got: name });
   for (const p of op.params) {
     const v = placed[p.in][p.name];
-    if (v === undefined || (empty(v) && p.in === "path")) { if (p.required && !fixed(op, p) && !isSetting(p)) out.push({ at: [p.name], why: "missing", says: `"${p.name}" is needed` }); continue; }
+    if (v === undefined || (empty(v) && p.in === "path")) { if (p.required && !fixed(op, p) && !isSetting(p) && !idle(op, p)) out.push({ at: [p.name], why: "missing", says: `"${p.name}" is needed` }); continue; }
     if (skip(v)) continue;
     const shape = paramShape(p);
     // One value where a list may go is fine in an address.
@@ -80,6 +91,8 @@ export function misplaced(op: Operation, placed: Placed, skip: (v: unknown) => b
 
   function fit(v: unknown, s: Shape, at: string[]): void {
     if (skip(v) || v === undefined || v === null || s.type === "any") return;
+    // The vendor takes another kind here too.
+    if (s.or && (s.type === "object" ? !isObject(v) : s.type === "array" ? !Array.isArray(v) : typeof v === "object")) return;
     const wrong = () => out.push({ at, why: "type", says: `${at.length ? `"${at.at(-1)}"` : "the body"} is ${KIND[s.type]}, not ${Array.isArray(v) ? "a list" : isObject(v) ? "a set of fields" : JSON.stringify(v)}` });
     if (s.type === "object") {
       if (!isObject(v)) return void wrong();
@@ -88,7 +101,8 @@ export function misplaced(op: Operation, placed: Placed, skip: (v: unknown) => b
         if (f?.readOnly && at.length === 0 && !op.params.some((p) => p.name === k)) out.push({ at: [...at, k], why: "unknown", says: `"${k}" is set by the platform and cannot be sent`, among: Object.entries(s.fields ?? {}).filter(([, y]) => !y.readOnly).map(([n]) => n), got: k });
         else if (f) fit(x, f, [...at, k]);
         else if (s.other) fit(x, s.other, [...at, k]);
-        else if (s.fields && !s.more && !(at.length === 0 && placed.unknown.includes(k))) out.push({ at: [...at, k], why: "unknown", says: `there is no "${k}" here`, among: Object.keys(s.fields), got: k });
+        else if (s.fields && s.seen) out.push({ at: [...at, k], why: "unknown", says: `the example this is known from has no "${k}", so nothing here can check it`, got: k, maybe: true });
+        else if (s.fields && !s.more && !(at.length === 0 && placed.unknown.includes(k)) && !added(k, [...at, k])) out.push({ at: [...at, k], why: "unknown", says: `there is no "${k}" here`, among: Object.keys(s.fields), got: k });
       }
       for (const k of s.required ?? []) if (v[k] === undefined && !s.fields?.[k]?.readOnly && !quiet(k)) out.push({ at: [...at, k], why: "missing", says: `"${k}" is needed` });
       return;
@@ -98,6 +112,8 @@ export function misplaced(op: Operation, placed: Placed, skip: (v: unknown) => b
       if (s.items) v.forEach((x, i) => fit(x, s.items!, [...at, String(i)]));
       return;
     }
+    // The bytes of a file, with its name.
+    if (s.format === "binary" && (v instanceof Uint8Array || (isObject(v) && typeof v.name === "string" && (typeof v.data === "string" || v.data instanceof Uint8Array)))) return;
     if (typeof v === "object") return void wrong();
     if (s.type === "number" || s.type === "integer") { const n = typeof v === "string" ? (v.trim() === "" ? NaN : Number(v)) : v; if (typeof n !== "number" || Number.isNaN(n) || (s.type === "integer" && !Number.isInteger(n))) return void wrong(); }
     if (s.type === "boolean" && typeof v !== "boolean" && v !== "true" && v !== "false") return void wrong();
