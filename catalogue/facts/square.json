@@ -197,6 +197,9 @@
  },
  "repeat": {
   "field": "idempotency_key",
+  "key": {
+   "most": 45
+  },
   "says": "Same key returns the first result; a changed request with a used key errors. Payment and refund keys are up to 45 characters.",
   "from": "https://developer.squareup.com/docs/build-basics/common-api-patterns/idempotency"
  },

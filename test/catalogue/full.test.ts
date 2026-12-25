@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { Catalogue } from "../../src/catalogue/index.ts";
 import { unpack, type PlatformFile } from "../../src/catalogue/store.ts";
 import type { Platform, Source } from "../../src/catalogue/types.ts";
 import { CATALOGUE } from "../../tools/raw.ts";
@@ -18,4 +19,22 @@ test("every platform that has a source has calls", () => {
     return !operations.length || operations.length !== index.get(p.id);
   }).map((p) => p.id);
   assert.deepEqual(empty, [], "these have a source and no calls, or not as many as catalogue/index.json says");
+});
+
+test("a GraphQL call goes to the address its vendor names, never to the bare root of a host", () => {
+  const graph = json<Source[]>("sources.json").filter((s) => s.kind === "graphql"), hosts = new Map(json<Platform[]>("platforms.json").map((p) => [p.id, p.host])), wrong: string[] = [];
+  for (const s of graph) if (!s.base || !s.basePage) wrong.push(`${s.id}: sources.json does not say where it is, or which page says so`);
+  for (const id of new Set(graph.map((s) => s.platform))) for (const o of unpack<PlatformFile>(readFileSync(join(CATALOGUE, "data", `${id}.json.gz`))).operations) {
+    if (o.call.protocol !== "graphql") continue;
+    const at = new URL(`${o.call.base ?? hosts.get(id)}${o.call.path}`.replace(/\{[^}]*\}/g, "x"));
+    if (at.pathname === "/") wrong.push(`${o.id} goes to ${at.href}`);
+  }
+  assert.deepEqual(wrong.slice(0, 10), []);
+});
+
+test("the platforms asked for most are there with their everyday calls, and an id is kept where a call points with one", () => {
+  const calls = (id: string) => unpack<PlatformFile>(readFileSync(join(CATALOGUE, "data", `${id}.json.gz`))).operations.map((o) => o.id);
+  for (const id of ["slack.chat.post-message", "slack.conversations.history", "zendesk.support.tickets.create", "xero.accounting.invoices.create"]) assert.ok(calls(id.split(".")[0]!).includes(id), id);
+  const service = new Catalogue(CATALOGUE).get("pagerduty.incidents.create", "body.incident.service");
+  assert.deepEqual(Object.keys(service?.fields ?? {}).sort(), ["id", "type"]);
 });

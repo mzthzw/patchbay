@@ -22,6 +22,9 @@ calls are loaded when first asked for; the search loads one small table. That ta
 somebody waits: when the one on your machine was made beside older shared data, the shared one answers, and yours is asked only
 about platforms that are nowhere else, until you compile again.
 
+`events("shopify")` gives what a platform tells you of by itself, with the vendor's own name for each event: `{ id, says, record }`.
+An empty list means none was found in its descriptions, not that there are none.
+
 `catalogue/names.json` holds the names people use for a platform or a part of one, and which calls belong to that part. Every
 platform's own name and id work without being listed there. `named` gives the products a sentence names, each by its own name.
 
@@ -51,6 +54,9 @@ vendor's paths alone, so it stays the same when the catalogue is made again. The
   needed.
 - **params**: with `list` where a list is written in one go: `","` for commas, `"[]"` for `name[]=`. Without it the name is
   repeated.
+- **body**: what can be sent. An id the platform sets itself is left out of the record that is sent, and kept where a part of it
+  points at another record: `service: { id, type }`.
+- **deprecated**: the vendor says it is retired. It is still found, below the others.
 - **pages**: how a long list is walked: what to send, and where the next one is said.
 
 ## Make it again
@@ -68,6 +74,8 @@ The same files give the same bytes in `catalogue/data/`.
 
 Some vendors publish a definition on each reference page and no whole file. For those the kind is `pages` and the address is the
 site's own list for programs (`llms.txt`), or the one page that holds everything; only the definitions are taken from them.
+Where a vendor has nothing but pages written for people, the kind is `reference`, and the calls are read from the headings and
+tables of those pages. A GraphQL source also has `base`, the address its calls go to, and `basePage`, the page that says so.
 
 A file that cannot be read, or a call in it that cannot, is listed in `catalogue/skipped.json` with the reason. The compile step
 ends with checks and fails on any of these: an address that is made up (`your-domain`), a blank nobody is asked for, Markdown

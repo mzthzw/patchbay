@@ -5,7 +5,7 @@ import { words } from "../name.ts";
 
 interface Arg { name: string; type: string; note: string; hasDefault: boolean }
 interface Field extends Arg { args: Arg[]; deprecated: boolean }
-interface Type { kind: "object" | "input" | "enum" | "union" | "scalar"; fields: Field[]; values: string[]; note: string }
+interface Type { kind: "object" | "input" | "enum" | "union" | "scalar"; fields: Field[]; values: string[]; note: string; /** What is said of each value. */ notes?: string[] }
 
 const NATIVE: Record<string, Stored> = { ID: { type: "string" }, String: { type: "string" }, Int: { type: "integer" }, Float: { type: "number" }, Boolean: { type: "boolean" }, JSON: { type: "any" }, JSONObject: { type: "object" }, Date: { type: "string", format: "date" }, DateTime: { type: "string", format: "date-time" }, ISO8601Date: { type: "string", format: "date" }, ISO8601DateTime: { type: "string", format: "date-time" }, URL: { type: "string", format: "uri" }, URI: { type: "string", format: "uri" }, UUID: { type: "string", format: "uuid" } };
 
@@ -66,7 +66,7 @@ function fromIntrospection(schema: Json): ReturnType<typeof fromText> {
   for (const t of schema.types ?? []) types.set(t.name, {
     kind: t.kind === "INPUT_OBJECT" ? "input" : t.kind === "ENUM" ? "enum" : t.kind === "UNION" ? "union" : t.kind === "SCALAR" ? "scalar" : "object", note: t.description ?? "",
     fields: [...(t.fields ?? []).map((f: Json) => ({ ...arg(f), args: (f.args ?? []).map(arg), deprecated: !!f.isDeprecated })), ...(t.inputFields ?? []).map((f: Json) => ({ ...arg(f), args: [], deprecated: false }))],
-    values: t.kind === "UNION" ? (t.possibleTypes ?? []).map((p: Json) => p.name) : (t.enumValues ?? []).map((v: Json) => v.name),
+    values: t.kind === "UNION" ? (t.possibleTypes ?? []).map((p: Json) => p.name) : (t.enumValues ?? []).map((v: Json) => v.name), ...(t.kind === "ENUM" ? { notes: (t.enumValues ?? []).map((v: Json) => v.description ?? "") } : {}),
   });
   return { types, roots: { query: schema.queryType?.name ?? "Query", mutation: schema.mutationType?.name ?? "Mutation" } };
 }
@@ -83,7 +83,7 @@ export function readGraphql(files: Files): Reading {
     const node = types.get(t);
     if (NATIVE[t] && (!node || node.kind === "scalar")) return { ...NATIVE[t]! };
     if (!node || node.kind === "scalar") return { type: "string" };
-    if (node.kind === "enum") return { type: "string", choices: node.values.slice(0, 100), ...(node.values.length > 100 ? { more: true as const } : {}) };
+    if (node.kind === "enum") return { type: "string", choices: node.values.slice(0, 100), ...(node.values.length > 100 ? { more: true as const, all: node.values } : {}) };
     if (!(t in shapes)) {
       shapes[t] = { type: "object" };
       if (node.kind === "union") { const fields: Record<string, Stored> = {}; for (const v of node.values) Object.assign(fields, (shape(v), shapes[v]?.fields)); shapes[t] = { type: "object", fields }; }
@@ -112,5 +112,7 @@ export function readGraphql(files: Files): Reading {
     }
   }
   if (!operations.length) skipped.push({ where: roots.query, why: "the schema has no queries or mutations" });
-  return { operations, shapes, skipped };
+  // Shopify's topics are ORDERS_FULFILLED where they are asked for and "orders/fulfilled" where they arrive; only the note says so.
+  const events = [...types].filter(([name]) => /webhook.*(topic|event)/i.test(name)).flatMap(([, t]) => (t.notes ?? []).flatMap((n) => /`([a-z_]+\/[a-z_]+)`/.exec(n)?.[1] ?? []));
+  return { operations, shapes, skipped, ...(events.length ? { events: [...new Set(events)] } : {}) };
 }

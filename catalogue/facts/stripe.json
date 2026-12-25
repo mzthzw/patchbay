@@ -242,8 +242,26 @@
  },
  "repeat": {
   "header": "Idempotency-Key",
+  "on": {
+   "methods": [
+    "POST"
+   ]
+  },
+  "key": {
+   "most": 255
+  },
+  "lasts": 1440,
   "says": "Any POST accepts a key up to 255 characters; keys may be removed after 24 hours.",
   "from": "https://docs.stripe.com/api/idempotent_requests"
+ },
+ "money": {
+  "unit": "smallest",
+  "places": {
+   "ISK": 2,
+   "UGX": 2
+  },
+  "says": "Every amount is in the currency's minor unit: 1099 for 10.99 USD, 10 for 10 JPY. ISK and UGX are still written with two places.",
+  "from": "https://docs.stripe.com/currencies"
  },
  "events": {
   "how": "webhook",

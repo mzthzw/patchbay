@@ -147,6 +147,7 @@
   },
   "repeat": {
     "field": "performUpsert",
+    "names": true,
     "says": "An upsert on your own key field avoids creating a duplicate.",
     "from": "https://airtable.com/developers/web/api/update-multiple-records"
   },

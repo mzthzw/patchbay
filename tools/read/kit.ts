@@ -7,6 +7,8 @@ export interface Stored extends Omit<Shape, "fields" | "items" | "other"> {
   fields?: Record<string, Stored>;
   items?: Stored;
   other?: Stored;
+  /** Every choice, where more are given than are kept. Not kept itself. */
+  all?: string[];
 }
 
 export interface Draft {
@@ -21,6 +23,7 @@ export interface Draft {
   /** What the vendor puts in the blanks of the server's address where nothing else is said. */
   usual?: Record<string, { value?: string; choices?: string[] }>;
   action?: string;
+  version?: string;
   element?: string;
   summary: string;
   note: string;
@@ -52,6 +55,8 @@ export interface Reading {
   version?: string;
   operations: Draft[];
   shapes: Record<string, Stored>;
+  /** Names of what the platform tells about by itself, as they arrive, where the file lists them. */
+  events?: string[];
   /** Operations left out, and why. */
   skipped: Fault[];
 }

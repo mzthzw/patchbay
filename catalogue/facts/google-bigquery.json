@@ -185,6 +185,15 @@
  },
  "repeat": {
   "field": "requestId",
+  "on": {
+   "calls": [
+    "google-cloud.bigquery.jobs.query"
+   ]
+  },
+  "key": {
+   "most": 36
+  },
+  "lasts": 15,
   "says": "jobs.query ignores a repeat with the same requestId for 15 minutes.",
   "from": "https://docs.cloud.google.com/bigquery/docs/reference/rest/v2/jobs/query"
  }

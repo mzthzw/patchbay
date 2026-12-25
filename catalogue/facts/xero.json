@@ -232,6 +232,10 @@
  },
  "repeat": {
   "header": "Idempotency-Key",
+  "key": {
+   "most": 128
+  },
+  "lasts": 6,
   "says": "Up to 128 characters on POST, PUT and PATCH; reusing a key for a different request is refused; keys are kept 6 minutes.",
   "from": "https://developer.xero.com/documentation/guides/idempotent-requests/idempotency/"
  },

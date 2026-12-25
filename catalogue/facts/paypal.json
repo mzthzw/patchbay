@@ -188,6 +188,9 @@
  },
  "repeat": {
   "header": "PayPal-Request-Id",
+  "key": {
+   "most": 38
+  },
   "says": "Supported on some POSTs; a new id per call type, 38 characters or fewer.",
   "from": "https://developer.paypal.com/api/rest/reference/idempotency/"
  },

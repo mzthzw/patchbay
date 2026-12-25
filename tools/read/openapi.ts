@@ -1,4 +1,5 @@
 // OpenAPI 3.x and Swagger 2.
+import { hookNames } from "./hooks.ts";
 import { parseDocument } from "yaml";
 import type { Param, Source } from "../../src/catalogue/types.ts";
 import { FIELD_NOTE, isObject, listStyle, NOTE, pagesFrom, plain, sample, TRYING, type Draft, type Fault, type Files, type Json, type Reading, type Stored } from "./kit.ts";
@@ -48,13 +49,15 @@ export function load(text: string, broken?: (why: string) => void): any {
 export const partAt = (ref: string, from: string): string => new URL(ref.trim().replace(/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(?=\/)/i, ""), from).href;
 
 /** A blank standing for a whole address: one another call hands out, or one the customer runs. */
-const NOT_THEIRS = /^\/(?:<([^<>]+)>|\{([^{}]+)\})(?=\/|$)/, ADDRESS = /(^|[-_ ])(url|uri|ip-address)([-_ ]\w)?$/i;
+const NOT_THEIRS = /^\/(?:<([^<>]+)>|\{([^{}]+)\})(?=\/|$)/, ADDRESS = /(^|[-_ ])(url|uri|ip-address)([-_ ]\w)?$|^provider(base)?url$|^webhook_endpoint/i;
 /** Every way vendors write a blank becomes {blank}. */
 export function tidyPath(path: string, dollar = false): string {
-  let out = path.trim().replace(/^.*<server-?name>/i, "").replace(/^\/\{server\}\/?/, "/").replace(/<<([^<>]+)>>|<([^<>]+)>|\{\{([^{}]+)\}\}/g, (_, a, b, c) => `{${(a ?? b ?? c).trim()}}`);
+  let out = path.trim().replace(/^.*<server-?name>/i, "").replace(/^\/\{server\}\/?/, "/").replace(/<<([^<>]+)>>|<([^<>]+)>|\{\{([^{}]+)\}\}/g, (_, a, b, c) => `{${(a ?? b ?? c).trim().replace(/^(insert|enter)[-_ ]?(your[-_ ]?(?=\w)|(?=[-_ A-Z]))/, "")}}`)
+    // The server, written as a blank with nothing between it and the path; and a word about a copy the vendor kept.
+    .replace(/^\/?\{(?:server|base|base_?ur[il]|host|url)\}(?=[a-z])/i, "/").replace(/\s*\(copy\)$/i, "");
   if (!dollar) out = out.replace(/\$\{/g, "{");
   // A rule for what may stand there, and an example where the blank should be.
-  out = out.replace(/([\w-]+)\/\(\\[dw]\+\)/g, "$1/{$1_id}").replace(/(?<=\/)[\w.-]+@[\w-]+\.\w+(?=\/|$)/g, "{email}").replace(/(?<=\/)(?:[\w-]+\.)*example\.(?:com|org|net)(?=\/|$)/g, "{domain}");
+  out = out.replace(/([\w-]+)\/\(\\[dw]\+\)/g, "$1/{$1_id}").replace(/(?<=\/)[\w.-]+@[\w-]+\.\w+(?=\/|$)/g, "{email}").replace(/(?<=\/)(?:[\w-]+\.)*example\.(?:domain\.)?(?:com|org|net)(?=\/|$)/g, "{domain}");
   // The rest of the path, however many steps it has.
   return out.replace(/\{\*\}|(?<=\/)\*$/g, "{+path}").replace(/\/{2,}/g, "/");
 }
@@ -180,12 +183,15 @@ export function readOpenapi(files: Files, source?: Source, elsewhere?: (steps: s
       if (own) { skipped.push({ where, why: "goes to an address of your own, or to one another call hands out" }); continue; }
       const op = follow(raw);
       if (!isObject(op)) { skipped.push({ where, why: "the call has no readable description" }); continue; }
-      if (written.has(where)) { skipped.push({ where, why: "written twice in one file" }); continue; }
-      written.add(where);
+      // Many calls to one address are told apart by blanks at the end, where nothing else would do.
+      const place = where + (/\s+$/.exec(given)?.[0] ?? "");
+      if (written.has(place)) { skipped.push({ where, why: "written twice in one file" }); continue; }
+      written.add(place);
       try { operations.push(one(path, verb, item, op)); } catch (e) { skipped.push({ where, why: String((e as Error).message).slice(0, 160) }); }
     }
   }
-  return { title: main.info?.title, version: main.info?.version === undefined ? undefined : String(main.info.version), operations, shapes: shapes.named, skipped };
+  const hooks = hookNames(main, point);
+  return { title: main.info?.title, version: main.info?.version === undefined ? undefined : String(main.info.version), operations, shapes: shapes.named, skipped: [...skipped, ...hooks.unsaid.map((where) => ({ where, why: "an event whose name as it arrives is not given" }))], ...(hooks.events.length ? { events: hooks.events } : {}) };
 
   function one(path: string, verb: string, item: Json, op: Json): Draft {
     const params = new Map<string, Param>();

@@ -207,9 +207,30 @@
   "from": "https://shopify.dev/docs/api/admin-graphql/latest"
  },
  "repeat": {
-  "field": "idempotencyKey",
-  "says": "Some mutations take a key, as an input or the @idempotent directive; payment capture and billing require one.",
-  "from": "https://shopify.dev/docs/api/usage/idempotent-requests"
+  "directive": "idempotent",
+  "on": {
+   "calls": [
+    "shopify.admin.inventory-adjust-quantities.run",
+    "shopify.admin.inventory-move-quantities.run",
+    "shopify.admin.inventory-set-on-hand-quantities.run",
+    "shopify.admin.inventory-set-quantities.run",
+    "shopify.admin.inventory-shipment-add-items.run",
+    "shopify.admin.inventory-shipment-create-in-transit.run",
+    "shopify.admin.inventory-shipment.create",
+    "shopify.admin.inventory-shipment.receive",
+    "shopify.admin.inventory-transfer-create-as-ready-to-ship.run",
+    "shopify.admin.inventory-transfer-set-items.run",
+    "shopify.admin.inventory-transfer.create",
+    "shopify.admin.inventory-transfer.duplicate",
+    "shopify.admin.inventory.activate",
+    "shopify.admin.location.activate",
+    "shopify.admin.location.deactivate",
+    "shopify.admin.refund.create"
+   ]
+  },
+  "lasts": 1440,
+  "says": "Some mutations take the @idempotent directive and say so; a few others have an idempotencyKey field. Keys are kept 24 hours.",
+  "from": "https://shopify.dev/docs/apps/build/apis/graphql-admin/implementing-idempotency"
  },
  "events": {
   "how": "webhook",

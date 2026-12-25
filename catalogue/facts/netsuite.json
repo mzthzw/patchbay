@@ -197,7 +197,7 @@
  },
  "repeat": {
   "header": "X-NetSuite-idempotency-key",
-  "says": "Shown with Prefer: respond-async; a repeat is refused with IDEMPOTENCY_ERROR.",
+  "says": "Shown only for requests sent with Prefer: respond-async, which answer later; a repeat is then refused with IDEMPOTENCY_ERROR. Without that header, look for the record before sending again.",
   "from": "https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/subsect_164494900632.html"
  }
 }

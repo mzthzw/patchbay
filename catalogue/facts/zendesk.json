@@ -271,6 +271,12 @@
  },
  "repeat": {
   "header": "Idempotency-Key",
+  "on": {
+   "calls": [
+    "zendesk.support.tickets.create"
+   ]
+  },
+  "lasts": 120,
   "says": "Ticket creation only; the key lapses after two hours.",
   "from": "https://developer.zendesk.com/api-reference/ticketing/introduction/"
  },

@@ -1,6 +1,6 @@
 {
  "microsoft-graph": [
-  {"name": "Microsoft 365", "says": ["microsoft 365", "office 365", "m365", "o365", "ms graph"]},
+  {"name": "Microsoft 365", "says": ["microsoft 365", "office 365", "m365", "o365", "ms graph", "microsoft graph"]},
   {"name": "Outlook", "says": ["outlook", "outlook mail", "outlook email", "outlook calendar", "exchange", "exchange online", "microsoft exchange", "office 365 mail", "office 365 email", "hotmail"], "in": ["me.messages", "users.messages", "me.mail-folders", "users.mail-folders", "me.send-mail", "users.send-mail", "me.mailbox-settings", "users.mailbox-settings", "me.inference-classification", "users.inference-classification", "me.events", "users.events", "me.calendar", "users.calendar", "me.calendars", "users.calendars", "me.calendar-view", "users.calendar-view", "me.calendar-groups", "users.calendar-groups", "me.find-meeting-times", "users.find-meeting-times", "me.contacts", "users.contacts", "me.contact-folders", "users.contact-folders", "me.outlook", "users.outlook", "me.get-mail-tips", "users.get-mail-tips", "places"]},
   {"name": "Microsoft Teams", "says": ["teams", "microsoft teams", "ms teams", "teams channel", "teams chat", "teams meeting"], "in": ["teams", "chats", "teamwork", "me.joined-teams", "users.joined-teams", "me.chats", "users.chats", "me.teamwork", "users.teamwork", "me.online-meetings", "users.online-meetings", "me.presence", "users.presence", "groups.team", "app-catalogs", "teams-templates", "communications"]},
   {"name": "SharePoint", "says": ["sharepoint", "share point", "sharepoint online"], "in": ["sites", "shares", "me.followed-sites", "users.followed-sites", "groups.sites", "drives"]},
@@ -90,14 +90,14 @@
  "google-slides": [{"name": "Google Slides", "says": ["google slides", "google slide"]}],
  "google-tasks": [{"name": "Google Tasks", "says": ["google tasks"]}],
  "meta": [
-  {"name": "Meta", "says": ["meta", "meta graph", "meta marketing", "facebook graph"]},
+  {"name": "Meta (Facebook and Instagram)", "says": ["meta", "meta graph", "meta marketing", "facebook graph", "meta graph and marketing api", "meta graph api", "meta marketing api"]},
   {"name": "Facebook", "says": ["facebook", "facebook page", "facebook pages"]},
   {"name": "Instagram", "says": ["instagram", "insta"]},
   {"name": "Meta Ads", "says": ["facebook ads", "meta ads", "instagram ads", "facebook ads manager", "meta ads manager"]},
   {"name": "Messenger", "says": ["facebook messenger", "messenger"]}
  ],
- "whatsapp": [{"name": "WhatsApp", "says": ["whatsapp", "whats app", "whatsapp business"]}],
- "x": [{"name": "X (Twitter)", "says": ["twitter", "x twitter", "x"]}],
+ "whatsapp": [{"name": "WhatsApp Business", "says": ["whatsapp", "whats app", "whatsapp business", "whatsapp business cloud api", "whatsapp cloud api"]}],
+ "x": [{"name": "X (Twitter)", "says": ["twitter", "x twitter", "x", "x twitter api v2", "twitter api"]}],
  "youtube": [{"name": "YouTube", "says": ["youtube", "you tube"]}],
  "power-bi": [{"name": "Power BI", "says": ["power bi", "powerbi", "microsoft power bi"]}],
  "dynamics-365-business-central": [{"name": "Dynamics 365 Business Central", "says": ["business central", "dynamics 365 business central", "microsoft dynamics 365 business central", "dynamics nav", "navision"]}],
@@ -121,5 +121,17 @@
  "hibob": [{"name": "Bob, by HiBob", "says": ["hibob", "hi bob", "bob"]}],
  "zenefits": [{"name": "TriNet HR Platform (Zenefits)", "says": ["zenefits", "trinet"]}],
  "pagseguro": [{"name": "PagBank (PagSeguro)", "says": ["pagseguro", "pagbank"]}],
- "recruitee": [{"name": "Tellent Recruitee", "says": ["recruitee", "tellent recruitee", "tellent"]}]
+ "recruitee": [{"name": "Tellent Recruitee", "says": ["recruitee", "tellent recruitee", "tellent"]}],
+ "azure-resource-manager": [{"name": "Microsoft Azure", "says": ["azure resource manager", "azure"]}],
+ "tiktok": [{"name": "TikTok for Business", "says": ["tiktok api for business"]}],
+ "amazon-seller": [{"name": "Amazon Seller Central", "says": ["amazon selling partner", "selling partner api", "sp-api"]}],
+ "copilot-studio-direct-line": [{"name": "Microsoft Copilot Studio", "says": ["copilot studio direct line", "direct line", "copilot studio"]}],
+ "azure-app-configuration": [{"name": "Azure App Configuration", "says": ["azure app configuration data"]}],
+ "azure-container-registry": [{"name": "Azure Container Registry", "says": ["azure container registry data"]}],
+ "azure-monitor-data": [{"name": "Azure Monitor and Log Analytics", "says": ["azure monitor and log analytics data"]}],
+ "nhs-england": [{"name": "NHS England", "says": ["nhs england apis"]}],
+ "signal-cli": [{"name": "Signal (through signal-cli)", "says": ["signal gateway signal-cli rest api"]}],
+ "amadeus": [{"name": "Amadeus", "says": ["amadeus self-service"]}],
+ "npm": [{"name": "npm", "says": ["npm registry"]}],
+ "blackbaud": [{"name": "Blackbaud", "says": ["blackbaud sky"]}]
 }

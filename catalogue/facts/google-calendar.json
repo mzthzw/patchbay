@@ -179,6 +179,14 @@
  },
  "repeat": {
   "field": "id",
+  "on": {
+   "calls": [
+    "google-calendar.events.insert"
+   ]
+  },
+  "key": {
+   "like": "hex"
+  },
   "says": "Set your own event id: a second create with it answers 409, though clashes may not always be caught at once.",
   "from": "https://developers.google.com/workspace/calendar/api/v3/reference/events/insert"
  },

@@ -211,8 +211,7 @@
   "from": "https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/compose-http-requests-handle-errors"
  },
  "repeat": {
-  "header": "If-None-Match",
-  "says": "A PATCH to a chosen id with If-None-Match: * creates once and cannot overwrite on retry.",
+  "says": "No key. A PATCH to an id of your own choosing with If-None-Match: * creates once and cannot overwrite when sent again.",
   "from": "https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/compose-http-requests-handle-errors"
  },
  "events": {

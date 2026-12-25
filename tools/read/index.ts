@@ -1,6 +1,9 @@
 import type { Source } from "../../src/catalogue/types.ts";
 import { sideBySide, type Files, type Reader, type Reading } from "./kit.ts";
+import { readBullhorn } from "./bullhorn.ts";
 import { readDiscovery } from "./discovery.ts";
+import { readDataverse } from "./dynamics-365-sales.ts";
+import { readErpnext } from "./erpnext.ts";
 import { readGraphql } from "./graphql.ts";
 import { readMeta } from "./meta.ts";
 import { readGraph } from "./microsoft-graph.ts";
@@ -9,6 +12,8 @@ import { readNetsuiteRest, readNetsuiteSoap } from "./netsuite.ts";
 import { readOpenapi } from "./openapi.ts";
 import { readPages } from "./pages.ts";
 import { readPostman } from "./postman.ts";
+import { readQuickbooks } from "./quickbooks-online.ts";
+import { readReference } from "./reference.ts";
 import { readSalesforce } from "./salesforce.ts";
 import { readServicenow } from "./servicenow.ts";
 import { readSlack } from "./slack.ts";
@@ -17,10 +22,10 @@ import { readTypescript } from "./typescript.ts";
 import { readWsdl } from "./wsdl.ts";
 
 const READERS: Partial<Record<Source["kind"], Reader>> = {
-  openapi: readOpenapi, swagger: readOpenapi, discovery: readDiscovery, wsdl: readWsdl, graphql: readGraphql, odata: readOdata, smithy: readSmithy, postman: readPostman, typescript: readTypescript, pages: readPages,
+  openapi: readOpenapi, swagger: readOpenapi, discovery: readDiscovery, wsdl: readWsdl, graphql: readGraphql, odata: readOdata, smithy: readSmithy, postman: readPostman, typescript: readTypescript, pages: readPages, reference: readReference,
 };
 /** Sources that need more than their kind says. */
-const SPECIAL: Record<string, Reader> = { "salesforce-objects": readSalesforce, "servicenow-rest": readServicenow, "netsuite-rest": readNetsuiteRest, "netsuite-soap": readNetsuiteSoap, "meta-graph": readMeta, slack: readSlack, "microsoft-graph": readGraph };
+const SPECIAL: Record<string, Reader> = { "salesforce-objects": readSalesforce, "servicenow-rest": readServicenow, "netsuite-rest": readNetsuiteRest, "netsuite-soap": readNetsuiteSoap, "meta-graph": readMeta, slack: readSlack, "microsoft-graph": readGraph, "quickbooks-online": readQuickbooks, erpnext: readErpnext, "dynamics-365-sales": readDataverse, bullhorn: readBullhorn };
 
 export function read(files: Files, source: Source): Reading {
   const special = SPECIAL[source.id], reader = special ?? READERS[source.kind];

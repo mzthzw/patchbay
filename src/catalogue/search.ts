@@ -111,7 +111,7 @@ export function withPlatform(table: Table, name: string, file: PlatformFile | un
 export interface Filter { platforms?: string[]; effects?: Effect[]; limit?: number }
 export interface Hit { id: string; platform: string; effect: Effect; title: string; score: number; deprecated?: true }
 
-/** A platform, or a part of one, by a name people use for it: Outlook is part of Microsoft Graph. */
+/** A platform, or a part of one, by a name people use for it: Outlook is part of Microsoft 365. */
 export interface Product {
   platform: string;
   /** Its own name, to show to people. */

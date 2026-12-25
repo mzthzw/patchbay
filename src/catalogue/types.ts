@@ -9,7 +9,7 @@ export interface Source {
   platform: string;
   /** The API's name as the vendor writes it. */
   name: string;
-  kind: "openapi" | "swagger" | "discovery" | "wsdl" | "graphql" | "smithy" | "odata" | "postman" | "raml" | "typescript" | "list" | "pages" | "api-blueprint";
+  kind: "openapi" | "swagger" | "discovery" | "wsdl" | "graphql" | "smithy" | "odata" | "postman" | "raml" | "typescript" | "list" | "pages" | "reference" | "api-blueprint";
   /** Public address of the file. No sign-in, no scraping behind one. */
   url: string;
   /** Where one API is described in several files side by side: all of them, `url` first. */
@@ -27,10 +27,14 @@ export interface Source {
   root?: string | string[];
   /** What a word of the vendor's paths is called at work, where the path does not say: { pulls: "pull request" }. */
   records?: Record<string, string>;
-  /** Folder the file's own references start from, where that is not the folder it is in. */
+  /** Folder the file's own references start from, where that is not the folder it is in. For reference pages: the folder whose pages the first one links to are read too. */
   refs?: string;
   /** Address the paths hang from, where the file leaves it out or gets it wrong. */
   base?: string;
+  /** The vendor's page that gives `base`. Always there for GraphQL, whose schema never says where it is. */
+  basePage?: string;
+  /** Headers with one value that every call of this API needs, where the vendor says so: { "Braintree-Version": "2019-01-01" }. */
+  headers?: Record<string, string>;
   /** Rights every call of this API needs, where the vendor says so once for all of it. Read as Operation.scopes is. */
   scopes?: string[];
   /** Further files of the vendor's that say more about the same calls, such as which rights they need. */
@@ -61,6 +65,16 @@ export interface Platform {
   limits?: string;
 }
 
+/** Something a platform tells about by itself. */
+export interface PlatformEvent {
+  /** The vendor's name for it exactly as it arrives: "orders/fulfilled". GitHub's come in two parts, put together here: "issues.opened". */
+  id: string;
+  /** In our own words: "An order is fulfilled". */
+  says: string;
+  /** What it is about, where the name tells: "order". */
+  record?: string;
+}
+
 export type Category =
   | "HR and payroll" | "Finance and ERP" | "CRM and sales" | "Service desk" | "Work management" | "Messages and meetings"
   | "Documents and files" | "Commerce" | "Payments and banking" | "Marketing" | "Recruiting" | "Identity and security"
@@ -78,6 +92,11 @@ export type Auth =
 /** What a call does to the platform's records. Decides what an agent may do without asking. */
 export type Effect = "read" | "create" | "change" | "delete" | "send" | "money" | "access";
 
+/** In what an amount is counted: pence, or pounds. */
+export type Unit = "smallest" | "whole";
+/** How a platform counts money, for each way it writes an amount. Absent: its description does not say, or says both. */
+export interface Counts { integer?: Unit; number?: Unit; string?: Unit; /** Currencies with other places after the point here than usual: { ISK: 2 }. */ places?: Record<string, number> }
+
 export interface Operation {
   /** "<platform>.<api>.<record>.<action>", made by rule from the path, e.g. "xero.accounting.invoices.create". See docs/catalogue.md. */
   id: string;
@@ -91,8 +110,11 @@ export interface Operation {
   /** The kind of record it is about, in the vendor's words and singular: "Pull request". The same for every call on that kind. */
   record: string;
   effect: Effect;
+  /** Put in when it is taken from the shelf: how this platform counts its money, for amounts whose own words do not say. */
+  money?: Counts;
   call: { protocol: "rest" | "soap" | "graphql" | "rpc"; method: string; path: string; /** Differs from the platform's host. */ base?: string;
     /** SOAP: the SOAPAction header. GraphQL: the field called. RPC over one address: the header or value that names the call. */ action?: string;
+    /** Sent beside the action, as AWS's query calls need it: "2016-11-15". */ version?: string;
     /** SOAP: the element the body goes in, as "{namespace}Name". */ element?: string };
   params: Param[];
   body?: Shape;

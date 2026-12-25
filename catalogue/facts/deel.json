@@ -170,6 +170,16 @@
   },
   "repeat": {
     "header": "Idempotency-Key",
+    "on": {
+      "methods": [
+        "POST",
+        "PATCH"
+      ]
+    },
+    "key": {
+      "most": 64
+    },
+    "lasts": 1440,
     "says": "POST and PATCH only; a UUID up to 64 characters; successful answers are replayed for 24 hours",
     "from": "https://developer.deel.com/api/idempotency"
   },

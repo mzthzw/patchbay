@@ -85,10 +85,18 @@ function refsIn(text: string): string[] {
 /** Addresses of the other files this one is made of, on the same site. `main`: the file it all starts from. */
 export function partsOf(text: string, url: string, kind: Source["kind"], main = url, from = url): string[] {
   const found = new Set<string>();
-  const add = (ref: string) => { try { const u = new URL(partAt(ref, from)); u.hash = ""; if (u.origin === new URL(url).origin && u.href !== url) found.add(u.href); } catch { /* not an address */ } };
+  // A part that is only text says nothing about a call.
+  const add = (ref: string) => { try { const u = new URL(partAt(ref, from)); u.hash = ""; if ((kind === "openapi" || kind === "swagger") && /\.mdx?$/i.test(u.pathname)) return; if (u.origin === new URL(url).origin && u.href !== url) found.add(u.href); } catch { /* not an address */ } };
   if (kind === "wsdl") for (const m of text.matchAll(/<(?:[\w.-]+:)?(?:import|include|redefine)\b[^>]*?\b(?:schemaLocation|location)\s*=\s*["']([^"']+)["']/g)) add(m[1]!.replace(/&amp;/g, "&"));
   if (kind === "openapi" || kind === "swagger") for (const ref of refsIn(text)) add(ref);
   if (kind === "pages") return url === main ? linked(text, url) : [];
+  // A reference is one page, a list of pages, or pages below one folder.
+  if (kind === "reference") {
+    if (url !== main) return [];
+    if (/\.(md|txt)$/.test(new URL(url).pathname)) return linked(text, url);
+    if (from !== url) for (const m of text.matchAll(/href="([^"#?]+)/g)) { const at = new URL(m[1]!, url).href; if (at.startsWith(from) && at !== from && !/\.\w+$/.test(at)) add(at); }
+    return [...found];
+  }
   // Only what lies in folders below the main file: the interfaces a client declares, not the client.
   if (kind === "typescript") for (const m of text.matchAll(/\b(?:from|import)\s*\(?\s*['"](\.[^'"]+)['"]/g)) { const at = importOf(url, m[1]!)[0]!; if (dirname(at) !== dirname(main) && at.startsWith(dirname(main) + "/")) add(at); }
   // A list links to its pages. The pages link to each other, and those links are not followed.
@@ -123,7 +131,7 @@ export async function pullOne(source: Source, given: (url: string) => Uint8Array
     const first = source.files ?? [source.url], todo = [...first, ...(source.also ?? [])], mains: string[] = [], parts = new Set<string>(), beside = new Set(source.also ?? []);
     for (let i = 0; i < todo.length; i++) {
       let url = todo[i]!;
-      if (i) { const wait = pauses.get(new URL(url).origin); if (wait || source.kind === "pages") await pause(Math.max(wait ?? 0, PAGE) * 1000); }
+      if (i) { const wait = pauses.get(new URL(url).origin); if (wait || source.kind === "pages" || source.kind === "reference") await pause(Math.max(wait ?? 0, PAGE) * 1000); }
       let body: Uint8Array;
       // "./admin" is admin.ts or admin/index.ts, and only asking tells which.
       try { body = (i < first.length ? given(url) : undefined) ?? await get(url, most); } catch (e) {

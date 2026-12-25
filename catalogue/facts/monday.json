@@ -193,6 +193,17 @@
   },
   "repeat": {
     "header": "Idempotency-Key",
+    "on": {
+      "effects": [
+        "create",
+        "change",
+        "delete",
+        "send",
+        "money",
+        "access"
+      ]
+    },
+    "lasts": 30,
     "says": "On mutations; a successful answer is replayed for 30 minutes.",
     "from": "https://developer.monday.com/api-reference/docs/idempotency.md"
   },

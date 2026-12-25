@@ -88,7 +88,7 @@ export function readSmithy(files: Files): Reading {
     const queries = rest ? new URLSearchParams(String(http.uri).split("?")[1] ?? "") : undefined;
     operations.push({
       name, protocol: rest ? "rest" : "rpc", method: rest ? http.method : "POST", path: path + (queries?.size ? `?${[...queries].map(([k, v]) => (v ? `${k}=${v}` : k)).join("&")}` : ""), noun, verb: verb ?? name,
-      ...(rest ? {} : { action: /Query$/.test(style) ? name : target }), summary: "", note: plain(t(op, "documentation"), NOTE), params,
+      ...(rest ? {} : { action: /Query$/i.test(style) ? name : target }), ...(!rest && /Query$/i.test(style) && service.version ? { version: String(service.version) } : {}), summary: "", note: plain(t(op, "documentation"), NOTE), params,
       ...(body ? { body } : {}), ...(output ? { result: shape(output) } : {}),
       ...(style === "restXml" ? { media: "application/xml" } : /Query$/i.test(style) ? { media: "application/x-www-form-urlencoded" } : style === "awsJson1_0" ? { media: "application/x-amz-json-1.0" } : style === "awsJson1_1" ? { media: "application/x-amz-json-1.1" } : {}),
       ...(signing ? { scopes: [`${prefix ?? signing}:${name}`] } : {}),

@@ -200,7 +200,12 @@
     "from": "https://linear.app/developers/rate-limiting.md"
   },
   "repeat": {
-    "field": "id",
+    "field": "input.id",
+    "on": {
+      "effects": [
+        "create"
+      ]
+    },
     "says": "A create accepts your own UUID v4 as id; reuse it when retrying.",
     "from": "https://raw.githubusercontent.com/linear/linear/master/packages/sdk/src/schema.graphql"
   },

@@ -1,0 +1,1618 @@
+{
+ "samples": [
+  {
+   "how": "200 calls: first a platform, each as likely as the next, then one of its calls",
+   "seed": 7,
+   "first": {
+    "360learning.groups.library.ids.list": "read",
+    "acuity-scheduling.appointments.create": "create",
+    "adobe-acrobat-sign.agreements.documents.get": "read",
+    "alegra.transportation-receipts.open": "create",
+    "amadeus.ondemandflightstatus.schedule.flights.list": "read",
+    "asaas.payment-dunnings.documents.create": "create",
+    "auth0.management.roles.permissions.list": "read",
+    "authentik.providers.radius.update": "change",
+    "aws.glue.integrations.describe": "read",
+    "aws.sns.publish": "send",
+    "azure-ai-search.indexers.search-run": "read",
+    "azure-blob-storage.blob.update-resize": "change",
+    "azure-container-registry.manifests.get": "read",
+    "azure-devops.test-plan.apis.testplan.plans.delete": "delete",
+    "bamboohr.employees.onboarding-experiences.create": "create",
+    "bandwidth.insights.monitors.voice.average-durations.list": "read",
+    "bandwidth.numbers.accounts.realms.sipcredentials.create": "create",
+    "basecamp.my.profile.get": "read",
+    "beehiiv.publications.webhooks.get": "read",
+    "beehiiv.workspaces.reusable-blocks.list": "read",
+    "bill.network.invitation.vendor.create": "create",
+    "bird.esim.sims.credentials.deliver": "access",
+    "blackbaud.raisers-edge-nxt-events.event.events.create": "create",
+    "braze.canvas.data-summary.get": "read",
+    "braze.users.track": "change",
+    "breezy-hr.company.position.team.list": "read",
+    "camunda.orchestration.cluster.exporting.pause": "change",
+    "canada-post.returns.open-returns.delete": "delete",
+    "chargebee.in-app-subscriptions.import-receipt": "create",
+    "checkout.payment-links.create": "create",
+    "checkout.payment-sessions.submit": "access",
+    "chorus.auth.signed-request.create": "create",
+    "chorus.moments.create": "create",
+    "cisco-meraki.devices.camera.analytics.zones.list": "read",
+    "cisco-umbrella.secure-access.deployments.sites.create": "create",
+    "cisco-umbrella.secure-access.investigate.sample.artifacts.list": "read",
+    "clickhouse-cloud.organizations.postgres.logs.list": "read",
+    "clickup.workspaces.ai.skills.list": "read",
+    "cloudflare.accounts.browser-rendering.devtools.browser.version.get": "read",
+    "cloudflare.accounts.realtime.kit.meetings.participants.token.delete": "access",
+    "cloudflare.accounts.teamnet.routes.get": "read",
+    "codecov.repos.compare.segments.get": "read",
+    "conekta.plans.delete": "delete",
+    "coralogix.dataplans.log-policies.update": "access",
+    "coralogix.notifications.notification-center.presets.default.apply": "change",
+    "cornerstone.social-learning.lms-social-learning-api.communities.topics.update": "change",
+    "crisp.website.helpdesk.locale.delete": "delete",
+    "cyberark.authn-k8s.inject-client-cert.create": "create",
+    "daftra.estimate-appointments.update": "change",
+    "daftra.product-categories.get-by-id": "read",
+    "dbt-cloud.admin.accounts.service-tokens.update": "access",
+    "deepl.glossary-language-pairs.list": "read",
+    "delhivery.cmu.create": "create",
+    "discord.guilds.preview": "read",
+    "docker.engine.secrets.create": "access",
+    "docker.hub.scim.users.update": "change",
+    "docusign.esignature.accounts.envelopes.transfer-rules.update-by-envelope-transfer-rule-id": "change",
+    "dwolla.exchanges.list": "read",
+    "dwolla.funding-sources.ach-routing.get": "read",
+    "dwolla.transfers.transfer": "money",
+    "e-boekhouden.unit.list": "read",
+    "ebay.sell-marketing.ad-campaign.bulk-update-ads-status-by-listing-id": "change",
+    "elastic-security.entity-analytics.monitoring.engine.schedule-now": "create",
+    "elexon.datasets.datl.get": "read",
+    "everlaw.organizations.billing.parent.get": "read",
+    "expedia-group.rapid.itineraries.create": "create",
+    "finch.employer.employment.create": "create",
+    "firecrawl.agent.get-by-job-id": "read",
+    "firehydrant.priorities.update": "change",
+    "folk.reminders.get": "read",
+    "geotab.records.create": "create",
+    "gmail.users.settings.cse.identities.get": "read",
+    "gocardless.exports.list": "read",
+    "google-ads.customers.ad-group-bid-modifiers.mutate": "change",
+    "google-cloud.compute.region-notification-endpoints.aggregated-list": "read",
+    "google-keep.notes.list": "read",
+    "google-keep.notes.permissions.batch-create": "access",
+    "google-slides.presentations.pages.get-thumbnail": "read",
+    "greenhouse.harvest.user-roles.list": "read",
+    "hashicorp-vault.auth.config.client.create": "create",
+    "hashicorp-vault.static-creds.database-read-static-role-credentials": "read",
+    "highlevel.opportunities.followers.delete": "delete",
+    "hubspot.line-items.batch.read": "read",
+    "hubspot.media-bridge.properties.update-by-property-name": "change",
+    "hyperswitch.events.attempts.list": "read",
+    "inpost.returns.organizations.shipments.get": "read",
+    "jazzhr.hires.list": "read",
+    "jira.groupuserpicker.get": "read",
+    "jtl.scx-seller.seller.offer.update": "change",
+    "kantata.rate-card-roles.create": "access",
+    "kantata.user-file-associations.list": "read",
+    "keap.crm.companies.delete": "delete",
+    "lago.quotes.versions.list": "read",
+    "lexware-office.files.fa8ca265-e188-45aa-8818-eb89205ec3c9.get": "read",
+    "linode.linode.instances.backups.create": "create",
+    "linode.linode.instances.shutdown.create": "create",
+    "lithic.auth-rules.backtests.create": "create",
+    "liveagent.departments.list": "read",
+    "logicmonitor.report.reports.create": "create",
+    "looker.groups.users.create": "access",
+    "lucca.products.timeentries.create": "create",
+    "lucca.products.timeentries.update-by-time-entry-id": "change",
+    "luma.places.search": "read",
+    "mailjet.email.template.delete": "delete",
+    "marketo-engage.mapi.bulk.customobjects.export.file.get": "read",
+    "merge.accounting.payments.update": "change",
+    "merge.accounting.regenerate-key.create": "create",
+    "metabase.ee.security-center.advisories.acknowledge-by-advisory-id": "change",
+    "metabase.table.by-name.update": "change",
+    "microsoft-advertising.campaign-management.list-items-from-shared-list.delete": "delete",
+    "microsoft-advertising.campaign-management.seasonality-adjustments.add": "create",
+    "microsoft-graph.sites.term-stores.groups.sets.terms.children.count": "read",
+    "microsoft-sentinel.subscriptions.resource-groups.providers.microsoft-operational-insights.workspaces.providers.microsoft-security-insights.content-templates.get": "read",
+    "modern-treasury.virtual-accounts.get": "read",
+    "mollie.payouts.get": "read",
+    "mollie.profiles.methods.issuers.enable": "change",
+    "n8n.data-tables.rows.upsert": "change",
+    "neon-crm.custom-objects.master-detail-objects.list": "read",
+    "neon-crm.timesheets.list": "read",
+    "netsuite.soap.kit-item.get": "read",
+    "npm.team.org.user.create": "access",
+    "npm.token.npm.tokens.list": "read",
+    "onetrust.platform-user-provisioning.scim.users.update": "change",
+    "open-banking-uk.payment-initiation.international-payments.create": "money",
+    "open-banking-uk.payment-initiation.international-standing-orders.get": "read",
+    "openfec.candidate.committees.list": "read",
+    "openproject.activities.emoji-reactions.list": "read",
+    "ozow.payments.secure.bulkpaymentrequests.getbulkjobbyreference.list": "read",
+    "ozow.payments.secure.settlements.getsitesettlements.list": "read",
+    "palo-alto-prisma-cloud.palo-alto-cspm-userroles.user.role.delete": "access",
+    "palo-alto-prisma-compute.palo-alto-compute-sh.defenders.helm.twistlock-defender-helm-tar-gz.create": "create",
+    "palo-alto-sase.palo-alto-sdwan-unified-open-unified.sdwan.wanoverlays.get": "read",
+    "pandadoc.public.documents.fields.list": "read",
+    "payhawk.accounts.fund-accounts.deposits.get": "read",
+    "pinecone.nexus-data.tasks.files.list": "read",
+    "pingdom.tms.check.report.status.get": "read",
+    "pleo.export.export-jobs.items.update-export-job-items": "change",
+    "pleo.gjoll.tag-groups.usage.get": "read",
+    "portone.identity-verifications.resend": "send",
+    "portone.invoice-email-templates.create": "create",
+    "power-bi.myorg.groups.reports.default-bind-to-gateway.create": "create",
+    "power-platform-admin.subscriptions.resource-groups.providers.microsoft-power-platform.enterprise-policies.private-endpoint-connections.list": "read",
+    "printful.orders.estimate-costs.create": "create",
+    "productboard.webhooks.list": "read",
+    "proof.webhooks.delete": "delete",
+    "qdrant.collections.shards.delete": "delete",
+    "qlik.keys.api-keys.update": "access",
+    "recurly.transactions.get": "read",
+    "replicate.models.list": "read",
+    "resend.broadcasts.list": "read",
+    "rutter.transactions.get": "read",
+    "saleor.product-media.translate": "create",
+    "salesforce.commerce.pricing.salestransaction.actions.calculate-price": "read",
+    "salesforce.feed-like.get": "read",
+    "salesforce.knowledge-article.create": "create",
+    "sap-business-bydesign.sap-byd-scenarios.sap.bc.srt.scs.sap.manageproductionlotsin.create": "create",
+    "sap-concur.identity.schemas.get": "read",
+    "semgrep.deployments.list": "read",
+    "servicenow.sn-install-base.integrations.installbaseitems.relatedparties.update": "change",
+    "sevdesk.order.get-discounts": "read",
+    "shipengine.service-points.list": "read",
+    "shippo.live-rates.settings.parcel-template.delete": "delete",
+    "shippo.transactions.list": "read",
+    "shipstation.rates.estimate": "read",
+    "shopify.admin.order-by-identifier.get": "read",
+    "smartcar.auth.oauth2.token.create": "access",
+    "smartcar.vehicle.signals.hvac-issteeringheateractive.get": "read",
+    "smokeball.subscriptions.usages.charges.create": "money",
+    "snipe-it.accessories.get": "read",
+    "snipe-it.models.update": "change",
+    "snowflake.view.databases.schemas.views.unset-tags.create": "create",
+    "socotra.auth.users.accessmask.list": "read",
+    "socotra.migration.migrations.recover": "change",
+    "splunk-cloud.adminconfig.limits.get": "read",
+    "splunk-on-call.api-public.team.admins.list": "read",
+    "spotify.albums.get": "read",
+    "sumsub.monitoring.kyt.txns.score.create": "create",
+    "supabase.management.projects.readonly.temporary-disable.create": "create",
+    "tenable.enclave-container-security.public.consec.scan-jobs.list": "read",
+    "tink.balancecheck-us.oauth.token.create": "access",
+    "twilio.trusthub.customer-profiles.update": "change",
+    "twilio.voice.settings.update": "change",
+    "twinfield.logon": "change",
+    "uk-parliament.members.contribution-summary.list": "read",
+    "upstash.developer.search.create": "read",
+    "uptimerobot.monitors.list": "read",
+    "vanta.manage.trust-centers.activity.list": "read",
+    "vercel.sandboxes.sessions.get": "read",
+    "vimeo.ondemand.pages.videos.create": "create",
+    "webex.cloud-calling.telephony.config.actions.test-call-routing.invoke": "change",
+    "webex.contact-center.tasks.create-v1": "create",
+    "wise.delivery-estimates.get": "read",
+    "workiz.items.list": "read",
+    "worldpay.sca-exemptions.exemptions.assessment.create": "create",
+    "yapily.institutions.constraints.data.get": "read",
+    "youtube.analytics.groups.update": "change",
+    "zapier.tables.records.delete": "delete",
+    "zoho-billing.creditnotes.converttoopen.create": "create",
+    "zoho-crm.assignment-rules.settings.automation.assignment-rules.actions.clone-entries.update": "change",
+    "zuora.object-query.order-actions.list": "read"
+   },
+   "calls": [
+    {
+     "id": "360learning.groups.library.ids.list",
+     "method": "GET",
+     "path": "/api/v2/groups/{groupId}/library/{contentType}-ids",
+     "name": "v2.groups.GetLibraryContentIdsController_getLibraryContentIds",
+     "effect": "read"
+    },
+    {
+     "id": "acuity-scheduling.appointments.create",
+     "method": "POST",
+     "path": "/api/v1/appointments",
+     "name": "post-appointments",
+     "effect": "create"
+    },
+    {
+     "id": "adobe-acrobat-sign.agreements.documents.get",
+     "method": "GET",
+     "path": "/api/rest/v6/agreements/{agreementId}/documents/{documentId}",
+     "name": "getDocument",
+     "effect": "read"
+    },
+    {
+     "id": "alegra.transportation-receipts.open",
+     "method": "POST",
+     "path": "/api/v1/transportation-receipts/{id}/open",
+     "effect": "change",
+     "why": "opens a voided receipt again"
+    },
+    {
+     "id": "amadeus.ondemandflightstatus.schedule.flights.list",
+     "method": "GET",
+     "path": "/v2/schedule/flights",
+     "name": "getFlightsStatus",
+     "effect": "read"
+    },
+    {
+     "id": "asaas.payment-dunnings.documents.create",
+     "method": "POST",
+     "path": "/v3/paymentDunnings/{id_da_recuperacao}/documents",
+     "name": "Reenviar documentos",
+     "effect": "create"
+    },
+    {
+     "id": "auth0.management.roles.permissions.list",
+     "method": "GET",
+     "path": "/api/v2/roles/{id}/permissions",
+     "name": "get_role_permission",
+     "effect": "read"
+    },
+    {
+     "id": "authentik.providers.radius.update",
+     "method": "PATCH",
+     "path": "/providers/radius/{id}/",
+     "name": "providers_radius_partial_update",
+     "effect": "change"
+    },
+    {
+     "id": "aws.glue.integrations.describe",
+     "method": "POST",
+     "path": "/",
+     "name": "DescribeIntegrations",
+     "effect": "read"
+    },
+    {
+     "id": "aws.sns.publish",
+     "method": "POST",
+     "path": "/",
+     "name": "Publish",
+     "effect": "send"
+    },
+    {
+     "id": "azure-ai-search.indexers.search-run",
+     "method": "POST",
+     "path": "/indexers('{indexerName}')/search.run",
+     "name": "Indexers_Run",
+     "effect": "change",
+     "why": "runs the indexer"
+    },
+    {
+     "id": "azure-blob-storage.blob.update-resize",
+     "method": "PUT",
+     "path": "/{containerName}/{blob}?comp=properties&Resize",
+     "name": "PageBlob_Resize",
+     "effect": "change"
+    },
+    {
+     "id": "azure-container-registry.manifests.get",
+     "method": "GET",
+     "path": "/v2/{name}/manifests/{reference}",
+     "name": "ContainerRegistry_GetManifest",
+     "effect": "read"
+    },
+    {
+     "id": "azure-devops.test-plan.apis.testplan.plans.delete",
+     "method": "DELETE",
+     "path": "/{organization}/{project}/_apis/testplan/plans/{planId}",
+     "name": "Test  Plans_Delete",
+     "effect": "delete"
+    },
+    {
+     "id": "bamboohr.employees.onboarding-experiences.create",
+     "method": "POST",
+     "path": "/api/v1/employees/{employeeId}/onboarding-experiences",
+     "name": "create-employee-onboarding-experience",
+     "effect": "create"
+    },
+    {
+     "id": "bandwidth.insights.monitors.voice.average-durations.list",
+     "method": "GET",
+     "path": "/api/v1/monitors/voice/average-durations",
+     "name": "getAverageDurationData",
+     "effect": "read"
+    },
+    {
+     "id": "bandwidth.numbers.accounts.realms.sipcredentials.create",
+     "method": "POST",
+     "path": "/api/v1/accounts/{accountId}/realms/{realmId}/sipcredentials",
+     "name": "CreateSipCredentialsOnRealm",
+     "effect": "access",
+     "why": "makes credentials"
+    },
+    {
+     "id": "basecamp.my.profile.get",
+     "method": "GET",
+     "path": "/{accountId}/my/profile.json",
+     "name": "GetMyProfile",
+     "effect": "read"
+    },
+    {
+     "id": "beehiiv.publications.webhooks.get",
+     "method": "GET",
+     "path": "/publications/{publicationId}/webhooks/{endpointId}",
+     "name": "webhooks_show",
+     "effect": "read"
+    },
+    {
+     "id": "beehiiv.workspaces.reusable-blocks.list",
+     "method": "GET",
+     "path": "/workspaces/reusable_blocks",
+     "name": "reusableBlocks_index",
+     "effect": "read"
+    },
+    {
+     "id": "bill.network.invitation.vendor.create",
+     "method": "POST",
+     "path": "/connect/v3/network/invitation/vendor/{vendorId}",
+     "name": "createVendorInvitation",
+     "effect": "send",
+     "why": "an invitation goes to the vendor"
+    },
+    {
+     "id": "bird.esim.sims.credentials.deliver",
+     "method": "POST",
+     "path": "/v1/esim/sims/{esim_id}/credentials/deliver",
+     "name": "deliverEsimCredentials",
+     "effect": "send",
+     "why": "goes to the traveller by email or SMS"
+    },
+    {
+     "id": "blackbaud.raisers-edge-nxt-events.event.events.create",
+     "method": "POST",
+     "path": "/event/v1/events",
+     "name": "CreateEvent",
+     "effect": "create"
+    },
+    {
+     "id": "braze.canvas.data-summary.get",
+     "method": "GET",
+     "path": "/canvas/data_summary",
+     "effect": "read"
+    },
+    {
+     "id": "braze.users.track",
+     "method": "POST",
+     "path": "/users/track",
+     "effect": "change"
+    },
+    {
+     "id": "breezy-hr.company.position.team.list",
+     "method": "GET",
+     "path": "/v3/company/{companyId}/position/{positionId}/team",
+     "name": "getPositionTeam",
+     "effect": "read"
+    },
+    {
+     "id": "camunda.orchestration.cluster.exporting.pause",
+     "method": "POST",
+     "path": "/v2/cluster/v2/exporting/pause",
+     "name": "pauseClusterExporting",
+     "effect": "change"
+    },
+    {
+     "id": "canada-post.returns.open-returns.delete",
+     "method": "DELETE",
+     "path": "/returns/v1/{mailedBy}/{mobo}/open-returns/{id}",
+     "name": "deleteOpenReturnById",
+     "effect": "delete"
+    },
+    {
+     "id": "chargebee.in-app-subscriptions.import-receipt",
+     "method": "POST",
+     "path": "/api/v2/in_app_subscriptions/{in-app-subscription-app-id}/import_receipt",
+     "name": "import_receipt",
+     "effect": "create"
+    },
+    {
+     "id": "checkout.payment-links.create",
+     "method": "POST",
+     "path": "/payment-links",
+     "name": "createAPaymentLinkSession",
+     "effect": "create"
+    },
+    {
+     "id": "checkout.payment-sessions.submit",
+     "method": "POST",
+     "path": "/payment-sessions/{id}/submit",
+     "name": "SubmitPaymentSession",
+     "effect": "money",
+     "why": "submits a payment"
+    },
+    {
+     "id": "chorus.auth.signed-request.create",
+     "method": "POST",
+     "path": "//api/auth/signed_request",
+     "effect": "access",
+     "why": "a signed sign-in answer"
+    },
+    {
+     "id": "chorus.moments.create",
+     "method": "POST",
+     "path": "//api/v1/moments",
+     "effect": "create"
+    },
+    {
+     "id": "cisco-meraki.devices.camera.analytics.zones.list",
+     "method": "GET",
+     "path": "/{basePath}/devices/{serial}/camera/analytics/zones",
+     "name": "getDeviceCameraAnalyticsZones",
+     "effect": "read"
+    },
+    {
+     "id": "cisco-umbrella.secure-access.deployments.sites.create",
+     "method": "POST",
+     "path": "/{server}deployments/v2/sites",
+     "effect": "create"
+    },
+    {
+     "id": "cisco-umbrella.secure-access.investigate.sample.artifacts.list",
+     "method": "GET",
+     "path": "/{server}investigate/v2/sample/{hash}/artifacts",
+     "effect": "read"
+    },
+    {
+     "id": "clickhouse-cloud.organizations.postgres.logs.list",
+     "method": "GET",
+     "path": "/v1/organizations/{organizationId}/postgres/{postgresId}/logs",
+     "name": "postgresLogsGetList",
+     "effect": "read"
+    },
+    {
+     "id": "clickup.workspaces.ai.skills.list",
+     "method": "GET",
+     "path": "/v3/workspaces/{workspace_id}/ai/skills",
+     "name": "listSkills",
+     "effect": "read"
+    },
+    {
+     "id": "cloudflare.accounts.browser-rendering.devtools.browser.version.get",
+     "method": "GET",
+     "path": "/accounts/{account_id}/browser-rendering/devtools/browser/{session_id}/json/version",
+     "name": "brapi-get_DevtoolsJsonVersion-browser-rendering-deprecated",
+     "effect": "read"
+    },
+    {
+     "id": "cloudflare.accounts.realtime.kit.meetings.participants.token.delete",
+     "method": "DELETE",
+     "path": "/accounts/{account_id}/realtime/kit/{app_id}/meetings/{meeting_id}/participants/{participant_id}/token",
+     "name": "revoke_token",
+     "effect": "access"
+    },
+    {
+     "id": "cloudflare.accounts.teamnet.routes.get",
+     "method": "GET",
+     "path": "/accounts/{account_id}/teamnet/routes/{route_id}",
+     "name": "tunnel-route-get-tunnel-route",
+     "effect": "read"
+    },
+    {
+     "id": "codecov.repos.compare.segments.get",
+     "method": "GET",
+     "path": "/api/v2/{service}/{owner_username}/repos/{repo_name}/compare/segments/{file_path}",
+     "name": "repos_compare_segments_retrieve",
+     "effect": "read"
+    },
+    {
+     "id": "conekta.plans.delete",
+     "method": "DELETE",
+     "path": "/plans/{id}",
+     "name": "deletePlan",
+     "effect": "delete"
+    },
+    {
+     "id": "coralogix.dataplans.log-policies.update",
+     "method": "PUT",
+     "path": "/mgmt/openapi/5/dataplans/log-policies/v1",
+     "name": "PoliciesService_AtomicOverwriteLogPolicies",
+     "effect": "change",
+     "why": "log retention policies, nobody's access"
+    },
+    {
+     "id": "coralogix.notifications.notification-center.presets.default.apply",
+     "method": "POST",
+     "path": "/mgmt/openapi/5/notifications/notification-center/v1/presets/{id}/default/apply",
+     "name": "PresetsService_SetPresetAsDefault",
+     "effect": "change"
+    },
+    {
+     "id": "cornerstone.social-learning.lms-social-learning-api.communities.topics.update",
+     "method": "PATCH",
+     "path": "/services/api/x/lms-social-learning-api/v1/communities/{communityId}/topics/{topicId}",
+     "name": "UpdateCommunityTopic",
+     "effect": "change"
+    },
+    {
+     "id": "crisp.website.helpdesk.locale.delete",
+     "method": "DELETE",
+     "path": "/h/website/{website_id}/helpdesk/locale/{locale}",
+     "effect": "delete"
+    },
+    {
+     "id": "cyberark.authn-k8s.inject-client-cert.create",
+     "method": "POST",
+     "path": "/authn-k8s/{service_id}/inject_client_cert",
+     "name": "k8sInjectClientCert",
+     "effect": "access",
+     "why": "puts a client certificate in place"
+    },
+    {
+     "id": "daftra.estimate-appointments.update",
+     "method": "POST",
+     "path": "/api2/estimate_appointments{format}",
+     "effect": "change"
+    },
+    {
+     "id": "daftra.product-categories.get-by-id",
+     "method": "GET",
+     "path": "/api2/product_categories/{id}{format}",
+     "effect": "read"
+    },
+    {
+     "id": "dbt-cloud.admin.accounts.service-tokens.update",
+     "method": "PUT",
+     "path": "/api/v3/accounts/{account_id}/service-tokens/{id}/",
+     "name": "Update Service Token",
+     "effect": "access"
+    },
+    {
+     "id": "deepl.glossary-language-pairs.list",
+     "method": "GET",
+     "path": "/v2/glossary-language-pairs",
+     "name": "listGlossaryLanguages",
+     "effect": "read"
+    },
+    {
+     "id": "delhivery.cmu.create",
+     "method": "POST",
+     "path": "/api/cmu/create.json",
+     "name": "testcreate-order",
+     "effect": "create"
+    },
+    {
+     "id": "discord.guilds.preview",
+     "method": "GET",
+     "path": "/guilds/{guild_id}/preview",
+     "name": "get_guild_preview",
+     "effect": "read"
+    },
+    {
+     "id": "docker.engine.secrets.create",
+     "method": "POST",
+     "path": "/v1.58/secrets/create",
+     "name": "SecretCreate",
+     "effect": "access"
+    },
+    {
+     "id": "docker.hub.scim.users.update",
+     "method": "PUT",
+     "path": "/v2/scim/2.0/Users/{id}",
+     "name": "putV2Scim20UsersById",
+     "effect": "access",
+     "why": "can activate or deactivate a user"
+    },
+    {
+     "id": "docusign.esignature.accounts.envelopes.transfer-rules.update-by-envelope-transfer-rule-id",
+     "method": "PUT",
+     "path": "/restapi/v2.1/accounts/{accountId}/envelopes/transfer_rules/{envelopeTransferRuleId}",
+     "name": "EnvelopeTransferRules_PutEnvelopeTransferRule",
+     "effect": "change"
+    },
+    {
+     "id": "dwolla.exchanges.list",
+     "method": "GET",
+     "path": "/exchanges",
+     "name": "listAccountExchanges",
+     "effect": "read"
+    },
+    {
+     "id": "dwolla.funding-sources.ach-routing.get",
+     "method": "GET",
+     "path": "/funding-sources/{id}/ach-routing",
+     "name": "getVanRouting",
+     "effect": "read"
+    },
+    {
+     "id": "dwolla.transfers.transfer",
+     "method": "POST",
+     "path": "/transfers",
+     "name": "initiateTransfer",
+     "effect": "money"
+    },
+    {
+     "id": "e-boekhouden.unit.list",
+     "method": "GET",
+     "path": "/v1/unit",
+     "name": "GetUnits",
+     "effect": "read"
+    },
+    {
+     "id": "ebay.sell-marketing.ad-campaign.bulk-update-ads-status-by-listing-id",
+     "method": "POST",
+     "path": "/ad_campaign/{campaign_id}/bulk_update_ads_status_by_listing_id",
+     "name": "bulkUpdateAdsStatusByListingId",
+     "effect": "change"
+    },
+    {
+     "id": "elastic-security.entity-analytics.monitoring.engine.schedule-now",
+     "method": "POST",
+     "path": "/api/entity_analytics/monitoring/engine/schedule_now",
+     "name": "ScheduleMonitoringEngine",
+     "effect": "change",
+     "why": "starts a run of an engine that is there"
+    },
+    {
+     "id": "elexon.datasets.datl.get",
+     "method": "GET",
+     "path": "/datasets/DATL",
+     "effect": "read"
+    },
+    {
+     "id": "everlaw.organizations.billing.parent.get",
+     "method": "GET",
+     "path": "/v1/organizations/{orgId}/billing/parent",
+     "name": "GetParentOrganizationBilling",
+     "effect": "read"
+    },
+    {
+     "id": "expedia-group.rapid.itineraries.create",
+     "method": "POST",
+     "path": "/v3/v3/itineraries",
+     "name": "postItinerary",
+     "effect": "money",
+     "why": "books and pays"
+    },
+    {
+     "id": "finch.employer.employment.create",
+     "method": "POST",
+     "path": "/employer/employment",
+     "name": "get-employment",
+     "effect": "read",
+     "why": "reads employment data by POST"
+    },
+    {
+     "id": "firecrawl.agent.get-by-job-id",
+     "method": "GET",
+     "path": "/agent/{jobId}",
+     "name": "getAgentStatus",
+     "effect": "read"
+    },
+    {
+     "id": "firehydrant.priorities.update",
+     "method": "PATCH",
+     "path": "/v1/priorities/{priority_slug}",
+     "name": "update_priority",
+     "effect": "change"
+    },
+    {
+     "id": "folk.reminders.get",
+     "method": "GET",
+     "path": "/v1/reminders/{reminderId}",
+     "name": "getReminder",
+     "effect": "read"
+    },
+    {
+     "id": "geotab.records.create",
+     "method": "POST",
+     "path": "/records",
+     "effect": "create"
+    },
+    {
+     "id": "gmail.users.settings.cse.identities.get",
+     "method": "GET",
+     "path": "/gmail/v1/users/{userId}/settings/cse/identities/{cseEmailAddress}",
+     "name": "gmail.users.settings.cse.identities.get",
+     "effect": "read"
+    },
+    {
+     "id": "gocardless.exports.list",
+     "method": "GET",
+     "path": "/exports",
+     "name": "list_export",
+     "effect": "read"
+    },
+    {
+     "id": "google-ads.customers.ad-group-bid-modifiers.mutate",
+     "method": "POST",
+     "path": "/v25/customers/{+customerId}/adGroupBidModifiers:mutate",
+     "name": "googleads.customers.adGroupBidModifiers.mutate",
+     "effect": "change"
+    },
+    {
+     "id": "google-cloud.compute.region-notification-endpoints.aggregated-list",
+     "method": "GET",
+     "path": "/compute/v1/projects/{project}/aggregated/notificationEndpoints",
+     "name": "compute.regionNotificationEndpoints.aggregatedList",
+     "effect": "read"
+    },
+    {
+     "id": "google-keep.notes.list",
+     "method": "GET",
+     "path": "/v1/notes",
+     "name": "keep.notes.list",
+     "effect": "read"
+    },
+    {
+     "id": "google-keep.notes.permissions.batch-create",
+     "method": "POST",
+     "path": "/v1/{+parent}/permissions:batchCreate",
+     "name": "keep.notes.permissions.batchCreate",
+     "effect": "access"
+    },
+    {
+     "id": "google-slides.presentations.pages.get-thumbnail",
+     "method": "GET",
+     "path": "/v1/presentations/{presentationId}/pages/{pageObjectId}/thumbnail",
+     "name": "slides.presentations.pages.getThumbnail",
+     "effect": "read"
+    },
+    {
+     "id": "greenhouse.harvest.user-roles.list",
+     "method": "GET",
+     "path": "/v3/user_roles",
+     "effect": "read"
+    },
+    {
+     "id": "hashicorp-vault.auth.config.client.create",
+     "method": "POST",
+     "path": "/auth/{aws_mount_path}/config/client",
+     "name": "aws-configure-client",
+     "effect": "access",
+     "why": "sets the credentials a sign-in method uses"
+    },
+    {
+     "id": "hashicorp-vault.static-creds.database-read-static-role-credentials",
+     "method": "GET",
+     "path": "/{database_mount_path}/static-creds/{name}",
+     "name": "database-read-static-role-credentials",
+     "effect": "read"
+    },
+    {
+     "id": "highlevel.opportunities.followers.delete",
+     "method": "DELETE",
+     "path": "/opportunities/{id}/followers",
+     "name": "remove-followers-opportunity",
+     "effect": "delete"
+    },
+    {
+     "id": "hubspot.line-items.batch.read",
+     "method": "POST",
+     "path": "/crm/objects/2026-09/line_items/batch/read",
+     "name": "post-/crm/objects/2026-09/line_items/batch/read_/crm/objects/2026-09-beta/{objectType}/batch/read",
+     "effect": "read"
+    },
+    {
+     "id": "hubspot.media-bridge.properties.update-by-property-name",
+     "method": "PATCH",
+     "path": "/media-bridge/2026-09/{appId}/properties/{objectType}/{propertyName}",
+     "name": "patch-/media-bridge/2026-09/{appId}/properties/{objectType}/{propertyName}",
+     "effect": "change"
+    },
+    {
+     "id": "hyperswitch.events.attempts.list",
+     "method": "GET",
+     "path": "/events/{merchant_id}/{event_id}/attempts",
+     "name": "List all delivery attempts for an Event",
+     "effect": "read"
+    },
+    {
+     "id": "inpost.returns.organizations.shipments.get",
+     "method": "GET",
+     "path": "/returns/v1/organizations/{organizationId}/shipments/{shipmentId}",
+     "name": "getShipmentInformation",
+     "effect": "read"
+    },
+    {
+     "id": "jazzhr.hires.list",
+     "method": "GET",
+     "path": "/hires",
+     "name": "hires",
+     "effect": "read"
+    },
+    {
+     "id": "jira.groupuserpicker.get",
+     "method": "GET",
+     "path": "/rest/api/3/groupuserpicker",
+     "name": "findUsersAndGroups",
+     "effect": "read"
+    },
+    {
+     "id": "jtl.scx-seller.seller.offer.update",
+     "method": "PUT",
+     "path": "/v1/seller/offer",
+     "name": "UpdateOffers",
+     "effect": "change"
+    },
+    {
+     "id": "kantata.rate-card-roles.create",
+     "method": "POST",
+     "path": "/api/v1/rate_card_roles",
+     "name": "Create Rate Card Role",
+     "effect": "create",
+     "why": "a role on a rate card, nobody's access"
+    },
+    {
+     "id": "kantata.user-file-associations.list",
+     "method": "GET",
+     "path": "/api/v1/user_file_associations",
+     "name": "Get User File Associations",
+     "effect": "read"
+    },
+    {
+     "id": "keap.crm.companies.delete",
+     "method": "DELETE",
+     "path": "/crm/rest/v2/companies/{company_id}",
+     "effect": "delete"
+    },
+    {
+     "id": "lago.quotes.versions.list",
+     "method": "GET",
+     "path": "/api/v1/quotes/{lago_id}/versions",
+     "name": "findAllQuoteVersions",
+     "effect": "read"
+    },
+    {
+     "id": "lexware-office.files.fa8ca265-e188-45aa-8818-eb89205ec3c9.get",
+     "method": "GET",
+     "path": "/v1/files/fa8ca265-e188-45aa-8818-eb89205ec3c9",
+     "effect": "read"
+    },
+    {
+     "id": "linode.linode.instances.backups.create",
+     "method": "POST",
+     "path": "/{apiVersion}/linode/instances/{linodeId}/backups",
+     "name": "post-snapshot",
+     "effect": "create"
+    },
+    {
+     "id": "linode.linode.instances.shutdown.create",
+     "method": "POST",
+     "path": "/{apiVersion}/linode/instances/{linodeId}/shutdown",
+     "name": "post-shutdown-linode-instance",
+     "effect": "change",
+     "why": "shuts a server down"
+    },
+    {
+     "id": "lithic.auth-rules.backtests.create",
+     "method": "POST",
+     "path": "/v2/auth_rules/{auth_rule_token}/backtests",
+     "name": "postAuthRuleBacktest",
+     "effect": "create"
+    },
+    {
+     "id": "liveagent.departments.list",
+     "method": "GET",
+     "path": "/api/v3/departments",
+     "name": "getDepartmentList",
+     "effect": "read"
+    },
+    {
+     "id": "logicmonitor.report.reports.create",
+     "method": "POST",
+     "path": "/report/reports",
+     "name": "addReport",
+     "effect": "create"
+    },
+    {
+     "id": "looker.groups.users.create",
+     "method": "POST",
+     "path": "/api/4.0/groups/{group_id}/users",
+     "name": "add_group_user",
+     "effect": "access"
+    },
+    {
+     "id": "lucca.products.timeentries.create",
+     "method": "POST",
+     "path": "/api/v3/timeentries",
+     "name": "post-api-v3-timeentries",
+     "effect": "create"
+    },
+    {
+     "id": "lucca.products.timeentries.update-by-time-entry-id",
+     "method": "PUT",
+     "path": "/api/v3/timeentries/{timeEntryId}",
+     "name": "put-api-v3-timeentries-timeEntryId",
+     "effect": "change"
+    },
+    {
+     "id": "luma.places.search",
+     "method": "GET",
+     "path": "/v1/places/search",
+     "effect": "read"
+    },
+    {
+     "id": "mailjet.email.template.delete",
+     "method": "DELETE",
+     "path": "/v3/REST/template/{template_ID}",
+     "name": "delete_v3_template_id",
+     "effect": "delete"
+    },
+    {
+     "id": "marketo-engage.mapi.bulk.customobjects.export.file.get",
+     "method": "GET",
+     "path": "/bulk/v1/customobjects/{apiName}/export/{exportId}/file.json",
+     "name": "getExportCustomObjectsFileUsingGET",
+     "effect": "read"
+    },
+    {
+     "id": "merge.accounting.payments.update",
+     "method": "PATCH",
+     "path": "/accounting/v1/payments/{id}",
+     "name": "payments_partialUpdate",
+     "effect": "change"
+    },
+    {
+     "id": "merge.accounting.regenerate-key.create",
+     "method": "POST",
+     "path": "/accounting/v1/regenerate-key",
+     "name": "regenerateKey_create",
+     "effect": "access",
+     "why": "makes a new key"
+    },
+    {
+     "id": "metabase.ee.security-center.advisories.acknowledge-by-advisory-id",
+     "method": "POST",
+     "path": "/api/ee/security-center/advisories/{advisory-id}/acknowledge",
+     "name": "post-api-ee-security-center-advisories-advisory-id-acknowledge",
+     "effect": "change"
+    },
+    {
+     "id": "metabase.table.by-name.update",
+     "method": "PUT",
+     "path": "/api/table/by-name",
+     "name": "put-api-table-by-name",
+     "effect": "change"
+    },
+    {
+     "id": "microsoft-advertising.campaign-management.list-items-from-shared-list.delete",
+     "method": "POST",
+     "path": "/Api/Advertiser/CampaignManagement/v13/CampaignManagementService.svc",
+     "name": "DeleteListItemsFromSharedList",
+     "effect": "delete"
+    },
+    {
+     "id": "microsoft-advertising.campaign-management.seasonality-adjustments.add",
+     "method": "POST",
+     "path": "/Api/Advertiser/CampaignManagement/v13/CampaignManagementService.svc",
+     "name": "AddSeasonalityAdjustments",
+     "effect": "create"
+    },
+    {
+     "id": "microsoft-graph.sites.term-stores.groups.sets.terms.children.count",
+     "method": "GET",
+     "path": "/v1.0/sites/{site-id}/termStores/{store-id}/groups/{group-id}/sets/{set-id}/terms/{term-id}/children/$count",
+     "name": "sites.termStores.groups.sets.terms.children.GetCount-18db",
+     "effect": "read"
+    },
+    {
+     "id": "microsoft-sentinel.subscriptions.resource-groups.providers.microsoft-operational-insights.workspaces.providers.microsoft-security-insights.content-templates.get",
+     "method": "GET",
+     "path": "/subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.OperationalInsights/workspaces/{workspaceName}/providers/Microsoft.SecurityInsights/contentTemplates/{templateId}",
+     "name": "ContentTemplate_Get",
+     "effect": "read"
+    },
+    {
+     "id": "modern-treasury.virtual-accounts.get",
+     "method": "GET",
+     "path": "/api/virtual_accounts/{id}",
+     "name": "getVirtualAccount",
+     "effect": "read"
+    },
+    {
+     "id": "mollie.payouts.get",
+     "method": "GET",
+     "path": "/v2/payouts/{payoutId}",
+     "name": "get-payout",
+     "effect": "read"
+    },
+    {
+     "id": "mollie.profiles.methods.issuers.enable",
+     "method": "POST",
+     "path": "/v2/profiles/{profileId}/methods/{methodId}/issuers/{issuerId}",
+     "name": "enable-method-issuer",
+     "effect": "change"
+    },
+    {
+     "id": "n8n.data-tables.rows.upsert",
+     "method": "POST",
+     "path": "/api/v1/data-tables/{dataTableId}/rows/upsert",
+     "name": "upsertDataTableRow",
+     "effect": "change"
+    },
+    {
+     "id": "neon-crm.custom-objects.master-detail-objects.list",
+     "method": "GET",
+     "path": "/customObjects/{idOrApiAlias}/masterDetailObjects",
+     "name": "masterDetailObjects",
+     "effect": "read"
+    },
+    {
+     "id": "neon-crm.timesheets.list",
+     "method": "GET",
+     "path": "/timeSheets",
+     "name": "list_1",
+     "effect": "read"
+    },
+    {
+     "id": "netsuite.soap.kit-item.get",
+     "method": "POST",
+     "path": "/services/NetSuitePort_2025_2",
+     "name": "get KitItem",
+     "effect": "read"
+    },
+    {
+     "id": "npm.team.org.user.create",
+     "method": "PUT",
+     "path": "/-/org/{orgName}/{teamName}/user",
+     "name": "createTeamMembership",
+     "effect": "access"
+    },
+    {
+     "id": "npm.token.npm.tokens.list",
+     "method": "GET",
+     "path": "/-/npm/v1/tokens",
+     "name": "listTokens",
+     "effect": "read"
+    },
+    {
+     "id": "onetrust.platform-user-provisioning.scim.users.update",
+     "method": "PATCH",
+     "path": "/api/scim/v3/Users/{id}",
+     "name": "modifyUser",
+     "effect": "access",
+     "why": "can activate or deactivate a user"
+    },
+    {
+     "id": "open-banking-uk.payment-initiation.international-payments.create",
+     "method": "POST",
+     "path": "/open-banking/v4.0/pisp/international-payments",
+     "name": "CreateInternationalPayments",
+     "effect": "money"
+    },
+    {
+     "id": "open-banking-uk.payment-initiation.international-standing-orders.get",
+     "method": "GET",
+     "path": "/open-banking/v4.0/pisp/international-standing-orders/{InternationalStandingOrderPaymentId}",
+     "name": "GetInternationalStandingOrdersInternationalStandingOrderPaymentId",
+     "effect": "read"
+    },
+    {
+     "id": "openfec.candidate.committees.list",
+     "method": "GET",
+     "path": "/v1/candidate/{candidate_id}/committees/",
+     "effect": "read"
+    },
+    {
+     "id": "openproject.activities.emoji-reactions.list",
+     "method": "GET",
+     "path": "/api/v3/activities/{id}/emoji_reactions",
+     "name": "list_activity_emoji_reactions",
+     "effect": "read"
+    },
+    {
+     "id": "ozow.payments.secure.bulkpaymentrequests.getbulkjobbyreference.list",
+     "method": "GET",
+     "path": "/secure/bulkpaymentrequests/getbulkjobbyreference",
+     "name": "get-secure-bulkpaymentrequests-getbulkjobbyreference",
+     "effect": "read"
+    },
+    {
+     "id": "ozow.payments.secure.settlements.getsitesettlements.list",
+     "method": "GET",
+     "path": "/secure/settlements/getsitesettlements",
+     "name": "get-secure-settlements-getsitesettlements",
+     "effect": "read"
+    },
+    {
+     "id": "palo-alto-prisma-cloud.palo-alto-cspm-userroles.user.role.delete",
+     "method": "DELETE",
+     "path": "/user/role/{id}",
+     "name": "delete-user-role",
+     "effect": "access"
+    },
+    {
+     "id": "palo-alto-prisma-compute.palo-alto-compute-sh.defenders.helm.twistlock-defender-helm-tar-gz.create",
+     "method": "POST",
+     "path": "/api/v34.05/defenders/helm/twistlock-defender-helm.tar.gz",
+     "name": "post-defenders-helm-twistlock-defender-helm.tar.gz",
+     "effect": "read",
+     "why": "hands out a file made for the purpose"
+    },
+    {
+     "id": "palo-alto-sase.palo-alto-sdwan-unified-open-unified.sdwan.wanoverlays.get",
+     "method": "GET",
+     "path": "/sdwan/v2.0/api/wanoverlays/{wan_overlay_id}",
+     "name": "eir-wanoverlay-getwanoverlay-v2.0",
+     "effect": "read"
+    },
+    {
+     "id": "pandadoc.public.documents.fields.list",
+     "method": "GET",
+     "path": "/public/v1/documents/{document_id}/fields",
+     "name": "list-document-fields",
+     "effect": "read"
+    },
+    {
+     "id": "payhawk.accounts.fund-accounts.deposits.get",
+     "method": "GET",
+     "path": "/api/v3/accounts/{accountId}/fund-accounts/{fundAccountId}/deposits/{depositId}",
+     "effect": "read"
+    },
+    {
+     "id": "pinecone.nexus-data.tasks.files.list",
+     "method": "GET",
+     "path": "/api/tasks/{id}/files/list",
+     "name": "list_task_files",
+     "effect": "read"
+    },
+    {
+     "id": "pingdom.tms.check.report.status.get",
+     "method": "GET",
+     "path": "/api/3.1/tms/check/{check_id}/report/status",
+     "name": "getCheckReportStatus",
+     "effect": "read"
+    },
+    {
+     "id": "pleo.export.export-jobs.items.update-export-job-items",
+     "method": "PUT",
+     "path": "/v0/export-jobs/{jobId}/items",
+     "name": "updateExportJobItems",
+     "effect": "change"
+    },
+    {
+     "id": "pleo.gjoll.tag-groups.usage.get",
+     "method": "GET",
+     "path": "/v0/tag-groups/{groupId}/usage",
+     "name": "getTagGroupUsage",
+     "effect": "read"
+    },
+    {
+     "id": "portone.identity-verifications.resend",
+     "method": "POST",
+     "path": "/identity-verifications/{identityVerificationId}/resend",
+     "name": "resendIdentityVerification",
+     "effect": "send"
+    },
+    {
+     "id": "portone.invoice-email-templates.create",
+     "method": "POST",
+     "path": "/invoice-email-templates",
+     "name": "createSubscriptionInvoiceEmailTemplate",
+     "effect": "create"
+    },
+    {
+     "id": "power-bi.myorg.groups.reports.default-bind-to-gateway.create",
+     "method": "POST",
+     "path": "/v1.0/myorg/groups/{groupId}/reports/{reportId}/Default.BindToGateway",
+     "name": "Reports_BindToGatewayInGroup",
+     "effect": "change",
+     "why": "binds a report that is there"
+    },
+    {
+     "id": "power-platform-admin.subscriptions.resource-groups.providers.microsoft-power-platform.enterprise-policies.private-endpoint-connections.list",
+     "method": "GET",
+     "path": "/subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.PowerPlatform/enterprisePolicies/{enterprisePolicyName}/privateEndpointConnections",
+     "name": "PrivateEndpointConnections_ListByEnterprisePolicy",
+     "effect": "read"
+    },
+    {
+     "id": "printful.orders.estimate-costs.create",
+     "method": "POST",
+     "path": "/orders/estimate-costs",
+     "effect": "read",
+     "why": "an estimate only"
+    },
+    {
+     "id": "productboard.webhooks.list",
+     "method": "GET",
+     "path": "/webhooks",
+     "name": "listWebhooks",
+     "effect": "read"
+    },
+    {
+     "id": "proof.webhooks.delete",
+     "method": "DELETE",
+     "path": "/v2/webhooks/{id}",
+     "name": "deleteWebhookV2",
+     "effect": "delete"
+    },
+    {
+     "id": "qdrant.collections.shards.delete",
+     "method": "POST",
+     "path": "/collections/{collection_name}/shards/delete",
+     "name": "delete_shard_key",
+     "effect": "delete"
+    },
+    {
+     "id": "qlik.keys.api-keys.update",
+     "method": "PATCH",
+     "path": "/api/v1/api-keys/{id}",
+     "name": "updateApiKey",
+     "effect": "access"
+    },
+    {
+     "id": "recurly.transactions.get",
+     "method": "GET",
+     "path": "/transactions/{transaction_id}",
+     "name": "get_transaction",
+     "effect": "read"
+    },
+    {
+     "id": "replicate.models.list",
+     "method": "GET",
+     "path": "/models",
+     "name": "models.list",
+     "effect": "read"
+    },
+    {
+     "id": "resend.broadcasts.list",
+     "method": "GET",
+     "path": "/broadcasts",
+     "name": "broadcasts/list",
+     "effect": "read"
+    },
+    {
+     "id": "rutter.transactions.get",
+     "method": "GET",
+     "path": "/transactions/{id}",
+     "name": "fetchCommerceTransaction",
+     "effect": "read"
+    },
+    {
+     "id": "saleor.product-media.translate",
+     "method": "POST",
+     "path": "/",
+     "name": "productMediaTranslate",
+     "effect": "change",
+     "why": "creates or updates"
+    },
+    {
+     "id": "salesforce.commerce.pricing.salestransaction.actions.calculate-price",
+     "method": "POST",
+     "path": "/services/data/v66.0/commerce/pricing/salestransaction/actions/calculate-price",
+     "effect": "read"
+    },
+    {
+     "id": "salesforce.feed-like.get",
+     "method": "GET",
+     "path": "/services/data/v66.0/sobjects/FeedLike/{id}",
+     "name": "get FeedLike",
+     "effect": "read"
+    },
+    {
+     "id": "salesforce.knowledge-article.create",
+     "method": "POST",
+     "path": "/services/data/v66.0/sobjects/KnowledgeArticle",
+     "name": "create KnowledgeArticle",
+     "effect": "create"
+    },
+    {
+     "id": "sap-business-bydesign.sap-byd-scenarios.sap.bc.srt.scs.sap.manageproductionlotsin.create",
+     "method": "POST",
+     "path": "/sap/bc/srt/scs/sap/manageproductionlotsin",
+     "name": "Confirm production reporting point (SOAP 1.1)",
+     "effect": "change",
+     "why": "confirms a production step"
+    },
+    {
+     "id": "sap-concur.identity.schemas.get",
+     "method": "GET",
+     "path": "/profile/identity/v4.1/Schemas/{id}",
+     "effect": "read"
+    },
+    {
+     "id": "semgrep.deployments.list",
+     "method": "GET",
+     "path": "/api/v1/deployments",
+     "name": "DeploymentsService_ListDeployments",
+     "effect": "read"
+    },
+    {
+     "id": "servicenow.sn-install-base.integrations.installbaseitems.relatedparties.update",
+     "method": "PATCH",
+     "path": "/api/sn_install_base/integrations/installbaseitems/{id}/relatedparties/{related_party_sys_id}",
+     "name": "Install Base Item - PATCH /sn_install_base/integrations/installbaseitems/{id}/relatedparties/{related_party_sys_id}",
+     "effect": "change"
+    },
+    {
+     "id": "sevdesk.order.get-discounts",
+     "method": "GET",
+     "path": "/Order/{orderId}/getDiscounts",
+     "name": "getDiscounts",
+     "effect": "read"
+    },
+    {
+     "id": "shipengine.service-points.list",
+     "method": "POST",
+     "path": "/v1/service_points/list",
+     "name": "service_points_list",
+     "effect": "read"
+    },
+    {
+     "id": "shippo.live-rates.settings.parcel-template.delete",
+     "method": "DELETE",
+     "path": "/live-rates/settings/parcel-template",
+     "name": "DeleteDefaultParcelTemplate",
+     "effect": "delete"
+    },
+    {
+     "id": "shippo.transactions.list",
+     "method": "GET",
+     "path": "/transactions",
+     "name": "ListTransactions",
+     "effect": "read"
+    },
+    {
+     "id": "shipstation.rates.estimate",
+     "method": "POST",
+     "path": "/v2/rates/estimate",
+     "name": "estimate_rates",
+     "effect": "read"
+    },
+    {
+     "id": "shopify.admin.order-by-identifier.get",
+     "method": "POST",
+     "path": "/",
+     "name": "orderByIdentifier",
+     "effect": "read"
+    },
+    {
+     "id": "smartcar.auth.oauth2.token.create",
+     "method": "POST",
+     "path": "/oauth2/token",
+     "effect": "access"
+    },
+    {
+     "id": "smartcar.vehicle.signals.hvac-issteeringheateractive.get",
+     "method": "GET",
+     "path": "/v3/vehicles/{vehicleId}/signals/hvac-issteeringheateractive",
+     "name": "getSignalHVACIsSteeringHeaterActive",
+     "effect": "read"
+    },
+    {
+     "id": "smokeball.subscriptions.usages.charges.create",
+     "method": "POST",
+     "path": "/subscriptions/{subscriptionId}/usages/{usageId}/charges",
+     "name": "CreateUsageChargeAsync",
+     "effect": "money"
+    },
+    {
+     "id": "snipe-it.accessories.get",
+     "method": "GET",
+     "path": "/accessories/{id}",
+     "name": "accessoriesid",
+     "effect": "read"
+    },
+    {
+     "id": "snipe-it.models.update",
+     "method": "PATCH",
+     "path": "/models/{id}",
+     "name": "modelsid-2",
+     "effect": "change"
+    },
+    {
+     "id": "snowflake.view.databases.schemas.views.unset-tags.create",
+     "method": "POST",
+     "path": "/api/v2/databases/{database}/schemas/{schema}/views/{name}:unset-tags",
+     "name": "unsetTags",
+     "effect": "change",
+     "why": "takes tags off"
+    },
+    {
+     "id": "socotra.auth.users.accessmask.list",
+     "method": "GET",
+     "path": "/auth/users/{locator}/accessmask",
+     "name": "fetchUserMasks",
+     "effect": "read"
+    },
+    {
+     "id": "socotra.migration.migrations.recover",
+     "method": "PATCH",
+     "path": "/migration/{tenantLocator}/migrations/{migrationLocator}/recover",
+     "name": "recoverMigration",
+     "effect": "change"
+    },
+    {
+     "id": "splunk-cloud.adminconfig.limits.get",
+     "method": "GET",
+     "path": "/adminconfig/v2/limits/{stanza}",
+     "name": "GetLimitConfig",
+     "effect": "read"
+    },
+    {
+     "id": "splunk-on-call.api-public.team.admins.list",
+     "method": "GET",
+     "path": "/api-public/v1/team/{team}/admins",
+     "effect": "read"
+    },
+    {
+     "id": "spotify.albums.get",
+     "method": "GET",
+     "path": "/v1/albums/{id}",
+     "name": "get-an-album",
+     "effect": "read"
+    },
+    {
+     "id": "sumsub.monitoring.kyt.txns.score.create",
+     "method": "POST",
+     "path": "/resources/kyt/txns/{id}/-/score",
+     "effect": "change",
+     "why": "scores a transaction that is there"
+    },
+    {
+     "id": "supabase.management.projects.readonly.temporary-disable.create",
+     "method": "POST",
+     "path": "/v1/projects/{ref}/readonly/temporary-disable",
+     "name": "v1-disable-readonly-mode-temporarily",
+     "effect": "change",
+     "why": "turns read-only off for 15 minutes"
+    },
+    {
+     "id": "tenable.enclave-container-security.public.consec.scan-jobs.list",
+     "method": "GET",
+     "path": "/public/consec/api/v1/scanJobs/{scanner_id}",
+     "name": "tes-scanners-jobs-list",
+     "effect": "read"
+    },
+    {
+     "id": "tink.balancecheck-us.oauth.token.create",
+     "method": "POST",
+     "path": "/{base}api/v1/oauth/token",
+     "effect": "access"
+    },
+    {
+     "id": "twilio.trusthub.customer-profiles.update",
+     "method": "POST",
+     "path": "/v1/CustomerProfiles/{Sid}",
+     "name": "UpdateCustomerProfile",
+     "effect": "change"
+    },
+    {
+     "id": "twilio.voice.settings.update",
+     "method": "POST",
+     "path": "/v1/Settings",
+     "name": "UpdateDialingPermissionsSettings",
+     "effect": "change"
+    },
+    {
+     "id": "twinfield.logon",
+     "method": "POST",
+     "path": "/webservices/session.asmx",
+     "name": "Logon",
+     "effect": "access",
+     "why": "signs in"
+    },
+    {
+     "id": "uk-parliament.members.contribution-summary.list",
+     "method": "GET",
+     "path": "/api/Members/{id}/ContributionSummary",
+     "effect": "read"
+    },
+    {
+     "id": "upstash.developer.search.create",
+     "method": "POST",
+     "path": "/search",
+     "name": "createSearchIndex",
+     "effect": "create",
+     "why": "makes a search index"
+    },
+    {
+     "id": "uptimerobot.monitors.list",
+     "method": "GET",
+     "path": "/v3/monitors",
+     "name": "MonitorsController_list",
+     "effect": "read"
+    },
+    {
+     "id": "vanta.manage.trust-centers.activity.list",
+     "method": "GET",
+     "path": "/v1/trust-centers/{slugId}/activity",
+     "name": "ListTrustCenterActivityEvents",
+     "effect": "read"
+    },
+    {
+     "id": "vercel.sandboxes.sessions.get",
+     "method": "GET",
+     "path": "/v2/sandboxes/sessions/{sessionId}",
+     "name": "getSession",
+     "effect": "read"
+    },
+    {
+     "id": "vimeo.ondemand.pages.videos.create",
+     "method": "PUT",
+     "path": "/ondemand/pages/{ondemand_id}/videos/{video_id}",
+     "name": "add_video_to_vod",
+     "effect": "create"
+    },
+    {
+     "id": "webex.cloud-calling.telephony.config.actions.test-call-routing.invoke",
+     "method": "POST",
+     "path": "/telephony/config/actions/testCallRouting/invoke",
+     "name": "testCallRouting",
+     "effect": "read",
+     "why": "a check only"
+    },
+    {
+     "id": "webex.contact-center.tasks.create-v1",
+     "method": "POST",
+     "path": "/v1/tasks",
+     "name": "CreateTaskRoute",
+     "effect": "create"
+    },
+    {
+     "id": "wise.delivery-estimates.get",
+     "method": "GET",
+     "path": "/2026Q4/delivery-estimates/{transferId}",
+     "name": "deliveryEstimateGet",
+     "effect": "read"
+    },
+    {
+     "id": "workiz.items.list",
+     "method": "GET",
+     "path": "/crm/api/v2/items",
+     "name": "findAll",
+     "effect": "read"
+    },
+    {
+     "id": "worldpay.sca-exemptions.exemptions.assessment.create",
+     "method": "POST",
+     "path": "/exemptions/assessment",
+     "name": "assessment",
+     "effect": "read",
+     "why": "a check only"
+    },
+    {
+     "id": "yapily.institutions.constraints.data.get",
+     "method": "GET",
+     "path": "/institutions/constraints/data",
+     "name": "getAccountConstraintsRulesByInstitution",
+     "effect": "read"
+    },
+    {
+     "id": "youtube.analytics.groups.update",
+     "method": "PUT",
+     "path": "/v2/groups",
+     "name": "youtubeAnalytics.groups.update",
+     "effect": "change"
+    },
+    {
+     "id": "zapier.tables.records.delete",
+     "method": "DELETE",
+     "path": "/tables/v2/tables/{table_id}/records",
+     "name": "deleteTableRecords",
+     "effect": "delete"
+    },
+    {
+     "id": "zoho-billing.creditnotes.converttoopen.create",
+     "method": "POST",
+     "path": "/billing/v1/creditnotes/{creditnote_id}/converttoopen",
+     "name": "Convert_a_Credit_Note_to_Open",
+     "effect": "change",
+     "why": "opens a voided one again"
+    },
+    {
+     "id": "zoho-crm.assignment-rules.settings.automation.assignment-rules.actions.clone-entries.update",
+     "method": "PUT",
+     "path": "/settings/automation/assignment_rules/{id}/actions/clone_entries",
+     "name": "putCloneEntries",
+     "effect": "create",
+     "why": "makes copies"
+    },
+    {
+     "id": "zuora.object-query.order-actions.list",
+     "method": "GET",
+     "path": "/object-query/order-actions",
+     "name": "queryOrderActions",
+     "effect": "read"
+    }
+   ]
+  }
+ ]
+}

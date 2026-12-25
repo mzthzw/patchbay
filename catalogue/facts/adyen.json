@@ -199,8 +199,28 @@
  },
  "repeat": {
   "header": "idempotency-key",
-  "says": "For POST requests, up to 64 characters.",
+  "on": {
+   "methods": [
+    "POST"
+   ]
+  },
+  "key": {
+   "most": 64
+  },
+  "lasts": 10080,
+  "says": "For POST requests, up to 64 characters; a key is good for 7 to 14 days.",
   "from": "https://docs.adyen.com/development-resources/api-idempotency"
+ },
+ "money": {
+  "unit": "smallest",
+  "places": {
+   "CLP": 2,
+   "CVE": 0,
+   "IDR": 0,
+   "ISK": 2
+  },
+  "says": "Amounts are in minor units, by its own table of decimals, which differs from ISO 4217 for CLP, CVE, IDR and ISK.",
+  "from": "https://docs.adyen.com/development-resources/currency-codes"
  },
  "events": {
   "how": "webhook",

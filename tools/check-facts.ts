@@ -31,7 +31,7 @@ for (const name of names) {
   const each = (at: string, rows: unknown, rules: Record<string, Rule>) => (Array.isArray(rows) ? rows.forEach((r, i) => check(`${at}[${i}]`, r, rules)) : wrong.push(`${at}: must be a list`));
   let f: Row;
   try { f = JSON.parse(readFileSync(`${folder}${name}.json`, "utf8")); } catch (e) { console.log(`${name}: ${(e as Error).message}`); bad++; continue; }
-  check(name, f, { platform: (v) => v === name || `"${name}"`, read: (v) => /^\d{4}-\d\d-\d\d$/.test(String(v)) || "a date", before: any, ways: any, "?sandbox": any, "?always": any, "?hello": any, "?limits": any, holds: any, "?errors": any, "?repeat": any, "?events": any });
+  check(name, f, { platform: (v) => v === name || `"${name}"`, read: (v) => /^\d{4}-\d\d-\d\d$/.test(String(v)) || "a date", before: any, ways: any, "?sandbox": any, "?always": any, "?hello": any, "?limits": any, holds: any, "?errors": any, "?repeat": any, "?money": any, "?events": any });
   each("before", f.before, { id: text, says: text, who: one("you admin vendor"), "?takes": text, "?only": one("sandbox live write others"), "?at": link, from: link });
   each("ways", f.ways, { auth: one("oauth-code oauth-client key basic jwt signed"), name: text, as: one("person service"), fields: any, "?back": one("http-localhost https-only device paste unknown"), make: link, "?lasts": text, from: link });
   for (const [i, w] of ((f.ways as Row[]) ?? []).entries()) {
@@ -44,7 +44,14 @@ for (const name of names) {
   if (f.limits) each("limits", f.limits, { says: text, "?perMinute": number, "?perDay": number, "?atOnce": number, "?wait": text, from: link });
   each("holds", f.holds, { on: text, "?needs": list, "?when": text, "?after": text, "?field": text, "?moves": any, "?most": number, "?pattern": pattern, "?choices": list, "?effect": one("read create change delete send money access"), says: text, from: link });
   if (f.errors) check("errors", f.errors, { shape: one("problem own"), reason: text, example: any, from: link });
-  if (f.repeat) check("repeat", f.repeat, { "?header": text, "?field": text, says: text, from: link });
+  if (f.repeat) {
+    const r = f.repeat as Row;
+    check("repeat", r, { "?header": text, "?field": text, "?directive": text, "?on": any, "?names": (v) => v === true || "true or left out", "?key": any, "?lasts": number, says: text, from: link });
+    if (r.on) check("repeat.on", r.on, { "?effects": list, "?methods": list, "?calls": list });
+    if (r.key) check("repeat.key", r.key, { "?like": one("uuid hex"), "?starts": text, "?most": number });
+    if (r.directive && !r.on) wrong.push("repeat.directive: needs `on`, the calls that take it");
+  }
+  if (f.money) check("money", f.money, { unit: one("smallest whole"), "?places": any, says: text, from: link });
   if (f.events) check("events", f.events, { how: one("webhook poll stream none"), "?signed": text, says: text, from: link });
   if (wrong.length) { bad++; console.log(`${name}\n  ${wrong.slice(0, 20).join("\n  ")}`); }
   else console.log(`${name}: ${(f.before as []).length} needs, ${(f.ways as []).length} ways in, ${(f.holds as []).length} rules${f.sandbox ? ", sandbox" : ""}`);

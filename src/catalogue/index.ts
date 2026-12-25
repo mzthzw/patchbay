@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { lay, open, unpack, type Kept, type KeptOperation, type PlatformFile } from "./store.ts";
 import type { Facts } from "./facts.ts";
 import { Names, Search, searchTable, type Filter, type Hit, type Product, type Table } from "./search.ts";
-import type { Effect, Operation, Platform, Shape, Source } from "./types.ts";
+import type { Effect, Operation, Platform, PlatformEvent, Shape, Source } from "./types.ts";
 import { hitsText, operationText, partText } from "./text.ts";
 import { singular, stem, words } from "./words.ts";
 export type { Filter, Hit, Product } from "./search.ts";
@@ -34,7 +34,7 @@ const loosely = (id: string) => words(id).map(singular).join(" ");
 export class CatalogueMissing extends Error {
   constructor(name: string) {
     super(/^(platforms|sources)\.json$/.test(name)
-      ? `The list of platforms is missing (catalogue/${name}). It comes with Patchbay. Get it back with: git checkout -- catalogue`
+      ? `This copy of Patchbay is not complete: catalogue/${name} is missing. It is ${name === "platforms.json" ? "the list of platforms" : "the list of where each description is published"}, which the catalogue is built from, so no command here can make it. Copy it from a complete copy of Patchbay, then build with: npm run pull -- --all, and then: npm run compile`
       : `The catalogue has not been built on this machine (catalogue/${name} is missing). Build it with: npm run pull -- --all, and then: npm run compile. For a few platforms only, end both with: -- --only xero,slack`);
     this.name = "CatalogueMissing";
   }
@@ -122,6 +122,9 @@ export class Catalogue {
   /** All calls of one platform, without their shapes laid out. */
   operations(platform: string): Omit<Operation, "body" | "result">[] { return this.#load(platform)?.file.operations.map(({ body: _, result: __, ...o }) => o) ?? []; }
 
+  /** What the platform tells about by itself, where its description says. Empty: none known, not none there are. */
+  events(platform: string): PlatformEvent[] { return this.#load(platform)?.file.events ?? []; }
+
   /** The nearest calls to an id that is not there. */
   near(id: string, limit = 5): string[] {
     const [name, ...rest] = id.split(".");
@@ -192,7 +195,7 @@ export class Catalogue {
     return operationText(o, this.platform(platform), this.related(o.id), this.facts(platform), old);
   }
 
-  #part(o: KeptOperation, part: string, shapes: Kept[]): { shape: Kept; sending: boolean } | undefined {
+  #part(o: KeptOperation, part: string, shapes: Kept[]): { shape: Kept; sending: boolean | "inside" } | undefined {
     const [top, ...names] = part.split(".");
     let at = top === "body" ? o.body : top === "result" ? o.result : undefined;
     const through = (s: Kept | undefined) => { let x = s && open(s, shapes); while (x?.items) x = open(x.items, shapes); return x; };
@@ -203,7 +206,7 @@ export class Catalogue {
       for (let n = names.length; n > i && !next; n--) { const key = names.slice(i, n).join("."); if (here?.fields && Object.hasOwn(here.fields, key)) { next = here.fields[key]; i = n - 1; } }
       at = next ?? here?.other;
     }
-    return at && { shape: at, sending: top === "body" };
+    return at && { shape: at, sending: top === "body" && (names.length > (Object.keys((o.body && open(o.body, shapes).fields) ?? {}).length === 1 ? 1 : 0) ? "inside" : true) };
   }
 
   /** The reads that find the ids a call needs, most needed first. */
@@ -228,7 +231,8 @@ export class Catalogue {
       const here = s && open(s, file.shapes);
       for (const [name, field] of Object.entries(here?.fields ?? {})) {
         const f = open(field, file.shapes);
-        if (f.readOnly) continue;
+        // Of an object that is sent, an id is what it points with, marked read-only or not.
+        if (f.readOnly && !(deep && /^(id|uuid)$/i.test(name))) continue;
         const need = sure && !!here!.required?.includes(name);
         const inner = f.items ? open(f.items, file.shapes) : f;
         const mine = key(bareName(name)) === own;
@@ -269,6 +273,7 @@ const shared = new Catalogue();
 export const platforms = () => shared.platforms();
 export const platform = (id: string) => shared.platform(id);
 export const sources = () => shared.sources();
+export const events = (platform: string) => shared.events(platform);
 export const index = () => shared.index();
 export const operations = (platform: string) => shared.operations(platform);
 export const find = (ask: string, filter?: Filter) => shared.find(ask, filter);

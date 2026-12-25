@@ -255,6 +255,7 @@
  },
  "repeat": {
   "field": "idProperty",
+  "names": true,
   "says": "Use batch upsert keyed on email or your own unique property so a retry updates instead of duplicating.",
   "from": "https://developers.hubspot.com/docs/api-reference/latest/crm/objects/contacts/guide"
  },

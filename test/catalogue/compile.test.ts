@@ -45,6 +45,18 @@ test("what the vendor always puts in a server's blanks is filled in; what is the
   assert.deepEqual(at("https://api-{region}.acorn.com", { region: { value: "eu", choices: ["eu", "us"] } }), { path: "/a", base: "https://api-{region}.acorn.com" }, "a place in the world is not chosen for anyone");
 });
 
+test("servers written as words: brackets, an address of the customer's, a version said twice", () => {
+  const p = platform({ host: "https://api.acorn-crm.com" });
+  const at = (server: string, path = "/a") => place({ name: "", protocol: "rest", method: "GET", path, server, summary: "", note: "", params: [] } as any, source("openapi"), p);
+  assert.deepEqual(at("https://api.acorn-crm.com/<tenant-id>/"), { path: "/{tenant-id}/a" });
+  assert.deepEqual(at("<local-terminal-IP-address>"), { path: "/a", base: "https://{local-terminal-IP-address}" });
+  assert.deepEqual(at("https://api.acorn-crm.com/deals/v3", "/v3/a"), { path: "/deals/v3/a" });
+  const call = (path: string, server = "https://api.acorn-crm.com") => ({ name: "", protocol: "rest", method: "GET", path, server, summary: "", note: "", params: [{ name: "id|name", in: "path", required: true, type: "string" }] }) as any;
+  const made = make(p, [{ source: source("openapi"), reading: { operations: [call("/b/{id|name}"), call("/list", "https://acorn-crm.com/{callback URL}"), call("/c/i>/c/d")], shapes: {}, skipped: [] } }], "shippable");
+  assert.deepEqual(made.operations.map((o) => [o.call.path, o.params[0]?.name]), [["/b/{id_name}", "id_name"]]);
+  assert.equal([...made.skipped.values()].flat().length, 2);
+});
+
 test("shapes that say the same are kept once, those nothing uses are left out", () => {
   const shapes: any[] = [{ type: "object", fields: { a: { type: "object", ref: 2 } } }, { type: "object", fields: { a: { type: "object", ref: 3 } } }, { type: "string" }, { type: "string" }, { type: "integer" }];
   const operations: any[] = [{ body: { type: "object", ref: 1 }, result: { type: "object", ref: 0 } }];

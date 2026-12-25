@@ -202,6 +202,15 @@ test("blanks however they are written, old Postman files, and definitions cut up
   assert.deepEqual([both.skipped, both.operations.map((o) => o.params[0]?.type)], [[], ["integer", "integer"]]);
 });
 
+test("a server written into the path, a copy the vendor kept, and names escaped for Markdown", () => {
+  assert.deepEqual(["/{server}deals/v2", "/{base}api/v1/x", "/offers/{id}/approve (COPY)", "/requests/<insertyourrequestuuid>", "/apps/<enterAppID>/x", "/domains/example.domain.com/check", "/{path}"].map((p) => tidyPath(p)),
+    ["/deals/v2", "/api/v1/x", "/offers/{id}/approve", "/requests/{requestuuid}", "/apps/{AppID}/x", "/domains/{domain}/check", "/{path}"]);
+  const file = { openapi: "3.0.0", info: {}, paths: { "/": { post: { operationId: "one", requestBody: { content: { "application/json": { schema: { type: "object", required: ["end\\-time"], properties: { "end\\-time": { type: "string" } } } } } } } }, "/ ": { post: { operationId: "two" } } } };
+  const r = readOpenapi({ main: "a", text: () => JSON.stringify(file) } as any);
+  assert.deepEqual(r.operations.map((o) => o.name), ["one", "two"]);
+  assert.deepEqual([Object.keys(r.operations[0]!.body!.fields!), r.operations[0]!.body!.required], [["end-time"], ["end-time"]]);
+});
+
 test("YAML that most programs let pass, and a file that is a template", () => {
   assert.deepEqual(load("a:\n  say: 'one\n\ntwo\n'\n  b: 1\n"), { a: { say: "one\ntwo ", b: 1 } });
   assert.deepEqual(load(`{ "title": {{#if (enabled 'x')}} "New" {{else}} "Old" {{/if}},\n {{#if (enabled 'y')}}\n "b": {{#unless z}}1{{/unless}},\n {{/if}}\n "c": 2 }`), { title: "Old", b: 1, c: 2 });

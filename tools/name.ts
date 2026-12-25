@@ -97,6 +97,8 @@ export function name(d: Draft, source: Source, methods: Set<string>): Named {
   if (said && fixed.length > 1 && /^(create|update|delete|add|remove|edit|get|cancel|approve|reject|upload|download|search|find|close|assign)$/.test(said) && (d.method !== "GET" || GET_VERBS.has(said))) { action = said; fixed = fixed.slice(0, -1); }
   const end = !item && last ? last.word : "";
   const first = end.split("-")[0]!;
+  // /payments/{id}/actions/cancel: what follows "actions" is what is done. GitHub's own Actions hold things: /actions/runners.
+  if (!action && d.method === "POST" && end && fixed.length > 2 && fixed.at(-2)!.word === "actions" && all.at(-3)?.blank !== undefined && !isPlural(end.split("-").at(-1)!)) { action = end; fixed = fixed.slice(0, -1); }
   if (d.acts && end && !action && fixed.length > 1) { action = end; fixed = fixed.slice(0, -1); }
   const doing = action ? false : d.method === "GET" ? GET_VERBS.has(first) && (end === first || first === "get" || first === "list" || first === "export" || first === "download") : d.method !== "DELETE" && VERBS.has(first) && (end === first || !isPlural(end.split("-").at(-1)!) || /^(get|list|send|create|update|delete|set|add|remove|search|find)-/.test(end));
   const alone = fixed.length === 1 && (end === first ? ALONE.has(end) : d.method === "POST");
@@ -162,7 +164,7 @@ export function settle(entries: Entry[], others: Iterable<string> = []): { share
       if (e.named.lastBlank && e.named.lastBlank !== keeper.named.lastBlank) tries.push(`${id}-by-${kebab(e.named.lastBlank)}`);
       if (e.named.parent && blanks(e) !== blanks(keeper)) tries.push(`${id}-in-${singular(e.named.parent)}`);
       if (e.draft.method !== keeper.draft.method) tries.push(`${id}-${e.draft.method.toLowerCase()}`);
-      const vendor = kebab(e.draft.name);
+      const vendor = kebab(e.draft.name).normalize("NFD").replace(/\p{M}/gu, "");
       if (vendor && vendor.length <= 40 && !/[/{]/.test(e.draft.name)) tries.push(`${id.slice(0, id.lastIndexOf("."))}.${vendor}`);
       for (let i = 2; i < 2000; i++) tries.push(`${id}-${i}`);
       const pick = tries.find((t) => !taken.has(t))!;
@@ -217,6 +219,8 @@ export function vendorTitle(summary: string, n: Named, method: string): string |
   if (/\.\.$|…$/.test(summary)) return;
   const s = summary.replace(/\s+/g, " ").replace(/\.$/, "").trim();
   if (s.length < 6 || s.length > 79 || !s.includes(" ") || /^(invoke (action|function)|get .* from |get the number of the resource|.*navigation property|create new navigation property|delete navigation property|post v|get v\d)|deprecated|[/{}]/i.test(s)) return;
+  // Microsoft gives several calls the heading of a page about extensions of them.
+  if (/\bextension$/i.test(s) && !n.nouns.some((w) => /extension/.test(w))) return;
   const [first = "", ...rest] = s.split(" ");
   const low = first.toLowerCase();
   const verb = BASE[low] ?? (VERBS.has(low) ? low : VERBS.has(low.replace(/s$/, "")) ? low.replace(/s$/, "") : VERBS.has(low.replace(/es$/, "")) ? low.replace(/es$/, "") : undefined);

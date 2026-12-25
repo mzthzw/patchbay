@@ -1,6 +1,6 @@
 // What a vendor's description leaves out and a first try gets wrong: what must be in place, how to get in, and the rules
 // its service holds to. One file a platform, catalogue/facts/<platform>.json, in our own words, each line with its source.
-import type { Effect } from "./types.ts";
+import type { Effect, Unit } from "./types.ts";
 
 export interface Facts {
   platform: string;
@@ -22,7 +22,24 @@ export interface Facts {
   /** How it says no: the shape of an error and where the reason is. */
   errors?: { shape: "problem" | "own"; reason: string; example: unknown; from: string };
   /** Whether a repeated create can be made safe. */
-  repeat?: { header?: string; field?: string; says: string; from: string };
+  repeat?: {
+    header?: string;
+    /** A parameter or a field of the body; may be a path: "input.id". */
+    field?: string;
+    /** GraphQL: a directive that takes the key as `key`: "idempotent". */
+    directive?: string;
+    /** The writes that take it. Absent: only calls whose own description has the header or the field. */
+    on?: { effects?: Exclude<Effect, "read">[]; methods?: string[]; /** Ids; one may end in "*". */ calls?: string[] };
+    /** Not a key: it names the field to match an existing record on. Nothing is ever put there. */
+    names?: true;
+    /** What a key may look like. Absent: a UUID of 36 characters. */
+    key?: { like?: "uuid" | "hex"; starts?: string; most?: number };
+    /** Minutes the service knows it again for. Absent: count on 5. */
+    lasts?: number;
+    says: string; from: string;
+  };
+  /** How it counts money, where the vendor says so on a page and not beside every amount. */
+  money?: { unit: Unit; /** Currencies with other places after the point here than usual. */ places?: Record<string, number>; says: string; from: string };
   events?: { how: "webhook" | "poll" | "stream" | "none"; signed?: string; says: string; from: string };
 }
 

@@ -5,6 +5,9 @@ const DEEP = 8;
 const CHOICES = 100;
 const SCALARS = new Set(["string", "number", "integer", "boolean"]);
 
+/** A name as it goes over the wire, where the vendor wrote it for Markdown: "end\-time". */
+const unescaped = (name: string) => name.replace(/\\(?=[^\w\\])/g, "");
+
 export class Shapes {
   /** Shared shapes met so far, by name. Filled as they are referred to. */
   readonly named: Record<string, Stored> = {};
@@ -67,17 +70,17 @@ export class Shapes {
     const list = [...new Set(values.filter((v) => v !== null && typeof v !== "object").map(String))].filter((v) => v !== "");
     if (!list.length || out.type === "boolean") return;
     out.choices = list.slice(0, CHOICES);
-    if (list.length > CHOICES) out.more = true;
+    if (list.length > CHOICES) { out.more = true; out.all = list; }
   }
 
   #fields(out: Stored, schema: Json, depth: number) {
     if (isObject(schema.properties)) {
       const fields: Record<string, Stored> = out.fields ?? {};
-      for (const [key, value] of Object.entries(schema.properties)) if (key !== "__proto__") fields[key] = this.from(value, depth + 1);
+      for (const [key, value] of Object.entries(schema.properties)) if (key !== "__proto__") fields[unescaped(key)] = this.from(value, depth + 1);
       if (Object.keys(fields).length) out.fields = fields;
     }
     if (Array.isArray(schema.required)) {
-      const need = schema.required.filter((r: unknown): r is string => typeof r === "string" && !!out.fields && Object.hasOwn(out.fields, r) && !r.startsWith("@"));
+      const need = schema.required.map((r: unknown) => (typeof r === "string" ? unescaped(r) : r)).filter((r: unknown): r is string => typeof r === "string" && !!out.fields && Object.hasOwn(out.fields, r) && !r.startsWith("@"));
       if (need.length) out.required = [...new Set([...(out.required ?? []), ...need])];
     }
     if (isObject(schema.additionalProperties) && Object.keys(schema.additionalProperties).length) out.other = this.from(schema.additionalProperties, depth + 1);
@@ -113,8 +116,18 @@ export class Shapes {
     }
     this.#fields(out, schema, depth);
     if (!out.fields && !out.other && plainOne) return { ...plainOne };
-    if (out.required && out.fields) out.required = out.required.filter((r) => Object.hasOwn(out.fields!, r));
+    // One part may give the fields and the next only say which of them are needed.
+    const need = [...new Set([...(out.required ?? []), ...this.#needs(schema, 0)])].filter((r) => out.fields && Object.hasOwn(out.fields, r) && !r.startsWith("@"));
+    if (need.length) out.required = need; else delete out.required;
     return out;
+  }
+
+  /** What a schema and the parts it is put together from say is needed. */
+  #needs(part: any, deep: number): string[] {
+    if (!isObject(part) || deep > 8) return [];
+    if (typeof part.$ref === "string") return this.#needs(this.#find(part.$ref)?.schema, deep + 1);
+    const own = Array.isArray(part.required) ? part.required.filter((r: unknown): r is string => typeof r === "string").map(unescaped) : [];
+    return Array.isArray(part.allOf) ? [...own, ...part.allOf.flatMap((p: any) => this.#needs(p, deep + 1))] : own;
   }
 
   /** One of several: the same thing written twice becomes one, objects are laid together, and an object beats a bare id. */

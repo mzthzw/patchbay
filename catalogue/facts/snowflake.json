@@ -219,8 +219,7 @@
   "from": "https://docs.snowflake.com/en/developer-guide/sql-api/submitting-requests"
  },
  "repeat": {
-  "field": "requestId",
-  "says": "Send a UUID as requestId; resend with retry=true and a finished statement is not run again.",
+  "says": "Not safe alone: send a UUID as requestId, and send again with the same one and retry=true; a finished statement is then not run again.",
   "from": "https://docs.snowflake.com/en/developer-guide/sql-api/submitting-requests"
  }
 }

@@ -90,6 +90,22 @@ test("a list that holds itself comes to an end", () => {
   assert.match(JSON.stringify(lay({ type: "object", ref: 1 }, shapes, 4)), /"more":true/);
 });
 
+test("an id is kept where it points at another record, and left out of the record that is sent", () => {
+  const fixed = { type: "string", readOnly: true } as const;
+  const shapes: any[] = [
+    { type: "object", required: ["id", "type"], fields: { id: fixed, summary: fixed, type: { type: "string" } } },
+    { type: "object", required: ["type", "title", "service"], fields: { id: fixed, type: { type: "string" }, title: { type: "string" }, service: { type: "object", ref: 0, note: "The service it is on" }, assignees: { type: "array", items: { type: "object", ref: 0 } } } },
+  ];
+  const whole = lay({ type: "object", fields: { incident: { type: "object", ref: 1 } } }, shapes, 6, true), incident = whole.fields!.incident!;
+  assert.deepEqual(Object.keys(incident.fields!), ["type", "title", "service", "assignees"]);
+  assert.deepEqual(Object.keys(incident.fields!.service!.fields!), ["id", "type"]);
+  assert.deepEqual(incident.fields!.service!.required, ["id", "type"]);
+  assert.equal(incident.fields!.service!.fields!.id!.readOnly, undefined);
+  assert.deepEqual(Object.keys(incident.fields!.assignees!.items!.fields!), ["id", "type"]);
+  // Read back, nothing is left out.
+  assert.deepEqual(Object.keys(lay({ type: "object", ref: 1 }, shapes, 6).fields!), ["id", "type", "title", "service", "assignees"]);
+});
+
 test("a table made beside older shared data is asked only for what is nowhere else, and none is made while somebody waits", () => {
   const dir = mkdtempSync(join(tmpdir(), "patchbay-old-"));
   after(() => rmSync(dir, { recursive: true, force: true }));

@@ -187,8 +187,14 @@
  ],
  "repeat": {
   "header": "Idempotency-Key",
+  "on": {
+   "methods": [
+    "POST",
+    "PUT"
+   ]
+  },
   "says": "Required on transfers, cards and vendors; recommended on other writes, not used on reads or deletes.",
-  "from": "https://developer.brex.com/docs/idempotency"
+  "from": "https://developer.brex.com/guides/idempotency"
  },
  "events": {
   "how": "webhook",

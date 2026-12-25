@@ -1,4 +1,5 @@
 // Postman collections, version 2. There is no schema in one, so the shape of a body is read from its example.
+import { tidyPath } from "./openapi.ts";
 import type { Param } from "../../src/catalogue/types.ts";
 import { FIELD_NOTE, isObject, NOTE, pagesFrom, plain, type Draft, type Fault, type Files, type Json, type Reading, type Stored } from "./kit.ts";
 
@@ -54,7 +55,7 @@ export function readPostman(files: Files): Reading {
       const m = /^(?:(https?:\/\/[^/]*)|(\{[^{}]+\}(?=\/|$)))?(\/.*)?$/.exec(address);
       // "https://login.example.net{site}": a part that most leave empty, never another host.
       const server = m?.[1]?.replace(/^(https?:\/\/[^/{}]+\.[^/{}]+)\{[^{}]+\}$/, "$1");
-      const path = (m ? m[3] ?? "/" : "/" + address).replace(/\/:([A-Za-z_][\w-]*)/g, "/{$1}").replace(/(.)\/+$/, "$1");
+      const path = tidyPath((m ? m[3] ?? "/" : "/" + address).replace(/\/:([A-Za-z_][\w-]*)/g, "/{$1}").replace(/(.)\/+$/, "$1"));
       const method = String(r.method ?? "GET").toUpperCase();
       if (!["GET", "POST", "PUT", "PATCH", "DELETE"].includes(method)) { skipped.push({ where, why: `method ${method}` }); continue; }
       const params: Param[] = [];

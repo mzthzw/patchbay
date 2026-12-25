@@ -93,6 +93,7 @@ export function factFaults(catalogue: Catalogue, dir: string, only?: Set<string>
       return add;
     };
     const open = (call: string) => { const b = catalogue.get(call)?.body; return !!b && (b.type === "any" || (!b.fields && !b.items)); };
+    for (const call of facts.repeat?.on?.calls ?? []) if (call.endsWith("*") ? !operations.some((o) => o.id.startsWith(call.slice(0, -1))) : !catalogue.get(call)) out.push(`${id}: no call "${call}", which its rule on sending twice names`);
     // Matched the way the engine matches them, so that a rule listed here is one it would never apply.
     for (const [on, hold] of new Map(facts.holds.flatMap((h) => h.on.split(/\s*,\s*/).map((on) => [on, { ...h, on }] as const)))) {
       const mine = operations.filter((o) => about(hold, o as Operation));

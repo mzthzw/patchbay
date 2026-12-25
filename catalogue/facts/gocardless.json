@@ -200,6 +200,44 @@
  },
  "repeat": {
   "header": "Idempotency-Key",
+  "on": {
+   "calls": [
+    "gocardless.bank-account-holder-verifications.create",
+    "gocardless.bank-authorisations.create",
+    "gocardless.billing-request-flows.create",
+    "gocardless.billing-request-templates.create",
+    "gocardless.billing-requests.create",
+    "gocardless.billing-requests.create-with-actions.create",
+    "gocardless.blocks.block-by-ref",
+    "gocardless.blocks.create",
+    "gocardless.branding.logos.create",
+    "gocardless.branding.payer-themes.create",
+    "gocardless.creditor-bank-accounts.create",
+    "gocardless.creditors.create",
+    "gocardless.customer-bank-accounts.create",
+    "gocardless.customers.create",
+    "gocardless.instalment-schedules.create-with-dates.create",
+    "gocardless.instalment-schedules.create-with-schedule.create",
+    "gocardless.mandate-import-entries.create",
+    "gocardless.mandate-imports.create",
+    "gocardless.mandate-pdfs.create",
+    "gocardless.mandates.create",
+    "gocardless.outbound-payment-imports.create",
+    "gocardless.outbound-payments.create",
+    "gocardless.outbound-payments.withdrawal.create",
+    "gocardless.payer-authorisations.create",
+    "gocardless.payments.create",
+    "gocardless.redirect-flows.create",
+    "gocardless.refunds.create",
+    "gocardless.scheme-identifiers.create",
+    "gocardless.subscriptions.create",
+    "gocardless.verification-details.create"
+   ]
+  },
+  "key": {
+   "most": 128
+  },
+  "lasts": 43200,
   "says": "Up to 128 characters, kept at least 30 days; a repeat returns 409 idempotent_creation_conflict with the existing id.",
   "from": "https://docs.gocardless.com/docs/api-reference/limits"
  },

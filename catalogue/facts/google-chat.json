@@ -151,8 +151,13 @@
   }
  ],
  "repeat": {
-  "field": "messageId",
-  "says": "A custom message id cannot be reused in a space.",
-  "from": "https://developers.google.com/workspace/chat/create-messages"
+  "field": "requestId",
+  "on": {
+   "calls": [
+    "google-chat.spaces.messages.create"
+   ]
+  },
+  "says": "The same requestId gives back the message made the first time. A messageId is a name for the message, begins with client- and cannot be used twice in a space.",
+  "from": "https://developers.google.com/workspace/chat/api/reference/rest/v1/spaces.messages/create"
  }
 }
