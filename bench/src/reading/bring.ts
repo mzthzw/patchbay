@@ -32,10 +32,19 @@ export async function dropped(t: DataTransfer): Promise<Sheaf[]> {
   for (const x of entries) if (x instanceof File) out.push({ path: x.name, file: x }); else await walk(x, ""); return out;
 }
 export const chosen = (list: FileList | null): Sheaf[] => [...list ?? []].filter((f) => !f.name.startsWith(".")).map((file) => ({ path: file.webkitRelativePath || file.name, file }));
+/** n8n writes one workflow with its nodes, or several as a list; Make writes a flow. */
+const automated = (d: unknown): boolean => { const o = d as Record<string, unknown> | null; return Array.isArray(d) ? d.some((x) => Array.isArray((x as Record<string, unknown> | null)?.nodes)) : Array.isArray(o?.nodes) || Array.isArray(o?.flow); };
 /** Puts files with the others. One that an automation tool wrote is told apart by what is in it. */
 export async function take(some: Sheaf[]) {
   const rest: Sheaf[] = []; let automation: State["automation"] = null;
-  for (const s of some) { if (/\.json$/i.test(s.path) && s.file.size < 8e6) { try { const text = await s.file.text(), d = JSON.parse(text) as Record<string, unknown>; if (Array.isArray(d.nodes) || Array.isArray(d.flow)) { automation = { ...await server.automation(s.file.name, text), file: s.file }; continue; } } catch { /* read as any other file */ } } rest.push(s); }
+  for (const s of some) {
+    if (/\.json$/i.test(s.path) && s.file.size < 8e6) {
+      const text = await s.file.text(); let d: unknown; try { d = JSON.parse(text); } catch { /* read as any other file */ }
+      // One is taken over step by step. A second goes with the files, so neither is lost.
+      if (automated(d) && !automation && !bring.get().automation) try { automation = { ...await server.automation(s.file.name, text), file: s.file }; continue; } catch (e) { notice(`${(e as Error).message} It is kept as an ordinary file.`, { bad: true }); }
+    }
+    rest.push(s);
+  }
   bring.set((b) => { const have = new Set(b.files.map((f) => f.path)); return { bad: "", ...(automation ? { automation } : {}), files: [...b.files, ...rest.filter((f) => !have.has(f.path))] }; });
 }
 /** Files under one folder, or one file by itself. */
