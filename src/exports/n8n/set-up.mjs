@@ -33,10 +33,12 @@ for (const name of plan.order) {
   const body = { name: w.name, nodes: w.nodes, connections: w.connections, settings: w.settings };
   const there = had[w.id] && await ask("GET", `/workflows/${had[w.id]}`).catch((e) => { if (e.status === 404) return undefined; throw e; });
   // Settings filled in there stay as they are.
-  if (there && name === "settings") for (const a of w.nodes.flatMap((n) => n.parameters.assignments?.assignments ?? [])) { const was = there.nodes.flatMap((n) => n.parameters.assignments?.assignments ?? []).find((x) => x.name === a.name); if (was) a.value = was.value; }
+  if (there && /(^|-)settings$/.test(name)) for (const a of w.nodes.flatMap((n) => n.parameters.assignments?.assignments ?? [])) { const was = there.nodes.flatMap((n) => n.parameters.assignments?.assignments ?? []).find((x) => x.name === a.name); if (was) a.value = was.value; }
   const got = there ? await ask("PUT", `/workflows/${there.id}`, body) : await ask("POST", "/workflows", body);
   ids[w.id] = got.id; writeFileSync(KEEP, `${JSON.stringify({ ...had, ...ids }, null, 2)}\n`);
   console.log(`${there ? "Brought up to date" : "Put in"}: ${w.name}`);
 }
 if (missing.size) { console.log(`\nMake these logins in n8n with exactly these names, and run this again:\n${[...missing].map((m) => `  ${m}`).join("\n")}`); process.exit(1); }
-for (const name of plan.order) { await ask("POST", `/workflows/${ids[files[name].id]}/activate`, {}); console.log(`Published: ${files[name].name}`); }
+const not = [];
+for (const name of plan.order) try { await ask("POST", `/workflows/${ids[files[name].id]}/activate`, {}); console.log(`Published: ${files[name].name}`); } catch (e) { not.push(`  ${files[name].name}: ${e.message}`); }
+if (not.length) { console.log(`\nThese are in n8n and not published. Put right what each one says, and run this again:\n${not.join("\n")}`); process.exit(1); }

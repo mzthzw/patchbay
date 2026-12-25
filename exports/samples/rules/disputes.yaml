@@ -1,0 +1,36 @@
+patchbay: 1
+name: disputes
+title: Disputes
+about: Who settles a dispute over an invoice.
+currency: GBP
+groups:
+  credit-managers: { about: People who run credit control, people: [tom@bramwell.example, ines@bramwell.example] }
+  directors: { about: Directors of the company }
+rules:
+  - id: DI-01
+    says: What is written on an invoice is no longer than 450 letters.
+    from: { file: dispute-policy.md, at: "4.1" }
+    on: xero.accounting.invoices.history.create
+    when: count(HistoryRecords[0].Details) > 450
+    then: { do: stop, tell: The note is too long for an invoice }
+  - id: DI-02
+    says: An invoice that was disputed is sent again when a credit manager agrees.
+    from: { file: dispute-policy.md, at: "4.3" }
+    on: xero.accounting.invoices.email
+    then: { do: ask, who: { group: credit-managers }, within: 2 working days, late: { do: stop } }
+  - id: DI-03
+    says: An invoice is read before anything is written on it.
+    from: { file: dispute-policy.md, at: "3.1" }
+    on: xero.accounting.invoices.history.create
+    then: { do: need, call: xero.accounting.invoices.get, tell: Read the invoice before writing on it }
+  - id: DI-04
+    says: Nobody is told in a message that a debt is written off.
+    from: { file: dispute-policy.md, at: "5.2" }
+    on: answer
+    when: text contains "written off"
+    then: { do: stop, tell: Nobody is told in a message that a debt is written off. }
+  - id: DI-05
+    says: The long id of an invoice is not told to anybody.
+    from: { file: dispute-policy.md, at: "5.3" }
+    on: answer
+    then: { do: hide, fields: [InvoiceID] }

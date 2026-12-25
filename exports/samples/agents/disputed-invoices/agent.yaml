@@ -1,0 +1,124 @@
+patchbay: 1
+name: disputed-invoices
+title: Disputed invoices
+job: Takes a customer's dispute over an invoice to whoever can settle it, writes down what was agreed and sees that it is paid.
+instructions: |
+  You help the credit team at Bramwell Joinery when a customer does not agree with an invoice.
+  Find the invoice first. Start settling the dispute when somebody asks for it, with the reason in the customer's own words.
+model: { id: claude-opus-5-6, effort: medium, through: anthropic }
+starts:
+  - { on: message }
+  - { on: agent, from: [late-invoices] }
+  - { on: webhook, path: disputes/letter, do: "A letter from a customer came in. Say in one line what it is about." }
+  - { on: nothing, call: xero.accounting.invoices.list, with: { where: 'Type=="ACCREC" AND AmountDue>0' }, that: "count(result.Invoices) > 0", cron: "0 8 * * 1", zone: Europe/London, do: "Tell the credit team that nothing is owed this week." }
+platforms:
+  - { id: xero, as: person, auth: oauth-code, alone: { auth: oauth-code } }
+  - { id: slack, as: service, auth: key }
+settings:
+  credit_channel: { about: The Slack channel of the credit team, type: text, value: C0CREDIT01 }
+memory:
+  - { about: person, days: 90 }
+tools:
+  - name: find_invoice
+    use: Finds one sales invoice by its number. Gives its id, the customer and what is owed.
+    input:
+      number: { type: text, about: "The invoice number, such as INV-0042", required: true }
+    steps:
+      - { id: found, call: xero.accounting.invoices.list, with: { InvoiceNumbers: "= [input.number]" } }
+      - { id: none, stop: "There is no invoice {input.number}.", when: steps.found.Invoices is empty }
+    give:
+      id: "steps.found.Invoices[0].InvoiceID"
+      customer: "steps.found.Invoices[0].Contact.Name"
+      owed: "steps.found.Invoices[0].AmountDue"
+flows:
+  - id: settle-dispute
+    title: Settle a dispute
+    about: Sorts the dispute, asks who can settle it, writes down what was agreed and waits for the payment.
+    starts:
+      - { on: message }
+      - { on: webhook, path: disputes, do: "", input: { invoice: "= event.invoice", reason: "= event.reason" } }
+      - { on: event, platform: slack, event: message.channels, do: "" }
+    input:
+      invoice: { type: text, about: The InvoiceID in Xero, required: true }
+      reason: { type: text, about: "Why the customer does not agree, in their own words", required: true }
+    one: input.invoice
+    calendar: { zone: Europe/London, week: mon-fri, hours: "09:00-17:30", off: [] }
+    most: { days: 60, calls: 40 }
+    stuck: { group: credit-managers }
+    steps:
+      - id: read
+        title: Read the invoice
+        do:
+          - { id: bill, call: xero.accounting.invoices.get, with: { InvoiceID: "= input.invoice" } }
+        again: { times: 2, wait: 10 minutes }
+      - id: sort
+        title: What it is about
+        think: "A customer disputes an invoice. In their words: {input.reason}. What is it about?"
+        gives:
+          kind: { type: choice, choices: [price, goods, other], about: What the dispute is about, required: true }
+          short: { type: text, about: The dispute in one line, required: true }
+      - id: decide
+        title: Is a credit given?
+        ask: "{steps.read.bill.Invoices[0].Contact.Name} disputes {steps.read.bill.Invoices[0].InvoiceNumber}, {steps.read.bill.Invoices[0].AmountDue} in all ({steps.sort.kind}): {steps.sort.short} Do we give a credit?"
+        who: { group: credit-managers }
+        form:
+          credit: { type: number, about: How much is credited, required: true }
+          why: { type: text, about: Why }
+        remind: [1 working day]
+        within: 2 working days
+        late: { ask: { group: directors } }
+        "no": { go: words }
+      - id: both
+        title: Write it down and tell the team
+        need: all
+        together:
+          - - id: note
+              title: Note it on the invoice
+              do:
+                - { id: put, call: xero.accounting.invoices.history.create, with: { InvoiceID: "= input.invoice", HistoryRecords: [{ Details: "Credit of {steps.decide.credit} agreed by {steps.decide.who}. {steps.sort.short}" }] } }
+          - - id: tell
+              title: Tell the credit team
+              do:
+                - { id: post, call: slack.chat.post-message, with: { channel: "= setting.credit_channel", text: "{steps.read.bill.Invoices[0].InvoiceNumber}: credit of {steps.decide.credit} agreed by {steps.decide.who}." } }
+      - id: paid
+        title: Is the rest paid?
+        wait: { event: xero.invoice.updated, that: "event.resourceId == input.invoice", within: 10 working days, late: { go: chase } }
+        then: end
+      - id: words
+        title: Write to the customer
+        agent: letter-writer
+        think: "Write to the customer that invoice {steps.read.bill.Invoices[0].InvoiceNumber} ({input.invoice}) stands. They said: {input.reason}"
+        gives: { letter: { type: text, about: The letter, required: true } }
+      - id: kept
+        title: Keep what they are told
+        do:
+          - { id: put, call: xero.accounting.invoices.history.create, with: { InvoiceID: "= input.invoice", HistoryRecords: [{ Details: "No credit. {steps.words.letter}" }] } }
+        then: end
+      - id: chase
+        title: Send the invoice again
+        do:
+          - { id: email, call: xero.accounting.invoices.email, with: { InvoiceID: "= input.invoice" } }
+team:
+  how: lead
+  members:
+    - { agent: letter-writer, when: "Something has to be written to a customer." }
+rules:
+  books: [disputes]
+  ask: { read: never, create: never, send: always }
+guards:
+  links: [bramwell.example]
+  limits: [{ writes: 30, per: day }]
+fronts:
+  - { id: slack }
+  - { id: api }
+host: { id: docker }
+tests:
+  - name: finds an invoice
+    given:
+      xero.Invoice: [{ InvoiceID: 6f0f5a7e-8e52-4f0c-a8a0-2b7f3f1d0042, InvoiceNumber: INV-0042, Type: ACCREC, Status: AUTHORISED, AmountDue: 1240.5, Contact: { Name: Tillerton Homes } }]
+    say: ["What is INV-0042?"]
+    script:
+      - { use: find_invoice, with: { number: INV-0042 } }
+      - { say: "{results.find_invoice.customer} owe {results.find_invoice.owed} on it." }
+    then:
+      - { answer: Tillerton Homes owe 1240.5 }

@@ -15,7 +15,7 @@ import { wholeOf } from "./whole.ts";
 export type OutRow = Out & { logo: Logo; carries: Record<Carry["how"], number>; written?: ReturnType<typeof stamp>; cannot?: string };
 
 const marks = new Map<string, Marks>(), logo = (w: World, id: Out["id"]): Logo => (marks.get(w.root) ?? marks.set(w.root, marksAt(w.root)).get(w.root)!).of(logoOf(id));
-const stamp = (k: Kept) => ({ at: k.at, revision: k.revision, path: k.path }), said = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const stamp = (k: Kept) => ({ at: k.at, revision: k.revision, path: k.path, options: k.options ?? {} }), said = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const count = (all: Carry[]) => { const n = { own: 0, code: 0, back: 0, not: 0 }; for (const c of all) n[c.how]++; return n; };
 const to = (id: string): Exporter => { const e = exporterOf(id); if (!e) throw nowhere("Nothing is written for that yet."); return e; };
 /** As its own settings stand before anybody has touched them. */

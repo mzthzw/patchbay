@@ -32,15 +32,16 @@ function check(rules, was, back) {
 
   const out = [], needs = [], add = new Map(), counts = {};
   for (const w of s.writes) {
-    const call = calls[w.call], go_ = w.go ?? call.go;
-    if (w.open || /⟦[^⟧]*⟧/.test(JSON.stringify(w.given))) { out.push({ ...w, later: true }); if (w.open || go_ !== "ask") continue; }
+    // What is said to a person, and the start of a piece of work, go past the rules too: they are no call, and have no setting of their own.
+    const talks = w.answer !== undefined || w.start, call = talks ? { title: w.start ? "The start" : "The answer", go: "yes" } : calls[w.call], go_ = w.go ?? call.go;
+    if (w.open || (!talks && /⟦[^⟧]*⟧/.test(JSON.stringify(w.given)))) { out.push({ ...w, later: true }); if (w.open || go_ !== "ask") continue; }
     const shown = s.yes?.writes.find((x) => x.at === w.at && !x.open), stands = !!shown && fits(shown.given, w.given), yes = stands ? s.yes.by : [], before = stands ? shown.asks : [];
     let given = w.given, asks = [], say = [], hide = [], free = false;
     if (!out.some((x) => x.at === w.at)) {
       const cut = sending(given, call.send);
       if (cut.wrong.length) return stop(`"${call.title}" was not done: ${cut.wrong.join(", ")} may not be sent.`);
       given = cut.given;
-      const on = { call: call.id, platform: call.platform, record: call.record, effect: call.effect };
+      const on = w.start ? { start: true } : talks ? { answer: w.answer } : { call: call.id, platform: call.platform, record: call.record, effect: call.effect };
       // The agent's own limits are heard first, and then the rule books, which see what those have set.
       for (const [n, some] of [books.filter((b) => b.own), books.filter((b) => !b.own)].entries()) {
         if (!some.length) continue;
@@ -53,6 +54,7 @@ function check(rules, was, back) {
         }
         if (v.go === "check") return go("reader", { at: `${w.at}/${n}`, check: v.check });
         if (v.go === "stop") return stop(v.tell);
+        if (talks && v.go === "ask") return stop(`Somebody has to agree to ${w.start ? "a start" : "an answer"} like this first: ${v.ask.map((a) => a.says).join("; ")}.${w.start ? "" : " Say that instead."}`);
         if (v.set) given = merged(given, v.set);
         asks.push(...(v.ask ?? [])); say.push(...(v.say ?? [])); hide.push(...(v.hide ?? []));
         if (v.free) free = true;

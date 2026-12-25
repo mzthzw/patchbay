@@ -19,6 +19,8 @@ export interface RulesCode {
   asked: { key: string; label: string; about?: string; people?: string[] }[];
   /** Whether anything is counted, looked at by a second model, or cut by who asks. */
   counts: boolean; reader: boolean; only: boolean;
+  /** Whether a rule watches what is said to people, or what starts it, and whether one looks back at calls made earlier in a conversation. */
+  answers: boolean; starts: boolean; back: boolean;
 }
 
 /** `when`, `most` and the guards of a blueprint, as rules of a book of its own. */
@@ -60,6 +62,7 @@ export function rulesCode(whole: Whole, tools: ToolCode[] = whole.blueprint.tool
       people.push(`    ${text(at)}: { who: ${text(JSON.stringify(w))}, call: ${text(w.call)}, with: ({ person, setting, today }) => (${value(w.with ?? {}, 2)}), field: ${text(w.field.replace(/^result\./, ""))} },`);
     }
   }
+  const watched = (what: string) => books.some((k) => k.rules.some((r) => [r.on].flat().includes(what)));
   const line = (id: string, op: Operation, use: PlatformUse, more: Record<string, unknown>) => `    ${text(id)}: ${inline({ id: op.id, ...more, platform: whole.platforms[use.id]!.name, record: op.record, effect: op.effect })},`;
   const table = made.map((c) => { const m = may(b, c.op, { platform: nameOf(c.use), ...held(whole) }); return line(c.id, c.op, c.use, { title: c.op.title, go: m.go, level: m.level, from: m.from || m.level, says: m.says[0]!.toUpperCase() + m.says.slice(1), ...(m.send ? { send: m.send } : {}) }); });
   for (const r of reads.values()) if (!made.some((c) => c.id === r.id)) table.push(`    ${text(r.id)}: ${inline(r.how)},`); else { const i = made.findIndex((c) => c.id === r.id); table[i] = table[i]!.replace(/ \},$/, `, ...${inline(r.how)} },`); }
@@ -73,5 +76,5 @@ export function rulesCode(whole: Whole, tools: ToolCode[] = whole.blueprint.tool
     `  people: {${people.length ? `\n${people.join("\n")}\n  ` : ""}},`,
     `};`,
   ].join("\n");
-  return { js, reads: [...reads.values()], asked: [...asked.values()], counts: !!own?.rules.some((r) => r.then.do === "limit") || acts.some((t) => t.do === "limit"), reader: books.some((k) => k.rules.some((r) => r.held === "read" || (r.when === undefined && [r.on].flat().includes("answer") && ["stop", "ask"].includes(r.then.do)))), only: acts.some((t) => t.do === "only") };
+  return { js, reads: [...reads.values()], asked: [...asked.values()], counts: !!own?.rules.some((r) => r.then.do === "limit") || acts.some((t) => t.do === "limit"), reader: books.some((k) => k.rules.some((r) => r.held === "read" || (r.when === undefined && [r.on].flat().includes("answer") && ["stop", "ask"].includes(r.then.do)))), only: acts.some((t) => t.do === "only"), answers: watched("answer"), starts: watched("start"), back: made.some((c) => c.how.kept) };
 }

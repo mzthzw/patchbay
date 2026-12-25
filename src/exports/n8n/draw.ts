@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 export interface Node {
   id: string; name: string; type: string; typeVersion: number; position: [number, number]; parameters: Record<string, unknown>;
   credentials?: Record<string, { id: string | null; name: string }>; webhookId?: string; notes?: string; notesInFlow?: boolean;
-  onError?: "continueRegularOutput" | "continueErrorOutput" | "stopWorkflow"; alwaysOutputData?: boolean; executeOnce?: boolean; retryOnFail?: boolean; disabled?: boolean;
+  onError?: "continueRegularOutput" | "continueErrorOutput" | "stopWorkflow"; alwaysOutputData?: boolean; executeOnce?: boolean; retryOnFail?: boolean; maxTries?: number; waitBetweenTries?: number; disabled?: boolean;
 }
 export type Link = { node: string; type: string; index: number };
 export interface Workflow { id: string; name: string; active: boolean; nodes: Node[]; connections: Record<string, Record<string, Link[][]>>; settings: Record<string, unknown>; tags?: string[] }
@@ -15,7 +15,7 @@ export const VERSIONS: Record<string, number> = {
   dataTable: 1.1, form: 2.6, formTrigger: 2.8, stopAndError: 1, noOp: 1, splitInBatches: 3, manualTrigger: 1, emailSend: 2.1, slackTrigger: 1, slack: 2.7, xero: 1.1, stripe: 1, hubspot: 2.3, jira: 1, github: 1.1, salesforce: 1.2, serviceNow: 1,
   microsoftOutlook: 2, microsoftTeams: 2, telegram: 1.2, telegramTrigger: 1.5, microsoftTeamsTrigger: 1, gmail: 2.2, gmailTrigger: 1.4, googleChat: 1, whatsApp: 1.1, whatsAppTrigger: 1, discord: 2, ciscoWebex: 1, ciscoWebexTrigger: 1, twilio: 1, twilioTrigger: 1, microsoftOutlookTrigger: 1,
   "@agent": 3.1, "@agentTool": 3, "@toolWorkflow": 2.2, "@toolCode": 1.3, "@chatTrigger": 1.5, "@chat": 1.3, "@lmChatOpenAi": 1.3, "@lmChatAnthropic": 1.6, "@lmChatAzureOpenAi": 1.1, "@lmChatGoogleGemini": 1.2, "@lmChatAwsBedrock": 1.2, "@lmChatOpenRouter": 1, "@memoryBufferWindow": 1.4, "@memoryPostgresChat": 1.4,
-  "@chainLlm": 1.9, "@mcpTrigger": 2.1, "@vectorStoreInMemory": 1.4,
+  "@chainLlm": 1.9, "@mcpTrigger": 2.1, "@vectorStoreInMemory": 1.4, "@outputParserStructured": 1.3, crypto: 2, googleDriveTrigger: 1, microsoftOneDriveTrigger: 1, stripeTrigger: 1, jiraTrigger: 1.1,
 };
 
 export const hash = (s: string) => createHash("sha256").update(s).digest("hex");

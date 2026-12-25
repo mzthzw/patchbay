@@ -1,0 +1,34 @@
+patchbay: 1
+name: letter-writer
+title: Letter writer
+job: Writes what customers are told about an invoice, in the house style.
+instructions: |
+  You write to customers of Bramwell Joinery about their invoices.
+  Two short paragraphs, plain words, the invoice number in the first line. Never promise a date nobody gave you.
+model: { id: claude-opus-5-6, effort: medium, through: anthropic }
+starts:
+  - { on: agent, from: [disputed-invoices] }
+platforms:
+  - { id: xero, as: person, auth: oauth-code, alone: { auth: oauth-code } }
+tools:
+  - name: customer_of
+    use: Gives the name and the address of the customer on one invoice.
+    input:
+      invoice: { type: text, about: The InvoiceID in Xero, required: true }
+    steps:
+      - { id: found, call: xero.accounting.invoices.get, with: { InvoiceID: "= input.invoice" } }
+    give:
+      name: "steps.found.Invoices[0].Contact.Name"
+rules: { ask: { read: never } }
+fronts: []
+host: { id: docker }
+tests:
+  - name: writes about one invoice
+    given:
+      xero.Invoice: [{ InvoiceID: 6f0f5a7e-8e52-4f0c-a8a0-2b7f3f1d0042, InvoiceNumber: INV-0042, Type: ACCREC, Status: AUTHORISED, AmountDue: 1240.5, Contact: { Name: Tillerton Homes } }]
+    say: ["Write to the customer of 6f0f5a7e-8e52-4f0c-a8a0-2b7f3f1d0042 that INV-0042 stands"]
+    script:
+      - { use: customer_of, with: { invoice: 6f0f5a7e-8e52-4f0c-a8a0-2b7f3f1d0042 } }
+      - { say: "Dear {results.customer_of.name}, invoice INV-0042 stands as it is." }
+    then:
+      - { answer: Dear Tillerton Homes }

@@ -242,6 +242,23 @@ function follow(v, path, at) {
   return v;
 }
 
+/** The same out of a list, with what the book says stands for a field that an item lacks. */
+function standsIn(of, path, other) {
+  if (Array.isArray(of)) return of.flatMap((x) => standsIn(x, path, other));
+  if (!path.length) return nothing(of) ? other : of;
+  return has(of, path[0]) ? standsIn(of[path[0]], path.slice(1), other) : other;
+}
+/** A field out of each of a fact's list, held to the kind the book says it is. */
+function eachOf(v, kind, path, at, start, zone) {
+  if (!kind || !Array.isArray(v)) return follow(v, path, start);
+  const got = kind.else !== undefined ? standsIn(v, path, kind.else) : follow(v, path, start);
+  if (!Array.isArray(got)) return got;
+  const all = got.map((x) => (kind.else !== undefined && x === kind.else ? x : asKind(at, kind, x, zone)));
+  return all.find(unclear) ?? all;
+}
+/** A field of what is left of a list. `name`: the fact the list is. */
+function fieldOf(c, v, name, one, at) { return eachOf(v, c.bare ? undefined : c.book.facts[name]?.of?.[one], [one], at, at.slice(0, -one.length - 1), c.book.zone); }
+
 /** One case under one book. `known`: facts that were read; `readable`: those a read can give. */
 function openCase(book, moment, place, elsewhere) {
   const c = { book, today: moment.today, fields: moment.fields, before: moment.before ?? [], known: moment.known ?? {}, want: new Set(), saw: undefined, frame: undefined, steps: 0, facts: new Map() };
@@ -281,13 +298,14 @@ function openCase(book, moment, place, elsewhere) {
   /** What a name in a rule means here: a field of the list's item, a fact, or something sent. */
   c.at = (name, ...rest) => {
     const path = [...name.split("."), ...rest], at = path.join(".");
-    if (c.frame && path[0] === "item") { const v = follow(c.frame.item, path.slice(1), "item"); return nothing(v) ? missing(at) : v; }
-    for (let f = c.frame; f; f = f.up) if ((f.of && Object.hasOwn(f.of, path[0])) || f.list.some((x) => has(x, path[0]))) {
-      const v = follow(f.item, path, ""), kind = f.of?.[at];
+    if (c.frame && path[0] === "item") { const stands = c.frame.of?.[path.slice(1).join(".")]?.else; if (path.length > 1 && stands !== undefined && !unclear(c.frame.item)) return standsIn(c.frame.item, path.slice(1), stands); const v = follow(c.frame.item, path.slice(1), "item"); return nothing(v) ? missing(at) : v; }
+    for (let f = c.frame; f; f = f.up) if ((f.of && Object.keys(f.of).some((k) => k === path[0] || k.startsWith(`${path[0]}.`))) || f.list.some((x) => has(x, path[0]))) {
+      const kind = f.of?.[at], other = kind?.else, v = other !== undefined && !unclear(f.item) ? standsIn(f.item, path, other) : follow(f.item, path, "");
+      if (other !== undefined && v === other) return v;
       return kind && !unclear(v) ? asKind(at, kind, v, book.zone) : v;
     }
     // The longest name that is a fact wins: "supplier.new" before "supplier".
-    if (!c.bare) for (let i = path.length; i > 0; i--) { const one = path.slice(0, i).join("."); if (Object.hasOwn(book.facts, one)) return follow(fact(one), path.slice(i), one); }
+    if (!c.bare) for (let i = path.length; i > 0; i--) { const one = path.slice(0, i).join("."); const f = book.facts[one]; if (Object.hasOwn(book.facts, one)) return i === path.length ? fact(one) : eachOf(fact(one), f.type === "list" ? f.of?.[path.slice(i).join(".")] : undefined, path.slice(i), at, one, book.zone); }
     const v = outside(path);
     if (c.saw) c.saw[at] = unclear(v) ? null : v;
     return v;

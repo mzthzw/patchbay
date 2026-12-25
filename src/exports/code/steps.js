@@ -9,24 +9,27 @@ class Failed extends Error {}
 
 /**
  * `tool`: the steps, as a function. `scope`: input, person, today, setting. `answers`: { "find": { got } or { why }, "each[0].write": … }.
- * Gives { steps, due, writes, stop, failed, notes }. A write that hangs on an answer still to come is `open`, or has the part in ⟦ ⟧.
+ * Gives { steps, lost, due, writes, stop, failed, notes }: `lost` is what did not work where the rest went on. A write that hangs on an answer still to come is `open`, or has the part in ⟦ ⟧.
  */
 async function walk(tool, scope, answers, calls) {
   const out = { steps: {}, due: [], writes: [], notes: [] }, PENDING = Symbol("pending");
   // Reading a step whose answer is not there stops whatever is being worked out from it, and only that.
   const open = (o) => new Proxy(o, { get: (t, k) => { if (t[k] === PENDING) throw new NotYet(String(k)); return t[k]; } });
   const wait = (work, then) => { try { return work(); } catch (e) { if (!(e instanceof NotYet)) throw e; return then(); } };
-  const inside = (at, steps, mine) => {
+  const inside = (at, steps, mine, failed) => {
     const place = (name) => (at + name).replace(/\[\d+\]/g, ""), maybe = (name) => { for (const step of Object.keys(calls)) if ((step === place(name) || step.startsWith(`${place(name)}.`)) && calls[step].effect !== "read") out.writes.push({ at: at + name, step, open: true }); return PENDING; };
     return {
-      call(name, make, when) {
+      /** What went wrong where the rest goes on, by step. */
+      failed: open(failed),
+      call(name, make, when, goesOn) {
         const path = at + name, step = place(name), had = answers[path];
-        if (had) { if ("why" in had) throw new Failed(had.why); return had.got; }
+        if (had) { if (!("why" in had)) return had.got; if (!goesOn || had.sign) throw new Failed(had.why); failed[name] = had.why; out.notes.push(`"${name}" did not work, and the rest went on without it: ${had.why} Say that this part is missing.`); return undefined; }
         const on = when ? wait(when, () => PENDING) : true;
         if (on === PENDING) return maybe(name);
         if (!on) return undefined;
         const given = wait(() => tidy(make()), () => PENDING);
         if (given === PENDING) return maybe(name);
+        if (goesOn) failed[name] = PENDING;
         const later = /⟦[^⟧]*⟧/.test(JSON.stringify(given)), { effect, early } = calls[step];
         if (effect === "read") { if (!later && (!out.writes.length || early)) out.due.push({ at: path, step, given }); } else out.writes.push({ at: path, step, given, ...(later ? { later } : {}) });
         return PENDING;
@@ -40,9 +43,9 @@ async function walk(tool, scope, answers, calls) {
         if (all.length > most) out.notes.push(`${name}: only the first ${most} of ${all.length} were taken, which is the most for one go. Say so.`);
         const rows = [];
         for (const [n, item] of all.slice(0, most).entries()) {
-          const own = {}, inner = { ...steps }, row = { set: (_, k, v) => { own[k] = v; inner[k] = v; return true; }, get: (_, k) => open(inner)[k], has: (_, k) => k in inner, getOwnPropertyDescriptor: (_, k) => (k in inner ? { value: undefined, configurable: true, enumerable: true } : undefined), ownKeys: () => Object.keys(inner) }, said = {};
-          await each(item, new Proxy({}, row), inside(`${at}${name}[${n}].`, inner, said));
-          rows.push(open({ item, ...own, ...said }));
+          const own = {}, inner = { ...steps }, lost = Object.create(failed), row = { set: (_, k, v) => { own[k] = v; inner[k] = v; return true; }, get: (_, k) => open(inner)[k], has: (_, k) => k in inner, getOwnPropertyDescriptor: (_, k) => (k in inner ? { value: undefined, configurable: true, enumerable: true } : undefined), ownKeys: () => Object.keys(inner) }, said = {};
+          await each(item, new Proxy({}, row), inside(`${at}${name}[${n}].`, inner, said, lost));
+          rows.push(open({ item, ...own, ...(Object.keys(lost).length ? { failed: { ...lost } } : {}), ...said }));
         }
         return rows;
       },
@@ -55,9 +58,9 @@ async function walk(tool, scope, answers, calls) {
       late: (work, words) => wait(work, () => `⟦${words}⟧`),
     };
   };
-  const steps = {};
-  out.steps = open(steps);
-  try { await tool({ ...scope, steps: open(steps) }, inside("", steps, out)); } catch (e) { if (e instanceof Failed) out.failed = e.message; else if (e instanceof NotYet) out.failed = `${e.message} is not there yet`; else out.failed = `It could not be worked out: ${e.message}`; }
+  const steps = {}, failed = {};
+  out.steps = open(steps); out.lost = open(failed);
+  try { await tool({ ...scope, steps: open(steps) }, inside("", steps, out, failed)); } catch (e) { if (e instanceof Failed) out.failed = e.message; else if (e instanceof NotYet) out.failed = `${e.message} is not there yet`; else out.failed = `It could not be worked out: ${e.message}`; }
   return out;
 }
 
@@ -76,9 +79,25 @@ function fits(shown, now) {
   return Object.is(shown, now);
 }
 
+/** A key a platform knows a second sending by: the same for the same words, in the shape it takes. */
+function keyFor(words, { like, starts = "", most } = {}) {
+  let [a, b, c, d] = [1779033703, 3144134277, 1013904242, 2773480762];
+  for (const ch of words) { const k = ch.codePointAt(0); a = b ^ Math.imul(a ^ k, 597399067); b = c ^ Math.imul(b ^ k, 2869860233); c = d ^ Math.imul(c ^ k, 951274213); d = a ^ Math.imul(d ^ k, 2716044179); }
+  a = Math.imul(c ^ (a >>> 18), 597399067); b = Math.imul(d ^ (b >>> 22), 2869860233); c = Math.imul(a ^ (c >>> 17), 951274213); d = Math.imul(b ^ (d >>> 19), 2716044179);
+  const h = [a ^ b ^ c ^ d, b ^ a, c ^ a, d ^ a].map((x) => (x >>> 0).toString(16).padStart(8, "0")).join(""), id = [h.slice(0, 8), h.slice(8, 12), `4${h.slice(13, 16)}`, `8${h.slice(17, 20)}`, h.slice(20)];
+  return `${starts}${id.join(like === "hex" ? "" : "-")}`.slice(0, most);
+}
+/** What is given, with the key in its place. One that is there already stays. */
+function keyed(how, given, key) {
+  const [head] = how.repeat.at, put = (v, [k, ...rest]) => (!rest.length ? (v[k] === undefined ? { ...v, [k]: key } : v) : v[k] !== undefined && (typeof v[k] !== "object" || v[k] === null || Array.isArray(v[k])) ? v : { ...v, [k]: put(v[k] ?? {}, rest) });
+  const { body } = given, inside = typeof body === "object" && body !== null && !Array.isArray(body) && how.body && !how.body.includes("body") && how.body.includes(head);
+  return inside ? { ...given, body: put(body, how.repeat.at) } : put(given, how.repeat.at);
+}
+
 /** The request for what a call is given: { path: { its blanks, ready for an address }, query: "?a=b", headers, body }. `how` says which name goes where. */
-function request(how, given, key) {
-  const query = [], headers = {}, body = {}, path = {};
+function request(how, given, words) {
+  const query = [], headers = {}, body = {}, path = {}, { repeat } = how, key = repeat && keyFor(words, repeat.like);
+  if (repeat?.at) given = keyed(how, given, key);
   let whole;
   const plain = (v) => (typeof v === "object" ? JSON.stringify(v) : String(v)), add = (k, v) => query.push(`${encodeURIComponent(k)}=${encodeURIComponent(plain(v))}`);
   for (const [name, open] of Object.entries(how.path ?? {})) {
@@ -94,14 +113,13 @@ function request(how, given, key) {
     if (Array.isArray(v) && by && by !== "[]") add(name, v.map(plain).join(by)); else for (const x of [v].flat()) add(by === "[]" && Array.isArray(v) && !name.endsWith("[]") ? `${name}[]` : name, x);
   }
   for (const name of how.headers ?? []) if (given[name] !== undefined) headers[name] = plain(given[name]);
-  if (how.repeat?.header) headers[how.repeat.header] = key;
+  if (repeat?.header) headers[repeat.header] = key;
   if (how.body) {
-    const all = how.repeat?.field && given[how.repeat.field] === undefined ? { ...given, [how.repeat.field]: key } : given;
-    for (const [name, v] of Object.entries(all)) if (name === "body" && !how.body.includes("body")) whole = v; else if (how.body.includes(name) || (how.open && !how.names.includes(name))) body[name] = v;
+    for (const [name, v] of Object.entries(given)) if (name === "body" && !how.body.includes("body")) whole = v; else if (how.body.includes(name) || (how.open && !how.names.includes(name))) body[name] = v;
   }
   if (how.target) headers["X-Amz-Target"] = how.target;
   const sent = whole === undefined ? body : typeof whole === "object" && !Array.isArray(whole) ? { ...whole, ...body } : whole;
-  return { path, query: query.length ? `${how.asked ? "&" : "?"}${query.join("&")}` : "", headers, ...(how.body ? { body: how.graph ? { query: graph(how.graph, sent) } : how.form ? form(sent, how.form.first) : how.text ? JSON.stringify(sent) : sent } : {}) };
+  return { path, query: query.length ? `${how.asked ? "&" : "?"}${query.join("&")}` : "", headers, ...(how.body ? { body: how.graph ? { query: graph(how.graph, sent, repeat?.directive ? ` @${repeat.directive}(key: ${JSON.stringify(key)})` : "") } : how.form ? form(sent, how.form.first) : how.text ? JSON.stringify(sent) : sent } : {}) };
 }
 
 /** A body as a form writes it: "items[0][price]=20". */
@@ -116,7 +134,7 @@ function form(body, first = {}) {
   return out.join("&");
 }
 /** A GraphQL request. `kinds` says which fields are bare words and which are numbers. */
-function graph({ does, call, asks, size, kinds }, body) {
+function graph({ does, call, asks, size, kinds }, body, mark) {
   const bare = (v, kind) => {
     if (Array.isArray(v)) return `[${v.map((x) => bare(x, kind)).join(", ")}]`;
     if (typeof v === "object" && v !== null) return `{${Object.entries(v).filter(([, x]) => x !== undefined).map(([k, x]) => `${k}: ${bare(x, kind?.[k])}`).join(", ")}}`;
@@ -126,7 +144,7 @@ function graph({ does, call, asks, size, kinds }, body) {
   const sent = { ...body };
   if (size && sent[size] === undefined && sent.last === undefined) sent[size] = 50;
   const given = Object.entries(sent).filter(([, v]) => v !== undefined).map(([k, v]) => `${k}: ${bare(v, kinds?.[k])}`).join(", ");
-  return `${does} { ${call}${given ? `(${given})` : ""}${asks} }`;
+  return `${does} { ${call}${given ? `(${given})` : ""}${mark}${asks} }`;
 }
 
 /** What a platform answered: { got } or { why }. `reply`: { statusCode, body } as it came, or { error } where nothing did. */
@@ -137,7 +155,7 @@ function answer(how, reply, person) {
   const said = whyIn(body, how.reason) ?? (code ? `answered ${code}` : "no answer");
   if (!read && (!code || code >= 500)) return { why: `${platform} ${code ? `answered with a fault of its own (${code})` : "could not be reached"}, so it is not known whether "${title}" was done. Do not do it again: look first whether it is there, or tell the person to.` };
   if (!code || code >= 500) return { why: `${platform} ${code ? `is not working at the moment (${code}: ${said})` : "could not be reached"}. Say that it cannot be reached now; do not guess what it would have said.` };
-  if (code === 401) return { why: how.whose === "person" ? `${person?.name ?? "The person"} has not signed in to ${platform}, or the sign-in has ended. ${said}` : `${platform} does not take this agent's sign-in. Whoever looks after it has to connect it again.` };
+  if (code === 401) return { sign: true, why: how.whose === "person" ? `${person?.name ?? "The person"} has not signed in to ${platform}, or the sign-in has ended. ${said}` : `${platform} does not take this agent's sign-in. Whoever looks after it has to connect it again.` };
   if (code === 403) return { why: how.whose === "person"
     ? `${person?.name ?? "The person"} does not have the right to do this in ${platform}: ${title.toLowerCase()}. ${platform} said: ${said}. Tell them that in plain words, and that somebody who looks after ${platform} can give it to them. Do not look for another way to do or to read the same.`
     : `The account this agent uses in ${platform} does not have the right to do this: ${title.toLowerCase()}. ${platform} said: ${said}. Say so, and do not look for another way.` };
@@ -239,8 +257,8 @@ async function turn(tool, calls, was, back) {
     for (const [i, c] of had.calls.entries()) {
       const reply = back[i] ?? { error: "no answer" }, code = reply.statusCode ?? statusIn(reply), tries = c.tries ?? 1;
       // One that was turned away for coming too fast was not done, so it may be sent again; so may a read, whatever went wrong.
-      if ((code === 429 || ((how.effect === "read" || how.repeat) && (!code || code >= 500))) && tries < (code ? 4 : 2)) { left.push({ ...c, tries: tries + 1 }); seconds = Math.max(seconds, Math.min(60, Number(reply.headers?.["retry-after"]) || 2 ** (tries - 1))); continue; }
-      const r = answer(how, reply, person);
+      if ((code === 429 || ((how.effect === "read" || how.repeat) && (!code || code >= 500))) && tries < (code ? 4 : 2)) { left.push({ ...c, tries: tries + 1, ...(code !== 429 && how.effect !== "read" ? { lost: true } : {}) }); seconds = Math.max(seconds, Math.min(60, Number(reply.headers?.["retry-after"]) || 2 ** (tries - 1))); continue; }
+      const r = c.lost && code === 409 ? { unsure: true, why: `${how.platform} was sent this twice, since no answer came, and refused the second as a repeat. It was most likely done the first time: look whether it is there, and do not do it again.` } : answer(how, reply, person);
       if ("why" in r) { s.answers[c.at] = r; continue; }
       const pages = [...(c.pages ?? []), r.got], next = nextPage(how, c.given, r.got, reply.headers, pages.reduce((n, p) => n + (at(p, how.list ?? [])?.length ?? 0), 0));
       if (next && pages.length < (how.most ?? 1)) { left.push({ at: c.at, given: c.given, ...next, pages }); continue; }
@@ -249,6 +267,7 @@ async function turn(tool, calls, was, back) {
       if (s.sent[c.at]?.hide) got = seen(got, { never: s.sent[c.at].hide });
       if (how.shown) return go("show", { of: { at: c.at, step: had.step, given: c.given }, got });
       s.answers[c.at] = { got };
+      if (how.kept) s.done = [...(s.done ?? []), { call: how.kept, given: c.given, got, at: new Date().toISOString() }];
     }
     if (left.length) return seconds ? go("wait", { seconds, step: had.step, calls: left }) : send(had.step, left);
   }
@@ -258,17 +277,17 @@ async function turn(tool, calls, was, back) {
   if (now.stop !== undefined) return done({ result: now.stop, ...more });
   if (now.due.length) {
     const due = now.due.filter((d) => d.step === now.due[0].step), all = calls[due[0].step].shown ? due.slice(0, 1) : due;
-    if (calls[due[0].step].judged && !all.every((d) => s.sent[d.at])) return go("check", { writes: all.map(about(now.steps)) });
+    if (calls[due[0].step].judged && !all.every((d) => s.sent[d.at])) return go("check", { writes: all.map(about(now.steps)), ...(s.done ? { before: s.done } : {}) });
     return send(due[0].step, all.map((d) => ({ at: d.at, given: s.sent[d.at]?.given ?? d.given })));
   }
   if (now.writes.length) {
     const [w] = now.writes, sent = s.sent[w.at];
     if (w.open || w.later) return no("What would be written hangs on something that did not come back.");
-    if (sent?.of !== JSON.stringify(w.given)) return go("check", { writes: now.writes.map(about(now.steps)) });
+    if (sent?.of !== JSON.stringify(w.given)) return go("check", { writes: now.writes.map(about(now.steps)), ...(s.done ? { before: s.done } : {}) });
     return send(w.step, [{ at: w.at, given: sent.given }]);
   }
   let result;
-  try { result = tool.give ? tidy(tool.give({ ...s.scope, steps: now.steps })) : now.steps[tool.last.findLast((k) => now.steps[k] !== undefined)]; } catch (e) { return no(`It was done, but what came of it could not be put together: ${e.message}.`); }
+  try { result = tool.give ? tidy(tool.give({ ...s.scope, steps: now.steps, failed: now.lost })) : now.steps[tool.last.findLast((k) => now.steps[k] !== undefined)]; } catch (e) { return no(`It was done, but what came of it could not be put together: ${e.message}.`); }
   return done({ result: result ?? "Done.", ...more });
 }
 

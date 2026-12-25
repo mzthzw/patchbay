@@ -2,6 +2,7 @@
 // and makes the calls as them. It needs Node 22 or later and nothing else.
 //
 //   GET/POST ... /<platform>/<path>   a call, passed on with the sign-in of the person named in x-person
+//                                     (x-write names the call where the platform speaks XML or takes files: JSON comes in and goes back)
 //   GET /sign-in?for=...              where a person signs in; the link is given in the answer to a call that needs it
 //   GET /health                       whether it is up
 //
@@ -131,14 +132,17 @@ async function loginOf(p, who, stale) {
 /** One account for everybody, for platforms used so. */
 const shared = new Map();
 async function sharedLogin(p) {
-  if (p.auth.kind !== "oauth-client") return { token: setting(p.name, "token"), user: setting(p.name, "user"), secret: setting(p.name, "secret"), always: await headersFor(p, setting(p.name, "token")) };
+  if (p.signs === "aws" || p.signs === "oauth1") return { signs: Object.fromEntries(["user", "secret", "region", "consumer_key", "consumer_secret", "token_id", "token_secret"].map((f) => [f, setting(p.name, f) || undefined])), always: await headersFor(p, "") };
+  if (p.auth.kind !== "oauth-client" && p.signs !== "jwt") return { token: setting(p.name, "token"), user: setting(p.name, "user"), secret: setting(p.name, "secret"), always: await headersFor(p, setting(p.name, "token")) };
   const have = shared.get(p.name);
   if (have && have.until > Date.now() + 60_000) return have;
-  const got = tokensOf(await ask(p.auth.token, { grant_type: "client_credentials", ...(p.scopes.length ? { scope: p.scopes.join(" ") } : {}) }, p));
+  const scope = p.scopes.join(" "), as = setting(p.name, "subject");
+  const got = tokensOf(p.signs === "jwt" ? await ask(p.auth.token, { grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: statement({ key: setting(p.name, "private_key"), iss: setting(p.name, "client_id"), ...(as ? { sub: as } : {}), aud: p.auth.token, ...(scope ? { scope } : {}) }) }, p) : await ask(p.auth.token, { grant_type: "client_credentials", ...(p.scopes.length ? { scope: p.scopes.join(" ") } : {}) }, p));
   shared.set(p.name, { ...got, always: await headersFor(p, got.token) });
   return shared.get(p.name);
 }
 function put(p, login, headers, url) {
+  if (login.signs) return;
   if (p.auth.kind === "basic") headers.authorization = `Basic ${Buffer.from(`${login.user}:${login.secret}`).toString("base64")}`;
   else if (p.auth.kind === "key" && p.auth.in === "query") url.searchParams.set(p.auth.name, login.token);
   else if (p.auth.kind === "key") headers[p.auth.name.toLowerCase()] = `${p.auth.prefix ? `${p.auth.prefix.trimEnd()} ` : ""}${login.token}`;
@@ -164,15 +168,22 @@ async function pass(req, res, p, path, search) {
   if (who === "alone" && !p.alone) return say(401, { message: `${p.title} is used with each person's own sign-in, and nobody is there.` });
   const chunks = []; let size = 0;
   for await (const c of req) { size += c.length; if (size > 25e6) return say(413, { message: "That is too large to pass on." }); chunks.push(c); }
+  // A platform that does not speak JSON: only a call that is named is made, as all of them may share one address.
+  const speaks = typeof writer === "undefined" ? undefined : writer.speaks(p.name), named = speaks && String(req.headers["x-write"] ?? "");
+  if (speaks && !writer.fits(p.name, named, req.method, path)) return say(403, { message: `This agent does not make that call in ${p.title}.` });
+  let sent = Buffer.concat(chunks), as = {};
+  if (speaks) try { ({ body: sent, headers: as } = writer.write(p.name, named, sent.length ? JSON.parse(sent.toString("utf8")) : undefined)); } catch (e) { return say(400, { message: `This could not be written for ${p.title}: ${e.message}` }); }
   const signIn = () => { const link = linkFor(p.name, who === "alone" ? { id: "alone", name: "whoever looks after it", alone: true } : person); return say(401, { message: `${who === "alone" ? `Nobody has signed in for the work that begins by itself` : `They can sign in here, and then ask again`}: ${link}`, sign_in: link }); };
   let login = who ? await loginOf(p, who) : await sharedLogin(p);
   if (!login) return signIn();
   for (let again = false; ; again = true) {
-    const url = new URL(p.base + path + search), headers = Object.fromEntries(Object.entries(req.headers).filter(([k]) => PASS.test(k) && !/^x-(person|key|forwarded.*|real-ip)$/i.test(k)));
+    const url = new URL(p.base + path + search), headers = Object.fromEntries(Object.entries(req.headers).filter(([k]) => PASS.test(k) && !(as["content-type"] && /^(content-type|accept)$/i.test(k)) && !/^x-(person|key|write|forwarded.*|real-ip)$/i.test(k)));
     for (const [k, v] of Object.entries(login.always ?? {})) headers[k.toLowerCase()] = v;
-    put(p, login, headers, url);
-    const r = await fetch(url, { method: req.method, headers, redirect: "manual", signal: AbortSignal.timeout(60_000), ...(chunks.length ? { body: Buffer.concat(chunks) } : {}) });
+    Object.assign(headers, as); put(p, login, headers, url);
+    const go = login.signs ? signed({ method: req.method, url: url.href, headers, ...(sent?.length ? { body: sent } : {}) }, p.auth, login.signs) : { url, headers };
+    const r = await fetch(go.url, { method: req.method, headers: go.headers, redirect: "manual", signal: AbortSignal.timeout(60_000), ...(sent?.length ? { body: sent } : {}) });
     if (r.status === 401 && who && !again) { const next = await loginOf(p, who, login.token); if (next) { login = next; continue; } return signIn(); }
+    if (speaks) { const got = writer.read(p.name, named, { status: r.status, headers: Object.fromEntries(r.headers), body: await r.text() }); return res.writeHead(got.status, { "content-type": "application/json", ...(r.headers.get("retry-after") ? { "retry-after": r.headers.get("retry-after") } : {}) }).end(got.body); }
     const back = {};
     for (const [k, v] of r.headers) if (!/^(connection|transfer-encoding|content-encoding|content-length|set-cookie|keep-alive)$/i.test(k)) back[k] = v;
     return res.writeHead(r.status, back).end(Buffer.from(await r.arrayBuffer()));

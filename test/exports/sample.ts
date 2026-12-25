@@ -21,13 +21,13 @@ export function sample(name: string): { whole: Whole; made: Made } {
   const books = (blueprint.rules.books ?? []).map((b) => parse(readFileSync(join(samples, `rules/${b}.yaml`), "utf8")) as RuleBook);
   const ids = blueprint.platforms.map((p) => p.id), mine = Object.values(all).filter((o) => ids.some((p) => o.id.startsWith(`${p}.`)));
   const calls: Calls = { platform: (id) => shelf.platform(id), get: (id) => all[id], calls: (p) => mine.filter((o) => o.id.startsWith(`${p}.`)), facts: (id) => shelf.facts(id) } as Calls;
-  const files = [...JSON.stringify(blueprint.tools).matchAll(/"code":"([^"]+)"/g)].map((m) => m[1]!);
+  const files = [...JSON.stringify([blueprint.tools, blueprint.flows ?? []]).matchAll(/"code":"([^"]+)"/g)].map((m) => m[1]!), team = (blueprint.team?.members ?? []).map((m) => sample(m.agent));
   return {
     whole: {
-      blueprint, books, bases: [], team: [], calls: Object.fromEntries(mine.map((o) => [o.id, o])),
+      blueprint, books, bases: [], team: team.map((t) => t.whole), calls: Object.fromEntries(mine.map((o) => [o.id, o])),
       platforms: Object.fromEntries(ids.map((id) => [id, shelf.platform(id)!])), facts: Object.fromEntries(ids.map((id) => [id, shelf.facts(id)!]).filter(([, f]) => f)),
       code: Object.fromEntries(files.map((f) => [f, readFileSync(join(agent.path, f), "utf8")])),
     },
-    made: { blueprint, version: "1", calls, books, code: async (f: string) => (await import(pathToFileURL(join(agent.path, f)).href)).default },
+    made: { blueprint, version: "1", calls, books, code: async (f: string) => (await import(pathToFileURL(join(agent.path, f)).href)).default, team: async (name: string) => team.find((t) => t.whole.blueprint.name === name)?.made },
   };
 }

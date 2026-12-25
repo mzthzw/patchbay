@@ -10,7 +10,7 @@ const key = (k: string) => (plain.test(k) ? k : text(k));
 const COMPARE: Record<string, string> = { ">": "above", "<": "below", ">=": "atLeast", "<=": "atMost", contains: "contains" };
 const SUMS: Record<string, string> = { "+": "plus", "-": "minus", "*": "times", "/": "dividedBy" };
 /** Names a record may well have a field of, too. The field wins inside a filter, as it does in the engine. */
-const SHARED = ["person", "event", "memory", "setting", "result", "results", "input", "steps"];
+const SHARED = ["person", "event", "memory", "setting", "result", "results", "input", "steps", "failed"];
 
 /** `inside`: what each open filter calls the one it looks at, outermost first. */
 function write(n: Node, inside: string[]): string {
@@ -59,7 +59,7 @@ const group = (n: Node, op: string, s: string) => (n.k === "op" && (n.op === "an
 /** One expression. */
 export const expression = (source: string): string => write(tree(source.trim()), []);
 /** One condition, as true or false. */
-export const condition = (source: string): string => { const n = tree(source.trim()); return isYes(n) ? write(n, []) : `truthy(${write(n, [])})`; };
+export const condition = (source: string, /** Whose fields the names are, where they are of one thing: "known". */ of?: string): string => { const n = tree(source.trim()), i = of ? [of] : []; return isYes(n) ? write(n, i) : `truthy(${write(n, i)})`; };
 
 /** A value of any shape, filled in as the engine fills it: what comes to nothing is left out when it is sent. `wrap` puts something around single expressions. */
 export function value(v: unknown, deep = 0, wrap: (js: string, source: string) => string = (js) => js): string {

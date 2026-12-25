@@ -28,20 +28,28 @@ export function partsOf(whole: Whole): Part[] {
     for (const s of all) {
       add(`${at}.${s.id}`, `flow step ${s.id}`);
       if (Array.isArray(s.undo)) steps(s.undo, `${at}.${s.id}.undo`);
+      if ("moved" in s && Array.isArray(s.moved)) steps(s.moved, `${at}.${s.id}.moved`);
       if ("do" in s) steps(s.do, `${at}.${s.id}.do`);
       if ("together" in s) s.together.forEach((x) => flow(x, `${at}.${s.id}.together`));
       if ("steps" in s) flow(s.steps, `${at}.${s.id}.steps`);
     }
   };
-  for (const f of b.flows ?? []) { add(`flows.${f.id}`, `flow ${f.id}`); f.starts.forEach((s, i) => add(`flows.${f.id}.starts.${i}`, `start of ${f.id}: ${s.on}`, "platform" in s ? idOf(s.platform) : "call" in s ? home(s.call) : undefined)); flow(f.steps, `flows.${f.id}.steps`); }
+  for (const f of b.flows ?? []) { add(`flows.${f.id}`, `flow ${f.id}`); f.starts.forEach((s, i) => add(`flows.${f.id}.starts.${i}`, `start of ${f.id}: ${s.on}`, "platform" in s ? idOf(s.platform) : "call" in s ? home(s.call) : undefined)); flow(f.steps, `flows.${f.id}.steps`); for (const c of Object.keys(f.clocks ?? {})) add(`flows.${f.id}.clocks.${c}`, `clock ${c} of ${f.id}`); }
   for (const m of b.memory ?? []) add(`memory.${m.about}`, `memory of each ${m.about}`);
   for (const [k, v] of Object.entries(b.abilities ?? {})) if (v && !(Array.isArray(v) && !v.length)) add(`abilities.${k}`, `ability: ${k}`);
   for (const m of b.team?.members ?? []) add(`team.${m.agent}`, `team member ${m.agent}`);
   add("rules.ask", "asking before it writes");
   if (b.rules.approver) add("rules.approver", "who says yes");
+  if (b.rules.runs === "approver") add("rules.runs", "whose sign-in a call is made with once somebody has said yes");
   if (b.rules.never?.length) add("rules.never", "what it may never do");
   if (b.rules.spend) add("rules.spend", "the daily limit");
   if (b.rules.hide?.length) add("rules.hide", "details kept out of logs");
+  if (b.guards?.outside) add("guards.outside", "values that only somebody outside wrote");
+  if (b.guards?.links) add("guards.links", "the addresses it may put in an answer");
+  if (b.guards?.own?.length) add("guards.own", "fields that must be the person's own");
+  if (b.guards?.limits?.length) add("guards.limits", "how much it may do in one go or one day");
+  if (b.handover) { add("handover", "handing over to a person"); b.handover.to.forEach((d, i) => add(`handover.to.${i}`, `handing over to ${d.who}`)); }
+  if (b.watch) { add("watch", "telling somebody when it cannot go on"); if (b.watch.alarm) add("watch.alarm", "telling somebody when it is not running at all"); }
   for (const book of whole.books) for (const r of book.rules) add(`rules.books.${book.name}.${r.id}`, `rule ${r.id}`);
   for (const f of b.fronts) add(`fronts.${f.id}`, `where people meet it: ${f.id}`);
   for (const t of b.tests) add(`tests.${t.name}`, `test: ${t.name}`);

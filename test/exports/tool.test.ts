@@ -43,3 +43,20 @@ for (const { name, ...t } of harder(tests)) test(`as in the engine: ${name}`, as
   assert.deepEqual(mine.asked.map((a) => a.key), asked);
   if (tool.got !== undefined) assert.deepEqual(mine.out.result, tool.got); else assert.equal(words(mine.out["not done"]), words(tool.says));
 });
+
+// A tool that may go on where one of its calls does not work, with what went wrong at hand.
+const goesOn = () => {
+  const { whole: w, made: m } = sample("late-invoices"), tool = w.blueprint.tools.find((t) => t.name === "send_reminder")!, note = tool.steps.find((s) => s.id === "note") as { failed?: string }, tell = tool.steps.find((s) => s.id === "tell") as { with: Record<string, unknown> };
+  note.failed = "go on"; tell.with.text = "Reminder sent for {input.number}. {failed.note}";
+  return { w, m };
+};
+for (const [name, change] of [
+  ["a note that Xero does not take", { weather: [{ platform: "xero", does: "is down", call: "xero.accounting.invoices.history.create" }] }],
+  ["one the person has no right to", (t: any) => { t.person.rights = { xero: { calls: { "xero.accounting.invoices.history.create": "no" } } }; }],
+  ["nothing goes wrong", {}],
+] as [string, Partial<Test> | ((t: any) => void)][]) test(`goes on as in the engine: ${name}`, async () => {
+  const t = { ...structuredClone(tests[0]!), name, ...(typeof change === "function" ? {} : change) } as Test; if (typeof change === "function") change(t);
+  const { w, m } = goesOn(), { theirs, ours, mine, tool } = await both(t, w, m);
+  assert.deepEqual(ours.filter((c, i) => JSON.stringify(c) !== JSON.stringify(ours[i - 1])), theirs);
+  assert.deepEqual(mine.out.result, tool.got); assert.equal(JSON.stringify(mine.out.notes ?? []).includes("went on without it"), name !== "nothing goes wrong");
+});

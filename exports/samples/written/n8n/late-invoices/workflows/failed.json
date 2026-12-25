@@ -73,7 +73,7 @@
           "mode": "id",
           "value": "={{ $json.setting.asked.keeper }}"
         },
-        "text": "=Late invoice chaser stopped in \"{{ $json.asked.workflow }}\"{{ $json.asked.at ? \", at \" + $json.asked.at : \"\" }}: {{ $json.asked.error }}{{ $json.asked.url ? \"\\n\" + $json.asked.url : \"\" }}",
+        "text": "=Late invoice chaser stopped in \"{{ $json.asked.workflow }}\"{{ $json.asked.at ? \", at \" + $json.asked.at : \"\" }}: {{ String($json.asked.error ?? \"it does not say why\").replaceAll(\"<\", \"‹\") }}{{ $json.asked.url ? \"\\n\" + $json.asked.url : \"\" }}",
         "otherOptions": {
           "includeLinkToWorkflow": false
         }

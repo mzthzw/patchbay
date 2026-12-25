@@ -8,8 +8,8 @@ import { bundle } from "../../../src/exports/bundle.ts";
 export * from "../../../src/flows/index.ts";
 
 const ROOT = join(import.meta.dirname, "../../..");
-export const source = `${bundle("flowEngine", ["flows/runner.ts", "flows/kept.ts", "flows/uses.ts"], { still: true })}\n${readFileSync(join(ROOT, "src/exports/code/flows.js"), "utf8")}`;
-const it = new Function(`${source}\nreturn { flowEngine, flowTurn, flowBegins, flowGoesOn, flowHad };`)() as any;
+export const source = `${bundle("flowEngine", ["flows/runner.ts", "flows/kept.ts", "flows/uses.ts", "runtime/values.ts"], { still: true })}\n${readFileSync(join(ROOT, "src/exports/code/flows.js"), "utf8")}\n${readFileSync(join(ROOT, "src/exports/code/steps.js"), "utf8")}`;
+export const it = new Function(`${source}\nreturn { flowEngine, flowTurn, flowBegins, flowGoesOn, flowHad, flowHow, flowStep, flowFirst };`)() as any;
 export let turns = 0;
 
 type Given = FlowUses; let seeds = 0;

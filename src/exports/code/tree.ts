@@ -40,7 +40,7 @@ export function toCode(n: Node): Code {
     case "span": return run("span", lit(n.n), lit(n.unit));
     case "word": return { k: "word", word: n.word };
     case "name": return { k: "at", path: [n.name] };
-    case "get": { const path = dotted(n); return path ? { k: "at", path } : run("field", toCode(n.of), lit(n.name), lit(print(n))); }
+    case "get": { const path = dotted(n); if (path) return { k: "at", path }; const of = nameOf(n.of); return of.k === "lit" && of.v !== null ? runC("fieldOf", toCode(n.of), of, lit(n.name), lit(print(n))) : run("field", toCode(n.of), lit(n.name), lit(print(n))); }
     case "index": return run("itemAt", toCode(n.of), toCode(n.i), lit(print(n)));
     case "filter": return runC("where", toCode(n.of), nameOf(n.of), later(toCode(n.test)));
     case "list": return sure(n) ? { k: "list", items: n.items.map(toCode) } : run("allOf", { k: "list", items: n.items.map((x, i) => after(n.items.slice(0, i), x)) });

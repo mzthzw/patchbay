@@ -159,4 +159,10 @@ export function helpersOf(code: string, also: string[] = [], files = JUDGE): { f
   const used = [...lib.values()].filter((b) => want.has(b.name)), early = (b: Block) => /^(class|const) /m.test(b.text.replace(/^\/\*\*[\s\S]*?\*\/\n/, "").split("\n", 1)[0]!), put = (l: Block[]) => l.map((b) => b.text).join("\n\n");
   return { first: put(used.filter(early)), rest: put(used.filter((b) => !early(b))) };
 }
+/** Helpers that a piece of code calls and does not hold. */
+export function absent(code: string): string[] {
+  const bare = code.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "").replace(/"(?:[^"\\\n]|\\.)*"/g, '""'), has = (n: string) => new RegExp(`(?:function\\*?|const|let|class)\\s+${n}\\b|[{,(]\\s*(?:\\w+:\\s*)?${n}\\s*(?:=[^=>][^,)]*)?(?=[,})])|[,;]\\s*${n}\\s*=[^=]`).test(bare);
+  const all = [...library(["lib.js", "judge.js", "steps.js", "values.js", "check.js", "flows.js"]).keys()];
+  return all.filter((n) => new RegExp(`(?<![.\\w$])${n.replace(/\$/g, "\\$")}\\(`).test(bare) && !has(n));
+}
 export { readMoney };

@@ -7,6 +7,7 @@ import { helpersFor, STEPS } from "../../src/exports/code/js.ts";
 import { howOf } from "../../src/exports/tool.ts";
 import type { Whole } from "../../src/exports/types.ts";
 import { may } from "../../src/runtime/access.ts";
+import { keyed, repeatOf } from "../../src/runtime/repeat.ts";
 import { build } from "../../src/runtime/wire.ts";
 
 const use = { id: "shop", as: "service" as const, auth: "key" }, platform = { id: "shop", name: "Shop", host: "https://api.shop.example", blanks: [], auth: [] } as unknown as Platform;
@@ -29,4 +30,25 @@ for (const [name, o, given] of cases) test(name, () => {
   assert.deepEqual(read(mine.body), read(theirs.body));
   if (how.media) { assert.equal(typeof mine.body, "string"); assert.equal(theirs.headers["Content-Type"], how.media); } else assert.equal(theirs.headers["Content-Type"], "application/json");
   assert.equal(mine.headers["X-Amz-Target"], theirs.headers["X-Amz-Target"]);
+});
+
+/** Where a key goes by which a platform knows a second sending, against where the engine puts it. */
+const facts = (repeat: object) => ({ ...whole, facts: { shop: { repeat } } }) as unknown as Whole, body = (fields: object) => ({ type: "object", fields }) as never, post = { protocol: "rest", method: "POST", path: "/orders" } as const;
+const repeats: [string, object, Operation, Record<string, unknown>][] = [
+  ["a header", { header: "Idempotency-Key", on: { methods: ["POST"] } }, op({ call: post, body: body({ note: text }) }), { note: "a" }],
+  ["a field", { field: "requestId", on: { effects: ["create"] } }, op({ call: post, body: body({ note: text, requestId: text }) }), { note: "a" }],
+  ["a field one level down", { field: "input.id", on: { effects: ["create"] } }, op({ call: { protocol: "graphql", method: "POST", path: "/graphql", action: "orderCreate" }, body: body({ input: { type: "object", fields: { id: text, title: text } } }) }), { input: { title: "a" } }],
+  ["a key already there", { field: "requestId", on: { effects: ["create"] } }, op({ call: post, body: body({ note: text, requestId: text }) }), { note: "a", requestId: "mine" }],
+  ["a directive", { directive: "idempotent", on: { effects: ["create"] } }, op({ call: { protocol: "graphql", method: "POST", path: "/graphql", action: "orderCreate" }, body: body({ title: text }) }), { title: "a" }],
+  ["a key of another shape", { header: "X-Key", key: { like: "hex", starts: "k", most: 20 }, on: { methods: ["POST"] } }, op({ call: post, body: body({ note: text }) }), { note: "a" }],
+  ["a call that has no room for it", { header: "Idempotency-Key" }, op({ call: post, body: body({ note: text }) }), { note: "a" }],
+];
+for (const [name, rule, o, given] of repeats) test(`sent once: ${name}`, () => {
+  const w = facts(rule), how = howOf(w, o, use, may(w.blueprint, o, { platform: "shop" }), 1, given), r = repeatOf(o, { repeat: rule } as never), js = "request; keyFor;";
+  assert.equal("repeat" in how, !!r);
+  const { request, keyFor } = new Function(`${helpersFor(js, ["request", "keyFor"], STEPS)}\nreturn { request, keyFor };`)(), id = keyFor("k") as string;
+  assert.match(id, /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-8[\da-f]{3}-[\da-f]{12}$/); assert.notEqual(id, keyFor("l"));
+  const mine = request(how, structuredClone(given), "k"), theirs = build(o, platform, keyed(o, structuredClone(given), r, id), {}, r?.in === "directive" ? `@${r.name}(key: ${JSON.stringify(r.key(id))})` : "");
+  assert.deepEqual(mine.body, JSON.parse(theirs.body as string));
+  assert.deepEqual(mine.headers, r?.in === "header" ? { [r.name]: r.key(id) } : {});
 });
