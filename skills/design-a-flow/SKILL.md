@@ -23,7 +23,7 @@ Copy from `flows/supplier-bill.yaml` (approvals by amount, chasing, paying, undo
 `patchbay flow run` plays a flow alone, on records you give it. An agent plays the flows written in its own `flows`, on practice platforms, with its rules, its approvals and its people:
 
 - The model has each flow as a tool, named by its `id`. It starts the flow when `about` fits what was asked, so write there when to start it.
-- The flow's own `starts` begin it with no model: `{ on: event, platform: jira, event: issue.created, do: ..., input: { ticket: = event.issue.key } }`. Without `input`, where the flow needs some, the model reads what came first.
+- The flow's own `starts` begin it with no model: `{ on: event, platform: jira, event: "jira:issue_created", do: ..., input: { ticket: = event.issue.key } }`. Without `input`, where the flow needs some, the model reads what came first.
 - `patchbay try <name> --start <flow>.0 --event '<json>' --approve yes --after "3 weeks"` tries it, and `--form '<json>'` fills in what is asked.
 - A test starts it with `use: <flow>` in `script`, or by its `event`, and lets time pass and people answer with `later`. The yes for taking a step back is answered under the name of the call in `undo`. See `patchbay show blueprint tests.later`.
 
