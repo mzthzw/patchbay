@@ -94,6 +94,12 @@ describe("what is handed over and what is asked about", () => {
   it("and what the tool turns into pence itself in pounds", async () => { assert.equal(await waits(0, "take", { amount: 100, currency: "gbp" }), 0); assert.equal(await waits(0, "take", { amount: 101, currency: "gbp" }), 1); });
   it("asks where 100 times too much would go, since the yen has no pence", async () => { assert.equal(await waits(0, "take", { amount: 90, currency: "jpy" }), 1); });
   it("counts whole units on Xero", async () => { assert.equal(await waits(3, "book", { amount: 100 }), 0); assert.equal(await waits(3, "book", { amount: 101 }), 1); });
+  it("keeps the amount as people write it beside what was sent, in the run", async () => {
+    const step = (w: { r: { run: { steps: { call?: string; send?: unknown; coins?: unknown }[] } } }) => w.r.run.steps.find((s) => s.call === "stripe.payment-intents.create")!;
+    const w = await play(() => {}, [["take", { amount: 41.8, currency: "gbp" }]]); assert.equal((step(w as never).send as { amount: number }).amount, 4180); assert.deepEqual(step(w as never).coins, { amount: "41.80 GBP" });
+    const shut = await play((b) => { b.platforms[0]!.access = { calls: { "stripe.payment-intents.create": { see: { never: ["amount"] } } } }; }, [["take", { amount: 41.8, currency: "gbp" }]]);
+    assert.equal(shut.went(), 1); assert.equal(step(shut as never).coins, undefined); assert.equal(JSON.stringify(step(shut as never).send).includes("41"), false);
+  });
   it("shows a person pounds and not pence", async () => {
     const w = await play((b) => { b.rules!.ask = { read: "never", money: "always" }; }, [["take", { amount: 50, currency: "gbp" }]]), [q] = await w.agent.waiting();
     assert.match(JSON.stringify(q), /50 GBP/, JSON.stringify(q)); assert.match(JSON.stringify(w.parts("approval")), /50 GBP/);
@@ -117,6 +123,12 @@ describe("a rule about money", () => {
   it("and one written with / 100 by hand the same, not 100 times too small", async () => {
     const hand = structuredClone(fact); hand.facts!.sum!.at = { "stripe.*": "amount / 100" };
     assert.equal(await went(hand, "take", { amount: 100, currency: "gbp" }), 1); assert.equal(await went(hand, "take", { amount: 101, currency: "gbp" }), 0);
+  });
+  it("adds up to a limit once in pounds, by the fact's name as by the field's", async () => {
+    for (const sum of ["sum", "amount"]) {
+      const day = book({ facts: { sum: { type: "money", about: "How much", at: "amount" } }, rules: [{ id: "T-1", says: "No more than 100 a day", on: "stripe.payment-intents.create", then: { do: "limit", most: 100, of: sum, per: "day", currency: "GBP" } }] });
+      const w = await play(() => {}, [90, 9, 2].map((amount) => ["take", { amount, currency: "gbp" }] as [string, Record<string, unknown>]), [day]); assert.equal(w.went(), 2, `${sum}: ${w.heard()}`);
+    }
   });
   it("yen are yen", async () => {
     const yen = book({ currency: "JPY", facts: { sum: { type: "money", about: "How much", at: "amount" } }, rules: [{ id: "T-1", says: "No more than 10,000 at once", on: "stripe.payment-intents.create", when: "sum > 10000 JPY", then: stop }] });

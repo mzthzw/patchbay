@@ -33,6 +33,7 @@ export function guardProblems(b: Blueprint, around: Around, say: Say): void {
     if (l.calls === undefined && l.writes === undefined) say(["guards", "limits", i], "stop", "it counts nothing; give it `calls` or `writes`");
     if (l.calls === 0) say(["guards", "limits", i, "calls"], "stop", "with 0 it can do nothing at all");
   }
+  if (g.twice === "mark" && calls.some((c) => c.effect === "money")) say(["guards", "twice"], "note", "the same money may go out twice and nobody is asked. `ask` tells a person when it went out before");
   if (g.outside === "mark" && calls.some((c) => c.effect !== "read")) say(["guards", "outside"], "note", "what somebody outside wrote may set where a write goes, and no yes is asked for it: the model is only told. `hold` asks a person first");
 }
 const rowsOf = (v: unknown): Record<string, any>[] => (Array.isArray(v) ? v.filter(isObject) : []);

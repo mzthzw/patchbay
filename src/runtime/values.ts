@@ -293,13 +293,27 @@ function operate(n: Node & { k: "op" }, scope: Scope): unknown {
     case ">=": return !empty(a) && !empty(b) && compare(a, b) >= 0;
     case "<=": return !empty(a) && !empty(b) && compare(a, b) <= 0;
   }
+  // Three times one hour is a stretch of time, whichever of the two is written first.
+  const long = isSpan(a) ? a : n.op === "*" && isSpan(b) ? b : undefined;
+  if (long) {
+    const by = long === a ? b : a;
+    if (n.op !== "*" && n.op !== "/") throw new ValueError("a stretch of time is added to a day or a moment, which goes first: now + 2 hours");
+    return empty(by) ? undefined : spell(n.op === "*" ? long.n * num(by) : long.n / num(by), long.unit);
+  }
   const span = isSpan(b) ? b : undefined;
+  if (span && (n.op === "*" || n.op === "/")) throw new ValueError("nothing can be divided by a stretch of time");
   if (span) return empty(a) ? undefined : shift(a, n.op === "-" ? -span.n : span.n, span.unit);
   if (n.op === "+" && (typeof a === "string" || typeof b === "string") && ![a, b].every((v) => !Number.isNaN(Number(v)))) return text(a) + text(b);
   if (empty(a) || empty(b)) return undefined;
   const x = num(a), y = num(b);
   return round(n.op === "+" ? x + y : n.op === "-" ? x - y : n.op === "*" ? x * y : x / y, 6);
 }
+/** Half a day is twelve hours. Half a month is nothing anybody could count. */
+const spell = (n: number, unit: Unit): unknown => {
+  if (Number.isInteger(n) || unit === "minute" || unit === "hour") return { k: "span", n, unit };
+  if (unit === "month" || unit === "year") throw new ValueError(`${n} ${unit}s is no stretch of time that can be counted`);
+  return { k: "span", n: n * (unit === "week" ? 168 : 24), unit: "hour" };
+};
 const isSpan = (v: unknown): v is { n: number; unit: Unit } => typeof v === "object" && v !== null && (v as Node).k === "span";
 
 /** Works out one expression. */

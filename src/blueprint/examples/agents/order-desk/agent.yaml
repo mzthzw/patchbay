@@ -145,6 +145,7 @@ rules:
   hide: [phone, date_of_birth]
 guards:
   outside: hold
+  twice: ask
   links: [fernhollow.example]
   own: [{ call: zendesk.support.tickets.list, field: assignee_id, is: person.id }]
   limits: [{ per: conversation, calls: 40, writes: 5 }]

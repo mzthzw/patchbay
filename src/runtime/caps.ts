@@ -55,11 +55,11 @@ export async function caps(scene: Scene, op: Operation, use: PlatformUse, given:
     if (a.currency && a.currency !== c.amount.currency.toUpperCase()) throw no(`it is in ${a.currency}, and this agent never moves more than ${most}.`);
     if (Math.abs(a.amount) > c.amount.most + 1e-9) throw no(`it moves ${amountText(a)}, and this agent never moves more than ${most}, whoever says yes.`);
   }
-  if (c.writes !== undefined && WRITES.has(op.effect)) list.push({ key: `${at}/run/${scene.rec.run.id}/writes`, most: c.writes, add: 1, full: () => `it has made ${c.writes} changes in this run, and that is all it may.` });
+  if (c.writes !== undefined && WRITES.has(op.effect)) list.push({ key: `${at}/run/${scene.turn ?? scene.rec.run.id}/writes`, most: c.writes, add: 1, full: () => `it has made ${c.writes} changes in this run, and that is all it may.` });
   if (op.effect === "change" && c.recordDay !== undefined) { const r = recordOf(op, given); if (r) list.push({ key: `${at}/record/${nameOf(use)}/${op.record}/${encodeURIComponent(r)}/${scene.today}`, most: c.recordDay, add: 1, full: () => `it has changed this record ${c.recordDay} ${c.recordDay === 1 ? "time" : "times"} today, and that is all it may.` }); }
   if (op.effect === "send" && (c.sends !== undefined || c.samePerson !== undefined)) {
     const to = sentTo(given), n = Math.max(1, to.length);
-    if (c.sends !== undefined) list.push({ key: `${at}/run/${scene.rec.run.id}/sends`, most: c.sends, add: n, full: (left) => (n > 1 ? `it goes to ${n} people, and in this run it may still write to ${left}.` : `it has sent ${c.sends} messages in this run, and that is all it may.`) });
+    if (c.sends !== undefined) list.push({ key: `${at}/run/${scene.turn ?? scene.rec.run.id}/sends`, most: c.sends, add: n, full: (left) => (n > 1 ? `it goes to ${n} people, and in this run it may still write to ${left}.` : `it has sent ${c.sends} messages in this run, and that is all it may.`) });
     // Somebody who writes to it wants its answer, however often. It is what comes by itself that can be too much.
     if (c.samePerson !== undefined && scene.itself) for (const x of to) list.push({ key: `${at}/person/${encodeURIComponent(x)}`, most: c.samePerson, add: 1, week: true, full: () => `${x} has had ${c.samePerson} ${c.samePerson === 1 ? "message" : "messages"} from it within a week, and that is all it may send them.` });
   }

@@ -10,6 +10,15 @@ export type Block =
   | { type: "tool_use"; id: string; name: string; input: unknown }
   | { type: "tool_result"; tool_use_id: string; content: string | Block[]; is_error?: boolean }
   | { type: string; [more: string]: any };
+/** Pages the vendor of the model fetched for it, as far as their words came back with the answer. */
+export function pagesIn(content: Block[]): { call: string; value: unknown; unseen?: true }[] {
+  return content.flatMap((c: any): { call: string; value: unknown; unseen?: true }[] => {
+    if (c.type === "web_search_tool_result" && Array.isArray(c.content)) { const found = c.content.filter((x: any) => x?.url); return found.length ? [{ call: "search", value: found.map((x: any) => ({ url: x.url, title: x.title })), unseen: true }] : []; }
+    if (c.type !== "web_fetch_tool_result" || !c.content?.url) return [];
+    const doc = c.content.content, words = doc?.source?.type === "text" ? String(doc.source.data ?? "") : undefined;
+    return [{ call: String(c.content.url), value: { url: c.content.url, title: doc?.title, text: words?.slice(0, 100_000) }, ...(words === undefined || words.length > 100_000 ? { unseen: true as const } : {}) }];
+  });
+}
 export interface Message { role: "user" | "assistant"; content: Block[] }
 /** `later`: only its name can be searched for until it is needed. */
 export interface ToolShape { name: string; description: string; input_schema: Record<string, unknown>; later?: boolean }

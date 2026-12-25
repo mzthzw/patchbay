@@ -5,7 +5,7 @@ import type { Moment, OpenRules, Person, Read, RuleKeeper, Store, Think, Verdict
 import { asOf, coined, filler, finder, look, ready, readFor, type Fault, type ReadyBook, type ReadyRule } from "./book.ts";
 import { dayIn } from "./days.ts";
 import { compile } from "./work.ts";
-import { dotted, parse, walk } from "./language.ts";
+import { dotted, parse, walk, type Node } from "./language.ts";
 import { isMoney, moneyText, plus } from "./numbers.ts";
 import { fits, placeText, watches, type Place } from "./place.ts";
 import { modelReader, readable, type Reader } from "./reader.ts";
@@ -86,6 +86,20 @@ const caseOf = (s: Scene, b: ReadyBook, fields = s.fields): Case => {
 const timeOf = (m: RuleMoment): number => m.now ?? (Math.abs(Date.parse(m.today) - Date.now()) < 2 * 864e5 ? Date.now() : Date.parse(`${m.today}T12:00:00Z`));
 /** Facts still to be read, by book. */
 type Want = Map<ReadyBook, Set<string>>;
+
+const events = new WeakMap<ReadyRule, boolean>();
+function ofEvent(r: ReadyRule): boolean {
+  let is = events.get(r);
+  if (is === undefined) {
+    const seen = new Set<string>(), look = (n: Node | undefined): boolean => {
+      let hit = false;
+      if (n) walk(n, (x) => { if (x.k !== "name" || seen.has(x.name)) return; seen.add(x.name); hit ||= x.name === "event" || (r.book.at.get(x.name) ?? []).some((f) => look(f.tree)); });
+      return hit;
+    };
+    events.set(r, is = look(r.tree) || look(r.alsoTree));
+  }
+  return is;
+}
 
 /** The first few reasons in full; every one of them is in the rulings. */
 const told = (stops: string[]) => { const each = [...new Set(stops)]; return each.length > 7 ? `${each.slice(0, 6).join("\n")}\nand ${each.length - 6} more rules stopped it.` : each.join("\n"); };
@@ -197,7 +211,8 @@ export function openKeeper(books: RuleBook[], uses: RuleUses): Keeper {
     const cannot = (a: Applied, why: string) => { stops.push(`${a.r.rule.id} could not be worked out, so this was not done: ${why}. The rule: ${a.r.rule.says}`); rule(a, "stopped", why, true); };
     let changed: Record<string, unknown> | undefined, free = false, looked = 0;
     try {
-      const rules = shelf.at(place);
+      // A rule about what a platform reports has nothing to say where a person writes or a timetable begins it.
+      const here = shelf.at(place), rules = "start" in place && s.fields.event === undefined ? here.filter((r) => !ofEvent(r)) : here;
       looked = rules.length;
 
       // What is set comes first, so that every other rule sees the call as it will be sent.
@@ -387,7 +402,9 @@ export function openKeeper(books: RuleBook[], uses: RuleUses): Keeper {
     let n: number, currency: string | undefined;
     if (t.of === "calls") n = 1;
     else {
-      const v = a.r.also ? coined(a.r.also(cx), a.r.alsoTree, cx, { type: "money", ...(t.currency ? { currency: t.currency } : {}) }, t.of) : new Unclear("unknown", "it does not say what to add up");
+      // A money fact by its name has been turned into pounds already.
+      const fact = a.r.alsoTree && dotted(a.r.alsoTree)?.join("."), done = !!fact && cx.env.facts[fact]?.type === "money";
+      const v = a.r.also ? coined(a.r.also(cx), done ? undefined : a.r.alsoTree, cx, { type: "money", ...(t.currency ? { currency: t.currency } : {}) }, t.of) : new Unclear("unknown", "it does not say what to add up");
       if (unclear(v)) return v;
       if (isMoney(v)) { currency = t.currency ?? a.r.book.book.currency ?? v.currency; const z = inCurrency(v, currency, cx.env); if (unclear(z)) return z; n = z.amount; }
       else { const x = toNumber(v); if (unclear(x)) return x; if (t.currency) return new Unclear("kind", `${t.of} is ${x} with no currency, and the limit is in ${t.currency}`); n = x; }

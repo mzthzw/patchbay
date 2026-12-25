@@ -190,7 +190,7 @@ export const BLUEPRINT: Schema = object({
     hide: list(text("A field's name"), "Personal details kept out of logs, on top of the usual ones"),
   }, ["ask"], "What it may do, and what needs a yes"),
   guards: object({
-    outside: one(["hold", "mark"], "Values that stand only in text somebody outside wrote. Absent: hold"), links: list(text("A site, e.g. example.com"), "Sites it may put in an answer. Absent: only addresses that a person, a record or the instructions gave"),
+    outside: one(["hold", "mark"], "Values that stand only in text somebody outside wrote. Absent: hold"), twice: one(["ask", "mark"], "The same money to the same place within six days. ask: it waits for a yes. Absent: ask"), links: list(text("A site, e.g. example.com"), "Sites it may put in an answer. Absent: only addresses that a person, a record or the instructions gave"),
     own: list(object({ call: text("A call's id"), field: text("The field in that call"), is: text("What it must be, e.g. person.email") }, ["call", "field", "is"]), "Fields that must be the person's own, such as whose ticket it is"),
     limits: list(object({ calls: whole("So many calls", 1), writes: whole("So many of them that change something", 1), per: one(["conversation", "day"], "In which time") }, ["per"]), "How much it may do before it stops"),
     accepted: list(object({ risk: text("The risk's id, e.g. outside-text"), by: text("Who chose to leave it"), on: text("On which day, e.g. 2026-06-01"), why: text("Why it may stay") }, ["risk", "by", "on", "why"]), "Risks that somebody has seen and chosen to leave"),

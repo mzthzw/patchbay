@@ -16,14 +16,14 @@ import { hider, type Hider } from "./hide.ts";
 import { basesIn, cutTo, findCalls, kit, readCall, sharedIn } from "./kit.ts";
 import { nameOf } from "./logins.ts";
 import { memoryOf } from "./memory.ts";
-import { fitted, ModelError, type Block, type Message, type ToolShape } from "./model.ts";
+import { fitted, ModelError, pagesIn, type Block, type Message, type ToolShape } from "./model.ts";
 import { OWN } from "./names.ts";
 import type { Part } from "./parts.ts";
 import type { Moment, Person } from "./ports.ts";
 import { around, plainOutside, systemOf } from "./prompt.ts";
 import { Recorder, runId } from "./record.ts";
 import type { RunFull, Waiting } from "./run.ts";
-import { freshen, nothingYet, runSteps, type Kept, type Planned, type Yeses } from "./steps.ts";
+import { changedIn, freshen, nothingYet, runSteps, type Kept, type Planned, type Yeses } from "./steps.ts";
 import { update } from "./stores.ts";
 import { deliver, hear, notices, tellWaiting } from "./telling.ts";
 import { fill, text, ValueError, type Scope } from "./values.ts";
@@ -71,10 +71,15 @@ interface Talk {
   thought?: { agent: string; key: string };
   /** A person has it, or had it last: the id of that handover. */
   handed?: string;
+  /** The model is somebody else's, and only its tools are used here: what each use came to, and what was settled since and not told yet. */
+  used?: Record<string, Used>; news?: string[]; turn?: string;
   /** Its runs, oldest first, and how often each tool came to nothing. */
   runs?: string[]; fails?: Record<string, number>;
   last: number;
 }
+export type Beginning = { start: RunFull["start"]; do: string; event?: unknown; result?: unknown; talk?: string; signal?: AbortSignal; /** Another agent asked, on behalf of this person. */ person?: Person; parent?: Talk["parent"]; lead?: Talk["lead"]; thought?: Talk["thought"]; /** Only these tools. */ only?: string[]; /** What people said and what was read before it came here. */ known?: Before };
+/** What one use of a tool came to. `waiting`: a yes is wanted first. `signIn`: the platform the person has to sign in to first. */
+export interface Used { text: string; error?: boolean; waiting?: Waiting; signIn?: string }
 export interface Turned { run: RunFull; text: string; waiting: Waiting[]; parts: Part[] }
 export class Busy extends Error { override name = "Busy"; constructor() { super("It is still working on the last message."); } }
 /** The question is gone, was answered, or what would be written has changed since it was shown. */
@@ -97,15 +102,15 @@ export class Agent {
       const talk = t ?? this.#fresh(m.talk, m.person, m.front), rec = this.#record({ on: "message", says: m.text.slice(0, 120), ...(m.front ? { front: m.front as never } : {}) }, m.person, tell);
       rec.step({ kind: "person", says: m.text, ...(m.person ? { as: m.person.name } : {}) });
       const content: Block[] = [...this.#cutShort(talk, m.person, tell)];
-      if (m.person) talk.person = m.person;
+      if (m.person) talk.person = m.person; delete talk.turn;
       const held = talk.handed ? await handedOf(this.w, talk.handed) : undefined;
       if (isOpen(held) && held.live && this.w.blueprint.handover?.meanwhile !== "draft") return this.#passes(talk, rec, held, m.text, content);
       if (held && !isOpen(held)) { content.push(givenBack(held)); delete talk.handed; }
       await this.#now(talk, content, m.person);
       for (const f of m.files ?? []) content.push(...await this.#file(talk, f));
-      const no = await tooMany(this.w, talk, m.person);
+      const no = await tooMany(this.w, talk, m.person) ?? await this.#starts(this.#scene(talk, rec, m.person), rec, { says: m.text });
       if (no !== undefined) {
-        content.push({ type: "text", text: "[Somebody wrote, and a limit keeps this from starting. They were told so.]" });
+        content.push({ type: "text", text: "[Somebody wrote, and a rule keeps this from starting for them. They were told so.]" });
         talk.messages.push({ role: "user", content }, { role: "assistant", content: [{ type: "text", text: no }] });
         tell({ type: "text", text: no }); rec.step({ kind: "agent", says: no });
         return this.#end(talk, rec, tell, "stopped", no, [], no);
@@ -121,28 +126,113 @@ export class Agent {
   }
 
   /** Work that begins by itself, on a timetable or an event. Nobody is there. */
-  begin(s: { start: RunFull["start"]; do: string; event?: unknown; result?: unknown; talk?: string; signal?: AbortSignal; /** Another agent asked, on behalf of this person. */ person?: Person; parent?: Talk["parent"]; lead?: Talk["lead"]; thought?: Talk["thought"]; /** Only these tools. */ only?: string[]; /** What people said and what was read before it came here. */ known?: Before }, tell: Tell = this.w.tell ?? (() => {})): Promise<Turned> {
+  begin(s: Beginning, tell: Tell = this.w.tell ?? (() => {})): Promise<Turned> {
     return this.#alone(s.talk ?? randomUUID(), async (t, id) => {
-      const team = s.lead && (await this.#lead(s.lead.agent))?.team, talk = t ?? this.#fresh(id, s.person, undefined, s.only, team && { team, lead: s.lead!.agent }), rec = this.#record(s.start, s.person, tell), content: Block[] = [];
-      if (t) content.push(...this.#cutShort(talk, s.person, tell));
-      if (s.parent) talk.parent = s.parent; if (s.lead) talk.lead = s.lead; if (s.thought) talk.thought = s.thought;
-      // Words of another agent are no person's words. What stands behind them is.
-      if (s.known) { talk.said.push(...s.known.said.slice(-100)); talk.read.push(...s.known.read.slice(-100)); }
-      if (s.event !== undefined) { talk.event = s.event; talk.read.push({ from: "event", at: this.#iso(), value: s.event }); }
-      const scope = { event: s.event, result: s.result, setting: settingsOf(this.w), today: talk.day, now: this.#iso() };
-      await this.#now(talk, content, s.person);
-      const out = this.w.outside ?? plainOutside, say = s.start.on === "agent" ? s.do : text(fill(s.do, scope));
-      rec.step({ kind: "person", says: say });
-      if (s.event !== undefined) content.push({ type: "text", text: out.shown(s.event, { from: "event", ...(s.start.platform ? { call: s.start.platform } : {}) }) });
-      if (s.result !== undefined) content.push({ type: "text", text: out.shown(s.result, { from: "answer" }) });
-      if (s.start.on === "agent" && !s.known) talk.said.push(say);
-      content.push({ type: "text", text: s.start.on === "agent" ? say : `This began by itself (${s.start.says}), and nobody is there to answer you. Do this now: ${say}` });
-      talk.messages.push({ role: "user", content });
-      const v = await this.w.rules?.judge(this.#moment(this.#scene(talk, rec, s.person), { start: true }, { event: s.event }));
-      if (v?.rulings.length) rec.step({ kind: "rule", rulings: v.rulings });
-      if (v && v.go !== "yes") return this.#end(talk, rec, tell, "stopped", v.tell ?? "A rule keeps this from starting.");
-      return this.#go(talk, rec, tell, s.person, s.signal);
+      const { talk, rec, stop } = await this.#begun(t, id, s, tell);
+      return stop === undefined ? this.#go(talk, rec, tell, s.person, s.signal) : this.#end(talk, rec, tell, "stopped", stop);
     });
+  }
+  /** Up to the first message of the turn. `stop`: a rule keeps it from starting. */
+  async #begun(t: Talk | undefined, id: string, s: Beginning, tell: Tell): Promise<{ talk: Talk; rec: Recorder; stop?: string }> {
+    const team = s.lead && (await this.#lead(s.lead.agent))?.team, talk = t ?? this.#fresh(id, s.person, undefined, s.only, team && { team, lead: s.lead!.agent }), rec = this.#record(s.start, s.person, tell), content: Block[] = [];
+    if (t) content.push(...this.#cutShort(talk, s.person, tell));
+    if (s.parent) talk.parent = s.parent; if (s.lead) talk.lead = s.lead; if (s.thought) talk.thought = s.thought;
+    // Words of another agent are no person's words. What stands behind them is.
+    if (s.known) { talk.said.push(...s.known.said.slice(-100)); talk.read.push(...s.known.read.slice(-100)); }
+    if (s.event !== undefined) { talk.event = s.event; talk.read.push({ from: "event", at: this.#iso(), value: s.event }); }
+    const scope = { event: s.event, result: s.result, setting: settingsOf(this.w), today: talk.day, now: this.#iso() };
+    await this.#now(talk, content, s.person);
+    const out = this.w.outside ?? plainOutside, say = s.start.on === "agent" ? s.do : text(fill(s.do, scope));
+    rec.step({ kind: "person", says: say });
+    if (s.event !== undefined) content.push({ type: "text", text: out.shown(s.event, { from: "event", ...(s.start.platform ? { call: s.start.platform } : {}) }) });
+    if (s.result !== undefined) content.push({ type: "text", text: out.shown(s.result, { from: "answer" }) });
+    if (s.start.on === "agent" && !s.known) talk.said.push(say);
+    content.push({ type: "text", text: s.start.on === "agent" ? say : `This began by itself (${s.start.says}), and nobody is there to answer you. Do this now: ${say}` });
+    talk.messages.push({ role: "user", content });
+    const stop = await this.#starts(this.#scene(talk, rec, s.person), rec, { event: s.event });
+    return { talk, rec, ...(stop === undefined ? {} : { stop }) };
+  }
+  /** Whether a rule lets it begin: by itself, or with what a person writes. The words to give where it does not. */
+  async #starts(scene: Scene, rec: Recorder, fields: Record<string, unknown>): Promise<string | undefined> {
+    const { rules } = this.w, m = this.#moment(scene, { start: true }, fields), v = await rules?.judge(m);
+    if (!v) return undefined;
+    if (v.rulings.length) rec.step({ kind: "rule", rulings: v.rulings, ...(v.tell ? { says: v.tell } : {}) });
+    if (v.go !== "yes") return v.tell ?? "A rule keeps this from starting.";
+    await rules!.done(m, null);
+    return undefined;
+  }
+
+  // ---- where the model is somebody else's
+
+  /** What such a model is told and given. Passing a conversation on needs the turns to be here, so that is not among them. */
+  shown(person?: Person): { system: string; tools: ToolShape[] } { const tools = kit(this.w, person).filter((t) => t.name !== OWN.pass); return { system: systemOf(this.w, tools), tools }; }
+  /**
+   * One tool, with the same checks, rules, limits and record as in a turn of its own. The same `id` twice is one use. What
+   * waits for somebody does not hold up the next one: `news` has what came of it. `said`: what the person wrote since the last.
+   */
+  async use(u: { talk: string; id: string; name: string; input: unknown; person?: Person; front?: string; said?: string[]; event?: unknown }, tell: Tell = this.w.tell ?? (() => {})): Promise<Used> {
+    return this.#next(u.talk, async (t) => {
+      const talk = t ?? this.#fresh(u.talk, u.person, u.front), had = talk.used?.[u.id], said = u.said ?? [], h = this.w.blueprint.handover;
+      if (had) return had;
+      if (u.person) talk.person = u.person;
+      if (u.event !== undefined && talk.event === undefined) { talk.event = u.event; talk.read.push({ from: "event", at: this.#iso(), value: u.event }); }
+      talk.said.push(...said); talk.day = todayOf(this.w);
+      const first = !t || talk.used === undefined;
+      if (first) { talk.used = {}; const { system, tools } = this.shown(u.person); talk.system = system; talk.tools = tools; }
+      const rec = this.#record({ on: "message", says: (said.at(-1) ?? this.w.blueprint.tools.find((x) => x.name === u.name)?.use ?? u.name).slice(0, 120), ...(u.front ? { front: u.front as never } : {}) }, u.person, tell), going = `going/${talk.agent}/${rec.run.id}`;
+      const anew = said.length > 0 || (first && !talk.turn); if (anew) talk.turn = rec.run.id;
+      for (const s of said) rec.step({ kind: "person", says: s, ...(u.person ? { as: u.person.name } : {}) });
+      const open = talk.handed ? await handedOf(this.w, talk.handed) : undefined, cause = h && !isOpen(open) ? said.map((s) => causeIn(h, s)).find(Boolean) : undefined;
+      const passed = cause ? noteOf(await this.#handOver(talk, rec, u.person, cause)) : undefined, live = passed !== undefined || (isOpen(open) && open.live);
+      const no = anew ? (said.length ? await tooMany(this.w, talk, u.person) : undefined) ?? await this.#starts(this.#scene(talk, rec, u.person), rec, { says: said.at(-1), event: u.event }) : undefined;
+      if (no !== undefined) { rec.end("stopped", no); talk.used![u.id] = { text: no, error: true }; await this.#keep(talk, rec); return { text: no, error: true }; }
+      try {
+        const r = await this.#tool(talk, { ...this.#scene(talk, rec, u.person), ...(live ? { draft: true as const } : {}) }, rec, tell, { id: u.id, name: u.name, input: u.input });
+        let out: Used;
+        if ("pending" in r) {
+          const p = r.pending, who = p.needs[0]?.label ?? p.member?.agent ?? u.person?.name ?? "somebody";
+          talk.away.push(p);
+          rec.end("waiting", p.time?.says ?? (p.kind === "sign in" ? `Waits for ${who} to sign in to ${p.platform}` : `Waits for ${who}`));
+          out = p.kind === "sign in" ? { text: `Not done yet: ${who} has to sign in to ${p.platform} first. It is done once they have. Do not start it again.`, signIn: p.platform! }
+            : { text: `Not done yet: ${p.time ? p.time.says.replace(/^W/, "it w") : `it waits for ${who}`}. You will be told when it is settled. Do not start it again.`, ...(p.kind === "yes" ? { waiting: this.#waiting(talk, p) } : {}) };
+        } else { rec.end(r.error ? "failed" : "done", r.error ? r.content.split("\n")[0]! : `Used ${u.name}`); out = { text: r.content, ...(r.error ? { error: true } : {}) }; }
+        const news = talk.news?.splice(0) ?? [], more = [...news, ...(passed ? [passed] : [])];
+        if (more.length) out = { ...out, text: [...more, out.text].join("\n\n") };
+        talk.used![u.id] = { text: out.text, ...(out.error ? { error: true } : {}), ...(out.waiting ? { waiting: out.waiting } : {}), ...(out.signIn ? { signIn: out.signIn } : {}) };
+        for (const k of Object.keys(talk.used!).slice(0, -200)) delete talk.used![k];
+        talk.kept = {};
+        await this.#keep(talk, rec);
+        return out;
+      } finally { await this.w.store.delete(going); }
+    });
+  }
+  /** An answer of that model, before it is sent: as it may go out, or why it has to be written again. */
+  async may(a: { talk: string; text: string; person?: Person }, tell: Tell = this.w.tell ?? (() => {})): Promise<{ text: string } | { again: string }> {
+    return this.#next(a.talk, async (t) => {
+      const talk = t ?? this.#fresh(a.talk, a.person), rec = this.#record({ on: "message", says: "An answer" }, a.person ?? talk.person, tell), r = await this.#judged(this.#scene(talk, rec, a.person ?? talk.person), rec, a.text);
+      if ("again" in r) rec.end("stopped", r.again); else { rec.step({ kind: "agent", says: r.text }); rec.end("done", r.text); }
+      await this.#keep(talk, rec);
+      return r;
+    });
+  }
+  /** What begins by itself, up to the first message for that model. */
+  async begun(s: Beginning & { talk: string }, tell: Tell = this.w.tell ?? (() => {})): Promise<{ text: string } | { stop: string }> {
+    return this.#next(s.talk, async (t) => {
+      const { talk, rec, stop } = await this.#begun(t, s.talk, s, tell), text = talk.messages.splice(0).flatMap((m) => m.content).flatMap((c) => (c.type === "text" ? [c.text as string] : [])).join("\n\n");
+      if (stop !== undefined) { await this.#end(talk, rec, tell, "stopped", stop); return { stop }; }
+      talk.turn = rec.run.id; rec.end("done", "It has begun"); await this.#keep(talk, rec);
+      return { text };
+    });
+  }
+  /** What was settled since, for whoever has this conversation. Each is given once. */
+  async news(talk: string, person?: Person): Promise<string[]> {
+    const had = (await this.w.store.get(`talk/${this.w.blueprint.name}/${talk}`))?.value as Talk | undefined;
+    if (!had?.news?.length || had.person?.id !== person?.id) return [];
+    return this.#next(talk, async (t) => { const out = t?.news?.splice(0) ?? []; if (t) await this.w.store.set(`talk/${t.agent}/${t.id}`, t, { keep: MONTH }); return out; });
+  }
+  /** Two at once in one conversation go one after the other. */
+  async #next<T>(id: string, work: (talk: Talk | undefined) => Promise<T>): Promise<T> {
+    for (let i = 0; ; i++) try { return await this.#alone(id, work); } catch (e) { if (!(e instanceof Busy) || i > 400) throw e; await clockOf(this.w).wait(100); }
   }
 
   /** Somebody answers a question. */
@@ -180,7 +270,8 @@ export class Agent {
           await this.w.store.delete(`waiting/${this.w.blueprint.name}/${id}`);
           await this.#keep(talk, rec);
           if (r.pending.time) return { run: rec.run, text: "", waiting: [], parts: [] };
-          throw new TooLate("What would be written has changed since you were asked, so nothing was written. Look at it again.", this.#waiting(talk, r.pending));
+          const did = Object.values(r.pending.kept.done).filter((x) => !x.read).length, lost = Object.values(r.pending.kept.lost ?? {}), how = [changedIn(p.writes, r.pending.writes), ...lost].filter(Boolean).join("; ");
+          throw new TooLate(`What would be written has changed since you were asked${how ? `: ${how.replace(/[.]$/, "")}` : ""}. ${did ? `${did === 1 ? "One write was" : `${did} writes were`} done before that, and the rest waits` : "Nothing was written"}. Look at it again.`, this.#waiting(talk, r.pending));
         }
         result = r;
       }
@@ -195,13 +286,13 @@ export class Agent {
       const at = (await this.w.store.get(key))?.value as { talk: string; signin?: { person: string; platform: string } } | undefined;
       if (at?.signin?.person !== person.id || at.signin.platform !== platform) continue;
       out.push(await this.#alone(at.talk, async (talk) => {
-        const p = talk?.open?.pending.find((x) => key.endsWith(`/${x.id}`));
+        const p = [...(talk?.open?.pending ?? []), ...(talk?.away ?? [])].find((x) => key.endsWith(`/${x.id}`)), away = !!p && !!talk?.away.includes(p);
         if (!talk || !p) throw new TooLate("That is no longer waiting.");
         const rec = await this.#again(p.run, tell);
         rec.more(p.step, { state: "running" });
         const r = await this.#tool(talk, this.#scene(talk, rec, p.asker), rec, tell, { type: "tool_use", id: p.use, name: p.tool, input: p.input }, p);
-        if ("pending" in r) { talk.open!.pending.splice(talk.open!.pending.indexOf(p), 1, r.pending); await this.w.store.delete(key); await this.#keep(talk, rec); return { run: rec.run, text: "", waiting: [this.#waiting(talk, r.pending)], parts: [] }; }
-        return this.#settled(talk, rec, tell, p, false, r);
+        if ("pending" in r) { const of = away ? talk.away : talk.open!.pending; of.splice(of.indexOf(p), 1, r.pending); await this.w.store.delete(key); await this.#keep(talk, rec); return { run: rec.run, text: "", waiting: [this.#waiting(talk, r.pending)], parts: [] }; }
+        return this.#settled(talk, rec, tell, p, away, r);
       }));
     }
     return out;
@@ -305,6 +396,7 @@ export class Agent {
       if (talk.fails?.model) delete talk.fails.model;
       if (a.kept) talk.kit = { ...talk.kit, ...a.kept };
       rec.more(id, { state: "done", says: a.model });
+      for (const p of pagesIn(a.content)) talk.read.push({ from: "web", at: this.#iso(), ...p });
       for (const f of a.files ?? []) { const url = await this.#keepFile(talk, f); out({ type: "part", part: { kind: "file", name: f.name, type: f.type, bytes: f.data.length, url } }); }
       const said = a.content.filter((c): c is Block & { type: "text"; text: string } => c.type === "text").map((c) => c.text).join("\n\n").trim();
       const uses = a.content.filter((c): c is Block & { type: "tool_use"; id: string; name: string; input: unknown } => c.type === "tool_use");
@@ -448,7 +540,7 @@ export class Agent {
         }
         await this.#cases(talk, ran.notes);
         if (ran.stop !== undefined) return done(ran.stop, { from: "answer", call: u.name }, ran.notes);
-        const steps = (own?.steps ?? [{ id: "call" }]).filter((s) => !("stop" in s)), scoped = { ...scope, steps: ran.steps };
+        const steps = (own?.steps ?? [{ id: "call" }]).filter((s) => !("stop" in s)), scoped = { ...scope, steps: ran.steps, failed: ran.failed };
         const value = own?.give ? fill(own.give, scoped) : ran.steps[steps.findLast((s) => ran.steps[s.id] !== undefined)?.id ?? ""];
         return done(value ?? "Done.", { from: "answer", call: own ? u.name : call }, ran.notes);
       }
@@ -780,6 +872,13 @@ export class Agent {
     await this.w.store.delete(`waiting/${this.w.blueprint.name}/${p.id}`);
     if (away) {
       talk.away = talk.away.filter((x) => x.id !== p.id);
+      if (talk.used) {
+        // No model of ours goes on with it. It is told with the next thing that is asked here, or when somebody asks for news.
+        const text = `[Something that waited is settled. The tool ${p.tool}, asked for earlier: ${result.content}]`;
+        (talk.news ??= []).push(text); talk.used[p.use] = { text: result.content, ...(result.error ? { error: true } : {}) };
+        rec.end(result.error ? "failed" : "done", result.content.split("\n")[0]!); await this.#keep(talk, rec);
+        return { run: rec.run, text: result.content, waiting: [], parts: [] };
+      }
       const note: Block = { type: "text", text: `[Something that waited is settled. The tool ${p.tool}, asked for earlier: ${result.content}\nTell ${p.asker?.name ?? "the person"} in a sentence.]` };
       // A turn that is itself waiting is not broken into: it hears of this when it goes on.
       if (talk.open) { talk.open.results[p.use] = note; talk.open.uses.push(p.use); await this.#keep(talk, rec); rec.end("done", result.content); await rec.save(); return { run: rec.run, text: "", waiting: [], parts: [] }; }
@@ -868,7 +967,7 @@ export class Agent {
     }
   }
   #scene(talk: Talk, rec: Recorder, person?: Person, signal?: AbortSignal): Scene {
-    return { w: this.w, rec, person, talk: talk.id, today: talk.day, settings: settingsOf(this.w), before: talk.before, known: { said: talk.said, event: talk.event, read: talk.read }, signal, shut: talk.shut };
+    return { w: this.w, rec, person, talk: talk.id, today: talk.day, settings: settingsOf(this.w), before: talk.before, known: { said: talk.said, event: talk.event, read: talk.read }, signal, shut: talk.shut, ...(talk.turn ? { turn: talk.turn } : {}) };
   }
   #moment(s: Scene, on: Moment["on"], fields: Record<string, unknown>): Moment { return { on, fields, agent: this.w.blueprint.name, conversation: s.talk, person: s.person ?? nobody, today: s.today, before: s.before, ...{ setting: s.settings, now: this.#now_() } }; }
   #record(start: RunFull["start"], person: Person | undefined, tell: Tell): Recorder {
@@ -937,8 +1036,9 @@ export class Agent {
     await this.#keepFile(talk, f);
     const data = Buffer.from(f.data as Uint8Array), type = f.type ?? "", can = this.w.blueprint.abilities?.read ?? [], out = this.w.outside ?? plainOutside;
     const about = (more: string): Block => ({ type: "text", text: `[File "${f.name}", ${data.length} bytes${more}]` });
-    if (type === "application/pdf" && (can.includes("documents") || can.includes("scans"))) return [about(""), { type: "document", source: { type: "base64", media_type: "application/pdf", data: data.toString("base64") } }];
-    if (/^image\/(png|jpeg|gif|webp)$/.test(type) && (can.includes("pictures") || can.includes("scans"))) return [about(""), { type: "image", source: { type: "base64", media_type: type, data: data.toString("base64") } }];
+    const unseen = () => { talk.read.push({ from: "file", call: f.name, at: this.#iso(), value: undefined, unseen: true }); };
+    if (type === "application/pdf" && (can.includes("documents") || can.includes("scans"))) { unseen(); return [about(""), { type: "document", source: { type: "base64", media_type: "application/pdf", data: data.toString("base64") } }]; }
+    if (/^image\/(png|jpeg|gif|webp)$/.test(type) && (can.includes("pictures") || can.includes("scans"))) { unseen(); return [about(""), { type: "image", source: { type: "base64", media_type: type, data: data.toString("base64") } }]; }
     if (/^text\/|json|xml|csv/.test(type) && can.includes("documents")) { const s = data.toString("utf8"); talk.read.push({ from: "file", call: f.name, at: this.#iso(), value: s.slice(0, 200_000) }); return [about(""), { type: "text", text: out.shown(s.slice(0, 200_000), { from: "file", call: f.name }) }]; }
     return [about(". You cannot read this kind of file; a tool that takes a file can be given it by name")];
   }

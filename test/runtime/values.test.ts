@@ -41,3 +41,8 @@ test("a timetable gives its next time in its own zone, across the change of the 
   assert.equal(dayIn("Pacific/Auckland", Date.parse("2026-06-15T13:00:00Z")), "2026-06-16");
   assert.equal(isZone("Europe/Belfast"), true); assert.equal(isZone("Mars/Base"), false); assert.throws(() => readCron("61 * * * *"));
 });
+
+test("a length of time is multiplied by a number, and only that", () => {
+  const at = { today: "2026-06-15", now: "2026-06-15T09:00:00Z", steps: { c: { h: 3 } } };
+  assert.equal(evaluate("now + steps.c.h * 1 hour", at), "2026-06-15T12:00:00.000Z"); assert.equal(evaluate("date(today + 2 * 1 week)", at), "2026-06-29");
+});

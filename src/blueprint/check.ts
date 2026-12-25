@@ -208,7 +208,7 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
   function call(id: string, given: Record<string, unknown>, path: Path, around: Around, what: { key?: string; reads?: boolean; why?: string; pages?: number } = {}): Shape | undefined {
     const at: Path = [...path, what.key ?? "call"], withAt: Path = [...path, "with"];
     const r = resolve(id);
-    if (!r.op) { const n = near(id, what.reads ? ["read"] : undefined); say(at, "stop", `there is no call "${id}"${n.length ? `; nearest: ${n.join(", ")}` : ""}`, n.map((x) => put(at, x))); return { type: "any" }; }
+    if (!r.op) { const n = near(id, what.reads ? ["read"] : undefined); say(at, "stop", `there is no call "${id}"; ${n.length ? `nearest: ${n.join(", ")}` : `look for one: patchbay find "${id.replace(/[-._]+/g, " ").trim()}"`}`, n.map((x) => put(at, x))); return { type: "any" }; }
     const op = r.op;
     mark(r, around.by);
     around.did.push(op.effect);

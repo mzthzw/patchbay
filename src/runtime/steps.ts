@@ -6,6 +6,7 @@ import type { Step, Tool } from "../blueprint/types.ts";
 import type { Effect } from "../catalogue/types.ts";
 import { isObject } from "./calls.ts";
 import { clockOf, find, look, make, onOf, platformName, priced, Stopped, whatOf, zoneOf, type Asking, type Looked, type Scene, type Want } from "./doing.ts";
+import { cutTo } from "./kit.ts";
 import { repeatOf } from "./repeat.ts";
 import { heardOf } from "./telling.ts";
 import { evaluate, fill, isLater, Later, truthy, ValueError, waits, type Scope } from "./values.ts";
@@ -33,7 +34,7 @@ export interface Steps {
   /** The agent thought of this call by itself. */
   found?: boolean;
 }
-export type Ran = { stop?: string; steps: Record<string, unknown>; notes: string[] };
+export type Ran = { stop?: string; steps: Record<string, unknown>; /** Steps gone on without, and why. */ failed: Record<string, unknown>; notes: string[] };
 
 /** A write came up that no yes covers. The rest has to be worked out again and asked about. */
 class Again extends Error {}
@@ -50,6 +51,18 @@ export async function runSteps(scene: Scene, s: Steps, yes?: Yeses): Promise<Ran
   throw new Stopped("failed", "What would be written kept changing while it was being done, so it was left.");
 }
 
+/** Where what would be written now is not what was shown, in a line. */
+export function changedIn(was: Planned[], now: Planned[]): string {
+  for (const n of now) {
+    const w = was.find((x) => x.at === n.at && x.call === n.call);
+    if (!w) return `"${n.about}" is new`;
+    if (w.open || fits(w.given, n.given)) continue;
+    const at = [...new Set([...Object.keys(w.given), ...Object.keys(n.given)])].find((k) => !fits(w.given[k], n.given[k]))!, say = (v: unknown) => (v === undefined ? "nothing" : cutTo(typeof v === "string" ? v : JSON.stringify(v), 80));
+    return `in "${n.about}", ${at} was ${say(w.given[at])} and is now ${say(n.given[at])}`;
+  }
+  const gone = was.find((w) => !w.open && !now.some((n) => n.at === w.at));
+  return gone ? `"${gone.about}" is no longer there` : "";
+}
 /** What it sends by itself waits for the end of the quiet hours, and everything else the same tool or step would write with it. */
 function hushed(scene: Scene, writes: Planned[]) {
   if (!scene.itself || scene.told || !writes.some((x) => x.effect === "send")) return;
@@ -79,8 +92,8 @@ class Going {
 
   async all(): Promise<Ran> {
     const steps: Record<string, unknown> = { ...(this.s.scope.steps as object | undefined) };
-    const stop = await this.go(this.s.steps, { ...this.s.scope, steps, failed: { ...(this.s.scope.failed as object | undefined) } }, steps, "", this.s.place, undefined, "");
-    return { ...(stop !== undefined ? { stop } : {}), steps, notes: this.notes };
+    const failed: Record<string, unknown> = { ...(this.s.scope.failed as object | undefined) }, stop = await this.go(this.s.steps, { ...this.s.scope, steps, failed }, steps, "", this.s.place, undefined, "");
+    return { ...(stop !== undefined ? { stop } : {}), steps, failed, notes: this.notes };
   }
 
   /** `after`: the steps that follow, as text, to know which answers are still wanted. */

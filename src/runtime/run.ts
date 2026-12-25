@@ -45,6 +45,8 @@ export interface RunStep {
   /** 0: nothing answered. */
   status?: number;
   send?: unknown; got?: unknown;
+  /** Amounts in `send` that the platform counts in pence, by their path, as people write them: { amount: "50 GBP" }. */
+  coins?: Record<string, string>;
   /** Names of fields left out of both. */
   hidden?: string[];
   /** Whether it could go ahead, and the setting that said so. */

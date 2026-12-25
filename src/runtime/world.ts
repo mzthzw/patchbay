@@ -39,7 +39,7 @@ export interface Outside {
   follow(moment: Moment, known: Known): Pick<Verdict, "go"> & Partial<Verdict>;
 }
 /** said: what people said. event: what set it going. own: the blueprint's settings. set: values the blueprint itself gives. outside: what was read, and from where. */
-export interface Known { said: string[]; event?: unknown; own: unknown; set: unknown; /** Amounts sent in pence, by their path, as people write them. */ coins?: Record<string, string>; read: { from: Origin; call?: string; at: string; value: unknown }[] }
+export interface Known { said: string[]; event?: unknown; own: unknown; set: unknown; /** Amounts sent in pence, by their path, as people write them. */ coins?: Record<string, string>; read: { from: Origin; call?: string; at: string; value: unknown; /** The model read it and code cannot: a scan, a picture, a page the vendor of the model fetched. */ unseen?: true }[] }
 
 /** What goes out while it works, to whichever front end is listening. */
 export type Out =

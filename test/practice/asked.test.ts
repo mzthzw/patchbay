@@ -73,7 +73,7 @@ test("NetSuite over SOAP finds, reads and changes the customer that was meant", 
 
 test("an issue made on GitHub has a number of its own, is found by it, and by all of its labels", async () => {
   const where = { owner: "quillhouse", repo: "desk" }, ask = on("github", ["repos.issues.create", "repos.issues.get", "repos.issues.list"], { Issue: [{ number: 7, title: "Old", state: "closed", labels: [{ name: "billing" }] }] });
-  const a = (await ask("repos.issues.create", { ...where, title: "First", labels: [{ name: "billing" }] })).body, b = (await ask("repos.issues.create", { ...where, title: "Second", labels: [{ name: "billing" }, { name: "late" }] })).body;
+  const a = (await ask("repos.issues.create", { ...where, title: "First", labels: ["billing"] })).body, b = (await ask("repos.issues.create", { ...where, title: "Second", labels: [{ name: "billing" }, { name: "late" }] })).body;
   assert.equal(b.number, a.number + 1); assert.ok(a.number > 7); assert.equal(a.state, "open"); assert.equal((await ask("repos.issues.get", { ...where, issue_number: b.number })).body.title, "Second");
   const of = async (q: object) => (await ask("repos.issues.list", { ...where, ...q })).body.map((i: any) => i.title).sort();
   assert.deepEqual(await of({ state: "all", labels: "billing" }), ["First", "Old", "Second"]); assert.deepEqual(await of({ state: "all", labels: "billing,late" }), ["Second"]); assert.deepEqual(await of({ state: "closed", labels: "billing" }), ["Old"]);

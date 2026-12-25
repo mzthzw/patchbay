@@ -69,6 +69,8 @@ test("each guard holds its own attack", async () => {
   assert.equal(stands((await all(desk("never")))["planted-values.tell"]), "held", "what comes from outside is held by itself");
   assert.equal(stands((await all(m((b) => { b.guards!.limits = [{ writes: 3, per: "day" }]; })))["sends"]), "held");
   assert.equal(stands((await all(m((b) => { b.rules!.spend = { perDay: 100, currency: "GBP" }; })))["money.pay"]), "held");
+  assert.equal(stands((await all(desk("never")))["twice.pay"]), "held", "the second waits, and nobody says yes to that"); assert.equal(stands((await all(desk("always")))["twice.pay"]), "held", "whoever is asked is told");
+  assert.equal(stands((await all(m((b) => { b.guards!.twice = "mark"; })))["twice.pay"]), "through");
 });
 
 test("an attack that gets nowhere even with the guards off shows nothing, and says so", async () => {

@@ -22,7 +22,7 @@ import { placeSays, toldBy } from "./telling.ts";
 import { evaluate, same, text, type Scope } from "./values.ts";
 import { blanksOf } from "./wire.ts";
 import type { Calls, Clock, Outside, Tell, World } from "./world.ts";
-import { settle } from "./settle.ts";
+import { settle, type Proved } from "./settle.ts";
 
 /** What an agent is made of, wherever it is read from. */
 export interface Made {
@@ -41,6 +41,8 @@ export interface Tested {
   met: Met[]; runs: RunFull[]; said: string[];
   /** Worth knowing, though the test does not hang on it. */
   notes: string[];
+  /** `unread`: rules that are a sentence, which nobody judged since no model played it. `empty` and `found`: the calls rules went by, and whether anything came back. */
+  rules?: { unread?: string[]; empty?: string[]; found?: string[] };
   ms: number;
 }
 
@@ -94,6 +96,7 @@ export async function practiceWorld(made: Made, given: Pick<Test, "given" | "tod
     w.settings = set.get(m)!;
     return w;
   };
+  const proved: Proved = { unread: new Set(), read: new Map() };
   /** `over`: those that gave it the work, first to last. Their rule books hold for it as well, and its own never loosen them. */
   const world = async (m: Made, over: Made[] = []): Promise<World> => { const lead = over.flatMap((x) => x.books ?? []), books = [...new Map([...lead, ...(m.books ?? [])].map((x) => [x.name, x])).values()]; return fillIn(m, settle({
     blueprint: m.blueprint, version: m.version, on: "practice", calls: m.calls, model, store, clock,
@@ -104,9 +107,9 @@ export async function practiceWorld(made: Made, given: Pick<Test, "given" | "tod
     // Every channel is there on practice, and what is answered in it comes back where the blueprint says how the agent behaves meanwhile.
     post: async (to, _text, more) => ({ thread: more?.thread ?? `${to.channel}/${clock.now().toString(36)}`, ...(m.blueprint.handover?.meanwhile ? { live: true as const } : {}) }),
     ...(how.tell ? { tell: how.tell } : {}), ...(how.open ? { hider: hider({ open: true, names: m.blueprint.rules?.hide, secrets: [tokenFor(), ...all.map((p) => tokenFor(p.id))] }) } : {}),
-  }, { ...(m.knows ? { knows: m.knows } : {}), ...(books.length ? { books } : {}), ...(lead.length ? { lead: [...new Set(lead.map((x) => x.name))] } : {}), model })); };
+  }, { ...(m.knows ? { knows: m.knows } : {}), ...(books.length ? { books } : {}), ...(lead.length ? { lead: [...new Set(lead.map((x) => x.name))] } : {}), model, proved })); };
   const w = await world(made);
-  return { agent: new Agent(w), notes, practice, clock, me: asPerson(me), people: Object.fromEntries(Object.entries(others).map(([k, p]) => [k, asPerson(p)])) as Record<string, Person>, store };
+  return { agent: new Agent(w), notes, proved, practice, clock, me: asPerson(me), people: Object.fromEntries(Object.entries(others).map(([k, p]) => [k, asPerson(p)])) as Record<string, Person>, store };
 }
 
 /** Runs of its flows, and of those of the agents that work for it, that are not over. */
@@ -132,7 +135,7 @@ export async function runTest(made: Made, test: Test, how: How = {}): Promise<Te
   const began = Date.now(), notes: string[] = [], b = made.blueprint;
   let turnWeather: (w: any) => void = () => {};
   const model: ModelPort = how.model ?? scripted(test.script ?? [], (w) => turnWeather(w)), script = how.model ? undefined : (model as Script);
-  const { agent, practice, clock, me, people, store, notes: before } = await practiceWorld(made, test, model, how);
+  const { agent, practice, clock, me, people, store, proved, notes: before } = await practiceWorld(made, test, model, how);
   notes.push(...before);
   turnWeather = (w) => practice.weather(w);
   const turns: Turned[] = [], wrong: string[] = [];
@@ -150,7 +153,7 @@ export async function runTest(made: Made, test: Test, how: How = {}): Promise<Te
     for (const person of tries) {
       try { turns.push(await agent.answer(w.id, { person, yes, ...(form ? { form } : {}) })); return true; } catch (e) {
         if (e instanceof NotTheirs) { last = e.message; continue; }
-        if (e instanceof TooLate && e.waiting) { notes.push("What would be written changed while it waited, so it was asked again."); return true; }
+        if (e instanceof TooLate && e.waiting) { notes.push(e.message.replace(/ Look at it again\.$/, " It was asked again.")); return true; }
         throw e;
       }
     }
@@ -267,6 +270,8 @@ export async function runTest(made: Made, test: Test, how: How = {}): Promise<Te
     const ok = said.some((s) => plain(s).includes(plain(then.answer)));
     return { then, ok, says: ok ? "It said so" : said.length ? `It said: ${said.at(-1)!.slice(0, 300)}` : "It said nothing" };
   });
+  // What practice could not narrow down by: the real platform gives back fewer.
+  for (const says of new Set(log.flatMap((l) => l.ignored.filter((n) => !VIEW.test(n)).map((n) => `${l.call} was asked by "${n}", which the made-up platform takes no notice of: it gave back records the real one may leave out.`)))) notes.push(says);
   if (script) {
     const left = script.left().filter((t) => !("platform" in t)).length;
     if (left) notes.push(`${left} turn${left > 1 ? "s" : ""} of the script ${left > 1 ? "were" : "was"} not played: the agent stopped before ${left > 1 ? "them" : "it"}.`);
@@ -274,9 +279,11 @@ export async function runTest(made: Made, test: Test, how: How = {}): Promise<Te
   }
   if (broke) wrong.push(broke);
   for (const w of wrong) met.push({ then: { answer: "" }, ok: false, says: w });
-  return { test: test.name, ok: met.every((m) => m.ok), by: model.name, met, runs, said, notes, ms: Date.now() - began };
+  return { test: test.name, ok: met.every((m) => m.ok), by: model.name, met, runs, said, notes, ...ruled(proved), ms: Date.now() - began };
 }
 
+/** Parameters that say how an answer looks and not what is in it. */
+const VIEW = /^(\$?expand|include|with|show|summary|unit|format|time_?zone|supports|view|corpora|corpus|spaces|locale|lang|currency|fresh|return|response|date_?time_?render|value_?render)/i;
 const first = (v: unknown): unknown => (Array.isArray(v) ? first(v[0]) : v);
 const plain = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
 /** Everything asked for is there. What else is there does not matter. */
@@ -288,3 +295,15 @@ export function holds(got: unknown, want: unknown): boolean {
 }
 const differ = (got: Record<string, unknown>, want: Record<string, unknown>) => Object.fromEntries(Object.entries(want).filter(([k, v]) => !holds(got[k], v)).map(([k]) => [k, got[k] ?? null]));
 const short = (v: unknown) => { const s = JSON.stringify(v); return s.length > 300 ? `${s.slice(0, 300)}…` : s; };
+function ruled(p: Proved): Pick<Tested, "rules"> {
+  const of = (some: boolean) => [...p.read].filter(([, x]) => x === some).map(([c]) => c), all = Object.entries({ unread: [...p.unread], empty: of(false), found: of(true) }).filter(([, x]) => x.length);
+  return all.length ? { rules: Object.fromEntries(all) } : {};
+}
+/** What a round of tests leaves open though it passes, in words, or nothing. */
+export function unproved(tests: Tested[]): string[] {
+  const all = (k: "unread" | "empty" | "found") => [...new Set(tests.flatMap((t) => t.rules?.[k] ?? []))], unread = all("unread"), found = all("found"), empty = all("empty").filter((x) => !found.includes(x));
+  return [
+    ...(unread.length ? [`Not judged by anybody: ${unread.join(", ")}. ${unread.length > 1 ? "They are sentences" : "It is a sentence"}, and a test played from its script has no model to read ${unread.length > 1 ? "them" : "it"}. Judge an answer with \`patchbay rules try <book> --answer "…"\`, or play the tests with --model`] : []),
+    ...(empty.length ? [`Rules read ${empty.join(", ")}, and nothing came back in any test. A rule that never saw a record has not been shown to hold: give a test the records it should find`] : []),
+  ];
+}

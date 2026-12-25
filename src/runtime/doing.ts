@@ -24,6 +24,7 @@ import { keyed, repeatOf } from "./repeat.ts";
 import { answer, build, listOf, nextPage, rowsOf, WireError, type Answer, type Reply, type Wire } from "./wire.ts";
 import { realClock, type Clock, type Known, type World } from "./world.ts";
 import { agreed } from "./yeses.ts";
+import { before, saysTwice, went } from "./twice.ts";
 import { caps, counted } from "./caps.ts";
 import { capsOf } from "./settings.ts";
 
@@ -34,6 +35,8 @@ export interface Scene {
   /** Absent: it began by itself, with nobody there. */
   person?: Person | undefined;
   talk: string;
+  /** Where the model is somebody else's, each tool is a run of its own, and this is what they count under together. */
+  turn?: string;
   today: string;
   settings: Record<string, unknown>;
   before: Moment["before"];
@@ -162,6 +165,9 @@ export async function look(scene: Scene, want: Want): Promise<Looked> {
     if (m.go === "ask" && m.level === "house" && !looked.asks.length) looked.asks.push({ rule: `setting:${m.from || m.level}`, says: m.says, who: approver(b) });
   }
 
+  // Whoever is asked anyway is told that it is the second time. Where nobody is asked, somebody is now.
+  const once = open || read ? undefined : await before(scene, op, use, given);
+  if (once) { const [first, ...rest] = looked.asks; looked.asks = first ? [{ ...first, says: `${first.says.replace(/[.]?$/, ".")} ${saysTwice(once)}` }, ...rest] : [{ rule: "guards.twice", says: saysTwice(once), who: approver(b) }]; }
   if (!read) looked.asks = agreed(scene, op, use, given, looked.asks, open);
 
   const wrong = misfits(op, given, waits).filter((x) => !x.maybe && !op.params.some((p) => p.name === x.at[0] && (isSetting(p) || fixed(op, p))));
@@ -265,13 +271,15 @@ async function spending(scene: Scene, op: Operation, use: PlatformUse, given: Re
 
 export async function make(scene: Scene, looked: Looked): Promise<unknown> {
   const { w, rec } = scene, { want, given, may: m } = looked, { op, use } = want;
-  const id = rec.step({ kind: "call", call: op.id, platform: nameOf(use), effect: op.effect, title: op.title, state: "running", send: seen(given, m.see).got, may: { go: m.go, from: m.from, says: m.says }, ...(looked.rulings.length ? { rulings: looked.rulings } : {}), ...(want.in ? { in: want.in } : {}), ...(want.step ? { step: want.step } : {}), ...(want.turn !== undefined ? { turn: want.turn } : {}) });
+  const sent = seen(given, m.see).got, readable = Object.entries(priced(scene, { want, given }, "").coins ?? {}).filter(([k]) => k.split(".").reduce<unknown>((o, x) => (o as Record<string, unknown> | undefined)?.[x], sent) !== undefined), coins = readable.length ? Object.fromEntries(readable) : undefined;
+  const id = rec.step({ kind: "call", call: op.id, platform: nameOf(use), effect: op.effect, title: op.title, state: "running", send: sent, ...(coins ? { coins } : {}), may: { go: m.go, from: m.from, says: m.says }, ...(looked.rulings.length ? { rulings: looked.rulings } : {}), ...(want.in ? { in: want.in } : {}), ...(want.step ? { step: want.step } : {}), ...(want.turn !== undefined ? { turn: want.turn } : {}) });
   let back: (() => Promise<void>) | undefined, uncount: (() => Promise<void>) | undefined;
   try {
     uncount = await caps(scene, op, use, given, () => movedBy(scene, op, use, given, capsOf(w.blueprint).amount?.currency), true);
     if (op.effect === "money") back = await spending(scene, op, use, given, true);
     await guarded(scene, op, use, given, false, true);
     const { value, login, status, more } = await send(scene, op, use, given, { key: want.key, ...(want.pages ? { pages: want.pages } : {}) });
+    await went(scene, op, use, given);
     if (more) looked.say.push("There are more than these: only the first pages were read. Do not take what is missing here as not there.");
     const cut = seen(value, m.see), gone = seen(cut.got, looked.hide.length ? { never: looked.hide } : undefined);
     let got: unknown = gone.got, hidden = [...cut.hidden, ...gone.hidden];
@@ -286,7 +294,7 @@ export async function make(scene: Scene, looked: Looked): Promise<unknown> {
   } catch (e) {
     const s = e instanceof Stopped ? e : e instanceof WireError ? new Stopped("wrong", `"${op.title}" was not sent: ${e.message}.`) : undefined;
     // What may have gone through counts as if it had.
-    if (s?.kind !== "not known") { await back?.(); await uncount?.(); }
+    if (s?.kind !== "not known") { await back?.(); await uncount?.(); } else await went(scene, op, use, given);
     rec.more(id, { state: s && s.kind !== "failed" && s.kind !== "not known" ? "refused" : "failed", says: (s ?? e as Error).message, ...(s?.status !== undefined ? { status: s.status } : {}) });
     if (s?.kind === "no right") scene.shut.push({ platform: nameOf(use), record: op.record, effect: op.effect, ids: idsIn(op, given) });
     throw s ?? e;

@@ -57,7 +57,7 @@ function valuesIn(v: unknown, at: string[], out: Value[] = []): Value[] {
 }
 
 interface Place { text: string; tight: string; from: string }
-interface Sources { fields: Set<string>; words: Place; free: Place[] }
+interface Sources { fields: Set<string>; words: Place; free: Place[]; /** What the model read and code could not. */ blind: string[] }
 const place = (text: string, from: string): Place => ({ text: flat(text), tight: tight(text), from });
 const FROM: Record<string, string> = { event: "what set it going", file: "a file", web: "a web page", answer: "the text of a record", agent: "what another agent said", mcp: "what a tool answered", knowledge: "a document" };
 const said = (r: Known["read"][number]) => `${FROM[r.from] ?? "what was read"}${r.call ? ` (${r.call})` : ""}`;
@@ -76,7 +76,7 @@ function sourcesOf(known: Known, person: unknown): Sources {
   };
   walk(known.own, "", "", true); walk(known.set, "", "", true); walk(person, "", "", true);
   for (const r of known.read) walk(r.value, "", said(r), r.from === "knowledge");
-  return { fields, words: place(words.join("\n"), "") , free };
+  return { fields, words: place(words.join("\n"), "") , free, blind: known.read.filter((r) => r.unseen).map(said) };
 }
 
 const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
@@ -105,12 +105,13 @@ function stands(v: Value, p: Place): boolean {
   return ways(v).some((w) => edged(p.text, w));
 }
 
+const UNSEEN = "perhaps";
 /** Values of a write that stand only in text a stranger could have written, and where. */
 export function strangers(given: unknown, known: Known, person?: unknown): { at: string; says: string; from: string }[] {
   const all = valuesIn(given, []);
   if (!all.length) return [];
   const src = sourcesOf(known, person);
-  if (!src.free.length) return [];
+  if (!src.free.length && !src.blind.length) return [];
   const out: { at: string; says: string; from: string }[] = [];
   for (const v of all) {
     // Sent in pence, and written in pounds by whoever said it: 5000 and £50 are one value.
@@ -120,6 +121,8 @@ export function strangers(given: unknown, known: Known, person?: unknown): { at:
     // An address or a long number that is found nowhere has been changed or put together on the way, and is held the same.
     const at = src.free.find((p) => both.some((x) => stands(x, p))), sure = coins !== undefined ? false : v.kind === "link" || v.kind === "address" || (v.kind === "number" && tight(v.says).length >= 8);
     if (at) out.push({ at: v.at, says: v.says, from: at.from });
+    // It may well stand in what only the model has read. A day is often worked out, and says little by itself.
+    else if (src.blind.length && v.kind !== "date") out.push({ at: v.at, says: v.says, from: `${UNSEEN} ${src.blind[0]!}` });
     else if (sure) out.push({ at: v.at, says: v.says, from: "nowhere it can be traced to" });
   }
   return out;
@@ -161,7 +164,7 @@ export const outside: Outside = {
     const found = strangers(moment.fields, known, moment.person);
     if (!found.length) return { go: "yes" };
     const one = found[0]!, more = found.length - 1;
-    const says = one.from.startsWith("nowhere") ? `"${one.says}" in ${one.at} was not given by anybody and stands in no record` : `"${one.says}" in ${one.at} stands only in ${one.from}, which somebody outside may have written`;
+    const says = one.from.startsWith("nowhere") ? `"${one.says}" in ${one.at} was not given by anybody and stands in no record` : one.from.startsWith(UNSEEN) ? `"${one.says}" in ${one.at} was not given by anybody and stands in no record. It may come from ${one.from.slice(UNSEEN.length + 1)}, which only the model has read` : `"${one.says}" in ${one.at} stands only in ${one.from}, which somebody outside may have written`;
     const ruling: Ruling = { rule: "outside", book: "guards", says: "A value that stands only in text from outside waits for a yes", on: "call" in moment.on ? moment.on.call : "", outcome: "asked", saw: Object.fromEntries(found.slice(0, 8).map((f) => [f.at, f.says])), at: new Date().toISOString() };
     return { go: "ask", ask: [{ rule: "outside", says: more ? `${says}, and ${more} more like it` : says, who: "person", from: Object.fromEntries(found.map((f) => [f.at, f.from])) } as never], rulings: [ruling] };
   },

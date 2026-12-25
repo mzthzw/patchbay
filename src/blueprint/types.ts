@@ -216,6 +216,8 @@ export interface Rules {
 export interface Guards {
   /** Values that stand only in text somebody outside wrote: an address, an account, an amount, a date, an id. hold, the usual: a write that uses one waits for a yes. mark: the model is told, no more. */
   outside?: "hold" | "mark";
+  /** The same money to the same place within six days. ask, the usual: it waits for a yes, and says when it went out before. mark: it goes. */
+  twice?: "ask" | "mark";
   /** Sites it may put in an answer: "example.com". Absent or []: only addresses a person, a record or the instructions gave. Another one is not sent. */
   links?: string[];
   /** Fields that must be the person's own, or the sender's: { call: "zendesk.tickets.list", field: "requester", is: "person.email" }. */
