@@ -9,13 +9,13 @@ import { companyOf, weekCron } from "../options/company.ts";
 import type { House } from "../options/types.ts";
 import { cannotOf } from "./cannot.ts";
 import { DEED, spots } from "./clauses.ts";
-import { EXACT, FRONTS, frontFace, hostFace, platformName, system, SYSTEMS, type SystemId, WORK, type Work } from "./known.ts";
+import { EXACT, FRONTS, WRITTEN, frontFace, hostFace, platformName, system, SYSTEMS, type SystemId, WORK, type Work } from "./known.ts";
 import { needsOf } from "./needs.ts";
 import { CARRIERS, PLAIN, read, untimed, type Reading } from "./read.ts";
 import { absentOf, bringsIn, strangers } from "./absent.ts";
 import { eventFor, eventName, eventsOf } from "./events.ts";
 import { instructionsOf, jobOf, thingIn, titleOf } from "./say.ts";
-import { fillable } from "./tools.ts";
+import { fillable, holds } from "./tools.ts";
 import type { Ask, Item, Plan, Thoughts } from "./types.ts";
 import { aboutOf, all, cap, cut, lead, slug, telling, uniq } from "./words.ts";
 
@@ -94,17 +94,19 @@ function about(find: string, hit: string): boolean {
 }
 
 const FOUND = new WeakMap<Shelf, Map<string, { best?: Operation; ranked: string[] }>>();
+/** Work that is nothing without what the file holds. */
+const SAVES = /^upload a file/;
 /** The call of a platform that does a piece of everyday work, and others that come near it, best first. */
 export function callFor(shelf: Shelf, platform: string, work: Pick<Work, "find" | "effect">, alone: boolean): { best?: Operation; ranked: string[] } {
   const exact = EXACT[platform]?.[work.find]; if (exact === null) return { ranked: [] };
   const kept = FOUND.get(shelf) ?? new Map<string, { best?: Operation; ranked: string[] }>(), key = [platform, shelf.count(platform), work.effect, alone, work.find].join(); FOUND.set(shelf, kept);
   const had = kept.get(key); if (had) return had;
-  const hits = shelf.find(work.find, { platforms: [platform], effects: [work.effect], limit: 8 }).filter((h) => about(work.find, `${h.title} ${h.id}`) && fillable(shelf.get(h.id)!));
+  const hits = shelf.find(work.find, { platforms: [platform], effects: [work.effect], limit: 8 }).filter((h) => about(work.find, `${h.title} ${h.id}`) && fillable(shelf.get(h.id)!) && (!SAVES.test(work.find) || holds(shelf.get(h.id)!)));
   // "tickets.incidents.list" holds both words, and the tickets themselves are what is meant: a call goes after the one it sits under.
   const over = (id: string) => id.slice(0, id.lastIndexOf(".") + 1), under = (id: string) => hits.some((o) => o.id !== id && over(id) !== over(o.id) && over(id).startsWith(over(o.id)));
   // Its own calls for the person signed in, or those for any account, by who it works as.
   const ranked = hits.map((h, i) => ({ h, s: i + (/\.(me|my)\./.test(`.${h.id}.`) ? (alone ? 4 : -4) : 0) + (/\bbeta|\bbulk|\bbatch|deprecated/i.test(h.id) ? 3 : 0) + (under(h.id) ? 6 : 0) + h.id.split(".").length * 0.4 })).sort((a, b) => a.s - b.s).map((x) => x.h.id);
-  const best = shelf.get(exact ? `${platform}.${exact}` : ranked[0] ?? ""), out = { ...(best ? { best } : {}), ranked };
+  const own = exact ? shelf.get(`${platform}.${exact}`) : undefined, best = own && !(SAVES.test(work.find) && !holds(own)) ? own : exact && !own ? undefined : shelf.get(ranked[0] ?? ""), out = { ...(best ? { best } : {}), ranked };
   kept.set(key, out); return out;
 }
 
@@ -286,14 +288,14 @@ export function plan(asked: string, shelf: Shelf, options: PlanOptions = {}): Pl
 
   // ---- front ends and host
   const out: Plan["fronts"] = [];
-  const front = (id: Plan["fronts"][number]["front"]["id"], why: string, sure: Item["sure"]) => { if (!out.some((f) => f.front.id === id)) out.push({ id: `fronts.${id}`, says: `People reach it by ${frontFace(id).name}`, why, sure, front: { id } }); };
+  const front = (id: Plan["fronts"][number]["front"]["id"], why: string, sure: Item["sure"]) => { if (!out.some((f) => f.front.id === id)) out.push({ id: `fronts.${id}`, says: `People reach it by ${frontFace(id).name}${WRITTEN.includes(id) ? "" : " (written as a setting; you connect it yourself)"}`, why, sure, front: { id } }); };
   for (const f of fronts.slice(0, 4)) front(f.front.id, quote(f.from), "said");
   for (const f of t.fronts ?? []) front(f.id, "Worked out by your coding agent", "likely");
   if (!out.length) {
     // Where the team already talks, which also gives it somewhere to ask for a yes.
-    const home = FRONTS.find((f) => f.on && platforms.some((p) => p.platform === f.on && !p.missing));
+    const home = FRONTS.find((f) => f.on && WRITTEN.includes(f.id) && platforms.some((p) => p.platform === f.on && !p.missing));
     if (r.outside && r.needs.has("with:outside") && !alone) front(r.needs.has("start:voice") ? "voice" : "widget", quote(r.outside), "guess");
-    else front(home?.id ?? "web", home ? `You use ${home.id === "teams" ? "Microsoft 365" : home.name}, so people need nothing new` : "A page of its own works for anybody", "guess");
+    else front(home?.id ?? "web", home ? `You use ${home.id === "teams" ? "Microsoft 365" : home.name}, so people need nothing new` : "n8n has a chat page for it, for people signed in there. Anywhere else you connect a page yourself", "guess");
   }
   if (out.length) starts.push({ id: "starts.message", says: alone ? "Also answers when written to, and asks for a yes there" : "Starts when someone writes to it", why: alone ? "It needs somewhere to ask" : r.needs.get("start:message") ?? r.fronts[0]?.from ? quote((r.needs.get("start:message") ?? r.fronts[0]?.from)!) : told ? "What tells it is asked next" : "Nothing was said of when it starts", sure: r.needs.get("start:message") ?? r.fronts[0]?.from ? "likely" : "guess", start: { on: "message" } });
   const host = r.host ? { id: "host", says: `Runs on ${r.host.host.name}`, why: quote(r.host.from), sure: "said" as const, host: { id: r.host.host.id } }
@@ -315,8 +317,10 @@ export function plan(asked: string, shelf: Shelf, options: PlanOptions = {}): Pl
   const jobless = (x: { words: string }) => !jobs.some((j) => j.says.includes(x.words)); // What it is for has its place at the top.
   const unplaced = (listed && !drop.has("rules.list") ? nothing.filter((x) => x.why !== NAMED) : nothing).filter(jobless);
   const extra = [...gates.map((a) => `${cap(a.who)} says yes${a.what ? ` to this: ${a.what}` : ""}. Ask, and wait for the answer.`), ...(listed ? [`Keep one list of these, each with where it stands, by when it has to be done and who has it, and say what is missing or late: ${bare.map((x) => lead(x.words)).join("; ")}.`] : []), ...r.told.filter((x) => x.kind === "only" || x.kind === "always").map((x) => x.says), ...manner];
+  // Nothing it could do or answer from: what is missing is asked before anything is made.
+  const bare_ = !options.thoughts && !actions.length && !knowledge.length && !kept.length && !/\b(needs?|works? in) no (other )?systems?\b/i.test(text), missing: NonNullable<Plan["missing"]> = bare_ ? [{ id: "where", ask: "Which systems does it work in?", like: "Salesforce, and Outlook for the letters" }, ...(r.approvals.length ? [] : [{ id: "who" as const, ask: "Who has to agree before anything goes out or is changed?", like: "me" }]), ...(starts.some((x) => x.start.on !== "message") || /\b(by|before|until) (the )?(end|start|\d|mon|tue|wed|thu|fri|sat|sun|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|next|christmas|easter|spring|summer|autumn|winter)/i.test(text) ? [] : [{ id: "when" as const, ask: "When should it start, or by when does it have to be done?", like: "every Monday at 9" }])] : [];
   return {
-    title: t.title ?? titleOf(text, platforms.find((p) => p.sure === "said")?.name), job, asked: text, ...((firm.currency ?? r.limits[0]?.currency) ? { currency: firm.currency ?? r.limits[0]!.currency } : {}),
+    ...(missing.length ? { missing } : {}), title: t.title ?? titleOf(text, platforms.find((p) => p.sure === "said")?.name), job, asked: text, ...((firm.currency ?? r.limits[0]?.currency) ? { currency: firm.currency ?? r.limits[0]!.currency } : {}),
     instructions: t.instructions ?? instructionsOf(r, does, extra),
     starts, which, platforms, actions, knowledge: knowledge.filter((x) => !drop.has(x.id)), rules: rules.filter((x) => !drop.has(x.id)),
     ...(flow.length ? { flow } : {}), ...(team.length ? { team } : {}),

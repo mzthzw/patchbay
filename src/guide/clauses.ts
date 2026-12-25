@@ -143,16 +143,27 @@ export function stepsIn(text: string, clauses: Clause[], seen: { causes: Happeni
     if (/\b(never|nothing|nobody|no one|don'?t|do not|not to|must not|mustn'?t|can'?t|without)\b/i.test(c.words)) continue;
     const long = howLong(c.words);
     if (/^(?:then |it )?waits?\b|\bafter (?:\d+|a|two|three|four|five|six|seven|ten) (?:working )?(?:minutes?|hours?|days?|weeks?|months?)\b/i.test(c.words) && long) { out.push({ is: "wait", long, says: `Wait ${long}`, words: c.words, at: c.at }); if (/^(?:then |it )?waits?\b/i.test(c.words)) continue; }
-    const does = DEED.test(c.words) || INSIDE.test(c.words); if (!does || telling(c.words).length < 2) continue;
+    const does = DEED.test(c.words) || INSIDE.test(c.words); if (!does || telling(c.words).length < 2 && !/^(?:then |and )?(?:write to|e-?mail|text|ring|call|tell|pay|refund|remind|chase|message|reply to|answer) (?:them|him|her|each|everyone|everybody)\b/i.test(c.words)) continue;
     const says = cap(cut(lead(c.words.replace(/^(please |also |just |to |(i|we) (want|need|have|got|'ve got) (?:it|you|this|someone|somebody|something|an? \w+)(?: on it| there| here)? (?:who|that|to)( will| can| then)? |i (want|need) (it|you|this|to)( to)? |it (should|must|has to|needs to) |we (have|need) to )+/i, "")), 90));
     if (/\buntil\b/i.test(c.words) && long || seen.causes.length && /\bevery (?:half (?:an )?|\d+ |few )?(?:hours?|minutes?)\b|\b(?:half-)?hourly\b/i.test(c.words) || /\b(every|each) (half |\d+ )?(hours?|minutes?|day|week|month)\b.*\buntil\b/i.test(c.words)) out.push({ is: "again", long: long ?? "1 day", says, words: c.words, at: c.at }); else out.push({ is: "do", says, words: c.words, at: c.at });
   }
-  // "Write to each of them. If it is over 2,000, ask me first": the yes stands before what it is a yes to, however it was told.
-  for (let i = 1; i < out.length; i++) {
-    const yes = out[i]!, deed = out[i - 1]!; if (yes.is !== "ask" || !leaves(deed)) continue;
-    if (/\b(first|before\w*|without)\b/i.test(clauses.find((c) => c.at === yes.at)?.words ?? yes.words) || !out.slice(i + 1).some(leaves)) { out[i - 1] = yes; out[i] = deed; }
+  return inOrder(out, seen.approvals);
+}
+/** Kinds of deed that a yes and a step can both speak of, each in words of its own: "write to them" and "the letters". */
+const DEEDS = [/\b(writ\w+|send\w*|sent|letters?|e-?mails?|messages?|texts?|posts?|replies|reply|answers?|notif\w+|remind\w*|chase\w*|notices?|goes out|go out|gets? out|wording|tell)\b/i, /\b(pay\w*|paid|refund\w*|money|transfers?|credit(ed|s)?|spend\w*|charg\w+)\b/i, /\b(delet\w+|remov\w+|clos\w+|cancel\w*)\b/i, /\b(chang\w+|updat\w+|amend\w*|edit\w*)\b/i, /\b(publish\w*|post(s|ed|ing)?|goes live|releas\w+)\b/i, /\b(orders?|ordering|buy\w*|purchas\w+)\b/i, /\b(book\w*)\b/i];
+/** Whether a yes is for this step, by the kind of deed or by a word they share. */
+export const isFor = (yes: string, step: string) => DEEDS.some((d) => d.test(yes) && d.test(step)) || telling(yes).some((w) => w.length > 4 && !/^(before|first|approv|signs?$|agree|every|after)/.test(w) && telling(step).includes(w));
+/**
+ * A yes stands before what it is a yes to, however it was told: "Write to each of them. If it is over 2,000, ask me first." What it
+ * is for is the first step it speaks of that others would see; where it speaks of none, the next such step, and with none after it all of them.
+ */
+export function inOrder(told: Told_[], approvals: Approval[] = []): Told_[] {
+  const out = [...told];
+  for (const yes of told.filter((x) => x.is === "ask")) {
+    const from = out.indexOf(yes), words = `${yes.words} ${approvals.find((a) => a.who === yes.who)?.what ?? ""}`, first = out.findIndex((s) => leaves(s) && isFor(words, s.words)), to = first >= 0 ? first : out.slice(from + 1).some(leaves) ? from : out.findIndex(leaves);
+    if (to >= 0 && to < from) { out.splice(from, 1); out.splice(to, 0, yes); }
   }
   return out;
 }
-/** Whether a step puts something where others see it or changes what is kept, and so could need a yes. A draft does not. */
-const leaves = (s: Told_) => (s.is === "do" || s.is === "again") && /\b(write|send|e-?mail|text|pay|refund|post|publish|reply|answer|respond|tell|let|notify|remind|chase|update|change|delete|remove|close|create|open|raise|file|book|order|cancel|transfer|move|ring|call|message|charge|issue|approve|sign|submit|release)(s|es)?\b/i.test(s.words) && !/\b(drafts?|prepare|propose|suggest|(tell|send|e-?mail|text|message|ring|call|let|remind) (me|us))\b/i.test(s.words);
+/** Whether a step puts something where others see it or changes what is kept, and so could need a yes. A draft does not, and "the order" is a thing. */
+export const leaves = (s: Pick<Told_, "is" | "words">) => (s.is === "do" || s.is === "again") && /(?<!\b(?:the|an?|our|my|your|their|his|her|its|each|every|any|this|that|last|next|new|old|which|what|by|of) )\b(write|send|e-?mail|text|pay|refund|post|publish|reply|answer|respond|tell|let|notify|remind|chase|update|change|delete|remove|close|create|open|raise|file|book|order|cancel|transfer|move|ring|call|message|charge|issue|approve|sign|submit|release)(s|es)?\b/i.test(s.words) && !/\b(drafts?|prepare|propose|suggest|(tell|send|e-?mail|text|message|ring|call|let|remind) (me|us))\b/i.test(s.words);

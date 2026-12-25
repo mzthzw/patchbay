@@ -40,6 +40,14 @@ export function sent(v: unknown, most = 400, deep = 0): string {
 export const askedNext = (p: { which?: { name: string; likely: { name: string }[] }[] }) => (p.which?.length ? `Asked next, because your words only touch on it: ${p.which.map((x) => `${lead(x.name)}${x.likely.length ? ` (${x.likely.map((l) => l.name).join(", ")}?)` : ""}`).join("; ")}.` : undefined);
 export const notPlaced = (p: { unplaced?: { words: string }[] }) => (p.unplaced?.length ? `Not laid out: ${p.unplaced.map((u) => `“${u.words}”`).join(", ")}. The model is told of it in your words. Say more about any of it, and it is laid out.` : undefined);
 
+/** Said where nothing could be laid out, with what is asked for then. */
+export const NOTHING_YET = "Nothing can be laid out from this yet: it names no system to work in, so the agent could look nothing up and do nothing.";
+/** The wish with what was asked for beside it, in sentences that are read like any other. */
+export function completed(asked: string, got: Partial<Record<"where" | "who" | "when", string>>): string {
+  const end = (s: string) => s.trim().replace(/[.!?]*$/, "."), none = (s: string) => /^(no|none|nobody|no ?one|nothing|not yet)\b/i.test(s), say = (s: string | undefined) => (s?.trim() ? s.trim().replace(/[.]$/, "") : undefined), where = say(got.where), who = say(got.who), when = say(got.when);
+  return [end(asked), where ? (none(where) ? "It needs no system." : `It works in ${where}.`) : "", who && !none(who) ? (/^(me|i|myself)$/i.test(who) ? "Ask me before anything goes out." : `${cap(who)} approves it before anything goes out.`) : "", when && !none(when) ? `${/^(by|before|until)\b/i.test(when) ? `It has to be done ${when}` : cap(when)}.` : ""].filter(Boolean).join(" ");
+}
+
 /** What a part of an agent is called in a list of what a place leaves behind. */
 const LEFT: Record<string, [one: string, many: string]> = {
   starts: ["what sets it off", "what sets it off"], tools: ["an action", "actions"], platforms: ["a sign-in", "sign-ins"], reach: ["a search for actions", "searches for actions"], knowledge: ["a base it looks things up in", "bases it looks things up in"], flows: ["its steps", "its steps"], memory: ["what it remembers", "what it remembers"],

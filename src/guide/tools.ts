@@ -116,6 +116,11 @@ function put(into: any, path: string[], value: unknown): void {
 export interface Made { tool: Tool; op: Operation; /** What it is for, in a few plain words. */ says?: string }
 
 /** Whether what it takes can be put in fields: a list as the whole body, or a set of filters it cannot do without, cannot. */
+/** A call that saves a file and takes what is in it, not only its name. */
+export function holds(op: Operation): boolean {
+  const go = (x: unknown, deep = 0): boolean => { if (!x || typeof x !== "object" || deep > 4) return false; const s = x as { format?: string; fields?: Record<string, unknown> }; return s.format === "binary" || Object.entries(s.fields ?? {}).some(([k, v]) => /^(file|media)$/i.test(k) && (v as { type?: string }).type === "string" || go(v, deep + 1)); };
+  return go(op.body);
+}
 export const fillable = (op: Operation) => op.body?.type !== "array" && !op.params.some((p) => p.required && p.in !== "header" && p.type === "object");
 
 /** A tool that makes one call. `says`: what it is for, in place of the vendor's own title. `money`: how this platform counts, where its description does not say. `currency`: the company's own. */

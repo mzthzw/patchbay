@@ -1,5 +1,6 @@
 // The guide as plain questions, one line at a time: for a pipe, a log, a screen reader or a terminal that can do no more.
 // Nothing is drawn and nothing is said twice.
+import { secretIn } from "./reply.ts";
 import { createInterface } from "node:readline";
 import { Mistake } from "../cli/types.ts";
 import type { StepId } from "../server/api.ts";
@@ -10,7 +11,7 @@ import { fellSays, type Session, type Took } from "./session.ts";
 import type { Ask, Plan } from "./types.ts";
 import { bye, STEP } from "./terminal.ts";
 import { forPerson } from "./where.ts";
-import { all, askedNext, cap, lead, notPlaced, plural, sent } from "./words.ts";
+import { all, askedNext, cap, completed, lead, NOTHING_YET, notPlaced, plural, sent } from "./words.ts";
 import { platformName } from "./known.ts";
 import { anyKept, filesUnder, KINDS, pathsIn, type Files } from "./files.ts";
 import type { Heard1 } from "./workshop.ts";
@@ -40,7 +41,7 @@ export async function plain(s: Session, io: { input: NodeJS.ReadableStream; outp
       if (!asked) { say("What should it do? Say it in a sentence: what, in which systems, when, and who says yes."); if (s.shop.files) say("Or give a folder or a file, as a path: it then starts from what is written there."); if (agents.length) say(`Or name one that is here: ${agents.map((a) => a.name).join(", ")}.`); prompt(); asked = await next(); }
       if (!asked) return bye(s);
       const at = s.shop.files ? pathsIn(asked) : undefined; if (at?.gone) { say(`There is nothing at ${at.gone}.`); return bye(s); }
-      if (agents.some((a) => a.name === asked)) await s.open(asked); else if (at?.paths.length) { if (!(await fromFiles(at.paths, at.words))) return bye(s); say(`Kept in agents/${s.name}.`); } else { const p = s.plan(asked), off = await look(p); if (!off) return bye(s); await s.begin(p, off); say(`Kept in agents/${s.name}.`); }
+      if (agents.some((a) => a.name === asked)) await s.open(asked); else if (at?.paths.length) { if (!(await fromFiles(at.paths, at.words))) return bye(s); say(`Kept in agents/${s.name}.`); } else { const p = await filled(asked), off = p && await look(p); if (!p || !off) return bye(s); await s.begin(p, off); say(`Kept in agents/${s.name}.`); }
     }
     say(told(s.blueprint, s.shop.shelf)); await ask(); return bye(s);
   } finally { lines.close(); }
@@ -76,6 +77,13 @@ export async function plain(s: Session, io: { input: NodeJS.ReadableStream; outp
     if (!anyKept(now)) { say("Nothing was kept, so there is nothing to make an agent of."); return false; }
     const { plan: p, rules } = s.planRead(now.name); if (rules) say(`${plural(rules, "rule")} from your files ${rules === 1 ? "goes" : "go"} into a rule book of its own.`);
     const off = await look(p); if (!off) return false; await s.beginRead(now.name, p, off); return true;
+  }
+
+  /** The plan. Where nothing can be laid out, what is missing is asked first, once. */
+  async function filled(asked: string): Promise<Plan | undefined> {
+    const p = s.plan(asked); if (!p.missing) return p; say(NOTHING_YET); const got: Parameters<typeof completed>[1] = {};
+    for (const m of p.missing) { say(`${m.ask} Such as: ${m.like}. Enter leaves it open, q stops here.`); prompt(); const t = await next(); if (t === undefined || t === "q") return undefined; if (secretIn(t)) { say("That looks like a key or a password. It was not kept."); continue; } if (t) got[m.id] = t; }
+    return s.plan(completed(asked, got));
   }
 
   /** The plan, numbered, so that what is wrong in it can be left out. */

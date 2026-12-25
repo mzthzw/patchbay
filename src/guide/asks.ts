@@ -11,7 +11,7 @@ import type { Handover, Place, Watch } from "../live/types.ts";
 import { unknownIn } from "../runtime/money.ts";
 import { amountAnswer } from "./said.ts";
 import { amountsBook, amountsIn, amountsOf, amountsText } from "./amounts.ts";
-import { FRONTS, frontFace, HOSTS, hostFace, NAMES, platformName, system, SYSTEMS, type SystemId, WORK } from "./known.ts";
+import { FRONTS, UNWRITTEN, WRITTEN, frontFace, HOSTS, hostFace, NAMES, platformName, system, SYSTEMS, type SystemId, WORK } from "./known.ts";
 import { alone, asking, callOf, counting, deadline, DEADLINE, followUp, joined, lay, outside, pausesOf, rights, talked, toolOf, useOf, whole, withCalls, without as drop } from "./lay.ts";
 import { companyOf, weekCron } from "../options/company.ts";
 import { added, keep } from "./parts.ts";
@@ -81,7 +81,8 @@ export function questions(seen: Seen, shelf: Shelf): Question[] {
   if (thin && !b.tools.length) return out;
 
   // ---- which systems
-  const meant = once(shelf, `meant ${uses.join()} ${text}`, () => platformsIn(r, shelf, uses));
+  // An agent that can do nothing yet is asked where it works, and nobody settles that for the person. What only a word points to comes first among the answers, and is not asked about again.
+  const all_ = once(shelf, `meant ${uses.join()} ${text}`, () => platformsIn(r, shelf, uses)), idle = !b.tools.length && !b.platforms.length && !b.knowledge?.length && !b.reach?.length && all_.every((m) => m.weak) && !b.guide?.platforms, meant = b.guide?.platforms ? all_.filter((m) => !m.weak) : all_;
   const adding = (x: Blueprint, id: string, systems: SystemId[]): Blueprint => {
     if (!shelf.platform(id)) return x;
     // As if it had been there from the start: its limits and its part in work that lasts come with it.
@@ -101,10 +102,10 @@ export function questions(seen: Seen, shelf: Shelf): Question[] {
   const need = (id: string) => shelf.platform(id) && !shelf.count(id);
   const pull = (id: string) => ({ command: `pull ${id}`, says: `Gets ${name(id)}'s calls onto this machine`, again: true as const });
 
-  if (!meant.length && !b.platforms.length && !b.knowledge?.length) {
-    const some = uniq([...uses, "microsoft-graph", "gmail", "slack", "hubspot", "xero", "shopify", "google-drive"]).filter((id) => shelf.platform(id)).slice(0, 8);
-    q({ id: "platforms", step: "platforms", ask: "Which systems does it work in?", why: "What it can look up and do comes from them. None were named in the job.", kind: "many", choices: [...some.map((id) => ({ id, label: name(id), about: shelf.platform(id)!.does, logo: id })), { id: "none", label: "None", about: "It answers from what it is given" }], other: "Another system", pick: { value: ["none"], why: "None was named. One can be added at any time" }, before: "try" }, 20,
-      { now: undefined, did: (v) => (chosen(v).length ? `Works in ${all(chosen(v).map(name))}` : "Works in no system"), set: (v) => chosen(v).reduce((x, id) => { if (!shelf.platform(id)) throw new Unfit(`${id} is not in the catalogue. ${bringsIn(id)}`); return need(id) ? x : adding(x, id, []); }, copy()), run: (v) => { const id = chosen(v).find(need); return id ? pull(id) : undefined; } });
+  if ((idle || !meant.length) && !b.platforms.length && !b.knowledge?.length) {
+    const some = uniq([...uses, ...all_.flatMap((m) => m.likely?.[0] ?? []), "microsoft-graph", "gmail", "slack", "hubspot", "xero", "shopify", "google-drive"]).filter((id) => shelf.platform(id)).slice(0, 8);
+    q({ id: "platforms", step: "platforms", ask: "Which systems does it work in?", why: "What it can look up and do comes from them. None were named in the job.", kind: "many", choices: [...some.map((id) => ({ id, label: name(id), about: shelf.platform(id)!.does, logo: id })), { id: "none", label: "None", about: "It answers from what it is given" }], other: "Another system", ...(idle ? {} : { pick: { value: ["none"], why: "None was named. One can be added at any time" } }), before: "try" }, 20,
+      { now: undefined, did: (v) => (chosen(v).length ? `Works in ${all(chosen(v).map(name))}` : "Works in no system"), set: (v) => chosen(v).reduce((x, id) => { if (!shelf.platform(id)) throw new Unfit(`${id} is not in the catalogue. ${bringsIn(id)}`); return need(id) ? x : adding(x, id, all_.flatMap((m) => (m.weak && system(m.id as SystemId)?.from.includes(id) ? [m.id as SystemId] : []))); }, copy()), run: (v) => { const id = chosen(v).find(need); return id ? pull(id) : undefined; } });
   }
   function chosen(v: unknown): string[] { return (Array.isArray(v) ? v : [v]).map((x) => idOf(String(x), shelf)).filter((x) => x && x !== "none"); }
   // Where words in passing point to several kinds of system, the kinds come first and which one after.
@@ -258,8 +259,8 @@ export function questions(seen: Seen, shelf: Shelf): Question[] {
 
   // ---- where people are
   if (b.starts.some((s) => s.on === "message") || !b.fronts.length) {
-    const is = b.fronts.map((f) => f.id), first = uniq<FrontId>([...is, ...FRONTS.filter((f) => f.on && b.platforms.some((p) => p.id === f.on)).map((f) => f.id), ...r.fronts.map((f) => f.front.id), ...(r.outside ? (["widget", "email", "whatsapp", "voice"] as FrontId[]) : (["web", "teams", "slack"] as FrontId[])), ...FRONTS.map((f) => f.id)]);
-    q({ id: "front", step: "front", ask: "Where do people talk to it?", why: lone ? "It also asks for a yes there." : "It lives where they already are.", kind: "many", choices: first.map((id) => { const f = frontFace(id); return { id, label: f.name, about: f.does, logo: id, ...(f.needs.length ? { leads: `Needs ${all(f.needs.map(lead))}` } : {}) }; }), pick: { value: is.length ? is : ["web"], why: is.length && b.platforms.some((p) => p.id === frontFace(is[0]!).on) ? "People are there already" : "A page of its own works for anybody" }, before: "write" }, 60,
+    const is = b.fronts.map((f) => f.id), first = uniq<FrontId>([...is, ...FRONTS.filter((f) => f.on && b.platforms.some((p) => p.id === f.on)).map((f) => f.id), ...r.fronts.map((f) => f.front.id), ...(r.outside ? (["widget", "email", "whatsapp", "voice"] as FrontId[]) : (["web", "teams", "slack"] as FrontId[])), ...WRITTEN, ...FRONTS.map((f) => f.id)]);
+    q({ id: "front", step: "front", ask: "Where do people talk to it?", why: lone ? "It also asks for a yes there." : "It lives where they already are.", kind: "many", choices: first.map((id) => { const f = frontFace(id); return { id, label: f.name, about: f.does, logo: id, ...(!WRITTEN.includes(id) ? { leads: UNWRITTEN } : f.needs.length ? { leads: `Needs ${all(f.needs.map(lead))}` } : {}) }; }), pick: { value: is.length ? is : ["web"], why: is.length && b.platforms.some((p) => p.id === frontFace(is[0]!).on) ? "People are there already" : is.length ? "It is what the agent has now" : "n8n has a chat page for it, for people signed in there" }, before: "write" }, 60,
       { now: is.length ? is : undefined, did: (v) => `People reach it by ${all(list(v).map((x) => frontFace(x as FrontId)?.name ?? x))}`, set: (v) => { const ids = list(v); for (const id of ids) if (!frontFace(id as FrontId)) throw new Unfit(`"${id}" is no front end. There is ${FRONTS.map((f) => f.id).join(", ")}.`); if (!ids.length) throw new Unfit("Choose one at least."); const x = copy(); x.fronts = ids.map((id) => x.fronts.find((f) => f.id === id) ?? ({ id } as Front)); if (!x.starts.some((s) => s.on === "message")) x.starts.push({ on: "message" }); return rights(x, shelf); } });
   }
 

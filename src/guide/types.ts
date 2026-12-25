@@ -124,6 +124,8 @@ export interface Plan {
   /** How it should work, as told to the model. */
   instructions: string;
   starts: (Item & { start: Start })[];
+  /** There where nothing could be laid out: what has to be said before an agent is made of it. */
+  missing?: { id: "where" | "who" | "when"; ask: string; like: string }[];
   /** Kinds of system that a word in passing points to. Too little to lay anything on, so each is asked about first. `likely`: at most three. */
   which: (Item & { kind: string; name: string; likely: { platform: string; name: string }[] })[];
   platforms: (Item & { platform: string; name: string; /** Not in the catalogue, and what would bring it in. */ missing?: string; /** In the catalogue, and its calls have to be fetched first. It is asked about, and not put in until then. */ fetch?: true })[];

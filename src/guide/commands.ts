@@ -10,7 +10,7 @@ import type { Fell } from "./workshop.ts";
 import type { Ask, Plan, Thoughts, Where } from "./types.ts";
 import { forPerson } from "./where.ts";
 import type { Shop } from "../cli/engine.ts";
-import { all, askedNext, cap, lead, notPlaced, plural } from "./words.ts";
+import { all, askedNext, cap, completed, lead, NOTHING_YET, notPlaced, plural } from "./words.ts";
 
 const LEVEL: Arg = { name: "level", type: "text", choices: ["basic", "advanced"], about: "basic: only what somebody who knows the work can answer is asked, and the rest is settled with a reason" };
 const AGENT: Arg = { name: "agent", type: "text", place: true, required: true, about: "The agent, as in agents/<name>" };
@@ -40,7 +40,7 @@ export function standing(w: Where, agent: string): Result {
 }
 export function planned(p: Plan): string {
   const list = (head: string, items: { id: string; says: string; why: string; sure: string }[] | undefined) => (items?.length ? [head, ...items.map((x) => `  ${x.id}: ${x.says}. ${x.why}${x.sure === "guess" ? " (a guess)" : ""}`)] : []);
-  return [p.title, p.job, ...p.cannot.map((c) => `It cannot ${lead(c.what)}. ${c.why}${c.instead ? ` ${c.instead}` : ""}`), ...list("When", p.starts), ...list("Where", p.platforms), ...list("What it does", p.actions), ...list("What it answers from", p.knowledge), ...list("Rules", p.rules), ...list("Work that lasts", p.flow), ...list("Could be several agents", p.team), ...list("People meet it", p.fronts), ...list("Lives", p.host ? [p.host] : []), ...[askedNext(p), notPlaced(p)].filter((x) => x !== undefined)].join("\n");
+  return [p.title, p.job, ...(p.missing ? [NOTHING_YET, ...p.missing.map((m) => `  Ask: ${m.ask} Such as: ${m.like}`)] : []), ...p.cannot.map((c) => `It cannot ${lead(c.what)}. ${c.why}${c.instead ? ` ${c.instead}` : ""}`), ...list("When", p.starts), ...list("Where", p.platforms), ...list("What it does", p.actions), ...list("What it answers from", p.knowledge), ...list("Rules", p.rules), ...list("Work that lasts", p.flow), ...list("Could be several agents", p.team), ...list("People meet it", p.fronts), ...list("Lives", p.host ? [p.host] : []), ...[askedNext(p), notPlaced(p)].filter((x) => x !== undefined)].join("\n");
 }
 
 /** An answer as it was typed: JSON, the id of a choice, its words, or free words where the question takes them. */
@@ -93,7 +93,8 @@ export const commands: Command[] = [
     async run(given, here) {
       if (secretIn(given.asked)) throw new Mistake("there is a key or a password in that; leave it out, and use it only where the sign-in asks for it");
       const s = at(here, given.level), p = s.plan(given.asked, given.thoughts ? (json(given.thoughts) as Thoughts) : undefined);
-      if (!given.make) return { text: planned(p), data: p, next: [`patchbay guide plan "${p.asked.replace(/"/g, "'")}" --make`] };
+      const again = `patchbay guide plan "${completed(p.asked, { where: "<systems>", who: "<who agrees>", when: "<when>" }).replace(/"/g, "'")}"`; if (p.missing && given.make) throw new Mistake(`${lead(NOTHING_YET.replace(/[.]$/, ""))}. Ask the person first: ${p.missing.map((m) => m.ask).join(" ")} Where it needs none, say "It needs no system"`, [again]);
+      if (!given.make) return { text: planned(p), data: p, next: p.missing ? [again] : [`patchbay guide plan "${p.asked.replace(/"/g, "'")}" --make`] };
       await s.begin(p, given.without ?? [], here.caller === "person" ? "person" : "agent"); const at_ = standing(s.where(), s.name);
       return { ...at_, text: `Made agents/${s.name}.\n${planned(p)}\n\n${at_.text}`, data: { ...(at_.data as object), plan: p } };
     },

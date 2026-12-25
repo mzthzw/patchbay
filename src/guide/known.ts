@@ -166,7 +166,7 @@ const f = (id: FrontId, name: string, says: RegExp, does: string, needs: string[
 export const FRONTS: FrontFace[] = [
   f("teams", "Microsoft Teams", /\b(microsoft teams|ms teams)\b|\b(in|on|via|through|over|inside) Teams\b/, "A chat with it, or a mention in a channel", ["A Microsoft 365 admin to approve the app"], false, "microsoft-graph"),
   f("slack", "Slack", /\bslack\b/i, "A direct message, or a mention in a channel", ["A workspace admin to approve the app"], false, "slack"),
-  f("web", "Web page", /\b(web ?page of its own|a page (where|we|i|to)|portal)\b/i, "A page of its own, with sign-in", ["Your sign-in service's address"], false),
+  f("web", "Web page", /\b(web ?page of its own|a page (where|we|i|to)|portal)\b/i, "n8n's own chat page, for people signed in to your n8n. Anywhere else you connect a page yourself", [], false),
   f("widget", "Website chat", /\b(on|in|from) (the|our|my) (web ?site|site|web ?page|shop|store)\b|\b(website|web|site) (chat|widget|visitors?)\b|\bchat ?(box|bubble|widget)\b/i, "A panel on a site you have", ["One line added to the site"], true),
   f("email", "Email", /\be-?mails? (it|the agent|come|comes|coming)\b|\b(inbox|mailbox)\b/i, "Mail to an address of its own", ["An address of its own. Whoever looks after your web domain sets it up"], true),
   f("whatsapp", "WhatsApp", /\bwhats ?app\b/i, "A chat with a business number", ["A verified Meta business", "A phone number"], true),
@@ -188,6 +188,10 @@ export const platformName = (shelf: { platform(id: string): { name: string } | u
 /** A name for a platform where there is no catalogue to ask. */
 export const plainName = (id: string) => CALLED[id] ?? NAMES.find((x) => x.id === id)?.name ?? id.split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 export const frontFace = (id: FrontId) => FRONTS.find((x) => x.id === id)!;
+/** The front ends that some output writes: n8n or Make. test/guide/order.test.ts holds this to what they say they carry. */
+export const WRITTEN: readonly FrontId[] = ["slack", "teams", "email", "telegram", "whatsapp", "web", "api", "mcp"];
+/** Said beside a front end that nothing is written for. */
+export const UNWRITTEN = "It is written as a setting; you connect it yourself";
 
 export interface HostFace { id: HostId; name: string; says: RegExp; does: string; needs: string[]; cloud: "azure" | "aws" | "gcp" | "cloudflare" | "vercel" | "own"; /** Can be woken by a clock and keep waiting for days without a machine of your own left on. */ alone: boolean }
 const h = (id: HostId, name: string, says: RegExp, does: string, needs: string[], cloud: HostFace["cloud"], alone = true): HostFace => ({ id, name, says, does, needs, cloud, alone });

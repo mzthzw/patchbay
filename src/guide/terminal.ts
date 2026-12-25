@@ -1,5 +1,6 @@
 // The guide in a terminal: the steps down the side, the agent drawn above and one question beneath it. Everything it does goes
 // through a Session, as the page does. In a pipe, or with --plain, plain.ts asks the same questions one line at a time.
+import { secretIn } from "./reply.ts";
 import type { ReadStream, WriteStream } from "node:tty";
 import { Mistake } from "../cli/types.ts";
 import type { StepId } from "../server/api.ts";
@@ -11,7 +12,7 @@ import { clean, Field, lookOf, row, Screen, wide, wrap, type Drawn, type Key, ty
 import { fellSays, type Session, type Took } from "./session.ts";
 import type { Ask, Choice, Plan } from "./types.ts";
 import { forPerson } from "./where.ts";
-import { all, askedNext, cap, lead, notPlaced, plural, sent, uniq } from "./words.ts";
+import { all, askedNext, cap, completed, lead, NOTHING_YET, notPlaced, plural, sent, uniq } from "./words.ts";
 import type { Fell, Heard1, Waits } from "./workshop.ts";
 import { SettingsView, SettingView, settingItems } from "./settings.ts";
 import { AccessView } from "./access.ts";
@@ -183,8 +184,25 @@ class StartView implements View {
     if (k.name === "enter") { const t = this.field.text.trim(), { files } = this.#app.s.shop, at = files ? pathsIn(t) : undefined;
       if (at?.gone) { this.#app.note = [`There is nothing at ${at.gone}.`, "warn"]; return true; }
       if (at?.paths.length) { this.#app.open(new ReadView(this.#app, { paths: at.paths, asked: at.words, files: filesUnder(at.paths).length, who: await files!.who() }, this.#lay)); return true; }
-      if (t.split(/\s+/).length < 2) { this.#app.note = ["Say a little more: what should it do, and where?", "warn"]; return true; } this.#app.wait("Laying it out"); try { this.#app.open(new PlanView(this.#app, this.#app.s.plan(t))); } finally { this.#app.busy = undefined; } return true; }
+      if (t.split(/\s+/).length < 2) { this.#app.note = ["Say a little more: what should it do, and where?", "warn"]; return true; } this.#app.wait("Laying it out"); try { const p = this.#app.s.plan(t); this.#app.open(p.missing ? new MissingView(this.#app, p) : new PlanView(this.#app, p)); } finally { this.#app.busy = undefined; } return true; }
     return this.field.key(k, true);
+  }
+}
+
+/** Nothing could be laid out: what is missing is asked for, one thing after the other, and then it is laid out again. */
+class MissingView implements View {
+  full = true; #app: App; #plan: Plan; #at = 0; #field = new Field(); #got: Parameters<typeof completed>[1] = {};
+  constructor(app: App, plan: Plan) { this.#app = app; this.#plan = plan; }
+  keys(): [string, string][] { return [["Enter", "go on"], ["Esc", "change the words"]]; }
+  draw(w: number): Drawn {
+    const out: Drawn = { lines: [] }, m = this.#plan.missing![this.#at]!; put(out, this.#plan.job, w, undefined, 3); out.lines.push([]); put(out, NOTHING_YET, w, "warn"); out.lines.push([]); put(out, m.ask, w, "bold"); put(out, `Such as: ${m.like}. Leave it empty where you do not know yet.`, w, "dim");
+    const f = this.#field.lines(w - 3, 2); out.cursor = { row: out.lines.length + f.row, col: f.col + 2 }; f.lines.forEach((l, i) => out.lines.push([[i ? "  " : "› ", "accent"], [l]])); return out;
+  }
+  async key(k: Key): Promise<boolean> {
+    if (k.name === "escape") { this.#app.shut(); return true; } if (k.name !== "enter") return this.#field.key(k);
+    const t = this.#field.text.trim(); this.#field = new Field(); if (secretIn(t)) { this.#app.note = ["That looks like a key or a password. It was not kept.", "warn"]; return true; }
+    if (t) this.#got[this.#plan.missing![this.#at]!.id] = t; if (++this.#at < this.#plan.missing!.length) return true;
+    this.#app.shut(); this.#app.open(new PlanView(this.#app, this.#app.s.plan(completed(this.#plan.asked, this.#got)))); return true;
   }
 }
 
@@ -202,6 +220,7 @@ class PlanView implements View {
     const out: Drawn = { lines: [[[this.#plan.title, "bold"]]] }; put(out, this.#plan.job, w, undefined, 2);
     for (const c of this.#plan.cannot.slice(0, h > 24 ? 4 : 2)) put(out, `Cannot: ${lead(c.what)}. ${c.why}${c.instead ? ` ${c.instead}` : ""}`, w, "warn", h > 24 ? 3 : 2);
     if (this.#plan.cannot.length > (h > 24 ? 4 : 2)) out.lines.push([[`and ${this.#plan.cannot.length - (h > 24 ? 4 : 2)} more it cannot do`, "warn"]]);
+    if (this.#plan.missing) put(out, NOTHING_YET, w, "warn", 3);
     if (askedNext(this.#plan)) put(out, askedNext(this.#plan)!, w, undefined, h > 24 ? 3 : 2);
     if (notPlaced(this.#plan)) put(out, notPlaced(this.#plan)!, w, "warn", h > 24 ? 3 : 2);
     if (this.#from?.rules) put(out, `${plural(this.#from.rules, "rule")} from your files ${this.#from.rules === 1 ? "goes" : "go"} into a rule book of its own.`, w);
