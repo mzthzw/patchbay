@@ -7,7 +7,7 @@ export function fromExample(value: unknown, depth = 0): Stored {
   if (depth > 6) return { type: "any", more: true };
   if (value === null || value === undefined) return { type: "any" };
   if (Array.isArray(value)) return { type: "array", items: value.length ? fromExample(value[0], depth + 1) : { type: "any" } };
-  if (typeof value === "object") { const e = Object.entries(value); return { type: "object", ...(e.length ? { fields: Object.fromEntries(e.slice(0, 200).map(([k, v]) => [k, fromExample(v, depth + 1)])) } : {}) }; }
+  if (typeof value === "object") { const e = Object.entries(value); return { type: "object", ...(e.length ? { seen: true as const } : {}), ...(e.length ? { fields: Object.fromEntries(e.slice(0, 200).map(([k, v]) => [k, fromExample(v, depth + 1)])) } : {}) }; }
   if (typeof value === "number") return { type: Number.isInteger(value) ? "integer" : "number" };
   if (typeof value === "boolean") return { type: "boolean" };
   return /^\d{4}-\d\d-\d\d(T[\d:.]+(Z|[+-]\d\d:?\d\d)?)?$/.test(String(value)) ? { type: "string", format: String(value).length > 10 ? "date-time" : "date" } : { type: "string" };

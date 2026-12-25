@@ -11,7 +11,7 @@ const TYPES: Record<string, Stored> = {
 };
 /** Must be set in the end, but the server works them out from the company, the customer or the item where they are left out. */
 const WORKED_OUT = /^(company|currency|status|debit_to|credit_to|uom|stock_uom|item_name|description|rate|base_rate|amount|base_amount|qty|cost_center|warehouse|naming_series)$|conversion|price_list|_account$|_currency$|^base_/;
-const words = (s: string) => s.toLowerCase().replace(/[^a-z\d]+/g, " ").trim().split(" ");
+const called = (name: string) => name.toLowerCase().replace(/\b(bom|gl|uom)\b/g, (x) => x.toUpperCase());
 
 export function readErpnext(files: Files): Reading {
   const operations: Draft[] = [], shapes: Record<string, Stored> = {}, skipped: Reading["skipped"] = [], types: Json[] = [];
@@ -37,11 +37,11 @@ export function readErpnext(files: Files): Reading {
   const name: Param = { name: "name", in: "path", required: true, type: "string", note: "Its name in ERPNext, which is its number for documents" };
   for (const t of types) {
     if (t.istable) continue;
-    const at = `/api/resource/${encodeURIComponent(t.name)}`, noun = words(t.name), of = { type: "object" as const, ref: t.name as string }, tags = [String(t.module ?? "")].filter(Boolean);
+    const at = `/api/resource/${encodeURIComponent(t.name)}`, many = `${called(t.name).replace(/(?<=[^aeiou])y$/, "ie").replace(/([sx]|ch)$/, "$1e")}s`, noun = [many.toLowerCase().replace(/[^a-z\d]+/g, "-")], of = { type: "object" as const, ref: t.name as string }, tags = [String(t.module ?? "")].filter(Boolean);
     const add = (d: Partial<Draft> & Pick<Draft, "method" | "path" | "verb" | "summary">) => operations.push({ name: "", protocol: "rest", note: "", params: [], noun, tags, ...d });
-    const lower = String(t.name).toLowerCase().replace(/\b(bom|gl|uom)\b/g, (x) => x.toUpperCase()), a = /^[aeiou]/i.test(lower) && !/^uom/i.test(lower) ? "an" : "a";
+    const lower = called(t.name), a = /^[aeiou]/i.test(lower) && !/^uom/i.test(lower) ? "an" : "a";
     if (t.issingle) continue;
-    add({ method: "GET", path: at, verb: "list", summary: `List ${lower.replace(/y$/, "ie").replace(/([sx]|ch)$/, "$1e")}s`, result: { type: "object", fields: { data: { type: "array", items: of } } }, pages: { how: "offset", ask: "limit_start", size: "limit_page_length" }, params: [
+    add({ method: "GET", path: at, verb: "list", summary: `List ${many}`, result: { type: "object", fields: { data: { type: "array", items: of } } }, pages: { how: "offset", ask: "limit_start", size: "limit_page_length" }, params: [
       { name: "fields", in: "query", required: false, type: "string", note: 'Fields to give back, as a list: ["name", "status"]. Without it only the name comes back.' },
       { name: "filters", in: "query", required: false, type: "string", note: 'Which ones, as a list: [["status", "=", "Open"]]' },
       { name: "order_by", in: "query", required: false, type: "string", note: "Field and direction: modified desc" },

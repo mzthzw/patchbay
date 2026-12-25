@@ -18,8 +18,11 @@ function marked(page: string): Block[] {
     if (!l) continue;
     if (l[0] === "\u0001") { out.push(code[Number(l.slice(1))]!); continue; }
     const h = /^(#{1,6})\s+(.*)$/.exec(l), f = /^\*\*([\w$.@[\]-]+)\*\*\s*([a-z][\w-]*(?:\\?\[\\?\])*)((?:\s+(?:nullable|required|deprecated|<[^>]*>|\([^)]*\)))*)$/.exec(l.replace(/\\_/g, "_"));
+    // A field with any name the sender likes.
+    const free = /^\*\*property name\\?\*\*\*\s*(\w*)/.exec(l);
+    if (free) { out.push({ k: "term", name: "*", type: free[1]!, need: "", text: "" }); continue; }
     if (h) out.push({ k: "h", level: h[1]!.length, text: clean(h[2]!) });
-    else if (/^\|.*\|$/.test(l)) { if (!/^[|\s:-]+$/.test(l)) out.push({ k: "row", cells: l.slice(1, -1).split(/(?<!\\)\|/).map(clean), head: false }); }
+    else if (/^\|.*\|$/.test(l)) { if (/^[|\s:-]*-[|\s:-]*$/.test(l)) { if (last?.k === "row") last.head = true; } else if (!/^[|\s:-]+$/.test(l)) out.push({ k: "row", cells: l.slice(1, -1).split(/(?<!\\)\|/).map(clean), head: last?.k !== "row" }); }
     else if (f) out.push({ k: "term", name: f[1]!, type: (f[2] ?? "").replace(/\\/g, ""), need: f[3]!.trim(), text: "" });
     else if (/^\*\*[^*]+\*\*$/.test(l)) out.push({ k: "h", level: 6, text: clean(l) });
     else if (last?.k === "term" && !last.text && !/^[-*] /.test(l) && !/^\*\*(Possible|Default)/.test(l)) last.text = clean(l);
@@ -48,6 +51,17 @@ function blocks(page: string): Block[] {
   return out;
 }
 
+/** Leaves out tables of values and of steps: "Stage | Value", "From | To". Only one that begins with names tells what a call takes. */
+function ofNames(all: Block[]): Block[] {
+  let other = false;
+  return all.filter((b) => {
+    if (b.k !== "row") { other = false; return true; }
+    // A field whose own fields are a table inside its row looks like a head, and is none.
+    if (b.head) other = b.cells.length > 1 && !!b.cells[0] && !(/^[a-z][a-z_\d]*$/.test(b.cells[0]) && TYPE.test(b.cells[1]!)) && !/attribute|param|field|name|key|propert|argument|option|element|column|variable|member|query|\bid\b|input/i.test(b.cells[0]);
+    return !other;
+  });
+}
+
 const CALL = /^(GET|POST|PUT|PATCH|DELETE)\s*:?\s+((?:https?:\/\/[^\s/]+)?\/[^\s?]*)(\?\S*)?$/i, ALONE = /^(GET|POST|PUT|PATCH|DELETE)$/i, PATH = /^((?:https?:\/\/[^\s/]+)?\/[^\s?]*)(\?\S*)?$/;
 const PLAIN = /^(http requests?|definitions?.*|examples?.*|(.*\b)?requests?|(.*\b)?responses?.*|(.*\b)?(parameters|arguments|attributes|fields)|oauth.*|errors?.*|notes?:?|headers|returns|sample.*|usage|availability.*|javascript|curl)$/i;
 const TYPE = /^(array|list|hash|object|string|text|integer|int|number|float|decimal|double|boolean|bool|date-?time|datetime|timestamp|date|time|file|uuid|uri|url|email|mixed|enum|dictionary|collection|json|id)\b/i;
@@ -58,9 +72,9 @@ function typed(said: string): Stored {
   return one(s);
 }
 /** What a sample shows: the names in it and the kinds of value, never the values. */
-function shown(v: unknown, deep = 0): Stored {
+export function shown(v: unknown, deep = 0): Stored {
   if (Array.isArray(v)) return { type: "array", ...(v.length && deep < 6 ? { items: shown(v[0], deep + 1) } : {}) };
-  if (isObject(v)) { const f = Object.entries(v).filter(([k]) => /^[\w$.@: -]{1,60}$/.test(k) && k !== "__proto__"); return { type: "object", ...(f.length && deep < 6 ? { fields: Object.fromEntries(f.map(([k, x]) => [k, shown(x, deep + 1)])) } : {}) }; }
+  if (isObject(v)) { const f = Object.entries(v).filter(([k]) => /^[\w$.@: -]{1,60}$/.test(k) && k !== "__proto__"); return { type: "object", ...(f.length && deep < 6 ? { seen: true as const } : {}), ...(f.length && deep < 6 ? { fields: Object.fromEntries(f.map(([k, x]) => [k, shown(x, deep + 1)])) } : {}) }; }
   return v === null || v === undefined ? { type: "any" } : typeof v === "number" ? { type: "number" } : typeof v === "boolean" ? { type: "boolean" } : /^\d{4}-\d\d-\d\dT/.test(String(v)) ? { type: "string", format: "date-time" } : { type: "string" };
 }
 function sampleIn(text: string): unknown {
@@ -91,11 +105,11 @@ function rowOf(b: Block, where: Row["where"]): Row | undefined {
 
 export const readReference: Reader = (files, source) => {
   // The part of the address that every call shares stands in some places and not in others.
-  const shared = source.base ? new URL(source.base.replace(/[{}]/g, "")).pathname.replace(/\/+$/, "") : "", root = shared ? new RegExp(`^${shared.replace(/[.]/g, "\\.")}(?=/|$)`) : /^$/;
-  const operations: Draft[] = [], shapes: Record<string, Stored> = {}, skipped: { where: string; why: string }[] = [], had = new Set<string>();
+  const shared = source.base ? new URL(source.base.replace(/[{}]/g, ""), "https://any.example").pathname.replace(/\/+$/, "") : "", root = shared ? new RegExp(`^${shared.replace(/[.]/g, "\\.")}(?=/|$)`) : /^$/;
+  const from = new Map<string, string>(), operations: Draft[] = [], shapes: Record<string, Stored> = {}, skipped: { where: string; why: string }[] = [], had = new Set<string>();
   for (const url of files.all?.() ?? [files.main]) {
     const text = files.text(url); if (!text) continue;
-    const all = blocks(text);
+    const all = ofNames(blocks(text));
     // Tables with a heading of their own, "Order properties", which the calls beside them speak of.
     const tables = new Map<string, Row[]>(), first = new Map<number, string>();
     const above: number[] = []; { const open: number[] = []; all.forEach((b, i) => { if (b.k === "h") { while (open.length && (all[open.at(-1)!] as { level: number }).level >= b.level) open.pop(); above[i] = open.at(-1) ?? -1; open.push(i); } }); }
@@ -123,6 +137,8 @@ export const readReference: Reader = (files, source) => {
       }
       return out;
     };
+    // "Order properties" are those of an order. Two pages may each have a table of one name.
+    const named = (table: string) => { const name = table.replace(/^documentation /, "").replace(/ (properties|attributes|fields|schema)$/, ""), of = from.get(name) ?? url; from.set(name, of); return of === url ? name : `${name} ${from.size}`; };
     // Where each call is, with the heading it stands under.
     const calls: { i: number; method: string; path: string; asks: string; title: number }[] = [];
     let title = -1;
@@ -130,6 +146,9 @@ export const readReference: Reader = (files, source) => {
       if (b.k === "row" || b.k === "term") return;
       const line = b.k === "pre" ? b.text.split("\n")[0]!.trim() : b.text, m = CALL.exec(line), next = all[i + 1];
       const n = !m && ALONE.test(line) && next && (next.k === "text" || next.k === "h") ? PATH.exec(next.text) : null;
+      // Said again below its own heading, to show what may be asked in the address.
+      const said = (m || n) && calls.at(-1), again = said && b.k !== "h" && said.title === title && said.method === (m ? m[1]! : line).toUpperCase() && said.path === (m ? m[2]! : n![1]!);
+      if (again) { said.asks ||= (m ? m[3] : n![2]) ?? ""; return; }
       if (m || n) { calls.push({ i, method: (m ? m[1]! : line).toUpperCase(), path: m ? m[2]! : n![1]!, asks: (m ? m[3] : n![2]) ?? "", title }); if (b.k === "h") title = i; }
       else if (b.k === "h" && !PATH.test(b.text) && !PLAIN.test(b.text)) title = i;
     });
@@ -145,10 +164,15 @@ export const readReference: Reader = (files, source) => {
       const key = `${c.method} ${path.replace(/\{[^}]*\}/g, "{}")}`;
       if (had.has(key)) return;
       had.add(key);
+      // "Add links: POST /addLinks. Remove links: POST /removeLinks. Fields: links": what follows the last belongs to all of them.
+      const beside = (a?: typeof c, b?: typeof c) => !!a && !!b && a.title === b.title && all[b.i]!.k !== "h" && b.i - a.i === 2 && all[a.i + 1]!.k === "text" && a.method === b.method && a.path !== b.path;
+      const pair = beside(c, calls[n + 1]) || beside(calls[n - 1], c), before = all[c.i - 1];
+      let last = n; while (beside(calls[last], calls[last + 1])) last++;
+      const until = calls[last + 1];
       let end = all.length;
-      for (let i = c.i + 1; i < all.length; i++) { const b = all[i]!; if ((b.k === "h" && b.level <= level && !PLAIN.test(b.text) && !PATH.test(b.text)) || (calls[n + 1] && i >= (calls[n + 1]!.title > c.i ? calls[n + 1]!.title : calls[n + 1]!.i))) { end = i; break; } }
+      for (let i = calls[last]!.i + 1; i < all.length; i++) { const b = all[i]!; if ((b.k === "h" && b.level <= level && !PLAIN.test(b.text) && !PATH.test(b.text)) || (until && i >= (until.title > c.i ? until.title : until.i))) { end = i; break; } }
       const start = c.title >= 0 && !calls.slice(0, n).some((x) => x.title === c.title) ? c.title + 1 : c.i + 1;
-      const rows: Row[] = [], scopes: string[] = []; let where: Row["where"] | "off", note = "", asked: unknown, told: unknown, wrap = "", rights = false, kept = 0;
+      const rows: Row[] = [], scopes: string[] = []; let where: Row["where"] | "off", note = "", asked: unknown, told: unknown, wrap = "", rights = false, kept = 0, free = false;
       for (let i = start; i < end; i++) {
         const b = all[i]!;
         const line = b.k === "h" || b.k === "text" ? b.text : "";
@@ -161,6 +185,7 @@ export const readReference: Reader = (files, source) => {
         const cells = b.k === "row" ? b.cells : undefined;
         const w = b.k === "text" && /wrapped (?:by|in) an? (\w+) object/i.exec(b.text); if (w) wrap = w[1]!;
         if (b.k === "pre" || cells?.length === 1) { const t = cells?.[0] ?? (b as { text: string }).text, v = sampleIn(t); if (v !== undefined) { if (/\bcurl\b|^\s*(POST|PUT|PATCH)\b/.test(t)) asked ??= v; else told ??= v; } }
+        if (where === undefined && b.k === "term" && b.name === "*") free = true;
         if (where !== "off" && (b.k === "row" || b.k === "term") && kept < 300) { const r = rowOf(b, where); if (r) { rows.push(r); kept++; } }
       }
       const inPath = [...path.matchAll(/\{([^}]+)\}/g)].map((m) => m[1]!), low = (s: string) => s.toLowerCase().replace(/[^a-z\d]/g, ""), sends = /^(POST|PUT|PATCH)$/.test(c.method);
@@ -174,11 +199,12 @@ export const readReference: Reader = (files, source) => {
       if (sends) {
         const seen = asked && isObject(asked) ? shown(asked) : undefined, lone = seen?.fields && Object.keys(seen.fields).length === 1 ? Object.entries(seen.fields)[0]! : undefined;
         if (inner.length) { body = nest(inner); if (seen?.fields) { const into = lone?.[1].fields && !body.fields?.[lone[0]] ? (wrap ||= lone[0], lone[1].fields) : seen.fields; for (const [k, v] of Object.entries(into)) if (body.fields && !body.fields[k]) body.fields[k] = v; else if (body.fields?.[k] && !body.fields[k]!.fields && !body.fields[k]!.items && (v.fields || v.items)) body.fields[k] = { ...body.fields[k]!, ...v }; } if (wrap && !body.fields?.[wrap]) body = { type: "object", required: [wrap], fields: { [wrap]: body } }; }
-        else if (table) body = { type: "object", ref: `${url} ${table}` };
+        else if (table && !(/\/batch$/.test(path) && asked !== undefined)) body = { type: "object", ref: named(table) };
         else if (asked !== undefined) body = shown(asked);
       }
-      if (table) shapes[`${url} ${table}`] ??= nest(tables.get(table)!);
-      const result = told !== undefined ? shown(told) : undefined, name = c.title >= 0 ? (all[c.title] as { text: string }).text : "", own = CALL.test(name) || PLAIN.test(name) || (/^(PUT|PATCH|DELETE)$/.test(c.method) || /\/(un)?archive$/.test(path)) && /^(retrieve|list|view|get|lookup)\b/i.test(name) ? "" : name;
+      if (sends && free && !body?.ref) body = { ...(body ?? { type: "object" }), other: { type: "any" } };
+      if (table) shapes[named(table)] ??= nest(tables.get(table)!);
+      const result = told !== undefined ? shown(told) : undefined, name = pair && before?.k === "text" && before.text.length < 90 ? before.text : c.title >= 0 ? (all[c.title] as { text: string }).text : "", own = CALL.test(name) || PLAIN.test(name) || (/^(PUT|PATCH|DELETE)$/.test(c.method) || /\/(un)?archive$/.test(path)) && /^(retrieve|list|view|get|lookup)\b/i.test(name) ? "" : name;
       const pages = c.method === "GET" ? pagesFrom(params, topFields(result, shapes)) : undefined;
       operations.push({ name: "", protocol: "rest", method: c.method, path, summary: own.slice(0, 120), note, params, ...(body ? { body, media: "application/json" } : {}), ...(result ? { result } : {}), ...(scopes.length ? { scopes: [...new Set(scopes)] } : {}), ...(pages ? { pages } : {}), ...(/deprecated/i.test(name) ? { deprecated: true as const } : {}) });
     });

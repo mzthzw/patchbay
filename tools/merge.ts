@@ -36,7 +36,7 @@ function authFault(a: Auth, blanks: Set<string>): string | undefined {
   switch (a?.kind) {
     case "oauth-code": return address("authorize", a.authorize) ?? address("token", a.token) ?? (typeof a.pkce !== "boolean" || typeof a.refresh !== "boolean" ? "oauth-code: pkce and refresh must be true or false" : undefined);
     case "oauth-client": return address("token", a.token);
-    case "key": return (a.in !== "header" && a.in !== "query") || !isText(a.name, 80) ? "key: needs a place and a name" : undefined;
+    case "key": return !["header", "query", "path"].includes(a.in) || !isText(a.name, 80) ? "key: needs a place and a name" : undefined;
     case "basic": return (isText(a.user, 80) || a.user === "") && (isText(a.secret, 80) || a.secret === "") && a.user + a.secret ? undefined : "basic: needs what the user and the secret are called";
     case "jwt": return address("token", a.token) ?? (isText(a.note, 300) ? undefined : "jwt: needs a note");
     case "signed": return isText(a.scheme, 200) ? undefined : "signed: needs a scheme";
@@ -67,7 +67,8 @@ export function platformFault(p: Platform): string | undefined {
   if (!Array.isArray(p.blanks) || p.blanks.some((b) => !/^[A-Za-z][\w-]*$/.test(b?.name) || !isText(b.label, 120) || typeof b.example !== "string")) return "a blank needs a name, a label and an example";
   const blanks = new Set(p.blanks.map((b) => b.name));
   if (!isAddress(p.host, true) || (p.host.startsWith("http:") && !blanksIn(p.host).length)) return "host is not a secure address";
-  const loose = blanksIn(p.host).find((b) => !blanks.has(b));
+  // A key may stand in the address itself; it is filled in when the call is sent.
+  const loose = blanksIn(p.host).find((b) => !blanks.has(b) && !(Array.isArray(p.auth) && p.auth.some((a) => a.kind === "key" && a.in === "path" && a.name === b)));
   if (loose) return `host has a blank that is not named: ${loose}`;
   if (!Array.isArray(p.auth)) return "it does not say how one signs in";
   for (const a of p.auth) { const f = authFault(a, blanks); if (f) return f; }

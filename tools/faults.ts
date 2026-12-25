@@ -16,7 +16,7 @@ export function faultsIn(file: PlatformFile, platform: Platform): string[] {
   const seen = new Map<string, string[]>();
   const say = (what: string, where: string) => { const at = seen.get(what); if (at) at.push(where); else seen.set(what, [where]); };
   const name = (n: string, what: string, where: string) => { if (/\\[^a-z\d\\]/i.test(n)) say(`a backslash in the name of a ${what}`, `${where}: ${n}`); };
-  const blanks = new Set(platform.blanks.map((b) => b.name));
+  const blanks = new Set([...platform.blanks.map((b) => b.name), ...platform.auth.flatMap((a) => (a.kind === "key" && a.in === "path" ? [a.name] : []))]);
   const ids = new Set<string>();
   const walk = (s: Kept, where: string) => {
     if (s.ref !== undefined && !file.shapes[s.ref]) say("a shape that is not there", where);

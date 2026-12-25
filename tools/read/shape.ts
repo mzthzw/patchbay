@@ -49,12 +49,13 @@ export class Shapes {
     const either = schema.oneOf ?? schema.anyOf;
     if (Array.isArray(either) && either.length && !isObject(schema.properties)) return this.#either(schema, either, depth);
     let type = schema.type;
+    const mixed = Array.isArray(type) && type.filter((t: string) => t !== "null").length > 1;
     if (Array.isArray(type)) type = type.filter((t: string) => t !== "null").length === 1 ? type.find((t: string) => t !== "null") : type.includes("object") ? "object" : type.includes("array") ? "array" : type.includes("string") ? "string" : type[0];
     if (type === undefined) type = isObject(schema.properties) || isObject(schema.additionalProperties) ? "object" : schema.items ? "array" : Array.isArray(schema.enum) ? (typeof schema.enum.find((v: unknown) => v !== null)) : "const" in schema ? typeof schema.const : undefined;
     if (type === "file") return { type: "string", format: "binary" };
-    if (type === "array") return { type: "array", items: this.from(schema.items ?? (Array.isArray(schema.prefixItems) ? schema.prefixItems[0] : undefined), depth + 1) };
+    if (type === "array") return { type: "array", ...(mixed ? { or: true as const } : {}), items: this.from(schema.items ?? (Array.isArray(schema.prefixItems) ? schema.prefixItems[0] : undefined), depth + 1) };
     if (type === "object") {
-      const out: Stored = { type: "object" };
+      const out: Stored = { type: "object", ...(mixed ? { or: true as const } : {}) };
       this.#fields(out, schema, depth);
       return out;
     }
@@ -139,9 +140,10 @@ export class Shapes {
     if ("x-expansionResources" in schema) return { type: "string" };
     const read = parts.slice(0, 40).map((p) => this.from(p, depth + 1));
     const objects = read.filter((r) => r.type === "object");
-    if (objects.length === 1) return { ...objects[0]! };
+    const or = read.some((r) => r.type !== "object") ? { or: true as const } : {};
+    if (objects.length === 1) return { ...objects[0]!, ...or };
     if (objects.length > 1) {
-      const out: Stored = { type: "object" };
+      const out: Stored = { type: "object", ...or };
       let need: string[] | undefined;
       for (const part of parts.slice(0, 40)) {
         const laid = this.#open(part, depth + 1);
@@ -158,7 +160,7 @@ export class Shapes {
       return out;
     }
     const array = read.find((r) => r.type === "array");
-    if (array) return { ...array };
+    if (array) return { ...array, ...(read.some((r) => r.type !== "array") ? { or: true as const } : {}) };
     const types = new Set(read.map((r) => r.type));
     const out: Stored = { type: types.size === 1 ? read[0]!.type : types.has("string") ? "string" : types.has("number") ? "number" : "any" };
     if (read.every((r) => r.choices)) this.#choose(out, read.flatMap((r) => r.choices!));

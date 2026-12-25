@@ -71,6 +71,11 @@ test("WSDL: elements, choices, repeated and optional ones, the action header", (
   assert.notEqual(ask.effect, "read");
 });
 
+test("GraphQL: a field of an answer that wants an argument is left out, for it is asked for without one", () => {
+  const { shapes } = reading("graphql", `type Query { order(id: ID!): Order } type Order { id: ID! metafield(key: String!): String lines(first: Int!): [String] tags(kind: String! = "all"): [String] note(cut: Int): String } input I { key: String! }`);
+  assert.deepEqual(Object.keys(shapes.Order!.fields!), ["id", "lines", "tags", "note"]);
+});
+
 test("GraphQL: queries read, mutations do not, inputs and pages", () => {
   const c = compiled("graphql", GRAPHQL);
   const by = (n: string) => c.operations.find((o) => o.alias === n)!;

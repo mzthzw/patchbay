@@ -91,7 +91,10 @@ export function readGraphql(files: Files): Reading {
     }
     return { type: "object", ref: t };
   };
-  const laid = (fields: Arg[], input: boolean): Stored => {
+  // We ask for an answer's fields without arguments, save "first". One that cannot be asked for so would have the whole question refused.
+  const asked = (f: Arg): boolean => !(f as Field).args?.some((a) => a.type.endsWith("!") && !a.hasDefault && a.name !== "first");
+  const laid = (all: Arg[], input: boolean): Stored => {
+    const fields = input ? all : all.filter(asked);
     const need = input ? fields.filter((f) => f.type.endsWith("!") && !f.hasDefault).map((f) => f.name) : [];
     return { type: "object", ...(fields.length ? { fields: Object.fromEntries(fields.map((f) => { const note = plain(f.note, FIELD_NOTE); return [f.name, note ? { ...shape(f.type), note } : shape(f.type)]; })) } : {}), ...(need.length ? { required: need } : {}) };
   };

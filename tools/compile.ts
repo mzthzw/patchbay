@@ -270,11 +270,11 @@ export function make(platform: Platform, list: { source: Source; reading: Readin
     const effect = effectOf(d, e.named, platform.category), rights = d.scopes ?? source.scopes, scopes = renewed(source.id, d.path, rights && (d.ordered ? rights : leastFirst(rights, effect, `${record} ${e.named.nouns.join(" ")}`)));
     const { path, base } = place(d, source, platform);
     // What is still open in the address, and nobody has said yet, is asked for with the call.
-    const said = new Set([...platform.blanks.map((b) => b.name), ...d.params.filter((p) => p.in === "path").map((p) => p.name)]);
+    const said = new Set([...platform.blanks.map((b) => b.name), ...platform.auth.flatMap((a) => (a.kind === "key" && a.in === "path" ? [a.name] : [])), ...d.params.filter((p) => p.in === "path").map((p) => p.name)]);
     const open = [...new Set(hasBlank(`${base ?? ""}${path}`))].filter((n) => !said.has(n)).map((n): Param => { const u = d.usual?.[n]; return { name: n, in: "path", required: true, type: "string", ...(u?.choices ? { choices: u.choices } : {}), ...(!cut && u?.value ? { example: u.value } : {}) }; });
     const always = Object.entries(source.headers ?? {}).filter(([n]) => !d.params.some((p) => p.in === "header" && p.name.toLowerCase() === n.toLowerCase())).map(([n, value]): Param => ({ name: n, in: "header", required: true, type: "string", choices: [value] }));
     const params = [...open, ...always, ...d.params];
-    const title = (!cut && vendorTitle(d.summary, e.named, d.method)) || titleOf(e.named, record);
+    const title = (!cut && vendorTitle(d.summary, e.named, d.method)) || titleOf(e.named, record, d.method);
     const note = cut || !d.note || sameWords(d.note, title) ? undefined : d.note;
     const alias = d.name && !(cut && source.kind === "postman") ? d.name : undefined;
     const { body, result } = prepared[i]!;

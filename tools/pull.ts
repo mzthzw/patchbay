@@ -83,7 +83,8 @@ function refsIn(text: string): string[] {
 }
 
 /** Addresses of the other files this one is made of, on the same site. `main`: the file it all starts from. */
-export function partsOf(text: string, url: string, kind: Source["kind"], main = url, from = url): string[] {
+export function partsOf(text: string, url: string, kind: Source["kind"], main = url, below?: string): string[] {
+  const from = below ?? url;
   const found = new Set<string>();
   // A part that is only text says nothing about a call.
   const add = (ref: string) => { try { const u = new URL(partAt(ref, from)); u.hash = ""; if ((kind === "openapi" || kind === "swagger") && /\.mdx?$/i.test(u.pathname)) return; if (u.origin === new URL(url).origin && u.href !== url) found.add(u.href); } catch { /* not an address */ } };
@@ -93,8 +94,8 @@ export function partsOf(text: string, url: string, kind: Source["kind"], main = 
   // A reference is one page, a list of pages, or pages below one folder.
   if (kind === "reference") {
     if (url !== main) return [];
-    if (/\.(md|txt)$/.test(new URL(url).pathname)) return linked(text, url);
-    if (from !== url) for (const m of text.matchAll(/href="([^"#?]+)/g)) { const at = new URL(m[1]!, url).href; if (at.startsWith(from) && at !== from && !/\.\w+$/.test(at)) add(at); }
+    if (/\.(md|txt)$/.test(new URL(url).pathname)) return linked(text, url).filter((u) => u.startsWith(below ?? ""));
+    if (below) for (const m of text.matchAll(/href="([^"#?]+)/g)) { const at = new URL(m[1]!, url).href; if (at.startsWith(from) && at !== from && !/\.\w+$/.test(at)) add(at); }
     return [...found];
   }
   // Only what lies in folders below the main file: the interfaces a client declares, not the client.

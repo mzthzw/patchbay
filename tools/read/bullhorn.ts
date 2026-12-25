@@ -20,7 +20,7 @@ export function readBullhorn(files: Files, source: Source): Reading {
   // Titles of its sections name a page, not a call: ours are made from the address.
   for (const d of out.operations) { d.summary = ""; if (d.method === "DELETE") d.params = d.params.filter((p) => p.in === "path"); }
   const any: Stored = { type: "object", note: "The fields of the kind of record named in the path", other: { type: "any" } }, id: Param = { name: "entityId", in: "path", required: true, type: "integer" }, kind: Param = { name: "entityType", in: "path", required: true, type: "string", note: "Candidate, JobOrder, Placement and so on" };
-  const general = (d: Partial<Draft> & Pick<Draft, "method" | "path" | "summary" | "verb">): Draft => ({ name: "", protocol: "rest", note: "", params: [kind], noun: ["entity"], ...d });
+  const general = (d: Partial<Draft> & Pick<Draft, "method" | "path" | "summary" | "verb">): Draft => ({ name: "", protocol: "rest", note: "", params: [kind], noun: ["entities"], ...d });
   const operations = out.operations.filter((d) => !(d.method !== "GET" && /^\/entity\/\{entityType\}(\/\{\w+\})?$/.test(d.path)));
   operations.push(
     general({ method: "PUT", path: "/entity/{entityType}", verb: "create", effect: "create", summary: "Create a record of any kind", body: any, media: "application/json" }),
@@ -41,14 +41,15 @@ export function readBullhorn(files: Files, source: Source): Reading {
       const one: Stored = /^to-one/i.test(type) ? pointer : /^to-many/i.test(type) ? { type: "array", items: pointer } : /^(integer|long|timestamp)/i.test(type) ? { type: "integer" } : /^(double|bigdecimal|float|decimal)/i.test(type) ? { type: "number" } : /^boolean/i.test(type) ? { type: "boolean" } : /^(string|text)/i.test(type) ? { type: "string" } : /^(composite|address|\w*(object|json))/i.test(type) ? { type: "object" } : { type: "any" };
       // A set of records is joined on afterwards, by a call of its own.
       fields[field] = { ...one, ...(says ? { note: says } : {}), ...(fixed || /^to-many/i.test(type) ? { readOnly: true as const } : {}) };
+      if (field === "id") fields[field]!.readOnly = true;
       if (needed && !fixed && !/default/i.test(says) && !/^(isDeleted|dateAdded|dateLastModified|owner|status)$/.test(field)) required.push(field);
     }
     if (Object.keys(fields).length < 3) continue;
     shapes[name] = { type: "object", fields };
-    const words = name.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase(), noun = words.split(" "), a = /^[aeiou]/.test(words) ? "an" : "a", of: Stored = { type: "object", ref: name }, asks = searched.has(name) ? "search" : "query";
+    const words = name.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase(), many = `${words.replace(/(?<=[^aeiou])y$/, "ie").replace(/(s|ch)$/, "$1e")}s`, noun = [many.replace(/ /g, "-")], a = /^[aeiou]/.test(words) ? "an" : "a", of: Stored = { type: "object", ref: name }, asks = searched.has(name) ? "search" : "query";
     const add = (d: Partial<Draft> & Pick<Draft, "method" | "path" | "summary" | "verb">) => operations.push({ name: "", protocol: "rest", note: "", params: [id], noun, ...d });
     const wanted: Param = { name: "fields", in: "query", required: true, type: "string", note: "Names of the fields to give back, with commas; * is all of them" };
-    add({ method: "GET", path: `/${asks}/${name}`, verb: "search", summary: `Search ${words.replace(/(?<=[^aeiou])y$/, "ie").replace(/(s|ch)$/, "$1e")}s`, params: [
+    add({ method: "GET", path: `/${asks}/${name}`, verb: "search", summary: `Search ${many}`, params: [
       { name: asks === "search" ? "query" : "where", in: "query", required: true, type: "string", note: asks === "search" ? "As in Lucene: lastName:Smith AND isDeleted:0" : "As in SQL: id > 0 AND isDeleted = false" }, wanted,
       { name: asks === "search" ? "sort" : "orderBy", in: "query", required: false, type: "string", note: "Field to order by; with - in front, the other way round" }, { name: "count", in: "query", required: false, type: "integer" }, { name: "start", in: "query", required: false, type: "integer" },
     ], pages: { how: "offset", ask: "start", size: "count" }, result: { type: "object", fields: { total: { type: "integer" }, start: { type: "integer" }, count: { type: "integer" }, data: { type: "array", items: of } } } });
