@@ -35,6 +35,8 @@ import type { Blueprint, Field, PlatformUse, Start, Step, Test, Tool } from "./t
 import { either, nearest, plural } from "./words.ts";
 import { quietEnd, quietOf } from "../runtime/quiet.ts";
 import { approvalsOf, capsOf } from "../runtime/settings.ts";
+import { namesPlace, namesPlaceAtAll } from "../runtime/sofar.ts";
+import { GONE } from "../options/read.ts";
 
 export interface CheckOptions {
   /** File and line of a place. */
@@ -116,7 +118,12 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
   const rename = (path: Path, name: string): Fix => renameAt(blueprint, path, name);
 
   // ---- the outside
-  shapeFaults(blueprint, BLUEPRINT, (path, says, fixes) => { bad.push(path.join("\0")); say(path, "stop", says, fixes); });
+  const gone = new Set(Object.values(GONE));
+  shapeFaults(blueprint, BLUEPRINT, (path, says, fixes) => {
+    // Nothing ever held to it, so a file that still names it works as it did.
+    if (gone.has(path.join("."))) return say(path, "note", `there is no setting "${path.join(".")}" any more, and nothing is done with it`, [put(path, null, "Take it out")]);
+    bad.push(path.join("\0")); say(path, "stop", says, fixes);
+  });
   const sound = (path: Path) => { const p = path.join("\0"); return !bad.some((x) => x === p || x.startsWith(p + "\0")); };
   const list = <T>(v: unknown): T[] => (Array.isArray(v) ? (v.filter(isObject) as T[]) : []);
   const platforms = list<PlatformUse>(b.platforms), tools = list<Tool>(b.tools), flows = list<Flow>(b.flows), tests = list<Test>(b.tests), starts = list<Start>(b.starts);
@@ -508,12 +515,28 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
       if (typeof f.from === "string") { const r = resolve(f.from); if (r.op) mark(r, who); else { const n = near(f.from, ["read"]); say([...at, name, "from"], "stop", `there is no call "${f.from}"${n.length ? `; nearest: ${n.join(", ")}` : ""}`, n.map((x) => put([...at, name, "from"], x))); } }
     }
   }
+  /** What an amount decides by itself: each is measured with what went to the same place that day. The limit of a day adds up everything as it is. */
+  function measures(): string[] { return [...(isObject(b.handover) && isObject((b.handover as { over?: unknown }).over) ? ["what is handed over"] : []), ...(approvalsOf(b).two ? ["asking a second person"] : []), ...(capsOf(b).amount ? ["the largest amount it moves"] : [])]; }
+  function priced(): boolean { return !!rules?.books?.some((n) => typeof n === "string" && Object.values(options.book?.(n)?.book?.facts ?? {}).some((f) => f?.type === "money")); }
+  /** A step that moves money and says neither to whom nor what for: several small ones cannot be told to be one large one. */
+  function apart(at: Path, ask: Tool["ask"]) {
+    const held = [...measures(), ...(isObject(ask) && "over" in ask ? [`asking over ${String(ask.over)}`] : []), ...(priced() ? ["a rule about the amount"] : [])];
+    if (!held.length) return;
+    const walk = (v: unknown, path: Path): void => {
+      if (Array.isArray(v)) return v.forEach((x, i) => walk(x, [...path, i]));
+      if (!isObject(v)) return;
+      const op = typeof v.call === "string" ? calls.get(resolve(v.call).op?.id ?? "") : undefined, use = op && platforms.find((p) => p.id === platformOf(op.id));
+      if (op?.effect === "money" && use && isObject(v.with) && !namesPlace(op, use, v.with)) say([...path, "with"], "note", `it says neither who is paid nor what for, so small payments cannot be added up: ${held.join(" and ")} looks at each one by itself`);
+      for (const key of ["steps", "do", "together"]) if (key in v) walk(v[key], [...path, key]);
+    };
+    walk(at.reduce<unknown>((n, k) => (n as Record<string, unknown> | undefined)?.[k as never], blueprint), at);
+  }
   /** What a tool is held to in money, where nobody says whether its platform counts in pounds or in pence. */
   function counted(name: string, ask: Tool["ask"]) {
-    const spend = isObject(rules?.spend), over = isObject(b.handover) && isObject((b.handover as { over?: unknown }).over), books = !!rules?.books?.some((n) => typeof n === "string" && Object.values(options.book?.(n)?.book?.facts ?? {}).some((f) => f?.type === "money"));
+    const spend = isObject(rules?.spend), books = priced();
     for (const id of by.get(name) ?? by.get(`flow ${name}`) ?? []) {
       const op = calls.get(id)!, use = platforms.find((p) => p.id === platformOf(id)), n = use ? platforms.indexOf(use) : -1;
-      const held = op.effect === "money" ? [...(spend ? [`the limit of ${String(rules!.spend!.perDay)} ${rules!.spend!.currency} a day`] : []), ...(over ? ["what is handed over"] : []), ...(approvalsOf(b).two ? ["asking a second person"] : []), ...(capsOf(b).amount ? ["the largest amount it moves"] : [])] : [];
+      const held = op.effect === "money" ? [...(spend ? [`the limit of ${String(rules!.spend!.perDay)} ${rules!.spend!.currency} a day`] : []), ...measures()] : [];
       if (op.effect !== "read" && isObject(ask) && "over" in ask) held.push(`asking over ${String(ask.over)}`);
       if (!use || (!held.length && !(books && op.effect === "money"))) continue;
       const field = unknownIn(op, use.money);
@@ -532,6 +555,7 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
   /** Whether what it does is asked about, and what is missing for money. */
   function asking(name: string, did: Effect[], ask: Tool["ask"], askAt: Path) {
     counted(name, ask);
+    if (did.includes("money")) apart(askAt.at(-1) === "ask" ? askAt.slice(0, -1) : askAt, ask);
     if (strongest(did) === "read" || !rules || !sound(["rules"])) return;
     if (ask === undefined) for (const e of new Set(did)) if (e !== "read" && !rules.ask?.[e] && [...(by.get(name) ?? by.get(`flow ${name}`) ?? [])].some((id) => calls.get(id)?.effect === e && may(settled, calls.get(id)!).level === "rules") && !out.some((p) => p.at === `rules.ask.${e}`)) say(["rules", "ask", e], "note", `"${name}" ${VERB[e]} and no rule says whether to ask first, so it asks every time`, [put(["rules", "ask", e], "always", "Always ask"), put(["rules", "ask", e], "never", "Run without asking")]);
     if (!did.includes("money")) return;
@@ -559,6 +583,8 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
     reach.push({ platform: name, calls: counts, scopes: scopesFor(mine, all) });
     if (!mine.length) { say(at, "stop", `its reach in ${title} covers no call at all`); continue; }
     for (const e of ["money", "access", "delete"] as const) if (counts[e] && !rules?.ask?.[e] && !use.access?.usual?.[e] && !rules?.books?.length) say(at, "note", `its reach covers ${plural(counts[e], `call`)} that ${{ money: "move money", access: "change access", delete: "delete" }[e]} in ${title}, and no rule speaks of ${e === "delete" ? "deleting" : e}; it asks a person every time`, [put(["rules", "ask", e], "always", "Say so in the rules"), put([...at, "effects"], r.effects.filter((x) => x !== e), "Leave them out")]);
+    const sums = counts.money ? [...measures(), ...(priced() ? ["a rule about the amount"] : [])] : [];
+    if (sums.length) { const lone = mine.filter((o) => { const op = o.effect === "money" ? shelf.get(o.id) : undefined; return op && !namesPlaceAtAll(op, use); }); if (lone.length) say(at, "note", `${plural(lone.length, "call")} in its reach that move money say neither who is paid nor what for (${lone.slice(0, 3).map((o) => o.id).join(", ")}${lone.length > 3 ? ", ..." : ""}), so small payments cannot be added up there: ${sums.join(" and ")} looks at each one by itself`); }
     if (Array.isArray(use.scopes)) { const lacks = mine.filter((o) => o.scopes?.length && !o.scopes.some((s) => use.scopes!.includes(s))).length; if (lacks) say(["platforms", platforms.indexOf(use), "scopes"], "note", `${plural(lacks, "call")} in its reach need scopes that are not asked for, and will be refused`, [put(["platforms", platforms.indexOf(use), "scopes"], null, "Ask for what it needs")]); }
   }
   const reached = (op: Light) => !!inReach(b.reach, platforms, op);

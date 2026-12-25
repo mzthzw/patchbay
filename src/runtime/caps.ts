@@ -8,6 +8,8 @@ import type { Person } from "./ports.ts";
 import type { World } from "./world.ts";
 import { amountText, unsureOf, type Amount } from "./money.ts";
 import { capsOf } from "./settings.ts";
+import { manyOf } from "./many.ts";
+import { measured, movesText, type SoFar } from "./sofar.ts";
 import { update } from "./stores.ts";
 import { isObject } from "./calls.ts";
 import { empty, text } from "./values.ts";
@@ -44,8 +46,8 @@ export function recordOf(op: Operation, given: Record<string, unknown>): string 
 interface Cap { key: string; most: number; add: number; full: (left: number) => string; /** Over the last seven days, and not since a day began. */ week?: true }
 const WRITES = new Set(["create", "change", "delete"]);
 
-/** Takes from every limit that this counts for, or says which is used up. `moved`: how much money it is. */
-export async function caps(scene: Scene, op: Operation, use: PlatformUse, given: Record<string, unknown>, moved: () => Amount | undefined, take: boolean): Promise<(() => Promise<void>) | undefined> {
+/** Takes from every limit that this counts for, or says which is used up. `moved`: how much money it is. `day`: with what went to the same place today. */
+export async function caps(scene: Scene, op: Operation, use: PlatformUse, given: Record<string, unknown>, moved: () => Amount | undefined, take: boolean, day?: SoFar): Promise<(() => Promise<void>) | undefined> {
   const { w } = scene, c = capsOf(w.blueprint), name = w.blueprint.name, at = `limit/${name}`, list: Cap[] = [];
   if (op.effect === "read") return undefined;
   const no = (says: string) => new Stopped("limit", `"${op.title}" was not done: ${says} Tell the person.`);
@@ -53,10 +55,15 @@ export async function caps(scene: Scene, op: Operation, use: PlatformUse, given:
     const a = moved(), most = amountText({ amount: c.amount.most, currency: c.amount.currency });
     if (!a || a.unsure) throw no(`this agent never moves more than ${most}, and ${a?.unsure ? unsureOf(platformName(w, use), a.unsure) : "how much this moves cannot be told"}.`);
     if (a.currency && a.currency !== c.amount.currency.toUpperCase()) throw no(`it is in ${a.currency}, and this agent never moves more than ${most}.`);
-    if (Math.abs(a.amount) > c.amount.most + 1e-9) throw no(`it moves ${amountText(a)}, and this agent never moves more than ${most}, whoever says yes.`);
+    if (measured(a, day) > c.amount.most + 1e-9) throw no(`${movesText(a, day)}, and this agent never moves more than ${most}, whoever says yes.`);
   }
-  if (c.writes !== undefined && WRITES.has(op.effect)) list.push({ key: `${at}/run/${scene.turn ?? scene.rec.run.id}/writes`, most: c.writes, add: 1, full: () => `it has made ${c.writes} changes in this run, and that is all it may.` });
-  if (op.effect === "change" && c.recordDay !== undefined) { const r = recordOf(op, given); if (r) list.push({ key: `${at}/record/${nameOf(use)}/${op.record}/${encodeURIComponent(r)}/${scene.today}`, most: c.recordDay, add: 1, full: () => `it has changed this record ${c.recordDay} ${c.recordDay === 1 ? "time" : "times"} today, and that is all it may.` }); }
+  const many = manyOf(op, given);
+  if (c.writes !== undefined && WRITES.has(op.effect)) list.push({ key: `${at}/run/${scene.turn ?? scene.rec.run.id}/writes`, most: c.writes, add: many.n, full: (left) => (many.n > 1 ? `it changes ${many.n} records at once, and in this run it may still change ${left}.` : `it has made ${c.writes} changes in this run, and that is all it may.`) });
+  if (op.effect === "change" && c.recordDay !== undefined) {
+    // Each record of a list by itself, and one that stands in it twice is changed twice.
+    const r = many.ids.length ? undefined : recordOf(op, given), all = many.ids.length ? many.ids : r ? [r] : [];
+    for (const [id, n] of all.reduce((m, x) => m.set(x, (m.get(x) ?? 0) + 1), new Map<string, number>())) list.push({ key: `${at}/record/${nameOf(use)}/${op.record}/${encodeURIComponent(id)}/${scene.today}`, most: c.recordDay, add: n, full: () => `it has changed ${many.ids.length > 1 ? id : "this record"} ${c.recordDay} ${c.recordDay === 1 ? "time" : "times"} today, and that is all it may.` });
+  }
   if (op.effect === "send" && (c.sends !== undefined || c.samePerson !== undefined)) {
     const to = sentTo(given), n = Math.max(1, to.length);
     if (c.sends !== undefined) list.push({ key: `${at}/run/${scene.turn ?? scene.rec.run.id}/sends`, most: c.sends, add: n, full: (left) => (n > 1 ? `it goes to ${n} people, and in this run it may still write to ${left}.` : `it has sent ${c.sends} messages in this run, and that is all it may.`) });

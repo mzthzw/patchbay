@@ -222,3 +222,19 @@ test("an event the platform never sends is noted, with the nearest it does, and 
   const [p] = said(["invoice.overdue", "payment.made"]); assert.equal(p!.level, "note"); assert.match(p!.says, /sends no event called "invoice\.overdu".*nearest: invoice\.overdue/); assert.equal(p!.fixes!.length > 0, true);
   assert.deepEqual(said([]), []); assert.deepEqual(said(["invoice.overdu"]), []);
 });
+test("a setting that was taken out is told of, stops nothing, and the fix takes it out", () => {
+  for (const [patch, place] of [[{ approvals: { away: "stand-in" } }, "approvals.away"], [{ limits: { warn: 80 } }, "limits.warn"], [{ calls: { share: 10 } }, "calls.share"]] as const) {
+    const p = at(patch, place); assert.equal(p.level, "note"); assert.match(p.says, /no setting .* any more, and nothing is done with it/); assert.deepEqual(mended(patch, place), []);
+    assert.deepEqual(found(patch).filter((x) => x.level === "stop"), []);
+  }
+  assert.equal(at({ approvals: { awy: "x" } }, "approvals.awy").level, "stop");
+});
+test("a payment that names nobody cannot be added up, and the check says so where an amount decides something", () => {
+  const ops = shelf(), pay = structuredClone(ops.get("ledger.payments.create")!); pay.body = { type: "object", fields: { amount: { type: "number" }, invoiceId: { type: "string" }, note: { type: "string" } }, required: ["amount"] };
+  const own = { ...ops, get: (id: string) => (id === pay.id ? pay : ops.get(id)) } as never, notes = (w: object, more: object) => check(patched(read(CHASER).blueprint, { platforms: { ledger: { money: "whole" } }, tools: { pay: { name: "pay", use: "Pays an invoice and gives the payment", input: { id: { type: "text", about: "x" } }, steps: [{ id: "p", call: pay.id, with: { amount: 5, ...w } }] } }, ...more }) as never, own).filter((x) => /added up/.test(x.says));
+  const two = { approvals: { two: { over: 1000, currency: "GBP", who: "osric.bell@brightwater.example" } } };
+  const [p] = notes({ note: "Rent" }, two); assert.equal(p?.at, "tools.pay.steps.p.with"); assert.equal(p.level, "note"); assert.match(p.says, /neither who is paid nor what for, .*asking a second person looks at each one by itself/);
+  assert.equal(notes({ note: "Rent" }, {}).length, 0); assert.equal(notes({ invoiceId: "input.id" }, two).length, 0);
+  assert.equal(notes({ invoiceId: "input.id" }, { ...two, reach: [{ platform: "ledger", effects: ["money"] }] }).length, 0);
+  delete pay.body.fields!.invoiceId; assert.match(notes({}, { ...two, reach: [{ platform: "ledger", effects: ["money"] }] }).find((x) => x.at === "reach.ledger")!.says, /1 call in its reach .*ledger\.payments\.create/);
+});

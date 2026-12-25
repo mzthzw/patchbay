@@ -4,7 +4,7 @@
 import { addDays, addTo, dayNumber, dayOf, dayText, isDate, isDay, isSpan, momentAt, spanText, stamp, workingBetween, type Span, type Working } from "./days.ts";
 import { dotted, parse, print, type Compare, type Node } from "./language.ts";
 import { isMoney, minus, moneyText, over, plus, round, times, type Money } from "./numbers.ts";
-import type { Coins, Fact } from "./types.ts";
+import type { Coins, Fact, SoFar } from "./types.ts";
 
 /** Why something could not be worked out. */
 export class Unclear {
@@ -38,11 +38,13 @@ export interface Case {
   before: readonly { call: string; given: Record<string, unknown>; got: unknown; at: string }[];
   /** Reads an amount as the platform counts it. */
   coin?: Coins;
+  /** What went to the same place earlier today, where money moves. */
+  sofar?: SoFar;
   /** Facts already known or read, before their kind is checked. An `Unclear` here is a read that failed. */
   known: Map<string, unknown>;
 }
 interface Frame { item: unknown; list: readonly unknown[]; of: Record<string, unknown> | undefined; has: Map<string, boolean>; up: Frame | undefined }
-export interface Cx { env: Env; case: Case; /** Facts once their kind is checked. */ facts: Map<string, unknown>; saw: Record<string, unknown> | undefined; /** Facts that must be read first. */ want: Set<string>; frame: Frame | undefined; steps: number; /** How a fact is found, compiled per call. */ find: ((name: string, cx: Cx) => unknown) | undefined }
+export interface Cx { env: Env; case: Case; /** Facts once their kind is checked. */ facts: Map<string, unknown>; saw: Record<string, unknown> | undefined; /** Facts that must be read first. */ want: Set<string>; frame: Frame | undefined; steps: number; /** The call's amount is taken with what went to the same place today. */ day?: boolean; /** How a fact is found, compiled per call. */ find: ((name: string, cx: Cx) => unknown) | undefined }
 export type Fn = (cx: Cx) => unknown;
 
 export const context = (env: Env, one: Case, find?: Cx["find"]): Cx => ({ env, case: one, facts: new Map(), saw: undefined, want: new Set(), frame: undefined, steps: 0, find });
@@ -323,7 +325,7 @@ export function compile(n: Node, env: Env, inWord: readonly string[] = []): Fn {
     case "empty": { const of = go(n.of), no = n.no; return (cx) => { const v = of(cx); if (unclear(v)) return v.kind === "missing" && !cx.case.open ? !no : v; return (nothing(v) || (Array.isArray(v) && v.length === 0)) !== no; }; }
     case "works": { const of = go(n.of), no = n.no; return (cx) => { const v = of(cx); if (unclear(v)) return v; if (!isDate(v)) return wrong(`${show(v)} is not a date`); return env.days.works(dayOf(v, env.days.zone)) !== no; }; }
     case "clock": { const of = go(n.of), time = n.time; return (cx) => { const v = of(cx); if (unclear(v)) return v; if (!isDate(v)) return wrong(`${show(v)} is not a date`); return new Date(momentAt(dayOf(v, env.days.zone), time, env.days.zone)).toISOString(); }; }
-    case "cmp": return comparing(n, go(n.a), go(n.b));
+    case "cmp": return comparing(n, go(n.a), go(n.b), env);
     case "sum": return summing(n.op, go(n.a), go(n.b), bareNumber(n.a) ? 1 : bareNumber(n.b) ? 2 : 0);
     case "call": return calling(n, env, go);
   }
@@ -354,7 +356,35 @@ function compilePath(path: string[], env: Env): Fn {
   };
 }
 
-function comparing(n: Node & { k: "cmp" }, a: Fn, b: Fn): Fn {
+/** Nothing of the case stands in it: an amount somebody wrote down. */
+const fixedIn = (n: Node, env: Env, seen: readonly string[] = []): boolean => {
+  switch (n.k) {
+    case "lit": case "money": return true;
+    case "neg": return fixedIn(n.of, env, seen);
+    case "sum": return fixedIn(n.a, env, seen) && fixedIn(n.b, env, seen);
+    case "word": { const of = env.words.get(n.word); return !!of && !seen.includes(n.word) && fixedIn(of, env, [...seen, n.word]); }
+    case "name": case "get": return dotted(n)?.[0] === "setting" && !Object.hasOwn(env.facts, "setting");
+    default: return false;
+  }
+};
+/** What the call moves, made up to what has gone to the same place today with it. */
+const up = (v: unknown, s: SoFar): unknown => {
+  if (isMoney(v)) return v.amount === s.now ? { amount: plus(v.amount, s.before), currency: v.currency } : v;
+  return typeof v !== "number" ? v : v === s.now ? plus(v, s.before) : s.by !== 1 && v === times(s.now, s.by) ? plus(v, times(s.before, s.by)) : v;
+};
+/** The same working out, with the day's amount for the call's own while `day` is on. */
+export function compileDay(n: Node, env: Env, plain = compile(n, env)): Fn {
+  const go = (x: Node): Fn => {
+    if (x.k === "sum") return summing(x.op, go(x.a), go(x.b), bareNumber(x.a) ? 1 : bareNumber(x.b) ? 2 : 0);
+    const f = x === n ? plain : compile(x, env);
+    return x.k === "lit" || x.k === "money" ? f : (cx) => up(f(cx), cx.case.sofar!);
+  };
+  const all = go(n);
+  return (cx) => (cx.day && cx.case.sofar ? all(cx) : plain(cx));
+}
+function comparing(n: Node & { k: "cmp" }, a: Fn, b: Fn, env: Env): Fn {
+  // An amount held against a fixed one is the day's. Held against what was read, such as what an invoice is for, it is the call's.
+  if (["<", "<=", ">", ">="].includes(n.op)) { if (fixedIn(n.b, env)) a = compileDay(n.a, env, a); else if (fixedIn(n.a, env)) b = compileDay(n.b, env, b); }
   const op = n.op, bare = bareNumber(n.a) ? 1 : bareNumber(n.b) ? 2 : 0;
   switch (op) {
     case "==": case "!=": return (cx) => { const x = a(cx), y = b(cx); const e = equal(x, y, cx, bare); return unclear(e) ? e : e === (op === "=="); };

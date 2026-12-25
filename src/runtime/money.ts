@@ -65,6 +65,8 @@ const inside = (s: Shape | undefined, k: string): Shape | undefined => { let at 
 const topOf = (op: Operation, side: "body" | "result", k: string): Shape | undefined => (side === "result" ? inside(op.result, k) : (op.params.find((p) => p.name === k) as unknown as Shape | undefined) ?? inside(op.body, k));
 const divided = (n: number, places: number) => Number((n / 10 ** places).toFixed(Math.max(places, 0) + 6));
 
+/** How many places after the point the smallest coin of a currency stands for on this platform. */
+export const placesIn = (op: Pick<Operation, "money">, currency: string | undefined): number => op.money?.places?.[currency?.toUpperCase() ?? ""] ?? placesOf(currency?.toUpperCase() ?? "");
 /** One number of a call, as money. */
 export function coin(op: Pick<Operation, "money">, name: string, s: Shape | undefined, n: number, currency: string | undefined, how: How = {}): Amount {
   // Without a description of the field, all that is known is how the platform writes such numbers.
@@ -73,7 +75,7 @@ export function coin(op: Pick<Operation, "money">, name: string, s: Shape | unde
   // Nothing that is counted in whole coins of the smallest kind has a part after the point, and nought is nought.
   if (unit === "whole" || n === 0 || (unit === undefined && !Number.isInteger(n))) return { amount: n, ...(currency ? { currency } : {}) };
   if (unit === undefined) return { amount: n, ...(currency ? { currency } : {}), unsure: name };
-  return { amount: divided(n, op.money?.places?.[c ?? ""] ?? placesOf(c ?? "")), ...(currency ? { currency } : {}), small: true };
+  return { amount: divided(n, placesIn(op, c)), ...(currency ? { currency } : {}), small: true };
 }
 
 /** How much money a call moves, as far as what is sent says. */

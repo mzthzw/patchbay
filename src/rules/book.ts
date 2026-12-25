@@ -4,7 +4,7 @@ import { dotted, LanguageError, parse, print, walk, type Node } from "./language
 import { readOn, watches, type On, type Place } from "./place.ts";
 import { asCell, lookUp, ready as readyTable, type CellFault, type ReadyTable } from "./tables.ts";
 import type { Fact, FactRead, Rule, RuleBook, Table } from "./types.ts";
-import { compile, inCurrency, joined, say, toNumber, Unclear, unclear, type Cx, type Env, type Fn } from "./work.ts";
+import { compile, compileDay, inCurrency, joined, say, toNumber, Unclear, unclear, type Cx, type Env, type Fn } from "./work.ts";
 import { isMoney } from "./numbers.ts";
 
 export interface ReadyRule {
@@ -100,7 +100,7 @@ export function ready(book: RuleBook, layer = 0): { ready: ReadyBook; faults: Fa
   const at: ReadyBook["at"] = new Map(), reads: ReadyBook["reads"] = new Map();
   const out: ReadyBook = { book, env, tables, versions, rules: [], words, at, reads };
   if (book.day !== undefined) { const n = read(["day"], book.day); out.day = n ? compile(n, env) : () => new Unclear("unknown", "the day whose rules hold cannot be read"); }
-  for (const t of book.tables ?? []) columns.set(t, t.in.map((c) => { const n = read(["tables", t.id, "in", c.name], c.is ?? pathText(c.name)); return n ? compile(n, env) : () => new Unclear("unknown", `the column ${c.name} cannot be read`); }));
+  for (const t of book.tables ?? []) columns.set(t, t.in.map((c) => { const n = read(["tables", t.id, "in", c.name], c.is ?? pathText(c.name)); return n ? compileDay(n, env) : () => new Unclear("unknown", `the column ${c.name} cannot be read`); }));
   columnsOf.set(out, columns);
 
   // Facts found in the call's own fields. Their expressions see the call and not the other facts, so none can go round in a ring.

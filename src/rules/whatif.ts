@@ -38,7 +38,7 @@ export async function whatIf(past: readonly Past[], now: RuleBook[], uses: { /**
   const next = open(now), before = uses.was ? open(uses.was) : undefined;
   for (const p of calls) {
     one = p; clock = Date.parse(p.at);
-    const moment = { on: p.on, fields: p.fields, person: p.person, agent: p.agent, conversation: p.conversation, today: p.today, before: p.before, now: clock, known: p.read, ...(p.setting ? { setting: p.setting } : {}), ...(p.roots ? { roots: p.roots } : {}) };
+    const moment = { on: p.on, fields: p.fields, person: p.person, agent: p.agent, conversation: p.conversation, today: p.today, before: p.before, ...(p.sofar ? { sofar: p.sofar } : {}), now: clock, known: p.read, ...(p.setting ? { setting: p.setting } : {}), ...(p.roots ? { roots: p.roots } : {}) };
     missing = [];
     const a = before ? await before.judge(moment) : undefined;
     missing = [];

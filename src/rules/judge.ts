@@ -10,7 +10,7 @@ import { isMoney, moneyText, plus } from "./numbers.ts";
 import { fits, placeText, watches, type Place } from "./place.ts";
 import { modelReader, readable, type Reader } from "./reader.ts";
 import { whoIn } from "./tables.ts";
-import type { Coins, Per, RuleBook, Ruling, Who } from "./types.ts";
+import type { Coins, Per, RuleBook, Ruling, SoFar, Who } from "./types.ts";
 import { context, equal, inCurrency, nothing, say, toNumber, truth, unclear, Unclear, type Case, type Cx } from "./work.ts";
 
 /** A yes that was given: whose, and to which rule. */
@@ -28,6 +28,8 @@ export type RuleMoment = Moment & {
   now?: number;
   /** Reads an amount as the platform counts it. Absent: numbers are taken as they stand. */
   coin?: Coins;
+  /** What went to the same place earlier today, where money moves. */
+  sofar?: SoFar;
 };
 export type RuleVerdict = Omit<Verdict, "ask"> & {
   ask?: { rule: string; says: string; who: Who; within?: string; late?: unknown; /** Ids and emails of people whose yes will not count. */ not?: string[] }[];
@@ -37,7 +39,7 @@ export type RuleVerdict = Omit<Verdict, "ask"> & {
   looked: number;
 };
 /** A call that was judged, whole enough to be judged again under other rules. */
-export interface Past { id: string; at: string; on: Moment["on"]; fields: Record<string, unknown>; person: Person; agent: string; conversation: string; today: string; setting?: Record<string, unknown>; roots?: Record<string, unknown>; before: Moment["before"]; /** Facts that were read for it. */ read: Record<string, unknown>; readings: { rule: string; found: string }[]; go: Verdict["go"]; rulings: Ruling[] }
+export interface Past { id: string; at: string; on: Moment["on"]; fields: Record<string, unknown>; person: Person; agent: string; conversation: string; today: string; setting?: Record<string, unknown>; roots?: Record<string, unknown>; before: Moment["before"]; sofar?: SoFar; /** Facts that were read for it. */ read: Record<string, unknown>; readings: { rule: string; found: string }[]; go: Verdict["go"]; rulings: Ruling[] }
 
 export interface RuleUses {
   store: Store; read: Read; think?: Think;
@@ -50,7 +52,7 @@ export interface RuleUses {
 }
 
 export const placeOf = (on: Moment["on"]): Place => ("answer" in on ? { answer: true } : on as Place);
-interface Applied { r: ReadyRule; state: "yes" | Unclear; saw: Record<string, unknown>; why?: string }
+interface Applied { r: ReadyRule; state: "yes" | Unclear; saw: Record<string, unknown>; why?: string; /** Only with what went to the same place today. */ more?: true; /** Only without it. */ left?: true }
 interface Scene { place: Place; moment: RuleMoment; now: number; fields: Record<string, unknown>; known: Map<ReadyBook, Map<string, unknown>>; got: Map<string, Promise<unknown>> }
 
 const HOLD = 15 * 6e4;
@@ -78,7 +80,7 @@ class Books {
 const caseOf = (s: Scene, b: ReadyBook, fields = s.fields): Case => {
   const m = s.moment;
   return {
-    fields, now: s.now, today: b.book.calendar && m.now !== undefined ? dayIn(b.env.days.zone, s.now) : m.today, before: m.before, known: s.known.get(b) ?? new Map(), ...(m.coin ? { coin: m.coin } : {}),
+    fields, now: s.now, today: b.book.calendar && m.now !== undefined ? dayIn(b.env.days.zone, s.now) : m.today, before: m.before, known: s.known.get(b) ?? new Map(), ...(m.coin ? { coin: m.coin } : {}), ...(m.sofar?.before ? { sofar: m.sofar } : {}),
     roots: { ...m.roots, person: m.person, setting: m.setting, call: "call" in m.on ? { id: m.on.call, platform: m.on.platform, record: m.on.record, effect: m.on.effect } : "tool" in m.on ? { tool: m.on.tool } : undefined, ...("answer" in m.on ? { answer: m.on.answer } : {}) },
   };
 };
@@ -122,14 +124,27 @@ export function weigh(rules: readonly ReadyRule[], s: Scene, want: Want, cxs = n
     }
     if (!r.when) { out.push({ r, state: "yes", saw }); continue; }
     cx!.saw = saw;
-    const v = truth(r.when(cx!));
+    const alone = truth(r.when(cx!)), v = together(r, alone, cx!);
     cx!.saw = undefined;
-    if (v === true) out.push({ r, state: "yes", saw });
+    if (v === "left") out.push({ r, state: "yes", saw, left: true });
+    else if (v === "more") out.push({ r, state: "yes", saw, more: true, why: cx!.case.sofar!.says });
+    else if (v === true) out.push({ r, state: "yes", saw });
     else if (unclear(v)) { out.push({ r, state: v, saw }); wanted(want, r.book, cx!); }
     else if (cx!.want.size) cx!.want.clear();
   }
-  return out;
+  // Where the day's amount has another rule ask or stop, one that asks for the smaller amount has nothing left to say.
+  return out.some((a) => a.more && ["ask", "stop"].includes(a.r.rule.then?.do)) ? out.filter((a) => !a.left) : out;
 }
+/** A rule on an amount, weighed with what went to the same place today: what stops or asks does so for either, and what lets go must hold for both. */
+function together(r: ReadyRule, alone: boolean | Unclear, cx: Cx): boolean | Unclear | "more" | "left" {
+  const what = r.rule.then?.do;
+  if (!cx.case.sofar || what === "set" || unclear(alone)) return alone;
+  const v = withDay(cx, () => truth(r.when!(cx)));
+  if (unclear(v) || v === alone) return v;
+  return what === "allow" ? false : v ? "more" : what === "ask" ? "left" : true;
+}
+/** Works something out with the day's amount in place of the one call's. */
+function withDay<T>(cx: Cx, run: () => T): T { const was = cx.day; cx.day = true; try { return run(); } finally { cx.day = was; } }
 /** Only what a rule turned on is read: one half of an "and" that is already false asks for nothing. */
 function wanted(want: Want, b: ReadyBook, cx: Cx): void { if (!cx.want.size) return; let have = want.get(b); if (!have) want.set(b, (have = new Set())); for (const w of cx.want) have.add(w); cx.want.clear(); }
 /** What acting on a rule will need, now that it is known to apply. */
@@ -266,7 +281,7 @@ export function openKeeper(books: RuleBook[], uses: RuleUses): Keeper {
             }
             case "ask": { const not = a.r.also ? a.r.also(cx) : undefined; if (unclear(not) && not.kind !== "missing") { cannot(a, not.why); break; } ask(a, t.who, cx, unclear(not) ? undefined : not, t); break; }
             case "look": {
-              const l = look(a.r.book, t.table, {}, cx);
+              const l = withDay(cx, () => look(a.r.book, t.table, {}, cx));
               const got = "why" in l ? l.why : l.got;
               if (unclear(got)) { cannot(a, got.why); break; }
               const rows = Array.isArray(got) ? got : [got], where = `${"rows" in l ? l.rows.map((r) => `row ${r + 1}`).join(", ") || "no row" : ""} of ${t.table}`;
@@ -292,7 +307,7 @@ export function openKeeper(books: RuleBook[], uses: RuleUses): Keeper {
         }
       };
       const ask = (a: Applied, who: Who, cx: Cx, not: unknown, more: { within?: string; late?: unknown }, why?: string) => {
-        const w = settled(who, a.r.book, cx);
+        const w = withDay(cx, () => settled(who, a.r.book, cx));
         if (unclear(w)) return cannot(a, w.why);
         const barred = (nothing(not) ? [] : [not].flat()).map(String), said = m.yes?.filter((y) => y.rule === a.r.rule.id || y.rule === `${a.r.book.book.name}/${a.r.rule.id}`) ?? [];
         const good = said.filter((y) => !barred.some((b) => b === y.by.id || (y.by.email && b.toLowerCase() === y.by.email.toLowerCase())));
@@ -340,7 +355,7 @@ export function openKeeper(books: RuleBook[], uses: RuleUses): Keeper {
     if (uses.past) {
       const read: Record<string, unknown> = {};
       for (const k of s.known.values()) for (const [n, v] of k) if (!unclear(v)) read[n] = v;
-      await uses.past({ id: hashed(`${at}${momentKey(m)}`), at, on: m.on, fields: m.fields, person: m.person, agent: m.agent, conversation: m.conversation, today: m.today, ...(m.setting ? { setting: m.setting } : {}), ...(m.roots ? { roots: m.roots } : {}), before: m.before, read, readings, go, rulings });
+      await uses.past({ id: hashed(`${at}${momentKey(m)}`), at, on: m.on, fields: m.fields, person: m.person, agent: m.agent, conversation: m.conversation, today: m.today, ...(m.setting ? { setting: m.setting } : {}), ...(m.roots ? { roots: m.roots } : {}), before: m.before, ...(m.sofar ? { sofar: m.sofar } : {}), read, readings, go, rulings });
     }
     return verdict;
   }

@@ -26,7 +26,9 @@ import { realClock, type Clock, type Known, type World } from "./world.ts";
 import { agreed } from "./yeses.ts";
 import { before, saysTwice, went } from "./twice.ts";
 import { caps, counted } from "./caps.ts";
-import { capsOf } from "./settings.ts";
+import { dayText, measured, movesText, putDown, soFar, type SoFar } from "./sofar.ts";
+import { manyOf } from "./many.ts";
+import { approvalsOf, capsOf } from "./settings.ts";
 
 /** What one piece of work happens in: whose it is, what went before it, and where it is written down. */
 export interface Scene {
@@ -69,7 +71,7 @@ export interface Want {
 }
 /** Somebody has to say yes. `rule`: the rule or setting that says so. */
 export interface Asking { rule: string; says: string; who: Who; within?: string; late?: unknown; not?: string[]; from?: Record<string, string>; /** Somebody else than whoever said yes before. */ other?: true; /** Not whoever asked for it. */ notOwn?: true }
-export interface Looked { want: Want; may: May; given: Record<string, unknown>; asks: Asking[]; say: string[]; hide: string[]; rulings: Ruling[]; moment: Moment; keepers: RuleKeeper[] }
+export interface Looked { want: Want; may: May; given: Record<string, unknown>; asks: Asking[]; say: string[]; hide: string[]; rulings: Ruling[]; moment: Moment; keepers: RuleKeeper[]; /** What went to the same place today, where money moves. */ day?: SoFar | undefined; /** Something here is measured with it. */ held?: boolean }
 
 export type StopKind = "off" | "rule" | "wrong" | "no right" | "sign in" | "limit" | "failed" | "not known" | "gone" | "over";
 /** It was not done, and why. `says` is for the model, which passes it on. */
@@ -126,21 +128,22 @@ export async function look(scene: Scene, want: Want): Promise<Looked> {
   }
 
   const cut = sending(want.given, m.send);
-  m = asksOver(scene, want, cut.given, m);
+  // What cannot be known yet is judged when it is.
+  const open = waits(cut.given), held = !!(approvalsOf(b).two || capsOf(b).amount || b.handover?.over || w.rules || (isObject(want.tool?.ask) && "over" in want.tool!.ask));
+  let day = open ? undefined : await soFar(scene, op, use, cut.given);
+  m = asksOver(scene, want, cut.given, m, day);
   if (cut.wrong.length) throw new Stopped("off", `"${op.title}" was not done: ${cut.wrong.join(", ")} may not be sent.`);
-  const moment = (given: Record<string, unknown>) => ({ on: onOf(op, use), fields: given, agent: b.name, conversation: scene.talk, person: person ?? nobody, today: scene.today, before: scene.before, setting: scene.settings, now: clockOf(w).now(), coin: coinsOf(scene, op, use, given), ...(want.scope ? { roots: around(op, want.scope) } : {}), ...(want.yes?.length ? { yes: want.yes } : {}) });
+  const moment = (given: Record<string, unknown>) => ({ on: onOf(op, use), fields: given, agent: b.name, conversation: scene.talk, person: person ?? nobody, today: scene.today, before: scene.before, setting: scene.settings, now: clockOf(w).now(), coin: coinsOf(scene, op, use, given), ...(day && (day.before || day.cannot) ? { sofar: { now: day.now.amount, before: day.before, by: day.by, says: dayText(day) } } : {}), ...(want.scope ? { roots: around(op, want.scope) } : {}), ...(want.yes?.length ? { yes: want.yes } : {}) });
   let given = cut.given;
   const looked: Looked = { want, may: m, given, asks: [], say: [], hide: [], rulings: [], moment: moment(given), keepers: [] };
 
-  // What cannot be known yet is judged when it is.
-  const open = waits(given);
   const limits = limitsOf(w, op, m, m.from), keepers = [...(limits ? [limits] : []), ...(w.rules ? [w.rules] : [])];
   let free = false;
   if (!open) for (const k of keepers) {
     const v = await k.judge(looked.moment) as Awaited<ReturnType<RuleKeeper["judge"]>> & { free?: boolean };
     looked.rulings.push(...v.rulings);
     if (v.go === "stop") throw new Stopped("rule", v.tell ?? "A rule does not allow this.", { rulings: v.rulings });
-    if (v.set) { given = merge(given, v.set); looked.given = given; looked.moment = moment(given); }
+    if (v.set) { given = merge(given, v.set); looked.given = given; day = await soFar(scene, op, use, given); looked.moment = moment(given); }
     if (v.go === "ask") for (const a of v.ask ?? []) looked.asks.push({ ...a, who: a.who });
     looked.hide.push(...(v.hide ?? [])); looked.say.push(...(v.say ?? []));
     if (v.free) free = true;
@@ -165,10 +168,14 @@ export async function look(scene: Scene, want: Want): Promise<Looked> {
     if (m.go === "ask" && m.level === "house" && !looked.asks.length) looked.asks.push({ rule: `setting:${m.from || m.level}`, says: m.says, who: approver(b) });
   }
 
-  // Whoever is asked anyway is told that it is the second time. Where nobody is asked, somebody is now.
-  const once = open || read ? undefined : await before(scene, op, use, given);
-  if (once) { const [first, ...rest] = looked.asks; looked.asks = first ? [{ ...first, says: `${first.says.replace(/[.]?$/, ".")} ${saysTwice(once)}` }, ...rest] : [{ rule: "guards.twice", says: saysTwice(once), who: approver(b) }]; }
-  if (!read) looked.asks = agreed(scene, op, use, given, looked.asks, open);
+  // One more reason beside whatever is asked, and a question of its own where nobody is asked.
+  const also = (rule: string, says: string) => { const [first, ...rest] = looked.asks; looked.asks = first ? [{ ...first, says: `${first.says.replace(/[.]?$/, ".")} ${says}` }, ...rest] : [{ rule, says, who: approver(b) }]; };
+  const once = open || read ? undefined : await before(scene, op, use, given), many = open || read ? undefined : manyOf(op, given);
+  if (once) also("guards.twice", saysTwice(once));
+  if (many?.cannot) also("guards.many", `${many.cannot[0]!.toUpperCase()}${many.cannot.slice(1)}.`);
+  if (day && (day.cannot ? held : looked.asks.length && day.before)) also("guards.split", dayText(day));
+  looked.day = day; looked.held = held;
+  if (!read) looked.asks = agreed(scene, op, use, given, looked.asks, open, day);
 
   const wrong = misfits(op, given, waits).filter((x) => !x.maybe && !op.params.some((p) => p.name === x.at[0] && (isSetting(p) || fixed(op, p))));
   if (wrong.length) throw new Stopped("wrong", `"${op.title}" was not sent, because it would be refused: ${wrong.slice(0, 6).map((x) => x.says).join("; ")}.`);
@@ -177,8 +184,8 @@ export async function look(scene: Scene, want: Want): Promise<Looked> {
     if (held.length) throw new Stopped("wrong", `"${op.title}" was not sent, because ${name} would refuse it: ${held.slice(0, 4).map((x) => x.says).join(" ")}`);
   }
   await guarded(scene, op, use, given, open, false);
-  if (op.effect === "money" && !open) { passes(scene, op, use, given); await spending(scene, op, use, given, false); }
-  if (!open) await caps(scene, op, use, given, () => movedBy(scene, op, use, given, capsOf(b).amount?.currency), false);
+  if (op.effect === "money" && !open) { passes(scene, op, use, given, day); await spending(scene, op, use, given, false); }
+  if (!open) await caps(scene, op, use, given, () => movedBy(scene, op, use, given, capsOf(b).amount?.currency), false, day);
   return looked;
 }
 /** Who says yes where no rule names anybody. */
@@ -204,11 +211,13 @@ async function guarded({ w, person, talk, today, settings }: Scene, op: Operatio
   for (const [i, l] of (g.limits ?? []).entries()) for (const [what, most] of [["calls", l.calls], ["writes", op.effect === "read" ? undefined : l.writes]] as const) {
     if (most === undefined) continue;
     const key = `limit/${w.blueprint.name}/${i}.${what}/${l.per === "day" ? today : talk}`;
-    let full = false;
+    const add = what === "writes" && !open ? manyOf(op, given).n : 1;
+    let left: number | undefined;
     // Counted and looked at in one go, so that two at the same time cannot both be the last.
-    if (count) await update<number>(w.store, key, (n) => ((full = (n ?? 0) >= most) ? undefined : (n ?? 0) + 1), 40 * 86400);
-    else full = Number((await w.store.get(key))?.value ?? 0) >= most;
-    if (full) throw new Stopped("limit", `"${op.title}" was not done: it has reached its limit of ${most} ${what} for ${l.per === "day" ? "today" : "this conversation"}. Tell the person.`);
+    const fits = (n = 0) => { left = n + add > most ? Math.max(0, most - n) : undefined; return left === undefined ? n + add : undefined; };
+    if (count) await update<number>(w.store, key, fits, 40 * 86400);
+    else fits(Number((await w.store.get(key))?.value ?? 0));
+    if (left !== undefined) throw new Stopped("limit", `"${op.title}" was not done: ${left ? `it changes ${add} records at once, and ${left} of ${most} ${what} are left` : `it has reached its limit of ${most} ${what}`} for ${l.per === "day" ? "today" : "this conversation"}. Tell the person.`);
   }
 }
 
@@ -228,7 +237,7 @@ const coinsOf = (s: Scene, op: Operation, use: PlatformUse, given: Record<string
   return a && { amount: a.amount, ...(a.currency ?? seen ? { currency: a.currency ?? seen! } : {}), ...(a.unsure ? { unsure: unsureOf(platformName(s.w, hit.use), a.unsure) } : {}) };
 };
 /** `ask: { over }` of a tool: the amount as people say it, whatever the platform counts in. */
-function asksOver(s: Scene, want: Want, given: Record<string, unknown>, m: May): May {
+function asksOver(s: Scene, want: Want, given: Record<string, unknown>, m: May, day: SoFar | undefined): May {
   const ask = want.tool?.ask;
   if (!isObject(ask) || m.level !== "tool" || m.go === "no" || want.op.effect === "read") return m;
   const { over, field, currency } = ask as { over: number; field: string; currency?: string }, bare = (v: string) => v.trim().replace(/^=\s*/, "").replace(/^\{([^{}]*)\}$/, "$1").trim();
@@ -240,15 +249,15 @@ function asksOver(s: Scene, want: Want, given: Record<string, unknown>, m: May):
   if (!at && want.scope) for (const x of steps(want.tool!.steps)) { const h = find(s.w, x.call); if (h && h.op.effect !== "read" && (at = pathTo(x.with))) { hit = h; try { n = Number(evaluate(field, want.scope)); } catch { n = NaN; } break; } }
   const one = at && Number.isFinite(n) ? amountAt(hit!.op, "body", at, hit === want ? given : {}, n!, { use: hit!.use.money, currency: a?.currency ?? currency }) : want.op.effect === "money" ? a : undefined;
   if (!one) return m;
-  const other = one.currency ?? a?.currency, more = !!one.unsure || Math.abs(one.amount) > over || (!!currency && !!other && other !== currency.toUpperCase());
+  const other = one.currency ?? a?.currency, more = !!one.unsure || !!day?.cannot || (a && Math.abs(one.amount) === Math.abs(a.amount) ? measured(one, day) : Math.abs(one.amount)) > over || (!!currency && !!other && other !== currency.toUpperCase());
   return more ? { ...m, go: "ask" } : at ? { ...m, go: "yes" } : m;
 }
 
 /** `handover.over`: what moves more goes to a person, and so does what cannot be told. */
-function passes(s: Scene, op: Operation, use: PlatformUse, given: Record<string, unknown>) {
+function passes(s: Scene, op: Operation, use: PlatformUse, given: Record<string, unknown>, day: SoFar | undefined) {
   const o = s.w.blueprint.handover?.over, a = o && movedBy(s, op, use, given, o.currency);
-  if (!o || (a && !a.unsure && a.amount <= o.amount && (!o.currency || !a.currency || a.currency === o.currency.toUpperCase()))) return;
-  throw new Stopped("over", `"${op.title}" was not done: ${a?.unsure ? unsureOf(platformName(s.w, use), a.unsure) : a ? `it moves ${amountText(a)}` : "how much it moves cannot be told"}, and more than ${o.amount}${o.currency ? ` ${o.currency}` : ""} is for a person to do.`);
+  if (!o || (a && !a.unsure && (day ? measured(a, day) : a.amount) <= o.amount && (!o.currency || !a.currency || a.currency === o.currency.toUpperCase()))) return;
+  throw new Stopped("over", `"${op.title}" was not done: ${a?.unsure ? unsureOf(platformName(s.w, use), a.unsure) : a ? movesText(a, day) : "how much it moves cannot be told"}, and more than ${o.amount}${o.currency ? ` ${o.currency}` : ""} is for a person to do.`);
 }
 
 /** Money moved today, against `rules.spend`. What cannot be worked out is not let through. */
@@ -275,9 +284,12 @@ export async function make(scene: Scene, looked: Looked): Promise<unknown> {
   const id = rec.step({ kind: "call", call: op.id, platform: nameOf(use), effect: op.effect, title: op.title, state: "running", send: sent, ...(coins ? { coins } : {}), may: { go: m.go, from: m.from, says: m.says }, ...(looked.rulings.length ? { rulings: looked.rulings } : {}), ...(want.in ? { in: want.in } : {}), ...(want.step ? { step: want.step } : {}), ...(want.turn !== undefined ? { turn: want.turn } : {}) });
   let back: (() => Promise<void>) | undefined, uncount: (() => Promise<void>) | undefined;
   try {
-    uncount = await caps(scene, op, use, given, () => movedBy(scene, op, use, given, capsOf(w.blueprint).amount?.currency), true);
+    uncount = await caps(scene, op, use, given, () => movedBy(scene, op, use, given, capsOf(w.blueprint).amount?.currency), true, looked.day);
     if (op.effect === "money") back = await spending(scene, op, use, given, true);
     await guarded(scene, op, use, given, false, true);
+    const put = await putDown(scene, op, use, given, looked.day);
+    if (put) { const was = back; back = async () => { await was?.(); await put.back(); }; }
+    if (put?.more && looked.held) throw new Stopped("limit", `"${op.title}" was not done: another payment to the same place went out while this one was being looked at. Look at what was paid today, and then try again.`);
     const { value, login, status, more } = await send(scene, op, use, given, { key: want.key, ...(want.pages ? { pages: want.pages } : {}) });
     await went(scene, op, use, given);
     if (more) looked.say.push("There are more than these: only the first pages were read. Do not take what is missing here as not there.");
