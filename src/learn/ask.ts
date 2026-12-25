@@ -5,10 +5,11 @@ import { slug, uniq } from "../guide/words.ts";
 import { orders } from "../knowledge/report.ts";
 import type { Fact } from "../rules/types.ts";
 import type { Induced } from "./induce.ts";
-import { asFact, judge, shown } from "./judge.ts";
+import { flat } from "./prove.ts";
+import { asFact, count, judge, renamed, shown, UNSETTLED } from "./judge.ts";
 import type { Claim } from "./patterns.ts";
 import { every } from "./reader.ts";
-import type { Case, Found, Line, Opened, Passage, Reader, Sheet, Source } from "./types.ts";
+import type { Case, Found, Line, Opened, Passage, Reader, Sheet, Source, Untaken, Work } from "./types.ts";
 
 type Text = { source: Source; opened: Opened };
 const T = { type: "string" }, MAYBE = { type: ["string", "null"] }, list = (items: unknown) => ({ type: "array", items }), one = (...x: string[]) => ({ type: "string", enum: x }), obj = (p: Record<string, unknown>) => ({ type: "object", properties: p, required: Object.keys(p), additionalProperties: false });
@@ -25,6 +26,14 @@ export function laid({ source, opened }: Text, most = 60_000): string {
   return out.join("\n");
 }
 
+/** The first quote in what was given back for one conversation or document that does not stand where it says, so that it is put right at once and not lost later. */
+export function misquoted(got: unknown, w: Work): string | undefined {
+  if (w.part !== "Reading calls" && w.part !== "Reading documents") return undefined; const lines = new Map(w.text.split("\n").flatMap((l) => { const m = /^\[([^\]]+)\] (.*)$/.exec(l); return m ? [[m[1]!, flat(m[2]!)] as const] : []; })), whole = flat(w.text);
+  const bad = (at: unknown, words: unknown, where: string): string | undefined => { if (typeof at !== "string" || typeof words !== "string" || !words.trim()) return undefined; const s = flat(words); return lines.get(at)?.includes(s) || (s.length >= 12 && whole.includes(s)) ? undefined : `${where}: “${words.slice(0, 160)}” does not stand at ${at}. ${lines.has(at) ? "Copy it letter for letter from one line" : "There is no such place"}`; };
+  const go = (v: any, where: string): string | undefined => { if (Array.isArray(v)) { for (const [i, x] of v.entries()) { const b = go(x, `${where}[${i}]`); if (b) return b; } return undefined; } if (!v || typeof v !== "object") return undefined; const b = bad(v.at, v.words, where) ?? bad(v.end_at, v.end_words, `${where}.end`) ?? bad(v.why_at, v.why_words, `${where}.why`); if (b) return b; for (const [k, x] of Object.entries(v)) { const y = go(x, `${where}.${k}`); if (y) return y; } return undefined; };
+  return go(got, "it");
+}
+
 const LANGUAGE = `A condition is written over the facts, by name: days_late > 5 and service == "Standard". Money carries its currency: amount > 100 GBP. There are and, or, not, ==, !=, <, <=, >, >=, in ["a", "b"], is empty. A yes/no fact stands alone: cover, not cover. "wanted" is what was asked for: wanted == "refund".`;
 
 // ---- what cases are read for
@@ -37,8 +46,9 @@ const SAY_SHEET = `You prepare the reading of a company's calls, chats and ticke
 - ends: how a matter can end, told apart wherever the company would treat them differently: "full refund", "part refund", "turned down", "sent to a manager". Three to eight.
 - facts: what is known when it is decided and could decide it: days, amounts, which service, whether there is a photograph, who is asking, whether they were let down before. Take every condition in the documents, and also what staff in the conversations seem to go by though no document says so. Numbers are better than choices: days_late and not "very late". Six to twenty. Not the outcome itself, and nothing that only comes after it.
 Names and ids are lower case with underscores.`;
-export async function sheetOf(r: Reader, docs: Text[], sample: Text[], had?: Sheet): Promise<{ sheet: Sheet; job: string; title: string }> {
-  const g = await r.ask<GotSheet>({ part: "What to look for", hard: "find", say: `${SAY_SHEET}${had ? `\nThis was settled before, and is kept as it is; add only what is new: ${JSON.stringify(had)}` : ""}`, shape: SHEET, text: [...docs.map((d) => laid(d, 40_000)), ...sample.map((d) => laid(d, 5000))].join("\n\n").slice(0, 260_000) });
+/** `cols`: what the columns of the lists say, told first so that nothing gets a second name. */
+export async function sheetOf(r: Reader, docs: Text[], sample: Text[], had?: Sheet, cols?: Sheet): Promise<{ sheet: Sheet; job: string; title: string }> {
+  const g = await r.ask<GotSheet>({ part: "What to look for", hard: "find", say: `${SAY_SHEET}${cols && Object.keys(cols.facts).length ? `\nThe columns of the lists are facts already, under these names: ${JSON.stringify(cols.facts)}. Take each into your conditions by that name, and do not make it a fact a second time under another. What was asked for there: ${cols.wanted.map((w) => w.id).join(", ")}. How it ended there: ${cols.ends.map((e) => e.id).join(", ")}. Give only what is not there yet.` : ""}${had ? `\nThis was settled before, and is kept as it is; add only what is new: ${JSON.stringify(had)}` : ""}`, shape: SHEET, text: [...docs.map((d) => laid(d, 40_000)), ...sample.map((d) => laid(d, 5000))].join("\n\n").slice(0, 260_000) });
   const byId = <X extends { id: string }>(l: X[]) => uniq(l.map((x) => ({ ...x, id: snake(x.id) })), (x) => x.id);
   const facts: Record<string, Fact> = {}; for (const f of g.facts) { const n = snake(f.name); if (n === "wanted" || facts[n]) continue; facts[n] = { type: f.type, about: f.about, ...(f.type === "choice" ? { choices: uniq(f.choices.map((c) => c.trim()).filter(Boolean)) } : {}), ...(f.type === "money" ? { currency: /^[A-Z]{3}$/.test(f.currency ?? "") ? f.currency! : "GBP" } : {}) }; if (f.type === "choice" && !(facts[n]!.choices!.length)) facts[n] = { type: "text", about: f.about }; }
   const now: Sheet = { wanted: byId(g.wanted), steps: byId(g.steps).map(({ platform, ...s }) => ({ ...s, ...(platform ? { platform } : {}) })), ends: byId(g.ends), facts };
@@ -63,9 +73,12 @@ export async function documentOf(r: Reader, d: Text, sheet: Sheet): Promise<Clai
   const got = await every(parts, (lines) => r.ask<{ found: Said[] }>({ part: "Reading documents", hard: "find", say: `You take a company's document apart into single statements a program can hold to. Take every rule, limit, exception, table row, step, answer, meaning, person who decides, and product named. One statement each: a sentence with two limits is two. Leave out what only introduces or repeats.\n${FIELDS}\n${LANGUAGE}\nThe sheet: ${JSON.stringify(sheet)}`, shape: obj({ found: list(SAID) }), text: laid({ ...d, opened: { ...d.opened, lines } }) }), (e) => { throw e; });
   return got.flatMap((g) => g!.found.map((s) => claimOf(s, d.source.id, sheet)));
 }
-function claimOf(s: Said, source: string, sheet: Sheet): Claim {
-  const written: Passage[] = s.quotes.map((q) => ({ source, at: q.at, words: q.words })), end = s.end && sheet.ends.some((e) => e.id === snake(s.end!)) ? snake(s.end) : undefined, step = !end && s.step && sheet.steps.some((x) => x.id === snake(s.step!)) ? snake(s.step) : undefined;
-  return { kind: s.kind === "answer" && !s.ask ? "rule" : s.kind, says: s.says.trim(), written, done: [], ...(s.when && typeof judge(s.when, sheet) !== "string" ? { when: s.when } : {}), ...(end || step ? { then: { ...(end ? { end } : { step }), ...(s.not ? { not: true as const } : {}) } } : {}), ...(s.does ? { does: s.does } : {}), ...(s.who ? { who: s.who } : {}), ...(s.within ? { within: s.within } : {}), ...(s.kind === "answer" && s.ask ? { answer: { ask: s.ask, says: s.says } } : {}), ...(s.platform ? { platform: s.platform } : {}) };
+const known = (l: { id: string }[], id: string | null) => (id && l.some((x) => x.id === snake(id)) ? snake(id) : undefined), PLACELESS = /^(null|none|n\/a|-)?$/i;
+/** What was offered, as far as it can be read, with what cannot. Nothing is mended here and nothing left out without saying so. */
+function claimOf(s: Said, source: string, sheet: Sheet, mustDecide = false): Claim {
+  const written: Passage[] = s.quotes.map((q) => ({ source, at: q.at, words: q.words })), end = known(sheet.ends, s.end), step = end ? undefined : known(sheet.steps, s.step), when = PLACELESS.test((s.when ?? "").trim()) ? undefined : renamed(s.when!, sheet), bad = when ? judge(when, sheet) : undefined;
+  const wrong = [...(s.end && !end && !PLACELESS.test(s.end) ? [`there is no ending called "${s.end}". There are: ${sheet.ends.map((e) => e.id).join(", ")}`] : []), ...(s.step && !step && !end && !PLACELESS.test(s.step) ? [`there is no step called "${s.step}". There are: ${sheet.steps.map((e) => e.id).join(", ") || "none"}`] : []), ...(typeof bad === "string" ? [`its condition “${when}” cannot be used: ${bad}`] : []), ...(mustDecide && !s.end && !s.step ? ["it names no ending and no step, so no case can be held against it"] : [])];
+  return { kind: s.kind === "answer" && !s.ask ? "rule" : s.kind, says: s.says.trim(), written, done: [], offered: true, ...(wrong.length ? { wrong: wrong.join("; ") } : {}), ...(when && typeof bad !== "string" ? { when } : {}), ...(end || step ? { then: { ...(end ? { end } : { step }), ...(s.not ? { not: true as const } : {}) } } : {}), ...(s.does ? { does: s.does } : {}), ...(s.who ? { who: s.who } : {}), ...(s.within ? { within: s.within } : {}), ...(s.kind === "answer" && s.ask ? { answer: { ask: s.ask, says: s.says } } : {}), ...(s.platform ? { platform: s.platform } : {}) };
 }
 
 // ---- what happened in a call
@@ -86,30 +99,63 @@ The sheet: ${JSON.stringify(sheet)}`;
   const facts: Record<string, unknown> = {}, saw: Record<string, Passage> = {};
   for (const f of g.facts) { const k = sheet.facts[f.name], v = k && asFact(k, f.value); if (k && v !== undefined && facts[f.name] === undefined && k.type !== "text") { facts[f.name] = typeof v === "object" ? shown(v) : v; saw[f.name] = p(f.at, f.words); } }
   const aside = g.aside?.trim() && !/^(null|none|no)$/i.test(g.aside.trim()) ? g.aside.trim() : undefined;
-  return { made: { id: `case-${src}`, source: src, ...(d.source.on ? { on: d.source.on } : {}), wanted: g.wanted, facts, saw, did: g.did.map((x) => ({ step: x.step, at: p(x.at, x.words) })), end: g.end, endAt: p(g.end_at, g.end_words), ...(g.why_at && g.why_words ? { why: p(g.why_at, g.why_words) } : {}), held: !!d.source.held, ...(aside || g.end === "not_settled" ? { aside: aside ?? "Nothing was settled" } : {}) }, answers: g.answers.map((a) => ({ ask: a.ask, says: a.says, at: p(a.at, a.words) })) };
+  return { made: { id: `case-${src}`, source: src, ...(d.source.on ? { on: d.source.on } : {}), wanted: g.wanted, facts, saw, did: g.did.map((x) => ({ step: x.step, at: p(x.at, x.words) })), end: g.end, endAt: p(g.end_at, g.end_words), ...(g.why_at && g.why_words ? { why: p(g.why_at, g.why_words) } : {}), held: !!d.source.held, ...(aside || g.end === "not_settled" ? { aside: aside ?? UNSETTLED } : {}) }, answers: g.answers.map((a) => ({ ask: a.ask, says: a.says, at: p(a.at, a.words) })) };
 }
 
 // ---- what the cases show together
 interface GotRules { rules: { says: string; same: number | null; when: string | null; end: string | null; step: string | null; not: boolean; does: "stop" | "allow" | "ask" | "say"; who: string | null }[]; answers: { ask: string; says: string; from: number[] }[]; open: { says: string; why: string; choices: string[] }[] }
 const RULES = obj({ rules: list(obj({ says: T, same: { type: ["integer", "null"] }, when: MAYBE, end: MAYBE, step: MAYBE, not: { type: "boolean" }, does: one("stop", "allow", "ask", "say"), who: MAYBE })), answers: list(obj({ ask: T, says: T, from: list({ type: "integer" }) })), open: list(obj({ says: T, why: T, choices: list(T) })) });
+const NONE = { within: null, ask: null, platform: null };
+const rowOf = (c: Case) => `${c.wanted}; ${Object.entries(c.facts).filter(([k]) => !c.unsaid?.includes(k)).map(([k, v]) => `${k} ${String(v === true ? "yes" : v === false ? "no" : v)}`).join(", ")}; did ${c.did.map((d) => d.step).join(" > ")}; ended ${c.end}${c.why?.who === "staff" ? `; because "${c.why.words.slice(0, 200)}"` : ""}`;
 /** Only cases that were not kept back come here. */
 export async function rulesFrom(r: Reader, sheet: Sheet, written: Claim[], induced: Induced[], cases: Case[], heard: Heard[]): Promise<{ claims: Claim[]; open: { says: string; why: string; choices: string[] }[] }> {
-  const rows = cases.filter((c) => !c.aside).map((c) => `${c.wanted}; ${Object.entries(c.facts).map(([k, v]) => `${k} ${String(v === true ? "yes" : v === false ? "no" : v)}`).join(", ")}; did ${c.did.map((d) => d.step).join(" > ")}; ended ${c.end}${c.why?.who === "staff" ? `; because "${c.why.words.slice(0, 200)}"` : ""}`);
+  const rows = cases.filter((c) => !c.aside || c.aside === UNSETTLED).map(rowOf), no = uniq(cases.flatMap((c) => c.unsaid ?? [])), open = cases.filter((c) => c.aside === UNSETTLED).length;
   const say = `You compare a company's past cases to find the rules its staff really go by, above all those that no document says. A program will try each on every case, and on others you do not see, so a wrong one is thrown out, and a loose one does harm.
 - The program worked out some conditions by itself. For each that is a real rule, give it again with same set to its number, in plain words, with the condition mended where a rounder or truer one fits the same cases. Leave out one that is only an accident of these cases.
 - Then add what it missed: rules with two or three conditions, exceptions to a rule ("unless they were let down before"), habits seen again and again. Give same as null.
 - Leave out what the documents below say already, unless the cases show another limit.
+- Say too what happens to all the others, where nearly every case that no other rule speaks of ends one way.${no.length ? `\n- These are only written beside a case where they are so. Everywhere else take them as no, as the program does: ${no.join(", ")}.` : ""}${open ? `\n- ${open} of the cases ended with nothing settled. Where staff do the same thing in them each time, give that as a rule with its step.` : ""}
+- What you offer is not dropped without a word: what does not hold comes back to you once, with why.
 - does: stop (it may not go ahead), allow (goes ahead with no further yes), ask (somebody agrees first; who is their role), say (something is said or done).
 - answers: group the numbered answers given to customers that answer the same question the same way; only those given twice or more, and by number.
 - open: up to six things an agent doing this work will need that nothing here settles, most telling first, with choices where there are some.
 ${LANGUAGE}
 The sheet: ${JSON.stringify(sheet)}`;
-  const text = [`# What documents say\n${written.filter((c) => c.kind === "rule" || c.kind === "person").map((c) => `- ${c.says}${c.when ? ` [${c.when}]` : ""}`).join("\n") || "(nothing)"}`, `# Worked out by the program\n${induced.map((x, i) => `${i + 1}. when ${x.when} then ${x.then.end ?? x.then.step} (${x.kept} of ${x.of} cases)${x.rivals.length ? `; these fit the same: ${x.rivals.join("; ")}` : ""}`).join("\n") || "(nothing)"}`, `# Cases\n${rows.join("\n")}`, `# Answers given\n${heard.slice(0, 200).map((h, i) => `${i + 1}. ${h.ask} | ${h.says}`).join("\n") || "(none)"}`].join("\n\n");
+  const text = [`# What documents say\n${written.filter((c) => c.kind === "rule" || c.kind === "person").map((c) => `- ${c.says}${c.when ? ` [${c.when}]` : ""}`).join("\n") || "(nothing)"}`, `# Worked out by the program\n${induced.map((x, i) => `${i + 1}. when ${x.when} then ${x.then.end ?? x.then.step} (${x.kept} of ${x.of} cases)${x.rest ? ", which is what happens to all the others" : ""}${x.rivals.length ? `; these fit the same: ${x.rivals.join("; ")}` : ""}`).join("\n") || "(nothing)"}`, `# Cases\n${rows.join("\n")}`, `# Answers given\n${heard.slice(0, 200).map((h, i) => `${i + 1}. ${h.ask} | ${h.says}`).join("\n") || "(none)"}`].join("\n\n");
   const g = await r.ask<GotRules>({ part: "Comparing cases", hard: "find", say, shape: RULES, text }), claims: Claim[] = [];
   for (const x of g.rules) {
-    const from = x.same === null ? undefined : induced[x.same - 1], c = claimOf({ kind: "rule", says: x.says, quotes: [], when: x.when ?? from?.when ?? null, end: x.end ?? from?.then.end ?? null, step: x.step ?? from?.then.step ?? null, not: x.not, does: x.does, who: x.who, within: null, ask: null, platform: null }, "", sheet);
-    if (x.when && !c.when && from) c.when = from.when; if (!c.then || (x.when && !c.when)) continue; claims.push({ ...c, ...(from?.rivals.length ? { rivals: from.rivals } : {}) });
+    const from = x.same === null ? undefined : induced[x.same - 1], c = claimOf({ kind: "rule", says: x.says, quotes: [], when: x.when ?? from?.when ?? null, end: x.end ?? from?.then.end ?? null, step: x.step ?? from?.then.step ?? null, not: x.not, does: x.does, who: x.who, ...NONE }, "", sheet, true);
+    claims.push({ ...c, ...(from?.rivals.length ? { rivals: from.rivals } : {}), ...(from?.rest && !x.when ? { rest: true as const } : {}) });
   }
   for (const a of g.answers) { const at = uniq(a.from.flatMap((n) => heard[n - 1] ?? []), (h) => h.at.source); if (at.length >= 2) claims.push({ kind: "answer", says: `${a.ask} ${a.says}`, written: [], done: at.map((h) => h.at), answer: { ask: a.ask, says: a.says } }); }
   return { claims, open: g.open.slice(0, 6) };
+}
+
+// ---- what did not hold, once more
+interface GotAgain { again: { n: number; do: "mend" | "stand" | "leave"; says: string | null; when: string | null; end: string | null; step: string | null; not: boolean; at: string | null; words: string | null; why: string | null }[] }
+const AGAIN = obj({ again: list(obj({ n: { type: "integer" }, do: one("mend", "stand", "leave"), says: MAYBE, when: MAYBE, end: MAYBE, step: MAYBE, not: { type: "boolean" }, at: MAYBE, words: MAYBE, why: MAYBE })) });
+export interface Doubted { claim: Claim; why: string }
+/** Gives back what could not be taken as it was offered, with the reason. `doubt` tries each again as it is mended. */
+export async function putRight(r: Reader, sheet: Sheet, all: Doubted[], cases: Case[], doubt: (c: Claim) => string | undefined): Promise<{ claims: Claim[]; untaken: Untaken[] }> {
+  const some = all.slice(0, 40), short = (l: Case[]) => l.slice(0, 8).map((c) => `  - ${rowOf(c)}`).join("\n");
+  const text = some.map(({ claim: c, why }, i) => { const t = c.then && c.when ? count(c.when, c.then, cases, sheet) : undefined; return `# ${i + 1}. ${c.says}\noffered as: when ${c.when ?? "(nothing that can be read)"} then ${c.then ? `${c.then.not ? "not " : ""}${[c.then.end ?? c.then.step].flat().join(" or ")}` : "(nothing that can be read)"}${c.written.length ? `\nquoted: ${c.written.map((p) => `[${p.at}] ${p.words}`).join(" / ")}` : ""}\nwhy it comes back: ${why}${t?.no.length ? `\nwent otherwise:\n${short(t.no)}` : ""}${t?.yes.length ? `\nwent so:\n${short(t.yes)}` : ""}${t && !t.yes.length && !t.no.length && t.unsure.length ? `\ncannot be told:\n${short(t.unsure)}` : ""}`; }).join("\n\n");
+  const say = `You offered these, and they could not be taken as they were. For each, by its number, say what is to be done:
+- mend: give says, when, and end or step anew, so that it is true of the cases. Where a quote did not stand in the file, give its place in at and the words letter for letter in words.
+- stand: you hold to it as it is. A person is then shown it with the cases for and against, and decides. Only for one you believe in spite of them.
+- leave: it was wrong, or says nothing the others do not. Say why in a few words.
+Fields that do not fit are null. This comes once.
+${LANGUAGE}
+The sheet: ${JSON.stringify(sheet)}`;
+  const g = await r.ask<GotAgain>({ part: "Putting right", hard: "find", say, shape: AGAIN, text }), claims: Claim[] = [], untaken: Untaken[] = [];
+  for (const [i, { claim: c, why }] of all.entries()) {
+    const x = g.again.find((x) => x.n === i + 1), out = (because: string, by: Untaken["by"]) => untaken.push({ says: x?.do === "mend" && x.says ? x.says : c.says, ...(c.when ? { when: c.when } : {}), why: because, by });
+    if (x?.do === "leave") { out(x.why?.trim() || why, "reader"); continue; }
+    const source = c.written[0]?.source ?? "", { wrong: _, when: __, then: ___, ...rest } = c;
+    const now: Claim = x?.do !== "mend" ? c : { ...rest, ...claimOf({ kind: c.kind, says: x.says ?? c.says, quotes: x.at && x.words && source ? [{ at: x.at, words: x.words }] : c.written.map((p) => ({ at: p.at, words: p.words })), when: x.when ?? c.when ?? null, end: x.end ?? (x.step ? null : [c.then?.end].flat()[0] ?? null), step: x.step ?? (x.end ? null : c.then?.step ?? null), not: x.not, does: c.does ?? null, who: c.who ?? null, within: c.within ?? null, ask: c.answer?.ask ?? null, platform: c.platform ?? null }, source, sheet, !source) };
+    const still = doubt(now); if (!still) { claims.push(now); continue; }
+    // Held to with cases on both sides, it is for a person. A line that stands in a document is kept in words. With nothing to show for it, it is told and not made a finding.
+    const t = now.then && !now.wrong ? count(now.when, now.then, cases, sheet) : undefined, { wrong, when: _w, then: _t, ...inWords } = now;
+    if (!now.written.length && t?.yes.length) claims.push({ ...now, held: still }); else if (now.written.length && wrong && !doubt(inWords)) claims.push({ ...inWords, note: `It was not held against the cases: ${wrong}.` }); else out(still, "code");
+  }
+  return { claims, untaken };
 }

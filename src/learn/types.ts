@@ -83,6 +83,8 @@ export interface Case {
   held: boolean;
   /** Not used to find or test a rule: "it was cut off before anything was decided". */
   aside?: string;
+  /** A row of a list, which shows how it ended and never what was done on the way. */ row?: true;
+  /** Facts nobody spoke of here that are taken as no, since they are only ever said where they are so. */ unsaid?: string[];
 }
 
 /** What cases are read for, settled from the documents and a few cases before the rest are read, so that all are read alike. */
@@ -91,6 +93,8 @@ export interface Sheet {
   steps: { id: string; says: string; platform?: string }[];
   ends: { id: string; says: string }[];
   facts: Record<string, Fact>;
+  /** Other names the reader gave to what a column says already, by the name that is used. */
+  same?: Record<string, string>;
 }
 
 export interface Found {
@@ -122,6 +126,12 @@ export interface Found {
   /** Must be settled by a person first, best answer first: "Policy says 14 days. In 9 of 11 calls 30 was given. Which should the agent hold to?" */
   ask?: { says: string; choices: { label: string; gives: Found["gives"] }[] };
   decided?: { by: "person" | "guide"; is: "kept" | "changed" | "left out"; why?: string };
+  /** Rules that come before it where both speak of the same case, and how often they did. */
+  after?: { id: string; says: string; kept: number; of: number }[];
+  /** Offered by the reader too, and taken into this one, since it says no more or speaks of the same cases. */
+  also?: { says: string; when?: string; count?: { kept: number; of: number } }[];
+  /** What to know of how it was counted, in plain sentences: "These records cannot show it." */
+  notes?: string[];
 }
 
 /** learn/.readings/<name>/reading.json, in a folder git passes over (src/learn/store.ts). */
@@ -135,9 +145,13 @@ export interface Reading {
   reader: { by: "api" | "agent" | "by hand" | "patterns"; name: string };
   /** What the sources never settle and the agent will need, most telling first. */
   open: Open[];
+  /** What the reader offered that is no finding, and why. */
+  untaken?: Untaken[];
   /** What each part cost: model, calls, tokens. */
   used: { part: string; model: string; calls: number; tokens: number; /** In dollars, at list price. */ cost?: number; /** Answers kept from an earlier reading, which cost nothing. */ kept?: number }[];
 }
+
+export interface Untaken { says: string; when?: string; why: string; /** The reader took it back, or code could not use it. */ by: "reader" | "code" }
 
 export interface Open { /** For good. */ id: string; says: string; why: string; choices?: string[]; answer?: string }
 

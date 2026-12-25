@@ -35,13 +35,13 @@ function typeOf(head: string, cells: string[]): Fact | undefined {
   if (number && currency) return { type: "money", about, currency }; if (number) return kinds.length > all.length * 0.9 && /\b(id|ref|reference|no|number|order|ticket|case)\b\.?$/i.test(head) ? undefined : all.every((c) => /^\s*-?\d[\d,]*\s*$/.test(c)) ? { type: "whole", about } : { type: "number", about };
   if (kinds.length <= 12 && kinds.length <= Math.max(2, all.length / 2)) return { type: "choice", about, choices: uniq(all, (c) => c.toLowerCase()) }; return undefined;
 }
-/** The rows of a table as cases, or nothing where no column says how a matter ended. */
-export function rowsOf(s: Settled): { cases: Case[]; sheet: Sheet } | undefined {
+/** The rows of a table as cases, or nothing where no column says how a matter ended. `plain`: for plain patterns, which know an amount and days by one name wherever they find them; anybody else is told the headings. */
+export function rowsOf(s: Settled, plain = true): { cases: Case[]; sheet: Sheet } | undefined {
   const heads = s.columns, rows = s.opened.lines.filter((l) => l.kind === "cells" && l.cells && l.at); if (!heads || rows.length < 3) return undefined;
   const col = (i: number) => rows.map((r) => (r.cells![i] ?? "").trim()), at = (re: RegExp, not = -1) => heads.findIndex((h, i) => i !== not && re.test(h.trim()));
   const end = heads.findIndex((h, i) => END.test(h.trim()) && uniq(col(i).filter(Boolean)).length <= Math.max(4, rows.length / 3)); if (end < 0) return undefined;
   const wanted = at(WANTED, end), why = heads.findIndex((h, i) => i !== end && WHY.test(h.trim()) && typeOf(h, col(i))?.type !== "yes/no" && !NUMBER_OF.test(h)), day = heads.findIndex((h, i) => i !== end && DAY.test(h.trim()) && col(i).some((c) => /\d/.test(c)));
-  const facts = heads.flatMap((h, i) => { if ([end, wanted, why, day].includes(i) || DAY.test(h.trim()) || col(i).some((c) => MARK.test(c))) return []; const f = typeOf(h, col(i)); return f ? [{ i, h, f }] : []; }), lone = facts.filter((x) => x.f.type === "money").length === 1, cols = uniq(facts.map((x) => ({ ...x, name: nameOf(x.h, x.f.type, lone) })).filter((x) => x.name && x.name !== "wanted"), (x) => x.name);
+  const facts = heads.flatMap((h, i) => { if ([end, wanted, why, day].includes(i) || DAY.test(h.trim()) || col(i).some((c) => MARK.test(c))) return []; const f = typeOf(h, col(i)); return f ? [{ i, h, f }] : []; }), lone = facts.filter((x) => x.f.type === "money").length === 1, cols = uniq(facts.map((x) => ({ ...x, name: plain ? nameOf(x.h, x.f.type, lone) : snake(x.h) })).filter((x) => x.name && x.name !== "wanted"), (x) => x.name);
   const more = worked(heads, rows.map((r) => r.cells!), [end, wanted, why].filter((i) => i >= 0), facts.filter((x) => x.f.type === "money" || (x.f.type !== "yes/no" && x.f.type !== "choice" && MONEYISH.test(x.h))).slice(0, 3)).filter((w) => !cols.some((c) => c.name === w.name));
   const kind = (c: string) => snake(c) || "not_settled", asked = wanted < 0 ? [snake(s.source.title) || "matter"] : uniq(col(wanted).map((c) => snake(c) || "other"));
   const back = new Set(rows.length < ENOUGH ? [] : rows.map((r, i) => ({ i, n: createHash("sha256").update(`${s.source.file} ${r.cells!.join("|")}`).digest().readUInt32BE(0) })).sort((a, b) => a.n - b.n).slice(0, Math.round(rows.length * SHARE)).map((x) => x.i));
@@ -50,13 +50,25 @@ export function rowsOf(s: Settled): { cases: Case[]; sheet: Sheet } | undefined 
     for (const c of cols) { const v = cell(c.i) ? asFact(c.f, cell(c.i)) : undefined; if (v !== undefined) { had[c.name] = typeof v === "object" ? shown(v) : v; saw[c.name] = p(c.i); } }
     for (const w of more) { const v = w.of(r.cells!); if (v !== undefined) { had[w.name] = v; saw[w.name] = { source: s.source.id, at: r.at, words: r.cells!.join(" | ") }; } }
     const on = day < 0 ? undefined : /\d{4}-\d\d-\d\d/.exec(cell(day))?.[0], ended = cell(end);
-    return { id: `case-${s.source.id}-${slug(r.at)}`, source: s.source.id, ...(on ? { on } : {}), wanted: wanted < 0 ? asked[0]! : snake(cell(wanted)) || "other", facts: had, saw, did: [], end: kind(ended), ...(ended ? { endAt: p(end) } : {}), ...(why >= 0 && cell(why) ? { why: p(why) } : {}), held: back.has(n), ...(ended ? {} : { aside: "The row does not say how it ended" }) };
+    return { id: `case-${s.source.id}-${slug(r.at)}`, source: s.source.id, ...(on ? { on } : {}), wanted: wanted < 0 ? asked[0]! : snake(cell(wanted)) || "other", facts: had, saw, did: [], end: kind(ended), ...(ended ? { endAt: p(end) } : {}), ...(why >= 0 && cell(why) ? { why: p(why) } : {}), held: back.has(n), row: true, ...(ended ? {} : { aside: "The row does not say how it ended" }) };
   });
   return { cases, sheet: { wanted: asked.map((id) => ({ id, says: id.replace(/_/g, " ") })), steps: [], ends: uniq(col(end).filter(Boolean).map((c) => ({ id: kind(c), says: c })), (x) => x.id), facts: Object.fromEntries([...cols.map((c) => [c.name, c.f] as const), ...more.map((w) => [w.name, w.f] as const)]) } };
+}
+/** What the reader settled, without what the columns of the lists say already under a name of their own: the same choices, the same words, or what was asked for. */
+export function undoubled(read: Sheet, cols: Sheet): Sheet {
+  const bag = (s: string) => slug(s).split("-").filter((w) => !/^(the|of|a|an|is|was|for|has|been|to)$/.test(w)).sort().join(" "), set = (l?: string[]) => (l ?? []).map((c) => snake(c)).sort().join(), there = Object.entries(cols.facts), wants = set(cols.wanted.map((w) => w.id));
+  const twin = (k: string, f: Fact) => (cols.facts[k] ? undefined : f.type === "choice" && set(f.choices) === wants ? "wanted" : there.find(([c, g]) => g.type === f.type && (bag(k) === bag(c) || bag(f.about) === bag(g.about) || (f.type === "choice" && (f.choices?.length ?? 0) > 1 && set(f.choices) === set(g.choices))))?.[0]);
+  const same = Object.fromEntries(Object.entries(read.facts).flatMap(([k, f]) => { const t = twin(k, f); return t ? [[k, t]] : []; }));
+  return { ...read, facts: Object.fromEntries(Object.entries(read.facts).filter(([k]) => !same[k])), ...(Object.keys(same).length ? { same } : {}) };
+}
+/** A yes/no that is only ever said where it is so, as a burnt-out motor, is taken as no where nobody spoke of it, and the case says that it was taken. One that staff ask about and hear no to stays unknown. */
+export function unsaid(cases: Case[], sheet: Sheet): Case[] {
+  const talks = cases.filter((c) => !c.row && !c.held), names = Object.entries(sheet.facts).flatMap(([k, f]) => { if (f.type !== "yes/no") return []; const v = talks.map((c) => asFact(f, c.facts[k])), yes = v.filter((x) => x === true).length, no = v.filter((x) => x === false).length; return yes && no <= yes * 0.25 ? [k] : []; });
+  return !names.length ? cases : cases.map((c) => { const k = c.row ? [] : names.filter((n) => c.facts[n] === undefined); return k.length ? { ...c, facts: { ...c.facts, ...Object.fromEntries(k.map((n) => [n, false])) }, unsaid: k } : c; });
 }
 /** Several sheets as one. The first one's word stands where two say something of the same name. */
 export function sheets(...all: (Sheet | undefined)[]): Sheet {
   const l = all.filter((s): s is Sheet => !!s), facts: Record<string, Fact> = {};
   for (const s of l) for (const [k, f] of Object.entries(s.facts)) { const had = facts[k]; if (!had) facts[k] = f; else if (had.type === "choice" && f.type === "choice") facts[k] = { ...had, choices: uniq([...had.choices!, ...f.choices!]) }; }
-  return { wanted: uniq(l.flatMap((s) => s.wanted), (x) => x.id), steps: uniq(l.flatMap((s) => s.steps), (x) => x.id), ends: uniq(l.flatMap((s) => s.ends), (x) => x.id), facts };
+  return { wanted: uniq(l.flatMap((s) => s.wanted), (x) => x.id), steps: uniq(l.flatMap((s) => s.steps), (x) => x.id), ends: uniq(l.flatMap((s) => s.ends), (x) => x.id), facts, ...(l.some((s) => s.same) ? { same: Object.assign({}, ...l.map((s) => s.same)) } : {}) };
 }

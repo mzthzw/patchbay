@@ -8,20 +8,21 @@ import type { Blueprint } from "../blueprint/types.ts";
 import type { Catalogue } from "../catalogue/index.ts";
 import { Mistake } from "../cli/types.ts";
 import { cap, cut, lead, slug, uniq } from "../guide/words.ts";
-import { caseIn, documentOf, planted, rulesFrom, sheetOf, laid, type Heard } from "./ask.ts";
+import { caseIn, documentOf, planted, putRight, rulesFrom, sheetOf, laid, type Doubted, type Heard } from "./ask.ts";
 import { keyOf, piecesOf, settle, type Kept, type Piece, type Settled } from "./bring.ts";
-import { rowsOf, sheets } from "./cases.ts";
+import { rowsOf, sheets, undoubled, unsaid } from "./cases.ts";
 import { bookOf, freeName, givenOf, keptOf, openOf, testsOf, writeBase, writeBook } from "./give.ts";
 import { induce } from "./induce.ts";
-import { judge, went } from "./judge.ts";
+import { judge, UNSETTLED, went } from "./judge.ts";
 import { answersIn, document, limitsSaid, sentencesOf, type Claim } from "./patterns.ts";
 import { limitsOf, meet } from "./meet.ts";
 import { talksOf } from "./talk.ts";
-import { against, borne, joined, ordered, stood, type Proof } from "./prove.ts";
+import { against, borne, doubtOf, joined, ordered, stood, wins, type Proof, type Stood } from "./prove.ts";
 import { api, every, price, reader, tokensOf, Unread, Waiting, type Send } from "./reader.ts";
 import { begin, keyFor, names, Shelf } from "./store.ts";
-import type { Case, Found, LearnEvent, OnCase, Opened, Price, Reader, Reading, Sheet, Source, Work } from "./types.ts";
+import type { Case, Found, LearnEvent, OnCase, Opened, Price, Reader, Reading, Sheet, Source, Untaken, Work } from "./types.ts";
 
+export { misquoted } from "./ask.ts";
 export { broughtFor } from "./brought.ts";
 export { begin, names, rowOf, Shelf, Moved } from "./store.ts";
 /** Over this many dollars a person is asked first. */
@@ -76,13 +77,13 @@ export class Learner {
       for (const s of all) { const bad = s.opened.lines.filter(planted); this.shelf.keepText(s.opened); clean.set(s.source.id, bad.length ? { ...s.opened, lines: s.opened.lines.filter((l) => !bad.includes(l)) } : s.opened); if (bad.length) s.source.says = `${bad.length === 1 ? "One line gives" : `${bad.length} lines give`} orders to a machine (${bad.slice(0, 3).map((l) => l.at || "with no place").join(", ")}). Nothing was taken from ${bad.length === 1 ? "it" : "them"}.`; }
       r.sources = [...all.map((s) => ({ ...s.source, state: s.source.state === "failed" ? "failed" as const : was.get(s.source.id)?.state === "read" ? "read" as const : "waiting" as const })), ...(this.#more ? late : [])];
       if (!good.length) { r.state = r.sources.length ? "failed" : "waiting"; this.#keep(); part("reading", r.sources.length ? "failed" : "done", { says: r.sources.length ? "None of the files could be read" : "No files yet" }); return r; }
-      const isTalk = (s: Settled) => s.opened.lines.some((l) => l.kind === "turn"), rows = new Map(good.filter((s) => s.columns && !isTalk(s)).flatMap((s) => { const t = rowsOf(s); return t ? [[s, t] as const] : []; })), talks = good.filter(isTalk), docs = good.filter((s) => !isTalk(s) && !rows.has(s)), text = (s: Settled) => ({ source: s.source, opened: s.opened }), pure = (s: Settled) => ({ source: s.source, opened: clean.get(s.source.id)! });
+      const isTalk = (s: Settled) => s.opened.lines.some((l) => l.kind === "turn"), listed = (plain: boolean) => new Map(good.filter((s) => s.columns && !isTalk(s)).flatMap((s) => { const t = rowsOf(s, plain); return t ? [[s, t] as const] : []; })), rows = listed(true), talks = good.filter(isTalk), docs = good.filter((s) => !isTalk(s) && !rows.has(s)), text = (s: Settled) => ({ source: s.source, opened: s.opened }), pure = (s: Settled) => ({ source: s.source, opened: clean.get(s.source.id)! });
 
       let by = who, dear: Price | undefined, why = "";
       if (who.by !== "patterns") { const p = priceOf(docs.map(text), talks.map(text), who.name); if (who.by === "api" && p.cost > (this.#at.large ?? LARGE) && !yes && this.shelf.now().open.find((o) => o.id === "price")?.answer !== GO) { dear = p; by = nobody; } else if (p.cost && who.by === "api") part("reading", "running", { done: 0, of: good.length, says: `About ${dollars(p.cost)} to read all of it` }); }
       const run = async (w: Who) => {
-        const model = w.by === "patterns" ? undefined : reader(w.by, w.name, this.shelf, w.send ?? (async () => { throw new Unread("there is nobody to ask"); }), this.#at.signal ? { signal: this.#at.signal } : {});
-        try { return { model, ...(await (model ? this.#withModel(model, docs.map(text), talks.map(text), [...rows.values()], [...rows.keys()].map(text), part) : this.#plain(docs.map(pure), talks.map(pure), [...rows.values()], part))) }; }
+        const lists = w.by === "patterns" ? rows : listed(false), model = w.by === "patterns" ? undefined : reader(w.by, w.name, this.shelf, w.send ?? (async () => { throw new Unread("there is nobody to ask"); }), this.#at.signal ? { signal: this.#at.signal } : {});
+        try { return { model, ...(await (model ? this.#withModel(model, docs.map(text), talks.map(text), [...lists.values()], [...lists.keys()].map(text), part, clean, r.sources) : this.#plain(docs.map(pure), talks.map(pure), [...rows.values()], part))) }; }
         finally { if (model) r.used = model.used(); }
       };
       let got: Awaited<ReturnType<typeof run>>;
@@ -93,14 +94,17 @@ export class Learner {
       step = "rules"; part("rules", "running"); const cases = got.cases.map((c) => borne(c, clean)); r.cases = cases; r.sheet = got.sheet;
       const proof: Proof = { sheet: got.sheet, cases, texts: clean, sources: r.sources, said: limitsSaid(talks.filter((s) => !s.source.held).map(pure)) };
       const back = cases.filter((c) => c.held).length; step = "testing"; part("rules", "done"); part("testing", "running", back ? { says: `Trying each rule on ${back} ${back === 1 ? "case" : "cases"} that ${back === 1 ? "was" : "were"} kept back` } : { says: "Too few cases to keep any back" });
-      const claims = [...got.claims, ...this.#platforms([...docs, ...talks].map(pure))], stands = against(ordered(joined(claims.flatMap((c) => stood(c, proof) ?? []), proof), proof), proof);
+      const claims = [...got.claims, ...this.#platforms([...docs, ...talks].map(pure))], held = claims.map((c) => ({ c, s: stood(c, proof) })), { all: stands, torn } = wins(against(ordered(joined(held.flatMap((x) => x.s ?? []), proof), proof), proof), proof);
+      // Whatever the reader offered is a finding by now, or inside one, or it is told here with why not.
+      const seen = new Set(stands.flatMap(function inside(s: Stood): Claim[] { return [s.claim, ...(s.other ? [s.other] : []), ...(s.also ?? []).flatMap(inside)]; }));
+      r.untaken = [...got.untaken, ...held.filter((x) => x.c.offered && !seen.has(x.c)).map((x) => ({ says: x.c.says, ...(x.c.when ? { when: x.c.when } : {}), why: doubtOf(x.c, proof) ?? "nothing in the files bears it out", by: "code" as const }))]; if (!r.untaken.length) delete r.untaken;
       const said = new Map(this.shelf.now().found.map((f) => [f.id, f.decided])), had = this.shelf.made().found.map((f): Found => ({ ...f, ...(said.get(f.id) ? { decided: said.get(f.id)! } : {}) })); r.found = [...givenOf(stands, { sheet: got.sheet, title: r.title, sources: r.sources, had: had.filter((f) => f.kind !== "test"), asked: r.asked })];
       part("testing", "done"); step = "tests"; part("tests", "running");
       const tests = testsOf({ cases, sheet: got.sheet, sources: r.sources }, clean); r.found.push(...tests, ...had.filter((f) => f.kind === "test" && f.decided && !tests.some((t) => t.id === f.id)));
       // As the reader found it. What people decided is laid over it by the shelf.
       r.found = r.found.map(({ decided: _, ...f }) => f);
       r.found.sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
-      r.open = openOf({ found: r.found, sources: r.sources, sheet: got.sheet }, clean, got.open); if (dear) r.open.unshift({ id: "price", says: `Let a model read all of it, for about ${dollars(dear.cost)}?`, why: `So far only plain patterns were looked for. A model finds far more. It would be asked ${dear.calls} times.`, choices: [GO, "No, this is enough"] });
+      r.open = openOf({ found: r.found, sources: r.sources, sheet: got.sheet }, clean, [...torn.sort((a, b) => b.of - a.of).slice(0, 2).map((t) => ({ says: `Which comes first: “${t.a.claim.says}” or “${t.b.claim.says}”?`, why: `Both speak of the same ${t.of} cases. ${t.went[0]} ended as the first says and ${t.went[1]} as the second.`, choices: [t.a.claim.says, t.b.claim.says] })), ...got.open]); if (dear) r.open.unshift({ id: "price", says: `Let a model read all of it, for about ${dollars(dear.cost)}?`, why: `So far only plain patterns were looked for. A model finds far more. It would be asked ${dear.calls} times.`, choices: [GO, "No, this is enough"] });
       r.sources = r.sources.map((s) => (s.state === "waiting" && all.some((x) => x.source.id === s.id) ? { ...s, state: "read" } : s)); r.state = "done"; this.#keep();
       const now = this.shelf.now(); for (const found of now.found) this.#tell({ type: "found", reading: name, found }); part("tests", "done"); return r;
     } catch (e) {
@@ -117,24 +121,29 @@ export class Learner {
     for (const t of tables) { made.push(...t.cases); done++; } part("reading", "done", { done, of });
     const sheet = sheets(heard.sheet, ...tables.map((t) => t.sheet)), met = meet(claims, docs, sheet, made.filter((c) => !c.held)), said = both(numbers(limitsSaid(talks.filter((t) => !t.source.held))), limitsOf(met, sheet)), seen = induce(made.filter((c) => !c.held && !c.aside), sheet, said);
     for (const x of seen) met.push({ kind: "rule", says: spoken(x.when, x.then, sheet, x.rest), written: [], done: [], when: x.when, then: x.then, rivals: x.rivals, ...(x.rest ? { rest: true as const } : {}) });
-    return { sheet, cases: made, claims: [...met, ...answersIn(talks)], open: [] };
+    return { sheet, cases: made, claims: [...met, ...answersIn(talks)], open: [], untaken: [] };
   }
 
   // ---- with a model
-  async #withModel(m: Reader, docs: Text[], talks: Text[], tables: Rows[], tableTexts: Text[], part: Part): Promise<Got> {
+  async #withModel(m: Reader, docs: Text[], talks: Text[], tables: Rows[], tableTexts: Text[], part: Part, clean: Map<string, Opened>, sources: Source[]): Promise<Got> {
     const of = docs.length + talks.length + tables.length, open = talks.filter((t) => !t.source.held), sample = spread(open, 14), key = keyFor("sheet", m.by, [...docs, ...sample, ...tableTexts].map((t) => laid(t))); let done = 0;
     let top = this.shelf.answer(key) as Awaited<ReturnType<typeof sheetOf>> | undefined;
-    if (!top) { const had = this.#r.reader.by !== "patterns" ? this.#r.sheet : undefined; top = await sheetOf(m, [...docs, ...tableTexts.map((t) => ({ ...t, opened: { ...t.opened, lines: t.opened.lines.slice(0, 25) } }))], sample, had); this.shelf.keepAnswer(key, top); }
-    const sheet = sheets(top.sheet, ...tables.map((t) => t.sheet)), lost = (e: Error, t: Text): undefined => { if (!(e instanceof Unread) || /key was refused|could not be reached|asked too much/.test(e.message)) throw e; this.#source(t.source.id, { state: "failed", says: `${cap(e.message)}.` }); return undefined; };
+    if (!top) { const had = this.#r.reader.by !== "patterns" ? this.#r.sheet : undefined; top = await sheetOf(m, [...docs, ...tableTexts.map((t) => ({ ...t, opened: { ...t.opened, lines: t.opened.lines.slice(0, 25) } }))], sample, had, tables.length ? sheets(...tables.map((t) => t.sheet)) : undefined); this.shelf.keepAnswer(key, top); }
+    const cols = tables.length ? sheets(...tables.map((t) => t.sheet)) : undefined, sheet = sheets(cols ? undoubled(top.sheet, cols) : top.sheet, cols), lost = (e: Error, t: Text): undefined => { if (!(e instanceof Unread) || /key was refused|could not be reached|asked too much/.test(e.message)) throw e; this.#source(t.source.id, { state: "failed", says: `${cap(e.message)}.` }); return undefined; };
     const on = (t: Text) => this.#source(t.source.id, { state: "reading" }), off = (t: Text) => { this.#source(t.source.id, { state: "read" }); part("reading", "running", { done: ++done, of }); };
     // Both are asked together, so that work for the coding agent is handed out in one go.
     const waiting: Work[] = [], hold = <T>(p: Promise<T>) => p.catch((e) => { if (e instanceof Waiting) { waiting.push(...e.work); return undefined; } throw e; });
     const [said, heard] = await Promise.all([hold(every(docs, async (d) => { on(d); const c = await documentOf(m, d, sheet); off(d); return c; }, lost)), hold(every(talks, async (t) => { on(t); const c = await caseIn(m, t, sheet); off(t); this.#tell({ type: "case", reading: this.#r.name, case: c.made }); return c; }, lost))]);
     if (waiting.length) throw new Waiting(waiting);
-    part("reading", "done", { done: of, of }); part("cases", "running"); const read = (heard ?? []).filter((x) => !!x), made = [...read.map((x) => x.made), ...tables.flatMap((t) => t.cases)], usable = made.filter((c) => !c.held && !c.aside), written = (said ?? []).flatMap((x) => x ?? []), seen = induce(usable, sheet, numbers(limitsSaid(open))), kept = new Set(talks.filter((t) => t.source.held).map((t) => t.source.id)), answers: Heard[] = read.filter((x) => !kept.has(x.made.source)).flatMap((x) => x.answers);
-    const more = usable.length >= 3 ? await rulesFrom(m, sheet, written, seen, usable, answers) : { claims: [], open: [] }; part("cases", "done");
-    const claims: Claim[] = [...written, ...more.claims]; if (top.job && !claims.some((c) => c.kind === "job")) claims.unshift({ kind: "job", says: top.job, written: this.#firstLine(docs), done: this.#firstLine(talks) });
-    return { sheet, cases: made, claims: [...claims, ...stepsOf(sheet, usable)], open: more.open };
+    part("reading", "done", { done: of, of }); part("cases", "running"); const read = (heard ?? []).filter((x) => !!x), made = unsaid([...read.map((x) => x.made), ...tables.flatMap((t) => t.cases)].map((c) => borne(c, clean)), sheet), open_ = made.filter((c) => !c.held), usable = open_.filter((c) => !c.aside), every_ = open_.filter((c) => !c.aside || c.aside === UNSETTLED);
+    const written = (said ?? []).flatMap((x) => x ?? []), limits = numbers(limitsSaid(open)), all = induce(usable, sheet, limits), seen = every_.length === usable.length ? all : [...all.filter((x) => x.then.end !== undefined), ...induce(every_.map((c) => ({ ...c, aside: "" })), sheet, limits).filter((x) => x.then.step !== undefined)];
+    const kept = new Set(talks.filter((t) => t.source.held).map((t) => t.source.id)), answers: Heard[] = read.filter((x) => !kept.has(x.made.source)).flatMap((x) => x.answers);
+    const more = usable.length >= 3 ? await rulesFrom(m, sheet, written, seen, every_, answers) : { claims: [], open: [] };
+    // What cannot be taken as it was offered goes back once, with why. What then still does not hold is told and not dropped.
+    const proof: Proof = { sheet, cases: made, texts: clean, sources, said: {} }, doubt = (c: Claim) => (c.offered ? doubtOf(c, proof) : undefined), good: Claim[] = [], doubted: Doubted[] = []; for (const c of [...written, ...more.claims]) { const why = doubt(c); if (why) doubted.push({ claim: c, why }); else good.push(c); }
+    const again = doubted.length ? await putRight(m, sheet, doubted, every_, doubt) : { claims: [], untaken: [] }; part("cases", "done");
+    const claims: Claim[] = [...good, ...again.claims]; if (top.job && !claims.some((c) => c.kind === "job")) claims.unshift({ kind: "job", says: top.job, written: this.#firstLine(docs), done: this.#firstLine(talks) });
+    return { sheet, cases: made, claims: [...claims, ...stepsOf(sheet, every_)], open: more.open, untaken: again.untaken };
   }
   #firstLine(l: Text[]) { return l.slice(0, 3).flatMap((t) => { const x = t.opened.lines.find((x) => x.at && x.kind !== "columns" && x.who !== "customer" && x.words.split(" ").length > 3 && !planted(x)); return x ? [{ source: t.source.id, at: x.at, words: sentencesOf(x.words)[0] ?? x.words }] : []; }); }
 
@@ -173,7 +182,7 @@ export class Learner {
 }
 const GO = "Yes, go on", dollars = (n: number) => (n < 0.01 ? "one cent" : `${n.toFixed(2)} dollars`), ORDER: Found["kind"][] = ["job", "rule", "never", "person", "step", "answer", "word", "manner", "platform", "setting", "test"];
 type Text = { source: Source; opened: Opened }; type Rows = { cases: Case[]; sheet: Sheet }; type Part = (p: Extract<LearnEvent, { type: "learn" }>["part"], state: "running" | "done" | "failed", more?: { done?: number; of?: number; says?: string }) => void;
-interface Got { sheet: Sheet; cases: Case[]; claims: Claim[]; open: { says: string; why: string; choices: string[] }[] }
+interface Got { sheet: Sheet; cases: Case[]; claims: Claim[]; open: { says: string; why: string; choices: string[] }[]; untaken: Untaken[] }
 const numbers = (s: ReturnType<typeof limitsSaid>) => Object.fromEntries(Object.entries(s).map(([k, l]) => [k, l.map((x) => x.n)]));
 const firstOf = (s?: string) => (s ? sentencesOf(s)[0] : undefined);
 /** Some of them, from the whole length of the list. */
@@ -201,7 +210,7 @@ const mean = (l: number[]) => l.reduce((a, b) => a + b, 0) / (l.length || 1);
 const askedOf = (r: Reading, job: string) => [r.asked?.trim() || job, ...r.open.filter((o) => o.answer && o.id !== "price").map((o) => `${o.says.replace(/\?$/, "")}: ${o.answer}`)].join("\n");
 export function priceOf(docs: Text[], talks: Text[], by: string): Price {
   const open = talks.filter((t) => !t.source.held), size = (t: Text) => tokensOf(laid(t)), parts = (d: Text) => { const n = d.opened.lines.reduce((n, l) => n + l.words.length + 12, 0), k = Math.ceil(n / 22_000); return Array.from({ length: k }, () => ({ hard: "find" as const, tokens: tokensOf("x".repeat(Math.round(n / k))) + 3000 })); };
-  return price([{ hard: "find", tokens: Math.min(80_000, docs.reduce((n, d) => n + size(d), 0)) + spread(open, 14).reduce((n, t) => n + size(t), 0) }, ...docs.flatMap(parts), ...talks.map((t) => ({ hard: "read" as const, tokens: size(t) + 3500 })), ...(open.length >= 3 ? [{ hard: "find" as const, tokens: 4000 + open.length * 220 }] : [])], by);
+  return price([{ hard: "find", tokens: Math.min(80_000, docs.reduce((n, d) => n + size(d), 0)) + spread(open, 14).reduce((n, t) => n + size(t), 0) }, ...docs.flatMap(parts), ...talks.map((t) => ({ hard: "read" as const, tokens: size(t) + 3500 })), ...(open.length >= 3 ? [{ hard: "find" as const, tokens: 4000 + open.length * 220 }, { hard: "find" as const, tokens: 6000 }] : [])], by);
 }
 
 /** For the coding agent: takes the answer to a piece of work, and says what does not fit it. */

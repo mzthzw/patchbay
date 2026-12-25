@@ -28,20 +28,24 @@ export function ruleOf(c: Claim, id: string, sheet: Sheet, from: Rule["from"], w
 
 /** What was found, as a page shows it. `had`: what was found before, whose names and numbers stand. */
 export function givenOf(all: Stood[], o: { sheet: Sheet; title: string; sources: Source[]; had: Found[]; asked?: string | undefined }): Found[] {
-  const out: Found[] = [], taken = new Set<string>(), pre = letters(o.title), title = (id: string) => o.sources.find((s) => s.id === id)?.title ?? id, left = [...o.had];
+  const out: Found[] = [], ids = new Map<Stood, string>(), taken = new Set<string>(), pre = letters(o.title), title = (id: string) => o.sources.find((s) => s.id === id)?.title ?? id, left = [...o.had];
   let n = o.had.reduce((m, f) => Math.max(m, Number(/-(\d+)$/.exec(f.gives.rule?.id ?? "")?.[1] ?? 0)), 0);
   for (const s of all) {
     const c = s.claim, was = left.findIndex((f) => f.kind === c.kind && same(f, s)), old = was < 0 ? undefined : left.splice(was, 1)[0];
-    let id = old?.id; if (!id) { const base = idOf(c, s); id = base; for (let i = 2; taken.has(id) || o.had.some((f) => f.id === id); i++) id = `${base}-${i}`; } taken.add(id);
+    let id = old?.id; if (!id) { const base = idOf(c, s); id = base; for (let i = 2; taken.has(id) || o.had.some((f) => f.id === id); i++) id = `${base}-${i}`; } taken.add(id); ids.set(s, id);
     const q = s.written[0], from = q ? { file: title(q.source), at: q.at, quote: cut(q.words, 400) } : undefined, number = old?.gives.rule?.id ?? `${pre}-${String(c.kind === "rule" || c.kind === "person" ? ++n : n).padStart(2, "0")}`;
-    const f: Found = { id, kind: c.kind, says: c.says, written: s.written, done: s.done, otherwise: s.otherwise, stands: s.stands, gives: givesOf(c, number, o.sheet, from), ...(s.count ? { count: s.count } : {}), ...(s.tested ? { tested: s.tested } : {}), ...(s.tells ? { tells: s.tells } : {}), ...(s.rivals ? { rivals: s.rivals } : {}), ...(s.room ? { room: s.room } : {}) };
+    const f: Found = { id, kind: c.kind, says: c.says, written: s.written, done: s.done, otherwise: s.otherwise, stands: s.stands, gives: givesOf(c, number, o.sheet, from), ...(s.count ? { count: s.count } : {}), ...(s.tested ? { tested: s.tested } : {}), ...(s.tells ? { tells: s.tells } : {}), ...(s.rivals ? { rivals: s.rivals } : {}), ...(s.room ? { room: s.room } : {}), ...(s.notes.length ? { notes: s.notes } : {}),
+      ...(s.also?.length ? { also: uniq(s.also.filter((a) => plainWords(a.claim.says) !== plainWords(c.says)), (a) => plainWords(a.claim.says)).map((a) => ({ says: a.claim.says, ...(a.tells?.when ? { when: a.tells.when } : {}), ...(a.count ? { count: a.count } : {}) })) } : {}) };
+    if (f.also && !f.also.length) delete f.also;
     if (s.stands === "not followed" && s.count) {
       const held = { label: s.practice ? `${s.practice.from}, as “${title(q!.source)}” says` : `Yes, as “${title(q!.source)}” says`, gives: f.gives };
       f.ask = { says: askOf(s, title), choices: s.practice ? [{ label: `${s.practice.to}, as people do`, gives: givesOf({ ...c, says: said(c.says, s.practice, c.when!, o.sheet), when: s.practice.when }, number, o.sheet, undefined) }, held] : [held, { label: "No, do as people do", gives: {} }] };
     }
+    if (c.held && s.count) f.ask = { says: askOf(s, title), choices: [{ label: "Yes, go by it", gives: f.gives }, { label: "No", gives: {} }] };
     if (s.other) { const b = s.other.written[0]!; f.ask = { says: `Two documents say different things. ${cap(title(q!.source))}: “${cut(q!.words, 160)}” ${cap(title(b.source))}: “${cut(b.words, 160)}” Which holds?`, choices: [{ label: cut(c.says, 120), gives: f.gives }, { label: cut(s.other.says, 120), gives: givesOf(s.other, number, o.sheet, { file: title(b.source), at: b.at, quote: cut(b.words, 400) }) }] }; }
     out.push(f);
   }
+  for (const [i, s] of all.entries()) if (s.after?.length) out[i]!.after = s.after.flatMap((x) => { const id = ids.get(x.by); return id ? [{ id, says: x.by.claim.says, kept: x.kept, of: x.of }] : []; });
   // Left out by a person, or kept, and not found this time: it stays, so that a decision never vanishes.
   return [...out, ...left.filter((f) => f.decided)];
 }
@@ -90,7 +94,7 @@ const words = (s: string) => /\b(refund|credit|book|cancel|replac|approv|arrang)
 export function openOf(r: { found: Found[]; sources: Source[]; sheet?: Sheet | undefined }, texts: Map<string, Opened>, more: { says: string; why: string; choices: string[] }[] = []): Open[] {
   const out: Open[] = [], put = (id: string, says: string, why: string, choices?: string[]) => { if (!out.some((o) => o.id === id)) out.push({ id, says, why, ...(choices?.length ? { choices } : {}) }); };
   const groups = uniq(r.found.flatMap((f) => { const t = f.gives.rule?.then; return t?.do === "ask" && typeof t.who === "object" && "group" in t.who ? [t.who.group] : []; }));
-  for (const g of groups.slice(0, 3)) put(`who-${slug(g)}`, `Who are the ${g} it asks?`, "A rule waits for their yes. No names or channel are given.");
+  for (const g of groups.slice(0, 3)) put(`who-${slug(g)}`, `Who ${/(?:[^s]s|people|staff)$/i.test(g) ? "are" : "is"} the ${g} it asks?`, "A rule waits for their yes. No names or channel are given.");
   for (const { lines } of texts.values()) for (const l of lines) if (l.kind !== "turn") for (const m of l.words.matchAll(/\b(?:in|on|from|into|using) (?:the|our) ((?:[a-z-]+ )?(?:tracker|system|portal|database|register|tool|spreadsheet|dashboard|log|diary))\b/g)) if (out.length < 6) put(`which-${slug(m[1]!)}`, `Which product is “the ${m[1]!.trim()}”?`, `It is spoken of (${l.at}) and never named. The agent can work only in what it can reach.`);
   const pays = r.found.some((f) => f.gives.rule?.on === "money"); if (pays) put("alone", "May the agent pay money by itself where the rules allow it?", "The files say what staff may do. They do not say whether an agent counts as one.", ["No, a person agrees each one", "Yes, within the rules"]);
   const kinds = new Set(r.sources.filter((s) => s.speakers).map((s) => s.kind)); put("where", "Where will people reach it?", kinds.size === 1 && kinds.has("call") ? "All the conversations brought are phone calls." : "The files do not say.", ["Phone", "Chat on the website", "Email", "All three"]);
@@ -103,7 +107,11 @@ export const keptOf = (r: Reading): Found[] => r.found.filter((f) => f.decided &
 /** The book of the rules a person kept. A condition the agent has no way to look up stays in words, and a second reader holds to it. */
 export function bookOf(r: Reading, name: string, known: Parameters<typeof check>[1]): { book: RuleBook; loose: string[] } | undefined {
   const kept = keptOf(r).filter((f) => f.gives.rule), sheet = r.sheet; if (!kept.length || !sheet) return undefined;
-  const rules = uniq(kept.map((f) => f.gives.rule!), (x) => x.id), all = factsOf(sheet), facts: Record<string, Fact> = {}; for (const x of rules) for (const n of names(x.when ?? "")) if (all[n]) facts[n] = all[n]!;
+  // Where a person kept both, what comes first is taken out of the other, so that one case is never told two things.
+  const rules = uniq(kept.map((f): Rule => {
+    const x = f.gives.rule!, first = (f.after ?? []).flatMap((a) => { const w = kept.find((k) => k.id === a.id)?.gives.rule; return w?.when ? [w] : []; }); if (!x.when || !first.length) return x;
+    return { ...x, when: tidy(`(${x.when}) and ${first.map((w) => `not (${w.when})`).join(" and ")}`), says: `${x.says.replace(/[.\s]+$/, "")}, unless another rule comes first: ${first.map((w) => w.says).join(" ")}` };
+  }), (x) => x.id), all = factsOf(sheet), facts: Record<string, Fact> = {}; for (const x of rules) for (const n of names(x.when ?? "")) if (all[n]) facts[n] = all[n]!;
   const groups = uniq(rules.flatMap((x) => (x.then.do === "ask" && typeof x.then.who === "object" && "group" in x.then.who ? [x.then.who.group] : []))), money = Object.values(facts).find((f) => f.type === "money")?.currency;
   const make = (rs: Rule[]): RuleBook => { const used = new Set(rs.flatMap((x) => names(x.when ?? ""))), f = Object.fromEntries(Object.entries(facts).filter(([k]) => used.has(k))); return { patchbay: 1, name, title: r.title, about: `Read from the files brought for ${r.title}, and kept by a person.`, ...(money ? { currency: money } : {}), ...(Object.keys(f).length ? { facts: f } : {}), ...(groups.length ? { groups: Object.fromEntries(groups.map((g) => [g, { about: `Whoever acts as ${g}. Name them here.` }])) } : {}), rules: rs }; };
   const loose: string[] = [], inWords = (x: Rule): Rule => { const { when: _, tests: __, ...rest } = x; loose.push(x.id); return { ...rest, held: "read" }; };

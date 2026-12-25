@@ -6,7 +6,7 @@ import { lettersIn, openEmail, openMsg, type Letter } from "../knowledge/read/em
 import { Zip } from "../knowledge/read/zip.ts";
 import { automation, exported, letters, plain, severalTexts, side, spokenText, subtitles, type Talk, type Turn } from "./formats.ts";
 import { hide, type Hid, type Rough } from "./hide.ts";
-import { fold } from "./names.ts";
+import { fold, GIVEN } from "./names.ts";
 import { domain, ownNames, tell } from "./speakers.ts";
 import type { Line, Opened, Source, SourceKind } from "./types.ts";
 
@@ -187,6 +187,9 @@ export function heldBack<T>(all: { is: T; held?: boolean | undefined; by: string
   return out;
 }
 
+/** The head of a list says what its columns are, and is nobody's name. A list with no head begins with somebody's row, and that is hidden like any other. */
+const heading = (l: Line): boolean => l.kind === "columns" && !(l.cells ?? [l.words]).some((c) => /@|\d{3}/.test(c) || fold(c).split(/[^\p{L}]+/u).some((w) => GIVEN.has(w)));
+
 export function settle(pieces: Piece[], kept: Kept = new Map(), people: { staff?: string[] } = {}): Settled[] {
   const talks = pieces.filter((p) => p.talk), seen = new Map<string, number>(), ours = ownNames(talks.map((p) => p.talk!));
   for (const p of talks) for (const l of new Set(p.talk!.turns.map((t) => fold(t.label)))) seen.set(l, (seen.get(l) ?? 0) + 1);
@@ -197,7 +200,7 @@ export function settle(pieces: Piece[], kept: Kept = new Map(), people: { staff?
   }));
 
   const rough: Rough[] = pieces.map((p) => {
-    if (!p.talk) return { document: p.kind !== "decisions" && p.kind !== "sheet" ? true : false, title: p.title, ...(p.on ? { on: p.on } : {}), ...(p.columns ? { columns: p.columns } : {}), lines: (p.lines ?? []).map((l) => ({ words: l.words, ...(l.kind === "cells" && l.cells ? { cells: l.cells } : {}) })) };
+    if (!p.talk) return { document: p.kind !== "decisions" && p.kind !== "sheet" ? true : false, title: p.title, ...(p.on ? { on: p.on } : {}), ...(p.columns ? { columns: p.columns } : {}), lines: (p.lines ?? []).map((l) => ({ words: heading(l) ? "" : l.words, ...(l.kind === "cells" && l.cells ? { cells: l.cells } : {}) })) };
     const who = new Map(sides.get(p)!.map((s) => [s.label, s.is]));
     return { title: p.title, ...(p.on ? { on: p.on } : {}), lines: p.talk.turns.map((t) => ({ words: t.words, label: t.label, who: t.inside ? "staff" : t.who === "machine" ? "machine" : who.get(t.label) ?? "unknown" })) };
   });
@@ -208,7 +211,7 @@ export function settle(pieces: Piece[], kept: Kept = new Map(), people: { staff?
     const h = hidden[i]!, was = kept.get(keyOf(p)), kind = was?.kind ?? p.kind;
     let id = was?.id;
     if (!id) { do { const n = (next.get(p.kind) ?? 0) + 1; next.set(p.kind, n); id = `${p.kind}-${n}`; } while (ids.has(id)); ids.add(id); }
-    const lines = p.talk ? turnLines(p.talk, h) : (p.lines ?? []).map((l, k): Line => ({ ...l, words: h.lines[k]!.words, ...(h.lines[k]!.cells ? { cells: h.lines[k]!.cells! } : {}) }));
+    const lines = p.talk ? turnLines(p.talk, h) : (p.lines ?? []).map((l, k): Line => (heading(l) ? l : { ...l, words: h.lines[k]!.words, ...(h.lines[k]!.cells ? { cells: h.lines[k]!.cells! } : {}) }));
     const speakers = p.talk ? named(p.talk, sides.get(p)!, h) : undefined;
     const source: Source = {
       id, file: p.file, ...(p.nth !== undefined ? { nth: p.nth } : {}), title: h.title || p.title, kind, ...(p.on ? { on: p.on.slice(0, 10) } : {}), ...(p.tool ? { tool: p.tool } : {}),

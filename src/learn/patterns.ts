@@ -16,6 +16,9 @@ export interface Claim {
   does?: "stop" | "allow" | "ask" | "say"; who?: string; within?: string;
   answer?: { ask: string; says: string }; platform?: string; /** Steps: where it comes in the usual order. */ place?: number;
   /** Kept word for word from what the reader proposed, for `rivals`. */ rivals?: string[]; /** It speaks of every case that no other rule does. */ rest?: true;
+  /** Offered by a reader, so that it may not vanish: it ends as a finding, or is told with why not. */ offered?: true;
+  /** What of it could not be read. */ wrong?: string;
+  /** The reader holds to it though this speaks against it. A person is asked. */ held?: string; /** For a person to know, beside it. */ note?: string;
 }
 export type Text = { source: Source; opened: Opened };
 

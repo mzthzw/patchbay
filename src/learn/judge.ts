@@ -50,16 +50,25 @@ export function judge(when: string | undefined, sheet: Sheet): Judge | string {
 /** The names a condition speaks of. */
 export function names(when: string): string[] { const out = new Set<string>(); try { walk(parse(when), (n) => { if (n.k === "name") out.add(n.name); }); } catch { /* It says so itself. */ } return [...out].filter((n) => !["today", "now"].includes(n)); }
 
+/** A condition with the names that are used, where the reader wrote one of its own for what a column says already. */
+export function renamed(when: string, sheet: Sheet): string {
+  if (!sheet.same || !names(when).some((n) => sheet.same![n])) return when; const tree = parse(when); walk(tree, (n) => { if (n.k === "name" && sheet.same![n.name]) n.name = sheet.same![n.name]!; }); return print(tree);
+}
+
 type Then = NonNullable<Found["tells"]>["then"];
 /** Whether a case went the way a rule says. */
 export function went(then: Then, c: Case): boolean {
   const hit = then.end !== undefined ? [then.end].flat().includes(c.end) : then.step !== undefined ? c.did.some((d) => d.step === then.step) : true;
   return then.not ? !hit : hit;
 }
+/** Why a case is set aside whose reader found that nothing was settled. What staff did in it still counts. */
+export const UNSETTLED = "Nothing was settled";
+/** Whether a case can show anything about a rule at all. */
+export const shows = (then: Then, c: Case): boolean => !c.aside || (c.aside === UNSETTLED && then.end === undefined && then.step !== undefined);
 export interface Told { yes: Case[]; no: Case[]; unsure: Case[] }
 export function count(when: string | undefined, then: Then, cases: Case[], sheet: Sheet): Told {
   const j = judge(when, sheet), out: Told = { yes: [], no: [], unsure: [] }; if (typeof j === "string") return out;
-  for (const c of cases) { if (c.aside) continue; const is = j.on(c); if (is === null) out.unsure.push(c); else if (is) (went(then, c) ? out.yes : out.no).push(c); }
+  for (const c of cases) { if (!shows(then, c)) continue; const is = j.on(c); if (is === null || (is && c.row && then.end === undefined && then.step !== undefined)) out.unsure.push(c); else if (is) (went(then, c) ? out.yes : out.no).push(c); }
   return out;
 }
 /** Where a case shows which way it went. */
