@@ -10,9 +10,11 @@ export interface Notes {
   ids?: Record<string, string>;
   /** Fields of records the description leaves open. */
   kinds?: Record<string, { id?: string; fields: Record<string, Shape> }>;
+  /** Tables that no call of its own is about, only its query. `by`: the end of that call's id. */
+  tables?: { by: string; of: string[] };
   /** Its services all work on the same records: what one writes the others read. */
   shared?: true;
-  /** Where an answer keeps its records, when its description says only "a record". By the last word of the call's id. */
+  /** Where an answer keeps its records, when its description says only "a record". By the last word of the call's id. Where its services share their records, this is how the SOAP one answers; the other gives the record as it is. */
   gives?: Record<string, string[]>;
   /** The field that says what a record is listed under, where that is a record of the same kind: a ticket's incidents name it as their problem. By the end of the call's id. */
   under?: Record<string, string>;
@@ -144,7 +146,13 @@ NOTES.gmail = { search: {
   has: { at: "payload.parts.filename", is: "there", as: { attachment: "yes" } }, filename: { at: "payload.parts.filename", is: "has" },
 } };
 NOTES.zendesk = { ...NOTES.zendesk, same: { ...NOTES.zendesk?.same, ticketincident: "ticket" }, gives: { "tickets.incidents.list": ["tickets"] }, under: { "tickets.incidents.list": "problem_id" } };
-NOTES.netsuite = { shared: true, gives: { search: ["searchResult", "recordList", "record"], get: ["readResponse", "record"], create: ["writeResponse", "baseRef"], update: ["writeResponse", "baseRef"], upsert: ["writeResponse", "baseRef"], delete: ["writeResponse", "baseRef"] } };
+// NetSuite's tables of transactions, as its query language names them. No call reads them.
+NOTES.netsuite = { tables: { by: "suiteql.query", of: ["transaction", "transactionline", "inventoryassignment", "item"] }, kinds: {
+  transaction: { id: "id", fields: { id: T, tranid: T, trandate: D, type: pick("SalesOrd", "PurchOrd", "ItemShip", "ItemRcpt", "Build", "CustInvc", "VendBill"), entity: T, status: T, memo: T } }, transactionline: { id: "uniquekey", fields: { uniquekey: T, id: T, transaction: T, item: T, quantity: N, mainline: pick("F", "T") } },
+  inventoryassignment: { id: "id", fields: { id: T, transaction: T, transactionline: T, inventorynumber: T, quantity: N } }, item: { id: "id", fields: { id: T, itemid: T, displayname: T, itemtype: pick("InvtPart", "Assembly", "NonInvtPart") } },
+}, shared: true, gives: { search: ["searchResult", "recordList", "record"], get: ["readResponse", "record"], create: ["writeResponse", "baseRef"], update: ["writeResponse", "baseRef"], upsert: ["writeResponse", "baseRef"], delete: ["writeResponse", "baseRef"] } };
 NOTES["google-sheets"] = { cells: "valuerange" };
+// Shopify names the call after what is let go of, and works on the order that is held.
+NOTES.shopify = { ...NOTES.shopify, same: { ...NOTES.shopify?.same, fulfillmentorderreleasehold: "fulfillmentorder" } };
 const NONE: Notes = {};
 export const notesFor = (platform: string): Notes => NOTES[platform] ?? NONE;

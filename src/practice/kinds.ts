@@ -98,7 +98,7 @@ export class Kinds {
     for (const op of operations) {
       const want = one(notes.same?.[one(op.record)] ?? op.record);
       let gives = spot(op, op.result, "gives", want), sends = spot(op, op.body, "sends", want);
-      const told = notes.gives?.[op.id.split(".").slice(-3).join(".")] ?? notes.gives?.[op.id.split(".").at(-1)!], there: Shape | undefined = told && op.result && (at(op.result, told) ?? (op.result.fields ? undefined : { type: "array" }));
+      const told = notes.gives?.[op.id.split(".").slice(-3).join(".")] ?? notes.gives?.[op.id.split(".").at(-1)!], there: Shape | undefined = told && op.result && (at(op.result, told) ?? (op.result.fields || (notes.shared && op.call.protocol !== "soap") ? undefined : { type: "array" }));
       if (told && there) gives = { path: told, many: there.type === "array", shape: (there.type === "array" ? undefined : refs(there)) ?? { type: "any" } };
       // Only the outcome comes back from some creates ({ id, success }); that is not the record's shape.
       if (gives && op.effect !== "read" && !gives.path.length && !gives.many && Object.keys(gives.shape.fields ?? {}).length <= 4 && sends && Object.keys(sends.shape.fields ?? {}).length !== 0 && Object.keys(gives.shape.fields ?? {}).some((f) => /^(success|ok|errors?|status|result|message)$/i.test(f))) gives = undefined;
@@ -110,6 +110,8 @@ export class Kinds {
     }
     this.#plain();
     if (notes.shared) this.#joined();
+    // What only a query reaches is there as soon as the query is.
+    if (notes.tables && operations.some((op) => op.id.endsWith(notes.tables!.by))) for (const t of notes.tables.of) if (!this.all.has(t)) this.add(t);
     for (const kind of this.all.values()) this.#settle(kind);
   }
 
