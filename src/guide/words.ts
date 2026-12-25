@@ -58,3 +58,5 @@ export function left(carries: readonly { at: string; how: string }[]): string[] 
   for (const [kind, which] of kinds) { const w = LEFT[kind] ?? ["a part of it", "parts of it"]; said.push(which.size === 1 ? w[0] : w[1] === w[0] ? w[0] : `${which.size} ${w[1]}`); }
   return uniq([...said, ...(tests ? [LEFT["tests"]![0]] : [])]);
 }
+/** "This policy covers refunds for parcels" is about the refunds. The policy itself has been read, and is nothing to look up. */
+export const aboutOf = (says: string) => cap(says.replace(/^(?:this|the) (?:[a-z]+ )?(?:policy|document|guide|procedure|page|handbook|manual|note|sheet) (?:covers|is about|is for|sets out|explains|describes|tells you|applies to|says) (?:how (?:we|to|you) )?/i, ""));

@@ -11,10 +11,11 @@ import { DEED, spots } from "./clauses.ts";
 import { EXACT, FRONTS, frontFace, hostFace, platformName, system, SYSTEMS, type SystemId, WORK, type Work } from "./known.ts";
 import { needsOf } from "./needs.ts";
 import { CARRIERS, PLAIN, read, untimed, type Reading } from "./read.ts";
+import { eventFor, eventName, eventsOf } from "./events.ts";
 import { instructionsOf, jobOf, thingIn, titleOf } from "./say.ts";
 import { fillable } from "./tools.ts";
 import type { Ask, Item, Plan, Thoughts } from "./types.ts";
-import { all, cap, cut, lead, slug, telling, uniq } from "./words.ts";
+import { aboutOf, all, cap, cut, lead, slug, telling, uniq } from "./words.ts";
 
 export interface Brought { found: Found[]; sources: Pick<Source, "id" | "title" | "file">[] }
 export interface PlanOptions {
@@ -66,6 +67,8 @@ export function platformsIn(r: Reading, shelf: Shelf, uses: string[] = [], kinds
 
 /** Somebody outside tells us: it comes in where people write to us, whatever it is about. */
 const TELLS = /\b(customers?|clients?|tenants?|residents?|guests?|patients?|members?|parents?|someone|somebody|anyone|people) (?:says?|tells?|complains?|reports?|asks?|writes?|emails?)\b/i;
+/** Where people talk with each other. What somebody says there begins a conversation. */
+const TALKS = new Set(["slack", "google-chat", "microsoft-teams", "discord", "telegram", "webex", "whatsapp", "twilio"]);
 /** The platform an event comes from: the one named beside it, or the one that keeps such records. */
 function sourceOf(words: string, meant: Meant[], shelf: Shelf): Meant | undefined {
   const can = meant.filter((m) => m.platform && !m.missing), named = can.filter((m) => m.sure === "said" && new RegExp(`\\b${m.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(words));
@@ -86,20 +89,23 @@ function about(find: string, hit: string): boolean {
 export interface Act { call: string; platform: string; effect: Effect; says: string; from: string; or: string[]; title: string; firm: boolean; /** The words that ask for it and name the platform in one breath. */ said?: string }
 /** Work that was spoken of, on a platform that has no call for it. */
 export interface Lack { platform: string; says: string; from: string }
+/** Whether words name a platform as it was named. */
+const naming = (words: string, n: { from: string; name: string }) => [n.from, n.name].some((x) => new RegExp(`(?<![\\p{L}\\p{N}])${x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}])`, "iu").test(words));
+/** A clause that says to tell somebody something. */
+const TELLING = /^(?:(?:please|also|and|then) )*(tell|let|send|post|message|notify|remind|write to|alert|e-?mail|text|ping)\b/i;
 /** Where in the words a piece of work was asked of this platform. "Read the invoices in Xero" asks nothing of the mailbox. */
 function askedOf(r: Reading, m: Meant, work: Work): { any: boolean; said?: string } {
-  const names = (words: string, n: { from: string; name: string }) => [n.from, n.name].some((x) => new RegExp(`(?<![\\p{L}\\p{N}])${x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}])`, "iu").test(words));
-  const mine = (words: string) => r.named.some((n) => n.platform === m.platform && names(words, n)), carries = (s: string[]) => s.every((x) => CARRIERS.has(x as SystemId));
+  const mine = (words: string) => r.named.some((n) => n.platform === m.platform && naming(words, n)), carries = (s: string[]) => s.every((x) => CARRIERS.has(x as SystemId));
   // Mail and chat hold no customers: "email each customer from Outlook" still wants the customer from the accounts.
   const others = r.named.filter((n) => n.platform !== m.platform && (carries(m.systems) || !carries(n.systems)));
-  if (work.when.source === ".") { const c = work.effect === "send" ? r.clauses.find((x) => mine(x.words) && needsOf(x.words).some((n) => n.id === "do:send")) : undefined; return { any: true, ...(c ? { said: c.words } : {}) }; }
+  if (work.when.source === ".") { const c = work.effect === "send" ? r.clauses.find((x) => mine(x.words) && (needsOf(x.words).some((n) => n.id === "do:send") || TELLING.test(x.words))) : undefined; return { any: true, ...(c ? { said: c.words } : {}) }; }
   let any = false;
   for (const hit of r.text.matchAll(new RegExp(work.when.source, `${work.when.flags.replace("g", "")}g`))) {
     const c = r.clauses.find((x) => x.at[0] <= hit.index && hit.index < x.at[1]);
     // "Tell me in Slack what was sent" is written there, and nothing is read.
-    if (c && work.effect === "read" && carries(m.systems) && /^(please |also )*(tell|let|send|post|message|notify|remind|write to|alert|e-?mail|text)\b/i.test(c.words)) continue;
+    if (c && work.effect === "read" && carries(m.systems) && TELLING.test(c.words)) continue;
     if (c && mine(c.words)) return { any: true, said: c.words };
-    any ||= !c || !others.some((n) => names(c.words, n)) || m.systems.some((s) => PLAIN[s]?.test(c.words));
+    any ||= !c || !others.some((n) => naming(c.words, n)) || m.systems.some((s) => PLAIN[s]?.test(c.words));
   }
   return { any };
 }
@@ -150,11 +156,11 @@ function fed(acts: Act[], shelf: Shelf): Act[] {
 
 
 export function plan(asked: string, shelf: Shelf, options: PlanOptions = {}): Plan {
-  const brought = options.brought?.found.filter(known) ?? [], names = new Map((options.brought?.sources ?? []).map((s) => [s.id, s.title || s.file]));
+  const brought = options.brought?.found.filter(known).map((f) => (f.kind === "job" ? { ...f, says: aboutOf(f.says) } : f)) ?? [], names = new Map((options.brought?.sources ?? []).map((s) => [s.id, s.title || s.file]));
   // Files speak too: what was kept from them is read with the sentence, and each thing remembers where it stood.
   const from = (f: Found): NonNullable<Item["from"]> => [...f.written, ...f.done].slice(0, 3).map((p: Passage) => ({ file: names.get(p.source) ?? p.source, at: p.at, words: p.words }));
   const where = (f: Found) => { const [first] = from(f); return first ? `${first.file}, ${first.at}` : "From your files"; };
-  const jobs = brought.filter((f) => f.kind === "job"), text = asked.trim() || jobs.map((j) => j.says).join(" ");
+  const jobs = brought.filter((f) => f.kind === "job"), text = (options.brought ? aboutOf(asked.trim()) : asked.trim()) || jobs.map((j) => j.says).join(" ");
   const beside = brought.filter((f) => ["job", "step", "platform"].includes(f.kind)).map((f) => f.says).join("\n");
   const r = read(text, shelf.platforms(), options.given), wide = beside ? read(`${text}\n${beside}`, shelf.platforms(), options.given) : r;
   const t = options.thoughts ?? {}, drop = new Set(t.drop ?? []);
@@ -171,15 +177,26 @@ export function plan(asked: string, shelf: Shelf, options: PlanOptions = {}): Pl
   for (const m of every) if (wide !== r && m.weak && brought.some((b) => b.kind === "platform" && read(b.says, shelf.platforms()).named.some((n) => n.platform === m.platform))) delete m.weak;
   if (options.given?.length) for (const m of every) if (m.sure !== "said" && !options.given.includes(m.platform ?? "")) m.weak = true;
   // What only a word in passing points to is asked about. A wrong platform costs more to find and take out than a question does.
-  const open = t.platforms || t.actions ? [] : every.filter((m) => m.weak), meant = every.filter((m) => !m.weak); let told = false;
+  const open = t.platforms || t.actions ? [] : every.filter((m) => m.weak), meant = every.filter((m) => !m.weak); let told = false, unsent: { c: { words: string }; name: string } | undefined;
+  let asker = false; // Somebody writes to it where people talk: that is a conversation, and what it says back is its answer there.
   for (const c of r.causes.slice(0, 4)) {
-    const m = sourceOf(c.words, meant, shelf), record = slug(thingIn(c.words) ?? c.thing.split(" ").at(-1) ?? "record") || "record"; if (!m) { if (sourceOf(c.words, open, shelf)) told = true; continue; } if (!shelf.facts(m.platform!)?.events) continue;
-    const mail = /\b(e-?mails?|inbox|mailbox)\b/i.test(c.words), event = (mail || TELLS.test(c.words)) && m.systems.includes("mail") ? "message.received" : TELLS.test(c.words) && m.systems.includes("support") ? "ticket.created" : `${record}.${c.did}`; if (starts.some((s) => s.start.on === "event" && s.start.platform === m.platform && s.start.event === event)) continue;
-    put(starts.length ? `event.${starts.length + 1}` : "event", { on: "event", platform: m.platform!, event, do: `${cap(cut(c.words, 120))}: ${todo}` }, `Starts ${/^(when|as soon|each time|every time|once|if|after|the (moment|minute))/i.test(c.words) ? lead(cut(c.words, 90)) : `when ${lead(cut(c.words, 90))}`}, told by ${m.name}`, m.sure === "guess" ? `${quote(c.words)}. ${m.name} is a guess` : quote(c.words), m.sure === "said" ? "said" : "likely");
+    const m = sourceOf(c.words, meant, shelf); if (!m) { if (sourceOf(c.words, open, shelf)) told = true; continue; }
+    if (TELLS.test(c.words) && TALKS.has(m.platform!)) { asker = true; continue; }
+    if (!shelf.facts(m.platform!)?.events) continue;
+    const mail = /\b(e-?mails?|inbox|mailbox)\b/i.test(c.words); let [record, did] = (mail || TELLS.test(c.words)) && m.systems.includes("mail") ? ["message", "received"] : TELLS.test(c.words) && m.systems.includes("support") ? ["ticket", "created"] : [thingIn(c.words) ?? c.thing.split(" ").at(-1) ?? "record", c.did];
+    // The vendor's own name for it. Where its list has nothing of the kind, nobody would ever be told: it looks for itself instead.
+    if (did === "created") did = /\b(?:is|are|gets?|was) (?:(?:just|been) )?(\w+(?:ed|en|on|st|pped))\b/i.exec(c.words)?.[1]?.toLowerCase() ?? did;
+    const list = eventsOf(shelf, m.platform!), hit = eventFor(list, record!, did!); if (list.length && !hit) { unsent ??= { c, name: m.name }; continue; }
+    const event = hit?.event.id ?? eventName(record!, did!); if (starts.some((s) => s.start.on === "event" && s.start.platform === m.platform && s.start.event === event)) continue;
+    put(starts.length ? `event.${starts.length + 1}` : "event", { on: "event", platform: m.platform!, event, do: `${cap(cut(c.words, 120))}: ${hit?.wider ? `it is told of every change, so look first whether this is what happened. ` : ""}${todo}` }, `Starts ${/^(when|as soon|each time|every time|once|if|after|the (moment|minute))/i.test(c.words) ? lead(cut(c.words, 90)) : `when ${lead(cut(c.words, 90))}`}, told by ${m.name}`, `${quote(c.words)}.${m.sure === "guess" ? ` ${m.name} is a guess.` : ""}${hit?.wider ? ` ${m.name} tells of every change (${event}), and the agent looks whether it is this one.` : hit ? "" : ` ${m.name}'s own list of events was not found, so the name ${event} has to be checked there.`}`.replace(/\.$/, ""), m.sure === "said" ? "said" : "likely");
   }
   for (const x of r.times.slice(0, 3)) put(starts.length ? `schedule.${starts.length + 1}` : "schedule", { on: "schedule", cron: /working day/i.test(x.from) ? x.cron.replace(/1-5$/, week) : x.cron, zone, do: `Do the work that is due: ${todo}` }, `Starts ${x.says}`, quote(x.from), x.hour ? "said" : "likely");
   // Told by something that is still to be named: how it starts follows from the answer.
-  if (!starts.length && !told && ["start:schedule", "start:event", "start:email", "start:file", "start:condition", "start:nothing", "last:chase", "last:always"].some((n) => r.needs.has(n)) && !r.needs.has("start:message")) {
+  // Who asks in a chat is answered there: nothing has to be posted, and no mail has to go.
+  if (asker) for (let i = meant.length - 1; i >= 0; i--) { const m = meant[i]!; if (m.sure !== "said" && m.systems.every((x) => ["mail", "chat", "texts"].includes(x) && !PLAIN[x as SystemId]?.test(r.text))) meant.splice(i, 1); }
+  const talked = new Set(asker ? r.named.filter((n) => TALKS.has(n.platform) && r.clauses.every((c) => !naming(c.words, n) || r.causes.some((h) => h.at[0] < c.at[1] && c.at[0] < h.at[1]))).map((n) => n.platform) : []);
+  if (!starts.length && unsent) put("schedule", { on: "schedule", cron: "*/15 * * * *", zone, do: `Look for what is new since the last time, and do the work: ${todo}` }, "Looks every 15 minutes for something new", `${quote(unsent.c.words)}. ${unsent.name} does not send word of that, so it looks for itself. How often is a guess`, "likely");
+  if (!starts.length && !told && !asker && ["start:schedule", "start:event", "start:email", "start:file", "start:condition", "start:nothing", "last:chase", "last:always"].some((n) => r.needs.has(n)) && !r.needs.has("start:message")) {
     const need = ["start:condition", "start:nothing", "start:event", "start:email", "start:file", "start:schedule", "last:always", "last:chase"].find((n) => r.needs.has(n))!;
     const soon = ["start:event", "start:email", "start:file", "start:condition", "last:always"].includes(need);
     put("schedule", { on: "schedule", cron: soon ? "*/15 * * * *" : `0 8 * * ${week}`, zone, do: soon ? `Look for what is new since the last time, and do the work: ${todo}` : `Do the work that is due: ${todo}` }, soon ? "Looks every 15 minutes for something new" : `Starts every ${week === "1-5" ? "weekday" : week === "*" ? "day" : "working day"} at 08:00`, `${quote(r.needs.get(need)!)}. How often is a guess`, "guess");
@@ -197,7 +214,7 @@ export function plan(asked: string, shelf: Shelf, options: PlanOptions = {}): Pl
     actions = t.actions.flatMap((a) => { const op = shelf.get(a.call); return op ? [{ id: `actions.${op.id}`, says: op.title, why: a.why ?? "Worked out by your coding agent", sure: "likely" as const, call: op.id, platform: op.id.split(".")[0]!, effect: op.effect }] : []; });
     for (const a of actions) if (!platforms.some((p) => p.platform === a.platform)) { const p = shelf.platform(a.platform)!; platforms.push({ id: `platforms.${p.id}`, says: `Works in ${platformName(shelf, p.id)}`, why: "What it does needs it", sure: "likely", platform: p.id, name: platformName(shelf, p.id) }); }
   }
-  actions = actions.filter((a) => !drop.has(a.id));
+  actions = actions.filter((a) => !drop.has(a.id) && (t.actions || !talked.has(a.platform)));
   const does = new Set(actions.map((a) => a.effect));
 
   // ---- rules
@@ -255,15 +272,16 @@ export function plan(asked: string, shelf: Shelf, options: PlanOptions = {}): Pl
 
   // ---- what files gave
   const kept: NonNullable<Plan["kept"]> = [];
-  for (const f of brought) if (f.gives.patch || f.gives.test) kept.push({ id: `kept.${f.id}`, says: f.says, why: where(f), sure: "said", from: from(f), patch: { ...(f.gives.patch ?? {}), ...(f.gives.test ? { tests: { [f.gives.test.name]: f.gives.test } } : {}) } });
+  for (const f of brought) if (f.kind !== "never" && (f.gives.patch || f.gives.test)) kept.push({ id: `kept.${f.id}`, says: f.says, why: where(f), sure: "said", from: from(f), patch: { ...(f.gives.patch ?? {}), ...(f.gives.test ? { tests: { [f.gives.test.name]: f.gives.test } } : {}) } });
 
   const settings: Record<string, Setting> = { ...(t.settings ?? {}) };
   const manner = brought.filter((f) => f.kind === "manner" || f.kind === "word" || f.kind === "step").map((f) => f.says);
   const which: Plan["which"] = open.map((m) => ({ id: `which.${m.id}`, says: `${cap(system(m.id as SystemId).name)}${m.likely?.length ? `, such as ${m.likely.map((id) => platformName(shelf, id)).join(", ")}` : ""}`, why: m.why.replace(/\. Which one is not said$/, ""), sure: "guess", kind: String(m.id), name: system(m.id as SystemId).name, likely: (m.likely ?? []).map((id) => ({ platform: id, name: platformName(shelf, id) })) }));
-  const nothing = unplacedIn(r, meant, acts, { starts, rules, knowledge, fronts: out, flow }), bare = nothing.filter((x) => x.why === NAMED);
+  const nothing = unplacedIn(r, meant, asker ? [...acts, ...r.clauses.filter((c) => /\b(tell|let|answer|reply to|send|write to) (them|him|her|the \w+)\b|\b(reply|answer)\b/i.test(c.words)).map((c) => ({ from: c.words }))] : acts, { starts, rules, knowledge, fronts: out, flow }), bare = nothing.filter((x) => x.why === NAMED);
   // A wish that names what has to be looked after, one thing after another, is a list to be kept.
   const listed = bare.length >= 3; if (listed) rules.push({ id: "rules.list", says: `Keeps a list of what was named, each with where it stands, by when and who has it: ${bare.map((x) => lead(x.words)).join("; ")}`, why: "You named them one after the other, and nothing more about them", sure: "likely" });
-  const unplaced = listed && !drop.has("rules.list") ? nothing.filter((x) => x.why !== NAMED) : nothing;
+  const jobless = (x: { words: string }) => !jobs.some((j) => j.says.includes(x.words)); // What it is for has its place at the top.
+  const unplaced = (listed && !drop.has("rules.list") ? nothing.filter((x) => x.why !== NAMED) : nothing).filter(jobless);
   const extra = [...gates.map((a) => `${cap(a.who)} says yes${a.what ? ` to this: ${a.what}` : ""}. Ask, and wait for the answer.`), ...(listed ? [`Keep one list of these, each with where it stands, by when it has to be done and who has it, and say what is missing or late: ${bare.map((x) => lead(x.words)).join("; ")}.`] : []), ...r.told.filter((x) => x.kind === "only" || x.kind === "always").map((x) => x.says), ...manner];
   return {
     title: t.title ?? titleOf(text), job, asked: text,

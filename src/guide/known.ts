@@ -167,7 +167,7 @@ export const FRONTS: FrontFace[] = [
   f("slack", "Slack", /\bslack\b/i, "A direct message, or a mention in a channel", ["A workspace admin to approve the app"], false, "slack"),
   f("web", "Web page", /\b(web ?page of its own|a page (where|we|i|to)|portal)\b/i, "A page of its own, with sign-in", ["Your sign-in service's address"], false),
   f("widget", "Website chat", /\b(on|in|from) (the|our|my) (web ?site|site|web ?page|shop|store)\b|\b(website|web|site) (chat|widget|visitors?)\b|\bchat ?(box|bubble|widget)\b/i, "A panel on a site you have", ["One line added to the site"], true),
-  f("email", "Email", /\be-?mails? (it|the agent|come|comes|coming)\b|\b(inbox|mailbox)\b/i, "Mail to an address of its own", ["An address and its DNS records"], true),
+  f("email", "Email", /\be-?mails? (it|the agent|come|comes|coming)\b|\b(inbox|mailbox)\b/i, "Mail to an address of its own", ["An address of its own. Whoever looks after your web domain sets it up"], true),
   f("whatsapp", "WhatsApp", /\bwhats ?app\b/i, "A chat with a business number", ["A verified Meta business", "A phone number"], true),
   f("sms", "Text message", /\b(by text|text (us|me|it|in)|texts? (us|in|me)|sms)\b/i, "Texts to a phone number", ["A Twilio number"], true),
   f("voice", "Phone call", /\b(ring(s|ing)? (us|in|up|me)|phone (line|calls?|us)|answer(s|ing)? (the|our) phones?|calls? (us|in)|the phone (rings|line|is|goes)|people ring|(who|they|customers|patients|guests) (ring|call)s?|voicemails?|hotline)\b/i, "A call to a phone number", ["A Twilio number", "A voice account"], true),

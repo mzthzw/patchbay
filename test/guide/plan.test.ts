@@ -73,3 +73,16 @@ test("what is asked of a platform by name is said, not guessed, and a write that
   const d = less("Read the inbox in Outlook every morning, find the invoice in Xero, and email each customer from Outlook."), id = "actions.asked.microsoft-graph"; assert.match(askOf({ blueprint: d, zone }, shelf, id).ask, /email each customer/);
   const e = answer({ blueprint: d, zone }, shelf, id, true).blueprint; assert.ok(sends(e)); assert.throws(() => askOf({ blueprint: e, zone }, shelf, id));
 });
+
+test("an event goes by the name its vendor sends, and where the vendor sends none the agent looks for itself", () => {
+  const events: Record<string, { id: string; says: string; record?: string }[]> = { shopify: [{ id: "ORDERS_DELETE", says: "An order is deleted", record: "order" }, { id: "ORDERS_CANCELLED", says: "An order is cancelled", record: "order" }], hubspot: [{ id: "deal.creation", says: "A deal is created", record: "deal" }, { id: "deal.propertyChange", says: "A deal property changed", record: "deal property" }], stripe: [{ id: "payout.paid", says: "A payout is paid", record: "payout" }] };
+  const own = Object.assign(Object.create(shelf) as typeof shelf, { events: (p: string) => events[p] ?? [] }), startOf = (say: string) => plan(say, own, { zone: "Europe/London" }).starts[0]!;
+  const order = startOf("When an order is cancelled in Shopify, refund it in Stripe after I say yes"); assert.equal((order.start as { event: string }).event, "ORDERS_CANCELLED");
+  const deal = startOf("When a deal is won in HubSpot, raise an invoice in Xero"); assert.equal((deal.start as { event: string }).event, "deal.propertyChange"); assert.match(deal.why, /every change/);
+  const none = startOf("When a dispute is opened in Stripe, tell me in Slack"); assert.equal(none.start.on, "schedule"); assert.match(none.why, /does not send word/);
+});
+test("who asks in a chat is answered there, with no post and no mail beside it", () => {
+  const p = plan("When a customer asks in Slack about an invoice, look it up in Xero and tell them what is still owed.", shelf, { zone: "Europe/London" });
+  assert.deepEqual(p.starts.map((s) => s.start.on), ["message"]); assert.ok(p.fronts.some((f) => /Slack/.test(f.says))); assert.deepEqual([...new Set(p.actions.map((a) => a.platform))], ["xero"]); assert.ok(!p.platforms.some((x) => x.platform === "microsoft-graph")); assert.deepEqual(p.unplaced, []);
+  const q = plan("When a customer asks in Slack about an invoice, look it up in Xero, then post a note in Slack for the finance team.", shelf, { zone: "Europe/London" }); assert.ok(q.actions.some((a) => a.platform === "slack" && a.effect === "send"));
+});

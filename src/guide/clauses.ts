@@ -42,7 +42,7 @@ const DID: [RegExp, string][] = [
   [/\b(sign(s|ed)|countersign\w*)\b/i, "signed"], [/\b(pays?|paid|settles?|payments? (lands?|arrives?|comes? in))\b/i, "paid"], [/\b(cancels?|cancelled|canceled|pulls? out|drops? out)\b/i, "cancelled"],
   [/\b(fails?|failed|breaks?|broke|down|bounces?|goes wrong|falls? over|stops? working)\b/i, "failed"], [/\b(approves?|approved|agreed?)\b/i, "approved"], [/\b(closes?|closed|resolved?|finish(es|ed)?|completes?d?|ends?)\b/i, "closed"],
   [/\b(expires?|lapses?|runs? out|due|overdue|late)\b/i, "due"], [/\b(changes?|changed|updates?d?|moves?d?|edits?|edited)\b/i, "updated"], [/\b(leaves?|left|resigns?|hands? in)\b/i, "left"],
-  [/\b(comes?|arrives?|lands?|gets?|raises?d?|opens?|joins?|starts?|books?|orders?|submits?|sends?|reports?|fires?|goes off|turns? up|appears?|creates?d?|added|adds?|signs? up|applies|asks?|rings?|says?|hits?|new|makes?|places?|is|are|drops?|logs?)\b/i, "created"],
+  [/\b(comes?|arrives?|lands?|gets?|raises?d?|opens?|joins?|starts?|books?|orders?|submits?|sends?|reports?|fires?|goes off|turns? up|appears?|creates?d?|added|adds?|signs? up|applies|asks?|rings?|says?|e-?mails?|writes?|messages?|texts?|complains?|tells?|hits?|new|makes?|places?|is|are|drops?|logs?)\b/i, "created"],
 ];
 /** Whether words tell of something that happens, and not of a condition within the work: "when it is over", "if you are unsure". */
 const ABOUT_ITSELF = /^(?:it|they|that|this|you|we|i|he|she|there|nobody|no one|nothing|everything|all|done|finished|ready|in doubt|unsure|possible|needed|asked|i'm|it's|they're|you're|we're)\b/i;
