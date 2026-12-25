@@ -1,0 +1,65 @@
+{
+ "salesforce": [
+  {
+   "like": "\\w+__(c|r|pc)",
+   "says": "ends as the fields you add to Salesforce do",
+   "page": "https://trailhead.salesforce.com/content/learn/modules/apex_database/apex_database_sobjects"
+  }
+ ],
+ "dynamics-365-sales": [
+  {
+   "like": "_?[a-z][a-z0-9]{1,7}_[a-z]\\w*(@odata\\.bind)?",
+   "says": "begins with a publisher's prefix, as columns you add to Dataverse do",
+   "page": "https://learn.microsoft.com/en-us/power-apps/maker/data-platform/create-solution"
+  }
+ ],
+ "pipedrive": [
+  {
+   "like": "[0-9a-f]{40}(_[a-z_]+)?",
+   "says": "is a key of 40 characters, as the fields you add to Pipedrive have",
+   "page": "https://pipedrive.readme.io/docs/core-api-concepts-custom-fields"
+  }
+ ],
+ "zoho-crm": [
+  {
+   "like": "[A-Z]\\w*",
+   "says": "may be a field of yours, for Zoho CRM names them freely",
+   "page": "https://www.zoho.com/crm/developer/docs/api/v8/insert-records.html"
+  }
+ ],
+ "close": [
+  {
+   "like": "custom\\.\\w+",
+   "says": "begins with custom., as the fields you add to Close do",
+   "page": "https://developer.close.com/api/resources/custom-fields"
+  }
+ ],
+ "erpnext": [
+  {
+   "like": "custom_\\w+",
+   "says": "begins with custom_, as the fields you add to ERPNext do",
+   "page": "https://docs.frappe.io/erpnext/custom-field"
+  }
+ ],
+ "bullhorn": [
+  {
+   "like": "custom(Text|TextBlock|Date|Int|Float|EncryptedText|Object|BillRate|PayRate)\\d+s?",
+   "says": "is one of the numbered fields Bullhorn leaves for you to use",
+   "page": "https://bullhorn.github.io/rest-api-docs/entityref.html"
+  }
+ ],
+ "sap-s4hana": [
+  {
+   "like": "YY1_\\w+",
+   "says": "begins with YY1_, as the fields you add to SAP S/4HANA do",
+   "page": "https://developers.sap.com/tutorials/cloudsdk-extensibility-type-safe-expand/"
+  }
+ ],
+ "oracle-fusion": [
+  {
+   "like": "\\w+_c",
+   "says": "ends in _c, as the fields you add to Oracle Fusion do",
+   "page": "https://docs.oracle.com/en/cloud/saas/sales/faaps/CUSTOM_Custom_Object_Overview.html"
+  }
+ ]
+}

@@ -2,7 +2,7 @@
 // words that mean the same, and the platform read out of the sentence. The table is made once by tools/compile.ts.
 import type { Effect } from "./types.ts";
 import type { PlatformFile } from "./store.ts";
-import { stem, words } from "./words.ts";
+import { singular, stem, words } from "./words.ts";
 
 const EFFECTS: Effect[] = ["read", "create", "change", "delete", "send", "money", "access"];
 const K = 1.2;
@@ -17,19 +17,21 @@ const SAME: string[][] = [
   ["message", "dm", "chat"], ["email", "mail"], ["folder", "directory"], ["file", "document", "attachment"], ["meeting", "event", "appointment"], ["calendar", "schedule"], ["repository", "repo", "project"], ["pull request", "pr", "merge request"],
   ["job", "requisition", "vacancy", "position", "opening"], ["candidate", "applicant"], ["expense", "expense report", "claim"], ["payment", "pay"], ["payslip", "pay slip", "paystub", "pay stub", "payrun"], ["payroll", "pay run"], ["purchase order", "po"], ["sales order", "so"],
   ["product", "item", "sku"], ["stock", "inventory"], ["price", "rate"], ["account", "ledger account", "gl account"], ["journal", "journal entry", "gl entry"], ["quote", "estimate", "proposal", "quotation"], ["subscription", "plan"], ["comment", "note", "reply"], ["group", "team"], ["channel", "conversation", "room"],
+  ["user", "member", "person", "people"], ["subscriber", "member"], ["email", "message"], ["file", "content"], ["share", "permission"], ["availability", "free busy", "freebusy"], ["row", "value", "record"], ["reaction", "react", "emoji"], ["status", "transition", "stage"], ["signature", "envelope"], ["audience", "list"], ["bulk", "ingest", "batch"],
   ["knowledge", "article", "kb"], ["field", "property", "attribute", "column"], ["list", "table"], ["report", "statement"], ["salary", "compensation", "pay"], ["department", "supervisory organization", "org unit"], ["timesheet", "time entry", "time block", "hour"], ["task", "todo", "to do", "action item"], ["branch", "ref"], ["workflow", "automation", "flow", "action"], ["photo", "picture", "image", "avatar"], ["phone", "telephone", "mobile"], ["address", "location"], ["bank feed", "bank statement"], ["credit note", "credit memo", "supplier credit"],
 ];
 /** What people say for each kind of doing. The first of each is the class. */
 const DO: string[][] = [
   ["list", "list", "find", "search", "show", "get", "see", "look", "fetch", "read", "view", "query", "retrieve", "check", "which", "what", "who", "browse", "lookup", "describe", "all"],
-  ["create", "create", "add", "new", "make", "raise", "log", "open", "submit", "insert", "register", "enter", "record", "post", "put", "start", "book", "import", "set up", "hire", "write"],
-  ["update", "update", "change", "edit", "modify", "amend", "set", "correct", "rename", "patch", "replace", "move", "adjust", "mark", "put", "transition", "upsert"],
+  ["search", "search", "find", "look", "lookup"],
+  ["create", "create", "add", "new", "make", "raise", "log", "open", "submit", "insert", "register", "enter", "record", "post", "put", "start", "book", "import", "set up", "hire", "write", "append", "schedule", "load", "request"],
+  ["update", "update", "change", "edit", "modify", "amend", "set", "correct", "rename", "patch", "replace", "move", "adjust", "mark", "put", "transition", "upsert", "complete", "finish"],
   ["delete", "delete", "remove", "destroy", "erase", "purge", "clear", "drop"],
   ["send", "send", "email", "notify", "post", "publish", "message", "reply", "forward", "share", "invite"],
   ["approve", "approve", "accept", "authorise", "authorize", "sign off", "confirm"], ["reject", "reject", "decline", "deny", "refuse"], ["cancel", "cancel", "void", "stop", "abort", "withdraw", "close"],
   ["pay", "pay", "transfer", "payout", "settle", "charge"], ["refund", "refund", "return"], ["assign", "assign", "allocate", "give", "attach", "associate", "link"], ["upload", "upload", "attach"], ["download", "download", "export"], ["merge", "merge", "combine"], ["archive", "archive", "close"], ["grant", "grant", "give", "allow"], ["disable", "disable", "suspend", "deactivate", "block", "lock"], ["enable", "enable", "activate", "unlock", "unsuspend"], ["run", "run", "execute", "trigger", "start", "launch", "dispatch"],
 ];
-const STOP = new Set("a an the of in on at to for from my our your his her their its this that these those with by and or is are be it me i we you into as using via please can could would should want need up out new some any one".split(" "));
+const STOP = new Set("a an the of in on at to for from my our your his her their its this that these those with by and or is are be it me i we you into as using via please can could would should want need up out new some any one someone somebody something".split(" "));
 
 export interface Table {
   /** Number of documents, and one entry each of the arrays below. */
@@ -259,7 +261,8 @@ export class Search {
     const effects = filter.effects && new Set(filter.effects.map((e) => String(EFFECTS.indexOf(e))));
     const ranked: [number, number][] = [];
     const limit = filter.limit ?? 10;
-    // Only what could still be among the first is put in order.
+    // Only what could still be among the first is put in order, and only those are looked at closely.
+    const keep = Math.max(limit, 300);
     let floor = 0;
     const order = () => ranked.sort((a, b) => b[1] - a[1] || t.id[a[0]]!.length - t.id[b[0]]!.length || (t.id[a[0]]! < t.id[b[0]]! ? -1 : 1));
     for (let i = 0; i < total.n; i++) {
@@ -271,11 +274,80 @@ export class Search {
       if (inside && !inside.some((i) => t.id[doc]!.startsWith(i))) score *= 0.5;
       if (score < floor) continue;
       ranked.push([doc, score]);
-      if (ranked.length >= limit * 4 + 200) { order(); ranked.length = limit; floor = ranked.at(-1)![1]; }
+      if (ranked.length >= keep * 2) { order(); ranked.length = keep; floor = ranked.at(-1)![1]; }
     }
     this.#done(total); this.#done(hits);
+    order();
+    ranked.length = Math.min(ranked.length, keep);
+    this.#closer(ranked, said, parts, doing, only, effects);
     return order().slice(0, limit).map(([doc, score]) => ({ id: t.id[doc]!, platform: t.platforms[t.platform[doc]!]!, effect: EFFECTS[Number(t.effect[doc])]!, title: t.title[doc]!, score: Math.round(score * 100) / 100, ...(this.#old.has(doc) ? { deprecated: true as const } : {}) }));
   }
+
+  /** What the sum over words cannot tell: "get user" is one user and "list users" many, who asks to read wants nothing changed, and
+   *  "a user" is a user before it is the photo of one. */
+  #closer(ranked: [number, number][], said: string[], parts: { words: string[]; weight: number }[], doing: string[], only: Set<number> | undefined, effects: Set<string> | undefined): void {
+    const t = this.#t, verb = doing.length > 0, near = new Set<string>(), main: Set<string>[] = [], own = parts.filter((_, i) => !(verb && i === 0)).map((p) => p.words);
+    parts.forEach((part, i) => {
+      const all = new Set([...part.words, ...(this.#same.get(part.words.join(" ")) ?? []).flat()]);
+      for (const w of all) near.add(w);
+      if (part.weight === 1 && !(verb && i === 0)) main.push(all);
+    });
+    const looks = verb && doing.includes("list"), named = said.slice(verb ? 1 : 0).filter((w) => !STOP.has(w)), end = named.findIndex((w) => /^(by|with|whose|where|using|for|from|to|about|when)$/.test(w)), thing = (end < 0 ? named : named.slice(0, end)).at(-1) ?? "";
+    const one = looks && ONE.test(said[0]!) && !!thing && singular(thing) === thing, by = said.includes("by");
+    for (const r of ranked) {
+      const path = t.id[r[0]]!.split(".").slice(1).filter((s) => s !== "ref"), action = words(path.pop()!), acts = action.slice(1).map(stem), last = path.length && path.at(-1) !== "me" ? words(path.at(-1)!).map(stem) : [], effect = EFFECTS[Number(t.effect[r[0]])]!;
+      const more = last.filter((w) => !near.has(w)).length;
+      let k = 1 / (1 + 0.22 * more);
+      // "me.send-mail" says what it is about in its last word.
+      if (!more && main.length && main.every((m) => last.some((w) => m.has(w)) || acts.some((w) => m.has(w)))) k *= 1.15;
+      // The very words asked for go before those that mean the same.
+      const all = new Set([...path.flatMap(words).map(stem), ...acts]);
+      for (const part of own) if (part.every((w) => all.has(w))) k *= 1.1;
+      if (last.length && last.every((w) => own.some((part) => part.includes(w)))) k *= 1.12;
+      for (const step of path.slice(1, -1)) if (!/^(me|users)$/.test(step) && !words(step).some((w) => near.has(stem(w)))) k *= 0.94;
+      k *= 1 - 0.03 * Math.max(0, path.length - 2);
+      const does = action[0] ?? "";
+      k *= 1 - 0.06 * Math.min(5, action.slice(1).filter((w) => !near.has(stem(w)) && !STOP.has(w)).length);
+      if (verb && looks !== (effect === "read")) k *= 0.5;
+      if (verb && effect === "delete" && !doing.some((d) => /^(delet|cancel|disabl|archiv|reject)/.test(d))) k *= 0.5;
+      if (looks) {
+        const single = /^(get|info|retrieve|read|show)$/.test(does), many = /^(list|search|find|query)$/.test(does);
+        if (one ? single : many && !(by && does === "list")) k *= one ? 1.25 : 1.1; else if (one ? many : single) k *= 0.85;
+        if ((by || /^(search|find)$/.test(said[0]!)) && /^(search|find|query|lookup)$/.test(does)) k *= 1.2;
+      }
+      r[1] *= k;
+    }
+    // One call that searches everything a platform holds answers "search tickets" as well as any list of them.
+    if (only && /^(search|find|look)$/.test(said[0]!)) {
+      const top = Math.max(0, ...ranked.map((r) => r[1])) || 1, had = new Map(ranked.map((r) => [r[0], r]));
+      for (const doc of this.#searches(only)) {
+        if (effects && !effects.has(t.effect[doc]!)) continue;
+        const s = top * (said[0] === "search" ? 0.96 : 0.7), r = had.get(doc);
+        if (r) r[1] = Math.max(r[1], s); else ranked.push([doc, s]);
+      }
+    }
+  }
+  #whole = new Map<number, number[]>();
+  /** Calls that search a whole platform or a whole API of it: "notion.search", "zendesk.support.search". */
+  #searches(platforms: Set<number>): number[] {
+    const t = this.#t;
+    return [...platforms].flatMap((p) => {
+      let list = this.#whole.get(p);
+      if (!list) {
+        const from = t.platform.indexOf(p), to = t.platform.lastIndexOf(p), under = new Map<string, number>(), at: [number, string][] = [];
+        for (let doc = from; from >= 0 && doc <= to; doc++) {
+          const steps = t.id[doc]!.split(".");
+          if (steps.length > 3) under.set(steps[1]!, (under.get(steps[1]!) ?? 0) + 1);
+          if (steps.at(-1) === "search" && steps.length <= 3) at.push([doc, steps.length === 3 ? steps[1]! : ""]);
+        }
+        // The word between is an API of the platform, not a kind of record, when much lies under it.
+        this.#whole.set(p, (list = at.filter(([, api]) => !api || (under.get(api) ?? 0) >= 20).map(([doc]) => doc).slice(0, 5)));
+      }
+      return list;
+    });
+  }
 }
+/** Asked of one thing, unless its word is in the plural. */
+const ONE = /^(get|read|show|view|fetch|retrieve|see|open|check|look|describe)$/;
 /** Platform names that are also everyday words, so a sentence may hold one without meaning the platform. */
 const PLAIN = new Set("abnormal affinity aha airship allegro alpaca apollo asana athena axiom backstage bill bird bob bookings box bridge buffer calendar canvas chat check checkout chef chorus clear clerk clever close clover cohere column compass concord conga connect copper cornerstone crisp customer day defender deputy discord docker docs doppler drift drive element entra excel finch float flow folk forms frame front gem glue gong grain greenhouse guru gusto harvest help honeycomb increase indeed inflow intercom ironclad iterable keep kit knock lambda lark later lattice lever line linear lithic looker loop mail make mercury merge messenger meta mistral mode monday mural neon notion oracle outlook outreach paddle people perk perplexity persona personal pinpoint pitch places plaid plain planner prefect productive proof pulse pylon rally ramp range relay remit remote render replicate resend sage salla sanity search segment sentry sheets signal slate snowflake spot sprout square starling sterling stream switch tabby tableau tasks teams tempo tenable tink tray twist unit ups vault wave weave wise workable workflow x zoom".split(" "));

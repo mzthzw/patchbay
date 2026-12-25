@@ -15,6 +15,16 @@
   "docs": "https://docs.myabsorb.com/"
  },
  {
+  "name": "Acturis",
+  "says": [
+   "Acturis"
+  ],
+  "offers": "No public site for developers found; its API is given to partners",
+  "docs": "https://www.acturis.com/",
+  "why": "It publishes no description of its API; partners are given one",
+  "file": "Ask Acturis for the description of its API and save the file"
+ },
+ {
   "name": "Acumatica",
   "offers": "Swagger from the customer's own instance; help site disallows fetching",
   "docs": "https://help.acumatica.com/"
@@ -63,6 +73,11 @@
   "name": "Alation",
   "offers": "Robots file forbids its description files",
   "docs": "https://documentation.alation.com/"
+ },
+ {
+  "name": "Alibaba Cloud",
+  "offers": "Its own list of calls per product; no reader for it yet",
+  "docs": "https://api.aliyun.com/"
  },
  {
   "name": "Alipay",
@@ -155,9 +170,29 @@
   "docs": "https://api.baselinker.com/"
  },
  {
+  "name": "Basware",
+  "offers": "OpenAPI files on api.basware.com, which gives no readable robots file",
+  "docs": "https://api.basware.com/swagger/"
+ },
+ {
   "name": "Bayzat",
   "offers": "Partner access only; the API host refuses anonymous requests",
   "docs": "https://www.bayzat.com"
+ },
+ {
+  "name": "Berlin Group openFinance",
+  "offers": "OpenAPI files on gitlab.com, whose robots file forbids fetching",
+  "docs": "https://gitlab.com/the-berlin-group/openfinance"
+ },
+ {
+  "name": "Birdie",
+  "says": [
+   "Birdie"
+  ],
+  "offers": "Its site for developers could not be reached",
+  "docs": "https://www.birdie.care/",
+  "why": "Its site for developers could not be reached",
+  "file": "Ask Birdie for the description of its API and save the file"
  },
  {
   "name": "Bitrix24",
@@ -245,19 +280,9 @@
   "docs": "https://demo.buk.cl/apidocs"
  },
  {
-  "name": "Bullhorn",
-  "offers": "HTML REST reference only",
-  "docs": "https://bullhorn.github.io/rest-api-docs/"
- },
- {
   "name": "Campaign Monitor",
   "offers": "HTML reference only",
   "docs": "https://www.campaignmonitor.com/api/v3-3/getting-started/"
- },
- {
-  "name": "Canvas LMS",
-  "offers": "Swagger 1.2 files at /doc/api and a newer OpenAPI file whose host's robots file refuses it; the older host answers its robots file with 503, so held back",
-  "docs": "https://developerdocs.instructure.com/services/canvas"
  },
  {
   "name": "Capsule",
@@ -290,6 +315,11 @@
   "docs": "https://developers.charliehr.com"
  },
  {
+  "name": "Chatwork",
+  "offers": "A RAML file in Japanese; no reader for it yet",
+  "docs": "https://developer.chatwork.com/reference"
+ },
+ {
   "name": "Cin7",
   "offers": "Documented REST APIs; the documentation host's robots check refuses fetching",
   "docs": "https://dearinventory.docs.apiary.io/"
@@ -313,6 +343,11 @@
   "name": "CleverTap",
   "offers": "Reference pages and a Postman guide, no file found",
   "docs": "https://developer.clevertap.com/docs/api-overview"
+ },
+ {
+  "name": "ClinicalTrials.gov",
+  "offers": "An OpenAPI file that the site's robots file forbids fetching",
+  "docs": "https://clinicaltrials.gov/data-api/api"
  },
  {
   "name": "Cloudinary",
@@ -590,11 +625,6 @@
   "docs": "https://developer.equifax.com/"
  },
  {
-  "name": "ERPNext (Frappe)",
-  "offers": "HTML REST guide; endpoints generated per site from DocTypes",
-  "docs": "https://docs.frappe.io/framework/user/en/api/rest"
- },
- {
   "name": "Eventbrite",
   "offers": "Web reference only.",
   "docs": "https://www.eventbrite.com/platform/api"
@@ -695,6 +725,11 @@
   "docs": "https://apidocs.foodics.com"
  },
  {
+  "name": "Forgejo",
+  "offers": "A Swagger file on codeberg.org, whose robots file forbids fetching; every Forgejo server has its own at /swagger.v1.json",
+  "docs": "https://forgejo.org/docs/latest/user/api-usage/"
+ },
+ {
   "name": "Fortinet",
   "offers": "FortiOS API files are behind the developer network sign-in",
   "docs": "https://fndn.fortinet.net/"
@@ -715,19 +750,9 @@
   "docs": "https://www.freshbooks.com/api/start"
  },
  {
-  "name": "Freshdesk",
-  "offers": "REST v2 reference pages; no public description file found",
-  "docs": "https://developers.freshdesk.com/api/"
- },
- {
   "name": "Freshsales",
   "offers": "HTML reference page only",
   "docs": "https://developers.freshworks.com/crm/api/"
- },
- {
-  "name": "Freshservice",
-  "offers": "REST v2 reference pages; no public description file found",
-  "docs": "https://api.freshservice.com/"
  },
  {
   "name": "Gem",
@@ -762,7 +787,15 @@
  {
   "name": "Guidewire",
   "offers": "Swagger served by each customer's own running system; no public file",
-  "docs": "https://www.guidewire.com/developers/apis/cloud-apis"
+  "docs": "https://www.guidewire.com/developers/apis/cloud-apis",
+  "says": [
+   "Guidewire",
+   "PolicyCenter",
+   "ClaimCenter",
+   "BillingCenter"
+  ],
+  "why": "It is described only by each customer's own running system",
+  "file": "Open the API description your own Guidewire system serves and save it"
  },
  {
   "name": "Gumroad",
@@ -783,11 +816,6 @@
   "name": "Harness",
   "offers": "Refused: robots.txt on app.harness.io forbids the OpenAPI files its reference loads",
   "docs": "https://apidocs.harness.io"
- },
- {
-  "name": "Harvest",
-  "offers": "REST docs and a Postman run button; no downloadable file",
-  "docs": "https://help.getharvest.com/api-v2/"
  },
  {
   "name": "HCP Terraform",
@@ -905,6 +933,11 @@
   "docs": "https://developer.infor.com/"
  },
  {
+  "name": "Insightly",
+  "offers": "A Swagger file on api.insightly.com, whose robots file cannot be read",
+  "docs": "https://api.insightly.com/v3.1/Help"
+ },
+ {
   "name": "Intune",
   "offers": "Served through Microsoft Graph, covered by the Graph description done elsewhere.",
   "docs": "https://learn.microsoft.com/en-us/graph/api/resources/intune-graph-overview"
@@ -940,9 +973,19 @@
   "docs": "https://docs.jfrog.com/integrations/docs/openapi-specifications"
  },
  {
+  "name": "JobAdder",
+  "offers": "An OpenAPI file on api.jobadder.com, whose robots file cannot be read",
+  "docs": "https://api.jobadder.com/v2/docs"
+ },
+ {
   "name": "Jobber",
   "offers": "GraphQL API; no public schema file found",
-  "docs": "https://developer.getjobber.com/docs/"
+  "docs": "https://developer.getjobber.com/docs/",
+  "says": [
+   "Jobber"
+  ],
+  "why": "It publishes no file of its API. Signed in, its developers see it in a page of questions and answers",
+  "file": "Signed in to developer.getjobber.com, save its GraphQL schema"
  },
  {
   "name": "Jobvite",
@@ -990,6 +1033,11 @@
   "docs": "https://developer.lansweeper.com/"
  },
  {
+  "name": "Lark (Feishu)",
+  "offers": "Its own list of calls in the repository of its command line tool; no reader for it yet",
+  "docs": "https://open.larksuite.com/document"
+ },
+ {
   "name": "Lazada",
   "offers": "Web reference and no published description found",
   "docs": "https://open.lazada.com"
@@ -1008,11 +1056,6 @@
   "name": "Lemon Squeezy",
   "offers": "Web reference and SDKs only",
   "docs": "https://docs.lemonsqueezy.com/api"
- },
- {
-  "name": "Lever",
-  "offers": "HTML reference only; no description file found",
-  "docs": "https://hire.lever.co/developer/documentation"
  },
  {
   "name": "LexisNexis",
@@ -1360,6 +1403,11 @@
   "docs": "https://developers.payfast.co.za/docs"
  },
  {
+  "name": "Paylocity",
+  "offers": "A Swagger file on api.paylocity.com, whose robots file cannot be read",
+  "docs": "https://developer.paylocity.com"
+ },
+ {
   "name": "Payoneer",
   "offers": "Checkout web docs; no description file found",
   "docs": "https://checkoutdocs.payoneer.com"
@@ -1398,6 +1446,11 @@
   "name": "PhonePe",
   "offers": "Reference pages only",
   "docs": "https://developer.phonepe.com/"
+ },
+ {
+  "name": "Pipedream",
+  "offers": "An OpenAPI file that the site's robots file forbids fetching",
+  "docs": "https://pipedream.com/docs/api-reference"
  },
  {
   "name": "Pipefy",
@@ -1485,11 +1538,6 @@
   "docs": "https://docs.qualys.com/"
  },
  {
-  "name": "QuickBooks Online",
-  "offers": "REST reference pages and SDKs with XML schemas; no public API description file found",
-  "docs": "https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/account"
- },
- {
   "name": "Railway",
   "offers": "GraphQL API with live introspection; no published schema file found",
   "docs": "https://docs.railway.com/reference/public-api"
@@ -1535,11 +1583,6 @@
   "docs": "https://api-docs.rightmove.co.uk/"
  },
  {
-  "name": "Rippling",
-  "offers": "Web and markdown reference; no whole file found",
-  "docs": "https://developer.rippling.com"
- },
- {
   "name": "Sabre",
   "offers": "Developer portal; no public description file found",
   "docs": "https://developer.sabre.com/"
@@ -1547,22 +1590,43 @@
  {
   "name": "Sage 50",
   "offers": "Desktop product with SDKs; no web API description found",
-  "docs": "https://www.sage.com/"
+  "docs": "https://www.sage.com/",
+  "says": [
+   "Sage 50cloud"
+  ],
+  "why": "It is a program on a computer, and no description of a web API was found"
  },
  {
   "name": "Sage Accounting",
   "offers": "Refused: developer and API hosts answer 403 to the robots file",
-  "docs": "https://developer.sage.com/accounting/"
+  "docs": "https://developer.sage.com/accounting/",
+  "says": [
+   "Sage",
+   "Sage Business Cloud",
+   "Sage One"
+  ],
+  "why": "Sage's site for developers turns programs away",
+  "file": "In your own browser, save the API description from developer.sage.com"
  },
  {
   "name": "Sage Intacct",
   "offers": "OpenAPI download page on developer.sage.com, whose robots file answers 403",
-  "docs": "https://developer.sage.com/intacct/docs/openapi/"
+  "docs": "https://developer.sage.com/intacct/docs/openapi/",
+  "says": [
+   "Intacct"
+  ],
+  "why": "Sage's site for developers turns programs away",
+  "file": "In your own browser, save the API description from developer.sage.com"
  },
  {
   "name": "Sage X3",
   "offers": "GraphQL reference on developer.sage.com, whose robots file answers 403",
-  "docs": "https://developer.sage.com/x3/graphql"
+  "docs": "https://developer.sage.com/x3/graphql",
+  "says": [
+   "Sage X3"
+  ],
+  "why": "Sage's site for developers turns programs away",
+  "file": "In your own browser, save the API description from developer.sage.com"
  },
  {
   "name": "Sansan",
@@ -1572,22 +1636,46 @@
  {
   "name": "SAP Ariba",
   "offers": "Specs on api.sap.com, whose robots file forbids fetching",
-  "docs": "https://api.sap.com/package/SAPAribaOpenAPIs/rest"
+  "docs": "https://api.sap.com/package/SAPAribaOpenAPIs/rest",
+  "says": [
+   "Ariba"
+  ],
+  "why": "SAP keeps its descriptions on a site that does not let programs fetch them",
+  "file": "Sign in to api.sap.com, open the API and download its OpenAPI or EDMX file"
  },
  {
   "name": "SAP Business One",
   "offers": "Service Layer OData metadata from each customer's own server",
-  "docs": "https://help.sap.com"
+  "docs": "https://help.sap.com",
+  "says": [
+   "SAP B1",
+   "Business One"
+  ],
+  "why": "It is described only by each customer's own server",
+  "file": "Ask your own server for the Service Layer address with /$metadata at the end and save the answer as .edmx"
  },
  {
-  "name": "SAP S/4HANA Cloud",
-  "offers": "Specs on api.sap.com, whose robots file forbids fetching",
-  "docs": "https://api.sap.com"
+  "name": "SAP S/4HANA",
+  "offers": "Specs on api.sap.com, whose robots file forbids fetching. Business partners, customers and suppliers are here",
+  "docs": "https://api.sap.com",
+  "says": [
+   "SAP",
+   "S/4HANA",
+   "S4HANA"
+  ],
+  "part": true,
+  "why": "Only its business partners are here, for SAP keeps the other descriptions on a site that does not let programs fetch them",
+  "file": "Sign in to api.sap.com, open the API and download its OpenAPI or EDMX file"
  },
  {
   "name": "SAP SuccessFactors",
   "offers": "OData metadata from own tenant; API hub blocked by robots",
-  "docs": "https://api.sap.com/"
+  "docs": "https://api.sap.com/",
+  "says": [
+   "SuccessFactors"
+  ],
+  "why": "SAP keeps its descriptions on a site that does not let programs fetch them",
+  "file": "Sign in to api.sap.com, open the API and download its OpenAPI or EDMX file, or ask your own API server for /odata/v2/$metadata"
  },
  {
   "name": "Saviynt",
@@ -1785,6 +1873,11 @@
   "docs": "https://help.syspro.com/"
  },
  {
+  "name": "Takealot Seller",
+  "offers": "A Swagger file on seller-api.takealot.com, whose robots file cannot be read",
+  "docs": "https://seller-api.takealot.com/api-docs/"
+ },
+ {
   "name": "TalentLMS",
   "offers": "HTML and PDF reference only",
   "docs": "https://api.talentlms.com/"
@@ -1820,9 +1913,9 @@
   "docs": "https://apidocs.teamwork.com"
  },
  {
-  "name": "Telegram Bot API",
-  "offers": "HTML reference only; machine-readable copies found are third-party",
-  "docs": "https://core.telegram.org/bots/api"
+  "name": "Tencent Cloud",
+  "offers": "Its own list of calls in the repository of its command line tool; no reader for it yet",
+  "docs": "https://github.com/TencentCloud/tencentcloud-cli"
  },
  {
   "name": "Tesla Fleet API",
@@ -1935,6 +2028,11 @@
   "docs": "https://apidocs.unleashedsoftware.com/"
  },
  {
+  "name": "US Census Data",
+  "offers": "A list of data sets, each with its own list of variables; no description of calls",
+  "docs": "https://www.census.gov/data/developers/guidance/api-user-guide.html"
+ },
+ {
   "name": "Veeva Vault",
   "offers": "Reference pages and a Postman collection behind Postman's site",
   "docs": "https://general.veevavault.dev/vault-api/api-reference"
@@ -2025,16 +2123,6 @@
   "docs": "https://www.wiz.io/"
  },
  {
-  "name": "WooCommerce",
-  "offers": "Written REST reference pages only; each store serves its own route index.",
-  "docs": "https://woocommerce.github.io/woocommerce-rest-api-docs/"
- },
- {
-  "name": "WordPress",
-  "offers": "Each site describes itself at /wp-json; no vendor file",
-  "docs": "https://developer.wordpress.org/rest-api/"
- },
- {
   "name": "Workato",
   "offers": "Developer API reference as web and markdown pages; no file for it",
   "docs": "https://docs.workato.com/en/workato-api"
@@ -2123,75 +2211,5 @@
   "name": "Zucchetti",
   "offers": "No public developer documentation or file found",
   "docs": "https://www.zucchetti.it/"
- },
- {
-  "name": "Basware",
-  "offers": "OpenAPI files on api.basware.com, which gives no readable robots file",
-  "docs": "https://api.basware.com/swagger/"
- },
- {
-  "name": "Insightly",
-  "offers": "A Swagger file on api.insightly.com, whose robots file cannot be read",
-  "docs": "https://api.insightly.com/v3.1/Help"
- },
- {
-  "name": "Paylocity",
-  "offers": "A Swagger file on api.paylocity.com, whose robots file cannot be read",
-  "docs": "https://developer.paylocity.com"
- },
- {
-  "name": "JobAdder",
-  "offers": "An OpenAPI file on api.jobadder.com, whose robots file cannot be read",
-  "docs": "https://api.jobadder.com/v2/docs"
- },
- {
-  "name": "Pipedream",
-  "offers": "An OpenAPI file that the site's robots file forbids fetching",
-  "docs": "https://pipedream.com/docs/api-reference"
- },
- {
-  "name": "Takealot Seller",
-  "offers": "A Swagger file on seller-api.takealot.com, whose robots file cannot be read",
-  "docs": "https://seller-api.takealot.com/api-docs/"
- },
- {
-  "name": "ClinicalTrials.gov",
-  "offers": "An OpenAPI file that the site's robots file forbids fetching",
-  "docs": "https://clinicaltrials.gov/data-api/api"
- },
- {
-  "name": "Forgejo",
-  "offers": "A Swagger file on codeberg.org, whose robots file forbids fetching; every Forgejo server has its own at /swagger.v1.json",
-  "docs": "https://forgejo.org/docs/latest/user/api-usage/"
- },
- {
-  "name": "Berlin Group openFinance",
-  "offers": "OpenAPI files on gitlab.com, whose robots file forbids fetching",
-  "docs": "https://gitlab.com/the-berlin-group/openfinance"
- },
- {
-  "name": "Lark (Feishu)",
-  "offers": "Its own list of calls in the repository of its command line tool; no reader for it yet",
-  "docs": "https://open.larksuite.com/document"
- },
- {
-  "name": "Alibaba Cloud",
-  "offers": "Its own list of calls per product; no reader for it yet",
-  "docs": "https://api.aliyun.com/"
- },
- {
-  "name": "Tencent Cloud",
-  "offers": "Its own list of calls in the repository of its command line tool; no reader for it yet",
-  "docs": "https://github.com/TencentCloud/tencentcloud-cli"
- },
- {
-  "name": "Chatwork",
-  "offers": "A RAML file in Japanese; no reader for it yet",
-  "docs": "https://developer.chatwork.com/reference"
- },
- {
-  "name": "US Census Data",
-  "offers": "A list of data sets, each with its own list of variables; no description of calls",
-  "docs": "https://www.census.gov/data/developers/guidance/api-user-guide.html"
  }
 ]

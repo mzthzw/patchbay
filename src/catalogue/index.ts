@@ -7,10 +7,13 @@ import { lay, open, unpack, type Kept, type KeptOperation, type PlatformFile } f
 import type { Facts } from "./facts.ts";
 import { Names, Search, searchTable, type Filter, type Hit, type Product, type Table } from "./search.ts";
 import { countsOf } from "../runtime/money.ts";
-import type { Counts, Effect, Operation, Platform, PlatformEvent, Shape, Source } from "./types.ts";
+import type { Counts, Effect, Operation, Platform, OwnField, PlatformEvent, Shape, Source } from "./types.ts";
+import { absentFrom, absentIn, type Absent } from "./absent.ts";
 import { hitsText, operationText, partText } from "./text.ts";
 import { singular, stem, words } from "./words.ts";
 export type { Filter, Hit, Product } from "./search.ts";
+export { ownField } from "./own.ts";
+export { absentText, type Absent } from "./absent.ts";
 export type * from "./types.ts";
 export type { Facts } from "./facts.ts";
 
@@ -122,6 +125,24 @@ export class Catalogue {
     return Object.keys(all[platform]!).length ? all[platform] : undefined;
   }
 
+  #own: Record<string, OwnField[]> | undefined;
+  /** How this platform names the fields its customers add. */
+  ownFields(platform: string): OwnField[] {
+    const at = join(this.#dir, "own-fields.json");
+    this.#own ??= existsSync(at) ? JSON.parse(readFileSync(at, "utf8")) as Record<string, OwnField[]> : {};
+    return Object.hasOwn(this.#own, platform) ? this.#own[platform]! : [];
+  }
+
+  #absent: Absent[] | undefined;
+  /** Platforms a sentence names whose calls are not here, each with why and what a person can do instead. */
+  absent(sentence: string): Absent[] {
+    if (!this.#absent) {
+      const at = join(this.#dir, "missing.json");
+      this.#absent = existsSync(at) ? absentFrom(JSON.parse(readFileSync(at, "utf8"))) : [];
+    }
+    return absentIn(sentence, this.#absent, this.platforms().filter((p) => this.summary(p.id)?.operations).map((p) => p.name));
+  }
+
   #find(id: string): { platform: Loaded; operation: KeptOperation } | undefined {
     const name = id.split(".")[0]!;
     const platform = this.#load(name);
@@ -192,8 +213,8 @@ export class Catalogue {
     if (!found) return;
     const { operation: o, platform: { file: { shapes } } } = found;
     if (part !== undefined) { const at = this.#part(o, part, shapes); return at && lay(at.shape, shapes, DEEP, at.sending); }
-    const { body, result, ...rest } = o, money = this.#money(id.split(".")[0]!);
-    return { ...rest, ...(money ? { money } : {}), ...(body ? { body: lay(body, shapes, DEEP, true) } : {}), ...(result ? { result: lay(result, shapes, DEEP) } : {}) };
+    const { body, result, ...rest } = o, money = this.#money(id.split(".")[0]!), own = body ? this.ownFields(id.split(".")[0]!) : [];
+    return { ...rest, ...(money ? { money } : {}), ...(own.length ? { own } : {}), ...(body ? { body: lay(body, shapes, DEEP, true) } : {}), ...(result ? { result: lay(result, shapes, DEEP) } : {}) };
   }
 
   /** One call, or a part of one, as plain text with its rules and where its ids come from. For a model, and for `patchbay show`. */

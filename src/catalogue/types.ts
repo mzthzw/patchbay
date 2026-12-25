@@ -83,7 +83,7 @@ export type Category =
 export type Auth =
   | { kind: "oauth-code"; authorize: string; token: string; pkce: boolean; refresh: boolean; scopes?: Record<string, string> }
   | { kind: "oauth-client"; token: string; scopes?: Record<string, string> }
-  | { kind: "key"; in: "header" | "query"; name: string; prefix?: string }
+  | { kind: "key"; in: "header" | "query" | "path"; name: string; prefix?: string }
   /** What the user name and the password are called. "" for one that is left empty. */
   | { kind: "basic"; user: string; secret: string }
   | { kind: "jwt"; token: string; note: string }
@@ -112,6 +112,8 @@ export interface Operation {
   effect: Effect;
   /** Put in when it is taken from the shelf: how this platform counts its money, for amounts whose own words do not say. */
   money?: Counts;
+  /** Put in when it is taken from the shelf: how fields that customers add for themselves are named on this platform. See ownField. */
+  own?: OwnField[];
   call: { protocol: "rest" | "soap" | "graphql" | "rpc"; method: string; path: string; /** Differs from the platform's host. */ base?: string;
     /** SOAP: the SOAPAction header. GraphQL: the field called. RPC over one address: the header or value that names the call. */ action?: string;
     /** Sent beside the action, as AWS's query calls need it: "2016-11-15". */ version?: string;
@@ -125,6 +127,16 @@ export interface Operation {
   scopes?: string[];
   pages?: { how: "offset" | "page" | "cursor" | "link" | "token"; ask: string; next?: string; size?: string };
   deprecated?: true;
+}
+
+/** Names of the fields customers add for themselves, from catalogue/own-fields.json. */
+export interface OwnField {
+  /** What such a name looks like, as a regular expression over the whole name. */
+  like: string;
+  /** In plain words, said of the name: "ends in __c, as the fields you add to Salesforce do". */
+  says: string;
+  /** The vendor's page that says so. */
+  page: string;
 }
 
 export interface Param {
@@ -151,4 +163,8 @@ export interface Shape {
   readOnly?: true;
   /** Set where the vendor's description goes deeper than is kept here. */
   more?: true;
+  /** A value of another kind is taken too: a text where a list is described, an id where a record is. */
+  or?: true;
+  /** Known only from an example the vendor shows. Other fields may be taken as well. */
+  seen?: true;
 }
