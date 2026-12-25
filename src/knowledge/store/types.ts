@@ -76,6 +76,8 @@ export interface KnowledgeStore {
   pieces(ids: string[], who: ReadonlySet<Label>, without?: ReadonlySet<string>): Promise<Hit[]>;
   /** The nearest word this person may read, for one that is nowhere. */
   spelled?(word: string, who: ReadonlySet<Label>, sources?: string[]): Promise<string | undefined>;
+  /** Headings this person may read, or titles where there are too many: something to pick words from when nothing was found. */
+  heads?(who: ReadonlySet<Label>, sources?: string[], most?: number): Promise<string[]>;
   /** Everything, for the next build. */
   all(): Promise<{ docs: KeptDoc[]; pieces: KeptPiece[]; near?: Map<string, Float32Array> }>;
   /** Puts a whole build in the place of the last, in one step: nobody ever finds half of each. */

@@ -222,6 +222,13 @@ export class Packed {
     if (!this.#ids) { this.#ids = new Map(); for (let i = 0; i < this.n; i++) this.#ids.set(this.piece(i).id, i); }
     return ids.flatMap((id) => { const i = this.#ids!.get(id); return i !== undefined && may[this.#ofClass[i]!] && !gone?.[this.#ofDoc[i]!] ? [this.hit(i)] : []; });
   }
+  heads(who: ReadonlySet<Label>, sources?: string[], most = 30): string[] {
+    const { may } = this.#open(who, sources), all: number[] = []; for (let p = 0; p < this.n; p++) if (may[this.#ofClass[p]!]) all.push(p);
+    // Of a large base a part, evenly over all of it.
+    const some = (l: number[], n: number) => (l.length <= n ? l : Array.from({ length: n }, (_, i) => l[Math.floor((i * l.length) / n)]!)), read = some(all, 400).map((p) => this.hit(p)).filter((h) => !h.piece.until);
+    const heads = [...new Set(read.map((h) => h.piece.heads.at(-1) ?? h.doc.title))], names = heads.length <= most && all.length <= 400 ? heads : [...new Set(read.map((h) => h.doc.title))];
+    return some(names.map((_, i) => i), most).map((i) => names[i]!);
+  }
   spelled(word: string, who: ReadonlySet<Label>, sources?: string[]): string | undefined {
     if (word.length < 4 || /\d/.test(word)) return undefined;
     const most = word.length >= 8 ? 2 : 1, { may } = this.#open(who, sources);
@@ -286,6 +293,7 @@ export function fileStore(files: Files, name = "index.kb"): KnowledgeStore {
     async head() { return (await get())?.head; },
     async find(ask) { return (await must()).find(ask); },
     async pieces(ids, who, without) { return ids.length ? (await must()).pieces(ids, who, without) : []; },
+    async heads(who, sources, most) { return (await must()).heads(who, sources, most); },
     async spelled(word, who, sources) { return (await must()).spelled(word, who, sources); },
     async all() {
       const p = await get();

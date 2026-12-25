@@ -11,13 +11,15 @@ import { HANDBOOK, OLDER, PAY } from "./fernhollow.ts";
 import { ANYBODY, made, person } from "./help.ts";
 
 const READERS: Base["readers"] = [{ group: "everyone", sources: ["papers"] }, { group: "managers", sources: ["papers/managers/**"] }], PAPERS = { "papers/handbook.md": HANDBOOK, "papers/managers/pay.md": PAY };
+/** The mark around what pages wrote is made new for each look-up; all else has to be the same. */
+const unmarked = <T extends { text: string }>(x: T): T => ({ ...x, text: x.text.replaceAll(/<<<([0-9a-f]{12})\b|\b([0-9a-f]{12})>>>/g, "MARK") });
 const manager = person("mira", "managers"), fitter = person("tomas", "fitters");
 
 test("somebody with no right to a page is told it does not say, as if the page were not there", async () => {
   const b = await made(PAPERS, { readers: READERS }), ask = "what is the zinnia allowance";
   assert.match((await b.look(ask, manager)).text, /1,250 GBP/);
   const without = await made({ "papers/handbook.md": HANDBOOK }, { readers: READERS });
-  for (const who of [fitter, ANYBODY, person("x", "Managers "), person("y", "g:managers", "*", "?", "-")]) { const got = await b.look(ask, who); assert.equal(got.found, "no"); assert.deepEqual(got, await without.look(ask, who)); assert.doesNotMatch(got.text, /zinnia|Pay|manager/i); }
+  for (const who of [fitter, ANYBODY, person("x", "Managers "), person("y", "g:managers", "*", "?", "-")]) { const got = await b.look(ask, who); assert.equal(got.found, "no"); assert.deepEqual(unmarked(got), unmarked(await without.look(ask, who))); assert.doesNotMatch(got.text, /zinnia|Pay|manager/i); }
 });
 test("nothing in the question or in what the model sends makes somebody else of the person", async () => {
   const b = await made(PAPERS, { readers: READERS }), k = b.keeper();
