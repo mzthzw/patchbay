@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { shelfAt } from "../../src/blueprint/shelf.ts";
-import { begin, facts, first } from "../../src/guide/begin.ts";
+import { begin, facts, first, moneyOf } from "../../src/guide/begin.ts";
 import { companyOf } from "../../src/options/company.ts";
 import { houseOf } from "../../src/options/house.ts";
 
@@ -37,3 +37,9 @@ test("money, clock, days and hours as people write them", () => {
   assert.deepEqual(facts("8:30am - 6pm").set, { "company.hours": "08:30-18:00" }); assert.deepEqual(facts("Friday to Sunday").set, { "company.week": ["fri", "sat", "sun"] });
   for (const bad of ["bananas", "Mars/Olympus", "zzz"]) assert.equal(facts(bad).odd.length, 1, bad);
 });
+test("money follows the clock's country before the language, and is asked where neither says", inFolder(async (root) => {
+  assert.deepEqual([["Europe/Dublin", "en-US"], ["America/Chicago", "en-GB"], ["Asia/Kolkata", "en-GB"], ["UTC", "en-GB"], ["Africa/Nairobi", "en-US"], ["UTC", "en"]].map(([z, l]) => moneyOf(z!, l!)), ["EUR", "USD", "INR", "GBP", undefined, undefined]);
+  const said: string[] = [], left = ["Calderfold Mill", "KES", "q"];
+  await begin({ say: (t = "") => void said.push(t), next: async () => left.shift() }, { root, shelf, workers: async () => [], models: async () => [], zone: "Africa/Nairobi", locale: "en-US" });
+  assert.match(said.join("\n"), /money is not known/); assert.equal(companyOf(houseOf(root)).currency, "KES"); assert.equal(companyOf(houseOf(root)).zone, "Africa/Nairobi");
+}));

@@ -100,3 +100,20 @@ test("a system that is not here is said with the way to bring it in, and a name 
   for (const name of ["Oakrota", "Fernshift"]) assert.ok(q.unplaced.some((u) => u.words.includes(name) && /does not know/.test(u.why)), name); assert.ok(!q.unplaced.some((u) => /Monday/.test(u.words)));
   assert.doesNotMatch(JSON.stringify([p, q]), /patchbay add/);
 });
+test("the everyday work of a system is offered whichever system it is", () => {
+  const on = (asked: string, id: string) => { const b = made(asked), x = patched(b, { platforms: [{ id, actions: [], as: "person" }] }) as Blueprint; x.tools = []; delete x.flows; x.tests = []; return ask(x, `actions.${id}`); };
+  const deals = on("Help me with my enquiries.", "pipedrive").choices!.map((c) => c.id), days = on("Sort out holidays for the team", "google-calendar");
+  assert.ok(deals.includes("pipedrive.persons.list") && deals.includes("pipedrive.deals.list"), deals.join(" ")); assert.ok(!deals.some((c) => /helpers/.test(c)));
+  assert.ok(days.choices!.some((c) => c.id === "google-calendar.events.list")); assert.ok((days.pick!.value as string[]).length);
+});
+test("what a customer answers is no reply of the agent's", () => {
+  const calls = (says: string) => plan(says, shelf, { zone }).actions.map((a) => a.call).join(" ");
+  assert.doesNotMatch(calls("I send quotes and forget to chase them. Chase each one, and stop the second they answer. The deals are in HubSpot."), /conversations/);
+  assert.match(calls("When a ticket comes in to Zendesk, look it up and answer it."), /zendesk\S+(comment|message|update|create)/);
+});
+test("one that works in no system is asked what it answers from, and is told what is missing", () => {
+  const b = made("Help our people with their questions."); assert.equal(ask(b, "platforms").id, "platforms"); assert.throws(() => ask(b, "knowledge"));
+  const x = take(b, "platforms", ["none"]), q = ask(x, "knowledge"); assert.match(q.why, /no system/); assert.match(q.pick!.why, /cannot be finished/);
+  const there = { blueprint: x, zone, there: { bases: [{ name: "handbook" }] } } as unknown as Parameters<typeof askOf>[0]; assert.equal(askOf(there, shelf, "knowledge").pick!.value, "handbook");
+  assert.deepEqual(answer(there, shelf, "knowledge", "handbook").blueprint.knowledge, [{ base: "handbook" }]);
+});

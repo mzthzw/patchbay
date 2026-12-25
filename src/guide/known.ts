@@ -340,5 +340,6 @@ export const EXACT: Record<string, Record<string, string | null>> = {
   "oracle-fusion": { "list contacts customers": null, "list bank transactions": "financials.cash-external-transactions.list", "get profit and loss report": null, "create a manual journal": null, "create a purchase order": null },
   salesforce: { "list contacts": "query", "list deals opportunities": "query", "create a note": "task.create" },
   servicenow: { "list tickets incidents": "incident.list", "reply to a ticket conversation": "incident.update" },
+  zendesk: { "reply to a ticket conversation": "support.tickets.update" },
   hubspot: { "list members of a list audience": "lists.memberships.list", "reply to a ticket conversation": "conversations.threads.messages.create" },
 };

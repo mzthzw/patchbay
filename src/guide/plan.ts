@@ -2,7 +2,7 @@
 // asked. No model is needed. Where one has done the thinking, its Thoughts are laid over this and checked in the same way.
 import type { Blueprint, Setting, Start } from "../blueprint/types.ts";
 import type { Shelf } from "../blueprint/shelf.ts";
-import type { Effect } from "../catalogue/types.ts";
+import type { Effect, Operation } from "../catalogue/types.ts";
 import type { Found, Passage, Source } from "../learn/types.ts";
 import { companyOf, weekCron } from "../options/company.ts";
 import type { House } from "../options/types.ts";
@@ -84,8 +84,24 @@ function sourceOf(words: string, meant: Meant[], shelf: Shelf): Meant | undefine
 /** Whether a hit is about the thing that was looked for, and not only shares a word such as "report" or "list". */
 function about(find: string, hit: string): boolean {
   const things = telling(find).filter((w) => !/^(list|get|create|add|update|remove|read|search|send|reply|move|approve|schedule|upload|download|query|status|report|record|records|item|items|details)$/.test(w)).map((w) => w.replace(/(ies|y|es|s)$/, ""));
+  if (things.includes("contact")) things.push("person", "people"); // The same, by the name some give them.
   const words = hit.toLowerCase().replace(/\bmail\b/g, "email mail");
   return !things.length || things.some((t) => words.includes(t));
+}
+
+const FOUND = new WeakMap<Shelf, Map<string, { best?: Operation; ranked: string[] }>>();
+/** The call of a platform that does a piece of everyday work, and others that come near it, best first. */
+export function callFor(shelf: Shelf, platform: string, work: Pick<Work, "find" | "effect">, alone: boolean): { best?: Operation; ranked: string[] } {
+  const exact = EXACT[platform]?.[work.find]; if (exact === null) return { ranked: [] };
+  const kept = FOUND.get(shelf) ?? new Map<string, { best?: Operation; ranked: string[] }>(), key = [platform, shelf.count(platform), work.effect, alone, work.find].join(); FOUND.set(shelf, kept);
+  const had = kept.get(key); if (had) return had;
+  const hits = shelf.find(work.find, { platforms: [platform], effects: [work.effect], limit: 8 }).filter((h) => about(work.find, `${h.title} ${h.id}`) && fillable(shelf.get(h.id)!));
+  // "tickets.incidents.list" holds both words, and the tickets themselves are what is meant: a call goes after the one it sits under.
+  const over = (id: string) => id.slice(0, id.lastIndexOf(".") + 1), under = (id: string) => hits.some((o) => o.id !== id && over(id) !== over(o.id) && over(id).startsWith(over(o.id)));
+  // Its own calls for the person signed in, or those for any account, by who it works as.
+  const ranked = hits.map((h, i) => ({ h, s: i + (/\.(me|my)\./.test(`.${h.id}.`) ? (alone ? 4 : -4) : 0) + (/\bbeta|\bbulk|\bbatch|deprecated/i.test(h.id) ? 3 : 0) + (under(h.id) ? 6 : 0) + h.id.split(".").length * 0.4 })).sort((a, b) => a.s - b.s).map((x) => x.h.id);
+  const best = shelf.get(exact ? `${platform}.${exact}` : ranked[0] ?? ""), out = { ...(best ? { best } : {}), ranked };
+  kept.set(key, out); return out;
 }
 
 export interface Act { call: string; platform: string; effect: Effect; says: string; from: string; or: string[]; title: string; firm: boolean; /** The words that ask for it and name the platform in one breath. */ said?: string }
@@ -95,6 +111,8 @@ export interface Lack { platform: string; says: string; from: string }
 const naming = (words: string, n: { from: string; name: string }) => [n.from, n.name].some((x) => new RegExp(`(?<![\\p{L}\\p{N}])${x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}])`, "iu").test(words));
 /** A clause that says to tell somebody something. */
 const TELLING = /^(?:(?:please|also|and|then) )*(tell|let|send|post|message|notify|remind|write to|alert|e-?mail|text|ping)\b/i;
+/** Somebody outside does it, and not the agent. */
+const THEIRS = /\b(they|he|she|nobody|no ?one|anyone|anybody|someone|somebody|(a|the|each|every|any|no) (customer|client|supplier|tenant|patient|guest|buyer|lead|prospect|candidate|parent|member|donor|caller|person)|customers|clients|suppliers|tenants|patients|guests|buyers|prospects|candidates|parents|members|donors|callers|people)( (has|have|had|do|does|did|don'?t|doesn'?t|didn'?t|hasn'?t|haven'?t|not|never|ever|then|finally))* $/i;
 /** Where in the words a piece of work was asked of this platform. "Read the invoices in Xero" asks nothing of the mailbox. */
 function askedOf(r: Reading, m: Meant, work: Work): { any: boolean; said?: string } {
   const mine = (words: string) => r.named.some((n) => n.platform === m.platform && naming(words, n)), carries = (s: string[]) => s.every((x) => CARRIERS.has(x as SystemId));
@@ -104,6 +122,8 @@ function askedOf(r: Reading, m: Meant, work: Work): { any: boolean; said?: strin
   let any = false;
   for (const hit of r.text.matchAll(new RegExp(work.when.source, `${work.when.flags.replace("g", "")}g`))) {
     const c = r.clauses.find((x) => x.at[0] <= hit.index && hit.index < x.at[1]);
+    // "Stop the second they answer": it is the customer who does.
+    if (/^(answer|repl|respond)/i.test(hit[0]) && THEIRS.test(r.text.slice(Math.max(0, hit.index - 60), hit.index))) continue;
     // "Tell me in Slack what was sent" is written there, and nothing is read.
     if (c && work.effect === "read" && carries(m.systems) && TELLING.test(c.words)) continue;
     if (c && mine(c.words)) return { any: true, said: c.words };
@@ -114,7 +134,7 @@ function askedOf(r: Reading, m: Meant, work: Work): { any: boolean; said?: strin
 /** Calls for the work that was spoken of, best first, a few for each platform. `lacks` takes what no call was found for. */
 export function actionsIn(r: Reading, meant: Meant[], shelf: Shelf, alone: boolean, lacks: Lack[] = []): Act[] {
   const out: Act[] = [];
-  const quiet = !/\b(creat|add|rais|send|enter|chang|updat|book|pay|refund|repl|post|write|draft|chas|remind|tell|let|sort|put|sign|make|cancel|move|assign|rout|ring|text|order|email|fill|log|fix)\w*/i.test(r.text);
+  const quiet = !/\b(answer (it|them|the|each|every)\b|respond|creat|add|rais|send|enter|chang|updat|book|pay|refund|repl|post|write|draft|chas|remind|tell|let|sort|put|sign|make|cancel|move|assign|rout|ring|text|order|email|fill|log|fix)\w*/i.test(r.text);
   for (const m of meant) {
     if (!m.platform || m.missing || !shelf.count(m.platform)) continue;
     const mine: Act[] = [];
@@ -122,15 +142,9 @@ export function actionsIn(r: Reading, meant: Meant[], shelf: Shelf, alone: boole
     for (const { work, from } of r.works.filter((w) => m.systems.includes(w.work.in) && (w.work.when.source !== "." || m.systems.length === 1 || !!system(w.work.in).when?.test(r.text)))) {
       if (quiet && work.effect !== "read") continue;
       const { any, said } = askedOf(r, m, work); if (!any) continue;
-      const exact = EXACT[m.platform]?.[work.find], firm = work.when.source !== "." || !!said, why = said ? cut(said, 60) : firm ? from : r.systems.find((s) => s.id === work.in)?.from ?? r.named.find((n) => n.platform === m.platform)?.from ?? from;
+      const firm = work.when.source !== "." || !!said, why = said ? cut(said, 60) : firm ? from : r.systems.find((s) => s.id === work.in)?.from ?? r.named.find((n) => n.platform === m.platform)?.from ?? from;
       const lack = () => { if (firm && work.effect !== "read") lacks.push({ platform: m.platform!, says: work.says, from }); };
-      if (exact === null) { lack(); continue; }
-      const hits = shelf.find(work.find, { platforms: [m.platform], effects: [work.effect], limit: 8 }).filter((h) => about(work.find, `${h.title} ${h.id}`) && fillable(shelf.get(h.id)!));
-      // "tickets.incidents.list" holds both words, and the tickets themselves are what is meant: a call goes after the one it sits under.
-      const over = (id: string) => id.slice(0, id.lastIndexOf(".") + 1), under = (id: string) => hits.some((o) => o.id !== id && over(id) !== over(o.id) && over(id).startsWith(over(o.id)));
-      // Its own calls for the person signed in, or those for any account, by who it works as.
-      const ranked = hits.map((h, i) => ({ h, s: i + (/\.(me|my)\./.test(`.${h.id}.`) ? (alone ? 4 : -4) : 0) + (/\bbeta|\bbulk|\bbatch|deprecated/i.test(h.id) ? 3 : 0) + (under(h.id) ? 6 : 0) + h.id.split(".").length * 0.4 })).sort((a, b) => a.s - b.s).map((x) => x.h.id);
-      const best = shelf.get(exact ? `${m.platform}.${exact}` : ranked[0] ?? "");
+      const { best, ranked } = callFor(shelf, m.platform, work, alone);
       if (!best) { lack(); continue; }
       if (mine.some((a) => a.call === best.id)) continue;
       mine.push({ call: best.id, platform: m.platform, effect: best.effect, says: work.says, from: why, title: best.title, or: ranked.filter((id) => id !== best.id).slice(0, 3), firm, ...(said ? { said } : {}) });

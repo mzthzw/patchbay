@@ -10,11 +10,11 @@ import type { Handover, Place, Watch } from "../live/types.ts";
 import { unknownIn } from "../runtime/money.ts";
 import { amountAnswer } from "./said.ts";
 import { amountsBook, amountsIn, amountsOf, amountsText } from "./amounts.ts";
-import { EXACT, FRONTS, frontFace, HOSTS, hostFace, NAMES, platformName, system, SYSTEMS, type SystemId, WORK } from "./known.ts";
+import { FRONTS, frontFace, HOSTS, hostFace, NAMES, platformName, system, SYSTEMS, type SystemId, WORK } from "./known.ts";
 import { alone, asking, callOf, counting, deadline, DEADLINE, followUp, joined, lay, outside, rights, talked, toolOf, useOf, whole, withCalls, without as drop } from "./lay.ts";
 import { companyOf, weekCron } from "../options/company.ts";
 import { added, keep } from "./parts.ts";
-import { actionsIn, homeOf, plan, platformsIn, type Lack, type Meant } from "./plan.ts";
+import { actionsIn, callFor, homeOf, plan, platformsIn, type Lack, type Meant } from "./plan.ts";
 import { read, timesIn, untimed, type Reading } from "./read.ts";
 import { jobOf, titleOf } from "./say.ts";
 import type { Ask, Choice, Done, Seen } from "./types.ts";
@@ -149,7 +149,7 @@ export function questions(seen: Seen, shelf: Shelf): Question[] {
       // What it follows up needs something to write with: once that is there, the steps can be laid.
       const following = (x: Blueprint): Blueprint => { const f = r.needs.has("last:chase") && !x.flows?.length ? followUp(x, shelf) : undefined; return f ? { ...x, flows: [f] } : x; };
       // The everyday work of such a system comes after what was spoken of.
-      const kinds = SYSTEMS.filter((s) => s.from.includes(p.id) || NAMES.find((n) => n.id === p.id)?.systems.includes(s.id)).map((s) => s.id), usual = WORK.filter((w) => kinds.includes(w.in)).flatMap((w) => { const c = EXACT[p.id]?.[w.find]; return c && shelf.get(`${p.id}.${c}`) ? [{ call: `${p.id}.${c}`, says: w.says }] : []; });
+      const kinds = SYSTEMS.filter((s) => s.from.includes(p.id) || NAMES.find((n) => n.id === p.id)?.systems.includes(s.id)).map((s) => s.id), usual = WORK.filter((w) => kinds.includes(w.in)).flatMap((w) => { const c = callFor(shelf, p.id, w, lone).best; return c ? [{ call: c.id, says: w.says }] : []; });
       const plenty = uniq([...offer, ...usual.map((u) => u.call), ...(offer.length + usual.length ? [] : shelf.find(b.job, { platforms: [p.id], limit: 8 }).map((h) => h.id))]).slice(0, 14);
       q({ id: `actions.${id}`, step: "actions", ask: `What should it do in ${name(p.id)}?`, why: empty ? (wanted ? `You asked it to “${cut(wanted, 80)}”, and it has nothing to do that with.` : "Nothing in the job says what it does there.") : "It can do these and nothing else.", kind: "many", choices: plenty.map((c) => ({ id: c, label: label(c), about: `${cap(VERB[shelf.get(c)?.effect ?? "read"])} · ${shelf.get(c)?.title ?? ""}` })), other: "Find another action", pick: { value: empty ? uniq([...acts.filter((a) => a.said).map((a) => a.call), ...plenty.filter((c) => shelf.get(c)?.effect === "read").slice(0, 2)]) : simple, why: empty ? "Reading comes first. More can be added" : "They follow from the job" }, before: "try", plain: { choices: Object.fromEntries(plenty.map((c) => [c, { label: label(c), about: cap(VERB[shelf.get(c)?.effect ?? "read"]) }])) } }, 30,
         { now: simple.length ? simple : undefined, ...(empty ? {} : { known: "They follow from the job" }), did: (v) => { const n = list(v).length; return n ? `Does ${plural(n, "thing")} in ${name(p.id)}` : `Does nothing in ${name(p.id)}`; },
@@ -262,7 +262,9 @@ export function questions(seen: Seen, shelf: Shelf): Question[] {
 
   // ---- what it answers from
   const know = r.needs.get("know:base") ?? r.needs.get("know:many"), bases = seen.there?.bases ?? [];
-  if (know || b.knowledge?.length) q({ id: "knowledge", step: "knowledge", ask: "What should it answer from?", why: know ? `You said “${cut(know, 60)}”.` : "It says where each answer stands.", kind: bases.length ? "one" : "file", choices: [...bases.map((x) => ({ id: x.name, label: x.title ?? cap(spaced(x.name)) })), { id: "none", label: "Nothing for now", about: "It says when it does not know" }], other: "A folder or files on this machine", ...(b.knowledge?.length ? { pick: { value: b.knowledge[0]!.base, why: "It is there already" } } : bases.length === 1 ? { pick: { value: bases[0]!.name, why: "It is the only one there is" } } : { pick: { value: "none", why: "It says when it does not know. A folder can be added at any time" } }), before: "write" }, 65,
+  // With no system to work in, documents are all it can have, and without either there is nothing for it to do.
+  const bare = !b.platforms.length && !b.team?.members.length && Object.keys(b.guide ?? {}).some((k) => k.startsWith("platforms"));
+  if (know || b.knowledge?.length || bare) q({ id: "knowledge", step: "knowledge", ask: "What should it answer from?", why: know ? `You said “${cut(know, 60)}”.` : bare ? "It works in no system, so all it can know comes from documents." : "It says where each answer stands.", kind: bases.length ? "one" : "file", choices: [...bases.map((x) => ({ id: x.name, label: x.title ?? cap(spaced(x.name)) })), { id: "none", label: "Nothing for now", about: bare ? "It cannot be finished until it has documents or a system" : "It says when it does not know" }], other: "A folder or files on this machine", ...(b.knowledge?.length ? { pick: { value: b.knowledge[0]!.base, why: "It is there already" } } : bases.length === 1 ? { pick: { value: bases[0]!.name, why: "It is the only one there is" } } : { pick: { value: "none", why: bare ? "There are no documents here yet. It cannot be finished until it has some, or a system" : "It says when it does not know. A folder can be added at any time" } }), before: "write" }, 65,
     { now: b.knowledge?.[0]?.base, did: (v) => (v === "none" ? "Answers without documents" : `Answers from ${bases.find((x) => x.name === v)?.title ?? v}`), set: (v) => { const x = copy(), k = String(v); if (k === "none") { delete x.knowledge; return x; } if (!bases.some((y) => y.name === k)) return x; x.knowledge = [...(x.knowledge ?? []).filter((y) => y.base !== k), { base: k }]; return x; }, run: (v) => { const k = String(v); return k === "none" || bases.some((y) => y.name === k) ? undefined : { command: `kb add ${JSON.stringify(k)}`, says: "Reads the files and makes them ready to be looked up", again: true as const }; } });
 
   // ---- what only they know

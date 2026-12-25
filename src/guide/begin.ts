@@ -16,6 +16,14 @@ export interface Began { level?: "basic" | "advanced"; platforms: string[]; left
 
 const MODEL: Record<string, string> = { anthropic: "Anthropic, with a key of the company's own", bedrock: "Amazon Bedrock", vertex: "Google Cloud", foundry: "Microsoft Foundry" };
 const MONEY: Record<string, string> = { GB: "GBP", US: "USD", CA: "CAD", AU: "AUD", NZ: "NZD", CH: "CHF", SE: "SEK", NO: "NOK", DK: "DKK", PL: "PLN", IN: "INR", JP: "JPY", ZA: "ZAR", ...Object.fromEntries("IE DE FR ES IT NL BE AT PT FI GR LU".split(" ").map((c) => [c, "EUR"])) };
+/** The money of the country this clock belongs to, or else of the language. Neither known: it is asked. A machine in Dublin may well speak American. */
+export function moneyOf(zone: string, locale: string): string | undefined {
+  const plain = (z: string) => { try { return new Intl.DateTimeFormat("en", { timeZone: z }).resolvedOptions().timeZone; } catch { return z; } }, at = plain(zone);
+  const zones = (c: string) => { const l = new Intl.Locale(`und-${c}`) as Intl.Locale & { timeZones?: string[]; getTimeZones?(): string[] | undefined }; return l.getTimeZones?.() ?? l.timeZones ?? []; };
+  const country = Object.keys(MONEY).find((c) => zones(c).some((z) => plain(z) === at));
+  // A clock in a country not named here says that the language's own money may be wrong.
+  return country ? MONEY[country] : /^(UTC|GMT|Etc\/)/.test(at) ? MONEY[/-([A-Z]{2})\b/.exec(locale)?.[1] ?? ""] : undefined;
+}
 const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"], FULL = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], LATER = /^(later|skip|not now|leave( it)?)$/i;
 const slug = (s: string) => s.normalize("NFKD").toLowerCase().replace(/[^a-z\d]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
 
@@ -57,11 +65,11 @@ export async function begin(io: Line, here: Here): Promise<Began> {
 
   const c = now();
   if (!over && !(c.currency && c.zone && c.week && c.hours)) {
-    const usual: Company = { currency: c.currency ?? MONEY[/-([A-Z]{2})\b/.exec(here.locale)?.[1] ?? ""] ?? "EUR", zone: c.zone ?? here.zone, week: c.week ?? DAYS.slice(0, 5), hours: c.hours ?? { from: "09:00", to: "17:00" } };
+    const money = c.currency ?? moneyOf(here.zone, here.locale), usual: Company = { ...(money ? { currency: money } : {}), zone: c.zone ?? here.zone, week: c.week ?? DAYS.slice(0, 5), hours: c.hours ?? { from: "09:00", to: "17:00" } };
     for (;;) {
-      const t = await ask("Which money, clock, days and hours does it work by?", `Enter takes ${sayOf(usual)}. Or say what differs: Monday to Saturday, 08:00-18:00.`); if (t === undefined) break;
+      const t = await ask("Which money, clock, days and hours does it work by?", `Enter takes ${sayOf(usual)}. Or say what differs: Monday to Saturday, 08:00-18:00.${money ? "" : " The money is not known: add its three letters, such as EUR."}`); if (t === undefined) break;
       const { set, odd } = facts(t); if (odd.length) { say(`Not understood: ${odd.join(", ")}. Nothing was kept.`); continue; }
-      for (const [k, v] of Object.entries({ "company.currency": usual.currency, "company.zone": usual.zone, "company.week": usual.week, "company.hours": `${usual.hours!.from}-${usual.hours!.to}`, ...set })) keep(k, v); break;
+      for (const [k, v] of Object.entries({ ...(money ? { "company.currency": money } : {}), "company.zone": usual.zone, "company.week": usual.week, "company.hours": `${usual.hours!.from}-${usual.hours!.to}`, ...set })) keep(k, v); break;
     }
   }
   while (!over && !now().signs) {
