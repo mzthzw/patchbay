@@ -24,7 +24,7 @@ The authority's clock starts when the recall is opened, not when the laboratory 
 
 - Ines Carrow, quality lead: decides what the hazard is, owns the words of the notices, agrees to moves of stock.
 - Tobias Renn, operations director: agrees to class 1 and class 2 notices and closes the recall.
-- Marguerite Sloane, managing director: agrees with him for class 1 and for a large class 2. Nobody is told until both have.
+- Marguerite Sloane, managing director: agrees with him for class 1 and for a large class 2, which is one of more than 1,000 units. The limits are in the rule book. Nobody is told until both have.
 - Ottoline Frayne, commercial director: agrees when the operations director or the quality lead does not answer.
 - Casimir Holt, finance director: agrees when the managing director does not answer.
 - Devika Auld, regulatory officer: files the report on the authority's portal.

@@ -35,4 +35,4 @@ The form can be added to for 30 days. Add the units found and destroyed when the
 
 ## If the portal is down
 
-Ring the authority's incident line, read out fields 1 to 8, and write down the name of the person and the time. File on the portal as soon as it is back. The call counts as being on time; the report still has to be filed.
+Ring the authority's incident line, 01632 960 180, day or night. Read out fields 1 to 8, and write down the name of the person and the time. File on the portal as soon as it is back. The call counts as being on time; the report still has to be filed.
