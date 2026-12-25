@@ -119,15 +119,19 @@ export function disagreements(pieces: KeptPiece[], docs: Map<string, KeptDoc>, l
       claims.push({ ...c, words, weight: 0 });
     }
   });
-  const rare = (w: string) => Math.log(1 + claims.length / (often.get(w) ?? 1));
+  const rarity = new Map([...often].map(([w, n]) => [w, Math.log(1 + claims.length / n)])), rare = (w: string) => rarity.get(w)!;
   const by = new Map<string, number[]>();
   claims.forEach((c, i) => { let s = 0; for (const [w, v] of c.words) s += rare(w) * v; c.weight = s; for (const [w] of [...c.words].sort((a, b) => rare(b[0]) - rare(a[0])).slice(0, 7)) { const l = by.get(w); if (l) l.push(i); else by.set(w, [i]); } });
   const found: { a: number; b: number; how: number; about: string }[] = [];
+  const seen = new Int32Array(claims.length).fill(-1);
   claims.forEach((c, i) => {
-    const score = new Map<number, number>();
-    for (const w of c.words.keys()) { const l = by.get(w); if (!l || l.length > 3000) continue; for (const j of l) if (j > i) score.set(j, (score.get(j) ?? 0) + 1); }
-    for (const [j] of score) {
-      const d = claims[j]!;
+    // Each list is in order, so it is read from its end, down to this claim. Each other claim is weighed once.
+    for (const w of c.words.keys()) { const l = by.get(w); if (!l || l.length > 3000) continue; for (let n = l.length - 1; n >= 0 && l[n]! > i; n--) {
+      const j = l[n]!, d = claims[j]!;
+      if (seen[j] === i) continue;
+      seen[j] = i;
+      // Two claims can only disagree on a figure they both count, or on what they let people do.
+      if (!(c.stand && d.stand) && c.stand !== "must" && d.stand !== "must" && ![...c.facts.keys()].some((u) => d.facts.has(u))) continue;
       if (pieces[c.piece]!.doc === pieces[d.piece]!.doc) continue;
       let shared = 0;
       for (const [w, v] of c.words) { const o = d.words.get(w); if (o) shared += rare(w) * Math.max(v, o); }
@@ -138,9 +142,9 @@ export function disagreements(pieces: KeptPiece[], docs: Map<string, KeptDoc>, l
       const turned = (opposed(c.stand, d.stand) || (c.stand === "must" && optional(d.says)) || (d.stand === "must" && optional(c.says))) && like > 0.68;
       if (!(differ && !agree) && !turned) continue;
       found.push({ a: i, b: j, how: like + (differ ? 0.1 : 0), about: [...c.words].filter(([w]) => d.words.has(w)).sort((x, y) => rare(y[0]) - rare(x[0])).slice(0, 4).map(([w]) => w).join(" ") });
-    }
+    } }
   });
-  found.sort((x, y) => y.how - x.how || x.a - y.a);
+  found.sort((x, y) => y.how - x.how || x.a - y.a || x.b - y.b);
   const out: Against[] = [], met = new Set<string>(), used = new Map<number, Set<string>>();
   for (const f of found) {
     const a = claims[f.a]!, b = claims[f.b]!, pa = pieces[a.piece]!, pb = pieces[b.piece]!, key = `${pa.id}\n${pb.id}`;
