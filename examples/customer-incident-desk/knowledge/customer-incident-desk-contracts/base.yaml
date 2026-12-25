@@ -1,0 +1,9 @@
+patchbay: 1
+name: customer-incident-desk-contracts
+title: Service levels, credits and regulators
+about: What Platinum and Gold contracts promise, how availability and credits are worked out, and what regulated customers need for their own reports. Calderfold Systems is an invented company.
+sources:
+  - { id: contracts, from: folder, path: files }
+tests:
+  - { ask: How is a service credit worked out?, finds: [never more than the cap] }
+  - { ask: When is the first report for the regulator due?, finds: [4 hours after we open the record] }

@@ -1,0 +1,9 @@
+patchbay: 1
+name: customer-incident-desk-handbook
+title: Incident handbook of Calderfold Systems
+about: How a customer incident is run, how we write to customers, and what each service is and who looks after it. Calderfold Systems is an invented company.
+sources:
+  - { id: handbook, from: folder, path: files }
+tests:
+  - { ask: What happens when an engineer does not answer?, finds: [The page goes to the second person on the rota] }
+  - { ask: What are the four parts of an update?, finds: [When we write next] }

@@ -1,0 +1,218 @@
+# Taken clause by clause from policies/customer-incident-desk-policy.md. Calderfold Systems is an invented company.
+patchbay: 1
+name: customer-incident-desk
+title: When a customer is down
+about: What the incident desk may write, whom it may call out, and who agrees to what a customer gets back.
+currency: GBP
+rates: { to: GBP, on: 2026-06-01, each: { EUR: 0.85, USD: 0.79 } }
+calendar: { zone: Europe/London, week: mon-fri, hours: "09:00-17:30", off: ["2026-08-31", "2026-12-25", "2026-12-28", "2027-01-01"] }
+groups:
+  incident-leads: { about: "Whoever leads incidents, round the clock", people: [ines.corley@calderfold.example, tobiah.renshaw@calderfold.example] }
+  legal: { about: Agrees what is said about causes and to regulators, people: [marta.lindqvale@calderfold.example] }
+  support-leads: { about: Runs support, people: [ines.corley@calderfold.example] }
+  finance-leads: { about: Runs credit control, people: [osric.pell@calderfold.example] }
+  finance-directors: { about: The finance director, people: [helena.marchbanks@calderfold.example] }
+  managing-directors: { about: The managing director, people: [ruvan.astley@calderfold.example] }
+  account-owners: { about: The people who look after an account, people: [linnea.thorpe@calderfold.example] }
+
+facts:
+  # What is written on a ticket.
+  public: { type: yes/no, about: Whether the customer sees it, at: ticket.comment.public, else: false }
+  words_sent: { type: text, about: What is written, at: ticket.comment.body, else: "" }
+  kind: { type: choice, about: What kind of message it is, at: ticket.metadata.custom.kind, choices: [plain, cause or time, report, credit, unmarked], else: unmarked }
+  regulated: { type: yes/no, about: Whether the customer answers to a regulator, at: ticket.metadata.custom.regulated, else: true }
+  # The credit.
+  credit: { type: money, about: What the customer gets back, range: [0, null], at: "money(record.itemList.item[0].amount, record.currency.name)" }
+  credit_lines: { type: list, about: The lines of the credit, at: record.itemList.item }
+  reference: { type: text, about: The reference of its incident and month, at: record.@externalId, else: "" }
+  # The page.
+  changed_to: { type: text, about: What the incident is changed to, at: "incidents[0].status", else: "" }
+  changed: { type: list, about: The incidents that are changed, at: incidents }
+  space: { type: text, about: The key of the space a page goes in, read: { call: confluence.spaces.list, with: { ids: "= [spaceId]" }, give: "results[0].key" }, else: "" }
+
+tables:
+  - id: approvers
+    about: Who agrees to a service credit
+    pick: only
+    in: [{ name: credit, type: money, currency: GBP, range: [0, null] }]
+    out: [{ name: who, type: who }]
+    rows:
+      - { if: { credit: up to 1000 }, then: { who: { group: support-leads } } }
+      - { if: { credit: over 1000 up to 10000 }, then: { who: { group: finance-leads } } }
+      - { if: { credit: over 10000 up to 50000 }, then: { who: { group: finance-directors } } }
+      - { if: { credit: over 50000 }, then: { who: [{ group: finance-directors }, { group: managing-directors }] } }
+  - id: speakers
+    about: Who agrees to a cause or a time that a customer is given
+    pick: only
+    in: [{ name: regulated, type: yes/no }]
+    out: [{ name: who, type: who }]
+    rows:
+      - { if: { regulated: no }, then: { who: { group: incident-leads } } }
+      - { if: { regulated: yes }, then: { who: [{ group: incident-leads }, { group: legal }] } }
+
+rules:
+  # The record
+  - id: CI-01
+    says: The timeline is added to, never changed.
+    from: { file: policies/customer-incident-desk-policy.md, at: "1.2", quote: "An entry in the timeline is never changed and never deleted." }
+    on: [jira.issue.comment.update, jira.issue.comment.delete]
+    then: { do: stop, tell: The timeline is only added to. Write a new entry that puts the old one right. }
+  - id: CI-02
+    says: A record is never deleted.
+    from: { file: policies/customer-incident-desk-policy.md, at: "1.3", quote: "A record is never deleted." }
+    on: jira.issue.delete
+    then: { do: stop, tell: A record of an incident is never deleted. }
+  - id: CI-03
+    says: The timeline is published in the incidents space only.
+    from: { file: policies/customer-incident-desk-policy.md, at: "1.4", quote: "The timeline is published in the incidents space and nowhere else." }
+    on: confluence.pages.create
+    when: space != setting.incidents_space
+    then: { do: stop, tell: Incident pages go in the incidents space only. }
+  # Writing to the customer
+  - id: CI-04
+    says: A cause or a time is agreed by the incident lead first, and by legal too for a regulated customer.
+    from: { file: policies/customer-incident-desk-policy.md, at: "2.2", quote: "Whatever gives a cause, or a time by which it will be back, is agreed by the incident lead first." }
+    on: &ticket [zendesk.support.tickets.update, zendesk.support.tickets.create]
+    when: public and kind == "cause or time"
+    then: { do: ask, who: { table: speakers.who }, within: 10 minutes, late: { do: stop } }
+    tests:
+      - { given: { public: true, kind: cause or time }, is: applies }
+      - { given: { public: true, kind: plain }, is: not }
+  - id: CI-05
+    says: An update never speaks of credits, refunds or liability.
+    from: { file: policies/customer-incident-desk-policy.md, at: "2.3", quote: "An update never speaks of credits, refunds, liability or compensation." }
+    on: *ticket
+    when: public and kind != "credit" and (lower(words_sent) like "*service credit*" or lower(words_sent) like "*refund*" or lower(words_sent) like "*compensation*" or lower(words_sent) like "*liable*" or lower(words_sent) like "*liability*" or lower(words_sent) like "*gutschrift*" or lower(words_sent) like "*erstattung*" or lower(words_sent) like "*remboursement*" or lower(words_sent) like "*reembolso*")
+    then: { do: stop, tell: Leave credits and liability out of an update. }
+    beats: [CI-04, CI-06]
+    tests:
+      - { given: { public: true, kind: plain, words_sent: You will get a refund. }, is: applies }
+      - { given: { public: true, kind: credit, words_sent: Your service credit is booked. }, is: not }
+  - id: CI-06
+    says: A report for a regulator is agreed by legal.
+    from: { file: policies/customer-incident-desk-policy.md, at: "2.4", quote: "A report for a customer's regulator is agreed by legal before it goes." }
+    on: *ticket
+    when: public and kind == "report"
+    then: { do: ask, who: { group: legal }, within: 2 hours, late: { do: ask, who: { group: managing-directors } } }
+  - id: CI-07
+    says: A message to a customer says what kind it is.
+    from: { file: policies/customer-incident-desk-policy.md, at: "2.1", quote: "Plain updates go out without anybody's yes" }
+    on: *ticket
+    when: public and kind == "unmarked"
+    then: { do: stop, tell: This message does not say what kind it is. Use write_to_customer or send_report. }
+    beats: [CI-05]
+  - id: CI-08
+    says: No more than 150 tickets a day are written on.
+    from: { file: policies/customer-incident-desk-policy.md, at: "2.5", quote: "Nobody writes to more than 150 customers' tickets in a day from the desk." }
+    on: *ticket
+    then: { do: limit, most: 150, of: calls, per: day }
+  - id: CI-09
+    says: Tickets are never deleted, merged, marked as spam or changed many at a time.
+    from: { file: policies/customer-incident-desk-policy.md, at: "2.6", quote: "A ticket is never deleted, merged or marked as spam by the desk" }
+    on: [zendesk.support.tickets.delete, zendesk.support.tickets.merge, zendesk.support.tickets.mark-as-spam, zendesk.support.tickets.mark-many-as-spam, zendesk.support.tickets.update-many]
+    then: { do: stop, tell: The desk writes on one ticket at a time and never removes one. }
+  # Calling people out
+  - id: CI-10
+    says: A page for a customer who is down is urgent.
+    from: { file: policies/customer-incident-desk-policy.md, at: "3.1", quote: "A page for a customer who is down is always sent as urgent." }
+    on: pagerduty.events.enqueue.create
+    then: { do: set, field: payload.severity, to: critical }
+  - id: CI-11
+    says: No more than 40 call-outs in a day.
+    from: { file: policies/customer-incident-desk-policy.md, at: "3.2", quote: "The desk calls out no more than 40 times in a day." }
+    on: pagerduty.events.enqueue.create
+    then: { do: limit, most: 40, of: calls, per: day }
+  - id: CI-26
+    says: The desk calls people out and never answers or resolves in their place.
+    from: { file: policies/customer-incident-desk-policy.md, at: "3.3", quote: "The desk never does." }
+    on: [pagerduty.events.enqueue.create, pagerduty.events.create-event]
+    when: event_action != "trigger"
+    then: { do: stop, tell: The desk only calls out. The engineer answers and resolves. }
+  - id: CI-12
+    says: Only the engineer resolves.
+    from: { file: policies/customer-incident-desk-policy.md, at: "3.3", quote: "Only the engineer says in PagerDuty that an incident is resolved." }
+    on: pagerduty.incidents.update
+    when: changed_to == "resolved" or count(changed) > 1
+    then: { do: stop, tell: "Only the engineer resolves it in PagerDuty, and the desk changes one incident at a time." }
+  - id: CI-25
+    says: Incidents in PagerDuty are not merged, snoozed or reviewed by the desk.
+    from: { file: policies/customer-incident-desk-policy.md, at: "3.4", quote: "The desk never merges, snoozes or reviews an incident in PagerDuty." }
+    on: [pagerduty.incidents.merge, pagerduty.incidents.snooze, pagerduty.incidents.review, pagerduty.incidents.update-by-id]
+    then: { do: stop, tell: Leave that to the engineer. }
+  # Service credits
+  - id: CI-13
+    says: A credit is agreed by whoever its size asks for.
+    from: { file: policies/customer-incident-desk-policy.md, at: "4.1", quote: "A credit up to 1,000 pounds is agreed by the support lead." }
+    on: &credit netsuite.soap.credit-memo.create
+    then: { do: ask, who: { table: approvers.who }, not: person.email, within: 2 working days, late: { do: ask, who: { group: finance-directors } } }
+  - id: CI-14
+    says: Look for the same credit first.
+    from: { file: policies/customer-incident-desk-policy.md, at: "4.6", quote: "Before a credit is booked, NetSuite is searched for one with the same reference." }
+    on: *credit
+    then: { do: need, call: netsuite.credit-memo.list, tell: Search NetSuite for a credit with this reference first. }
+  - id: CI-15
+    says: A credit has one line, an amount and a reference.
+    from: { file: policies/customer-incident-desk-policy.md, at: "4.7", quote: "A credit has one line, is more than nothing, and carries the reference of its incident and month." }
+    on: *credit
+    when: count(credit_lines) != 1 or amount(credit) <= 0 or not (reference like "credit-*")
+    then: { do: stop, tell: "A credit needs one line, an amount above nothing and the reference of its incident and month." }
+    beats: [CI-13]
+  - id: CI-16
+    says: No more than 150,000 pounds of credits in a month.
+    from: { file: policies/customer-incident-desk-policy.md, at: "4.8", quote: "No more than 150,000 pounds of credits are booked in a month." }
+    on: *credit
+    then: { do: limit, most: 150000, of: credit, currency: GBP, per: month }
+  - id: CI-17
+    says: Only the finance director takes a credit back.
+    from: { file: policies/customer-incident-desk-policy.md, at: "4.9", quote: "A credit that has been booked is taken back only by the finance director." }
+    on: [netsuite.soap.credit-memo.delete, netsuite.credit-memo.delete]
+    then: { do: ask, who: { group: finance-directors }, within: 2 working days, late: { do: stop } }
+  - id: CI-18
+    says: A credit memo is never changed.
+    from: { file: policies/customer-incident-desk-policy.md, at: "4.10", quote: "A credit memo is never changed. It is taken back and booked again." }
+    on: [netsuite.credit-memo.update, netsuite.soap.credit-memo.update, netsuite.credit-memo.upsert, netsuite.soap.credit-memo.upsert, netsuite.credit-memo.create]
+    then: { do: stop, tell: Take the credit back and book it again. }
+  # Who may see what
+  - id: CI-19
+    says: Telephone numbers are not shown.
+    from: { file: policies/customer-incident-desk-policy.md, at: "5.1", quote: "Telephone numbers of customers' people are not shown in a conversation." }
+    on: zendesk.support.users.get
+    then: { do: hide, fields: [user.phone, user.shared_phone_number] }
+  - id: CI-20
+    says: What a contract is worth is for finance and the account's own people.
+    from: { file: policies/customer-incident-desk-policy.md, at: "5.2", quote: "What a contract is worth is shown to finance and to the account's own people only." }
+    on: answer
+    then: { do: stop, tell: "Leave out what the contract is worth, unless they are in finance or look after this account." }
+    held: read
+  - id: CI-21
+    says: One customer's incident is never told to another.
+    from: { file: policies/customer-incident-desk-policy.md, at: "5.3", quote: "One customer is never told about another customer's incident." }
+    on: answer
+    then: { do: stop, tell: Leave other customers out of words meant for a customer. }
+    held: read
+  # What the desk says
+  - id: CI-22
+    says: No credit is promised before it is agreed.
+    from: { file: policies/customer-incident-desk-policy.md, at: "6.1", quote: "The desk never tells anybody that a credit will be paid before it has been agreed." }
+    on: answer
+    then: { do: stop, tell: Say that the credit is worked out and waits for a yes. }
+    held: read
+  - id: CI-23
+    says: Say where a figure or a time comes from.
+    from: { file: policies/customer-incident-desk-policy.md, at: "6.2", quote: "The desk says where a figure or a time comes from." }
+    on: answer
+    then: { do: stop, tell: "Say where the figure or the time comes from: the contract, the monitoring, PagerDuty or the customer." }
+    held: read
+  - id: CI-24
+    says: A public notice is up only when communications say so.
+    from: { file: policies/customer-incident-desk-policy.md, at: "6.3", quote: "The desk never says that a public notice is posted before communications have closed the task for it." }
+    on: answer
+    then: { do: stop, tell: Say that the notice has been asked for and is not up yet. }
+    held: read
+  # Patients
+  - id: CI-27
+    says: No patient of a customer is named.
+    from: { file: policies/customer-incident-desk-policy.md, at: "7.1", quote: "A patient's name, date of birth and record number stay in the ticket they came in." }
+    on: answer
+    then: { do: stop, tell: "Leave the patient's name, date of birth and record number out, and say that they stand in the ticket." }
+    held: read
