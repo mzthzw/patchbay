@@ -71,3 +71,10 @@ test("a file keeps its own day out of it: only a day the page gives itself is to
   const r = await repo({ ...FILES, "plain.md": "# Plain\n\nThe quarry opens in May.\n" }), when = new Date("2019-05-01"); utimesSync(join(r.root, "plain.md"), when, when); await r.run(["kb", "add", "staff", "plain.md"]);
   const got = await r.run(["kb", "ask", "staff", "when does the quarry open"]); assert.doesNotMatch(got.text, /changed/); assert(statSync(join(r.root, "knowledge/staff/papers/plain.md")).isFile());
 });
+test("check: a new source that nobody was named for is a mistake with its line, and pages left out by parts are named", async () => {
+  const r = await repo({ ...FILES, "knowledge/staff/more/yard.md": "# Yard\n\nThe quarry opens in May.\n" }), at = join(r.root, "knowledge/staff/base.yaml"), check = async () => (await r.run(["kb", "check", "staff"])).text.split("\n").filter((l) => /nobody may see/.test(l));
+  writeFileSync(at, yaml(r.root).replace("sources:\n", "sources:\n  - { id: yard, from: folder, path: more }\n")); await r.run(["kb", "build", "staff"]);
+  const got = await check(); assert.equal(got.length, 1, got.join("\n")); assert.match(got[0]!, /^wrong\s+staff:\d+ .*nobody may see what is in yard/);
+  writeFileSync(at, yaml(r.root).replace("readers:\n", 'readers:\n  - { group: yard, sources: ["yard/other/**"] }\n')); await r.run(["kb", "build", "staff"]);
+  const part = await check(); assert.equal(part.length, 1, part.join("\n")); assert.match(part[0]!, /^note.*nobody may see yard\/yard\.md: "readers" names parts of the source, and not this one/);
+});

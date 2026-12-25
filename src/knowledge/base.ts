@@ -85,6 +85,22 @@ export function save(at: string, content: string | Uint8Array): void { const bes
 export const newBase = (b: { name: string; title: string; about: string; sources?: From[]; readers?: Base["readers"] }): string => stringify({ patchbay: 1, name: b.name, title: b.title, about: b.about, sources: b.sources ?? [], ...(b.readers ? { readers: b.readers } : {}), tests: [] }, { lineWidth: 0 });
 export const revisionOfBase = (f: Pick<BaseFile, "name" | "text">): string => createHash("sha256").update(f.name).update("\0").update(f.text).digest("hex").slice(0, 12);
 
+/** Sources that show nothing to anybody, each with why. `uses`: the platforms of one agent, to tell also what a base cannot ask
+ * through that agent: a platform says who may read only to somebody who is signed in to it. */
+export function unseen(b: Pick<Base, "sources" | "readers">, uses?: { id: string; alias?: string; as?: string }[]): { source: string; says: string }[] {
+  return b.sources.flatMap((s) => {
+    const no = (says: string) => [{ source: s.id, says }];
+    if (Array.isArray(b.readers)) return b.readers.some((r) => r.sources.some((x) => x === s.id || x.startsWith(`${s.id}/`))) ? [] : no(`nobody may see what is in ${s.id}: "readers" says who may see each source, and does not name this one`);
+    if (s.from !== "platform" || b.readers === "everyone") return [];
+    if (!b.readers) return no(`"readers" does not say who may see what comes from ${s.id}, so nobody can: write source, everyone, or a list of groups`);
+    const by = s.may ?? s.open, platform = by?.call.split(".")[0];
+    if (!by) return no(`${s.id} needs "may": a read that works only for somebody who may see the item. Until then nobody sees it`);
+    const use = uses?.find((u) => (u.alias ?? u.id) === platform);
+    if (!uses || use?.as === "person") return [];
+    return no(use ? `nobody is shown what is in ${s.id}: ${platform} is asked whether the person may read it, and this agent signs in there as itself. Use it with "as: person", or name groups in the base's "readers"` : `nobody is shown what is in ${s.id}: ${platform} is asked whether the person may read it, and this agent does not have ${platform}. Add it with "as: person", or name groups in the base's "readers"`);
+  });
+}
+
 /** What of a base decides what is found, and by whom. A change to it means that the base has to be read again. */
 const counts = (b: Partial<Base>) => JSON.stringify([b.language ?? "en", b.sources, b.cut ?? null, b.search?.meaning ?? null, b.words ?? null, b.readers ?? null, b.settled ?? null]);
 /** Whether what was built is what base.yaml says now. */

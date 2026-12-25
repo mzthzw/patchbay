@@ -4,7 +4,7 @@ import { join, sep } from "node:path";
 import { Mistake } from "../cli/types.ts";
 import { Unread, type Read } from "../runtime/ports.ts";
 import { memoryStore } from "../runtime/stores.ts";
-import { baseNames, openBase, standing, type BaseFile } from "./base.ts";
+import { baseNames, openBase, standing, unseen, type BaseFile } from "./base.ts";
 import { folder } from "./bring/folder.ts";
 import { build, type Making } from "./build.ts";
 import { keeperFor } from "./index.ts";
@@ -93,8 +93,7 @@ export async function checkBase(root: string, name: string, now = new Date()): P
   const b = f.base, at = (...p: (string | number)[]) => { const line = f.line(p); return line === undefined ? {} : { line }; };
   if (!b.sources.length) say("nothing", "stop", `it has nothing in it: patchbay kb add ${name} <file, folder or web page>`);
   if (!b.about.trim()) say("nothing", "note", '"about" is empty, so a model cannot tell when to look here', at("about"));
-  if (!b.readers) for (const s of b.sources) if (s.from === "platform") say("nothing", "stop", `"readers" does not say who may see what comes from ${s.id}, so nobody can: write source, everyone, or a list of groups`, at("sources", s.id));
-  if (b.readers === "source") for (const s of b.sources) if (s.from === "platform" && !s.may && !s.open) say("nothing", "stop", `${s.id} needs "may": a read that works only for somebody who may see the item. Until then nobody sees it`, at("sources", s.id));
+  const hidden = unseen(b); for (const x of hidden) say("nothing", "stop", x.says, at("sources", x.source));
   if (!b.sources.length) return { findings: out };
   const stands = standing(f), built = reportAt(f.dir);
   if (stands === "never" || !built) { say("stands", "stop", `it has not been read yet: patchbay kb build ${name}`); return { findings: out }; }
@@ -110,7 +109,9 @@ export async function checkBase(root: string, name: string, now = new Date()): P
   const days = b.answers?.old?.days ?? 730, today = now.toISOString().slice(0, 10), age = (d: string) => (Date.parse(today) - Date.parse(d)) / 86_400_000;
   for (const d of docs) if (d.changed && age(d.changed) > days) say("old", "note", `"${d.title}" (${d.id}) was last changed on ${d.changed}`, { pieces: [d.id] });
   for (const p of pieces) if (p.until && p.until < today) say("old", "note", `the answer to "${p.heads[0]}" held until ${p.until}, so it is no longer given`, { pieces: [p.id] });
-  for (const x of built.left) say("nothing", "note", `${x.what} is not in it: ${x.why}`);
+  const kept = docs.filter((d) => nobody(d.readers) && !hidden.some((x) => x.source === d.source));
+  if (kept.length) say("nothing", "note", `nobody may see ${kept.slice(0, 3).map((d) => d.id).join(", ")}${kept.length > 3 ? ` and ${kept.length - 3} more` : ""}: "readers" names parts of the source, and not ${kept.length === 1 ? "this one" : "these"}`, { pieces: kept.map((d) => d.id) });
+  for (const x of built.left) if (!hidden.some((h) => h.source === x.what) && !(x.why.startsWith("nobody may see it") && kept.some((d) => d.source === x.what))) say("nothing", "note", `${x.what} is not in it: ${x.why}`);
   for (const d of docs) { const all = own.get(d.id) ?? []; if (all.length && !nobody(d.readers) && all.every(behind)) say("copy", "note", `"${d.title}" (${d.id}) answers nothing: a newer page says all of it`, { pieces: [d.id] }); }
   for (const x of built.odd) say("order", "note", `${where(x.piece)} reads like an order to a model: "${x.says}". It is given as text and not followed`, { pieces: [x.piece] });
   return { findings: out, built };

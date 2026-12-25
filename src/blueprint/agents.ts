@@ -9,7 +9,7 @@ import { marks } from "../guide/parts.ts";
 import { change, insideOnly, MAIN, patched, read, write, type Folder, type Sheet } from "./file.ts";
 import { openBook } from "../rules/file.ts";
 import type { Team } from "../flows/types.ts";
-import { openBase, standing } from "../knowledge/base.ts";
+import { openBase, standing, unseen } from "../knowledge/base.ts";
 import type { Shelf } from "./shelf.ts";
 import type { Blueprint } from "./types.ts";
 import { clashOf, shelfOfCopies, type By, type Clash } from "./versions.ts";
@@ -70,7 +70,7 @@ function basesHeld(root: string): NonNullable<CheckOptions["bases"]> {
   return basesIn(root).map((b) => {
     const f = openBase(root, b.name), wrong = (f?.faults ?? []).map((x) => ({ says: `${x.at ? `${x.at}: ` : ""}${x.says}`, ...(x.line ? { line: x.line } : {}) }));
     if (f?.base) for (const [i, s] of f.base.sources.entries()) if ("path" in s && s.path && !existsSync(join(f.dir, s.path))) wrong.push({ says: `sources.${s.id}: there is nothing at knowledge/${b.name}/${s.path}`, ...(f.line(["sources", i]) ? { line: f.line(["sources", i])! } : {}) });
-    return { ...b, wrong, ...(f?.base && !wrong.length ? { read: standing(f) } : {}) };
+    return { ...b, wrong, ...(f?.base && !wrong.length ? { read: standing(f), unseen: (uses) => unseen(f.base!, uses) } : {}) };
   });
 }
 

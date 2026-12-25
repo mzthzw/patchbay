@@ -48,7 +48,7 @@ export interface CheckOptions {
   /** Name of the folder it is in. */
   folder?: string;
   /** Names of the other agents, rule books and knowledge bases here. */
-  agents?: string[]; /** The teams they lead, by the one that leads. */ teams?: Record<string, Team>; /** Everybody in those teams, with all they can do. */ crew?: Blueprint[]; books?: string[]; /** One of those rule books, opened. */ book?: (name: string) => Pick<BookFile, "book" | "line"> | undefined; bases?: { name: string; sources: string[]; /** What is wrong in its own file. */ wrong?: { line?: number; says: string }[]; /** Whether its pages have been read since it was last changed. */ read?: "built" | "changed" | "never" }[];
+  agents?: string[]; /** The teams they lead, by the one that leads. */ teams?: Record<string, Team>; /** Everybody in those teams, with all they can do. */ crew?: Blueprint[]; books?: string[]; /** One of those rule books, opened. */ book?: (name: string) => Pick<BookFile, "book" | "line"> | undefined; bases?: { name: string; sources: string[]; /** What is wrong in its own file. */ wrong?: { line?: number; says: string }[]; /** Whether its pages have been read since it was last changed. */ read?: "built" | "changed" | "never"; /** Its sources that show nothing to anybody through an agent with these platforms. */ unseen?: (uses: { id: string; alias?: string; as?: string }[]) => { source: string; says: string }[] }[];
 }
 
 export interface Reached { platform: string; calls: Partial<Record<Effect, number>>; scopes: string[] }
@@ -849,6 +849,7 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
       for (const w of base.wrong ?? []) say(["knowledge", i, "base"], "stop", `knowledge/${k.base}/base.yaml${w.line ? `:${w.line}` : ""}  ${w.says}`);
       if (!base.wrong?.length && !base.sources.length) say(["knowledge", i, "base"], "note", `there is nothing in ${k.base} yet, so it answers nothing; put pages in it with \`patchbay kb add ${k.base} <file>\``);
       else if (base.read && base.read !== "built") say(["knowledge", i, "base"], "note", `${k.base} ${base.read === "never" ? "has not been read yet" : "has changed since it was read"}, and nothing can be tried until it is: \`patchbay kb build ${k.base}\``);
+      for (const x of base.unseen?.(platforms) ?? []) if (!k.sources || k.sources.includes(x.source)) say(["knowledge", i, "base"], "note", `${k.base}: ${x.says}`);
     }
     if (base && !base.wrong?.length) for (const [n, s] of (k.sources ?? []).entries()) if (!base.sources.includes(s)) { const c = nearest(s, base.sources, 2, 0.3); say(["knowledge", i, "sources", n], "stop", `${k.base} has no source "${s}"; it has ${either(base.sources)}`, c.map((x) => put(["knowledge", i, "sources", n], x))); }
   }
