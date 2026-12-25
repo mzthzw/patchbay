@@ -6,7 +6,7 @@ import type { StepId } from "../server/api.ts";
 import { meantBy } from "./reply.ts";
 import { told } from "./picture.ts";
 import { clean } from "./screen.ts";
-import type { Session, Took } from "./session.ts";
+import { fellSays, type Session, type Took } from "./session.ts";
 import type { Ask, Plan } from "./types.ts";
 import { bye, STEP } from "./terminal.ts";
 import { forPerson } from "./where.ts";
@@ -114,6 +114,7 @@ export async function plain(s: Session, io: { input: NodeJS.ReadableStream; outp
   }
   async function took(work: () => Promise<Took>): Promise<boolean> {
     const t = await s.through(work, (l) => say(`${l.replace(/[.…]+$/, "")}.`)); for (const d of t.did) say(`${d}.`);
+    if (t.fell) { for (const f of t.fell) if (!f.held) say(`${f.held === false ? "Got through" : "Showed nothing"}: ${f.says.replace(/[.]$/, "")}${f.why ? `. ${f.why}` : ""}`); say(`${fellSays(t.fell)}.`); }
     if (t.stuck) say(`${t.stuck}.`); return !t.stuck;
   }
 

@@ -53,7 +53,16 @@ export function titleOf(text: string): string {
   if (thing && does) return cap(thing.endsWith(does) || does === "booking" && thing === "appointment" ? thing + (does === "booking" ? " booking" : "") : `${thing} ${does}`);
   if (thing) return cap(`${thing} helper`);
   // Better a plain name than two words picked out of a sentence.
-  return does ? ({ chaser: "Chaser", desk: "Returns desk", answers: "Questions desk", checker: "Checker", sorter: "Sorting desk", booking: "Booking desk", watch: "Watch", writer: "Writer", planner: "Planner" } as Record<string, string>)[does] ?? cap(does) : "New agent";
+  return does ? ({ chaser: "Chaser", desk: "Returns desk", answers: "Questions desk", checker: "Checker", sorter: "Sorting desk", booking: "Booking desk", watch: "Watch", writer: "Writer", planner: "Planner" } as Record<string, string>)[does] ?? cap(does) : wishName(text) ?? "New agent";
+}
+/** Words a name does not end on. */
+const LOOSE = /^(an?|the|and|or|but|so|of|to|in|on|at|by|for|from|with|my|our|their|your|his|her|its|this|that|which|who|if|when|is|are|was|were|be|it|i|we|they|you|as|not|just|up|out|every|each|has|have|had|can|will|says?|through|there's)$/i;
+/** A name out of the wish itself, where no work and no thing in it is known: what somebody wants to know, "Who owes what", or else its first few words. */
+function wishName(text: string): string | undefined {
+  const asked = [...text.matchAll(/\b(?:know|knows|knowing|see|seeing|tell me|find out|finding out|work(?:s|ing)? out|remember|forget|sure|check|say|says|list|track of|idea) ((?:who|which|what|whose|how (?:many|much)) [^,.;:!?()\n\u2013\u2014]{3,60})/gi)].map((m) => m[1]!.trim()).filter((s) => s.split(/\s+/).length <= 6).at(-1);
+  const words = (asked ?? jobOf(text).split(/[,.;:!?()\n\u2013\u2014\u2026]/)[0]!.replace(/^((i|we)( ha(ve|d)|'ve|\u2019ve)?( got)?( (need|want) to( know)?)?|(to know|got|if)|there('s| is| are)|please|the|an?|my|our) /i, "")).trim().replace(/ (each|every) \w+$/i, "").split(/\s+/).slice(0, asked ? 6 : 4);
+  while (words.length && LOOSE.test(words.at(-1)!)) words.pop();
+  const name = words.join(" "); return /[a-z]{3}/i.test(name) ? cap(cut(name, 40)) : undefined;
 }
 
 /** The first sentence or two, without "I'd like an agent that". */

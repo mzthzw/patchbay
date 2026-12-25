@@ -37,6 +37,8 @@ export interface PlanOptions {
 }
 
 const quote = (...s: string[]) => `You said ${all(s.map((x) => `“${cut(x, 60)}”`))}`;
+/** The words that point to a kind of system, and that they do not say which. */
+const unsaid = (one: string, ...s: string[]) => `You wrote ${all(s.map((x) => `“${cut(x, 60)}”`))}, but not which ${one}`;
 const known = (f: Found) => f.decided?.is !== "left out";
 
 /** What was meant by a word for a kind of system: the one named, one they already use, or the likeliest. */
@@ -58,12 +60,12 @@ export function platformsIn(r: Reading, shelf: Shelf, uses: string[] = [], kinds
     const theirs = serves.from.find((id) => uses.includes(id) && here(id));
     const near = google ? [...serves.from].sort((a, b) => Number(/^(google|gmail)/.test(b)) - Number(/^(google|gmail)/.test(a))) : serves.from;
     const pick = theirs ?? near.find((id) => here(id));
-    const said = quote(...uniq([s.from, ...s.words]).slice(0, 4)), why = theirs ? `${said}, and you use ${platformName(shelf, theirs)}` : `${said}. Which one is not said`;
+    const words = uniq([s.from, ...s.words]).slice(0, 4), said = quote(...words), why = theirs ? `${said}, and you use ${platformName(shelf, theirs)}` : unsaid("system", ...words);
     const weak = !s.sure && !kinds.includes(s.id) ? { weak: true as const, likely: uniq([...near.filter((id) => uses.includes(id)), ...near]).filter((id) => here(id)).slice(0, 3) } : {};
     if (pick) out.push({ ...weak, id: s.id, platform: pick, name: platformName(shelf, pick), sure: theirs ? "likely" : "guess", why, systems: [s.id] });
     else out.push({ ...weak, id: s.id, name: cap(serves.name), sure: "guess", why: said, systems: [s.id], missing: `None of its kind is in the catalogue yet. Name yours. ${bringsIn()}` });
   }
-  for (const o of r.own) out.push({ id: `own-${slug(o.name)}`, name: `Your ${o.name}`, sure: "guess", why: `${quote(o.from)}. Which one is not said`, systems: [], missing: `Which one it is was not said. Name it. ${bringsIn()}` });
+  for (const o of r.own) out.push({ id: `own-${slug(o.name)}`, name: `Your ${o.name}`, sure: "guess", why: unsaid("one", o.from), systems: [], missing: `Which one it is was not said. Name it. ${bringsIn()}` });
   return out;
 }
 
@@ -294,7 +296,7 @@ export function plan(asked: string, shelf: Shelf, options: PlanOptions = {}): Pl
 
   const settings: Record<string, Setting> = { ...(t.settings ?? {}) };
   const manner = brought.filter((f) => f.kind === "manner" || f.kind === "word" || f.kind === "step").map((f) => f.says);
-  const which: Plan["which"] = open.map((m) => ({ id: `which.${m.id}`, says: `${cap(system(m.id as SystemId).name)}${m.likely?.length ? `, such as ${m.likely.map((id) => platformName(shelf, id)).join(", ")}` : ""}`, why: m.why.replace(/\. Which one is not said$/, ""), sure: "guess", kind: String(m.id), name: system(m.id as SystemId).name, likely: (m.likely ?? []).map((id) => ({ platform: id, name: platformName(shelf, id) })) }));
+  const which: Plan["which"] = open.map((m) => ({ id: `which.${m.id}`, says: `${cap(system(m.id as SystemId).name)}${m.likely?.length ? `, such as ${m.likely.map((id) => platformName(shelf, id)).join(", ")}` : ""}`, why: m.why.replace(/, but not which system$/, ""), sure: "guess", kind: String(m.id), name: system(m.id as SystemId).name, likely: (m.likely ?? []).map((id) => ({ platform: id, name: platformName(shelf, id) })) }));
   const nothing = unplacedIn(r, meant, asker ? [...acts, ...r.clauses.filter((c) => /\b(tell|let|answer|reply to|send|write to) (them|him|her|the \w+)\b|\b(reply|answer)\b/i.test(c.words)).map((c) => ({ from: c.words }))] : acts, { starts, rules, knowledge, fronts: out, flow }), bare = nothing.filter((x) => x.why === NAMED);
   // A wish that names what has to be looked after, one thing after another, is a list to be kept.
   const listed = bare.length >= 3; if (listed) rules.push({ id: "rules.list", says: `Keeps a list of what was named, each with where it stands, by when and who has it: ${bare.map((x) => lead(x.words)).join("; ")}`, why: "You named them one after the other, and nothing more about them", sure: "likely" });

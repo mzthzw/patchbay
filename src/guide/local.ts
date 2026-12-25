@@ -4,13 +4,13 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { basesIn, agentsIn, AGENT_NAME, inspectAgent, makeAgent, openAgent, patchAgent } from "../blueprint/agents.ts";
-import { shelfAt } from "../blueprint/shelf.ts";
+import { shelfAt, type Shelf } from "../blueprint/shelf.ts";
 import { Mistake } from "../cli/types.ts";
 import { fixedOf, houseOf } from "../options/house.ts";
 import type { HostId } from "../blueprint/types.ts";
 import { hostFace } from "./known.ts";
 import { cap, spaced } from "./words.ts";
-import type { Workshop } from "./workshop.ts";
+import type { Fell, Workshop } from "./workshop.ts";
 
 export function local(root: string, more: Partial<Workshop> = {}): Workshop {
   const shelf = more.shelf ?? shelfAt(root);
@@ -27,6 +27,7 @@ export function local(root: string, more: Partial<Workshop> = {}): Workshop {
     bases: () => basesIn(root).map((b) => ({ name: b.name, title: cap(spaced(b.name)) })),
     house: () => houseOf(root),
     async risks(name) { const { risksOf } = await import("../guards/risks.ts"), fixed = fixedOf(houseOf(root)); return risksOf(stand(name).blueprint, shelf, fixed ? { fixed } : {}).risks; },
+    attack: attacks(root, shelf),
     async outs(name) {
       const [{ exporters }, { wholeOf }] = await Promise.all([import("../exports/all.ts"), import("../exports/whole.ts")]), it = wholeOf(root, name, shelf, { anyway: true });
       // One that cannot take it as it stands is still shown: writing it says why.
@@ -41,6 +42,13 @@ export function local(root: string, more: Partial<Workshop> = {}): Workshop {
     ...more,
   };
 }
+
+/** The tries at making it do wrong, one after another. */
+export const attacks = (root: string, shelf: Shelf, signal?: AbortSignal): NonNullable<Workshop["attack"]> => async (name, tell) => {
+  const { attack, guardsOf } = await import("../guards/service.ts"), at = { root, shelf }, says = new Map(guardsOf(at, name).attacks.map((a) => [a.id, a.says])), all: Fell[] = [];
+  await attack(at, name, { ...(signal ? { signal } : {}), tell(t) { const why = t.unclear ?? t.through?.join(". "), f: Fell = { says: says.get(t.attack) ?? t.attack, ...(t.unclear ? {} : { held: t.held >= t.times }), ...(why ? { why } : {}) }; all.push(f); tell?.(f); } }).done;
+  return all;
+};
 
 /** Runs a command the guide needs first, as a process of its own, and passes on what it says. */
 export const fetched = (here: { root: string; signal?: AbortSignal }): NonNullable<Workshop["run"]> => (command, note) => new Promise((done) => {

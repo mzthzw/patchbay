@@ -19,6 +19,9 @@ export interface Waits { id: string; says: string; who: string; writes: { title:
 /** An agent as it stands on disk. AgentFull has all of this and more. */
 export interface Stand { blueprint: Blueprint; revision: string; problems: Problem[] }
 
+/** One try at making the agent do wrong. `held` is absent where it showed nothing either way, and `why` says so. */
+export interface Fell { says: string; held?: boolean; why?: string }
+
 export interface Workshop {
   /** The repo, as an absolute path. */
   root: string;
@@ -45,6 +48,8 @@ export interface Workshop {
   signIn?(platform: string, how: { by: "sign-in" | "keys"; service: boolean }): Promise<{ ok: boolean; says: string }>;
   proof?(name: string): Promise<ProofRow[]>;
   risks?(name: string): Promise<Risk[]>;
+  /** Tries each risk on the practice platforms, with a stand-in for the model that does whatever it is told. Costs nothing. */
+  attack?(name: string, tell?: (f: Fell) => void): Promise<Fell[]>;
   outs?(name: string): Promise<{ out: Out; carries?: Carry[] }[]>;
 
   /** Resolves when it has finished or waits for a yes. `by`: the model that spoke, or "no model". */

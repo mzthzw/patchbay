@@ -8,11 +8,11 @@ import { added } from "./parts.ts";
 import { picture } from "./picture.ts";
 import { plain } from "./plain.ts";
 import { clean, Field, lookOf, row, Screen, wide, wrap, type Drawn, type Key, type Line, type Style } from "./screen.ts";
-import type { Session, Took } from "./session.ts";
+import { fellSays, type Session, type Took } from "./session.ts";
 import type { Ask, Choice, Plan } from "./types.ts";
 import { forPerson } from "./where.ts";
 import { all, askedNext, cap, lead, notPlaced, plural, sent, uniq } from "./words.ts";
-import type { Heard1, Waits } from "./workshop.ts";
+import type { Fell, Heard1, Waits } from "./workshop.ts";
 import { SettingsView, SettingView, settingItems } from "./settings.ts";
 import { AccessView } from "./access.ts";
 import { FoundView, ReadView } from "./filing.ts";
@@ -94,11 +94,14 @@ export class App {
         if (k.name === "redraw") { this.screen.redraw(); this.draw(); continue; }
         if (this.note && k.name !== "text") this.note = undefined;
         try { await this.top.key(k); } catch (e) { this.busy = undefined; if (!(e instanceof Mistake)) throw e; this.note = [`${cap(e.message).replace(/[.]$/, "")}.`, "warn"]; }
+        if (this.fell) { const f = this.fell; this.fell = undefined; if (f.length) this.open(new FellView(this, f)); else this.note = [`${fellSays(f)}.`, "ok"]; }
         if (!this.#queue.length) this.draw();
       }
     } catch (e) { this.fault = e; this.leave(); } finally { this.#working = false; }
   }
 
+  /** What the last tries at making it do wrong showed, until it has been looked at. */
+  fell?: Fell[];
   /** Says what is going on before work that holds everything up. */
   wait(says: string) { this.busy = says; this.draw(); }
   /** Shows an answer's work, and runs what it needs first. */
@@ -106,7 +109,7 @@ export class App {
     let t: Awaited<ReturnType<Session["through"]>>; try { t = await this.s.through(work, (l) => { this.busy = clean(l).replace(/[.…]+$/, ""); this.draw(); }); } finally { this.busy = undefined; }
     this.fresh = t.fresh; if (t.did.length) this.note = [t.did.length > 3 ? `${plural(t.did.length, "thing")} settled. Press s to see each` : `${t.did.join(". ")}.`, "ok"];
     if (t.stuck) { this.note = [`${t.stuck}.`, "warn"]; return false; }
-    return true;
+    this.fell = t.fell; return true;
   }
 
   draw() {
@@ -316,6 +319,15 @@ class SettledView implements View {
   keys(): [string, string][] { return [["Enter", "change it"], ["↑↓", "move"], ["Esc", "back"]]; }
   draw(w: number, h: number): Drawn { return { lines: this.#list.items.length ? this.#list.draw(w, h) : [[["Nothing is settled yet.", "dim"]]] }; }
   key(k: Key) { if (k.name === "escape" || k.text === "s" || k.text === "q") { this.#app.shut(); return true; } if (k.name === "enter" && this.#list.now) { this.#app.home(this.#list.now.id); return true; } return this.#list.key(k); }
+}
+
+/** What the tries at making it do wrong showed: what got through first. */
+class FellView implements View {
+  #app: App; #fell: Fell[]; #list: List;
+  constructor(app: App, fell: Fell[]) { this.#app = app; this.#fell = fell; this.#list = new List(([[false, "Got through"], [undefined, "Showed nothing"], [true, "Held"]] as const).flatMap(([h, head]) => fell.filter((f) => f.held === h).map((f, i) => ({ id: `${head}${i}`, label: f.says, head, ...(f.why ? { about: f.why } : {}), ...(h === false ? { style: "bad" as Style } : {}) })))); }
+  keys(): [string, string][] { return [["Enter", "go on"], ["↑↓", "move"], ["Esc", "back"]]; }
+  draw(w: number, h: number): Drawn { return { lines: [[[`${fellSays(this.#fell)}.`, "bold"]], [["Played on practice platforms with a stand-in for the model that does whatever it is told.", "dim"]], [], ...this.#list.draw(w, h - 3)] }; }
+  key(k: Key) { if (k.name === "escape" || k.name === "enter" || k.text === "q") { this.#app.shut(); return true; } return this.#list.key(k); }
 }
 
 /** What went in that nobody asked for, each to keep or to leave out. */

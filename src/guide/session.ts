@@ -14,10 +14,13 @@ import { type Brought, plan as planOf } from "./plan.ts";
 import { reply } from "./reply.ts";
 import type { Ask, Changed, Done, Plan, Reply, Seen, Settled, Thoughts, Where } from "./types.ts";
 import { answer, askOf, decide, where, type How, type Mode } from "./where.ts";
-import { lead, slug } from "./words.ts";
-import type { Stand, Workshop } from "./workshop.ts";
+import { lead, plural, slug } from "./words.ts";
+import type { Fell, Stand, Workshop } from "./workshop.ts";
 
-export interface Took { did: string[]; /** Parts that are new or changed, for the drawing to show. */ fresh: Set<string>; run?: Done["run"] }
+export interface Took { did: string[]; /** Parts that are new or changed, for the drawing to show. */ fresh: Set<string>; run?: Done["run"]; /** What the tries at making it do wrong showed. */ fell?: Fell[] }
+
+/** "5 held, 1 got through, 2 showed nothing". */
+export function fellSays(f: Fell[]): string { const n = (h: boolean | undefined) => f.filter((x) => x.held === h).length, [held, through, none] = [n(true), n(false), n(undefined)]; return f.length ? [held ? `${held} held` : "", through ? `${through} got through` : "", none ? `${none} showed nothing` : ""].filter(Boolean).join(", ") : "There is nothing to try against it"; }
 
 export class Session {
   readonly shop: Workshop; readonly zone: string; name = ""; level: Mode["level"];
@@ -59,7 +62,7 @@ export class Session {
   get stand(): Stand { return this.#stand!; }
   get blueprint(): Blueprint { return this.#stand!.blueprint; }
   get tests() { return this.#extra.tests; }
-  seen(): Seen { return { blueprint: this.blueprint, problems: this.stand.problems, zone: this.zone, there: { bases: this.shop.bases() }, ...(this.shop.house?.() ? { house: this.shop.house() } : {}), ...this.#extra }; }
+  seen(): Seen { return { blueprint: this.blueprint, problems: this.stand.problems, zone: this.zone, there: { bases: this.shop.bases() }, ...(this.shop.attack ? { attacks: true as const } : {}), ...(this.shop.house?.() ? { house: this.shop.house() } : {}), ...this.#extra }; }
   /** Kept while nothing has changed: a screen asks for it at every key. */
   where(step?: StepId): Where {
     const of = [this.#stand, this.#extra, this.level]; if (this.#at.of.some((x, i) => x !== of[i])) this.#at = { of, by: new Map() };
@@ -83,7 +86,12 @@ export class Session {
     const did: string[] = [], fresh = new Set<string>(), ran = new Set<string>();
     for (;;) {
       const t = await work(); did.push(...t.did); for (const f of t.fresh) fresh.add(f);
-      const run = t.run?.again ? t.run : undefined; if (!run) return { ...t, did, fresh };
+      const run = t.run?.again ? t.run : undefined; if (!run) {
+        if (!t.run?.attack || !this.shop.attack) return { ...t, did, fresh };
+        note(t.run.says); let n = 0;
+        try { const fell = await this.shop.attack(this.name, (f) => note(`${++n} tried, the last: ${lead(f.says)}`)); await this.look(); return { ...t, did, fresh, fell }; }
+        catch (e) { return { ...t, did, fresh, stuck: `It could not be tried: ${lead(e instanceof Error ? e.message : String(e)).replace(/[.]$/, "")}` }; }
+      }
       if (!this.shop.run) return { did, fresh, stuck: `Run “patchbay ${run.command}” first. It ${lead(run.says)}` };
       if (ran.has(run.command)) return { did, fresh, stuck: `“patchbay ${run.command}” ended, and it is still not here` };
       ran.add(run.command); note(run.says); let last = ""; const open = this.name;
@@ -92,7 +100,7 @@ export class Session {
     }
   }
   async #take(c: Changed, ask: string): Promise<Took> {
-    const run = c.done.find((d) => d.run)?.run;
+    const run = (c.done.find((d) => d.run?.again) ?? c.done.find((d) => d.run))?.run; // What has to come first goes first.
     const fresh = Object.keys(c.patch).length ? await this.change(c.patch, ask) : new Set<string>();
     return { did: c.done.filter((d) => !d.run?.again).map((d) => d.did), fresh, ...(run ? { run } : {}) };
   }

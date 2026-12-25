@@ -173,7 +173,7 @@ export interface Thoughts {
 export interface Done {
   ask: string; value: unknown; patch: Record<string, unknown>; did: string; why?: string;
   /** A command that finishes it, for the face to run: "pull shopify". */
-  run?: { command: string; says: string; /** It comes first: run it, then give the same answer again. */ again?: true };
+  run?: { command: string; says: string; /** It comes first: run it, then give the same answer again. */ again?: true; /** The tries at making it do wrong, which a face may show one by one. */ attack?: true };
 }
 /** Several answers as one change, so that one undo takes back all of it. */
 export interface Changed { done: Done[]; patch: Record<string, unknown>; blueprint: Blueprint }

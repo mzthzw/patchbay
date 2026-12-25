@@ -1,6 +1,8 @@
 // What it offers without being asked: platforms named beside the sentence, a stand-in, what may never be passed on, who agrees
 // by amount, who takes over, and a deadline that is kept.
 import assert from "node:assert/strict";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { stringify } from "yaml";
@@ -19,6 +21,9 @@ import { toolFor } from "../../src/guide/tools.ts";
 import { fill } from "../../src/runtime/values.ts";
 import { amountIn } from "../../src/runtime/money.ts";
 import { left } from "../../src/guide/words.ts";
+import { local } from "../../src/guide/local.ts";
+import { titleOf } from "../../src/guide/say.ts";
+import { fellSays, Session } from "../../src/guide/session.ts";
 
 const root = new URL("../../", import.meta.url).pathname.replace(/%20/g, " "), shelf = shelfAt(root), zone = "Europe/London";
 const made = (asked: string, given?: string[]) => { const base = whole({ name: "desk", asked } as Partial<Blueprint>); return patched(base, lay(plan(asked, shelf, { zone, ...(given ? { given } : {}) }), shelf, { base, zone, now: "2026-01-05" })) as Blueprint; };
@@ -127,5 +132,24 @@ test("after no system the very next question is what it answers from", () => {
     const b = made(asked), open = where({ blueprint: b, zone }, shelf), x = take(b, open.settled.some((s) => s.ask.id === id) || open.next?.id === id ? id : open.next!.id, id === "platforms" ? ["none"] : "none"), w = where({ blueprint: x, zone }, shelf, { level: "basic" });
     assert.equal(w.next?.id, "knowledge", `${asked}: ${w.next?.id}`); assert.equal(w.next!.before, "try");
   }
-  const q = askOf({ blueprint: made("Twelve shops buy from me on 30 days and I never know who owes what."), zone }, shelf, "platforms.accounts"); assert.match(q.plain!.why!, /You said “.+”, and not where that is kept\./); assert.doesNotMatch(q.plain!.why!, /fetched/);
+  const q = askOf({ blueprint: made("Twelve shops buy from me on 30 days and I never know who owes what."), zone }, shelf, "platforms.accounts"); assert.match(q.why, /^You wrote “.+”, but not which system\./); assert.doesNotMatch(q.why, /fetched/);
+});
+const SHOPS = "Twelve shops buy from me on 30 days and I lose an hour every week working out who owes what.";
+test("a new one is named from the wish where no work in it is known, and never after half a sentence", () => {
+  assert.equal(titleOf(SHOPS), "Who owes what");
+  assert.equal(titleOf("I never know which jobs are late."), "Which jobs are late");
+  assert.equal(titleOf("Subbies put applications in and we owe the lot."), "Subbies put applications");
+  assert.equal(titleOf("??"), "New agent");
+});
+test("\"every week\" suggests Monday at nine for that reason, in the plan and where nothing is timed yet", () => {
+  const s = plan(SHOPS, shelf, { zone }).starts.find((x) => x.start.on === "schedule")!; assert.equal((s.start as { cron: string }).cron, "0 9 * * 1"); assert.match(s.why, /You said “every week”/);
+  const b = made(SHOPS), bare = { ...b, starts: [{ on: "message" as const }], tools: b.tools.length ? b.tools : made("List late invoices in Xero").tools } as Blueprint, q = askOf({ blueprint: bare, zone }, shelf, "starts");
+  assert.equal(q.pick!.value, "0 9 * * 1"); assert.match(q.pick!.why, /You said “every week”/); assert.equal(q.choices![0]!.id, "0 9 * * 1"); assert.match(q.choices![0]!.label, /^Every Monday at 09:00$/i);
+  assert.ok(take(bare, "starts", q.pick!.value).starts.some((x) => x.on === "schedule" && x.cron === "0 9 * * 1"));
+});
+test("the tries at making it do wrong are run from the guide, offered only where they can be, and nothing is lost by them", async () => {
+  const home = mkdtempSync(join(tmpdir(), "guide-tries-")), s = new Session(local(home, { shelf }), { zone });
+  await s.begin(s.plan("When a supplier emails an invoice to our Gmail inbox, make a bill in Xero, and tell the team in Slack")); assert.equal(s.ask("guards.attack").kind, "yes/no");
+  const t = await s.through(() => s.answer("guards.attack", true), () => {}); assert.equal(t.stuck, undefined); assert.ok(t.fell!.length); assert.ok(t.fell!.every((f) => f.says && (f.held !== undefined || f.why))); assert.match(fellSays(t.fell!), /held|showed nothing/);
+  const { attack: _, ...without } = local(home, { shelf }), none = new Session(without, { zone }); await none.open(s.name); assert.throws(() => none.ask("guards.attack"));
 });

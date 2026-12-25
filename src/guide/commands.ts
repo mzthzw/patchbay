@@ -5,7 +5,8 @@ import { companyOf } from "../options/company.ts";
 import { fetched, local } from "./local.ts";
 import { added } from "./parts.ts";
 import { meantBy, secretIn } from "./reply.ts";
-import { Session } from "./session.ts";
+import { fellSays, Session } from "./session.ts";
+import type { Fell } from "./workshop.ts";
 import type { Ask, Plan, Thoughts, Where } from "./types.ts";
 import { forPerson } from "./where.ts";
 import type { Shop } from "../cli/engine.ts";
@@ -18,6 +19,8 @@ const SAID: Arg = { name: "said", type: "text", about: "What the person said, wo
 
 const mode = (level?: string) => (level === "basic" || level === "advanced" ? { level } as const : {});
 const at = (here: Here, level?: string) => new Session(local(here.root, { run: fetched(here) }), mode(level));
+/** What the tries at making it do wrong showed, those that did not hold one by one. */
+const tries = (fell?: Fell[]) => (fell ? `\n${[...fell.filter((f) => !f.held).map((f) => `${f.held === false ? "Got through" : "Showed nothing"}: ${f.says}${f.why ? ` (${f.why})` : ""}`), `${fellSays(fell)}.`].join("\n")}` : "");
 async function sit(here: Here, agent: string, level?: string) { const s = at(here, level); await s.open(agent); return s; }
 const whose = (here: Here, given: { said?: string; why?: string }) => (here.caller === "person" || given.said ? { by: "person" as const } : { by: "agent" as const, ...(given.why ? { why: given.why } : {}) });
 
@@ -123,7 +126,7 @@ export const commands: Command[] = [
       if (secretIn(String(given.value))) throw new Mistake("that looks like a key or a password; it is given where the sign-in asks for it, and nowhere else");
       if (how.by === "agent" && forPerson(a)) throw new Mistake(`only the person can answer "${a.ask}"; ask them, and give their words in \`said\``);
       const value = valueOf(a, String(given.value), s), t = await s.through(() => s.answer(a.id, value, how), here.note); if (t.stuck) throw new Mistake(lead(t.stuck));
-      const w = standing(s.where(), s.name); return { ...w, text: `${t.did.map((d) => `${d}.`).join("\n")}\n\n${w.text}`, data: { ...(w.data as object), did: t.did } };
+      const w = standing(s.where(), s.name); return { ...w, text: `${t.did.map((d) => `${d}.`).join("\n")}${tries(t.fell)}\n\n${w.text}`, data: { ...(w.data as object), did: t.did, ...(t.fell ? { tried: t.fell } : {}) } };
     },
   },
   {
@@ -131,7 +134,7 @@ export const commands: Command[] = [
     args: [AGENT, { name: "which", type: "text", place: true, about: "The id of a question, a step such as rules, or nothing for all" }],
     async run(given, here) {
       const s = await sit(here, given.agent), t = await s.through(() => s.decide(given.which ?? "all"), here.note), w = standing(s.where(), s.name);
-      return { ...w, text: `${t.did.map((d) => `${d}.`).join("\n") || "There was nothing to settle."}${t.stuck ? `\n${t.stuck}.` : ""}\n\n${w.text}`, data: { ...(w.data as object), did: t.did } };
+      return { ...w, text: `${t.did.map((d) => `${d}.`).join("\n") || "There was nothing to settle."}${t.stuck ? `\n${t.stuck}.` : ""}${tries(t.fell)}\n\n${w.text}`, data: { ...(w.data as object), did: t.did, ...(t.fell ? { tried: t.fell } : {}) } };
     },
   },
   {
