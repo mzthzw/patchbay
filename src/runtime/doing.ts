@@ -36,8 +36,8 @@ export interface Scene {
   signal?: AbortSignal | undefined;
   /** What a platform said this person has no right to, in this conversation. */
   shut: { platform: string; record: string; effect: string; ids: string[] }[];
-  /** It carries a word to somebody, and what goes wrong with that is not told the same way. */
-  told?: true;
+  /** It carries a word to somebody, and what goes wrong with that is not told the same way. always: the blueprint lets it go without a yes. */
+  told?: true | "always";
   /** A person has the conversation, and what is worked out is for them: nothing is written. */
   draft?: true;
 }
@@ -147,6 +147,12 @@ export async function look(scene: Scene, want: Want): Promise<Looked> {
     // The agent's own asking. A rule book that lets something go ahead takes the place of the usual setting for its effect, and of nothing nearer.
     if (m.go === "ask" && !(free && m.level === "rules") && !looked.asks.length) looked.asks.push({ rule: `setting:${m.from || m.level}`, says: m.says[0]!.toUpperCase() + m.says.slice(1), who: approver(b) });
   } else if (m.go === "ask") looked.asks.push({ rule: `setting:${m.from || m.level}`, says: m.says, who: approver(b) });
+  // `always` on a place is the owner's own word, and takes the place of the owner's other settings and of asking because the
+  // account is real. What a rule book asks, and what the company has fixed, are not the owner's to leave out.
+  if (scene.told === "always") {
+    looked.asks = looked.asks.filter((a) => a.rule !== "real" && !a.rule.startsWith("setting:"));
+    if (m.go === "ask" && m.level === "house" && !looked.asks.length) looked.asks.push({ rule: `setting:${m.from || m.level}`, says: m.says, who: approver(b) });
+  }
 
   const wrong = misfits(op, given, waits).filter((x) => !op.params.some((p) => p.name === x.at[0] && (isSetting(p) || fixed(op, p))));
   if (wrong.length) throw new Stopped("wrong", `"${op.title}" was not sent, because it would be refused: ${wrong.slice(0, 6).map((x) => x.says).join("; ")}.`);

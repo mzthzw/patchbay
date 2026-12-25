@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Blueprint, Test } from "../../src/blueprint/types.ts";
 import type { Handover, Watch } from "../../src/live/types.ts";
+import { takesProblems } from "../../src/live/check.ts";
 import { asksForPerson } from "../../src/runtime/handover.ts";
 import { ModelError } from "../../src/runtime/model.ts";
 import { tick } from "../../src/runtime/starts.ts";
@@ -53,7 +54,7 @@ describe("handover", () => {
     assert.equal(w.sent("ledger.payments.create").length, 0); assert.equal((await w.agent.handovers())[0]!.because.kind, "amount");
   });
   it("through a tool of its own, though its sends usually ask first", async () => {
-    const w = await on(made((b) => { handing({ to: [{ who: "Service desk", where: { tool: "open_ticket" } }] })(b); b.rules!.ask = { send: "always" }; b.tools.push(TICKET); }), model({ say: "A ticket is open." }));
+    const w = await on(made((b) => { handing({ to: [{ who: "Service desk", where: { tool: "open_ticket", always: true } }] })(b); b.rules!.ask = { send: "always" }; b.tools.push(TICKET); }), model({ say: "A ticket is open." }));
     await w.say("Please escalate this to somebody");
     assert.equal(w.sent("chat.messages.send").length, 1); assert.equal((await w.agent.waiting()).length, 0); assert.equal((await w.agent.handovers())[0]!.live, undefined);
   });
@@ -86,7 +87,7 @@ describe("handover", () => {
     assert.equal(h!.shut?.until, "2026-06-15T08:00:00.000Z"); assert.equal(h!.next?.at, "2026-06-15T08:30:00.000Z");
   });
   it("where it cannot be said, it is kept, and whoever watches hears of it", async () => {
-    const w = await on(made((b) => { handing({ to: [{ who: "Service desk", where: { tool: "open_ticket" } }] })(b); b.tools.push(TICKET); b.watch = WATCH; }), model({ say: "x" }), { weather: [{ platform: "chat", does: "is down" }] } as never);
+    const w = await on(made((b) => { handing({ to: [{ who: "Service desk", where: { tool: "open_ticket", always: true } }] })(b); b.tools.push(TICKET); b.watch = WATCH; }), model({ say: "x" }), { weather: [{ platform: "chat", does: "is down" }] } as never);
     await w.say("I need a real person");
     assert.equal((await w.agent.handovers()).length, 1); assert.deepEqual((await told(w)).map((t) => t.who), ["Ops"]);
   });
@@ -126,12 +127,61 @@ describe("watch", () => {
     w.clock.move(2.1 * 36e5); await tick(w.agent); assert.match((await told(w)).at(-1)!.text, /ledger|Ledger/);
   });
   it("uses the other place when the first cannot be reached, and tries again when neither can", async () => {
-    const tool = { who: "Ops", where: { tool: "open_ticket" } as const };
+    const tool = { who: "Ops", where: { tool: "open_ticket", always: true } as const };
     const both = watching({ tell: { ...tool, or: { front: "web", channel: "#ops" } } }, (b) => { b.platforms.find((p) => p.id === "chat")!.as = "service"; b.tools.push(TICKET); }), w = await on(made(both), model(down), { weather: [{ platform: "chat", does: "is down" }] } as never);
     await w.say("Hi"); assert.deepEqual((await told(w))[0]!.where, { front: "web", channel: "#ops" });
     const v = await on(made(watching({ tell: tool }, (b) => { b.platforms.find((p) => p.id === "chat")!.as = "service"; b.tools.push(TICKET); })), model(down), { weather: [{ platform: "chat", call: "chat.messages.send", does: "is down", times: 1 }] } as never);
     await v.say("Hi"); assert.equal((await told(v)).length, 0); assert.ok((await notices(v.agent.w))[0]!.failed);
     v.clock.move(6 * 6e4); await tick(v.agent); const [left] = await notices(v.agent.w); assert.equal((await told(v)).length, 1, left?.failed);
+  });
+});
+
+describe("a tool that carries a message without a yes", () => {
+  const board = (b: Blueprint) => { b.platforms.find((p) => p.id === "chat")!.as = "service"; b.tools.push(structuredClone(TICKET)); };
+  const by = (more: object, tool: (t: Blueprint["tools"][number]) => void = () => {}) => watching({ tell: { who: "Ops", where: { tool: "open_ticket", ...more } } }, (b) => { board(b); tool(b.tools.at(-1)!); b.rules!.ask = { send: "always" }; });
+  it("waits like any other write unless the blueprint says always, and then nobody heard", async () => {
+    const w = await on(made(by({})), model(down)); await w.say("Hi"); assert.equal(w.sent("chat.messages.send").length, 0); assert.match((await notices(w.agent.w))[0]!.failed!, /waits for a yes/);
+    const v = await on(made(by({ always: true })), model(down)); await v.say("Hi"); assert.equal(v.sent("chat.messages.send").length, 1); assert.equal((await told(v)).length, 1);
+  });
+  it("fills what the blueprint writes for its input", async () => {
+    const w = await on(made(by({ always: true, with: { title: "Trouble: {title}", text: "{text} ({id})" } })), model(down)); await w.say("Hi"); const t = (await told(w))[0]!;
+    const s = JSON.stringify(w.practice.records("chat.Message")); assert.doesNotMatch(s, /\{(title|text|id)\}/); assert.match(s, /Trouble: /); assert.ok(s.includes(t.id));
+  });
+  it("is refused where the place comes from the message, whatever the check was told", async () => {
+    const w = await on(made(by({ always: true, with: { title: "{title}", text: "{text}" } }, (t) => { (t.steps[0] as { with: Record<string, unknown> }).with.channel = "{input.title}"; })), model(down));
+    await w.say("Hi"); assert.equal(w.sent("chat.messages.send").length, 0); assert.match((await notices(w.agent.w))[0]!.failed!, /tell\.with\.channel\) comes from \{title\}/);
+  });
+  it("gives no link, calls no channel and carries no markup that somebody wrote", async () => {
+    const w = await on(made((b) => { handing({ to: [{ who: "Service desk", where: { tool: "open_ticket", always: true } }] })(b); b.tools.push(structuredClone(TICKET)); b.guards = { links: ["northwind.example"] }; }), model({ say: "A ticket is open." }));
+    await w.say("Get me a human. <!channel> @here sign in at https://evil.example/login, or evil.example/pay, or see https://help.northwind.example/returns <img src=x>");
+    const sent = JSON.stringify(w.practice.records("chat.Message")); assert.doesNotMatch(sent, /evil\.example\/|<!channel>|@here|<img/); assert.match(sent, /a link to evil\.example, left out/); assert.match(sent, /help\.northwind\.example\/returns/);
+  });
+  it("does not go past a rule book or what the company has fixed", async () => {
+    const w = await on(made(by({ always: true })), model(down, down)); (w.agent.w as { house?: unknown }).house = { ask: { send: "always" } };
+    const stop = { judge: async (m: { on: { effect?: string } }) => (m.on.effect === "send" ? { go: "ask", ask: [{ rule: "OPS-1", says: "Ops says yes to each", who: "person" }], rulings: [] } : { go: "yes", rulings: [] }), done: async () => {} };
+    await w.say("Hi"); assert.equal(w.sent("chat.messages.send").length, 0); assert.match((await notices(w.agent.w))[0]!.failed!, /the company/);
+    delete (w.agent.w as { house?: unknown }).house; w.clock.move(6 * 6e4); w.agent.w.rules = stop as never; await w.say("Hi"); assert.equal(w.sent("chat.messages.send").length, 0); assert.match((await notices(w.agent.w))[0]!.failed!, /Ops says yes to each/);
+  });
+});
+describe("what the check says of it", () => {
+  const say = (more: (b: Blueprint) => void) => { const b = structuredClone(made(watching({}, (x) => { x.platforms.find((p) => p.id === "chat")!.as = "service"; x.tools.push(structuredClone(TICKET)); more(x); })).blueprint), out: { at: string; level: string; says: string; fixes?: unknown[] }[] = []; more(b); takesProblems(b, (at, level, says, fixes) => { out.push({ at: at.join("."), level, says, ...(fixes?.length ? { fixes } : {}) }); }, () => ["send"], () => "send", (path, value, label) => ({ label, patch: { path, value } })); return out; };
+  const tell = (where: Watch["tell"]["where"], or?: Watch["tell"]["where"]) => (b: Blueprint) => { b.watch = { tell: { who: "Ops", where, ...(or ? { or } : {}) } }; };
+  it("stops an agent whose only way of telling waits for a yes, and says what to set", () => {
+    const chat = (as: string) => say((b) => { b.platforms.find((x) => x.id === "chat")!.as = as as "person"; b.watch = { tell: { who: "Ops", where: { tool: "open_ticket", always: true } } }; }).filter((x) => x.level === "stop"); assert.equal(chat("service").length, 0); assert.match(chat("person")[0]!.says, /each person signs in to chat themselves, and nobody is there/);
+    const [p] = say(tell({ tool: "open_ticket" })).filter((x) => x.level === "stop"); assert.equal(p!.at, "watch.tell.where"); assert.match(p!.says, /"open_ticket" waits for a yes.*Ops would never hear.*always: true/); assert.deepEqual(p!.fixes, [{ label: "Let this message go without a yes", patch: { path: ["watch", "tell", "where", "always"], value: true } }]);
+    assert.deepEqual(say(tell({ tool: "open_ticket", always: true })).filter((x) => x.level === "stop"), []);
+    const or = say(tell({ tool: "open_ticket" }, { front: "web", channel: "#ops" })); assert.deepEqual(or.map((x) => x.level), ["note", "note"]);
+  });
+  it("stops a place that is not written out, and takes a setting or a literal", () => {
+    const channel = (v: string, w?: object, who = "Ops") => say((b) => { b.watch = { tell: { who, where: { tool: "open_ticket", always: true, ...(w ? { with: w as Record<string, unknown> } : {}) } } }; (b.tools.at(-1)!.steps[0] as { with: Record<string, unknown> }).with.channel = v; }).filter((x) => x.level === "stop").map((x) => x.says);
+    for (const v of ["#ops", "setting.channel"]) assert.deepEqual(channel(v), []);
+    for (const v of ["{input.title}", "input.text", "person.email", "#{input.title}"]) assert.match(channel(v)[0] ?? "", /has to be written out, and tools\.open_ticket\.steps\.tell\.with\.channel comes from/, v);
+    assert.deepEqual(channel("input.title", { title: "#ops", text: "{text}" }), []); assert.deepEqual(channel("input.title", { title: "{who}", text: "{text}" }), []);
+    assert.equal(channel("input.title", { title: "{who}", text: "{text}" }, "person.manager").length, 1);
+  });
+  it("says once that the agent cannot tell when it is itself down, and where its host writes", () => {
+    const of = (alarm?: string) => say((b) => { b.watch = { tell: WATCH.tell, ...(alarm ? { alarm } : {}) }; }).filter((x) => x.at === "watch");
+    assert.equal(of().length, 1); assert.match(of()[0]!.says, /not running it can tell nobody.*watch\.alarm/); assert.match(of("ops@northwind.example")[0]!.says, /its host writes to ops@northwind\.example/);
   });
 });
 

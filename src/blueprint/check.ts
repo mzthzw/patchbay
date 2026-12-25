@@ -738,7 +738,7 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
   }
 
   // ---- what it takes with it, and what it is held to
-  takesProblems(b, say, (t) => [...(by.get(t.name) ?? [])].flatMap((id) => calls.get(id)?.effect ?? []));
+  takesProblems(b, say, (t) => [...(by.get(t.name) ?? [])].flatMap((id) => calls.get(id)?.effect ?? []), (id) => (calls.get(id) ?? resolve(id).op)?.effect, put);
   guardProblems(b, { calls: calls.values(), resolve: (id) => resolve(id).op, reached: (op) => calls.has(op.id) || reached(op) }, say);
 
   // ---- tests

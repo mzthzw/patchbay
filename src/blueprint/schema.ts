@@ -83,7 +83,7 @@ const byEffect = (d?: string) => object(Object.fromEntries(EFFECTS.map((e) => [e
 /** Where a message goes, by code. */
 const place: Schema = { oneOf: [
   object({ front: text("One of its front ends, by its id"), channel: text("A channel there, or an address") }, ["front", "channel"], "In a channel of one of its front ends"),
-  object({ tool: text("One of its tools, run by code"), platform: text("Where that tool works, for whoever reads this"), with: map(true, "Its input, from {title}, {text}, {who}, {id}, {says}. Absent: inputs with such names are filled") }, ["tool"], "Through one of its own tools, run by code"),
+  object({ tool: text("One of its tools, run by code"), platform: text("Where that tool works, for whoever reads this"), with: map(true, "Its input, from {title}, {text}, {who}, {id}, {says}. Absent: inputs with such names are filled"), always: { type: "boolean", description: "Goes without a yes, on a real account as well: nobody is there to give one. Where it goes must be written out. Absent: it waits for a yes" } }, ["tool"], "Through one of its own tools, run by code"),
   object({ bench: { type: "boolean", enum: [true], description: "Nobody is told: it stands in the record" } }, ["bench"], "Only its own page and record: nobody is told"),
 ] };
 const calendar = object({ zone: text("e.g. Europe/London"), week: text("e.g. mon-fri"), hours: text("e.g. 09:00-17:00"), off: list(day, "Days nobody works") }, ["zone"], "When somebody is there. Absent: always");
@@ -104,6 +104,7 @@ const watch = object({
     empty: flag("Work that begins by itself did nothing five times running, and used to do something"), unanswered: { oneOf: [whole("Minutes", 1), { type: "boolean", enum: [false] }], description: "Nobody answered a question or took a handover after so many minutes. Absent: 240" },
   }, [], "Each is on unless it is false"),
   every: whole("Minutes before the same is told again. Absent: 60", 1), quiet: object({ from: clockTime("e.g. 20:00"), to: clockTime("e.g. 07:00"), zone: text("e.g. Europe/London") }, ["from", "to", "zone"], "Nothing is sent between these but a failed run, an unknown write and a limit"),
+  alarm: text("An email address the host writes to when the agent itself is not running, where that host has an alarm", { pattern: "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$" }),
 }, ["tell"], "Who is told, by code, when it cannot go on");
 const PER = ["conversation", "person", "day", "month"];
 const access = object({

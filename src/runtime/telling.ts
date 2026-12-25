@@ -5,6 +5,8 @@ import { randomUUID } from "node:crypto";
 import type { Blueprint, Tool } from "../blueprint/types.ts";
 import { type Working, worked } from "../flows/time.ts";
 import type { About, Notice, Place, Watch } from "../live/types.ts";
+import { plainly } from "../guards/outside.ts";
+import { loosePlace } from "../live/place.ts";
 import { clockOf, settingsOf, todayOf, type Scene, type Stopped } from "./doing.ts";
 import { hider } from "./hide.ts";
 import type { Person } from "./ports.ts";
@@ -15,7 +17,7 @@ import { empty, fill } from "./values.ts";
 import type { World } from "./world.ts";
 
 /** What is said. `text` has everything in it, for a place that takes one text. */
-export interface Message { id: string; about: "watch" | "handover"; title: string; text: string; who: string; says: string; /** Of the conversation at that place. */ thread?: string }
+export interface Message { id: string; about: "watch" | "handover"; title: string; text: string; who: string; /** As the blueprint names them, where that was looked up. */ whose?: string; says: string; /** Of the conversation at that place. */ thread?: string }
 
 const NAMED: [RegExp, (m: Message) => string][] = [
   [/^(title|subject|summary|name|headline|short_?description)$/i, (m) => m.title],
@@ -23,9 +25,11 @@ const NAMED: [RegExp, (m: Message) => string][] = [
   [/^(who|to|channel|recipient|assignee|email|person|group|team)$/i, (m) => m.who],
   [/^(id|key|reference|dedup_?key)$/i, (m) => m.id],
 ];
+/** "{title}" and the like, which only stand for something here. */
+const put = (v: unknown, m: Message): unknown => typeof v === "string" ? v.replace(/\{(title|text|says|who|id|about|thread)\}/g, (_, k: keyof Message) => String(m[k] ?? "")) : Array.isArray(v) ? v.map((x) => put(x, m)) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, put(x, m)])) : v;
 /** What a tool is given to carry a message, or which of its inputs nothing fills. */
 export function inputFor(tool: Tool, message: Message, with_?: Record<string, unknown>, setting: Record<string, unknown> = {}): { input: Record<string, unknown>; lacks: string[] } {
-  const own = with_ ? fill(with_, { ...message, setting }) as Record<string, unknown> : {}, input: Record<string, unknown> = { ...own };
+  const own = with_ ? put(fill(with_, { ...message, setting }), message) as Record<string, unknown> : {}, input: Record<string, unknown> = { ...own };
   for (const [k, f] of Object.entries(tool.input ?? {})) if (input[k] === undefined && (!f.type || f.type === "text")) { const v = NAMED.find(([re]) => re.test(k))?.[1](message); if (v !== undefined && !with_) input[k] = v; }
   return { input, lacks: Object.entries(tool.input ?? {}).filter(([k, f]) => f.required && empty(input[k])).map(([k]) => k) };
 }
@@ -39,6 +43,8 @@ export async function toldBy(w: Pick<World, "store" | "blueprint">): Promise<Tol
 
 /** Takes a message to a place. Throws a sentence where it cannot be said there. `live`: what they answer there comes back into the conversation. */
 export async function deliver(w: World, place: Place, message: Message, rec?: Recorder, /** Whose sign-in a tool uses, where somebody is there. */ person?: Person): Promise<{ thread?: string; live?: true }> {
+  // What others wrote stands in it, and whoever reads it trusts it.
+  if (w.blueprint.guards?.outside !== "mark") { const sites = w.blueprint.guards?.links; message = { ...message, title: plainly(message.title, sites), text: plainly(message.text, sites), says: plainly(message.says, sites) }; }
   const got = await carried(w, place, message, rec, person), at = new Date(clockOf(w).now()).toISOString();
   if (!("bench" in place)) await w.store.set(`told/${w.blueprint.name}/${String(++said).padStart(9, "0")}.${randomUUID().slice(0, 8)}`, { id: message.id, about: message.about, who: message.who, where: place, at, title: message.title, text: message.text } satisfies ToldOf, { keep: 30 * 86400 });
   return got;
@@ -50,11 +56,12 @@ async function carried(w: World, place: Place, message: Message, rec?: Recorder,
   if (!tool) throw new Error(`there is no tool "${place.tool}"`);
   const { input, lacks } = inputFor(tool, message, place.with, settingsOf(w));
   if (lacks.length) throw new Error(`"${place.tool}" also needs ${lacks.join(" and ")}, and nothing gives it`);
+  if (place.always) { const [bad] = loosePlace(tool, place, message.whose ?? message.who, (c) => w.calls.get(c)?.effect); if (bad) throw new Error(`"${place.tool}" was not run: where it goes (${bad.at}) comes from ${bad.from}, and a message that goes without a yes goes only to a place that is written out`); }
   const own = rec ?? recorder(w, "It had something to tell"), now = new Date(clockOf(w).now()).toISOString(), step = own.step({ kind: "tool", tool: tool.name, step: `tools.${tool.name}`, state: "running", send: input, says: `Tells ${message.who}` });
-  // Nobody is there to say yes. The blueprint said so when it named this tool; what a platform's setting or a rule book asks still stands.
-  const scene: Scene = { w, rec: own, talk: `told/${message.id}`, today: todayOf(w), settings: settingsOf(w), before: [], known: { said: Object.values(input).map(String), read: [] }, shut: [], signal: undefined, person, told: true };
+  // Nobody is there to say yes. The blueprint says so with `always`; what a rule book asks still stands.
+  const scene: Scene = { w, rec: own, talk: `told/${message.id}`, today: todayOf(w), settings: settingsOf(w), before: [], known: { said: Object.values(input).map(String), read: [] }, shut: [], signal: undefined, person, told: place.always ? "always" : true };
   try {
-    const ran = await runSteps(scene, { steps: tool.steps, scope: { input, steps: {}, person: person ?? {}, today: scene.today, now, setting: scene.settings, memory: {} }, tool: { ...tool, ask: "never" }, key: `${w.blueprint.name}/told/${message.id}`, kept: nothingYet(), place: `tools.${tool.name}.steps`, in: step });
+    const ran = await runSteps(scene, { steps: tool.steps, scope: { input, steps: {}, person: person ?? {}, today: scene.today, now, setting: scene.settings, memory: {} }, tool: place.always ? { ...tool, ask: "never" } : tool, key: `${w.blueprint.name}/told/${message.id}`, kept: nothingYet(), place: `tools.${tool.name}.steps`, in: step });
     if ("ask" in ran) throw new Error(`"${tool.name}" waits for a yes (${ran.ask.flatMap((x) => x.asks).map((a) => a.says).join("; ")}), and nobody is there to give it`);
     if (ran.stop !== undefined) throw new Error(ran.stop);
     own.more(step, { state: "done", got: ran.steps });

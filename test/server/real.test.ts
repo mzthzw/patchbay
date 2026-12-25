@@ -6,7 +6,7 @@ import { test } from "node:test";
 import type { Operation } from "../../src/catalogue/types.ts";
 import type { Told } from "../../src/cli/types.ts";
 import { hereFor, runCommand } from "../../src/cli/engine.ts";
-import { scripted } from "../../src/runtime/model.ts";
+import { scripted, type ModelPort } from "../../src/runtime/model.ts";
 import type { Wire } from "../../src/runtime/wire.ts";
 import { Accounts } from "../../src/server/account.ts";
 import type { SignIns } from "../../src/server/signin.ts";
@@ -53,8 +53,8 @@ tests:
       - { calls: hubspot.notes.create, times: 1 }
 `;
 
-async function real(to: "sandbox" | "live") {
-  const r = await repo({ "agents/call-notes/agent.yaml": NOTES }), { shelf } = r.shop, seen: Wire[] = [], told: Told[] = [], notes = new Map<string, unknown>();
+async function real(to: "sandbox" | "live", yaml = NOTES, port?: ModelPort) {
+  const service = yaml.includes("as: service"), r = await repo({ "agents/call-notes/agent.yaml": yaml }), { shelf } = r.shop, seen: Wire[] = [], told: Told[] = [], notes = new Map<string, unknown>();
   const reply = (status: number, v?: unknown) => ({ status, headers: { "content-type": "application/json" }, body: v === undefined ? "" : JSON.stringify(v) });
   const line = () => ({ send: async (w: Wire, op: Operation) => {
     seen.push(w); const auth = w.headers.Authorization ?? w.headers.authorization; if (auth !== `Bearer ${TOKEN}`) return reply(401, { message: "no" });
@@ -63,9 +63,9 @@ async function real(to: "sandbox" | "live") {
     if (op.id === "hubspot.notes.delete") { const id = w.url.split("/").at(-1)!; return notes.delete(id) ? reply(204) : reply(404, { message: "not there" }); }
     return reply(404, { message: "no such address" });
   } });
-  const signins = { list: () => [{ platform: "hubspot", state: "connected", to, account: "Northwind Office Supplies", whose: "person" }], missing: (uses: { as?: string }[], x: string) => (x === to && uses.every((u) => u.as !== "service") ? [] : ["hubspot"]), line, logins: (x: string) => ({ get: async (_: unknown, whose: unknown) => (x === to && (whose as { person?: string }).person === "owner" ? { auth: shelf.platform("hubspot")!.auth.find((a) => a.kind === "oauth-code"), credential: { token: TOKEN }, as: "ana" } : undefined), secrets: () => [TOKEN] }) } as unknown as SignIns;
+  const signins = { list: () => [{ platform: "hubspot", state: "connected", to, account: "Northwind Office Supplies", whose: "person" }], missing: (uses: { as?: string }[], x: string) => (x === to && (service || uses.every((u) => u.as !== "service")) ? [] : ["hubspot"]), line, logins: (x: string) => ({ get: async (_: unknown, whose: unknown) => (x === to && (service || (whose as { person?: string }).person === "owner") ? { auth: shelf.platform("hubspot")!.auth.find((a) => a.kind === "oauth-code"), credential: { token: TOKEN }, as: "ana" } : undefined), secrets: () => [TOKEN] }) } as unknown as SignIns;
   const accounts = new Accounts({ home: r.home, root: r.root, shelf, signins, tell: (e) => { told.push(e); }, fresh: r.shop.fresh });
-  const models = { portOf: async () => scripted([{ use: "find_people", with: {} }, { use: "add_note", with: { text: "They called about the harbour order" } }, { say: "Done, for tilda.moss@harbourtea.example." }]) } as never;
+  const models = { portOf: async () => port ?? scripted([{ use: "find_people", with: {} }, { use: "add_note", with: { text: "They called about the harbour order" } }, { say: "Done, for tilda.moss@harbourtea.example." }]) } as never;
   const tries = new Tries({ root: r.root, shelf, models, signins, accounts, tell: (e) => { told.push(e); } }); r.shop.tries = tries; r.shop.accounts = accounts;
   return { ...r, signins, tries, accounts, seen, told, notes };
 }
@@ -90,6 +90,16 @@ test("a live account: a change waits for a yes though the agent's own settings a
   const again = await w.tries.say("call-notes", { text: "Note that they called", on: "live" }), [ask2] = await w.tries.waiting("call-notes", again.conversation); await w.tries.say("call-notes", { conversation: again.conversation, approve: ask2!.id, yes: true }); assert.equal(w.notes.size, 1);
   // What the account answered is on this screen, and not on the disk.
   assert.match(JSON.stringify(w.tries.get("call-notes", again.run)), /harbour/); const dir = join(w.root, "agents/call-notes/.tries"), all = readdirSync(dir).map((f) => readFileSync(join(dir, f), "utf8")).join("\n"); assert.doesNotMatch(all, /tilda|7001/);
+});
+test("a live account: a tool that `watch` names goes without a yes only where the blueprint says always, and no other write does", async () => {
+  for (const always of [false, true]) {
+    const w = await real("live", `${NOTES.replace("as: person, auth: oauth-code", "as: service, auth: oauth-code")}watch: { tell: { who: Ops, where: { tool: add_note${always ? ", always: true" : ""} } } }\n`, scripted([{ use: "add_note", with: { text: "They called" } }, { model: "is down" }] as never));
+    if (!always) { await assert.rejects(w.tries.say("call-notes", { text: "Note that they called", on: "live" }), /"add_note" waits for a yes, and nobody is there to give it/); continue; }
+    const said = await w.tries.say("call-notes", { text: "Note that they called", on: "live" }), asks = await w.tries.waiting("call-notes", said.conversation);
+    assert.equal(asks.length, 1, "the model's own write still asks"); assert.equal(w.notes.size, 0);
+    await w.tries.say("call-notes", { conversation: said.conversation, approve: asks[0]!.id, yes: false });
+    assert.deepEqual([...w.notes.values()].map((n) => /could not go on|no answer|did not answer|is down/i.test(JSON.stringify(n))), [true], JSON.stringify([...w.notes.values()]));
+  }
 });
 test("nobody signed in, a coding agent on live, and --approve yes on live are all refused with what to do", async () => {
   const w = await real("sandbox"); await assert.rejects(w.tries.say("call-notes", { text: "Hello", on: "live" }), (e: { message: string; next?: string[] }) => /Nobody has signed in to the real account of HubSpot/.test(e.message));

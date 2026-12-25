@@ -40,11 +40,14 @@ export interface Known { because: Reason; topic?: string; rule?: string; amount?
  *   front   a channel of one of its front ends, or an address
  *   tool    one of its tools, run by code: it opens a ticket, or calls somebody out. `with` fills its input, from the message:
  *           { title: "{title}", text: "{text}", key: "{id}" }. Absent: inputs called title, text, who and the like are filled by name.
+ *           always: true lets it go without a yes, also on a real account: nobody is there to give one. Where it goes is then
+ *           written out here or in the tool, never taken from what somebody said, and only its text is the message. A rule
+ *           book and what the company has fixed still hold it. Absent: it waits for a yes like any other write.
  *   bench   nowhere: it waits on the agent's own page and in its record, and nobody is told
  */
 export type Place =
   | { front: string; channel: string }
-  | { tool: string; platform?: string; with?: Record<string, unknown> }
+  | { tool: string; platform?: string; with?: Record<string, unknown>; always?: boolean }
   | { bench: true };
 
 /** What the person taking over sees: enough never to ask anything again. */
@@ -109,6 +112,8 @@ export interface Watch {
   every?: number;
   /** Nothing is sent between these by the clock there, and it comes together afterwards. What cannot wait is sent all the same: a run that failed, a write nobody knows about, a limit. */
   quiet?: { from: string; to: string; zone: string };
+  /** Where the host writes when the agent itself is not running, since the agent cannot: an email address. Written into what is made for a host that has an alarm of its own. */
+  alarm?: string;
 }
 export type About = keyof NonNullable<Watch["about"]>;
 /** One message, for one thing or many of the same. */

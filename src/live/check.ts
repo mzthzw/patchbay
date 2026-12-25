@@ -5,17 +5,27 @@ import type { Effect } from "../catalogue/types.ts";
 import { working } from "../flows/time.ts";
 import { inputFor, type Message } from "../runtime/telling.ts";
 import { evaluate } from "../runtime/values.ts";
+import { loosePlace } from "./place.ts";
 import type { Desk, Known, Place } from "./types.ts";
 
-type Say = (path: (string | number)[], level: "stop" | "note", says: string) => void;
+type Say = (path: (string | number)[], level: "stop" | "note", says: string, fixes?: { label: string; patch: unknown }[]) => void;
 const isObject = (v: unknown): v is Record<string, any> => typeof v === "object" && v !== null && !Array.isArray(v);
 const rows = <T>(v: unknown): T[] => (Array.isArray(v) ? v.filter(isObject) as T[] : []);
+const called = (steps: Tool["steps"] | undefined): string[] => rows<Record<string, any>>(steps).flatMap((s) => (typeof s.call === "string" ? [s.call] : called(s.do)));
 const SAMPLE: Message = { id: "1", about: "watch", title: "t", text: "t", who: "w", says: "s" };
 
-/** `effects`: of a tool's calls. */
-export function takesProblems(b: Blueprint, say: Say, effects: (tool: Tool) => Effect[] = () => []): void {
+/** `effects`: of a tool's calls. `effectOf`: of one call. `put`: the change that sets a value. */
+export function takesProblems(b: Blueprint, say: Say, effects: (tool: Tool) => Effect[] = () => [], effectOf: (call: string) => Effect | undefined = () => undefined, put?: (path: (string | number)[], value: unknown, label: string) => { label: string; patch: unknown }): void {
   const tools = rows<Tool>(b.tools), fronts = rows<{ id: string }>(b.fronts).map((f) => f.id), names = tools.map((t) => t.name);
-  const place = (p: Place | undefined, path: (string | number)[]) => {
+  /** The platform of this tool that each person signs in to themselves, so that nobody is signed in when it works alone. */
+  const alone = (p: Place | undefined) => { const calls = isObject(p) && "tool" in p ? called(tools.find((t) => t.name === p.tool)?.steps) : []; return rows<{ id: string; alias?: string; as?: string }>(b.platforms).find((x) => x.as === "person" && calls.some((c) => c.startsWith(`${x.alias ?? x.id}.`))); };
+  /** Whether a message would get there with nobody to say yes. */
+  const gets = (p: Place | undefined) => isObject(p) && ("front" in p || ("tool" in p && p.always === true));
+  const waits = (p: Place | undefined, path: (string | number)[], who: string, alone: boolean) => {
+    if (!isObject(p) || !("tool" in p) || p.always === true || !tools.some((t) => t.name === p.tool)) return;
+    say([...path], alone ? "stop" : "note", `on a real account "${p.tool}" waits for a yes, and nobody is there to give it, so ${who} ${alone ? "would never hear" : "would not hear of it here"}. Set always: true in it, which lets this one message go without a yes${fronts.length ? ", or name a channel of a front end" : ""}`, put ? [put([...path, "always"], true, "Let this message go without a yes")] : []);
+  };
+  const place = (p: Place | undefined, path: (string | number)[], who = "") => {
     if (!isObject(p)) return;
     if ("front" in p && typeof p.front === "string" && !fronts.includes(p.front as never)) say([...path, "front"], "stop", `it has no front end "${p.front}"${fronts.length ? `; it has ${fronts.join(", ")}` : "; add it under fronts, or name one of its tools here"}`);
     if (!("tool" in p) || typeof p.tool !== "string") return;
@@ -27,6 +37,7 @@ export function takesProblems(b: Blueprint, say: Say, effects: (tool: Tool) => E
     if (lacks.length) say([...path, "with"], "stop", `"${p.tool}" needs ${lacks.join(" and ")}, and nothing gives it; write with: { ${Object.keys(tool.input).filter((k) => tool.input[k]!.required).map((k) => `${k}: "{text}"`).join(", ")} }`);
     const did = effects(tool);
     if (did.length && did.every((e) => e === "read")) say([...path, "tool"], "stop", `"${p.tool}" only reads, so nobody would hear of it`);
+    if (p.always) for (const l of loosePlace(tool, p, who, effectOf)) say([...path, "always"], "stop", `it goes without a yes, so where it goes has to be written out, and tools.${p.tool}.steps.${l.at} comes from ${l.from}. Write the value there, or use a setting`);
   };
   const h = b.handover;
   if (isObject(h)) {
@@ -35,7 +46,7 @@ export function takesProblems(b: Blueprint, say: Say, effects: (tool: Tool) => E
     const known: Known = { because: "asked", topic: "", rule: "", amount: 0, currency: "", front: "", person: { id: "", name: "", email: "", groups: [] }, said: "" };
     desks.forEach((d, i) => {
       const at = ["handover", "to", i];
-      place(d.where, [...at, "where"]);
+      place(d.where, [...at, "where"], String(d.who ?? "")); waits(d.where, [...at, "where"], String(d.who ?? "nobody"), !desks.some((x) => gets(x.where)));
       if (typeof d.when === "string") {
         try { evaluate(d.when, known as never); } catch (e) { say([...at, "when"], "stop", (e as Error).message); }
         for (const [, name] of d.when.matchAll(/topic\s*(?:==|is)\s*"([^"]+)"/g)) if (!topics.some((t) => t.name === name)) say([...at, "when"], "stop", `there is no topic "${name}"${topics.length ? `; it has ${topics.map((t) => t.name).join(", ")}` : "; add it under handover.topics"}`);
@@ -54,7 +65,11 @@ export function takesProblems(b: Blueprint, say: Say, effects: (tool: Tool) => E
   }
   const w = b.watch;
   if (isObject(w)) {
-    place(w.tell?.where, ["watch", "tell", "where"]); place(w.tell?.or, ["watch", "tell", "or"]);
+    const who = String(w.tell?.who ?? "nobody"), all = [w.tell?.where, w.tell?.or], none = !all.some(gets);
+    place(w.tell?.where, ["watch", "tell", "where"], who); place(w.tell?.or, ["watch", "tell", "or"], who);
+    waits(w.tell?.where, ["watch", "tell", "where"], who, none); waits(w.tell?.or, ["watch", "tell", "or"], who, none);
+    for (const [k, p] of [["where", w.tell?.where], ["or", w.tell?.or]] as const) { const x = alone(p); if (x) say(["watch", "tell", k], [w.tell?.where, w.tell?.or].some((o) => gets(o) && !alone(o)) ? "note" : "stop", `each person signs in to ${x.alias ?? x.id} themselves, and nobody is there when this is told, so it would not be sent. Use as: service on that platform, or another place`); }
+    say(["watch"], "note", w.alarm ? `when the agent itself is not running it can tell nobody; its host writes to ${w.alarm}, where that host has an alarm` : "when the agent itself is not running it can tell nobody, and nor does anything else unless its host does: give watch.alarm, an email address, and what is made for a host with an alarm of its own writes there");
     if (isObject(w.tell?.where) && "bench" in w.tell!.where) say(["watch", "tell", "where"], "note", `nobody is told: it only stands in the record. Name a channel or a tool so that ${w.tell!.who} hears of it`);
     if (isObject(w.about) && Object.values(w.about).filter((v) => v === false).length === 8) say(["watch", "about"], "note", "everything is turned off, so nobody is ever told");
     if (isObject(w.quiet) && typeof w.quiet.zone === "string") try { working({ zone: w.quiet.zone }); } catch (e) { say(["watch", "quiet", "zone"], "stop", (e as Error).message); }

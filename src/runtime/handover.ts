@@ -129,7 +129,7 @@ async function tellDesk(w: World, handed: Handed, desks: Choice[], rec?: Recorde
     const now = new Date(clockOf(w).now()).toISOString(), one: Handed["told"][number] = { who: c.who, where: c.desk.where, at: now };
     handed.told.push(one);
     try {
-      const got = await deliver(w, c.desk.where, { id: handed.id, about: "handover", title: `${handed.title}: ${handed.person ?? "work"} needs a person`, text: briefOf(handed), who: c.who, says: `${handed.because.says}.${handed.wants ? ` ${handed.wants}` : ""}` }, rec, person);
+      const got = await deliver(w, c.desk.where, { id: handed.id, about: "handover", title: `${handed.title}: ${handed.person ?? "work"} needs a person`, text: briefOf(handed), who: c.who, whose: c.desk.who, says: `${handed.because.says}.${handed.wants ? ` ${handed.wants}` : ""}` }, rec, person);
       if (got.thread) one.thread = got.thread;
       handed.who = c.who;
       if (got.live) handed.live = true; else delete handed.live;
