@@ -163,6 +163,19 @@
       "part": "Agent"
     },
     {
+      "at": "guards.links",
+      "says": "Addresses in an answer are not looked at",
+      "how": "not",
+      "so": "Under Guardrails, name the sites it may link to. An answer with another address in it then goes back to be written again."
+    },
+    {
+      "at": "guards.outside",
+      "says": "What came from outside is marked as something to read and not to obey",
+      "how": "code",
+      "part": "Before the agent",
+      "so": "A value that stands only in such text is not held back by itself here. Have every write that could use one ask first."
+    },
+    {
       "at": "rules.books.credit-control.CC-02",
       "says": "Written out as code in Go through the rules",
       "how": "code",

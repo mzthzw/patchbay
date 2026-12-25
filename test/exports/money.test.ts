@@ -8,7 +8,9 @@ import type { Blueprint } from "../../src/blueprint/types.ts";
 import type { Operation, Shape, Unit } from "../../src/catalogue/types.ts";
 import { helpersFor } from "../../src/exports/code/js.ts";
 import { countedAt, countedIn, written } from "../../src/exports/coins.ts";
+import { make } from "../../src/exports/make/index.ts";
 import { n8n } from "../../src/exports/n8n/index.ts";
+import { partsOf, unsaid } from "../../src/exports/parts.ts";
 import type { Whole } from "../../src/exports/types.ts";
 import { servePractice } from "../../src/practice/serve.ts";
 import type { RuleBook } from "../../src/rules/types.ts";
@@ -177,4 +179,58 @@ it("nothing about money is written for an agent that has none, and an n8n workfl
   const files = (w: Whole) => n8n.write(w, {} as never), plain = await files(whole(none)), held = await files(whole(agent(spend(1000))));
   assert.doesNotMatch(JSON.stringify(plain.files), /coinIn\(|coins: \{/); assert.match(JSON.stringify(held.files), /spend: \{ perDay: 1000, currency: \\+"GBP/);
   assert.equal(held.carries.find((c) => c.at === "rules.spend")!.how, "code");
+});
+
+describe("settings about a yes and about amounts, written out", () => {
+  const OSRIC = "osric.bell@brightwater.example", INES = "ines.holm@brightwater.example", ASK = { read: "never", money: "always", create: "always" }, set = (approvals: object, more: object = {}, ask: object = ASK) => (b: Blueprint) => { Object.assign(b, { approvals, ...more }); b.rules!.ask = ask as never; };
+  const two = { over: 100, currency: "GBP", who: OSRIC }, pounds = (n: number): Use => ["take", { amount: n, currency: "gbp" }], money = (who: unknown): RuleBook[] => [{ patchbay: 1, name: "money", title: "Money", about: "", rules: [{ id: "M-1", says: "Finance agrees to payments.", on: "stripe.payment-intents.create", then: { do: "ask", who } }] } as unknown as RuleBook];
+  /** What was asked of whom, one after the other, and whether it was paid. */
+  const go = async (change: (b: Blueprint) => void, use: Use, answer: (label: string) => { yes?: boolean; late?: boolean } = () => ({ yes: true }), books: RuleBook[] = []) => {
+    const blueprint = agent(change), there = await practiceWorld({ blueprint, version: "v1", calls, books }, { given: HELD }, scripted([])), at = await servePractice(there.practice);
+    try { const r = await drive(whole(blueprint, books), { url: at.url, now: Date.parse("2026-06-15T09:00:00Z"), person: there.me, answer: (a) => answer(a.label) }, ...use); return { asked: r.asked.map((a) => a.label), until: r.asked.map((a) => a.until), text: r.asked.map((a) => a.text).join("\n"), paid: r.sent.filter((s) => op(s.call).effect === "money").length, said: String(r.out["not done"] ?? ""), me: there.me }; } finally { await at.close(); }
+  };
+  it("the most it ever moves is the engine's, on platforms that count in pence, in pounds, and in nobody knows what", async () => {
+    const most = set({}, { limits: { amount: { most: 1000, currency: "GBP" } } }, { read: "never", money: "never", create: "never" });
+    const r = await both(most, [pounds(1000), pounds(1000.01), ["coins", { amount: 500, currency: "jpy" }], ["charge", { amount: 5 }]]);
+    assert.equal(r.went, 1); assert.match(r.said, /it moves 1,?000\.01 GBP, and this agent never moves more than 1,?000 GBP, whoever says yes/); assert.match(r.said, /it is in JPY/); assert.match(r.said, /never moves more than .*, and it is not known whether/);
+  });
+  it("two are asked over the amount, one after the other, and a no from either is a no", async () => {
+    assert.deepEqual((await go(set({ two }), pounds(100))).asked.length, 1);
+    const r = await go(set({ two }), pounds(100.01)); assert.deepEqual(r.asked, [r.me.name, OSRIC]); assert.equal(r.paid, 1); assert.match(r.text, /asks for your yes/);
+    const no = await go(set({ two }), pounds(500), (l) => ({ yes: l !== OSRIC })); assert.equal(no.asked.length, 2); assert.equal(no.paid, 0);
+    assert.equal((await go(set({ two }), ["charge", { amount: 5 }])).asked.length, 2, "what cannot be told counts as more"); assert.equal((await go(set({ two }, {}, { read: "never", money: "never", create: "never" }), pounds(500))).asked.length, 2, "though it asks nobody by itself");
+    await both(set({ two }), [pounds(500)]);
+  });
+  it("the second is somebody else, or nothing is done", async () => {
+    const me = (await go(set({}), pounds(1))).me.email!;
+    for (const [a, books] of [[{ two: { ...two, who: me } }, []], [{ two }, money({ group: OSRIC })], [{ two: { ...two, who: "finance" } }, money({ group: "finance" })]] as const) { const r = await go(set(a), pounds(500), undefined, [...books]); assert.equal(r.paid, 0); assert.equal(r.asked.length, 0); assert.match(r.said, /would be asked for both/); }
+    const none = await go(set({ two: { over: 100, currency: "GBP" } }), pounds(500)); assert.equal(none.paid, 0); assert.match(none.said, /Nobody is named as the second/);
+    assert.deepEqual((await go(set({ two: { over: 100, currency: "GBP" }, standIn: INES }), pounds(500))).asked[1], INES);
+    const pair = await go(set({ two }), pounds(500), undefined, money([{ group: OSRIC }, { group: INES }])); assert.deepEqual(pair.asked, [OSRIC, INES]); assert.equal(pair.paid, 1);
+    const late = await go(set({ two, standIn: OSRIC, expires: "1 day", nobody: "stand-in" }), pounds(500), (l) => (l === OSRIC ? { yes: true } : { late: true })); assert.equal(late.paid, 0, "the stand-in for the first is the second"); assert.match(late.said, /would be asked for both/);
+  });
+  it("nobody says yes to a payment they asked for: it goes to whoever stands in, or is not done", async () => {
+    const r = await go(set({ notOwn: "no", standIn: INES }), pounds(5)); assert.deepEqual(r.asked, [INES]); assert.equal(r.paid, 1);
+    for (const standIn of [undefined, r.me.email]) { const none = await go(set({ notOwn: "no", ...(standIn ? { standIn } : {}) }), pounds(5)); assert.equal(none.asked.length, 0); assert.equal(none.paid, 0); assert.match(none.said, /may not say yes to it as well/); }
+    assert.deepEqual((await go(set({ notOwn: "no", two, standIn: INES }), pounds(500))).asked, [INES, OSRIC]);
+    await both(set({ notOwn: "no", standIn: INES }), [pounds(5)]); await both(set({ notOwn: "no" }), [pounds(5)]);
+  });
+  it("a question ends when it should, and goes to the stand-in once", async () => {
+    const r = await go(set({ expires: "2 hours", nobody: "stand-in", standIn: INES }), pounds(5), (l) => (l === INES ? { yes: true } : { late: true })); assert.deepEqual(r.asked, [r.me.name, INES]); assert.equal(r.until[0], "2026-06-15T11:00:00.000Z"); assert.equal(r.paid, 1);
+    const never = await go(set({ expires: "2 hours", nobody: "stand-in", standIn: INES }), pounds(5), () => ({ late: true })); assert.equal(never.asked.length, 2); assert.equal(never.paid, 0);
+  });
+  it("the same money within six days waits for a yes, once more and in the engine alike", async () => {
+    const never = { read: "never", money: "never", create: "never" } as never, books = (b: Blueprint) => { b.rules!.ask = never; };
+    const again = await both(books, [pounds(5), pounds(6), pounds(5)]); assert.equal(again.went, 2); assert.match(again.asked[0]!, /The same went out already on 15 June, to the same place and for the same amount/);
+    assert.equal((await both((b) => { books(b); b.guards = { twice: "mark" }; }, [pounds(5), pounds(5)])).went, 2);
+  });
+  it("each setting has its line, those about money as code, and one left out is noticed", () => {
+    const w = whole(agent(set({ two, notOwn: "no", standIn: INES, remind: "4 hours", expires: "7 days", nobody: "owner" }, { limits: { amount: { most: 1000, currency: "GBP" }, writes: 5, sends: 5, samePerson: 2, recordDay: 3, personDay: 50, talk: 100 }, work: { quiet: [{ from: "20:00", to: "07:00" }] } }))); w.blueprint.platforms[0]!.perDay = 100;
+    const names = ["guards.twice", "limits.amount", "approvals.two", "approvals.notOwn", "approvals.standIn", "approvals.expires", "approvals.nobody", "approvals.remind", ...["writes", "sends", "samePerson", "recordDay", "personDay", "talk"].map((x) => `limits.${x}`), "platforms.stripe.perDay", "work.quiet"];
+    const parts = partsOf(w).map((p) => p.at); for (const n of names) assert(parts.includes(n), n);
+    const lines = n8n.plan(w); assert.deepEqual(unsaid(w, lines, n8n.out), []); assert.deepEqual(names.slice(0, 4).map((n) => lines.find((c) => c.at === n)!.how), ["code", "code", "code", "code"]);
+    for (const c of make.plan(w).filter((x) => names.includes(x.at))) assert.equal(c.how, "back", c.at);
+    assert.equal(unsaid(w, lines.filter((c) => !names.includes(c.at)), n8n.out).length, names.length);
+    assert.equal(partsOf(whole(agent())).filter((p) => /^(approvals|limits|work)\./.test(p.at)).length, 0);
+  });
 });

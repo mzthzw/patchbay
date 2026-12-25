@@ -5,7 +5,9 @@ import type { PlatformUse } from "../../blueprint/types.ts";
 import type { FlowStep } from "../../flows/types.ts";
 import { heldBy } from "../../rules/book.ts";
 import { eventsOf } from "../flows.ts";
-import { partsOf } from "../parts.ts";
+import { movesMoney, partsOf } from "../parts.ts";
+import { approvalsOf, capsOf } from "../../runtime/settings.ts";
+import { quietOf } from "../../runtime/quiet.ts";
 import { scopesOf } from "../scopes.ts";
 import type { Carry, Login, Whole } from "../types.ts";
 import { allOf, backOf, toolName, type One } from "./build.ts";
@@ -61,8 +63,9 @@ export function carriesOf(all: One): Carry[] {
   if (b.rules.never?.length) add("rules.never", "Calls it may never make are not in the workflows at all, and sentences are in its instructions", "own", { part: "Agent" });
   if (b.guards?.own?.length) add("guards.own", "Written out as code in Go through the rules", "code", { part: "Go through the rules" });
   if (b.guards?.limits?.length) add("guards.limits", `Written out as code in Go through the rules, and counted in the data table ${tableName(whole, "counts")}`, "code", { part: "Go through the rules" });
+  if (!b.guards?.links && b.guards?.outside !== "mark") add("guards.links", "Addresses in an answer are not looked at", "not", { so: "Under Guardrails, name the sites it may link to. An answer with another address in it then goes back to be written again." });
   if (b.guards?.links) add("guards.links", "Looked for in The answer: one with another address in it goes back to be written again, twice at most", "code", { part: "The answer", ...(b.guards.links.length ? {} : { so: "None may be given at all. In a project it may also give one that it found itself." }) });
-  if (b.guards?.outside) add("guards.outside", "What came from outside is marked as something to read and not to obey", "code", { part: "Before the agent", ...(b.guards.outside === "hold" ? { so: "A value that stands only in such text is not held back by itself here. Have every write that could use one ask first." } : {}) });
+  if (b.tools.length || b.flows?.length || b.guards?.outside) add("guards.outside", "What came from outside is marked as something to read and not to obey", "code", { part: "Before the agent", ...(b.guards?.outside !== "mark" ? { so: "A value that stands only in such text is not held back by itself here. Have every write that could use one ask first." } : {}) });
   for (const m of b.team?.members ?? []) {
     const one = allOf(all).find((o) => o.whole.blueprint.name === m.agent), how = b.team!.how;
     if (all.round.includes(m.agent) && !one) add(`team.${m.agent}`, `${m.agent} is not written with it`, "not", { so: "It has this agent in its own team, and n8n cannot hold two that call each other. Write it out by itself." });
@@ -74,6 +77,7 @@ export function carriesOf(all: One): Carry[] {
   }
   if (all.tables.some((t) => t.name === tableName(whole, "done"))) add("rules.earlier", `Calls that a rule looks back at are kept in the data table ${tableName(whole, "done")}`, "own", { part: EARLIER, so: `What they gave is kept there too, and passed over after ${DAYS} days. Who can open the data tables of this n8n can read it.` });
   if (b.rules.spend) add("rules.spend", `At most ${b.rules.spend.perDay} ${b.rules.spend.currency} moved in a day: held in Go through the rules, and added up in the data table ${tableName(whole, "counts")}`, "code", { part: "Go through the rules", so: "It is added up before the call is made, so a payment that the platform then refuses counts too, until the next day." });
+  settingLines(whole, add);
   if (b.rules.hide?.length) add("rules.hide", "Runs that went well are not kept by n8n, so no personal detail stays in its log", "own", { so: "n8n cannot blank single fields. Runs that failed are kept whole, for whoever looks into them." });
   if (b.handover) {
     const h = b.handover, hand = all.hand!, most = h.over && `${h.over.amount}${h.over.currency ? ` ${h.over.currency}` : ""}`, on = (h.on ?? []).filter((x) => ["rule", "amount", "no right to it"].includes(x)), lost = [
@@ -142,4 +146,27 @@ function flowLines(all: One, f: FlowFlow, add: (at: string, says: string, how: C
   const walk = (all_: FlowStep[], p: string) => { for (const s of all_) { line(s, `${p}.${s.id}`); if ("together" in s) s.together.forEach((x) => walk(x, `${p}.${s.id}.together`)); if ("steps" in s) walk(s.steps, `${p}.${s.id}.steps`); } };
   walk(d.steps, `${at}.steps`);
   for (const c of Object.keys(d.clocks ?? {})) add(`${at}.clocks.${c}`, `Counted in ${NEXT}`, "code", { part: NEXT });
+}
+
+/** The agent's settings: those that decide about money are held as code, and what n8n has no part for is named with what to do. */
+function settingLines(whole: Whole, add: (at: string, says: string, how: Carry["how"], more?: Partial<Carry>) => void): void {
+  const b = whole.blueprint, { two, notOwn, standIn, expires, nobody, remind } = approvalsOf(b), caps = capsOf(b), held = { part: "Go through the rules" };
+  const count = "Under Guardrails, a limit on calls or writes for each conversation or day is carried: set one there.";
+  if (caps.amount) add("limits.amount", `Never more than ${caps.amount.most} ${caps.amount.currency} in one go, whoever says yes: held in Go through the rules. What cannot be told is not done`, "code", held);
+  if (b.guards?.twice !== "mark" && movesMoney(whole)) add("guards.twice", `The same payment within six days asks first, and says when it went before: held in Go through the rules, and remembered in the data table ${tableName(whole, "counts")}`, "code", { ...held, so: "It is remembered before the call is made, so one that the platform then refuses is asked about too when it is tried again." });
+  if (two) add("approvals.two", `Over ${two.over} ${two.currency} two are asked, one after the other: held in Go through the rules`, "code", { ...held, so: "n8n does not say who pressed the button. So two have to be asked in two places: where both questions would go to the same person or group, nothing is done. Somebody who can read both places could still answer both." });
+  if (notOwn === "no") add("approvals.notOwn", "A payment is never put to whoever asked for it: held in Go through the rules, where the question goes to somebody else, or nothing is done", "code", { ...held, so: "n8n does not say who pressed the button. Where a group or a channel is asked, somebody in it could agree to their own request. Name a person instead, or a group they are not in." });
+  if (standIn) add("approvals.standIn", "Who is asked instead is worked out in Go through the rules", "code", held);
+  if (expires) add("approvals.expires", "The question ends then, in n8n's own waiting", "own", { part: "Go through the rules" });
+  if (nobody === "stand-in") add("approvals.nobody", standIn && expires ? "The question goes to the stand-in, once" : "Nothing is done, and the agent says so", standIn && expires ? "code" : "not", standIn && expires ? held : { so: "Say who stands in and how long a question stands." });
+  if (nobody === "owner") add("approvals.nobody", "Nothing is done, and the agent says so", "not", { so: "Whoever answers for the agent is not told. Name a stand-in, who is then asked." });
+  if (remind) add("approvals.remind", "It asks once", "not", { so: "n8n sends a question once and waits. Give a shorter time for it to stand, and a stand-in who is asked after that." });
+  if (caps.writes !== undefined) add("limits.writes", `Changes in one run are not counted against ${caps.writes}`, "not", { so: count });
+  if (caps.sends !== undefined) add("limits.sends", `Messages in one run are not counted against ${caps.sends}`, "not", { so: count });
+  if (caps.samePerson !== undefined) add("limits.samePerson", "How often one person is written to is not counted", "not", { so: `${count} Or have messages it sends by itself ask first.` });
+  if (caps.recordDay !== undefined) add("limits.recordDay", "How often one record is changed is not counted", "not", { so: `${count} Or have such changes ask first.` });
+  if (caps.personDay !== undefined) add("limits.personDay", "Messages of one person are not counted", "not", { so: "Anybody who can reach it may write as often as they like, and each answer costs. Keep it where only the right people are." });
+  if (caps.talk !== undefined) add("limits.talk", "Messages of one conversation are not counted", "not", { so: "A conversation goes on for as long as somebody writes, and each answer costs. Set a spending limit where the model is paid for." });
+  for (const p of b.platforms) if (p.perDay !== undefined) add(`platforms.${nameOf(p)}.perDay`, `Requests to ${whole.platforms[p.id]!.name} are not counted against ${p.perDay} a day`, "not", { platform: p.id, so: `${whole.platforms[p.id]!.name} answers with its own limit when it is reached. ${count}` });
+  if (quietOf(b).length) add("work.quiet", "It writes at any hour", "not", { so: "On the Job page, choose times of day for it to begin that are outside those hours." });
 }

@@ -3,11 +3,18 @@
 import type { FlowStep } from "../flows/types.ts";
 import type { Step } from "../blueprint/types.ts";
 import type { Problem } from "../server/api.ts";
+import { approvalsOf, capsOf } from "../runtime/settings.ts";
+import { quietOf } from "../runtime/quiet.ts";
 import type { Carry, Login, Out, Whole } from "./types.ts";
 
 export interface Part { at: string; says: string; /** Its id in the catalogue, not its alias here. */ platform?: string }
 
 const keyOf = (p: { id: string; alias?: string }) => p.alias ?? p.id;
+
+const LIMITS = { writes: "how many changes it makes in one run", sends: "how many messages it sends in one run", samePerson: "how often it writes to one person in a week by itself", recordDay: "how often it changes one record in a day", personDay: "how many messages one person may write to it in a day", talk: "how many messages one conversation takes" };
+
+/** Whether anything it may do moves money: a step of a tool or a flow, or a call it finds by itself. */
+export const movesMoney = (whole: Whole): boolean => Object.entries(whole.calls).some(([id, o]) => o.effect === "money" && [whole.blueprint.tools, whole.blueprint.flows ?? [], whole.blueprint.reach ?? []].some((x) => JSON.stringify(x).includes(id.split(".").slice(1).join("."))));
 
 /** Every part, by the name its line in `carries` has. */
 export function partsOf(whole: Whole): Part[] {
@@ -44,10 +51,24 @@ export function partsOf(whole: Whole): Part[] {
   if (b.rules.never?.length) add("rules.never", "what it may never do");
   if (b.rules.spend) add("rules.spend", "how much money it may move in a day");
   if (b.rules.hide?.length) add("rules.hide", "details kept out of logs");
-  if (b.guards?.outside) add("guards.outside", "values that only somebody outside wrote");
-  if (b.guards?.links) add("guards.links", "the addresses it may put in an answer");
+  // These three hold without being set, so an output that leaves one out has to say so.
+  if (b.tools.length || b.flows?.length || b.guards?.outside) add("guards.outside", "values that only somebody outside wrote");
+  if (b.guards?.links || b.guards?.outside !== "mark") add("guards.links", "the addresses it may put in an answer");
+  if (b.guards?.twice !== "mark" && movesMoney(whole)) add("guards.twice", "asking before the same money goes out a second time within six days");
   if (b.guards?.own?.length) add("guards.own", "fields that must be the person's own");
   if (b.guards?.limits?.length) add("guards.limits", "how much it may do in one go or one day");
+  // Its settings. Those that decide about money come first.
+  const { two, notOwn, standIn, remind, expires, nobody } = approvalsOf(b), caps = capsOf(b);
+  if (caps.amount) add("limits.amount", `the most it ever moves in one go, ${caps.amount.most} ${caps.amount.currency}`);
+  if (two) add("approvals.two", `two people for what moves more than ${two.over} ${two.currency}`);
+  if (notOwn === "no") add("approvals.notOwn", "nobody says yes to money they asked for themselves");
+  if (standIn) add("approvals.standIn", "who stands in for somebody who does not answer or may not say yes");
+  if (expires) add("approvals.expires", `how long a question stands, ${expires}`);
+  if (nobody && nobody !== "stop") add("approvals.nobody", "what follows when nobody answers");
+  if (remind) add("approvals.remind", "reminding whoever has not answered");
+  for (const [k, says] of Object.entries(LIMITS)) if (caps[k as keyof typeof LIMITS] !== undefined) add(`limits.${k}`, says);
+  for (const p of b.platforms) if (p.perDay !== undefined) add(`platforms.${keyOf(p)}.perDay`, `at most ${p.perDay} requests to ${keyOf(p)} in a day`, p.id);
+  if (quietOf(b).length) add("work.quiet", "hours in which it writes to nobody by itself");
   if (b.handover) { add("handover", "handing over to a person"); b.handover.to.forEach((d, i) => add(`handover.to.${i}`, `handing over to ${d.who}`)); }
   if (b.watch) { add("watch", "telling somebody when it cannot go on"); if (b.watch.alarm) add("watch.alarm", "telling somebody when it is not running at all"); }
   for (const book of whole.books) for (const r of book.rules) add(`rules.books.${book.name}.${r.id}`, `rule ${r.id}`);

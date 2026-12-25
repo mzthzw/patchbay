@@ -53,6 +53,15 @@ function time(v) {
 
 function dayOf(v) { return new Date(time(v)).toISOString().slice(0, 10); }
 
+/** So many times a length of time later: `now + input.weeks * 1 week`. Half a day is twelve hours. */
+function longer(from, each, by, unit, over) {
+  if (empty(by)) return each > 0 ? plus(from, undefined) : undefined;
+  const n = over ? each / number(by) : each * number(by);
+  if (Number.isInteger(n) || unit === "minute" || unit === "hour") return later(from, n, unit);
+  if (unit === "month" || unit === "year") throw new Error(`${Math.abs(n)} ${unit}s is no stretch of time that can be counted`);
+  return later(from, n * (unit === "week" ? 168 : 24), "hour");
+}
+
 /** So many minutes, hours, days, weeks, months or years on, or back with a number below nothing. */
 function later(from, n, unit) {
   if (empty(from)) return undefined;

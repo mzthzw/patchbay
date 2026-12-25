@@ -53,6 +53,8 @@ Written for n8n 2.50 and later 2.x.
 
 - Each person signs in to Xero once, at the sign-in service, and calls are made as them. Work that begins by itself uses the account signed in for that, and only then.
 - Asked in Slack with a yes and a no, and the workflow waits. What each call needs is in Go through the rules. n8n takes a yes from whoever opens the link in the question, and does not say who it was. Ask in a place only the right people can read.
+- Addresses in an answer are not looked at. Under Guardrails, name the sites it may link to. An answer with another address in it then goes back to be written again.
+- What came from outside is marked as something to read and not to obey. A value that stands only in such text is not held back by itself here. Have every write that could use one ask first.
 - Written to tests.json. n8n has nowhere to run a test against made-up records. They are run here, against the practice platforms, and the file says what each one looks for.
 - Written to tests.json. n8n has nowhere to run a test against made-up records. They are run here, against the practice platforms, and the file says what each one looks for.
 - Written to tests.json. n8n has nowhere to run a test against made-up records. They are run here, against the practice platforms, and the file says what each one looks for.
@@ -89,6 +91,8 @@ Written for n8n 2.50 and later 2.x.
 | settings.credit_channel | a part of its own | A field in the Settings workflow (Fill these in) |
 | rules.ask | a part of its own | Asked in Slack with a yes and a no, and the workflow waits. What each call needs is in Go through the rules (Ask in Slack) |
 | rules.never | a part of its own | Calls it may never make are not in the workflows at all, and sentences are in its instructions (Agent) |
+| guards.links | not carried | Addresses in an answer are not looked at |
+| guards.outside | code, written out in it | What came from outside is marked as something to read and not to obey (Before the agent) |
 | rules.books.credit-control.CC-02 | code, written out in it | Written out as code in Go through the rules |
 | rules.books.credit-control.CC-05 | code, written out in it | Written out as code in Go through the rules |
 | rules.books.credit-control.CC-06 | code, written out in it | Written out as code in Go through the rules |

@@ -5,6 +5,8 @@ import type { PlatformUse } from "../blueprint/types.ts";
 import type { Rule, RuleBook, Who } from "../rules/types.ts";
 import { may } from "../runtime/access.ts";
 import { approver } from "../runtime/doing.ts";
+import { approvalsOf, capsOf } from "../runtime/settings.ts";
+import { hoursOf, weekOf } from "./code/tree.ts";
 import { value } from "./code/values.ts";
 import { bookJs, type ReadCoins } from "./code/js.ts";
 import { bookOnMoney, countedAt, countedIn, onMoney, written, type Counted } from "./coins.ts";
@@ -53,7 +55,9 @@ export function rulesCode(whole: Whole, tools: ToolCode[] = whole.blueprint.tool
   const read = (id: string, given: unknown) => { const { op, use } = callOf(whole, id), had = reads.get(id); if (!had) reads.set(id, { id, op, use, how: howOf(whole, op, use, may(b, op, { platform: nameOf(use), ...held(whole) }), 1, given) }); };
   // A read for a rule takes the same fields whichever fact asks.
   for (const k of books) for (const [name, f] of Object.entries(k.facts ?? {})) for (const r of f.read === undefined ? [] : typeof f.read.call === "string" ? [f.read as { call: string; with?: unknown }] : Object.values(f.read as unknown as Record<string, { call: string; with?: unknown }>)) if (k.rules.some((x) => text(x).includes(name)) || text([k.words, k.tables]).includes(name)) read(r.call, r.with ?? {});
-  const last = approver(b), named = [...(made.some((c) => c.may.go === "ask") ? [last] : []), ...acts.flatMap((t) => (t.do === "ask" ? [t.who, ...(t.late?.do === "ask" ? [t.late.who] : [])] : []))].flatMap(whoIn);
+  const set = approvalsOf(b), cap = capsOf(b).amount, moves = made.some((c) => c.op.effect === "money"), two = moves ? set.two : undefined, next = set.nobody === "stand-in", known = (v: string | undefined): Who[] => (v && !v.trim().startsWith("=") ? [{ group: v.trim() }] : []);
+  const twice = moves && b.guards?.twice !== "mark";
+  const last = approver(b), named = [...(two || twice || made.some((c) => c.may.go === "ask") ? [last] : []), ...known(two?.who), ...(next || (moves && (two || set.notOwn === "no")) ? known(set.standIn) : []), ...acts.flatMap((t) => (t.do === "ask" ? [t.who, ...(t.late?.do === "ask" ? [t.late.who] : [])] : []))].flatMap(whoIn);
   const tables = books.flatMap((k) => (k.tables ?? []).flatMap((t) => t.out.filter((o) => o.type === "who").flatMap((o) => t.rows.flatMap((r) => String(r.then[o.name] ?? "").split(",").map((x) => x.trim()).filter(Boolean)))));
   const groups = Object.assign({}, ...books.map((k) => k.groups ?? {})) as NonNullable<RuleBook["groups"]>;
   for (const w of [...named, ...tables.map((g): Exclude<Who, Who[]> => (g === "person" ? "person" : { group: g }))]) {
@@ -75,7 +79,14 @@ export function rulesCode(whole: Whole, tools: ToolCode[] = whole.blueprint.tool
   const { spend } = b.rules, over = b.handover?.over, up = (c: string | undefined) => (c ? { currency: c.toUpperCase() } : {}), counted = table.some((l) => l.includes(" coins: {"));
   const money = [
     ...(books.some(bookOnMoney) ? ["coin: coinOf"] : []), ...(counted ? ["written: asWritten"] : []), ...(b.tools.some((t) => typeof t.ask === "object") ? ["over: askOver"] : []),
-    ...(spend || over ? [`moving: (...one) => moving(${inline({ ...(over ? { over: { amount: over.amount, ...up(over.currency) } } : {}), ...(spend ? { spend: { perDay: spend.perDay, ...up(spend.currency) } } : {}) })}, ...one)`] : []),
+    ...(spend || over || (cap && moves) ? [`moving: (...one) => moving(${inline({ ...(cap && moves ? { cap: { amount: cap.most, currency: cap.currency.toUpperCase() } } : {}), ...(over ? { over: { amount: over.amount, ...up(over.currency) } } : {}), ...(spend ? { spend: { perDay: spend.perDay, ...up(spend.currency) } } : {}) })}, ...one)`] : []),
+    ...(twice ? ["twice: { same: sameMoney, went: wentBefore }"] : []),
+    ...(two ? [`two: (...one) => secondFor(${inline({ over: two.over, currency: two.currency.toUpperCase() })}, ...one)`] : []),
+  ];
+  // What the settings add to every yes, over what a rule book asks for.
+  const whoFrom = (v: string) => `({ person, setting, today }) => ${value(v)}`, agree = [
+    ...(moves && set.notOwn === "no" ? ["notOwn: true"] : []), ...(two?.who ? [`two: ${whoFrom(two.who)}`] : []), ...(set.standIn ? [`standIn: ${whoFrom(set.standIn)}`] : []),
+    ...(set.expires ? [`within: ${text(set.expires)}`, `clock: ${inline({ zone: b.starts.flatMap((s) => ("zone" in s && s.zone ? [s.zone] : []))[0] ?? "UTC", week: weekOf(undefined), hours: hoursOf(undefined), off: [] })}`] : []), ...(set.expires && next ? ["next: true"] : []),
   ];
   const js = [
     ...all.map((k, i) => bookJs(k, i || !own ? `book${all.length > (own ? 2 : 1) ? i + (own ? 0 : 1) : ""}` : "limits", readCoins)),
@@ -84,8 +95,9 @@ export function rulesCode(whole: Whole, tools: ToolCode[] = whole.blueprint.tool
     ...(last === "person" ? [] : [`  approver: ${text(last)},`]),
     `  calls: {`, ...uses, ...table, `  },`,
     ...(money.length ? [`  // How amounts are read: each platform counts in pounds or in pence, as "coins" says beside its calls.`, `  money: { ${money.join(", ")} },`] : []),
+    ...(agree.length ? [`  // What the settings add to a yes: a second person, nobody for their own request, how long a question stands.`, `  agree: { ${agree.join(", ")} },`] : []),
     `  people: {${people.length ? `\n${people.join("\n")}\n  ` : ""}},`,
     `};`,
   ].join("\n");
-  return { js, reads: [...reads.values()], asked: [...asked.values()], counts: !!own?.rules.some((r) => r.then.do === "limit") || acts.some((t) => t.do === "limit") || !!spend, reader: books.some((k) => k.rules.some((r) => r.held === "read" || (r.when === undefined && [r.on].flat().includes("answer") && ["stop", "ask"].includes(r.then.do)))), only: acts.some((t) => t.do === "only"), answers: watched("answer"), starts: watched("start"), back: made.some((c) => c.how.kept) };
+  return { js, reads: [...reads.values()], asked: [...asked.values()], counts: !!own?.rules.some((r) => r.then.do === "limit") || acts.some((t) => t.do === "limit") || !!spend || twice, reader: books.some((k) => k.rules.some((r) => r.held === "read" || (r.when === undefined && [r.on].flat().includes("answer") && ["stop", "ask"].includes(r.then.do)))), only: acts.some((t) => t.do === "only"), answers: watched("answer"), starts: watched("start"), back: made.some((c) => c.how.kept) };
 }

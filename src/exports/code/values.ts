@@ -48,6 +48,9 @@ function write(n: Node, inside: string[]): string {
       if (n.op === "in") return `contains(${w(n.b)}, ${w(n.a)})`;
       if (COMPARE[n.op]) return `${COMPARE[n.op]}(${w(n.a)}, ${w(n.b)})`;
       if (n.b.k === "span") return `later(${w(n.a)}, ${n.op === "-" ? -n.b.n : n.b.n}, ${text(n.b.unit)})`;
+      // Three times one hour, whichever of the two is written first.
+      const long = (x: Node) => { if (x.k !== "op" || (x.op !== "*" && x.op !== "/")) return; const s = x.a.k === "span" ? x.a : x.op === "*" && x.b.k === "span" ? x.b : undefined, by = s === x.a ? x.b : (x as { a: Node }).a; return s && by.k !== "span" ? { s, by: w(by), over: x.op === "/" } : undefined; }, much = n.op === "+" || n.op === "-" ? long(n.b) : undefined;
+      if (much) return `longer(${w(n.a)}, ${n.op === "-" ? -much.s.n : much.s.n}, ${much.by}, ${text(much.s.unit)}${much.over ? ", true" : ""})`;
       return `${SUMS[n.op]}(${w(n.a)}, ${w(n.b)})`;
     }
   }

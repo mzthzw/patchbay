@@ -2,7 +2,7 @@
 // thing at a time and says what it needs next, so it can run where a program may not wait: between two nodes of a workflow.
 
 /**
- * `rules`: { money: how amounts are read, where anything turns on one (money.js); books, the agent's own limits first; calls: for each its title, platform, record, effect, go ("yes" or "ask"), says and from; people: how to find who must say yes, where a platform knows }.
+ * `rules`: { money: how amounts are read, where anything turns on one (money.js); books, the agent's own limits first; calls: for each its title, platform, record, effect, go ("yes" or "ask"), says and from; people: how to find who must say yes, where a platform knows; agree: what the settings add to a yes: { two, notOwn, standIn, within, next, clock: for counting working days where no book has one } }.
  * `was`: { writes, yes, scope, conversation, now, before }. `back`: what came of the last thing asked for.
  * Gives { do, state } with, for "read": key and the call with its request; "count": keys; "reader": the rules it is to read; "ask": ask; "yes": writes, yes, count; "stop": tell.
  */
@@ -13,17 +13,32 @@ function check(rules, was, back) {
   const go = (what, more) => ({ do: what, ...more, state: { ...s, doing: { do: what, ...more } } });
   const stop = (tell) => ({ do: "stop", tell, state: s });
 
+  // Who may have answered, as far as that is known. One name is a person; a group is known here by its name only.
+  const { agree = {} } = rules, own = [person?.id, person?.email].filter(Boolean).map((x) => String(x).toLowerCase()), from = (n) => (n.mine ? own : n.ids ?? [n.key]).map((x) => x.toLowerCase()), meet = (a, b) => a.some((x) => b.includes(x));
+  const standsIn = () => { const v = String(agree.standIn?.(s.scope) ?? "").trim(); return v ? { group: v } : undefined; };
+  /** Nobody agrees to what they asked for themselves: somebody else named with them does, or whoever stands in. */
+  const another = (n) => {
+    if (!n.notOwn || n.look !== undefined || !meet(from(n), own)) return n;
+    const ids = (n.ids ?? []).filter((x) => !own.includes(x.toLowerCase())), who = standsIn(), next = who && needOf(rules, who, person);
+    if (!n.mine && ids.length) return { ...n, ids, label: ids.join(" or ") };
+    const { ids: _, mine: __, ...rest } = n;
+    return next && !meet(from(next), own) ? { ...rest, ...next } : undefined;
+  };
+  const alone = () => stop(`It was not done: ${person?.name ?? "whoever began it"} asked for it, and may not say yes to it as well. Nobody else is named who may. Whoever looks after this agent can name them.`);
+  const same = (label) => stop(`It was not done: two people have to say yes to it, and ${label} would be asked for both. Who answers is not told apart here. Whoever looks after this agent can name somebody else as the second.`);
+
   if (had?.do === "read") { const r = answer(calls[had.call], back[0] ?? { error: "no answer" }, person); s.got = { ...s.got, [had.key]: "why" in r ? { unread: r.why } : { is: r.got } }; }
   if (had?.do === "count") s.counts = { ...s.counts, ...Object.fromEntries(had.keys.map((k) => [k, Number(back.find((b) => b?.key === k)?.n ?? 0)])) };
   if (had?.do === "reader") s.readings = { ...s.readings, [had.at]: heardFrom(back[0], had.check.rules) };
   if (had?.do === "ask") {
     const said = back[0] ?? {}, { ask } = had;
-    if (said.late && ask.late?.do === "ask") s.needs = [...[ask.late.who].flat(3).map((who) => ({ ...needOf(rules, who, person), rules: ask.rules, ...(ask.not ? { not: ask.not } : {}) })), ...s.needs.slice(1)];
+    if (said.late && ask.late?.do === "ask") s.needs = [...[ask.late.who].flat(3).map((who) => ({ ...needOf(rules, who, person), rules: ask.rules, ...(ask.pair ? { pair: true } : {}), ...(ask.notOwn ? { notOwn: true } : {}), ...(ask.not ? { not: ask.not } : {}) })), ...s.needs.slice(1)];
     else if (said.late) return stop(`Not done: ${ask.label} did not answer in time. Say so.`);
     else if (!said.yes) return stop(`Not done: ${ask.mine ? "the person" : ask.label} said no.${said.note ? ` They wrote: "${said.note}".` : ""} Do not do it, and do not ask again unless they want something else.`);
     else {
       const by = said.by ?? (ask.mine ? person : { id: ask.key, name: ask.label });
       s.yes = { by: [...(s.yes?.by ?? []), ...ask.rules.map((r) => ({ rule: r.rule, by, at: new Date(s.now).toISOString() }))], writes: s.writes.map((w) => ({ at: w.at, given: w.shown ?? w.given, open: w.open, asks: w.asks ?? [] })) };
+      if (ask.pair) s.did = [...(s.did ?? []), ...from(ask)];
       s.needs = s.needs.slice(1);
     }
   }
@@ -76,19 +91,41 @@ function check(rules, was, back) {
     }
     // Its own asking, where no rule asks. What a rule had somebody agree to is not asked about a second time.
     if (go_ === "ask" && !(free && (w.level ?? call.level) === "rules") && !asks.length && !before.length) asks = [{ rule: `setting:${w.from ?? call.from}`, says: w.says ?? call.says, who: rules.approver ?? "person" }];
+    const money = !talks && call.effect === "money", blank = w.open || /⟦[^⟧]*⟧/.test(JSON.stringify(w.given)), two = money && !blank && !before.includes(TWO) ? rules.money?.two?.(call, given, earlier) : undefined, notOwn = money && !!agree.notOwn && own.length > 0;
+    const asked = (all) => [...yes.filter((y) => before.includes(y.rule)).map((y) => ({ key: String(y.by?.id ?? y.by), label: y.by?.name ?? y.by?.id })), ...all.flatMap((a) => [a.who].flat(3)).map((who) => another({ ...needOf(rules, who, person), ...(notOwn ? { notOwn } : {}) }))];
+    if (money && !blank && rules.money?.twice) {
+      const key = `twice/${keyFor(JSON.stringify([w.call, rules.money.twice.same(given)]))}`;
+      if (s.counts[key] === undefined) return go("count", { keys: [key] });
+      const again = before.includes(AGAIN) ? undefined : rules.money.twice.went(s.counts[key], s.now), [first, ...rest] = asks;
+      if (again) asks = [first ? { ...first, says: `${first.says.replace(/[.]?$/, ".")} ${again}` } : { rule: AGAIN, says: again, who: rules.approver ?? "person" }, ...rest];
+      // Kept in the same table as what is counted: the time it goes out, in place of the one before.
+      add.set(key, s.now - s.counts[key]);
+    }
+    if (two) {
+      if (!asks.length && !before.length) asks = [{ rule: "setting:approvals", says: two, who: rules.approver ?? "person" }];
+      let all = asked(asks); if (all.includes(undefined)) return alone();
+      const apart = () => all.some((a, i) => all.slice(i + 1).some((b) => !meet(from(a), from(b)))), who = String(agree.two?.(s.scope) ?? "").trim() ? { group: String(agree.two(s.scope)).trim() } : standsIn();
+      if (!apart()) {
+        if (!who) return stop(`"${call.title}" was not done: ${two[0].toLowerCase()}${two.slice(1)}. Nobody is named as the second. Whoever looks after this agent can name them.`);
+        asks = [...asks, { rule: TWO, says: two, who }]; all = asked(asks);
+        if (all.includes(undefined)) return alone();
+        if (!apart()) return same(all.at(-1).label);
+      }
+    }
     for (const a of asks) for (const who of [a.who].flat(3)) {
-      const n = needOf(rules, who, person), old = needs.find((x) => x.key === n.key);
-      if (!old) needs.push({ ...n, rules: [{ rule: a.rule, says: a.says }], ...(a.not?.length ? { not: a.not } : {}), ...(a.within ? { within: a.within } : {}), ...(a.late ? { late: a.late } : {}) });
-      else { if (!old.rules.some((r) => r.rule === a.rule)) old.rules.push({ rule: a.rule, says: a.says }); if (a.not) old.not = [...new Set([...(old.not ?? []), ...a.not])]; if (a.within && !old.within) { old.within = a.within; if (a.late) old.late = a.late; } }
+      const n = another({ ...needOf(rules, who, person), ...(notOwn ? { notOwn } : {}), ...(two ? { pair: true } : {}) }); if (!n) return alone();
+      const old = needs.find((x) => x.key === n.key);
+      if (!old) needs.push({ ...n, rules: [{ rule: a.rule, says: a.says }], ...(a.not?.length ? { not: a.not } : {}), ...(a.within ?? agree.within ? { within: a.within ?? agree.within } : {}), ...(a.late ? { late: a.late } : agree.next && standsIn() ? { late: { do: "ask", who: standsIn() } } : {}) });
+      else { if (n.pair) old.pair = true; if (n.notOwn) old.notOwn = true; if (!old.rules.some((r) => r.rule === a.rule)) old.rules.push({ rule: a.rule, says: a.says }); if (a.not) old.not = [...new Set([...(old.not ?? []), ...a.not])]; if (a.within && !old.within) { old.within = a.within; if (a.late) old.late = a.late; } }
     }
     w.shown = given; w.asks = [...before, ...asks.map((a) => a.rule)];
   }
-  if (needs.length) { s.needs = needs; return asking(); }
+  if (needs.length) { s.needs = needs; s.did = []; return asking(); }
   return { do: "yes", writes: out.filter((w) => !w.later), yes: s.yes, count: [...add].map(([key, n]) => ({ key, n: plus(s.counts[key] ?? 0, n) })), state: s };
 
   /** The next to be asked, by name: who that is may have to be looked up first. */
   function asking() {
-    const [ask] = s.needs;
+    let [ask] = s.needs;
     if (ask.look !== undefined) {
       const how = rules.people[ask.look], key = `who/${ask.look}`, found = s.got[key];
       if (!found) return go("read", { key, call: how.call, request: request(calls[how.call], how.with({ person, setting, today }), key) });
@@ -96,10 +133,17 @@ function check(rules, was, back) {
       if (!ids.length) return stop(found.unread ? `It was not done: who has to say yes to it could not be looked up (${found.unread}).` : "It was not done: somebody has to say yes to it, and the platform does not say who.");
       Object.assign(ask, { ids, label: ids.join(" or ") }); delete ask.look;
     }
-    return go("ask", { ask: { ...ask, asker: person?.name, text: question(s.writes.map((w) => (rules.money?.written && w.call ? { ...w, shown: rules.money.written(calls[w.call], w.shown ?? w.given ?? {}, s.before ?? []) } : w)), calls, ask), ...(ask.within ? { until: untilWhen(ask.within, s.now, books.find((b) => !b.own && b.dated) ?? books[0]) } : {}) } });
+    ask = another(ask); if (!ask) return alone();
+    if (ask.pair && s.did?.length && from(ask).every((x) => s.did.includes(x))) return same(ask.label);
+    s.needs = [ask, ...s.needs.slice(1)];
+    return go("ask", { ask: { ...ask, asker: person?.name, text: question(s.writes.map((w) => (rules.money?.written && w.call ? { ...w, shown: rules.money.written(calls[w.call], w.shown ?? w.given ?? {}, s.before ?? []) } : w)), calls, ask), ...(ask.within ? { until: untilWhen(ask.within, s.now, books.find((b) => !b.own && b.dated) ?? books[0] ?? agree.clock) } : {}) } });
   }
 }
 
+/** The rule a second yes is written down under. */
+const TWO = "setting:approvals.two";
+/** And the one for the same money a second time. */
+const AGAIN = "guards.twice";
 const keyOfWho = (who) => (typeof who === "string" ? who : JSON.stringify(who));
 /** Who is asked, as a name for people and a key for the settings that say where to reach them. */
 function needOf(rules, who, person) {

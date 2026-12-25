@@ -1,5 +1,6 @@
 // What each call counts its amounts in, worked out here once from its description and written beside the call, so that what
 // is written out needs no description at hand. src/exports/code/money.js reads it.
+import { approvalsOf, capsOf } from "../runtime/settings.ts";
 import type { Operation, Shape, Unit } from "../catalogue/types.ts";
 import type { PlatformUse } from "../blueprint/types.ts";
 import { isAmount, unitOf, unitSaid } from "../runtime/money.ts";
@@ -55,7 +56,7 @@ export function written(whole: Whole): { call: string; with: unknown }[] {
 /** Whether a rule book, a limit or a tool that asks turns on an amount. */
 export function onMoney(whole: Whole): boolean {
   const b = whole.blueprint;
-  return !!b.rules.spend || !!b.handover?.over || (b.flows ?? []).some((f) => f.most?.spend) || b.tools.some((t) => typeof t.ask === "object") || whole.books.some(bookOnMoney);
+  return !!b.rules.spend || !!capsOf(b).amount || !!approvalsOf(b).two || !!b.handover?.over || (b.flows ?? []).some((f) => f.most?.spend) || b.tools.some((t) => typeof t.ask === "object") || whole.books.some(bookOnMoney);
 }
 export const bookOnMoney = (k: Whole["books"][number]): boolean => Object.values(k.facts ?? {}).some((f) => f.type === "money") || (k.tables ?? []).some((t) => t.in.some((c) => c.type === "money")) || k.rules.some((r) => r.then?.do === "limit" && r.then.of !== "calls");
 /** Whether what a write is given says which currency its amount is in. */

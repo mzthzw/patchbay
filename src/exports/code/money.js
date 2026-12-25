@@ -134,11 +134,17 @@ function asWritten(call, given, before) {
 }
 
 /**
- * Money that is about to be moved, against what may be moved by itself (`over`) and in one day (`spend`). What cannot be told is not let through.
+ * Money that is about to be moved, against what may be moved at all (`cap`), by itself (`over`) and in one day (`spend`). What cannot be told is not let through.
  * Gives { tell } where it may not go, or { count } with what to add up.
  */
-function moving({ over, spend }, call, given, before, today) {
+function moving({ cap, over, spend }, call, given, before, today) {
   const no = (why) => ({ tell: `"${call.title}" was not done: ${why}` }), moved = (usual) => movedBy(call.coins ?? {}, given, usual, before);
+  if (cap) {
+    const a = moved(cap.currency), never = `this agent never moves more than ${amountText(cap)}`;
+    if (!a || a.unsure) return no(`${never}, and ${a ? unsureOf(call.platform, a.unsure) : "how much this moves cannot be told"}.`);
+    if (a.currency && a.currency !== cap.currency) return no(`it is in ${a.currency}, and ${never}.`);
+    if (a.amount > cap.amount + 1e-9) return no(`it moves ${amountText(a)}, and ${never}, whoever says yes.`);
+  }
   if (over) {
     const a = moved(over.currency);
     if (!a || a.unsure || a.amount > over.amount || (over.currency && a.currency && a.currency !== over.currency)) return no(`${a?.unsure ? unsureOf(call.platform, a.unsure) : a ? `it moves ${amountText(a)}` : "how much it moves cannot be told"}, and more than ${over.amount}${over.currency ? ` ${over.currency}` : ""} is for a person to do.`);
@@ -149,4 +155,27 @@ function moving({ over, spend }, call, given, before, today) {
   if (a.unsure) return no(`this agent has a limit of ${most}, and ${unsureOf(call.platform, a.unsure)}.`);
   if (a.currency && a.currency !== spend.currency) return no(`it is in ${a.currency} and the limit is ${most}.`);
   return { count: { key: `moved/${today}`, n: a.amount, most: spend.perDay, passed: (was) => no(`${a.amount} on top of the ${was} moved today would pass the limit of ${most}.`) } };
+}
+
+/** Why a second person has to say yes to this one, or nothing. What cannot be told counts as more. */
+function secondFor(two, call, given, before) {
+  const a = movedBy(call.coins ?? {}, given, two.currency, before);
+  if (a && !a.unsure && (!a.currency || a.currency === two.currency) && a.amount <= two.over) return undefined;
+  return `Two people have to say yes over ${amountText({ amount: two.over, currency: two.currency })}, and ${!a ? "how much it moves cannot be told" : a.unsure ? unsureOf(call.platform, a.unsure) : `it moves ${amountText(a)}`}`;
+}
+
+/** Fields people write anew each time, so that they do not tell one payment from another. */
+const FREE_NAME = /^(.*[_\s-])?(body|text|html|content|contents|description|desc|note|notes|comment|comments|message|messages|subject|summary|snippet|preview|memo|details|remarks|reason|bio|about|transcript|caption|title|headline|narrative|instructions)$/i;
+
+/** What tells one payment from another: who, what and how much, without words and dates. */
+function sameMoney(v, name = "") {
+  if (Array.isArray(v)) return v.map((x) => sameMoney(x, name));
+  if (isRecord(v)) return Object.fromEntries(Object.keys(v).sort().map((k) => [k, sameMoney(v[k], k)]).filter(([, x]) => x !== undefined));
+  if (FREE_NAME.test(name.replace(/([a-z0-9])([A-Z])/g, "$1_$2")) || /^(html|text|plain|rich)?_?(body|content|text)_?(html|text|plain|preview|value)?$/i.test(name) || /date|idempot|request_?id|nonce/i.test(name) || v === null || v === "") return undefined;
+  return typeof v === "string" ? v.trim().toLowerCase() : v;
+}
+
+/** What is said when the same money went out within six days, or nothing. `when`: the time it went, as it was kept. */
+function wentBefore(when, now) {
+  return when > now - 6 * 864e5 ? `The same went out already on ${new Date(when).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" })}, to the same place and for the same amount. This would send it a second time.` : undefined;
 }
