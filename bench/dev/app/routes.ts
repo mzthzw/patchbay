@@ -11,6 +11,7 @@ import { LIST } from "../platforms.ts";
 import type { ConnectEvent } from "../../../src/server/connect.ts";
 import { bookNames, openBook } from "../../../src/rules/file.ts";
 import { connect } from "./connect.ts";
+import { examples } from "./examples.ts";
 import { versions } from "./versions.ts";
 import { fact } from "../../../src/options/company.ts";
 import { option } from "../../../src/options/index.ts";
@@ -54,6 +55,7 @@ export function app(w: World) {
   };
 
   let guests: Guest[] = none ? [] : [{ id: "g1", name: "Orla Fenwick", may: { "*": "try", "quote-builder": "change" }, since: "2026-11-02T09:00:00Z", last: "2026-12-23" }, { id: "g2", name: "Petra Lowden", may: { "ticket-triage": "try" }, since: "2026-12-01T09:00:00Z" }];
+  const whole = examples(ROOT, { names: () => w.agents.keys(), add: (b) => { w.agents.set(b.name, { blueprint: b, revision: 0, changed: Date.now() }); return w.save(b.name, b); } });
   return async ({ path, q, method, body, send }: Ask): Promise<boolean> => {
     const guest = path.match(/^\/api\/people(?:\/(\w+))?$/); if (guest) {
       if (!guest[1]) { if (method === "POST") { const name = String(body.name ?? "").trim(); if (!name) { send({ error: "Say who it is" }, 400); return true; } const person: Guest = { id: `g${Date.now()}`, name, may: body.may ?? { "*": "try" }, since: new Date().toISOString() }; guests = [...guests, person]; send({ person, open: `/?key=${"stand-in-key".repeat(2)}` }); } else send(guests); return true; }
@@ -63,6 +65,7 @@ export function app(w: World) {
     const key = path.match(/^\/api\/models\/(\w+)$/); if (key && method === "DELETE") { keyed.delete(key[1]!); dropped.add(key[1]!); send({}); return true; } if (key && method === "POST") { dropped.delete(key[1]!); if (!String(body.key ?? "").trim()) send({ error: "There is no key in that." }, 400); else { keyed.add(key[1]!); send({}); } return true; }
     if (path === "/api/me") { send({ id: ME.id, name: ME.name, owner: true, may: { "*": "change" } }); return true; }
     if (path === "/api/library") { send(library()); return true; }
+    if (whole({ path, method, body, send })) return true;
     const p = path.match(/^\/api\/platforms\/([^/]+)\/calls$/); if (p) { if (NAMES.has(p[1]!)) send(calls(p[1]!, q)); else send({ error: `No platform called ${p[1]}` }, 404); return true; }
     const ev = path.match(/^\/api\/platforms\/([^/]+)\/events$/); if (ev) { if (NAMES.has(ev[1]!)) send((EVENTS[ev[1]!] ?? []).map(([id, says, record]) => ({ id, says, record }))); else send({ error: `No platform called ${ev[1]}` }, 404); return true; }
     const r = path.match(/^\/api\/rules(?:\/([^/]+))?$/); if (r && method === "GET") { if (!r[1]) { send(library().books); return true; } const b = openBook(ROOT, r[1]); if (b?.book) send(b.book); else send({ error: `No rule book called ${r[1]}` }, 404); return true; }
