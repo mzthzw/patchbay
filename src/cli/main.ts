@@ -49,7 +49,9 @@ export async function main(argv: string[]): Promise<number> {
     await out(t.json ? JSON.stringify({ ok: r.ok !== false, text: r.text, data: r.data, ...(r.next?.length ? { next: r.next } : {}) }, null, 1) : `${r.text}${r.next?.length ? `\n\nnext: ${r.next.join("\n      ")}` : ""}`);
     return r.ok === false ? 1 : 0;
   } catch (e) {
-    const mine = e instanceof Mistake, says = stop.signal.aborted && !mine ? "stopped" : (e as Error).message ?? String(e), next = mine ? e.next : [];
+    // A package that a newer copy needs and that is not here. A file of our own that is missing is told as it is.
+    const lacks = (e as NodeJS.ErrnoException)?.code === "ERR_MODULE_NOT_FOUND" && /^Cannot find package /.test((e as Error).message);
+    const mine = e instanceof Mistake, says = stop.signal.aborted && !mine ? "stopped" : lacks ? "Some of its parts are not here yet" : (e as Error).message ?? String(e), next = mine ? e.next : lacks ? ["npm install"] : [];
     if (asJson) await out(JSON.stringify({ ok: false, error: says, ...(next.length ? { next } : {}) }, null, 1));
     else { err(says); if (next.length) err(`\nnext: ${next.join("\n      ")}`); if (!mine && !stop.signal.aborted && process.env.PATCHBAY_TRACE) err((e as Error).stack ?? ""); }
     return 2;
