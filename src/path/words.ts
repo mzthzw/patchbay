@@ -1,5 +1,7 @@
 // How things are said on a path: short, in the reader's own terms, and the same everywhere it is shown.
 import type { Start } from "../blueprint/types.ts";
+import { straight } from "../flows/parts.ts";
+import type { Flow } from "../flows/types.ts";
 import type { Who } from "../rules/types.ts";
 import { parse, type Node } from "../rules/language.ts";
 import type { Known } from "./types.ts";
@@ -82,6 +84,14 @@ export function startWords(s: Start, k: Known): { title: string; says?: string }
     case "condition": return { title: `Every ${s.every.replace(/^1 /, "")}`, says: s.do };
     case "agent": return { title: s.from?.length ? `${some(s.from.map(human))} passes work on` : "Another agent passes work on" };
   }
+}
+
+/** How a flow is started. The model of the agent always can, by the flow's id, as if it were a tool; its own starts do it with no model, or let the model read first what came. `all`: the flows of the agent, since one may start another. */
+export function begunWords(f: Flow, k: Known, all: Flow[] = []): string {
+  const after = all.filter((o) => o !== f && JSON.stringify(o.steps ?? []).includes(`"run":${JSON.stringify(f.id)}`)).map((o) => lower(o.title ?? human(o.id)));
+  const own = (Array.isArray(f.starts) ? f.starts : []).filter((s) => s && s.on !== "message" && s.on !== "agent"), says = (all: typeof own) => listed(all.map((s) => { const w = startWords(s, k).title; return /^(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day/.test(w) ? w : lower(w); }), "or");
+  const alone = own.filter((s) => straight(f, s)), read = own.filter((s) => !straight(f, s));
+  return [`The model starts it, by its name ${f.id}, when what it is asked calls for it`, ...(alone.length ? [`It starts by itself: ${says(alone)}`] : []), ...(read.length ? [`${upper(says(read))}: the model reads what came, and starts it`] : []), ...(after.length ? [`The flow${after.length > 1 ? "s" : ""} "${after.join('" and "')}" start${after.length > 1 ? "" : "s"} it as well`] : [])].join(". ");
 }
 
 /** Who a person is, by name or role. */

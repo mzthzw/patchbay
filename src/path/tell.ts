@@ -6,7 +6,7 @@ import type { Hold, Known, Line, Path, Play, Station } from "./types.ts";
 /** With a full stop, unless it ends with a mark of its own. */
 const full = (s: string) => /[.?!]$/.test(s) ? s : `${s}.`;
 const HOLD: Record<Hold["does"], string> = { stops: "Stopped", asks: "Asked about", limits: "Limit", checks: "Checked", sets: "Set by code", hides: "Kept back", lets: "Let through", tells: "Told" };
-export interface Told { station: Station; n: string; depth: number; says: string; ways: { line: Line; says: string }[]; holds: string[] }
+export interface Told { station: Station; n: string; depth: number; says: string; ways: { line: Line; says: string }[]; holds: string[]; /** A flow: how it is started. */ begun?: string }
 
 /** Each station in order with its number, what it does and where else it can go. A page that is read out and the text below say the same. */
 export function told(p: Path, known: Known = {}): Told[] {
@@ -16,8 +16,8 @@ export function told(p: Path, known: Known = {}): Told[] {
   for (const s of p.stations) {
     if (good.includes(s)) continue; const boxes = around(g, s.id), next = p.stations[p.stations.indexOf(s) + 1]?.id, ways = (g.out.get(s.id) ?? []).filter((l) => l.kind !== "back" && !l.free && !(s.kind === "start" && l.kind === "usual" && l.to === "think") && (WRONG.has(l.kind) || l.kind === "else" || (l.to !== next && !boxes.includes(l.to) && g.by.get(l.to)!.in !== s.id)));
     const where = platformsOf(g, s.id).filter((x) => x === s.platform || !g.kids.get(s.id)?.length).map((x) => nameOf(x, known)), kids = g.kids.get(s.id) ?? [], choice = kids.filter((k) => k.by === "free" || k.kind === "ask");
-    const parts = [upper(s.title) + (where.length && !where.some((w) => s.title.includes(w)) ? `, in ${listed(where)}` : "").replace(/$/, /\?$/.test(s.title) && !where.length ? "" : "."), ...(s.says && s.kind !== "think" && s.says !== s.title ? [full(upper(s.says))] : []), ...(s.id === "think" && choice.length ? ["The model decides which of these it uses, and when."] : []), ...(s.after?.length ? [`${upper(listed(s.after.map((a) => a.says)))}: ${listed([...new Set(s.after.map((a) => numbers.get(a.station) ?? ""))].filter(Boolean))}.`] : [])];
-    out.push({ station: s, n: numbers.get(s.id)!, depth: boxes.length, says: parts.join(" "), holds: s.holds.map((h) => `${HOLD[h.does]}: ${full(h.says)}`), ways: ways.map((l) => { const t = g.by.get(l.to)!; return { line: l, says: full(`${upper(l.when ?? { no: "the answer is no", late: "nobody answers", failed: "it does not work", empty: "nothing is found", refused: "a rule stops it", handed: "a person is wanted", else: "otherwise", usual: "then", back: "again" }[l.kind])}: ${s.in && l.to === s.in ? (t.kind === "think" || t.kind === "agent" ? "the model is told" : `back to ${numbers.get(l.to)}`) : l.to === "think" ? "the model is told" : name(l.to)}${t.bad ? ". Nothing deals with this" : ""}`) }; }) });
+    const parts = [upper(s.title) + (where.length && !where.some((w) => s.title.includes(w)) ? `, in ${listed(where)}` : "").replace(/$/, /\?$/.test(s.title) && !where.length ? "" : "."), ...(s.says && s.kind !== "think" && s.says !== s.title ? [full(upper(s.says))] : []), ...(s.begun ? [full(s.begun)] : []), ...(s.id === "think" && choice.length ? ["The model decides which of these it uses, and when."] : []), ...(s.after?.length ? [`${upper(listed(s.after.map((a) => a.says)))}: ${listed([...new Set(s.after.map((a) => numbers.get(a.station) ?? ""))].filter(Boolean))}.`] : [])];
+    out.push({ station: s, n: numbers.get(s.id)!, depth: boxes.length, ...(s.begun ? { begun: s.begun } : {}), says: parts.join(" "), holds: s.holds.map((h) => `${HOLD[h.does]}: ${full(h.says)}`), ways: ways.map((l) => { const t = g.by.get(l.to)!; return { line: l, says: full(`${upper(l.when ?? { no: "the answer is no", late: "nobody answers", failed: "it does not work", empty: "nothing is found", refused: "a rule stops it", handed: "a person is wanted", else: "otherwise", usual: "then", back: "again" }[l.kind])}: ${s.in && l.to === s.in ? (t.kind === "think" || t.kind === "agent" ? "the model is told" : `back to ${numbers.get(l.to)}`) : l.to === "think" ? "the model is told" : name(l.to)}${t.bad ? ". Nothing deals with this" : ""}`) }; }) });
   }
   return out;
 }
@@ -42,6 +42,7 @@ export function print(p: Path, o: { width?: number; colour?: boolean; known?: Kn
   out.push(pen("bold", p.title), "");
   for (const t of told(p, o.known)) {
     const s = t.station, pad = "  " + "  |".repeat(t.depth), where = platformsOf(g, s.id).map((x) => nameOf(x, o.known ?? {})); const first = `${pad}${mark(s)} `; for (const [n, x] of fold(`${t.n} ${s.title}${where.length ? ` (${some(where)})` : ""}`, first, `${pad}  `).entries()) out.push(n ? x : pen(s.kind === "ask" ? "ask" : s.bad ? "bad" : "bold", x));
+    if (t.begun) out.push(...fold(full(t.begun), `${pad}|  `, `${pad}|  `).map((x) => pen("dim", x)));
     for (const h of t.holds) out.push(...fold(h, `${pad}|  `, `${pad}|  `).map((x) => pen("dim", x))); for (const y of t.ways) out.push(...fold(y.says, `${pad}|- `, `${pad}|  `).map((x) => pen(g.by.get(y.line.to)?.bad ? "bad" : "dim", x)));
   }
   if (p.loose.length) out.push("", pen("bold", "Not dealt with"), ...p.loose.flatMap((l) => fold(l.says, "  x ", "    "))); return `${out.join("\n")}\n`;

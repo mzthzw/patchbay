@@ -95,3 +95,15 @@ test("a rule that what is sent already settles is not drawn, or is drawn as hold
   const book = { patchbay: 1, name: "house", title: "House", about: "", rules: [{ id: "H-1", says: "Payments over 500 need finance.", on: "stripe.payouts.create", when: "amount > 500", then: { do: "ask", who: { group: "finance" } } }] }, make = (amount: unknown) => path({ ...CASES[0]!.b, name: "x", platforms: [{ id: "stripe" }], tools: [{ name: "pay", use: "Pays", input: { amount: { type: "number" } }, steps: [{ call: "stripe.payouts.create", with: { amount } }] }], flows: [], knowledge: [], tests: [], rules: { ask: { money: "never" }, books: ["house"] } } as never, { books: [book] } as never), holds = (p: ReturnType<typeof make>) => p.stations.some((s) => s.holds.some((h) => h.id.includes("H-1"))), asks = (p: ReturnType<typeof make>) => p.lines.filter((l) => p.stations.find((s) => s.id === l.to)?.kind === "ask");
   assert.ok(holds(make("= input.amount"))); assert.ok(asks(make("= input.amount")).some((l) => l.when), "it depends on the amount"); assert.ok(!holds(make(100)) && !asks(make(100)).length); const sure = make(900); assert.ok(holds(sure)); assert.ok(asks(sure).length && asks(sure).every((l) => !l.when?.includes("500")), JSON.stringify(asks(sure)));
 });
+test("a flow says how it is started: by the model by its name, by itself, after the model read what came, and from another flow", () => {
+  const f = (id: string, more: object) => ({ id, title: id, about: "", starts: [], input: { key: { type: "text", about: "Key", required: true } }, stuck: "person", steps: [{ id: "end_it", title: "End", stop: "Done" }], ...more });
+  const b = { ...sample({}), flows: [
+    f("chase", { starts: [{ on: "message" }, { on: "event", platform: "jira", event: "issue.created", do: "Chase it", input: { key: "= event.issue.key" } }] }),
+    f("sort", { starts: [{ on: "schedule", cron: "0 9 * * 1", zone: "UTC", do: "Sort what is new" }] }),
+    f("both", { steps: [{ id: "go", title: "Go", run: "sort", with: { key: "= input.key" } }] }) ] } as unknown as Blueprint;
+  const p = path(b), to = (id: string) => p.lines.filter((l) => l.from === id).map((l) => l.to);
+  assert.match(at(p, "flows.chase").begun!, /^The model starts it, by its name chase, .*\. It starts by itself: .* in Jira$/);
+  assert.match(at(p, "flows.sort").begun!, /Mondays at 09:00: the model reads what came, and starts it\. The flow "both" starts it as well$/);
+  assert.deepEqual(to("flows.sort.starts.0"), ["think"]); assert.ok(!to("flows.chase.starts.1").includes("think"));
+  assert.match(print(p), /The model starts it, by its name both/); assert.match(tell(p), /It starts by itself/);
+});

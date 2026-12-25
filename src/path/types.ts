@@ -46,6 +46,8 @@ export interface Station {
   agent?: string;
   /** fixed: code runs it, always here. free: the model decides whether, when and how often. */
   by: "fixed" | "free";
+  /** A flow: how it is started, by the model and by itself. */
+  begun?: string;
   /** Inside a tool, a loop, a flow or another agent, or one of those a model may choose from: that station's id. Shown when it is opened. */
   in?: string;
   platform?: string; call?: string; effect?: Effect; base?: string; who?: string;

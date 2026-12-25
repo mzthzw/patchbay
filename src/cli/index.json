@@ -1,5 +1,5 @@
 {
-"cli": { "of": "68ec9eb66335", "commands": [
+"cli": { "of": "848562b39e75", "commands": [
   {"name":"find","about":"Find calls of any platform by what they do, in plain words. Gives their ids; read one with `show` before using it","does":"read","args":[{"name":"words","about":"What it should do: \"email an invoice\"","type":"text","place":true,"required":true},{"name":"platform","about":"Only these platforms","type":"list"},{"name":"effect","about":"Only calls with these effects","type":"list","choices":["read","create","change","delete","send","money","access"]},{"name":"limit","about":"How many; 12 if left out","type":"number"}]},
   {"name":"show","about":"Read one call in full (what it takes, what comes back, its limits), or a platform, or an agent","does":"read","args":[{"name":"id","about":"A call's id from `find`, a platform's, or an agent's name","type":"text","place":true,"required":true},{"name":"part","about":"Only a part of a call: \"body.lines\", \"result.Invoices\"","type":"text","place":true}]},
   {"name":"platforms","about":"Which platforms are known, and how many calls each has here","does":"read","args":[{"name":"words","about":"Only those whose name holds this","type":"text","place":true}]},

@@ -811,7 +811,7 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
     for (const [key, records] of Object.entries(isObject(t.given) ? t.given : {})) if (Array.isArray(records)) record(key, [...at, "given", key], [...new Set(records.flatMap((x) => (isObject(x) ? Object.keys(x) : [])))], [...at, "given", key], undefined);
   }
   if (tests.length) for (const [i, t] of tools.entries()) if (!covered.has(t.name) && typeof t.name === "string") say(["tools", i], "note", `no test uses "${t.name}"`, [], { step: "try" });
-  if (tests.length) for (const [i, f] of flows.entries()) if (typeof f.id === "string" && !covered.has(f.id)) say(["flows", i], "note", `no test uses "${f.id}"`, [], { step: "try" });
+  if (tests.length) for (const [i, f] of flows.entries()) if (typeof f.id === "string" && !covered.has(f.id)) say(["flows", i], "note", `no test uses "${f.id}"; a test starts it with { use: ${f.id} } in its script, as the model would, or with the event or the time it starts by itself, and goes on with "later"`, [], { step: "try" });
 
   return { problems: out.sort((x, y) => Number(x.level === "note") - Number(y.level === "note")), calls, by, effects, reach, open };
 

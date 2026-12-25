@@ -2,6 +2,7 @@
 // choose from hangs off the station where it chooses, with what has to come before what, and no order that nobody set.
 import type { Blueprint, Rules, Start, Step, Tool } from "../blueprint/types.ts";
 import type { Effect } from "../catalogue/types.ts";
+import { straight } from "../flows/parts.ts";
 import type { Flow, FlowStep, Team } from "../flows/types.ts";
 import type { Handover, Spend, Watch } from "../live/types.ts";
 import type { Rule, RuleBook, Table, Who } from "../rules/types.ts";
@@ -13,7 +14,7 @@ import { expressions } from "../runtime/values.ts";
 import { uses as names } from "./holds.ts";
 import { shorten, usually } from "./usual.ts";
 import type { After, Hold, Kind, Known, KnownCall, Line, Loose, Path, Station } from "./types.ts";
-import { brief, condition, filled, frontName, human, listed, many, nameOf, plain, some, span, startWords, upper, waitsFor, whoWords } from "./words.ts";
+import { begunWords, brief, condition, filled, frontName, human, listed, many, nameOf, plain, some, span, startWords, upper, waitsFor, whoWords } from "./words.ts";
 
 /** Parts of a blueprint that live elsewhere in the types until they are taken up in it. */
 type Whole = Blueprint & { handover?: Handover; watch?: Watch; spend?: Spend };
@@ -314,7 +315,7 @@ export function path(blueprint: Blueprint, known: Known = {}): Path {
     if (f.most?.calls) holds.push({ id: "most.calls", says: `Stops after ${many(f.most.calls, "call")}`, short: `up to ${many(f.most.calls, "call")}`, does: "limits", open: `flows.${f.id}.most.calls` });
     if (f.most?.spend) holds.push({ id: "most.spend", says: `Stops at ${f.most.spend.amount} ${f.most.spend.currency}`, short: `up to ${f.most.spend.amount.toLocaleString("en-GB")} ${f.most.spend.currency}`, does: "limits", open: `flows.${f.id}.most.spend` });
     if (f.one) holds.push({ id: "one", says: `One run at a time for each ${condition(f.one)}`, short: `one for each ${condition(f.one)}`, does: "limits", open: `flows.${f.id}.one` });
-    const head = headed ? put({ id: base, kind: "flow", title: f.title ?? human(f.id ?? "work"), ...(f.about ? { says: f.about } : {}), at: `flows.${f.id ?? i}`, by: "fixed", holds, takes: Object.keys(f.input ?? {}).map((x) => ({ name: plain(x) })) }, cx0).id : undefined;
+    const head = headed ? put({ id: base, kind: "flow", title: f.title ?? human(f.id ?? "work"), ...(f.about ? { says: f.about } : {}), ...(f.id ? { begun: begunWords(f, known, flows) } : {}), at: `flows.${f.id ?? i}`, by: "fixed", holds, takes: Object.keys(f.input ?? {}).map((x) => ({ name: plain(x) })) }, cx0).id : undefined;
     const isStuck = (): string => { if (stuck) return stuck; const who = whoWords(f.stuck), finds = finder(f.stuck, cx0.b), s = put({ id: `${base}.stuck`, kind: "hand over", title: f.stuck ? `Tells ${who}` : "Nobody is told", says: "It cannot go on, and says how far it got.", at: `flows.${f.id ?? i}.stuck`, by: "fixed", who, ...(finds.length ? { finds } : {}), ...(f.stuck ? {} : { bad: true as const }) }, { ...cx0, ...(head ? { in: head } : {}) }); join(s.id, f.stuck ? person() : bad()); return stuck = s.id; };
     let texts: string[] | undefined; const gather = (v: unknown, out: string[]): string[] => { if (typeof v === "string") { if (v.includes("steps.")) out.push(v); } else if (v && typeof v === "object") for (const x of Array.isArray(v) ? v : Object.values(v)) gather(x, out); return out; }, answers = (id: string) => { const said = new RegExp(`steps\\.${id}(?:\\.(?:yes|answer)\\b|\\b(?!\\.))`); return (texts ??= gather(all, [])).some((v) => said.test(v)); };
     const reads = (id: string, after: FlowStep[]) => { const deep = (v: unknown, test: boolean): boolean => typeof v === "string" ? test && mentions(v.replace(/^=\s*/, ""), id) : Array.isArray(v) ? v.some((x) => deep(x, test)) : !!v && typeof v === "object" && Object.entries(v).some(([k, x]) => k === "think" ? typeof x === "string" && x.includes(`steps.${id}`) : deep(x, test || k === "when" || k === "each")); return deep(after, false); };
@@ -487,7 +488,7 @@ export function path(blueprint: Blueprint, known: Known = {}): Path {
   }
 
   flows.forEach((f, i) => flow(main, f, i, headed));
-  flows.forEach((f, i) => { const to = flowIn.get(f.id); if (!to) { for (const p of flowStarts[i]!) meet(p.map((x) => ({ ...x, kind: "failed" as const, when: "there are no steps" })), bad()); return; } for (const p of flowStarts[i]!) begin(p, to); if (think) join(think, to, "usual", undefined, true); });
+  flows.forEach((f, i) => { const to = flowIn.get(f.id); if (!to) { for (const p of flowStarts[i]!) meet(p.map((x) => ({ ...x, kind: "failed" as const, when: "there are no steps" })), bad()); return; } for (const [n, p] of flowStarts[i]!.entries()) { const s = f.starts[n]!; begin(p, think && s.on !== "message" && s.on !== "agent" && !straight(f, s) ? think : to); } if (think) join(think, to, "usual", undefined, true); });
   for (const w of flowWaits) { const to = flowIn.get(w.flow); if (to) join(w.from, to, w.kind, w.when, w.free); else { join(w.from, bad(), w.kind, w.when); tell({ station: w.from, at: stations.get(w.from)!.at, says: `It starts "${w.flow}", and there is no such work`, level: "stop" }); } }
   if (!think && flows[0]) { const f = flowIn.get(flows[0].id); if (f) general(stations.get(f)!); if (top.team) { const lone = { ...top.team, members: top.team.members.filter((m) => !mentioned.has(m.agent)) }; if (lone.members.length && f) tell({ station: f, at: "team", says: `${some(lone.members.map((m) => human(m.agent)))} in its team ${lone.members.length === 1 ? "is" : "are"} given nothing to do` }); } }
 

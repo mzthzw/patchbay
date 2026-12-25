@@ -133,10 +133,10 @@ const start: Schema = { oneOf: [
   object({ on: one(["condition"]), call: text("The read that gives the figure"), with: map(), figure: text("e.g. result.balance"), over: { type: "number" }, under: { type: "number" }, every: span, do: text() }, ["on", "call", "figure", "every", "do"]),
   object({ on: one(["agent"]), from: list(text()) }, ["on"]),
 ] };
-/** Where a flow is started by itself, `input` says what from the event it takes. Absent: the agent reads the event and starts it. */
-const flowStart: Schema = { oneOf: start.oneOf!.map((s) => (s.properties!.do ? { ...s, properties: { ...s.properties, input: map(true, "The flow's input, e.g. { order: = event.data.id }") } } : s)) };
+/** Where a flow is started by itself, `input` says what from the event it takes. Absent: the model reads the event and starts it. */
+const flowStart: Schema = { oneOf: start.oneOf!.map((s) => (s.properties!.do ? { ...s, properties: { ...s.properties, input: map(true, "The flow's input, e.g. { order: = event.data.id }. With it the flow starts with no model; without it the model reads what came, and starts it") } } : s)) };
 const flow = object({
-  id: text(undefined, { pattern: "^[a-z][a-z0-9_]*$" }), title: text(), about: text("What it does and when to start it"), starts: list(flowStart), input: map(field), one: text("One run at a time for each value, e.g. input.invoice"),
+  id: text(undefined, { pattern: "^[a-z][a-z0-9_]*$" }), title: text(), about: text("What it does and when to start it. The model reads this: it starts the flow by its id, as if it were a tool"), starts: list(flowStart, "What starts it by itself, beside the model, which always can. May be empty"), input: map(field), one: text("One run at a time for each value, e.g. input.invoice"),
   steps: list(flowStep), most: object({ days: whole(undefined, 1), calls: whole(undefined, 1), spend: object({ amount: { type: "number", minimum: 0 }, currency: text(undefined, { pattern: "^[A-Z]{3}$" }) }, ["amount", "currency"]) }), stuck: whoSays,
   calendar: object({ zone: text("e.g. Europe/London"), week: text("e.g. mon-fri"), hours: text("e.g. 09:00-17:00"), off: list(day, "Days nobody works") }, ["zone"], "Absent: Monday to Friday, UTC"),
   dates: map(object({ about: text(), is: text("e.g. input.start_date") }, ["about", "is"]), "Days the work hangs on, that may move. Read as dates.<name>"),

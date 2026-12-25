@@ -2,6 +2,7 @@
 // that should be there is not. The host calls `tick` every few minutes and hands over events; what to do is decided here.
 import type { Blueprint, Start } from "../blueprint/types.ts";
 import { after, working } from "../flows/time.ts";
+import { straight as itself } from "../flows/parts.ts";
 import type { Flow, FlowStart } from "../flows/types.ts";
 import type { Agent, Turned } from "./agent.ts";
 import { nextTime } from "./clock.ts";
@@ -138,7 +139,7 @@ export async function nextStart(agent: Agent, only: (way: WayIn) => boolean = ()
   return Math.min(Infinity, ...all);
 }
 /** A start that runs its flow as it is, with nothing for the model to read first. */
-export const straight = (way: WayIn): boolean => !!way.flow && (!!way.start.input || !Object.values(way.flow.input ?? {}).some((f) => f.required));
+export const straight = (way: WayIn): boolean => !!way.flow && itself(way.flow, way.start);
 /** Something happened in a platform: what starts on it begins, and runs that wait for it go on. `platform`: its name in the blueprint. `once` as above. */
 export async function happened(agent: Agent, platform: string, event: string, body: unknown, once?: string, tell?: Tell): Promise<Turned[]> {
   const ran: Turned[] = [], bare = event.startsWith(`${platform}.`) ? event.slice(platform.length + 1) : event;

@@ -142,6 +142,13 @@ test("flows: what the flow's own checks find is said at its place, once", () => 
   once({ flows: [{ ...LONG, starts: [{ ...LONG.starts[0], input: { invoice: "= event.data.id" } }] }, AGAIN], ...USED }, "flows.collect.starts.ledger.input.due", /needs "due" to start/);
   assert.match(at({ flows: [LONG, AGAIN], tests: { t: { ...USED.tests["over three weeks"], name: "t", later: [{ answers: "disputes" }] } } }, "tests.t.later.0.answers").says, /nearest: dispute|no step "disputes"/);
 });
+test("flows: the yes for taking a step back is answered in a test under the name of the call that does it", () => {
+  const of = (answers: string) => found({ flows: [{ ...LONG, steps: LONG.steps.map((x) => (x.id === "chase" ? { ...x, undo: [{ id: "gone", call: "chat.messages.send", with: { channel: "= setting.channel", text: "Forget it" } }] } : x)) }, AGAIN], platforms: OWN, tests: { t: { ...USED.tests["over three weeks"], name: "t", later: [{ answers }] } } }).filter((x) => x.at === "tests.t.later.0.answers");
+  assert.deepEqual(of("gone"), []); assert.match(of("gome")[0]!.says, /no step "gome"/);
+});
+test("flows: one that no test plays is said, with how a test starts it", () => {
+  assert.match(at({ flows: [LONG, AGAIN], platforms: OWN, tests: { t: { name: "t", say: "Hello", script: [{ say: "Hello" }], then: [{ writes: 0 }] } } }, "flows.collect").says, /no test uses "collect"; .*use: collect .*as the model would.*later/);
+});
 
 test("the outside of the file: unknown parts, wrong kinds and what is missing", () => {
   assert.match(at({ plaforms: [] }, "plaforms").says, /platforms/);

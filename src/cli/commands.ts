@@ -131,9 +131,11 @@ export const commands: Command[] = [
   {
     name: "check", about: "Hold an agent against the vendors' own descriptions: wrong calls, missing fields, scopes, limits, ways out that nothing deals with. Each with its file, line and a fix", does: "read", args: [{ ...name, required: false, about: "One agent; all of them if left out" }],
     async run(g, here) {
-      const [{ agentsIn }, { problemsOf }] = await Promise.all([agentsAt(), usedAt()]), shelf = shelfOf(here), names = g.name ? [String(g.name)] : agentsIn(here.root), all = names.map((n) => ({ name: n, problems: problemsOf(here.root, n, shelf).problems }));
+      const [{ agentsIn }, { problemsOf }] = await Promise.all([agentsAt(), usedAt()]), shelf = shelfOf(here), names = g.name ? [String(g.name)] : agentsIn(here.root), seen = names.map((n) => ({ name: n, at: problemsOf(here.root, n, shelf) })), all = seen.map((x) => ({ name: x.name, problems: x.at.problems }));
+      const flows = names.length === 1 && Array.isArray(seen[0]!.at.agent.sheet.blueprint.flows) ? seen[0]!.at.agent.sheet.blueprint.flows.filter((f) => typeof f?.id === "string") : [], begun: string[] = [];
+      if (flows.length) { const { begunWords, knownFrom } = await pathAt(), known = knownFrom(seen[0]!.at.agent.sheet.blueprint, shelf); for (const f of flows) begun.push(`flow ${f.id}: ${begunWords(f, known, flows)}.`); }
       const stops = all.flatMap((a) => a.problems).filter((p) => p.level === "stop").length, notes = all.flatMap((a) => a.problems).length - stops;
-      return { text: [...all.filter((a) => a.problems.length).map((a) => problemLines(a.name, a.problems)), names.length ? (stops || notes ? `${count(stops, "stop")}, ${count(notes, "note")}` : `${names.join(", ")}: nothing wrong`) : "There are no agents yet."].join("\n"), data: all, ok: !stops, ...(names.length === 1 ? { next: stops ? [`patchbay agent change ${names[0]} '<patch>' --from <revision> --because "..."`] : [`patchbay test ${names[0]}`] } : {}) };
+      return { text: [...all.filter((a) => a.problems.length).map((a) => problemLines(a.name, a.problems)), names.length ? (stops || notes ? `${count(stops, "stop")}, ${count(notes, "note")}` : `${names.join(", ")}: nothing wrong`) : "There are no agents yet.", ...begun].join("\n"), data: all, ok: !stops, ...(names.length === 1 ? { next: stops ? [`patchbay agent change ${names[0]} '<patch>' --from <revision> --because "..."`] : [`patchbay test ${names[0]}`] } : {}) };
     },
   },
   {
