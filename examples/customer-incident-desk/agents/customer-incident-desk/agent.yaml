@@ -636,6 +636,8 @@ rules:
   never: ["zendesk.*.delete*", "jira.*.delete*", "confluence.*.delete*", "pagerduty.*.delete*", "netsuite.invoice.*", "netsuite.customer-payment.*"]
   spend: { perDay: 40, currency: GBP }
   hide: [phone, shared_phone_number, routing_key]
+# Who is asked where nobody has asked for it: a run that began by itself.
+approvals: { standIn: helena.marchbanks@calderfold.example }
 guards:
   # Nothing may wait for a yes only because the customer wrote it: the first reply and the page would stand still at night.
   # It is safe because no tool takes an address, an account or an amount from anybody's words: they come from the record.

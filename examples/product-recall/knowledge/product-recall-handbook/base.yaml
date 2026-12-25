@@ -1,0 +1,14 @@
+patchbay: 1
+name: product-recall-handbook
+title: Recall handbook
+about: How Larkfold Pantry runs a recall. Classes and times, who does what, the ladder for shops that do not answer, returns and refunds, and the authority's form.
+sources:
+  - { id: handbook, from: folder, path: files, match: "*.md" }
+words: [["batch", "lot"], ["authority", "regulator", "National Food Safety Office", "NFSO"], ["shop", "stockist", "retailer"], ["recall desk", "recall team"]]
+answers: { cite: always, only: true }
+tests:
+  - { ask: How long do we have to report a class 1 recall?, finds: ["4 hours"] }
+  - { ask: Does a customer have to send a class 1 jar back?, finds: ["thrown away"] }
+  - { ask: What happens when a shop does not answer?, finds: ["telephone"] }
+  - { ask: What does the portal ask for in field 12?, finds: ["not accounted for"] }
+  - { ask: How do I book a holiday?, finds: [] }

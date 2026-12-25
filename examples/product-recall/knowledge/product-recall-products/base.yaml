@@ -1,0 +1,12 @@
+patchbay: 1
+name: product-recall-products
+title: Product sheets
+about: What is in each Larkfold Pantry product, its allergens, item codes, lines, how long it keeps and who tends to eat it.
+sources:
+  - { id: sheets, from: folder, path: files, match: "*.md" }
+words: [["item code", "SKU"], ["allergen", "allergens"]]
+answers: { cite: always, only: true }
+tests:
+  - { ask: Which allergens are in LP-ALM-340?, finds: ["Almonds"] }
+  - { ask: What else is made on line L?, finds: ["LP-CSH-340"] }
+  - { ask: How long does the blackcurrant preserve keep?, finds: ["24 months"] }

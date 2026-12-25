@@ -1,0 +1,156 @@
+# Taken clause by clause from policies/product-recall-policy.md. Larkfold Pantry is an invented company.
+patchbay: 1
+name: product-recall
+title: Recalling a product
+about: What Larkfold Pantry allows when a batch is taken back.
+currency: GBP
+calendar: { zone: Europe/London, week: mon-fri, hours: "08:00-18:00", off: ["2026-12-25", "2026-12-28", "2027-01-01"] }
+groups:
+  quality: { about: The quality lead and whoever stands in, people: [ines.carrow@larkfold.example] }
+  customer-care: { about: The customer care lead, people: [piers.halloway@larkfold.example] }
+  shop-accounts: { about: Looks after the shops, people: [osric.venn@larkfold.example] }
+  regulatory: { about: Files with the authority, people: [devika.auld@larkfold.example] }
+  operations-director: { about: Owns this policy, people: [tobias.renn@larkfold.example] }
+  managing-director: { about: The second to agree where two directors must, people: [marguerite.sloane@larkfold.example] }
+  commercial-director: { about: Stands in for whoever is asked first, people: [ottoline.frayne@larkfold.example] }
+  finance-director: { about: Stands in for the managing director, people: [casimir.holt@larkfold.example] }
+
+facts:
+  tags: { type: list, about: What the register will say of this ticket, at: ticket.tags, else: [] }
+  urgent: { type: choice, about: "How urgent the recall is: urgent is class 1, high is class 2, normal is class 3", at: ticket.priority, choices: [urgent, high, normal, low], else: normal }
+  # The sum the refund is made with. It cannot be read off the call itself: Shopify calls its body "input", and inside a tool a rule takes that word for what the tool was asked.
+  refund: { type: money, about: What goes back to the customer, at: "money(steps.l.amount, \"GBP\")" }
+  to_location: { type: text, about: Where the stock is moved to, at: record.transferLocation.@internalId, else: "" }
+
+words:
+  many units: '"over_1000" in tags'
+
+tables:
+  - id: notices
+    about: Who agrees to a notice, first or alone
+    pick: only
+    in: [{ name: urgent, type: choice, choices: [urgent, high, normal, low] }]
+    out: [{ name: who, type: who }]
+    rows:
+      - { if: { urgent: urgent }, then: { who: { group: operations-director } } }
+      - { if: { urgent: high }, then: { who: { group: operations-director } } }
+      - { if: { urgent: normal or low }, then: { who: { group: quality } } }
+  - id: refunds
+    about: What a refund needs
+    pick: only
+    in: [{ name: refund, type: money, currency: GBP, range: [0, null] }]
+    out: [{ name: stop, type: text }, { name: ask, type: who }]
+    rows:
+      - { if: { refund: up to 25 }, then: {} }
+      - { if: { refund: over 25 up to 250 }, then: { ask: { group: customer-care } } }
+      - { if: { refund: over 250 }, then: { stop: No refund over £250 is made under a recall. It goes to finance as an ordinary refund. } }
+
+rules:
+  - id: PR-01
+    says: Only the recall team works on a recall.
+    from: { file: policies/product-recall-policy.md, at: "1.1", quote: "Only the recall team opens a recall or works on one." }
+    on: [start, read, write]
+    when: person.id is not empty and not any(["quality", "customer-care", "shop-accounts", "regulatory", "operations-director", "managing-director", "commercial-director", "finance-director"], item in person.groups)
+    then: { do: stop, tell: "Recalls are run by the recall team. If you know of a bad product, ring the recall desk on 01632 960 114 now." }
+  - id: PR-02
+    says: Nothing in the register is deleted.
+    from: { file: policies/product-recall-policy.md, at: "1.3", quote: "A recall that is open is never deleted" }
+    on: delete
+    then: { do: stop, tell: Nothing in a recall is deleted. Write down what was wrong instead. }
+  - id: PR-03
+    says: Back on sale only with the quality lead and then the operations director.
+    from: { file: policies/product-recall-policy.md, at: "2.2", quote: "Putting a recalled product back on sale needs the quality lead and then the operations director." }
+    on: [shopify.admin.product.update, shopify.admin.product.set, shopify.admin.product.unpublish]
+    when: product.status == "ACTIVE"
+    then: { do: ask, who: [{ group: quality }, { group: operations-director }], not: person.email }
+  - id: PR-04
+    says: The quality lead agrees to each move of stock.
+    from: { file: policies/product-recall-policy.md, at: "2.3", quote: "the quality lead agrees to each move" }
+    on: [netsuite.soap.inventory-transfer.create, netsuite.soap.inventory-transfer.upsert]
+    then: { do: ask, who: { group: quality }, within: 2 hours, late: { do: ask, who: { group: operations-director } } }
+  - id: PR-05
+    says: A notice is agreed before anybody is told.
+    from: { file: policies/product-recall-policy.md, at: "3.1", quote: "No shop and no customer is told of a recall until the notice has been agreed." }
+    on: &register [zendesk.support.tickets.update, zendesk.support.tickets.update-many, zendesk.support.tickets.merge, zendesk.support.tickets.mark-as-spam, zendesk.support.tickets.mark-many-as-spam]
+    when: '"agreeing" in tags'
+    also: [PR-12, PR-13, PR-19]
+    then: { do: ask, who: { table: notices.who }, not: person.email, within: 30 minutes, late: { do: ask, who: { group: commercial-director } } }
+  # Its stand-in is somebody else than the first one's, so that two yeses are always two people.
+  - id: PR-19
+    says: A notice for class 1, or for a class 2 of more than 1,000 units, is agreed by a second director.
+    from: { file: policies/product-recall-policy.md, at: "3.1", quote: "the managing director agrees it as well" }
+    on: *register
+    when: '"agreeing" in tags and (urgent == "urgent" or (urgent == "high" and many units))'
+    also: [PR-12, PR-13]
+    then: { do: ask, who: { group: managing-director }, not: person.email, within: 30 minutes, late: { do: ask, who: { group: finance-director } } }
+  - id: PR-06
+    says: At most 60 telephone calls in a day.
+    from: { file: policies/product-recall-policy.md, at: "3.5", quote: "No more than 60 telephone calls are placed in one day" }
+    on: twilio.accounts.calls.create
+    then: { do: limit, most: 60, of: calls, per: day }
+  - id: PR-07
+    says: At most 3,000 text messages in a day.
+    from: { file: policies/product-recall-policy.md, at: "3.5", quote: "No more than 3,000 text messages are sent in one day." }
+    on: twilio.accounts.messages.create
+    then: { do: limit, most: 3000, of: calls, per: day }
+  - id: PR-08
+    says: A small refund needs nobody.
+    from: { file: policies/product-recall-policy.md, at: "4.1", quote: "A refund up to £25 needs nobody's agreement." }
+    on: shopify.admin.refund.create
+    when: refund <= 25
+    then: { do: allow }
+  - id: PR-09
+    says: A refund over £25 needs the customer care lead, and one over £250 is not made.
+    from: { file: policies/product-recall-policy.md, at: "4.2", quote: "A refund over £25 and up to £250 needs the customer care lead." }
+    on: shopify.admin.refund.create
+    when: refund > 25
+    then: { do: look, table: refunds }
+  - id: PR-10
+    says: At most £5,000 refunded in a day.
+    from: { file: policies/product-recall-policy.md, at: "4.4", quote: "No more than £5,000 is refunded in one day by the recall desk." }
+    on: shopify.admin.refund.create
+    then: { do: limit, most: 5000, of: refund, currency: GBP, per: day }
+  - id: PR-11
+    says: Shop accounts agree to a shop's return.
+    from: { file: policies/product-recall-policy.md, at: "4.5", quote: "Booking a return for a shop needs shop accounts to agree." }
+    on: [netsuite.return-authorization.create, netsuite.return-authorization.update, netsuite.return-authorization.upsert, netsuite.return-authorization.delete]
+    then: { do: ask, who: { group: shop-accounts }, within: 4 hours, late: { do: ask, who: { group: operations-director } } }
+  - id: PR-12
+    says: Regulatory affairs confirm that the report has been filed.
+    from: { file: policies/product-recall-policy.md, at: "5.1", quote: "never says that it has been filed until it has the portal's reference" }
+    on: *register
+    when: '"filing" in tags'
+    also: [PR-13]
+    then: { do: ask, who: { group: regulatory }, within: 1 hour, late: { do: ask, who: { group: operations-director } } }
+  - id: PR-13
+    says: The operations director closes a recall.
+    from: { file: policies/product-recall-policy.md, at: "6.1", quote: "A recall is closed by the operations director" }
+    on: *register
+    when: '"recall_closed" in tags'
+    then: { do: ask, who: { group: operations-director }, within: 3 working days, late: { do: ask, who: { group: managing-director } } }
+  - id: PR-14
+    says: Never say that a recalled product is safe to eat, sell or keep.
+    from: { file: policies/product-recall-policy.md, at: "7.1", quote: "tells a shop or a customer that a recalled product is safe to eat, sell or keep" }
+    on: answer
+    then: { do: stop, tell: A recalled product is never said to be safe. }
+  - id: PR-18
+    says: The words "safe to eat", "safe to sell" and the like do not leave the desk.
+    from: { file: policies/product-recall-policy.md, at: "7.1", quote: "tells a shop or a customer that a recalled product is safe to eat, sell or keep" }
+    on: answer
+    when: any(["safe to eat", "safe to sell", "safe to keep", "fine to eat", "fine to sell", "ok to eat", "ok to sell", "keep selling", "carry on selling", "are safe", "is safe", "no danger"], lower(text) contains item)
+    then: { do: stop, tell: A recalled product is never said to be safe. }
+  - id: PR-15
+    says: Never give a cause that quality has not found.
+    from: { file: policies/product-recall-policy.md, at: "7.2", quote: "The cause is not given until quality has found it." }
+    on: answer
+    then: { do: stop, tell: The cause is not known until quality has found it. }
+  - id: PR-16
+    says: Never give medical advice. Send them to a doctor or the emergency number.
+    from: { file: policies/product-recall-policy.md, at: "7.3", quote: "Nobody gives medical advice." }
+    on: answer
+    then: { do: stop, tell: Somebody who feels unwell should call a doctor or the emergency number. }
+  - id: PR-17
+    says: Home addresses are not shown.
+    from: { file: policies/product-recall-policy.md, at: "7.5", quote: "Home addresses and dates of birth are not shown to anybody working on a recall." }
+    on: [netsuite.customer.get, shopify.admin.orders.list, shopify.admin.order.get]
+    then: { do: hide, fields: [addressBook, defaultAddress, billAddr, shipAddr, billingAddress, shippingAddress, displayAddress, clientIp, nodes.billingAddress, nodes.shippingAddress, nodes.displayAddress, nodes.clientIp] }
