@@ -37,6 +37,13 @@
     "in": "header",
     "name": "Authorization",
     "prefix": "Bearer "
+   },
+   {
+    "kind": "oauth-code",
+    "authorize": "https://marketplace.stripe.com/oauth/v2/authorize",
+    "token": "https://api.stripe.com/v1/oauth/token",
+    "pkce": false,
+    "refresh": true
    }
   ]
  },
@@ -2309,6 +2316,16 @@
     "token": "https://api.box.com/oauth2/token",
     "pkce": false,
     "refresh": true
+   },
+   {
+    "kind": "key",
+    "in": "header",
+    "name": "Authorization",
+    "prefix": "Bearer "
+   },
+   {
+    "kind": "oauth-client",
+    "token": "https://api.box.com/oauth2/token"
    }
   ]
  },
@@ -3491,6 +3508,13 @@
     "kind": "key",
     "in": "header",
     "name": "DD-APPLICATION-KEY"
+   },
+   {
+    "kind": "oauth-code",
+    "authorize": "https://app.datadoghq.com/oauth2/v1/authorize",
+    "token": "https://api.datadoghq.com/api/v2/oauth2/token",
+    "pkce": true,
+    "refresh": true
    }
   ]
  },
@@ -3952,6 +3976,11 @@
     "token": "https://account.docusign.com/oauth/token",
     "pkce": false,
     "refresh": true
+   },
+   {
+    "kind": "jwt",
+    "token": "https://account.docusign.com/oauth/token",
+    "note": "JWT grant: signed with the integration key's RSA private key, for a user who has agreed to it"
    }
   ]
  },
@@ -3990,6 +4019,12 @@
     "token": "https://api.dropboxapi.com/oauth2/token",
     "pkce": true,
     "refresh": true
+   },
+   {
+    "kind": "key",
+    "in": "header",
+    "name": "Authorization",
+    "prefix": "Bearer "
    }
   ]
  },
@@ -5605,6 +5640,13 @@
    {
     "kind": "oauth-client",
     "token": "https://auth.greenhouse.io/token"
+   },
+   {
+    "kind": "oauth-code",
+    "authorize": "https://auth.greenhouse.io/authorize",
+    "token": "https://auth.greenhouse.io/token",
+    "pkce": false,
+    "refresh": true
    }
   ]
  },
@@ -6424,6 +6466,13 @@
     "in": "header",
     "name": "Authorization",
     "prefix": "Klaviyo-API-Key "
+   },
+   {
+    "kind": "oauth-code",
+    "authorize": "https://www.klaviyo.com/oauth/authorize",
+    "token": "https://a.klaviyo.com/oauth/token",
+    "pkce": true,
+    "refresh": true
    }
   ]
  },
@@ -6744,6 +6793,10 @@
     "kind": "key",
     "in": "header",
     "name": "Authorization"
+   },
+   {
+    "kind": "oauth-client",
+    "token": "https://api.linear.app/oauth/token"
    }
   ],
   "discover": {
@@ -8541,6 +8594,10 @@
     "in": "header",
     "name": "Authorization",
     "prefix": "Token token="
+   },
+   {
+    "kind": "oauth-client",
+    "token": "https://identity.pagerduty.com/oauth/token"
    }
   ]
  },
@@ -10439,6 +10496,10 @@
     "kind": "key",
     "in": "header",
     "name": "X-Shopify-Access-Token"
+   },
+   {
+    "kind": "oauth-client",
+    "token": "https://{shop}.myshopify.com/admin/oauth/access_token"
    }
   ],
   "discover": {
@@ -10824,6 +10885,11 @@
     "in": "header",
     "name": "Authorization",
     "prefix": "Bearer "
+   },
+   {
+    "kind": "jwt",
+    "token": "",
+    "note": "Key pair: a JWT signed with the user's private key, sent as the bearer token"
    }
   ]
  },
@@ -12720,6 +12786,10 @@
     "kind": "basic",
     "user": "{email}/token",
     "secret": "API token"
+   },
+   {
+    "kind": "oauth-client",
+    "token": "https://{subdomain}.zendesk.com/oauth/tokens"
    }
   ]
  },
@@ -14278,6 +14348,11 @@
     "in": "header",
     "name": "Authorization",
     "prefix": "Bearer "
+   },
+   {
+    "kind": "jwt",
+    "token": "https://{host}/oauth/token",
+    "note": "A SAML 2.0 assertion signed with the private key of the registered certificate, swapped for a token (grant type saml2-bearer)"
    }
   ]
  },
@@ -14307,6 +14382,16 @@
     "token": "https://login.microsoftonline.com/{tenantId}/oauth2/v2.0/token",
     "scopes": {
      "https://{host}/.default": "Everything the app has been given"
+    }
+   },
+   {
+    "kind": "oauth-code",
+    "authorize": "https://login.microsoftonline.com/{tenantId}/oauth2/v2.0/authorize",
+    "token": "https://login.microsoftonline.com/{tenantId}/oauth2/v2.0/token",
+    "pkce": true,
+    "refresh": true,
+    "scopes": {
+     "https://{host}/user_impersonation": "Whatever the person who signs in may do"
     }
    }
   ]
@@ -14645,6 +14730,13 @@
     "kind": "basic",
     "user": "API key",
     "secret": "X"
+   },
+   {
+    "kind": "oauth-code",
+    "authorize": "https://{org}.myfreshworks.com/org/oauth/v2/authorize",
+    "token": "https://{org}.myfreshworks.com/org/oauth/v2/token",
+    "pkce": false,
+    "refresh": true
    }
   ]
  },
@@ -14736,6 +14828,10 @@
     "kind": "basic",
     "user": "Consumer key",
     "secret": "Consumer secret"
+   },
+   {
+    "kind": "signed",
+    "scheme": "OAuth 1.0a with HMAC-SHA256, for a shop on plain http"
    }
   ]
  },

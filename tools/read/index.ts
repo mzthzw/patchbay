@@ -23,12 +23,13 @@ import { readTelegram } from "./telegram.ts";
 import { readTypescript } from "./typescript.ts";
 import { readWordpress } from "./wordpress.ts";
 import { readWsdl } from "./wsdl.ts";
+import { readZendeskEvents } from "./zendesk.ts";
 
 const READERS: Partial<Record<Source["kind"], Reader>> = {
   openapi: readOpenapi, swagger: readOpenapi, discovery: readDiscovery, wsdl: readWsdl, graphql: readGraphql, odata: readOdata, smithy: readSmithy, postman: readPostman, typescript: readTypescript, pages: readPages, reference: readReference,
 };
 /** Sources that need more than their kind says. */
-const SPECIAL: Record<string, Reader> = { canvas: readCanvas, "telegram-bot": readTelegram, wordpress: readWordpress, "salesforce-objects": readSalesforce, "servicenow-rest": readServicenow, "netsuite-rest": readNetsuiteRest, "netsuite-soap": readNetsuiteSoap, "meta-graph": readMeta, slack: readSlack, "microsoft-graph": readGraph, "quickbooks-online": readQuickbooks, erpnext: readErpnext, "dynamics-365-sales": readDataverse, bullhorn: readBullhorn };
+const SPECIAL: Record<string, Reader> = { canvas: readCanvas, "telegram-bot": readTelegram, wordpress: readWordpress, "salesforce-objects": readSalesforce, "servicenow-rest": readServicenow, "netsuite-rest": readNetsuiteRest, "netsuite-soap": readNetsuiteSoap, "meta-graph": readMeta, slack: readSlack, "microsoft-graph": readGraph, "quickbooks-online": readQuickbooks, erpnext: readErpnext, "dynamics-365-sales": readDataverse, bullhorn: readBullhorn, "zendesk-events": readZendeskEvents };
 
 export function read(files: Files, source: Source): Reading {
   const special = SPECIAL[source.id], reader = special ?? READERS[source.kind];

@@ -38,29 +38,6 @@
     }
    ],
    "from": "https://developer.paypal.com/api/rest/"
-  },
-  {
-   "auth": "oauth-code",
-   "name": "Log in with PayPal",
-   "as": "person",
-   "fields": [
-    {
-     "name": "client_id",
-     "label": "Client ID",
-     "secret": false,
-     "find": "Your REST app; add the return URL under Advanced Settings"
-    },
-    {
-     "name": "client_secret",
-     "label": "Client secret",
-     "secret": true,
-     "find": "Your REST app; add the return URL under Advanced Settings"
-    }
-   ],
-   "back": "unknown",
-   "make": "https://developer.paypal.com/docs/log-in-with-paypal/integrate/",
-   "from": "https://developer.paypal.com/docs/log-in-with-paypal/integrate/",
-   "lasts": "Live use needs PayPal's review, which takes weeks"
   }
  ],
  "sandbox": {

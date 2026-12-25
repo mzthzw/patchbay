@@ -39,28 +39,6 @@
     }
    ],
    "from": "https://docs.bigcommerce.com/developer/docs/overview/api-fundamentals/api-accounts"
-  },
-  {
-   "auth": "oauth-code",
-   "name": "App OAuth",
-   "as": "person",
-   "fields": [
-    {
-     "name": "client_id",
-     "label": "Client ID",
-     "secret": false,
-     "find": "Developer Portal, app profile"
-    },
-    {
-     "name": "client_secret",
-     "label": "Client secret",
-     "secret": true,
-     "find": "Developer Portal, app profile"
-    }
-   ],
-   "back": "unknown",
-   "make": "https://docs.bigcommerce.com/developer/docs/integrations/apps/guide/auth",
-   "from": "https://docs.bigcommerce.com/developer/docs/integrations/apps/guide/auth"
   }
  ],
  "sandbox": {

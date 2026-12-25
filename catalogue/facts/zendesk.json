@@ -283,7 +283,7 @@
  "events": {
   "how": "webhook",
   "signed": "X-Zendesk-Webhook-Signature",
-  "says": "Signature is HMAC-SHA256 over the timestamp plus the raw body, in base64.",
+  "says": "Signature is HMAC-SHA256 over the timestamp plus the raw body, in base64. For what happens to tickets, Zendesk's guide connects the webhook to a trigger or automation instead (subscription conditional_ticket_events), and the trigger decides what is sent.",
   "from": "https://developer.zendesk.com/documentation/webhooks/verifying/"
  }
 }

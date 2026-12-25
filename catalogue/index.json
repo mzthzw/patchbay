@@ -42288,9 +42288,16 @@
     "words": 157,
     "records": 195
    },
-   "bytes": 60274,
-   "sha256": "8aad65e780f3561611ca1293516869a65f9dbda1bddfe5a7ca0be89ba846d0a4",
+   "bytes": 62418,
+   "sha256": "1ed3941191f58d2835e5a33d884b4fcdf7c3f37fb269f5e611ea2887dbf28d70",
    "sources": [
+    {
+     "id": "zendesk-events",
+     "name": "Webhook event types",
+     "operations": 0,
+     "skipped": 0,
+     "redistribute": false
+    },
     {
      "id": "zendesk-support",
      "name": "Support API",

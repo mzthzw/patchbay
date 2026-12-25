@@ -53,8 +53,29 @@ const STANDS = /^(pending|active|inactive|done|incoming|approaching|expiring|ret
 const HOW = /^(partially|fully|partly|auto|automatically|manually|successfully|almost|not|first|now|already|temporarily|permanently)$/;
 const MASS = /^(status|stock|inventory|data|settings|information|payroll|balance|metadata|money|media|content|feedback|availability|access)$/;
 
+/** Names that no rule reads rightly. */
+const SAID: Record<string, { says: string; record: string }> = {
+  "zen:event-type:access_log.created": { says: "Somebody's access is logged", record: "access log" },
+  "zen:event-type:agent.channel_created": { says: "An agent is given a channel", record: "agent" },
+  "zen:event-type:agent.channel_deleted": { says: "A channel is taken from an agent", record: "agent" },
+  "zen:event-type:omnichannel_config.omnichannel_routing_feature_changed": { says: "Omnichannel routing is turned on or off", record: "omnichannel routing" },
+  "zen:event-type:ticket.attachment_linked_to_comment": { says: "An attachment is linked to a ticket's comment", record: "ticket attachment" },
+  "zen:event-type:ticket.attachment_redacted_from_comment": { says: "An attachment is redacted from a ticket's comment", record: "ticket attachment" },
+  "zen:event-type:ticket.comment_made_private": { says: "A ticket comment is made private", record: "ticket comment" },
+  "zen:event-type:ticket.marked_as_spam": { says: "A ticket is marked as spam", record: "ticket" },
+  "zen:event-type:ticket.soft_deleted": { says: "A ticket is deleted, and can still be brought back", record: "ticket" },
+  "zen:event-type:ticket.task_due_at_changed": { says: "The due date of a ticket changed", record: "ticket" },
+  "zen:event-type:ticket.type_changed": { says: "The type of a ticket changed", record: "ticket" },
+  "zen:event-type:user.active_changed": { says: "A user is made active or inactive", record: "user" },
+  "zen:event-type:user.suspended_changed": { says: "A user is suspended, or no longer so", record: "user" },
+};
+
 export function inWords(id: string): { says: string; record?: string } {
-  const bare = id.replace(/^[a-z]+(\.[a-z]+)+\.webhooks\./, "").replace(/^(jira|com):/, "").replace(/^com\.[a-z]+\./, "").replace(/[._](v?\d+)$/, "");
+  if (SAID[id]) return SAID[id];
+  // Figures, not things that happen: "messaging_live_metrics.average_handle_time_all".
+  const figure = /^zen:event-type:messaging_live_metrics\.(\w+)$/.exec(id)?.[1];
+  if (figure) return { says: `Live messaging figure: ${figure.replace(/_all$/, "_over_all").replace(/_group$/, "_by_group").replace(/_via_type$/, "_by_channel").replace(/_/g, " ")}`, record: "live messaging figure" };
+  const bare = id.replace(/^zen:event-type:/, "").replace(/^[a-z]+(\.[a-z]+)+\.webhooks\./, "").replace(/^(jira|com):/, "").replace(/^com\.[a-z]+\./, "").replace(/[._](v?\d+)$/, "");
   const split = (keep: boolean) => bare.split(/[:/.]+/).map((g) => words(g).map((w) => w.toLowerCase()).filter((w) => keep || !/^(events?|webhooks?|type)$/.test(w))).filter((g) => g.length);
   // "event.updated" and "webhook_failed" are about nothing else.
   let groups = split(false);

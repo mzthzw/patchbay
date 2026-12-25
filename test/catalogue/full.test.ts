@@ -1,8 +1,11 @@
 // The catalogue as it stands in this folder, not a made-up one.
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { check } from "../../src/blueprint/check.ts";
+import { shelfOf } from "../../src/blueprint/shelf.ts";
+import type { Blueprint } from "../../src/blueprint/types.ts";
 import { Catalogue } from "../../src/catalogue/index.ts";
 import { unpack, type PlatformFile } from "../../src/catalogue/store.ts";
 import type { Platform, Source } from "../../src/catalogue/types.ts";
@@ -53,4 +56,36 @@ test("a call read from pages is there once: few ids are told apart only by a num
     const said = new Set(operations.map((o) => `${o.call.protocol === "rest" ? o.call.method : ""} ${o.call.path.replace(/\{[^}]*\}/g, "{}")} ${o.title}`));
     assert.ok(said.size >= operations.length * 0.98, `${id}: ${operations.length} calls, ${said.size} different`);
   }
+});
+
+test("every way to sign in that a facts file names is one the catalogue has, and check takes it", () => {
+  const shelf = shelfOf(new Catalogue(undefined, { local: false }), { facts: join(CATALOGUE, "facts") }), wrong: string[] = [], unknown: string[] = [];
+  /** What check has against signing in to it this way. The agent lacks other things, which are not asked about here. */
+  const refused = (id: string, auth: string) => check({ patchbay: 1, name: "one-way", title: "One way", job: "Looks at one thing.", platforms: [{ id, as: auth === "oauth-code" ? "person" : "service", auth }], tools: [], starts: [], rules: { ask: {} }, tests: [], fronts: [], model: { id: "none", through: "anthropic" }, host: { id: "docker" } } as unknown as Blueprint, shelf)
+    .filter((p) => p.level === "stop" && p.at === `platforms.${id}.auth`).map((p) => p.says);
+  assert.equal(refused("paypal", "oauth-code").length, 1, "check says so where there is no such way");
+  let tried = 0;
+  for (const file of readdirSync(join(CATALOGUE, "facts")).filter((f) => f.endsWith(".json"))) {
+    const id = file.slice(0, -5), ways = shelf.facts(id)?.ways ?? [], platform = shelf.platform(id);
+    if (!ways.length) continue;
+    if (!platform) { unknown.push(id); continue; }
+    for (const w of ways) {
+      tried++;
+      if (!platform.auth.some((a) => a.kind === w.auth)) wrong.push(`${id}: "${w.name}" is ${w.auth}, which its entry in platforms.json lacks`);
+      for (const says of refused(id, w.auth)) wrong.push(`${id}, ${w.name}: ${says}`);
+    }
+  }
+  assert.ok(tried > 100, `only ${tried} ways were looked at`);
+  assert.deepEqual(wrong, []);
+  // No description of Sage Accounting may be used, and BigQuery is reached as one part of google-cloud.
+  assert.deepEqual(unknown, ["google-bigquery", "sage-accounting"]);
+});
+
+test("Zendesk tells of its events by the names that arrive, each said in words", () => {
+  const events = new Catalogue(undefined, { local: false }).events("zendesk"), said = (id: string) => events.find((e) => e.id === `zen:event-type:${id}`)?.says;
+  assert.ok(events.length >= 140, `${events.length} events`);
+  assert.equal(said("ticket.created"), "A ticket is created");
+  assert.equal(said("ticket.type_changed"), "The type of a ticket changed");
+  assert.equal(said("user.created"), "A user is created");
+  assert.deepEqual(events.filter((e) => /zen|event-type|undefined/i.test(e.says)), []);
 });

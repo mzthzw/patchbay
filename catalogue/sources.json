@@ -67024,6 +67024,22 @@
   }
  },
  {
+  "id": "zendesk-events",
+  "platform": "zendesk",
+  "name": "Webhook event types",
+  "kind": "reference",
+  "url": "https://developer.zendesk.com/api-reference/webhooks/event-types/webhook-event-types/",
+  "refs": "https://developer.zendesk.com/api-reference/webhooks/event-types/",
+  "docs": "https://developer.zendesk.com/api-reference/webhooks/event-types/webhook-event-types/",
+  "licence": "No licence stated by the vendor",
+  "redistribute": false,
+  "pulled": {
+   "at": "2026-12-25",
+   "sha256": "99df48dce11079ab25ed48beabcd7a055ce50d3b66e6c2f76220869015d64a04",
+   "bytes": 6274680
+  }
+ },
+ {
   "id": "zendesk-support",
   "platform": "zendesk",
   "name": "Support API",
