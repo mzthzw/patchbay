@@ -6,7 +6,7 @@ const cell = (s: string) => s.replaceAll("|", "\\|").replace(/\s*\n\s*/g, " "), 
 
 /** `holds`: what the files and folders are, by path. */
 export function readMe(whole: Whole, out: Out, written: Written, holds: Record<string, string>): { path: string; text: string } {
-  const b = whole.blueprint, differs = written.carries.filter((c) => c.how === "not" || c.so);
+  const b = whole.blueprint, differs = written.carries.filter((c) => c.how === "not" || c.so).sort((x, y) => Number(y.how === "not") - Number(x.how === "not"));
   const lines = [
     `# ${b.title}`, "", b.job.trim(), "", `Written for ${out.for}.`, "",
     "## What is in this folder", "", ...Object.entries(holds).filter(([p]) => written.files.some((f) => f.path === p || (p.endsWith("/") && f.path.startsWith(p)))).map(([p, says]) => `- \`${p}\` ${says}`), "",

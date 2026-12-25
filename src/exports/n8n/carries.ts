@@ -5,7 +5,7 @@ import type { PlatformUse } from "../../blueprint/types.ts";
 import type { FlowStep } from "../../flows/types.ts";
 import { heldBy } from "../../rules/book.ts";
 import { eventsOf } from "../flows.ts";
-import { movesMoney, partsOf } from "../parts.ts";
+import { byAmount, movesMoney, partsOf, unnamed } from "../parts.ts";
 import { approvalsOf, capsOf } from "../../runtime/settings.ts";
 import { quietOf } from "../../runtime/quiet.ts";
 import { scopesOf } from "../scopes.ts";
@@ -77,7 +77,7 @@ export function carriesOf(all: One): Carry[] {
   }
   if (all.tables.some((t) => t.name === tableName(whole, "done"))) add("rules.earlier", `Calls that a rule looks back at are kept in the data table ${tableName(whole, "done")}`, "own", { part: EARLIER, so: `What they gave is kept there too, and passed over after ${DAYS} days. Who can open the data tables of this n8n can read it.` });
   if (b.rules.spend) add("rules.spend", `At most ${b.rules.spend.perDay} ${b.rules.spend.currency} moved in a day: held in Go through the rules, and added up in the data table ${tableName(whole, "counts")}`, "code", { part: "Go through the rules", so: "It is added up before the call is made, so a payment that the platform then refuses counts too, until the next day." });
-  settingLines(whole, add);
+  settingLines(all, add);
   if (b.rules.hide?.length) add("rules.hide", "Runs that went well are not kept by n8n, so no personal detail stays in its log", "own", { so: "n8n cannot blank single fields. Runs that failed are kept whole, for whoever looks into them." });
   if (b.handover) {
     const h = b.handover, hand = all.hand!, most = h.over && `${h.over.amount}${h.over.currency ? ` ${h.over.currency}` : ""}`, on = (h.on ?? []).filter((x) => ["rule", "amount", "no right to it"].includes(x)), lost = [
@@ -149,10 +149,13 @@ function flowLines(all: One, f: FlowFlow, add: (at: string, says: string, how: C
 }
 
 /** The agent's settings: those that decide about money are held as code, and what n8n has no part for is named with what to do. */
-function settingLines(whole: Whole, add: (at: string, says: string, how: Carry["how"], more?: Partial<Carry>) => void): void {
-  const b = whole.blueprint, { two, notOwn, standIn, expires, nobody, remind } = approvalsOf(b), caps = capsOf(b), held = { part: "Go through the rules" };
+function settingLines({ whole, team }: One, add: (at: string, says: string, how: Carry["how"], more?: Partial<Carry>) => void): void {
+  const all = [{ whole }, ...team], b = whole.blueprint, { two, notOwn, standIn, expires, nobody, remind } = approvalsOf(b), caps = capsOf(b), held = { part: "Go through the rules" };
+  if (all.some((o) => byAmount(o.whole))) add("limits.each payment on its own", "Amounts are held for each payment on its own, and not added up over the day", "not", { so: "Two payments of 400 to the same place both pass a limit of 500. In Patchbay's own tests they are added up, so more is asked about there than here. For a limit over several payments, set how much money it may move in a day: that one is added up here." });
+  if (all.some((o) => o.whole.blueprint.guards?.limits?.some((l) => l.writes !== undefined))) add("limits.a list counts as one", "A limit on writes counts calls, and not the records in them", "not", { so: "One call that changes a list of 50 records counts as one write. Have calls that take a list ask first, where that matters." });
+  if (unnamed(all.map((o) => o.whole))) add("approvals.nobody named", "Work that starts by itself can be agreed to by whoever has the link to the question", "not", { so: "Nobody is named who says yes when no person asked for it, so the question goes to whoever looks after the agent. Name somebody: under Rules, who says yes, and in a flow, who each question goes to. Put the question where only they can read it." });
   const count = "Under Guardrails, a limit on calls or writes for each conversation or day is carried: set one there.";
-  if (caps.amount) add("limits.amount", `Never more than ${caps.amount.most} ${caps.amount.currency} in one go, whoever says yes: held in Go through the rules. What cannot be told is not done`, "code", held);
+  if (caps.amount) add("limits.amount", `Never more than ${caps.amount.most} ${caps.amount.currency} in one payment, whoever says yes: held in Go through the rules. What cannot be told is not done`, "code", held);
   if (b.guards?.twice !== "mark" && movesMoney(whole)) add("guards.twice", `The same payment within six days asks first, and says when it went before: held in Go through the rules, and remembered in the data table ${tableName(whole, "counts")}`, "code", { ...held, so: "It is remembered before the call is made, so one that the platform then refuses is asked about too when it is tried again." });
   if (two) add("approvals.two", `Over ${two.over} ${two.currency} two are asked, one after the other: held in Go through the rules`, "code", { ...held, so: "n8n does not say who pressed the button. So two have to be asked in two places: where both questions would go to the same person or group, nothing is done. Somebody who can read both places could still answer both." });
   if (notOwn === "no") add("approvals.notOwn", "A payment is never put to whoever asked for it: held in Go through the rules, where the question goes to somebody else, or nothing is done", "code", { ...held, so: "n8n does not say who pressed the button. Where a group or a channel is asked, somebody in it could agree to their own request. Name a person instead, or a group they are not in." });

@@ -176,6 +176,12 @@
       "so": "A value that stands only in such text is not held back by itself here. Have every write that could use one ask first."
     },
     {
+      "at": "approvals.nobody named",
+      "says": "Work that starts by itself can be agreed to by whoever has the link to the question",
+      "how": "not",
+      "so": "Nobody is named who says yes when no person asked for it, so the question goes to whoever looks after the agent. Name somebody: under Rules, who says yes, and in a flow, who each question goes to. Put the question where only they can read it."
+    },
+    {
       "at": "rules.books.credit-control.CC-02",
       "says": "Written out as code in Go through the rules",
       "how": "code",

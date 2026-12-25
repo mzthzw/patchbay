@@ -224,6 +224,15 @@ describe("settings about a yes and about amounts, written out", () => {
     const again = await both(books, [pounds(5), pounds(6), pounds(5)]); assert.equal(again.went, 2); assert.match(again.asked[0]!, /The same went out already on 15 June, to the same place and for the same amount/);
     assert.equal((await both((b) => { books(b); b.guards = { twice: "mark" }; }, [pounds(5), pounds(5)])).went, 2);
   });
+  it("n8n says first that amounts are held one payment at a time, that a list is one write, and that nobody is named, each only where it is so", async () => {
+    const OWN = "limits.each payment on its own", LIST = "limits.a list counts as one", OPEN = "approvals.nobody named", has = (b: Blueprint, out = n8n) => out.plan(whole(b)).filter((c) => [OWN, LIST, OPEN].includes(c.at)).map((c) => { assert.equal(c.how, "not"); return c.at; }), never = { read: "never", money: "never", create: "never" };
+    const plain = set({}, { guards: { twice: "mark" } }, never), limit = set({}, { guards: { twice: "mark" }, limits: { amount: { most: 500, currency: "GBP" } } }, never), daily = [{ on: "schedule", cron: "0 9 * * *", zone: "Europe/London", do: { say: "Look" } }];
+    assert.deepEqual(has(agent(plain)), []); assert.deepEqual(has(agent(limit)), [OWN]); assert.deepEqual(has(agent(set({ two }, { guards: { twice: "mark" } }, never))), [OWN]);
+    assert.deepEqual(has(agent(set({}, { guards: { twice: "mark", limits: [{ per: "day", writes: 10 }] } }, never))), [LIST]);
+    assert.deepEqual(has(agent(set({}, { starts: daily }))), [OPEN]); assert.deepEqual(has(agent(set({}, { starts: daily })), make), [OPEN]);
+    const who = "xero.accounting.contacts.get", named = whole(agent(set({}, { starts: daily }))); named.blueprint.rules.approver = { platform: "xero", call: who, field: "result.Contacts.EmailAddress" }; named.calls[who] = op(who)!; for (const out of [n8n, make]) assert.ok(!out.plan(named).some((c) => c.at === OPEN)); assert.deepEqual(has(agent(set({ two })), make), []);
+    const paper = (await n8n.write(whole(agent(limit)), {} as never)).files.find((f) => f.path === "read-me.md")!.text; assert.match(paper.split("## What is different here")[1]!.split("\n## ")[0]!, /each payment on its own.*Two payments of 400 to the same place both pass a limit of 500/);
+  });
   it("each setting has its line, those about money as code, and one left out is noticed", () => {
     const w = whole(agent(set({ two, notOwn: "no", standIn: INES, remind: "4 hours", expires: "7 days", nobody: "owner" }, { limits: { amount: { most: 1000, currency: "GBP" }, writes: 5, sends: 5, samePerson: 2, recordDay: 3, personDay: 50, talk: 100 }, work: { quiet: [{ from: "20:00", to: "07:00" }] } }))); w.blueprint.platforms[0]!.perDay = 100;
     const names = ["guards.twice", "limits.amount", "approvals.two", "approvals.notOwn", "approvals.standIn", "approvals.expires", "approvals.nobody", "approvals.remind", ...["writes", "sends", "samePerson", "recordDay", "personDay", "talk"].map((x) => `limits.${x}`), "platforms.stripe.perDay", "work.quiet"];

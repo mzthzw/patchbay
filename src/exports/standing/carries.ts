@@ -2,7 +2,7 @@
 // The same lines serve every target of that kind; what one does with parts of its own is given to it.
 import { heldBy } from "../../rules/book.ts";
 import { every } from "../flows.ts";
-import { partsOf } from "../parts.ts";
+import { partsOf, unnamed } from "../parts.ts";
 import type { Carry, Whole } from "../types.ts";
 
 type Line = Omit<Carry, "at">;
@@ -50,5 +50,6 @@ export function besideOf(whole: Whole, named: string, own: (at: string) => Line 
     if (k === "handover") return back("Handed to a person from there, with what was said and done");
     return { says: "This part", how: "not", so: `It is not written for ${named} yet. Write the agent as a project to have it.` };
   };
-  return partsOf(whole).map((p) => ({ at: p.at, ...(p.platform ? { platform: p.platform } : {}), ...(own(p.at) ?? line(p.at)) }));
+  const open: Carry[] = unnamed([whole, ...whole.team]) ? [{ at: "approvals.nobody named", says: "Work that starts by itself can be agreed to by whoever has the link to the question", how: "not", so: "Nobody is named who says yes when no person asked for it, so the question goes to the addresses in NEWS_TO. Name somebody: under Rules, who says yes, and in a flow, who each question goes to." }] : [];
+  return [...partsOf(whole).map((p) => ({ at: p.at, ...(p.platform ? { platform: p.platform } : {}), ...(own(p.at) ?? line(p.at)) })), ...open];
 }

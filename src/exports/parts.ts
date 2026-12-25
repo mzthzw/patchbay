@@ -5,6 +5,9 @@ import type { Step } from "../blueprint/types.ts";
 import type { Problem } from "../server/api.ts";
 import { approvalsOf, capsOf } from "../runtime/settings.ts";
 import { quietOf } from "../runtime/quiet.ts";
+import { bookOnMoney } from "./coins.ts";
+import { readFlow } from "./flows.ts";
+import { rulesCode } from "./rules.ts";
 import type { Carry, Login, Out, Whole } from "./types.ts";
 
 export interface Part { at: string; says: string; /** Its id in the catalogue, not its alias here. */ platform?: string }
@@ -103,3 +106,13 @@ export const oneForAll = (name: string, title: string, target: string): Carry =>
   at: `platforms.${name}.rights`, says: `${target} makes every ${title} call with one stored login`, how: "not",
   so: `Whoever talks to the agent can do in ${title} what that one account can do, and ${title} records the account and not the person. Give the account the fewest rights that will do, or write the output with the small service, which keeps each person's own sign-in.`,
 });
+/** Whether an amount decides something: who is asked, or whether it goes at all. What it may move in a day is added up by itself, and is not one of these. */
+export function byAmount(whole: Whole): boolean {
+  const b = whole.blueprint;
+  return movesMoney(whole) && (!!capsOf(b).amount || !!approvalsOf(b).two || !!b.handover?.over || b.tools.some((t) => typeof t.ask === "object") || whole.books.some((k) => bookOnMoney(k) || k.rules.some((r) => /amount|total|price|value/i.test(r.when ?? "") && /[<>]/.test(r.when ?? ""))));
+}
+/** Whether an agent, or one of its team, begins by itself and can then ask for a yes with nobody named who gives it. */
+export function unnamed(all: Whole[]): boolean {
+  const begins = all.some(({ blueprint: b }) => [...b.starts, ...(b.flows ?? []).flatMap((f) => f.starts)].some((s) => s.on !== "message" && s.on !== "agent"));
+  return begins && all.some((w) => rulesCode(w).asked.some((a) => a.key === "person") || (w.blueprint.flows ?? []).some((f) => readFlow(w, f).whos.includes("person")));
+}
