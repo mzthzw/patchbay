@@ -3,7 +3,7 @@ import type { Who } from "../rules/types.ts";
 import { isObject } from "./calls.ts";
 import { reader, Stopped, type Asking, type Scene } from "./doing.ts";
 import { Unread, type Person } from "./ports.ts";
-import { fill, text } from "./values.ts";
+import { fill, reading, text } from "./values.ts";
 import type { World } from "./world.ts";
 
 /** One yes that is needed. `ids`: emails or ids, lower case. Absent, with no group: anybody who can see the question. */
@@ -26,6 +26,9 @@ export async function needsFor(scene: Scene, asks: Asking[], /** What is asked f
   return out;
 }
 
+/** A blank that nothing fills: it would be asked for as it is written. */
+const open = (v: unknown): boolean => { if (typeof v !== "string") return !!v && typeof v === "object" && Object.values(v).some(open); const r = reading(v); return (r.kind === "text" ? [r.text] : r.kind === "mix" ? r.parts.filter((p) => typeof p === "string") : []).some((s) => /\{\s*[\p{L}_][\p{L}\p{N}_.$-]*\s*\}/u.test(s)); };
+
 async function one(scene: Scene, who: Who, filled: boolean): Promise<Omit<Need, "rules">> {
   if (who === "person") return scene.person ? { who, label: scene.person.name, ids: calledAs(scene.person) } : { who, label: "whoever looks after it" };
   if (isObject(who) && "group" in who) {
@@ -37,7 +40,9 @@ async function one(scene: Scene, who: Who, filled: boolean): Promise<Omit<Need, 
   if (isObject(who) && "call" in who) {
     const w = who as Extract<Who, { call: string }>, scope = { person: scene.person ?? {}, setting: scene.settings, today: scene.today };
     let got: unknown;
-    try { got = await reader(scene.w)(w.call, (filled ? w.with ?? {} : fill(w.with ?? {}, scope)) as Record<string, unknown>, scene.person); } catch (e) { if (e instanceof Unread) throw new Stopped("failed", `It was not done: who has to say yes to it could not be looked up (${e.message}).`); throw e; }
+    const given = (filled ? w.with ?? {} : fill(w.with ?? {}, scope)) as Record<string, unknown>, lacks = filled ? [] : Object.keys(w.with ?? {}).filter((k) => given[k] === undefined || given[k] === null || given[k] === "" || open(w.with![k]));
+    if (lacks.length) throw new Stopped("failed", `It was not done: who has to say yes to it could not be looked up, since ${lacks.join(" and ")} could not be filled in.`);
+    try { got = await reader(scene.w)(w.call, given, scene.person); } catch (e) { if (e instanceof Unread) throw new Stopped("failed", `It was not done: who has to say yes to it could not be looked up (${e.message}).`); throw e; }
     const found = [w.field.replace(/^result\./, "").split(".").reduce<unknown>((v, k) => (Array.isArray(v) ? (/^\d+$/.test(k) ? v[Number(k)] : v.map((x) => (isObject(x) ? x[k] : undefined))) : isObject(v) ? v[k] : undefined), got)].flat(3).filter((x) => x !== undefined && x !== null && x !== "");
     if (!found.length) throw new Stopped("failed", "It was not done: somebody has to say yes to it, and the platform does not say who.");
     return { who, label: found.map(text).join(" or "), ids: found.map(low) };

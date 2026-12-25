@@ -433,6 +433,20 @@ function summing(op: "+" | "-" | "*" | "/", a: Fn, b: Fn, bare: 0 | 1 | 2): Fn {
   };
 }
 
+/** A sentence with values put into it, each with its name. What is not there, or is no text or number, is never left as a blank. */
+export function joined(parts: readonly (string | readonly [string, unknown])[]): string | Unclear {
+  let out = "";
+  for (const p of parts) {
+    if (typeof p === "string") { out += p; continue; }
+    const [name, v] = p;
+    if (unclear(v)) return v;
+    if (nothing(v)) return missing(name);
+    if (!textual(v)) return new Unclear("kind", `{${name}} is ${show(v)}, and only a text or a number can stand inside a text`, name);
+    out += String(v);
+  }
+  return out;
+}
+
 function total(l: readonly unknown[], cx: Cx): unknown {
   let sum: unknown = 0;
   for (const v of l) {

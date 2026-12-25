@@ -431,6 +431,20 @@ function atTime(c, v, time) { return unclear(v) ? v : isDate(v) ? new Date(momen
 
 function minus(v) { if (isMoney(v)) return money(-v.amount, v.currency); if (isSpan(v)) return span(-v.n, v.unit); const x = toNumber(v); return unclear(x) ? x : -x; }
 
+/** A text with values put into it: a piece of text, or [name, value]. What is not there is never left as a blank. */
+function joined(...parts) {
+  let out = "";
+  for (const p of parts) {
+    if (typeof p === "string") { out += p; continue; }
+    const [name, v] = p;
+    if (unclear(v)) return v;
+    if (nothing(v)) return new Unclear("missing", `${name} is not there`, name);
+    if (!textual(v)) return new Unclear("kind", `{${name}} is ${show(v)}, and only a text or a number can stand inside a text`, name);
+    out += String(v);
+  }
+  return out;
+}
+
 /** Adds, takes away, multiplies or divides: sums(c, a, "+", b). `written` as in measure. */
 function sums(c, x, sign, y, written) {
   if (unclear(x)) return x;

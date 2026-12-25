@@ -2,7 +2,7 @@
 // a rule that is beaten falls away; then one that stops, or cannot be worked out, stops it; then what must be done first,
 // limits, and who must say yes. Nothing here can be talked round: it sees fields and answers, never the model's reasons.
 import type { Moment, OpenRules, Person, Read, RuleKeeper, Store, Think, Verdict } from "../runtime/ports.ts";
-import { asOf, coined, finder, formula, look, ready, readFor, type Fault, type ReadyBook, type ReadyRule } from "./book.ts";
+import { asOf, coined, filler, finder, look, ready, readFor, type Fault, type ReadyBook, type ReadyRule } from "./book.ts";
 import { dayIn } from "./days.ts";
 import { compile } from "./work.ts";
 import { dotted, parse, walk } from "./language.ts";
@@ -124,7 +124,7 @@ function ahead(all: Applied[], cxs: Map<ReadyBook, Cx>, want: Want, known: Scene
     if (state !== "yes") continue;
     const cx = cxs.get(r.book), t = r.rule.then;
     if (!cx || !t?.do) continue;
-    if (t.do === "need") { if (r.alsoTree) walk(r.alsoTree, (n) => { const p = dotted(n)?.join("."); if (p && r.book.reads.has(p) && !known.get(r.book)?.has(p)) cx.want.add(p); }); }
+    if (t.do === "need") { if (t.with) filler(t.with, cx.env)(cx); if (r.alsoTree) walk(r.alsoTree, (n) => { const p = dotted(n)?.join("."); if (p && r.book.reads.has(p) && !known.get(r.book)?.has(p)) cx.want.add(p); }); }
     else if (r.also) r.also(cx);
     const tables = [t.do === "look" ? t.table : undefined, ...(t.do === "ask" ? [t.who].flat(3).map((w) => (typeof w === "object" && "table" in w ? w.table.split(".")[0] : undefined)) : [])];
     for (const id of tables) if (id) look(r.book, id, {}, cx);
@@ -184,14 +184,7 @@ export function openKeeper(books: RuleBook[], uses: RuleUses): Keeper {
       known.set(name, unclear(whole) ? new Unclear(whole.kind, whole.kind === "missing" ? `${name} is not there: ${how.call} gave no ${how.give}` : `${name}: ${whole.why}`, name) : whole);
     } catch (e) { known.set(name, new Unclear("broken", `${name} could not be read: ${(e as Error).message}`, name)); }
   }
-  /** Fills in what is written after "=", at any depth. */
-  function worked(v: unknown, cx: Cx): unknown {
-    const f = formula(v);
-    if (f !== undefined) return compile(parse(f, cx.env.words.keys()), cx.env)(cx);
-    if (Array.isArray(v)) { const out = v.map((x) => worked(x, cx)); return out.find(unclear) ?? out; }
-    if (v && typeof v === "object" && !isMoney(v)) { const out = Object.entries(v).map(([k, x]) => [k, worked(x, cx)] as const); return out.find(([, x]) => unclear(x))?.[1] ?? Object.fromEntries(out); }
-    return v;
-  }
+  const worked = (v: unknown, cx: Cx): unknown => filler(v, cx.env)(cx);
 
   async function judge(m: RuleMoment): Promise<RuleVerdict> {
     const now = timeOf(m), at = new Date(now).toISOString(), place = placeOf(m.on);

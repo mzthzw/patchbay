@@ -46,6 +46,7 @@ export interface Fact {
   /** What stands when it is not there. Absent: a rule that needs it stops the call. */
   else?: unknown;
 }
+/** `with`: values after "=", and in braces within a text. One that is not there is never sent as a blank: the fact is then not known. */
 export interface FactRead { call: string; with?: Record<string, unknown>; give: string }
 
 export interface Calendar { zone: string; /** Absent: "mon-fri". Or "sun-thu", "mon,wed,fri". */ week?: string; /** Absent: "09:00-17:00". */ hours?: string; /** Days nobody works: "2026-12-25". */ off?: string[] }

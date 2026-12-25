@@ -4,7 +4,7 @@ import { dotted, LanguageError, parse, print, walk, type Node } from "./language
 import { readOn, watches, type On, type Place } from "./place.ts";
 import { asCell, lookUp, ready as readyTable, type CellFault, type ReadyTable } from "./tables.ts";
 import type { Fact, FactRead, Rule, RuleBook, Table } from "./types.ts";
-import { compile, inCurrency, say, toNumber, Unclear, unclear, type Cx, type Env, type Fn } from "./work.ts";
+import { compile, inCurrency, joined, say, toNumber, Unclear, unclear, type Cx, type Env, type Fn } from "./work.ts";
 import { isMoney } from "./numbers.ts";
 
 export interface ReadyRule {
@@ -24,6 +24,33 @@ export interface Fault { at: string[]; says: string; pointed?: string }
 export const heldBy = (r: Rule): "code" | "read" => r.held ?? (!r.when && r.on !== undefined && [r.on].flat().every((o) => o === "answer") && (r.then?.do === "stop" || r.then?.do === "ask") ? "read" : "code");
 export const formula = (v: unknown): string | undefined => (typeof v === "string" && /^\s*=(?!=)/.test(v) ? v.replace(/^\s*=/, "") : undefined);
 
+/** A text with values to put into it, as in a tool: "email = '{client}'". Each piece is text or what stands in braces. Text that has braces of its own is written after "=", in quotes. */
+export function pieces(v: unknown): (string | { source: string })[] | undefined {
+  if (typeof v !== "string" || formula(v) !== undefined) return undefined;
+  const out: (string | { source: string })[] = [];
+  let from = 0;
+  for (const m of v.matchAll(/\{([^{}]*)\}/g)) { if (m.index > from) out.push(v.slice(from, m.index)); out.push({ source: m[1]! }); from = m.index + m[0].length; }
+  if (!out.length) return undefined;
+  if (from < v.length) out.push(v.slice(from));
+  return out;
+}
+/** Everything to be worked out in a value of any shape, and where it stands. `inside`: within a text. */
+export function sources(v: unknown, at: string[] = []): { at: string[]; source: string; inside?: true }[] {
+  const f = formula(v), p = pieces(v);
+  if (f !== undefined) return [{ at, source: f }];
+  if (p) return p.flatMap((x) => (typeof x === "string" ? [] : [{ at, source: x.source, inside: true as const }]));
+  return v && typeof v === "object" ? Object.entries(v).flatMap(([k, x]) => sources(x, [...at, k])) : [];
+}
+/** Fills in what is written after "=" and what stands in braces, at any depth. Where one of them is not known, nothing is given. */
+export function filler(v: unknown, env: Env): Fn {
+  const f = formula(v), p = pieces(v), names = [...env.words.keys()];
+  if (f !== undefined) return compile(parse(f, names), env);
+  if (p) { const all = p.map((x) => (typeof x === "string" ? x : ([x.source.trim(), compile(parse(x.source, names), env)] as const))); return (cx) => joined(all.map((x) => (typeof x === "string" ? x : [x[0], x[1](cx)] as const))); }
+  if (Array.isArray(v)) { const all = v.map((x) => filler(x, env)); return (cx) => { const out = all.map((x) => x(cx)); return out.find(unclear) ?? out; }; }
+  if (v && typeof v === "object" && !isMoney(v)) { const all = Object.entries(v).map(([k, x]) => [k, filler(x, env)] as const); return (cx) => { const out = all.map(([k, x]) => [k, x(cx)] as const); return out.find(([, x]) => unclear(x))?.[1] ?? Object.fromEntries(out); }; }
+  return () => v;
+}
+
 /** Facts as a person writes them down, in a test or in a try: "25 GBP", or 25 in a book with one currency. */
 export function written(book: RuleBook, facts: Record<string, unknown>): Record<string, unknown> {
   const coin = (v: unknown, f: { type: string; currency?: string } | undefined): unknown => {
@@ -39,6 +66,8 @@ export function ready(book: RuleBook, layer = 0): { ready: ReadyBook; faults: Fa
   const faults: Fault[] = [];
   const fault = (at: string[], e: unknown) => { faults.push(e instanceof LanguageError ? { at, says: e.says, pointed: e.message.slice(e.says.length + 1) } : { at, says: (e as Error).message }); };
   const names = Object.keys(book.words ?? {}).map((w) => w.toLowerCase());
+  /** What is put into the fields of a call, or into one field, has to be readable as well. */
+  const fits = (at: string[], v: unknown): boolean => { let good = true; for (const x of sources(v, at)) try { parse(x.source, names); } catch (e) { good = false; fault(x.at, x.inside && e instanceof LanguageError ? new Error(`{${x.source}} cannot be filled in: ${e.says}. If the braces belong to the text, write it in quotes after "=": '= "…"'`) : e); } return good; };
   const read = (at: string[], source: unknown): Node | undefined => {
     if (typeof source !== "string") { fault(at, new Error(`expected a condition in text, not ${JSON.stringify(source)}`)); return undefined; }
     try { return parse(source, names); } catch (e) { fault(at, e); return undefined; }
@@ -78,7 +107,7 @@ export function ready(book: RuleBook, layer = 0): { ready: ReadyBook; faults: Fa
   const bare: Env = { ...env, facts: Object.create(null) as Record<string, Fact>, words: new Map() };
   for (const [name, f] of Object.entries(book.facts ?? {})) {
     if (f.at !== undefined) at.set(name, Object.entries(typeof f.at === "string" ? { "*": f.at } : f.at).flatMap(([on, source]) => { try { const tree = parse(source); return [{ on: on.split(/\s*,\s*/).map(readOn), run: compile(tree, bare), tree }]; } catch (e) { fault(["facts", name, "at", ...(typeof f.at === "string" ? [] : [on])], e); return []; } }));
-    if (f.read) reads.set(name, (typeof f.read.call === "string" ? [["*", f.read as FactRead] as const] : Object.entries(f.read as Record<string, FactRead>)).map(([on, r]) => ({ on: on.split(/\s*,\s*/).map(readOn), read: r })));
+    if (f.read) reads.set(name, (typeof f.read.call === "string" ? [["*", f.read as FactRead] as const] : Object.entries(f.read as Record<string, FactRead>)).map(([on, r]) => { fits(["facts", name, "read", ...(on === "*" && typeof f.read!.call === "string" ? [] : [on]), "with"], r?.with); return { on: on.split(/\s*,\s*/).map(readOn), read: r }; }));
   }
 
   for (const rule of book.rules ?? []) {
@@ -87,6 +116,9 @@ export function ready(book: RuleBook, layer = 0): { ready: ReadyBook; faults: Fa
     if (rule.when !== undefined) { const n = read(["rules", rule.id, "when"], rule.when); if (n) { one.tree = n; one.when = compile(n, env); } else one.when = stuck("its condition cannot be read"); }
     const t = rule.then, part = t?.do === "need" ? ["that", t.that] : t?.do === "limit" && t.of !== "calls" ? ["of", t.of] : t?.do === "set" ? ["to", formula(t.to)] : t?.do === "ask" ? ["not", t.not] : t?.do === "only" ? ["where", t.where] : undefined;
     if (part && part[1] !== undefined) { const n = read(["rules", rule.id, "then", part[0] as string], part[1]); if (n) { one.alsoTree = n; one.also = compile(n, env); } else one.also = stuck(`its "${part[0]}" cannot be read`); }
+    if (t?.do === "need") fits(["rules", rule.id, "then", "with"], t.with);
+    // A value of its own shape, or a text with blanks. One formula by itself is read above.
+    if (t?.do === "set" && formula(t.to) === undefined && sources(t.to).length) one.also = fits(["rules", rule.id, "then", "to"], t.to) ? filler(t.to, env) : stuck(`its "to" cannot be read`);
     out.rules.push(one);
   }
   return { ready: out, faults };

@@ -1,6 +1,6 @@
 // The calls a rule book makes for itself when it is held at some places: what its facts are read from, who it asks, and what
 // it says must come first. An agent that lacks one is stopped by its own rules, which is better known before it runs.
-import { formula, readFor, ready, type ReadyBook, type ReadyRule } from "./book.ts";
+import { readFor, ready, sources, type ReadyBook, type ReadyRule } from "./book.ts";
 import { dotted, parse, walk, type Node } from "./language.ts";
 import { watches, type Place } from "./place.ts";
 import { whoIn } from "./tables.ts";
@@ -21,8 +21,7 @@ export function needs(books: readonly RuleBook[], places: readonly Place[], toda
 function ofRule(b: ReadyBook, r: ReadyRule, places: Place[], add: (n: Omit<Needed, "book" | "rule">) => void): void {
   const seen = new Set<string>(), words = [...b.words.keys()], t = r.rule.then;
   const text = (v: unknown): void => {
-    if (typeof v === "string") for (const source of formula(v) !== undefined ? [formula(v)!] : [...v.matchAll(/\{([^{}]+)\}/g)].map((m) => m[1]!)) { try { look(parse(source, words)); } catch { /* The book's own check says so. */ } }
-    else if (v && typeof v === "object") Object.values(v).forEach(text);
+    for (const { source } of sources(v)) try { look(parse(source, words)); } catch { /* The book's own check says so. */ }
   };
   const who = (w: Who | undefined, at: string[]): void => { if (!w || w === "person") return; if (Array.isArray(w)) w.forEach((x) => who(x, at)); else if ("call" in w) { add({ call: w.call, why: "it says who has to agree", at }); text(w.with); } else if ("table" in w) table(w.table.split(".")[0]!); };
   const fact = (name: string): void => {

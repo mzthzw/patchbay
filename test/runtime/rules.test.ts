@@ -25,7 +25,8 @@ test("where a call has no such field, input is what the tool was given", async (
 });
 test("the check reads it the same way", () => {
   const calls = own(), known = { calls: [knownCall(calls.get("chat.messages.send")!)], today: "2026-06-15" } as never;
-  assert.deepEqual(check([book("input.amount > 100")], known).findings, []);
-  const [f] = check([book('input.invoice == "i-1"')], known).findings; assert.equal(f!.level, "stop"); assert.match(f!.says, /field of its own called "input".*watch the tool/);
-  assert.deepEqual(check([book('input.invoice == "i-1"')], { calls: [knownCall(shelf().get("chat.messages.send")!)], today: "2026-06-15" } as never).findings, []);
+  const stops = (b: RuleBook, k: never) => check([b], k).findings.filter((f) => f.level === "stop");
+  assert.deepEqual(stops(book("input.amount > 100"), known), []);
+  const [f] = stops(book('input.invoice == "i-1"'), known); assert.equal(f!.level, "stop"); assert.match(f!.says, /field of its own called "input".*watch the tool/);
+  assert.deepEqual(stops(book('input.invoice == "i-1"'), { calls: [knownCall(shelf().get("chat.messages.send")!)], today: "2026-06-15" } as never), []);
 });

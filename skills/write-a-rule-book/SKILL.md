@@ -70,7 +70,7 @@ They read and compare, and do nothing else. A rule with no `when` always applies
 Give what the rules speak of a plain name under `facts`, so the rules read as the company would say them and hold still when the platform changes:
 
 - `at` takes it from the call's own fields: `money(Invoices[0].Total, Invoices[0].CurrencyCode)`.
-- `read` looks it up, only when a rule needs it: `{ call: ..., with: { InvoiceID: "= InvoiceID" }, give: "Invoices[0].Status" }`. `give` sees only what that call answered.
+- `read` looks it up, only when a rule needs it: `{ call: ..., with: { InvoiceID: "= InvoiceID" }, give: "Invoices[0].Status" }`. `give` sees only what that call answered. In `with`, `= ` first gives a value as it is, and `{…}` puts one inside a text, as in a tool: `where: "Contact.ContactID == Guid(\"{client.id}\")"`. Where the value is not there, nothing is looked up and the call stops. Text with braces of its own goes in quotes after `= `.
 - `else` stands in when it is not there. Leave it out unless being absent has a plain meaning: with no `else`, the call stops, and that is the safe side.
 - A fact cannot use another fact in `at` or `give`. Put what is worked out from facts under `words`: `the payment: money(Amount, bill.currency)`, then write `the payment > 10000` with no brackets.
 

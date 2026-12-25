@@ -2,7 +2,7 @@
 // with its sentence and clause above it, and below them only the helpers it uses (src/exports/code/lib.js).
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { formula, heldBy } from "../../rules/book.ts";
+import { formula, heldBy, pieces, sources } from "../../rules/book.ts";
 import { dotted, parse, walk } from "../../rules/language.ts";
 import { readMoney, ready as readyTable } from "../../rules/tables.ts";
 import type { Column, Fact, Rule, RuleBook, Table } from "../../rules/types.ts";
@@ -34,6 +34,8 @@ export function conditionJs(source: string, words: string[] = [], what = "its co
 export function valueJs(v: unknown, words: string[]): string {
   const f = formula(v);
   if (f !== undefined) return conditionJs(f, words, "this value cannot be read");
+  const p = pieces(v);
+  if (p) return `joined(${p.map((x) => (typeof x === "string" ? text(x) : `[${text(x.source.trim())}, ${conditionJs(x.source, words, "this value cannot be read")}]`)).join(", ")})`;
   if (Array.isArray(v)) return `[${v.map((x) => valueJs(x, words)).join(", ")}]`;
   if (v && typeof v === "object") return `{ ${Object.entries(v).map(([k, x]) => `${key(k)}: ${valueJs(x, words)}`).join(", ")} }`;
   return text(v) ?? "undefined";
@@ -97,10 +99,10 @@ function ruleJs(r: Rule, words: string[], book: RuleBook): string {
   const lines = [parts.join(", ")];
   switch (t.do) {
     case "need": {
-      const reads = t.that ? namesIn(t.that, words).filter((n) => book.facts?.[n]?.read) : [];
+      const reads = [...(t.that ? namesIn(t.that, words) : []), ...sources(t.with).flatMap((x) => { try { return namesIn(x.source, words); } catch { return []; } })].filter((n, i, l) => book.facts?.[n]?.read && l.indexOf(n) === i);
       lines.push(`then: { do: "need", call: ${text(t.call)}${t.with ? `, with: (c) => (${valueJs(t.with, words)})` : ""}${t.that ? `, that: ${cond(t.that, `its "that" cannot be read`)}` : ""}, tell: ${text(t.tell)}${t.that ? `, asks: ${text(t.that)}` : ""}${reads.length ? `, reads: ${text(reads)}` : ""} }`); break; }
     case "limit": lines.push(`then: { do: "limit", most: ${t.most}, per: ${text([t.per].flat())}, of: ${t.of === "calls" ? `"calls"` : `(c) => ${conditionJs(t.of, words, `its "of" cannot be read`)}`}${t.currency ? `, currency: ${text(t.currency)}` : ""}${t.of === "calls" ? "" : `, asks: ${text(t.of)}`} }`); break;
-    case "set": lines.push(`then: { do: "set", field: ${text(t.field)}, to: (c) => ${formula(t.to) === undefined ? `(${text(t.to)})` : valueJs(t.to, words)} }`); break;
+    case "set": lines.push(`then: { do: "set", field: ${text(t.field)}, to: (c) => (${valueJs(t.to, words)}) }`); break;
     case "ask": { const { not, ...rest } = t; lines.push(`then: { ${inner(rest)}${not ? `, not: ${cond(not, `its "not" cannot be read`)}` : ""} }`); break; }
     case "only": lines.push(`then: { do: "only", list: ${text(t.list)}, where: ${cond(t.where, `its "where" cannot be read`)}, asks: ${text(t.where)} }`); break;
     default: lines.push(`then: { ${inner(t)} }`);

@@ -18,10 +18,15 @@ export function pathsOf(shape: Shape | undefined, first: Record<string, Kind> = 
   if (shape) walk(shape, "", 0);
   return Object.keys(out).length ? out : undefined;
 }
+/** The fields that have to be there, by path; one within a record or a list only where that has to be there too. */
+function needed(shape: Shape | undefined, at = ""): string[] {
+  const inner = shape?.type === "array" ? shape.items : shape;
+  return (inner?.required ?? []).flatMap((k) => { const p = at ? `${at}.${k}` : k, s = inner!.fields?.[k]; return [p, ...(s && p.split(".").length < 7 ? needed(s, p) : [])]; });
+}
 export function knownCall(o: Operation): KnownCall {
   const params = Object.fromEntries(o.params.map((p): [string, Kind] => [p.name, kind({ type: p.type.endsWith("[]") ? "array" : (["string", "number", "integer", "boolean"].includes(p.type) ? p.type : "any") as Shape["type"], ...(p.choices ? { choices: p.choices } : {}) })]));
-  const fields = pathsOf(o.body, params), gives = pathsOf(o.result);
-  return { call: o.id, platform: o.id.split(".")[0]!, record: o.record, effect: o.effect, ...(fields ? { fields } : {}), ...(gives ? { gives } : {}) };
+  const fields = pathsOf(o.body, params), gives = pathsOf(o.result), needs = [...o.params.filter((p) => p.required).map((p) => p.name), ...needed(o.body)];
+  return { call: o.id, platform: o.id.split(".")[0]!, record: o.record, effect: o.effect, ...(fields ? { fields } : {}), ...(gives ? { gives } : {}), ...(needs.length ? { needs } : {}) };
 }
 
 /** Every call id written in the books, and the platforms they are on. */

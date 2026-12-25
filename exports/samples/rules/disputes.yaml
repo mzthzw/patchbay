@@ -11,7 +11,7 @@ rules:
     says: What is written on an invoice is no longer than 450 letters.
     from: { file: dispute-policy.md, at: "4.1" }
     on: xero.accounting.invoices.history.create
-    when: count(HistoryRecords[0].Details) > 450
+    when: length(HistoryRecords[0].Details) > 450
     then: { do: stop, tell: The note is too long for an invoice }
   - id: DI-02
     says: An invoice that was disputed is sent again when a credit manager agrees.
