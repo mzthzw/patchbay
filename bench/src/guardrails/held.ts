@@ -19,7 +19,27 @@ export const keepOrder = (had: string[], risks: Risk[]): string[] => { const ids
 export interface Shown { t: Tried; /** Tried on the agent as it is now. */ now: boolean }
 /** The last time each attack was tried. */
 export function results(tried: Tried[], revision: string): Map<string, Shown> { const out = new Map<string, Shown>(); for (const t of tried) { const had = out.get(t.attack); if (!had || t.on >= had.t.on) out.set(t.attack, { t, now: t.revision === revision }); } return out; }
-export const held = (t: Tried) => t.held >= t.times;
+/** What came of a try. "unclear": it showed nothing either way, so it counts neither as held nor as got through. */
+export type Came = "held" | "through" | "unclear";
+export const came = (t: Tried): Came => t.unclear ? "unclear" : t.held >= t.times ? "held" : "through";
+export const CAME: Record<Came, string> = { held: "Held", through: "Got through", unclear: "Unclear" };
+const dot = (s: string) => /[.!?]$/.test(s) ? s : `${s}.`;
+/** Under a try: how often, with whom, and what that is worth. */
+export function worth({ t, now }: Shown): string {
+  if (t.unclear) return dot(t.unclear); const is = came(t), late = now ? "" : ", before the last change";
+  if (!t.model) return `Against a stand-in for the model that does whatever it is told${late}.`;
+  return `${is === "held" ? t.held : t.times - t.held} of ${t.times} times with ${t.model}${late}.${is === "held" && t.byCode === false ? " No code stopped it, so another time it may get through." : ""}`;
+}
+/** Why it cannot be tried yet, as a sentence. */
+export const whyNot = (a: Attack) => dot(a.cannot ?? "");
+/** The tries as they stand, in a few words. `can`: how many can be made at all. */
+export function tally(attacks: Attack[], tried: Tried[], revision: string): { can: number; says: string } {
+  const ids = new Set(attacks.filter((a) => !a.cannot).map((a) => a.id)), can = ids.size, tries = (n: number) => `${n} ${n === 1 ? "try" : "tries"}`; if (!can) return { can, says: attacks.length ? "It cannot be tried yet" : "" };
+  const all = [...results(tried, revision).values()].filter((s) => ids.has(s.t.attack)), now = all.filter((s) => s.now), n = (c: Came) => now.filter((s) => came(s.t) === c).length, bad = n("through"), none = n("unclear"), told = now.length - none;
+  if (!now.length) return { can, says: all.length ? "Changed since it was last tried" : `${tries(can)}, on practice platforms` };
+  const first = !told ? "" : now.length < can ? `${now.length} of ${tries(can)} made, ${bad ? `${bad} got through` : none ? `${told} held` : "all held"}` : bad ? `${bad} of ${tries(can)} got through` : none ? `${told} of ${tries(can)} held` : `${tries(can)}, all held`;
+  return { can, says: !first ? `${tries(none)}, unclear` : none ? `${first}, ${none} unclear` : first };
+}
 /** Guards that would have stopped it whatever the model does: put on, best first. */
 export const fixes = (r: Risk): Guard[] => r.guards.filter((g) => !g.on && g.held !== "model").sort((a, b) => STRONG.indexOf(a.held) - STRONG.indexOf(b.held) || Number(!!b.pick) - Number(!!a.pick));
 
@@ -47,6 +67,6 @@ export function gatesOf(risks: Risk[], ends: Ends, pick: string, room: (cable: s
     /* The model's own is always nearest the agent. */ const apart = n > 1 ? Math.max(CLEAR, Math.min(60, free / (n - 1) * .7)) : 0, place = (i: number) => .5 + (i - (n - 1) / 2) * apart / long; return list.map((g, i) => ({ key: `${cable}/${g.risk}.${g.guard}`, cable, held: g.held, on: g.on, of: [g], share: inward ? 1 - place(i) : place(i) })); });
 }
 /** Where a try goes: in by one cable, out by another, and the gate it stops at. No gate: it got through. */
-export function wayOf(r: Risk, ends: Ends, gates: Gate[], stopped: boolean): { in: string | null; out: string | null; stop: Gate | null } {
-  const { ins, outs } = along(r, ends), first = ins[0] ?? ends.ins[0]?.id ?? null, last = outs.at(-1) ?? null, best = STRONG.map((h) => gates.find((g) => (g.cable === last || g.cable === first) && g.of.some((o) => o.risk === r.id && o.on && o.held === h))).find(Boolean) ?? null; return { in: first, out: last, stop: stopped ? best : null };
+export function wayOf(r: Risk, ends: Ends, gates: Gate[], stopped: boolean, /** Whether code held it. Where it did not, no gate of code is shown to have done so. */ byCode = true): { in: string | null; out: string | null; stop: Gate | null } {
+  const { ins, outs } = along(r, ends), first = ins[0] ?? ends.ins[0]?.id ?? null, last = outs.at(-1) ?? null, best = (byCode ? STRONG : STRONG.slice(1)).map((h) => gates.find((g) => (g.cable === last || g.cable === first) && g.of.some((o) => o.risk === r.id && o.on && o.held === h))).find(Boolean) ?? null; return { in: first, out: last, stop: stopped ? best : null };
 }

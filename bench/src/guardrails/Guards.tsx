@@ -8,16 +8,16 @@ import { Link } from "../ui/Link.tsx";
 import { Failed } from "../ui/Parts.tsx";
 import { Waiting } from "../ui/Table.tsx";
 import { Tabs } from "../ui/Tabs.tsx";
-import { held, results, stand } from "./held.ts";
+import { stand, tally } from "./held.ts";
 import { Risks } from "./Risks.tsx";
 import { attack, guards, hear, open, stop } from "./state.ts";
 import { Way } from "./Way.tsx";
 
 /** How things stand, in one sentence of numbers. */
 function Sum() {
-  const full = guards.use((s) => s.at!), waiting = guards.use((s) => s.waiting.length), of = guards.use((s) => s.of), n = useMemo(() => { const c = { code: 0, read: 0, open: 0, left: 0 }; for (const r of full.risks) { const s = stand(r); if (r.accepted) c.left++; else if (s === "code" || s === "read") c[s]++; else c.open++; } return c; }, [full.risks]), done = useMemo(() => [...results(full.tried, full.revision).values()], [full.tried, full.revision]), now = done.filter((d) => d.now), bad = now.filter((d) => !held(d.t)).length;
+  const full = guards.use((s) => s.at!), waiting = guards.use((s) => s.waiting.length), of = guards.use((s) => s.of), n = useMemo(() => { const c = { code: 0, read: 0, open: 0, left: 0 }; for (const r of full.risks) { const s = stand(r); if (r.accepted) c.left++; else if (s === "code" || s === "read") c[s]++; else c.open++; } return c; }, [full.risks]), { can, says } = useMemo(() => tally(full.attacks, full.tried, full.revision), [full.attacks, full.tried, full.revision]);
   const parts = [n.open && `${n.open} can happen now`, n.code && `code holds ${n.code}`, n.read && `a second reader holds ${n.read}`, n.left && `${n.left} left as ${n.left === 1 ? "it is" : "they are"}`].filter(Boolean).join(", ");
-  return <header className="gd-top"><div><h1>Guardrails</h1><p>{full.risks.length ? <><b>{many(full.risks.length, "thing")} could go wrong.</b> {parts.replace(/^./, (c) => c.toUpperCase())}.</> : "Nothing to guard yet."}</p></div>{full.attacks.length > 0 && <div className="gd-top-do"><p role="status" className={waiting ? "gd-counting" : undefined}>{waiting ? `Trying ${of - waiting + 1} of ${of}` : now.length && now.length < full.attacks.length ? `${now.length} of ${many(full.attacks.length, "try", "tries")} made, ${bad ? `${bad} got through` : "all held"}` : now.length ? bad ? `${bad} of ${many(now.length, "try", "tries")} got through` : `${many(now.length, "try", "tries")}, all held` : done.length ? "Changed since it was last tried" : `${many(full.attacks.length, "try", "tries")}, on practice platforms`}</p><button type="button" className={waiting ? "button button-2" : "button"} onClick={() => void (waiting ? stop() : attack())}>{waiting ? "Stop" : "Try to break it"}</button></div>}</header>;
+  return <header className="gd-top"><div><h1>Guardrails</h1><p>{full.risks.length ? <><b>{many(full.risks.length, "thing")} could go wrong.</b> {parts.replace(/^./, (c) => c.toUpperCase())}.</> : "Nothing to guard yet."}</p></div>{full.attacks.length > 0 && <div className="gd-top-do"><p role="status" className={waiting ? "gd-counting" : undefined}>{waiting ? `Trying ${of - waiting + 1} of ${of}` : says}</p>{can > 0 && <button type="button" className={waiting ? "button button-2" : "button"} onClick={() => void (waiting ? stop() : attack())}>{waiting ? "Stop" : "Try to break it"}</button>}</div>}</header>;
 }
 /** What could go wrong with this agent, what stands in the way, and what happens when somebody tries. */
 export default function Guards() {

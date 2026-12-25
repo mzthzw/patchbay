@@ -16,7 +16,7 @@ export async function open(name: string, again = false) { if (on(name) && guards
 export const pick = (id: string) => guards.set((s) => ({ pick: s.pick === id ? "" : id }));
 
 let line: Promise<unknown> = Promise.resolve();
-/** Shown at once, sent in order, and read again where the server says no. */
+/** One guard is named, not the whole file, so no revision goes with it: what others changed meanwhile is not touched. Shown at once, sent in order, and read again where the server says no. */
 function send(body: unknown, shown: (r: Risk) => Risk) {
   const { name } = guards.get(); guards.set((s) => s.at ? { at: { ...s.at, risks: s.at.risks.map(shown) } } : {}); saving++;
   line = line.then(() => ask<GuardsFull>("PATCH", at(name), body)).then((full) => { saving--; if (on(name) && !saving) take(full); }, (x) => { saving--; notice(`Not saved. ${says(x)}`, { bad: true }); if (on(name)) void open(name, true); });
@@ -31,8 +31,8 @@ export function accept(risk: string, what: { by: string; why: string } | null) {
 }
 /** Tries to make it do wrong, on the practice platforms: everything, or what belongs to one risk. */
 export async function attack(risk?: string) {
-  const { name, at: full, waiting } = guards.get(); if (!full || waiting.length) return; const list = full.attacks.filter((a) => !risk || a.risk === risk).map((a) => a.id); if (!list.length) return; guards.set({ waiting: list, of: list.length, last: null });
-  try { await line; await ask("POST", `${at(name)}/attack`, risk ? { risks: [risk] } : {}); } catch (x) { if (on(name)) guards.set({ waiting: [], of: 0 }); notice(`Not tried. ${says(x)}`, { bad: true }); }
+  const { name, at: full, waiting } = guards.get(); if (!full || waiting.length) return; const list = full.attacks.filter((a) => !a.cannot && (!risk || a.risk === risk)).map((a) => a.id); if (!list.length) return; guards.set({ waiting: list, of: list.length, last: null });
+  try { await line; const got = await ask<{ attacks: string[] }>("POST", `${at(name)}/attack`, risk ? { risks: [risk] } : {}); /* What the server does not try is not waited for. */ if (on(name)) guards.set((s) => ({ waiting: s.waiting.filter((w) => got.attacks.includes(w)) })); } catch (x) { if (on(name)) guards.set({ waiting: [], of: 0 }); notice(`Not tried. ${says(x)}`, { bad: true }); }
 }
 /** What was tried already stays. */
 export async function stop() { const { name, waiting } = guards.get(); if (!waiting.length) return; guards.set({ waiting: [], of: 0 }); try { await ask("POST", `${at(name)}/attack/stop`, {}); } catch (x) { notice(`Not stopped. ${says(x)}`, { bad: true }); } }
