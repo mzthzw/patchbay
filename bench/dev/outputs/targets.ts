@@ -13,7 +13,7 @@ const out = (id: OutId, name: string, kind: Out["kind"], version: string, how: E
 export const OUTS: Out[] = [
   out("project", "Azure Container Apps", "project", "Node 22", "own", "run", "Runs from one command, or from the repository", "https://learn.microsoft.com/azure/container-apps/"),
   out("n8n", "n8n", "automation", "n8n 2.50.20", "back", "run", "Workflows are imported from a file", "https://docs.n8n.io/workflows/export-import/"),
-  out("make", "Make", "automation", "Make blueprint 1", "back", "shape", "A scenario is imported from a blueprint file", "https://help.make.com/scenario-blueprints"),
+  out("make", "Make", "automation", "Make, as its help pages described it in December 2026", "back", "shape", "In the Scenario Builder: the three dots, Import blueprint, and the file", "https://help.make.com/blueprints"),
   out("node-red", "Node-RED", "automation", "Node-RED 4.1", "back", "run", "Flows are imported from a file", "https://nodered.org/docs/user-guide/editor/workspace/import-export"),
   out("power-automate", "Power Automate", "automation", "Solution package", "own", "shape", "A solution is imported from a zip file", "https://learn.microsoft.com/power-automate/import-flow-solution"),
   out("logic-apps", "Azure Logic Apps", "automation", "2016-06-01 schema", "back", "shape", "A workflow definition is deployed from a template", "https://learn.microsoft.com/azure/logic-apps/"),

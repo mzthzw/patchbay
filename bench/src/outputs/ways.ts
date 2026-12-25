@@ -19,18 +19,23 @@ export const proved = ({ proved: p }: Pick<Out, "proved">) => /^\d{4}-\d\d-\d\d/
 
 export interface Row { at: string; name: string; carry: Carry; kids: Row[]; /** Whose rights the calls are made with: never folded away, and said louder. */ rights: boolean }
 export interface Group { id: string; says: string; rows: Row[] }
-const GROUPS: [string, string][] = [["told", "What it is told"], ["starts", "What starts it"], ["platforms", "Platforms"], ["tools", "What it can do"], ["knowledge", "Knowledge"], ["flows", "Flows"], ["rules", "Rules"], ["fronts", "Where people meet it"], ["team", "Team"], ["tests", "Tests"]];
-const OF: Record<string, string> = { instructions: "told", model: "told", settings: "told", memory: "told", abilities: "told", reach: "platforms" };
-const NAMES: Record<string, string> = { instructions: "Instructions", model: "Model", "rules.ask": "Asking before it writes", "rules.approver": "Who says yes", "rules.never": "What it may never do", "rules.spend": "The daily limit", "rules.hide": "Details kept out of logs" };
+const GROUPS: [string, string][] = [["told", "What it is told"], ["starts", "What starts it"], ["platforms", "Platforms"], ["tools", "What it can do"], ["knowledge", "Knowledge"], ["flows", "Flows"], ["rules", "Rules"], ["approvals", "Approvals"], ["guards", "Guardrails"], ["limits", "Limits"], ["fronts", "Where people meet it"], ["team", "Team"], ["tests", "Tests"]];
+const OF: Record<string, string> = { instructions: "told", model: "told", settings: "told", memory: "told", abilities: "told", reach: "platforms", work: "limits", handover: "fronts", watch: "fronts" };
+const NAMES: Record<string, string> = { instructions: "Instructions", model: "Model", "rules.ask": "Asking before it writes", "rules.approver": "Who says yes", "rules.never": "What it may never do", "rules.spend": "The daily limit", "rules.hide": "Details kept out of logs", "rules.runs": "Whose sign-in is used after a yes",
+  "guards.outside": "Values only somebody outside wrote", "guards.links": "Addresses in its answers", "guards.twice": "The same money twice", "guards.own": "Fields that must be the person's own", "guards.limits": "How much it may do in one go or one day",
+  "approvals.two": "Two people for large amounts", "approvals.notOwn": "Nobody says yes to their own", "approvals.standIn": "Who stands in", "approvals.expires": "How long a question stands", "approvals.nobody": "When nobody answers", "approvals.remind": "Reminders",
+  "limits.amount": "The most it moves in one go", "limits.writes": "Changes in one run", "limits.sends": "Messages it sends in one run", "limits.samePerson": "Messages to one person in a week", "limits.recordDay": "Changes to one record in a day", "limits.personDay": "Messages one person may write in a day", "limits.talk": "Messages in one conversation",
+  "work.quiet": "Quiet hours", handover: "Handing over to a person", watch: "Telling somebody when it cannot go on", "watch.alarm": "Telling somebody when it is not running" };
 const plain = (s: string) => s.replace(/[_-]+/g, " ").replace(/^./, (c) => c.toUpperCase());
 const START: Record<string, string> = { message: "A message", schedule: "At set times", webhook: "Another system", event: "Something happens", mail: "An email", file: "A file" };
 
-function nameOf(at: string, b: Blueprint | undefined, platform: (id: string) => string): string {
+/** A part by the name people know it by. */
+export function nameOf(at: string, b: Blueprint | undefined, platform: (id: string) => string): string {
   if (NAMES[at]) return NAMES[at]; const w = at.split("."), last = w.at(-1)!;
   if (w[0] === "starts" && w.length === 2) { const on = b?.starts[Number(w[1])]?.on; return on ? START[on] ?? plain(on) : "Start"; }
-  if (w[0] === "platforms") { const id = b?.platforms.find((p) => (p.alias ?? p.id) === w[1])?.id ?? w[1]!; return last === "rights" ? `Whose rights in ${platform(id)}` : platform(id); }
+  if (w[0] === "handover") return "Who it hands over to"; if (w[0] === "platforms") { const id = b?.platforms.find((p) => (p.alias ?? p.id) === w[1])?.id ?? w[1]!; return last === "rights" ? `Whose rights in ${platform(id)}` : last === "perDay" && w.length > 2 ? `Requests to ${platform(id)} in a day` : platform(id); }
   if (w[0] === "fronts" || w[0] === "reach") return platform(w[1]!) === w[1] ? plain(w[1]!) : platform(w[1]!);
-  if (w[0] === "tests") return w.slice(1).join("."); if (w[0] === "rules" && w[1] === "books") return last;
+  if (w[0] === "tests") return w.slice(1).join("."); if (w[0] === "rules" && w[1] === "books" && w.length > 3) return last;
   return plain(last);
 }
 /** The part one line belongs under: a tool for its steps, a flow for its own, a book for its rules. */

@@ -17,6 +17,14 @@ test("steps stand under their tool and rules under their book; what is missing i
   assert.deepEqual(g.map((x) => x.id), ["told", "platforms", "tools", "rules"]); const tool = g[2]!.rows[0]!; assert.equal(tool.name, "Find overdue"); assert.equal(tool.kids.length, 2); assert.deepEqual(shownKids(tool, false).map((k) => k.name), ["Mail"]); assert.ok(waysIn(tool).has("not"));
   assert.equal(g[1]!.rows[1]!.name, "Whose rights in Xero"); assert.equal(g[1]!.rows[1]!.rights, true); assert.equal(g[3]!.rows[0]!.name, "Payables"); assert.equal(g[3]!.rows[0]!.kids[0]!.name, "PAY-04");
 });
+test("limits, approvals and guards have names of their own, in groups of their own", () => {
+  const g = groupsOf(["platforms.xero", "platforms.xero.perDay", "guards.twice", "approvals.expires", "limits.recordDay", "work.quiet", "handover", "handover.to.0"].map((at) => own(at)), undefined, (id) => id === "xero" ? "Xero" : id);
+  assert.deepEqual(g.map((x) => [x.says, ...x.rows.map((r) => r.name)]), [["Platforms", "Xero", "Requests to Xero in a day"], ["Approvals", "How long a question stands"], ["Guardrails", "The same money twice"], ["Limits", "Changes to one record in a day", "Quiet hours"], ["Where people meet it", "Handing over to a person", "Who it hands over to"]]);
+});
+test("a scenario of Make's is drawn with what its agent may use, and what follows when it fails", () => {
+  const m = (id: number, module: string, more = {}) => ({ id, module, mapper: {}, metadata: { designer: { x: id * 300, y: 0, name: `No ${id}` } }, ...more }), text = JSON.stringify({ name: "Late invoices: answer", metadata: {}, flow: [m(1, "gateway:CustomWebHook"), m(2, "ai-local-agent:RunLocalAIAgent", { tools: [{ name: "find", flow: [m(3, "http:ActionSendDataAPIKeyAuth")] }], onerror: [m(4, "builtin:Ignore")] }), m(5, "google-email:ActionSendEmail")] });
+  const [d] = drawings([{ path: "scenarios/answer.json", text }]); assert.deepEqual(d!.boxes.map((b) => b.id).sort(), ["1", "2", "3", "4", "5"]); assert.deepEqual(d!.lines.map((l) => [l.from, l.to, l.hangs, l.says ?? ""]).sort(), [["1", "2", false, ""], ["2", "4", false, "If it fails"], ["2", "5", false, ""], ["3", "2", true, ""]]);
+});
 test("two outputs side by side: which has a part the other has not", () => {
   const p = pairs([own("a"), own("b"), own("c", { how: "code" })], [own("a"), own("b", { how: "not", so: "x" }), own("d")]); assert.deepEqual(p.map((x) => [x.at, x.same, x.better]), [["a", true, null], ["b", false, "a"], ["c", false, "a"], ["d", false, "b"]]);
 });

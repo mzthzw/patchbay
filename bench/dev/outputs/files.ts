@@ -1,7 +1,8 @@
-// What is written for a target, in the stand-in. The n8n tools and rules come from src/exports itself; the rest is made up.
+// What is written for a target, in the stand-in. The n8n tools and rules and the scenarios for Make come from src/exports itself; the rest is made up.
 import { rulesCode } from "../../../src/exports/rules.ts";
 import { toolCode } from "../../../src/exports/tool.ts";
 import { code, Flow } from "../../../src/exports/n8n/draw.ts";
+import { scenariosOf } from "../../../src/exports/make/scenarios.ts";
 import { rulesFlow } from "../../../src/exports/n8n/rules.ts";
 import { toolFlow } from "../../../src/exports/n8n/tools.ts";
 import type { Out, Whole, Written } from "../../../src/exports/types.ts";
@@ -29,11 +30,7 @@ const service = (whole: Whole, target: string): Files => [
   { path: "service/Dockerfile", text: "FROM node:22-slim\nWORKDIR /app\nCOPY . .\nUSER node\nCMD [\"node\", \"server.js\"]\n" },
 ];
 
-function make(whole: Whole): Files {
-  const b = whole.blueprint; let n = 0; const mod = (module: string, name: string, x: number, y: number, mapper: unknown = {}, more: object = {}) => ({ id: ++n, module, version: 1, parameters: {}, mapper, metadata: { designer: { x, y, name } }, ...more });
-  const flow = [mod("gateway:CustomWebHook", "When somebody writes", 0, 0), mod("util:SetVariables", "Who is asking", 300, 0, { variables: [{ name: "person", value: "{{1.person}}" }] }), mod("anthropic-claude:createAMessage", b.title, 600, 0, { model: b.model.id, system: b.instructions, messages: "{{1.messages}}" }), { ...mod("builtin:BasicRouter", "Which tool", 900, 0, null), routes: b.tools.map((t, i) => { const y = (i - (b.tools.length - 1) / 2) * 190; return { flow: [mod("util:SetVariables", "Check the rules", 1200, y, {}, { filter: { name: title(t.name), conditions: [[{ a: "{{3.tool}}", b: t.name, o: "text:equal" }]] } }), ...t.steps.flatMap((s, k) => "call" in s ? [mod(s.call.startsWith("xero") ? "xero:MakeAPICall" : "http:ActionSendData", `${whole.platforms[s.call.split(".")[0]!]?.name}: ${whole.calls[s.call]?.title ?? s.id}`, 1500 + k * 300, y, { url: whole.calls[s.call]?.call.path, method: whole.calls[s.call]?.call.method })] : [])] }; }) }];
-  return [{ path: `${b.name}.blueprint.json`, text: json({ name: b.title, flow, metadata: { instant: true, version: 1, scenario: { roundtrips: 1, maxErrors: 3, autoCommit: true, sequential: false, confidential: false, dataloss: false, dlq: true }, designer: { orphans: [] }, zone: "eu2.make.com" } }) }, ...service(whole, "Make")];
-}
+const make = (whole: Whole): Files => [...scenariosOf(whole).map((m) => ({ path: `scenarios/${m.file}.json`, text: json(m.scenario) })), ...service(whole, "Make")];
 
 function project(whole: Whole, out: Out): Files {
   const b = whole.blueprint, code = b.tools.flatMap((t) => { try { const c = toolCode(whole, t); return [{ path: `src/tools/${id(t.name)}.js`, text: `// ${t.use}\n${c.js.trim()}\n` }]; } catch { return []; } }), cloud = out.id === "project";
