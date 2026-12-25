@@ -209,6 +209,11 @@
   "url": "https://github.com/SAP-samples/byd-api-samples/blob/HEAD/LICENSE",
   "notice": []
  },
+ "SAP-samples/cloud-sdk-js": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/SAP-samples/cloud-sdk-js/blob/HEAD/LICENSE",
+  "notice": []
+ },
  "SalesforceCommerceCloud/commerce-sdk": {
   "licence": "BSD-3-Clause",
   "url": "https://github.com/SalesforceCommerceCloud/commerce-sdk/blob/HEAD/LICENSE.txt",
@@ -773,6 +778,13 @@
   "url": "https://github.com/intercom/Intercom-OpenAPI/blob/HEAD/LICENSE.md",
   "notice": [
    "Copyright (c) 2022 Intercom, Inc."
+  ]
+ },
+ "intuit/QuickBooks-V3-Java-SDK": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/intuit/QuickBooks-V3-Java-SDK/blob/HEAD/LICENSE.txt",
+  "notice": [
+   "Copyright 2016 Intuit, Inc."
   ]
  },
  "jamf/RADAR_API_Postman_Collection": {

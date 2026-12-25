@@ -10,7 +10,7 @@ To have that text on your machine, fetch it from the vendor yourself. It is kept
 
 The files as the vendors publish them are left out for every platform, open licence or not.
 
-459 platforms, 188978 calls.
+471 platforms, 193087 calls.
 
 | Platform | Name to use | Calls without the vendor's text | Of | Licence found |
 | --- | --- | ---: | ---: | --- |
@@ -62,11 +62,13 @@ The files as the vendors publish them are left out for every platform, open lice
 | Breezy HR | `breezy-hr` | 69 | 69 | none stated |
 | Brex | `brex` | 134 | 134 | Brex Access Agreement; No licence stated |
 | Buildium | `buildium` | 462 | 462 | none stated |
+| Bullhorn | `bullhorn` | 490 | 490 | None stated |
 | Bynder | `bynder` | 236 | 236 | none stated |
 | Cal.com | `cal-com` | 491 | 491 | No licence stated |
 | Calendly | `calendly` | 92 | 92 | No licence stated |
 | Camunda | `camunda` | 288 | 288 | Camunda License 1.0; CC-BY-SA documentation repository |
 | Canada Post | `canada-post` | 36 | 36 | No licence stated; Canada Post terms |
+| Canvas LMS | `canvas` | 1189 | 1189 | None stated |
 | Cashfree Payments | `cashfree` | 87 | 292 | No licence stated by the vendor |
 | Channel Talk | `channel-talk` | 88 | 88 | No licence stated by the vendor |
 | Check | `check-payroll` | 254 | 254 | none stated |
@@ -117,6 +119,7 @@ The files as the vendors publish them are left out for every platform, open lice
 | Defontana | `defontana` | 262 | 262 | No licence stated by vendor |
 | Degreed | `degreed` | 283 | 283 | none stated |
 | Delhivery | `delhivery` | 13 | 13 | none stated |
+| Dentally | `dentally` | 61 | 61 | None stated |
 | Deputy | `deputy` | 1773 | 1773 | No licence stated |
 | Descope | `descope` | 715 | 715 | No licence stated |
 | DHL Parcel | `dhl` | 50 | 50 | No licence stated |
@@ -140,6 +143,7 @@ The files as the vendors publish them are left out for every platform, open lice
 | Egnyte | `egnyte` | 194 | 194 | Egnyte terms; no licence stated |
 | Elastic Security | `elastic-security` | 789 | 789 | AGPL-3.0, SSPL-1.0 or Elastic-2.0 |
 | Elexon Insights | `elexon` | 326 | 326 | No licence stated in the file |
+| ERPNext | `erpnext` | 530 | 530 | GPL-3.0 |
 | Etsy | `etsy` | 108 | 108 | Etsy API terms |
 | EU TED | `eu-ted` | 19 | 19 | EUPL; No licence stated |
 | Everlaw | `everlaw` | 89 | 89 | No licence stated |
@@ -156,6 +160,8 @@ The files as the vendors publish them are left out for every platform, open lice
 | folk | `folk` | 108 | 108 | No licence stated; vendor's terms apply |
 | Fortnox | `fortnox` | 451 | 451 | none stated |
 | freee | `freee` | 230 | 416 | MIT named, not confirmed |
+| Freshdesk | `freshdesk` | 168 | 168 | None stated |
+| Freshservice | `freshservice` | 483 | 483 | None stated |
 | Front | `front` | 259 | 259 | No licence stated by the vendor |
 | Genesys Cloud | `genesys-cloud` | 3367 | 3367 | UNLICENSED (stated in file) |
 | GetResponse | `getresponse` | 221 | 221 | Vendor's terms, no open licence stated |
@@ -196,6 +202,7 @@ The files as the vendors publish them are left out for every platform, open lice
 | Gupshup | `gupshup` | 14 | 14 | none stated |
 | Guru | `guru` | 107 | 107 | none stated |
 | Gusto | `gusto` | 450 | 450 | No licence stated by the vendor |
+| Harvest | `harvest` | 251 | 251 | None stated |
 | HashiCorp Vault | `hashicorp-vault` | 1049 | 1049 | MPL-2.0 named, not confirmed |
 | Hetzner Cloud | `hetzner` | 232 | 232 | no licence stated |
 | Hightouch | `hightouch` | 78 | 78 | No licence stated |
@@ -236,6 +243,7 @@ The files as the vendors publish them are left out for every platform, open lice
 | Lattice | `lattice` | 34 | 34 | none stated |
 | LaunchDarkly | `launchdarkly` | 405 | 405 | none stated |
 | LawVu | `lawvu` | 29 | 29 | LawVu developer terms |
+| Lever | `lever` | 107 | 107 | None stated |
 | Lexware Office | `lexware-office` | 41 | 41 | no licence stated |
 | Linnworks | `linnworks` | 743 | 743 | Vendor's terms; no open licence stated |
 | LiveAgent | `liveagent` | 106 | 106 | No licence stated by the vendor |
@@ -348,6 +356,7 @@ The files as the vendors publish them are left out for every platform, open lice
 | Replicate | `replicate` | 36 | 36 | No licence stated |
 | Revolut Business | `revolut` | 310 | 310 | No licence stated |
 | RingCentral | `ringcentral` | 688 | 837 | MIT named, not confirmed; No licence stated by the vendor |
+| Rippling | `rippling` | 337 | 337 | None stated |
 | Rocket.Chat | `rocket-chat` | 618 | 618 | No licence stated |
 | Rollbar | `rollbar` | 122 | 122 | No licence stated |
 | Rootly | `rootly` | 658 | 658 | MIT named, not confirmed |
@@ -405,6 +414,7 @@ The files as the vendors publish them are left out for every platform, open lice
 | Tavily | `tavily` | 10 | 10 | No licence stated |
 | TeamCity | `teamcity` | 450 | 450 | No licence stated |
 | Teamtailor | `teamtailor` | 193 | 193 | No licence stated |
+| Telegram | `telegram` | 194 | 194 | None stated |
 | Tellent Recruitee | `recruitee` | 10 | 10 | none stated |
 | Telnyx | `telnyx` | 1589 | 1589 | No licence stated |
 | Tempo | `tempo` | 254 | 254 | Tempo API and MCP Terms |
@@ -446,6 +456,8 @@ The files as the vendors publish them are left out for every platform, open lice
 | WhatsApp Business | `whatsapp` | 113 | 113 | Meta Platform Terms in file; repository says MIT |
 | When I Work | `when-i-work` | 118 | 118 | No licence stated by the vendor |
 | Wise | `wise` | 229 | 229 | No licence stated |
+| WooCommerce | `woocommerce` | 140 | 140 | None stated |
+| WordPress | `wordpress` | 159 | 159 | None stated |
 | Workable | `workable` | 103 | 103 | none stated |
 | Workday | `workday` | 994 | 994 | None stated; Workday's terms |
 | Workiz | `workiz` | 173 | 173 | No licence stated |

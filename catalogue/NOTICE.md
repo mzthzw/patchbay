@@ -6,7 +6,7 @@ their owners; none of them has a part in this project.
 The descriptions listed here are under open licences, and some of their words are kept in the catalogue, shortened. They
 were changed: read, renamed, cut and put in one shape by `tools/compile.ts`. For every other source only facts are kept
 (addresses, names of parameters and fields, types), with titles written by rule; that goes for some or all of the calls of
-459 platforms. `redistribute` in `sources.json` says which is which, one by one.
+471 platforms. `redistribute` in `sources.json` says which is which, one by one.
 
 ## AdobeDocs/commerce-webapi
 
@@ -607,6 +607,12 @@ Intercom. MIT, [text](https://github.com/intercom/Intercom-OpenAPI/blob/HEAD/LIC
 
     Copyright (c) 2022 Intercom, Inc.
 
+## intuit/QuickBooks-V3-Java-SDK
+
+QuickBooks Online. Apache-2.0, [text](https://github.com/intuit/QuickBooks-V3-Java-SDK/blob/HEAD/LICENSE.txt). From https://github.com/intuit/QuickBooks-V3-Java-SDK
+
+    Copyright 2016 Intuit, Inc.
+
 ## jamf/RADAR_API_Postman_Collection
 
 Jamf. MIT, [text](https://github.com/jamf/RADAR_API_Postman_Collection/blob/HEAD/LICENSE). From https://github.com/jamf/RADAR_API_Postman_Collection
@@ -936,6 +942,10 @@ SAP Concur. Apache-2.0, [text](https://github.com/SAP-docs/preview.developer.con
 ## SAP-samples/byd-api-samples
 
 SAP Business ByDesign. Apache-2.0, [text](https://github.com/SAP-samples/byd-api-samples/blob/HEAD/LICENSE). From https://github.com/SAP-samples/byd-api-samples
+
+## SAP-samples/cloud-sdk-js
+
+SAP S/4HANA Cloud. Apache-2.0, [text](https://github.com/SAP-samples/cloud-sdk-js/blob/HEAD/LICENSE). From https://github.com/SAP-samples/cloud-sdk-js
 
 ## semrush/app-center-openapi
 

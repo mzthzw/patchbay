@@ -287,6 +287,21 @@
    "/x-webhooks/accountingRecordReadyForExport"
   ]
  },
+ "bullhorn": {
+  "its address is not written out": [
+   "POST /resume/convertToText|Html",
+   "POST /resume/convertToText|HtmlViaJson"
+  ]
+ },
+ "canvas": {
+  "its address is not written out": [
+   "POST /api/v1/accounts/:account_id/outcome_imports(/group/:learning_outcome_group_id)",
+   "POST /api/v1/courses/:course_id/outcome_imports(/group/:learning_outcome_group_id)",
+   "PUT /api/v1/users/:user_id/custom_data(/*scope)",
+   "GET /api/v1/users/:user_id/custom_data(/*scope)",
+   "DELETE /api/v1/users/:user_id/custom_data(/*scope)"
+  ]
+ },
  "cisco-umbrella-api": {
   "the same call as one before it": [
    "Deployments / 5. Tunnels / Get All Sites",

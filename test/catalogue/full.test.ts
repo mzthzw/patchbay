@@ -38,3 +38,19 @@ test("the platforms asked for most are there with their everyday calls, and an i
   const service = new Catalogue(CATALOGUE).get("pagerduty.incidents.create", "body.incident.service");
   assert.deepEqual(Object.keys(service?.fields ?? {}).sort(), ["id", "type"]);
 });
+
+test("a field of an answer that wants an argument of its own is not asked for, and a platform whose key is in its address asks for nothing else", () => {
+  const c = new Catalogue(CATALOGUE), order = JSON.stringify(c.get("shopify.admin.order.get")?.result);
+  assert.ok(order.length > 1000 && !order.includes('"metafield"'));
+  const telegram = json<Platform[]>("platforms.json").find((p) => p.id === "telegram")!;
+  assert.deepEqual([telegram.auth[0], telegram.blanks], [{ ...telegram.auth[0], kind: "key", in: "path", name: "token" }, telegram.blanks]);
+  assert.ok(telegram.host.includes("{token}") && !telegram.blanks?.some((b) => b.name === "token"));
+});
+
+test("a call read from pages is there once: few ids are told apart only by a number", () => {
+  for (const id of ["wordpress", "canvas", "rippling", "freshdesk", "freshservice", "harvest", "lever", "woocommerce", "dentally", "bullhorn", "erpnext", "quickbooks-online", "telegram"]) {
+    const { operations } = unpack<PlatformFile>(readFileSync(join(CATALOGUE, "data", `${id}.json.gz`)));
+    const said = new Set(operations.map((o) => `${o.call.protocol === "rest" ? o.call.method : ""} ${o.call.path.replace(/\{[^}]*\}/g, "{}")} ${o.title}`));
+    assert.ok(said.size >= operations.length * 0.98, `${id}: ${operations.length} calls, ${said.size} different`);
+  }
+});

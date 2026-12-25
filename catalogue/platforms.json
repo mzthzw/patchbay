@@ -14498,5 +14498,313 @@
     "prefix": "token "
    }
   ]
+ },
+ {
+  "id": "quickbooks-online",
+  "name": "QuickBooks Online",
+  "vendor": "Intuit",
+  "category": "Finance and ERP",
+  "does": "Invoices, bills and accounts for small businesses",
+  "site": "https://quickbooks.intuit.com/",
+  "host": "https://quickbooks.api.intuit.com",
+  "blanks": [
+   {
+    "name": "realmId",
+    "label": "Company ID, from Settings > Additional info or the sign-in",
+    "example": "4620816365012345678"
+   }
+  ],
+  "auth": [
+   {
+    "kind": "oauth-code",
+    "authorize": "https://appcenter.intuit.com/connect/oauth2",
+    "token": "https://oauth.platform.intuit.com/oauth2/v1/tokens/bearer",
+    "pkce": false,
+    "refresh": true,
+    "scopes": {
+     "com.intuit.quickbooks.accounting": "Read and change the accounts"
+    }
+   }
+  ],
+  "limits": "Made from the schemas and code Intuit publishes. The payments and payroll APIs are not in them."
+ },
+ {
+  "id": "erpnext",
+  "name": "ERPNext",
+  "vendor": "Frappe",
+  "category": "Finance and ERP",
+  "does": "Open source accounts, stock, sales, HR and making",
+  "site": "https://frappe.io/erpnext",
+  "host": "https://{host}",
+  "blanks": [
+   {
+    "name": "host",
+    "label": "Address of your site",
+    "example": "erp.example.com"
+   }
+  ],
+  "auth": [
+   {
+    "kind": "key",
+    "in": "header",
+    "name": "Authorization",
+    "prefix": "token "
+   }
+  ],
+  "limits": "The key is the API key and secret with a colon between them. Everyday kinds of record only; your own are reached the same way, /api/resource/ and their name."
+ },
+ {
+  "id": "canvas",
+  "name": "Canvas LMS",
+  "vendor": "Instructure",
+  "category": "Other",
+  "does": "Courses, assignments, marks and enrolments",
+  "site": "https://www.instructure.com/canvas",
+  "host": "https://{instance}.instructure.com",
+  "blanks": [
+   {
+    "name": "instance",
+    "label": "First part of your Canvas address",
+    "example": "northwind"
+   }
+  ],
+  "auth": [
+   {
+    "kind": "key",
+    "in": "header",
+    "name": "Authorization",
+    "prefix": "Bearer "
+   },
+   {
+    "kind": "oauth-code",
+    "authorize": "https://{instance}.instructure.com/login/oauth2/auth",
+    "token": "https://{instance}.instructure.com/login/oauth2/token",
+    "pkce": false,
+    "refresh": true
+   }
+  ]
+ },
+ {
+  "id": "rippling",
+  "name": "Rippling",
+  "vendor": "Rippling",
+  "category": "HR and payroll",
+  "does": "Workers, departments, leave and custom objects",
+  "site": "https://www.rippling.com/",
+  "host": "https://rest.ripplingapis.com",
+  "blanks": [],
+  "auth": [
+   {
+    "kind": "key",
+    "in": "header",
+    "name": "Authorization",
+    "prefix": "Bearer "
+   }
+  ]
+ },
+ {
+  "id": "freshdesk",
+  "name": "Freshdesk",
+  "vendor": "Freshworks",
+  "category": "Service desk",
+  "does": "Handle customer support tickets and contacts",
+  "site": "https://www.freshworks.com/freshdesk/",
+  "host": "https://{domain}.freshdesk.com",
+  "blanks": [
+   {
+    "name": "domain",
+    "label": "First part of your helpdesk address",
+    "example": "northwind-help"
+   }
+  ],
+  "auth": [
+   {
+    "kind": "basic",
+    "user": "API key",
+    "secret": "X"
+   }
+  ]
+ },
+ {
+  "id": "freshservice",
+  "name": "Freshservice",
+  "vendor": "Freshworks",
+  "category": "Service desk",
+  "does": "IT tickets, changes, assets and service requests",
+  "site": "https://www.freshworks.com/freshservice/",
+  "host": "https://{domain}.freshservice.com",
+  "blanks": [
+   {
+    "name": "domain",
+    "label": "First part of your helpdesk address",
+    "example": "northwind"
+   }
+  ],
+  "auth": [
+   {
+    "kind": "basic",
+    "user": "API key",
+    "secret": "X"
+   }
+  ]
+ },
+ {
+  "id": "lever",
+  "name": "Lever",
+  "vendor": "Lever",
+  "category": "Recruiting",
+  "does": "Candidates, job postings, interviews and offers",
+  "site": "https://www.lever.co/",
+  "host": "https://api.lever.co",
+  "blanks": [],
+  "auth": [
+   {
+    "kind": "basic",
+    "user": "API key",
+    "secret": "nothing"
+   },
+   {
+    "kind": "oauth-code",
+    "authorize": "https://auth.lever.co/authorize",
+    "token": "https://auth.lever.co/oauth/token",
+    "pkce": false,
+    "refresh": true
+   }
+  ]
+ },
+ {
+  "id": "dentally",
+  "name": "Dentally",
+  "vendor": "Dentally",
+  "category": "Other",
+  "does": "Patients, appointments and payments for dental practices",
+  "site": "https://www.dentally.com/",
+  "host": "https://api.dentally.co",
+  "blanks": [],
+  "auth": [
+   {
+    "kind": "key",
+    "in": "header",
+    "name": "Authorization",
+    "prefix": "Bearer "
+   }
+  ]
+ },
+ {
+  "id": "harvest",
+  "name": "Harvest",
+  "vendor": "Harvest",
+  "category": "Work management",
+  "does": "Time records, expenses, estimates and invoices",
+  "site": "https://www.getharvest.com/",
+  "host": "https://api.harvestapp.com",
+  "blanks": [],
+  "auth": [
+   {
+    "kind": "key",
+    "in": "header",
+    "name": "Authorization",
+    "prefix": "Bearer "
+   },
+   {
+    "kind": "oauth-code",
+    "authorize": "https://id.getharvest.com/oauth2/authorize",
+    "token": "https://id.getharvest.com/api/v2/oauth2/token",
+    "pkce": false,
+    "refresh": true
+   }
+  ],
+  "limits": "Every call also needs the header Harvest-Account-Id."
+ },
+ {
+  "id": "woocommerce",
+  "name": "WooCommerce",
+  "vendor": "Automattic",
+  "category": "Commerce",
+  "does": "Products, orders and customers of a WordPress shop",
+  "site": "https://woocommerce.com/",
+  "host": "https://{site}",
+  "blanks": [
+   {
+    "name": "site",
+    "label": "Address of your shop",
+    "example": "shop.example.com"
+   }
+  ],
+  "auth": [
+   {
+    "kind": "basic",
+    "user": "Consumer key",
+    "secret": "Consumer secret"
+   }
+  ]
+ },
+ {
+  "id": "wordpress",
+  "name": "WordPress",
+  "vendor": "WordPress",
+  "category": "Documents and files",
+  "does": "Posts, pages, comments and users of a website",
+  "site": "https://wordpress.org/",
+  "host": "https://{site}",
+  "blanks": [
+   {
+    "name": "site",
+    "label": "Address of your site",
+    "example": "www.example.com"
+   }
+  ],
+  "auth": [
+   {
+    "kind": "basic",
+    "user": "Username",
+    "secret": "Application password"
+   }
+  ]
+ },
+ {
+  "id": "bullhorn",
+  "name": "Bullhorn",
+  "vendor": "Bullhorn",
+  "category": "Recruiting",
+  "does": "Candidates, jobs, placements and clients for agencies",
+  "site": "https://www.bullhorn.com/",
+  "host": "https://rest{swimlane}.bullhornstaffing.com",
+  "blanks": [
+   {
+    "name": "swimlane",
+    "label": "Number after \"rest\" in the REST address you are given at sign-in",
+    "example": "50"
+   },
+   {
+    "name": "corpToken",
+    "label": "Short code after \"rest-services\" in the same address",
+    "example": "abc123"
+   }
+  ],
+  "auth": [
+   {
+    "kind": "key",
+    "in": "header",
+    "name": "BhRestToken"
+   }
+  ]
+ },
+ {
+  "id": "telegram",
+  "name": "Telegram",
+  "vendor": "Telegram",
+  "category": "Messages and meetings",
+  "does": "Messages, groups and channels, through a bot",
+  "site": "https://core.telegram.org/bots",
+  "host": "https://api.telegram.org/bot{token}",
+  "blanks": [],
+  "auth": [
+   {
+    "kind": "key",
+    "in": "path",
+    "name": "token"
+   }
+  ]
  }
 ]
