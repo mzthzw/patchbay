@@ -82,6 +82,9 @@ export function usePath(): { path: Path | null; blueprint: Blueprint | null } {
   const p = useMade(b, known), coming = !!b && !p && !cannot.has(b); useLayoutEffect(() => { document.documentElement.toggleAttribute("data-path-coming", coming); }, [coming]); return { path: p, blueprint: b };
 }
 
+/** The open agent holds something no picture can be made of. */
+export const useCannot = () => data.use((s) => { const b = s.sketch?.blueprint ?? s.agent?.blueprint; return !!b && cannot.has(b); });
+
 // Logos, drawn once at the size they are used and kept.
 const pictures = new Map<string, HTMLCanvasElement | "coming" | "none">(), waiting = new Set<Scene>(), tries = new Map<string, number>();
 /** All that asked draw again, whoever asked first. */

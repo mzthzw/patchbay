@@ -54,3 +54,7 @@ test("at its end a case says what it answered and what it did elsewhere", () => 
   const { b, p, t } = withAsk.find((x) => x.b.name === "quote-chaser")!, yes = came(p, planned(p, t), t), no = came(p, planned(p, b.tests[1]!), b.tests[1]!); assert.match(yes.what, /Create quotes/); assert.equal(no.what, "");
   const said = { ...t, script: [{ say: "It is   on its way" }] }; assert.deepEqual(came(p, planned(p, said), said), { answer: true, says: "“It is on its way”", what: yes.what });
 });
+test("an answer that the case has is seen first, and it goes on after that", async () => {
+  const s = scene(asked.p), p = new Player(s as never); p.load(asked.q, { test: asked.t }); frames(s, 60); assert.ok(p.shown.get().waiting); const { i } = p.shown.get(); p.answer(); assert.equal(p.shown.get().waiting, false); assert.equal(p.shown.get().on, false); await new Promise((go) => setTimeout(go, 20)); assert.ok(p.shown.get().on); assert.equal(p.shown.get().i, i); frames(s, 4); assert.ok(p.shown.get().i > i || p.shown.get().end);
+  p.load(asked.q, { test: asked.t }); frames(s, 60); assert.ok(p.shown.get().waiting); p.answer(); p.stop(); await new Promise((go) => setTimeout(go, 20)); assert.equal(p.shown.get().on, false);
+});

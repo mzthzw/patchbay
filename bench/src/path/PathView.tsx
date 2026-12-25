@@ -8,7 +8,7 @@ import { face } from "../lib/measure.ts";
 import { where } from "../lib/route.ts";
 import { Failed, Icon, Tip, useSmall } from "../ui/index.ts";
 import { Against, Compare, useAgainst } from "./Against.tsx";
-import { logoFor, useLook, usePath } from "./data.ts";
+import { logoFor, useCannot, useLook, usePath } from "./data.ts";
 import { Dock, DOCK } from "./Dock.tsx";
 import { gapOf, onFlowPage, orderOf, spotOf, toGap, toStep } from "./edit.ts";
 import { Over } from "./Over.tsx";
@@ -26,7 +26,7 @@ export function useScene(path: Path | null, fit = false, both: Both | null = nul
 
 /** `fit`: as part of a page, with a height of its own that is there before the picture is, in place of filling its box. */
 export function PathView({ path, fit = false, blueprint = null }: ViewProps & { /** Null while it is on its way: the panel is there, with its first line. */ path: Path | null }) {
-  return path ? <Whole key={path.agent} path={path} fit={fit} blueprint={blueprint} /> : <div className="path-own" data-fit={fit || undefined} aria-busy><div className="path-plate" data-wait /><div className="path-under" /><p className="sr" role="status">The way through it is on its way</p></div>;
+  const no = useCannot(); return path ? <Whole key={path.agent} path={path} fit={fit} blueprint={blueprint} /> : <div className="path-own" data-fit={fit || undefined} aria-busy={!no || undefined}><div className="path-plate" data-wait={!no || undefined}>{no && <p className="path-cannot">The way through it cannot be drawn: something in its file is not as it should be.</p>}</div><div className="path-under" /><p className="sr" role="status">{no ? "" : "The way through it is on its way"}</p></div>;
 }
 interface ViewProps { fit?: boolean; /** With it cases can be played in it. */ blueprint?: Blueprint | null }
 function Whole({ path, fit = false, blueprint = null }: ViewProps & { path: Path }) {

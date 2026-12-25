@@ -7,7 +7,7 @@ import { nameOf, platform } from "../data/state.ts";
 import { cx } from "../lib/words.ts";
 import { Dialog, Icon, Label, Mark, Menu, Switch, Tip, type Item } from "../ui/index.ts";
 import { paths } from "./data.ts";
-import { answered, type Player, type Says } from "./player.ts";
+import { answered, type Player, type Says, soon } from "./player.ts";
 import { first, usePlaying, useTaken, type Playing } from "./playing.ts";
 import { seconds, type Scene } from "./scene.ts";
 import { came, carried, changeable, read, stateOf, told, typed, type Value } from "./values.ts";
@@ -78,7 +78,7 @@ export function Dock({ scene, path, blueprint, on, small, reached, line, jack = 
   useEffect(() => { if (!way) return; scene.reveal([way.from, way.to]); scene.held = way.id; let off = false; scene.ready(() => { if (!off) scene.show(way.from); }); scene.touch(); return () => { off = true; scene.held = null; scene.touch(); }; }, [way, scene]);
   const step = (by_: number) => { if (never.length) setNth((n) => n < 0 ? by_ > 0 ? 0 : never.length - 1 : (n + by_ + never.length) % never.length); };
 
-  const say = (w: WhatIf | null) => playing.what(w), reply = (is: Says) => { if (!beat || !at) return; if (answered(beat) === is) player.play(); else say({ station: at.id, answer: is }); };
+  const say = (w: WhatIf | null) => playing.what(w), reply = (is: Says) => { if (!beat || !at) return; /* The answers go away, and whoever pressed one with a key stays in the row. */ if (box.current?.contains(document.activeElement)) box.current.querySelector<HTMLElement>(".dock-main")?.focus({ preventScroll: true }); if (answered(beat) === is) player.answer(); else soon(() => { if (player.shown.get().play === s.play) say({ station: at.id, answer: is }); }); };
   const usual = useMemo(() => b && !b.tests.length && on ? first(path, b, known ?? {}) : null, [b, path, known, on]), cases: Item[] = !b ? [] : [...(b.tests.length ? [{ head: "Tests" }, ...b.tests.map((t) => ({ says: t.name, act: () => playing.test(t), on: s.test?.name === t.name }))] : usual ? [{ says: "The usual way", note: "There is no test yet", act: () => playing.test(usual) }] : []), ...(b.tests.length || usual ? ["line" as const] : []), { says: "Type a case", act: () => setTyping(true) }];
   const what = useMemo<Item[]>(() => {
     const out: Item[] = [], beats = s.play?.beats ?? [], seen = new Set<string>(); if (!s.test) return out; if (s.what) out.push({ says: "As the test has it", act: () => say(null) }, "line");
@@ -86,7 +86,7 @@ export function Dock({ scene, path, blueprint, on, small, reached, line, jack = 
     for (const id of new Set(beats.flatMap((x) => by.get(x.station)?.platform ?? []))) { const reads = path.stations.some((x) => x.platform === id && x.effect === "read"), writes = path.stations.some((x) => x.platform === id && x.effect && x.effect !== "read"), n = nameOf(id); out.push({ head: n }, ...(["is down", "is slow", ...(reads ? ["finds nothing" as const] : []), ...(writes ? ["says no" as const] : [])] as const).filter((does) => !(s.what && "platform" in s.what && s.what.platform === id && s.what.does === does)).map((does): Item => ({ says: `${n} ${does}`, act: () => say({ platform: id, does }) }))); }
     const values = changeable(s.test).slice(0, 8); if (values.length) out.push({ head: "Values" }, ...values.map((v): Item => ({ says: v.name.replace(/^./, (c) => c.toUpperCase()), note: v.says, act: () => setValue(v) }))); return out;
   }, [s.play, s.test, s.what, by, path]);
-  const note = !s.play ? "" : s.play.version ? "This ran on an earlier version" : s.play.lost ? `${s.play.lost === 1 ? "One step of it is" : `${s.play.lost} steps of it are`} not in the agent any more` : s.play.planned ? unmade ? "Not one of its tests" : s.what ? "Not run with this change" : "As the test has it, not run yet" : `As it went, in ${seconds(Math.max(0, ...s.play.beats.map((x) => x.at + x.ms)))}`;
+  const lost = !s.play?.lost ? "" : `${s.play.lost === 1 ? "One step of it is" : `${s.play.lost} steps of it are`} not in the agent any more`, note = !s.play ? "" : s.play.version ? `This ran on an earlier version${lost && `. ${lost}`}` : lost ? lost : s.play.planned ? unmade ? "Not one of its tests" : s.what ? "Not run with this change" : "As the test has it, not run yet" : `As it went, in ${seconds(Math.max(0, ...s.play.beats.map((x) => x.at + x.ms)))}`;
   const [spoken, setSpoken] = useState(""); useEffect(() => { if (!s.play) return setSpoken(""); if (s.speed <= 1 || !s.on) setSpoken(told(path, s.play.beats, s.i) + (over ? `. ${over.says || "That was the end"}${over.what ? `. It did: ${over.what}` : ""}` : "")); }, [s.play, s.i, s.end, s.on]);
   const box = useRef<HTMLDivElement>(null), played = useRef(false); useEffect(() => { if (s.play && !played.current) box.current?.querySelector<HTMLElement>(".dock-main")?.focus({ preventScroll: true }); if (!s.play && played.current && on) box.current?.querySelector<HTMLElement>(".dock-cases")?.focus({ preventScroll: true }); played.current = !!s.play; }, [!!s.play]);
 

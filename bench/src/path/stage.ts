@@ -9,7 +9,7 @@ import { Scene } from "./scene.ts";
 export const plate = new Scene();
 export interface Item { key: string; side: Side; /** Where it stands while the panel is shut. */ x: number; y: number; w: number; h: number; /** What the blueprint calls the platform. */ as?: string; /** The middle of its logo, from its corner, and how wide its name is written beside it. */ logo: { x: number; y: number }; name: number; /** Its jack while the panel is shut. */ jack: { x: number; y: number } }
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t, GAP = 14, OUT: Record<Side, [number, number]> = { left: [-1, 0], right: [1, 0], under: [0, 1] };
-let items: Item[] = [], k = 1, uses = new Map<string, string[]>(), of: unknown = null, stands = new Map<string, Spring>();
+let items: Item[] = [], k = 1, uses = new Map<string, string[]>(), of: unknown = null, stands = new Map<string, Spring>(), marks = false;
 /** Where the row of pieces above the open panel is. */
 export const ROW = 10;
 /** From the open panel's edge to the piece under it, and from the row above to the panel. */
@@ -19,7 +19,8 @@ export const LOW = 26, HEAD = (k: number) => 60 * k + 23;
 let base: HTMLElement | null = null; export const baseAt = (el: HTMLElement | null) => { if (base && base !== el) base.style.visibility = ""; base = el; if (el) el.style.visibility = plate.solid ? "hidden" : ""; };
 const own = (on: boolean) => { if (plate.solid === on) return; plate.solid = on; if (base) base.style.visibility = on ? "hidden" : ""; };
 
-export function place(next: Item[], scale: number) { items = next; k = scale; of = null; plate.touch(); }
+/** `small`: on a phone a name stands under its mark, where the cable hangs now, so the marks go up without it. */
+export function place(next: Item[], scale: number, small = false) { items = next; k = scale; marks = small; of = null; plate.touch(); }
 /** The stations each platform is used at, from left to right. */
 function look() {
   if (of === plate.plan || !plate.path || !plate.plan) return; of = plate.plan; const g = graph(plate.path); uses = new Map();
@@ -35,7 +36,7 @@ function frame(dt: number): boolean {
   look(); const r = plate.rect(), f = plate.face, W = plate.wide, left = items.filter((i) => i.side === "left"), right = items.filter((i) => i.side === "right"), under = items.filter((i) => i.side === "under"); engine.plateAt(r.x, r.y, r.w, r.h);
   // Above the open panel each piece has its jack under the middle of its logo and name, and right below it the panel has one: the
   // cable hangs straight between the two. They stand in the order of the steps that use them, so no two cross.
-  const all = [...left, ...right].reduce((n, i) => n + long(i) + GAP, 0), shut = all > W.w ? 1 : 0, wide = (i: Item) => shut ? 30 * k : long(i), order = [...left].sort((a, b) => first(a) - first(b)), row = [...order, ...right];
+  const all = [...left, ...right].reduce((n, i) => n + long(i) + GAP, 0), shut = marks || all > W.w ? 1 : 0, wide = (i: Item) => shut ? 30 * k : long(i), order = [...left].sort((a, b) => first(a) - first(b)), row = [...order, ...right];
   const need = right.reduce((n, i) => n + wide(i) + GAP, 0), want = [...order.map((i) => { const x = near(i); return x === null ? W.w : x - wide(i) / 2; }), ...right.map(() => W.w)], ends = spread(want.slice(0, order.length), order.map(wide), 8, W.w - need - 8), spot = new Map<string, number>(); order.forEach((i, n) => spot.set(i.key, ends[n]!)); let at = W.w - 8; for (const i of right.toReversed()) { at -= wide(i); spot.set(i.key, at); at -= GAP; }
   const ease = (key: string, x: number) => { let s = stands.get(key); if (!s) stands.set(key, s = spring(x)); s.to = x; if (plate.calm) { s.x = x; s.v = 0; } on = advance(s, dt, 14, 1, .1) || on; return s.x; }, u = Math.max(0, Math.min(1, t)), slack = lerp(40, 1, u), along: typeof plate.jacks = [];
   if (t <= 0 || t >= 1) ways = null; else ways ??= lanes(row.map((i) => { const x = ease(i.key, spot.get(i.key)!); return { x: i.x + i.logo.x, y: i.y + i.logo.y, dx: W.x + x + 14 * k - i.x - i.logo.x, dy: ROW + 14 * k - i.y - i.logo.y }; }), 28 * k + 3); const words = 1 - part(0, .16, u) * (1 - (shut ? 0 : part(.82, 1, u)));

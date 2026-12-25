@@ -23,10 +23,11 @@ interface Part { path: Path; b: Blueprint | null; agent: string; close: () => vo
 const Page = ({ s, agent }: { s: Station; agent: string }) => { const step = STEPS.find((x) => x.id === stepOf(s)); return step ? <Link className="button" to={at(agent, step.id)}>Change it in {step.name}</Link> : null; };
 
 function Near({ path, s, b, agent, close, go, name }: Part & { s: Station }) {
-  const on = path.lines.filter((l) => l.from === s.id), loose = path.loose.filter((l) => l.station === s.id), spot = spotOf(b, s), tool = toolOf(b, s), own = tool && s.at === `tools.${tool.name}`;
+  const on = path.lines.filter((l) => l.from === s.id), wrong = s.wrong ?? [], loose = path.loose.filter((l) => l.station === s.id && !(l.level === "stop" && wrong.length)), spot = spotOf(b, s), tool = toolOf(b, s), own = tool && s.at === `tools.${tool.name}`;
   return <div className="path-near">
     <p className="path-near-kind">{s.platform && <Mark logo={platform(s.platform)?.logo} name={nameOf(s.platform)} size={20} beside />}{kindOf(s)}{s.platform ? ` in ${nameOf(s.platform)}` : ""}{s.by === "free" ? ". The model decides whether, and when." : ""}</p>
     {s.says && s.says !== s.title && <p>{s.says}</p>}
+    {wrong.length > 0 && <><h3>To mend</h3><ul className="path-near-loose">{wrong.map((x) => <li key={x}>{x.replace(/^[a-z]/, (c) => c.toUpperCase())}</li>)}</ul></>}
     {loose.length > 0 && <ul className="path-near-loose">{loose.map((l) => <li key={l.says}>{l.says}</li>)}</ul>}
     {(s.takes.length > 0 || s.gives.length > 0) && <dl>{s.takes.length > 0 && <div><dt>In</dt><dd>{s.takes.map((t, i) => <span key={t.name}>{i > 0 && ", "}{t.name}{t.from && <> from <button type="button" className="text" onClick={() => go(t.from!)}>{name(t.from)}</button></>}</span>)}</dd></div>}{s.gives.length > 0 && <div><dt>Out</dt><dd>{s.gives.join(", ")}</dd></div>}</dl>}
     {s.holds.length > 0 && <><h3>Holds here</h3><ul>{s.holds.map((h) => <li key={h.id}><span className="path-near-when">{DOES[h.does]}</span>{h.says}</li>)}</ul></>}

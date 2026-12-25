@@ -508,7 +508,7 @@ export function path(blueprint: Blueprint, known: Known = {}): Path {
   const used = new Set([...stations.values()].flatMap((s) => [s.platform, ...(s.finds ?? []).map((f) => f.platform)]));
   for (const p of top.platforms ?? []) if (p && !used.has(p.alias ?? p.id)) tell({ station: think ?? [...stations.keys()][0]!, at: `platforms.${p.alias ?? p.id}`, says: `${nameOf(p.alias ?? p.id, known)} is connected and nothing uses it` });
   const list = [...stations.values()];
-  const led = new Set([...lines.values()].map((l) => l.to)); for (const x of list) if (x.kind !== "start" && !led.has(x.id)) tell({ station: x.id, at: x.at, says: `Nothing leads to "${x.title}"`, level: "stop" });
+  const led = new Set([...lines.values()].map((l) => l.to)); for (const x of list) if (x.kind !== "start" && !led.has(x.id)) tell({ station: x.id, at: x.at, says: `Nothing leads to "${x.title}"`, level: "stop" }), (x.wrong ??= []).push("Nothing leads to it");
   for (const p of known.problems ?? []) if (p.level === "stop") { const s = list.filter((x) => x.at && !x.agent && (p.at === x.at || p.at.startsWith(`${x.at}.`))).sort((a, b) => b.at.length - a.at.length)[0]; if (s && !s.wrong?.includes(p.says)) (s.wrong ??= []).push(p.says); }
 
   const out: Path = { agent: top.name, title: top.title, revision: known.revision ?? "", stations: sorted(list), lines: [...lines.values()], short: [], usual: [], loose };

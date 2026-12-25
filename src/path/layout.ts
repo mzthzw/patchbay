@@ -19,7 +19,7 @@ export interface Placed {
   box: { x: number; y: number; w: number; h: number };
   /** h: the line goes through it from left to right. v: it hangs from a rail. */
   dir: "h" | "v";
-  title: Words; says?: Words;
+  title: Words; says?: Words; /** How many things are missing or wrong here, with what is folded in it. */ faults?: number;
   /** Rules, standing on the line in front of it. */
   gates: { hold: Hold; x: number; y: number; words: Words }[];
   /** Gates left out for want of room. */
@@ -33,6 +33,8 @@ export interface Placed {
 }
 export interface Route { id: string; line: Line; points: Point[]; label?: Words; /** A contact the model closes. */ contact?: Point; /** From the model along its rail to that contact. */ lead?: Point[] }
 /** What has to come first, drawn above the rail. */
+/** What stands under the name of a step that cannot work as it is. */
+export const mend = (n: number) => n === 1 ? "One thing to mend" : `${n} things to mend`;
 export interface Need { from: string; to: string; says: string; kind: "value" | "rule" | "yes"; points: Point[]; label: Words }
 export interface Rail { station: string; from: Point; to: Point }
 export interface Layout { w: number; h: number; placed: Placed[]; routes: Route[]; needs: Need[]; rails: Rail[]; by: Map<string, Placed>; /** From top to bottom: what stands on a way that can be folded. */ ways: Map<string, Fold> }
@@ -101,14 +103,15 @@ export function layout(p: Path, open: ReadonlySet<string> = unfolded(p), fit: Fi
   const WORD: Record<Line["kind"], string> = { usual: "", else: "otherwise", no: "the answer is no", late: "nobody answers", failed: "it does not work", empty: "nothing is found", back: "", refused: "a rule stops it", handed: "a person is wanted" };
 
   const long = (l: string[], by = CHAR) => Math.max(0, ...l.map((x) => typeof by === "number" ? x.length * by : by(x)));
+  const within = (id: string): number => (g.kids.get(id) ?? []).reduce((n, k) => n + (k.wrong?.length ?? 0) + within(k.id), 0);
   function place(s: Station, dir: "h" | "v", wide: number, tells = true, ways: Omit<Out, "x" | "y" | "words">[] = []): Cell & { put: Placed } {
-    const h = dir === "h", title = wrapped(s.title, wide, 4, TITLE), told_ = !tells || s.id === "think" || !s.says || s.says === s.title ? [] : wrapped(s.says, wide, 3), says = told_.length > 2 ? [] : told_, gates = s.holds.slice(0, s.holds.length > SIZE.gates ? SIZE.gates - 1 : SIZE.gates), more = s.holds.length - gates.length, outs = [...outsOf(s.id).filter((o) => !ways.some((w) => w.line === o.line)), ...ways].map((o: Omit<Out, "x" | "y" | "words">) => ({ ...o, words: wrapped(o.says ?? o.line.when ?? WORD[o.line.kind], wide - 18, 7), by: o.way ? 6 : 0 })).filter((o) => o.words.length);
+    const h = dir === "h", title = wrapped(s.title, wide, 4, TITLE), faults = (s.wrong?.length ?? 0) + (isOpen(s.id) ? 0 : within(s.id)), told_ = faults ? [mend(faults)] : !tells || s.id === "think" || !s.says || s.says === s.title ? [] : wrapped(s.says, wide, 3), says = told_.length > 2 ? [] : told_, gates = s.holds.slice(0, s.holds.length > SIZE.gates ? SIZE.gates - 1 : SIZE.gates), more = s.holds.length - gates.length, outs = [...outsOf(s.id).filter((o) => !ways.some((w) => w.line === o.line)), ...ways].map((o: Omit<Out, "x" | "y" | "words">) => ({ ...o, words: wrapped(o.says ?? o.line.when ?? WORD[o.line.kind], wide - 18, 7), by: o.way ? 6 : 0 })).filter((o) => o.words.length);
     // Rules stand above, each on as many lines as it needs, the last of them lowest: each its own flag on its own pole.
     const told = gates.map((x) => wrapped(x.short, wide, 3)), tall = (told.reduce((n, x) => n + x.length, 0) + (more ? 1 : 0)) * SIZE.line;
     const front = h && gates.length ? 4 + gates.length * 9 : 0, low = h ? SIZE.mark + 8 : fit.down ? -9 : -4, list = outs.reduce((n, o) => n + o.words.length * SIZE.line + 4 + 2 * o.by, 0), down = low + (title.length + says.length) * SIZE.line + (outs.length ? 7 + list : 0) + 9;
     // As wide as its words are, and no wider.
     const words = Math.max(long(title, TITLE), long(says), ...outs.map((o) => 18 + long(o.words))), right = h ? Math.max(SIZE.mark + 2, words - SIZE.mark + 4, ...told.map((x, i) => long(x) - 8 - (gates.length - i) * 9)) : SIZE.mark + 12 + Math.max(words, ...told.map((x) => long(x)));
-    const put: Placed = { id: s.id, station: s, x: 0, y: 0, dir, box: { x: 0, y: 0, w: 0, h: 0 }, title: { x: 0, y: 0, lines: title }, gates: [], more, outs: [], ...((g.kids.get(s.id)?.length ?? 0) > 0 && !isOpen(s.id) ? { folded: true as const } : {}) };
+    const put: Placed = { id: s.id, station: s, x: 0, y: 0, dir, box: { x: 0, y: 0, w: 0, h: 0 }, title: { x: 0, y: 0, lines: title }, gates: [], more, outs: [], ...((g.kids.get(s.id)?.length ?? 0) > 0 && !isOpen(s.id) ? { folded: true as const } : {}), ...(faults ? { faults } : {}) };
     const up = h ? Math.max(SIZE.mark + 6, gates.length ? 24 + tall : 0) : SIZE.mark + 6 + tall, left = SIZE.mark + front;
     return { left, right, up, down, out: SIZE.mark, in: SIZE.mark, put, emit(x, y) {
       put.x = x; put.y = y; put.box = { x: x - left, y: y - up, w: left + right, h: up + down }; const tx = h ? x - SIZE.mark + 1 : x + SIZE.mark + 8; let ty = y + low + SIZE.font;

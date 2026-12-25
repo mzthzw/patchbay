@@ -30,9 +30,9 @@ export function picture(path: Path, o: Drawn = {}): string {
   }
   for (const p of l.placed) {
     const s = p.station, colour = wanted(s) ? c.person : c.line, g = GLYPH[s.kind], logo = s.platform ? o.logos?.[s.platform] : undefined; out.push(`<g transform="translate(${n(p.x)} ${n(p.y)})">`);
-    if (s.kind !== "end") out.push(`<circle r="${SIZE.mark - 1}" fill="${c.ground}" stroke="${colour}" stroke-width="${alters(s) ? 2.8 : 1.5}"/>`); if (p.folded) out.push(`<circle r="${SIZE.mark + 2.6}" stroke="${colour}" stroke-width="1" stroke-dasharray="2.5 3"/>`);
+    if (s.kind !== "end") out.push(`<circle r="${SIZE.mark - 1}" fill="${c.ground}" stroke="${colour}" stroke-width="${alters(s) ? 2.8 : 1.5}"${p.faults ? ` pathLength="360" stroke-dasharray="306 54" transform="rotate(-18)"` : ""}/>`); if (p.folded) out.push(`<circle r="${SIZE.mark + 2.6}" stroke="${colour}" stroke-width="1" stroke-dasharray="2.5 3"/>`);
     if (logo) out.push(`<image href="${esc(logo)}" x="-8.5" y="-8.5" width="17" height="17"/>`); else { if (g.line) line(g.line, colour, 1.6, s.kind === "end" && p.dir === "v" ? ` transform="rotate(90)"` : ""); if (g.fill) out.push(`<path d="${g.fill}" fill="${colour}"/>`); } out.push("</g>");
-    text(p.title, c.ink, 600); if (p.says) text(p.says, c.soft);
+    text(p.title, c.ink, 600); if (p.says) text(p.says, p.faults ? c.ink : c.soft);
     for (const x of p.gates) { const upright = p.dir === "h"; line(upright ? `M${n(x.x)} ${n(x.y - 8)}v16` : `M${n(x.x - 7)} ${n(x.y)}h14`, x.hold.does === "asks" ? c.person : c.line, 2.2); if (upright) line(`M${n(x.x)} ${n(x.y - 8)}V${n(x.words.y - 11)}`, c.way, .8); text(x.words, c.soft); }
     if (p.more) text({ x: p.gates[0]!.words.x, y: Math.min(...p.gates.map((x) => x.words.y)) - SIZE.line, lines: [`and ${p.more} more`] }, c.soft);
     for (const x of p.outs) { const y = x.y - 4.5; line(OUT[x.opened ? "open" : x.ends](x.x, y), x.ends === "person" ? c.person : c.way, 1.4); text(x.words, x.ends === "bad" ? c.ink : c.soft); }

@@ -8,6 +8,8 @@ import type { Scene } from "./scene.ts";
 export interface Slot { from: number; go: number; stand: number }
 export type Says = "yes" | "no" | "nobody";
 export interface Shown { play: Play | null; test: Test | null; what: WhatIf | null; i: number; on: boolean; waiting: boolean; end: boolean; speed: number; /** Where each place stands on the time line, 0 to 1. */ ticks: number[] }
+/** After what was just changed is on the screen. */
+export const soon = (f: () => void) => typeof requestAnimationFrame === "undefined" ? void setTimeout(f) : void requestAnimationFrame(() => setTimeout(f));
 const PACE = 460, clamp = (a: number, v: number, b: number) => Math.max(a, Math.min(b, v));
 /** How a person answered in a case as it is now. */
 export const answered = (b: Beat): Says => b.state === "refused" ? "no" : b.state === "asking" || b.state === "failed" ? "nobody" : "yes";
@@ -38,6 +40,8 @@ export class Player {
   private n = 0;
   stop() { this.n++; this.shown.set({ play: null, test: null, what: null, i: 0, on: false, waiting: false, end: false, ticks: [] }); this.slots = []; this.at = 0; this.scene.trail = null; this.scene.touch(); }
   play() { const s = this.shown.get(); if (!s.play) return; if (s.end) { this.at = 0; this.passed.clear(); } if (s.waiting) this.passed.add(s.i); this.follow = true; this.shown.set({ on: true, waiting: false, end: false }); this.scene.touch(); }
+  /** Somebody has answered: that is seen first, and it goes on a frame later. */
+  answer() { const s = this.shown.get(), n = this.n; if (!s.waiting) return this.play(); this.passed.add(s.i); this.shown.set({ waiting: false }); soon(() => { const now = this.shown.get(); if (n === this.n && !now.on && !now.waiting && now.i === s.i) this.play(); }); }
   pause() { this.shown.set({ on: false }); }
   toggle() { this.shown.get().on ? this.pause() : this.play(); }
   /** To a place in it: it stands there. */

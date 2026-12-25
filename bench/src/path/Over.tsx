@@ -1,7 +1,7 @@
 // What lies over the drawing: the hand that moves it, and a real button for every station, so the keys and a screen reader
 // have the same picture in the order it goes.
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, type KeyboardEvent, type PointerEvent } from "react";
-import { SIZE, type Line, type Path, type Placed, type Station } from "../../../src/path/index.ts";
+import { mend, SIZE, type Line, type Path, type Placed, type Station } from "../../../src/path/index.ts";
 import { width } from "../lib/measure.ts";
 import type { Scene } from "./scene.ts";
 
@@ -10,7 +10,7 @@ export const kindOf = (s: Station) => KIND[s.kind];
 /** All that the picture shows of a station, in words. */
 export function spoken(p: Path, q: Placed): string {
   const s = q.station, to = (id: string) => p.stations.find((x) => x.id === id)?.title ?? id, on = p.lines.filter((l) => l.from === s.id && l.to !== s.in);
-  return [s.title, KIND[s.kind], s.says && s.says !== s.title ? s.says : "", s.by === "free" ? "The model decides whether" : "", s.after?.length ? `First: ${s.after.map((a) => a.says).join(", ")}` : "", s.holds.length ? `Rules: ${s.holds.map((h) => h.short).join(", ")}` : "", ...on.map((l) => `${l.when ? `${l.when}: ` : "Then "}${to(l.to)}`), q.folded ? "Folded, press to unfold" : ""].filter(Boolean).join(". ");
+  return [s.title, KIND[s.kind], s.wrong?.length ? `To mend: ${s.wrong.join(", ")}` : q.faults ? `${mend(q.faults)} in it` : "", s.says && s.says !== s.title ? s.says : "", s.by === "free" ? "The model decides whether" : "", s.after?.length ? `First: ${s.after.map((a) => a.says).join(", ")}` : "", s.holds.length ? `Rules: ${s.holds.map((h) => h.short).join(", ")}` : "", ...on.map((l) => `${l.when ? `${l.when}: ` : "Then "}${to(l.to)}`), q.folded ? "Folded, press to unfold" : ""].filter(Boolean).join(". ");
 }
 
 /** A way that leaves a step, as it is told where it stands in the picture. */
