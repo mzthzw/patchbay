@@ -7,6 +7,7 @@ import type { Told } from "../cli/types.ts";
 import type { Out, Carry } from "../exports/types.ts";
 import type { Risk } from "../guards/types.ts";
 import type { House } from "../options/types.ts";
+import type { Reads } from "./files.ts";
 import type { Event, Problem } from "../server/api.ts";
 import type { Connection, ProofRow, Started } from "../server/connect.ts";
 
@@ -50,6 +51,9 @@ export interface Workshop {
   write?(name: string, to?: string): Promise<{ path: string; files: { path: string; bytes: number }[]; next: { say: string; command: string }[] }>;
   /** Runs one of our own commands, given as after `patchbay`: "pull shopify". False: it did not end well, and `note` said why. */
   run?(command: string, note: (line: string) => void): Promise<boolean>;
+
+  /** Starting from files and folders: what is read in them, kept or left out, and the agent of it. */
+  files?: Reads;
 
   /** House settings, merged from options/*.yaml. */
   house?(): House | undefined;

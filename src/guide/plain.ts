@@ -12,6 +12,7 @@ import { bye, STEP } from "./terminal.ts";
 import { forPerson } from "./where.ts";
 import { all, askedNext, cap, lead, notPlaced, plural, sent } from "./words.ts";
 import { platformName } from "./known.ts";
+import { filesUnder, KINDS, pathsIn, type Files } from "./files.ts";
 import type { Heard1 } from "./workshop.ts";
 
 const HELP = `A number or the words of an answer takes it. Enter takes the answer marked "picked".
@@ -33,16 +34,46 @@ export async function plain(s: Session, io: { input: NodeJS.ReadableStream; outp
   try {
     if (!s.name) {
       const agents = await s.shop.agents(); let asked = io.asked?.trim();
-      if (!asked) { say("What should it do? Say it in a sentence: what, in which systems, when, and who says yes."); if (agents.length) say(`Or name one that is here: ${agents.map((a) => a.name).join(", ")}.`); prompt(); asked = await next(); }
+      if (!asked) { say("What should it do? Say it in a sentence: what, in which systems, when, and who says yes."); if (s.shop.files) say("Or give a folder or a file, as a path: it then starts from what is written there."); if (agents.length) say(`Or name one that is here: ${agents.map((a) => a.name).join(", ")}.`); prompt(); asked = await next(); }
       if (!asked) return bye(s);
-      if (agents.some((a) => a.name === asked)) await s.open(asked); else { const p = s.plan(asked), off = await look(p); if (!off) return bye(s); await s.begin(p, off); say(`Kept in agents/${s.name}.`); }
+      const at = s.shop.files ? pathsIn(asked) : undefined; if (at?.gone) { say(`There is nothing at ${at.gone}.`); return bye(s); }
+      if (agents.some((a) => a.name === asked)) await s.open(asked); else if (at?.paths.length) { if (!(await fromFiles(at.paths, at.words))) return bye(s); say(`Kept in agents/${s.name}.`); } else { const p = s.plan(asked), off = await look(p); if (!off) return bye(s); await s.begin(p, off); say(`Kept in agents/${s.name}.`); }
     }
     say(told(s.blueprint, s.shop.shelf)); await ask(); return bye(s);
   } finally { lines.close(); }
 
+  /** Reads what was given, goes through what was found, and makes the agent of what was kept. */
+  async function fromFiles(paths: string[], asked: string): Promise<boolean> {
+    const files = s.shop.files!, who = await files.who(), n = filesUnder(paths).length; let plainly = true, now: Files;
+    say(`${plural(n, "file")}.`);
+    if (who.model) { say(`Shall ${who.name} read them? It finds the most, and costs money. Names and numbers are taken out here first. "y" lets it, and Enter looks for plain patterns only, with nothing leaving this machine.`); prompt(); const t = await next(); if (t === undefined || t === "q") return false; plainly = !/^y(es)?$/i.test(t); }
+    let last = ""; const hear = (_: Files, says?: string) => { if (says && says !== last) { last = says; say(`${says.replace(/[.…]+$/, "")}.`); } };
+    try { now = await files.add(paths, { ...(asked ? { asked } : {}), plain: plainly }, hear); } catch (e) { if (!(e instanceof Mistake)) throw e; say(`${cap(e.message).replace(/[.]$/, "")}.`); return false; }
+    for (const f of now.failed) say(`Not read: ${f.file}${f.says ? `. ${f.says}` : ""}`);
+    if (!now.found.length) { say("Nothing was found to go by. Say in a sentence what it should do."); return false; }
+    const price = now.open.find((o) => o.id === "price"); if (price) { say(`${price.says} ${price.why} "y" lets it, Enter goes on without.`); prompt(); if (/^y(es)?$/i.test((await next()) ?? "")) { files.answer(now.name, "price", price.choices![0]!); now = await files.again(now.name, hear); } }
+    say(`${plural(now.found.length, "finding")}. y keeps one, n leaves it out, l says the lines it came from, a keeps all the rest that nothing speaks against, q stops here.`);
+    for (const [i, f] of now.found.entries()) {
+      if (now.found.find((x) => x.id === f.id)?.decided) continue;
+      say(); say(`${i + 1} of ${now.found.length}. ${KINDS[f.kind]}: ${f.says} (${f.stands})`); if (f.ask) { say(f.ask.says); f.ask.choices.forEach((c, j) => say(`${j + 1}. ${c}`)); }
+      for (;;) {
+        prompt(); const t = await next(); if (t === undefined || t === "q") { say("Kept as far as it went. `patchbay guide` goes on from here."); return false; }
+        if (t === "l") { for (const g of f.lines) { say(`${g.head}:`); for (const p of g.from) say(`${p.file}${p.at ? `, ${p.at}` : ""}: ${p.words}`); } continue; }
+        if (t === "n") { now = files.decide(now.name, f.id, "left out"); break; }
+        if (t === "a") { for (const x of now.found) if (!x.decided && x.sure) now = files.decide(now.name, x.id, "kept"); if (!now.found.find((x) => x.id === f.id)?.decided) { say("The rest is kept. This one still needs an answer."); continue; } break; }
+        if (f.ask ? Number(t) >= 1 && Number(t) <= f.ask.choices.length : /^y(es)?$/i.test(t)) { now = files.decide(now.name, f.id, "kept", f.ask ? Number(t) - 1 : undefined); break; }
+        say(f.ask ? "Give the number of the one that holds, or n to leave it out." : "y, n, l, a or q.");
+      }
+    }
+    for (const o of now.open.filter((x) => x.id !== "price")) { say(); say(`${o.says} ${o.why}`); o.choices?.forEach((c, i) => say(`${i + 1}. ${c}`)); say("Enter leaves it open."); prompt(); const t = await next(); if (t === undefined) break; if (t) files.answer(now.name, o.id, o.choices?.[Number(t) - 1] ?? t); }
+    if (!now.found.some((x) => x.decided && x.decided !== "left out")) { say("Nothing was kept, so there is nothing to make an agent of."); return false; }
+    const { plan: p, rules } = s.planRead(now.name); if (rules) say(`${plural(rules, "rule")} from your files ${rules === 1 ? "goes" : "go"} into a rule book of its own.`);
+    const off = await look(p); if (!off) return false; await s.beginRead(now.name, p, off); return true;
+  }
+
   /** The plan, numbered, so that what is wrong in it can be left out. */
   async function look(p: Plan): Promise<string[] | undefined> {
-    const items = [...p.starts, ...p.platforms, ...p.actions, ...p.knowledge, ...p.rules, ...(p.flow ?? []), ...p.fronts, ...(p.host ? [p.host] : [])], off = new Set<string>();
+    const items = [...p.starts, ...p.platforms, ...p.actions, ...p.knowledge, ...p.rules, ...(p.flow ?? []), ...(p.kept ?? []), ...p.fronts, ...(p.host ? [p.host] : [])], off = new Set<string>();
     say(); say(`${p.title}. This is what it comes to:`); items.forEach((x, i) => say(`${i + 1}. ${x.says}. ${x.why}${x.sure === "guess" ? " (a guess)" : ""}`));
     for (const c of p.cannot) say(`It cannot ${lead(c.what)}. ${c.why}${c.instead ? ` ${c.instead}` : ""}`);
     for (const x of [askedNext(p), notPlaced(p)]) if (x) say(x);

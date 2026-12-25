@@ -15,6 +15,8 @@ import { all, askedNext, cap, lead, notPlaced, plural, sent, uniq } from "./word
 import type { Heard1, Waits } from "./workshop.ts";
 import { SettingsView, SettingView, settingItems } from "./settings.ts";
 import { AccessView } from "./access.ts";
+import { FoundView, ReadView } from "./filing.ts";
+import { filesUnder, pathsIn } from "./files.ts";
 
 export const STEP: Record<StepId, string> = { job: "Job", platforms: "Platforms", actions: "Actions", connect: "Signing in", knowledge: "Knowledge", rules: "Rules", guards: "Guards", flow: "Steps", front: "Front ends", host: "Host", try: "Try it", write: "Outputs" };
 const SIDE = 17;
@@ -157,48 +159,55 @@ export class App {
 export const COMMON: [string, string][] = [["b", "back"], ["s", "settled"], ["/", "find"], [",", "settings"], ["c", "say it"], ["a", "what it may do"], ["t", "try"], ["o", "write it out"], ["m", "basic or advanced"], ["q", "leave"]];
 
 // ---- the first screen
+const READ = "\u0000read ";
 class StartView implements View {
   full = true; field = new Field(); #app: App; #list: List; #in = true;
-  constructor(app: App, agents: { name: string; title: string; job: string }[], text = "") { this.#app = app; this.field = new Field(text); this.#list = new List(agents.map((a) => ({ id: a.name, label: a.title || a.name, about: a.job }))); }
-  keys(): [string, string][] { return this.#in ? [["Enter", "go on"], ...(this.#list.items.length ? [["↓", "an agent you have"] as [string, string]] : []), ["Esc", "leave"]] : [["Enter", "open it"], ["↑", "a new one"], ["Esc", "leave"]]; }
+  constructor(app: App, agents: { name: string; title: string; job: string }[], text = "") { this.#app = app; this.field = new Field(text); this.#list = new List([...agents.map((a) => ({ id: a.name, label: a.title || a.name, about: a.job, head: "Agents here" })), ...(app.s.shop.files?.waiting() ?? []).map((r) => ({ id: `${READ}${r.name}`, label: r.title, about: `${plural(r.found, "finding")} to keep or leave out`, head: "Files read, and no agent yet" }))]); }
+  keys(): [string, string][] { return this.#in ? [["Enter", "go on"], ...(this.#list.items.length ? [["↓", "what is here already"] as [string, string]] : []), ["Esc", "leave"]] : [["Enter", "open it"], ["↑", "a new one"], ["Esc", "leave"]]; }
   draw(w: number, h: number): Drawn {
-    const out: Drawn = { lines: [[], [["What should it do?", "bold"]]] }; put(out, "Say it as you would to a new colleague: what, in which systems, when, and who says yes.", w, "dim"); out.lines.push([]);
+    const out: Drawn = { lines: [[], [["What should it do?", "bold"]]] }; put(out, "Say it as you would to a new colleague: what, in which systems, when, and who says yes.", w, "dim"); if (this.#app.s.shop.files) put(out, "Or drop a folder here: documents, transcripts, tickets. It then starts from what they say.", w, "dim"); out.lines.push([]);
     const f = this.field.lines(w - 3, Math.max(3, Math.min(8, h - 14)));
     if (this.#in) out.cursor = { row: out.lines.length + f.row, col: f.col + 2 };
     if (!this.field.text) out.lines.push([["› ", "accent"], ["Every morning, find invoices in Xero more than 14 days late and draft a polite reminder", "dim"]]); else f.lines.forEach((l, i) => out.lines.push([[i ? "  " : "› ", "accent"], [l]]));
-    if (this.#list.items.length) { out.lines.push([], [["Agents here", "dim"]], ...this.#list.draw(w, Math.max(3, h - out.lines.length - 2), !this.#in)); }
+    if (this.#list.items.length) { out.lines.push([], ...this.#list.draw(w, Math.max(3, h - out.lines.length - 2), !this.#in)); }
     return out;
   }
+  #lay = (plan: Plan, rules: number, make: (off: string[]) => Promise<void>) => this.#app.open(new PlanView(this.#app, plan, { rules, make }));
   async key(k: Key): Promise<boolean> {
     if (k.name === "escape") { this.#app.leave(); return true; }
-    if (!this.#in) { if (k.name === "up" && this.#list.at === 0) { this.#in = true; return true; } if (k.name === "enter") { await this.#app.s.open(this.#list.now!.id); this.#app.home(); return true; } if (this.#list.key(k)) return true; this.#in = true; }
+    if (!this.#in) { if (k.name === "up" && this.#list.at === 0) { this.#in = true; return true; } if (k.name === "enter") { const id = this.#list.now!.id, { files } = this.#app.s.shop; if (id.startsWith(READ)) { this.#app.open(new FoundView(this.#app, this.#lay, files!.now(id.slice(READ.length)))); return true; } await this.#app.s.open(id); this.#app.home(); return true; } if (this.#list.key(k)) return true; this.#in = true; }
     if (k.name === "down" && this.#list.items.length && !this.field.text.includes("\n")) { this.#in = false; return true; }
-    if (k.name === "enter") { const t = this.field.text.trim(); if (t.split(/\s+/).length < 2) { this.#app.note = ["Say a little more: what should it do, and where?", "warn"]; return true; } this.#app.wait("Laying it out"); try { this.#app.open(new PlanView(this.#app, this.#app.s.plan(t))); } finally { this.#app.busy = undefined; } return true; }
+    if (k.name === "enter") { const t = this.field.text.trim(), { files } = this.#app.s.shop, at = files ? pathsIn(t) : undefined;
+      if (at?.gone) { this.#app.note = [`There is nothing at ${at.gone}.`, "warn"]; return true; }
+      if (at?.paths.length) { this.#app.open(new ReadView(this.#app, { paths: at.paths, asked: at.words, files: filesUnder(at.paths).length, who: await files!.who() }, this.#lay)); return true; }
+      if (t.split(/\s+/).length < 2) { this.#app.note = ["Say a little more: what should it do, and where?", "warn"]; return true; } this.#app.wait("Laying it out"); try { this.#app.open(new PlanView(this.#app, this.#app.s.plan(t))); } finally { this.#app.busy = undefined; } return true; }
     return this.field.key(k, true);
   }
 }
 
 /** What the guide lays out from a sentence, before anything is made. */
 class PlanView implements View {
-  full = true; #app: App; #plan: Plan; #list: List;
-  constructor(app: App, plan: Plan) {
-    this.#app = app; this.#plan = plan;
+  full = true; #app: App; #plan: Plan; #list: List; #from: { rules: number; make: (off: string[]) => Promise<void> } | undefined;
+  /** `from`: it comes from files, and is made with what was kept of them. */
+  constructor(app: App, plan: Plan, from?: { rules: number; make: (off: string[]) => Promise<void> }) {
+    this.#app = app; this.#plan = plan; this.#from = from;
     const it = (head: string, list: { id: string; says: string; why: string; sure: string }[] | undefined): Item[] => (list ?? []).map((x) => ({ id: x.id, label: x.says, about: x.why, ticked: true, head, note: x.sure === "guess" ? "a guess" : undefined }));
-    this.#list = new List([...it("When", plan.starts), ...plan.platforms.map((p) => ({ ...it("Where", [p])[0]!, ...(p.missing ? { note: "not in the catalogue yet" } : p.fetch ? { note: "asked about next: its actions have to be fetched" } : {}) })), ...it("What it does there", plan.actions), ...it("What it answers from", plan.knowledge), ...it("Rules", plan.rules), ...it("Work that lasts", plan.flow), ...it("Where people meet it", plan.fronts), ...it("Where it lives", plan.host ? [plan.host] : [])]);
+    this.#list = new List([...it("When", plan.starts), ...plan.platforms.map((p) => ({ ...it("Where", [p])[0]!, ...(p.missing ? { note: "not in the catalogue yet" } : p.fetch ? { note: "asked about next: its actions have to be fetched" } : {}) })), ...it("What it does there", plan.actions), ...it("What it answers from", plan.knowledge), ...it("Rules", plan.rules), ...it("Work that lasts", plan.flow), ...it("Kept from your files", plan.kept), ...it("Where people meet it", plan.fronts), ...it("Where it lives", plan.host ? [plan.host] : [])]);
   }
-  keys(): [string, string][] { return [["Enter", "make it"], ["Space", "leave out or keep"], ["↑↓", "move"], ["Esc", "change the words"]]; }
+  keys(): [string, string][] { return [["Enter", "make it"], ["Space", "leave out or keep"], ["↑↓", "move"], ["Esc", this.#from ? "back to the findings" : "change the words"]]; }
   draw(w: number, h: number): Drawn {
     const out: Drawn = { lines: [[[this.#plan.title, "bold"]]] }; put(out, this.#plan.job, w, undefined, 2);
     for (const c of this.#plan.cannot.slice(0, h > 24 ? 4 : 2)) put(out, `Cannot: ${lead(c.what)}. ${c.why}${c.instead ? ` ${c.instead}` : ""}`, w, "warn", h > 24 ? 3 : 2);
     if (this.#plan.cannot.length > (h > 24 ? 4 : 2)) out.lines.push([[`and ${this.#plan.cannot.length - (h > 24 ? 4 : 2)} more it cannot do`, "warn"]]);
     if (askedNext(this.#plan)) put(out, askedNext(this.#plan)!, w, undefined, h > 24 ? 3 : 2);
     if (notPlaced(this.#plan)) put(out, notPlaced(this.#plan)!, w, "warn", h > 24 ? 3 : 2);
+    if (this.#from?.rules) put(out, `${plural(this.#from.rules, "rule")} from your files ${this.#from.rules === 1 ? "goes" : "go"} into a rule book of its own.`, w);
     out.lines.push([]);
     out.lines.push(...this.#list.draw(w, Math.max(4, h - out.lines.length))); return out;
   }
   async key(k: Key): Promise<boolean> {
     if (k.name === "escape") { this.#app.shut(); return true; }
-    if (k.name === "enter") { this.#app.wait("Making it"); const off = this.#list.items.filter((x) => !x.ticked).map((x) => x.id); await this.#app.s.begin(this.#plan, off); this.#app.busy = undefined; this.#app.note = [`Kept in agents/${this.#app.s.name}. ${this.#app.s.where().left ? "A few questions are left." : ""}`.trim(), "ok"]; this.#app.home(); return true; }
+    if (k.name === "enter") { this.#app.wait("Making it"); const off = this.#list.items.filter((x) => !x.ticked).map((x) => x.id); await (this.#from ? this.#from.make(off) : this.#app.s.begin(this.#plan, off)); this.#app.busy = undefined; this.#app.note = [`Kept in agents/${this.#app.s.name}. ${this.#app.s.where().left ? "A few questions are left." : ""}`.trim(), "ok"]; this.#app.home(); return true; }
     return this.#list.key(k);
   }
 }
@@ -280,9 +289,10 @@ export class AskView implements View {
 const labelOf = (a: Ask, v: unknown): string => (typeof v === "boolean" ? (v ? "yes" : "no") : Array.isArray(v) ? (v.length ? (v.length > 3 ? `${v.length} of them` : all(v.map((x) => labelOf(a, x)))) : "none of them") : a.choices?.find((c) => c.id === v)?.label ?? String(v));
 
 const KEYS: Item[] = ([["Enter", "Take the answer it stands on"], ["↑ ↓  j k", "Move"], ["1 to 9", "Go to an answer"], ["Space", "Tick, where more than one may be given"], ["d", "Let it decide this question"], ["D", "Let it decide all that is left"], ["?", "Why it is asked, and what it would pick"], ["b", "Take the last answer back and ask it again"], ["← →", "Another step"], ["s", "What is settled, by whom and why. Any of it can be changed"], ["w", "What went in without you asking: keep it or leave it out"], ["/", "Find a question, a choice or a setting by its words"], [",", "Every setting, by group"], ["c", "Say in words what to change, or ask"], ["a", "What it may do, down to each action and field"], ["t", "Try it on practice accounts, and run its tests"], ["m", "Basic or advanced"], ["Esc", "Out of a field or a list"], ["q", "Leave. Everything so far is kept"]] as const).map(([k, does]) => ({ id: k, label: k.padEnd(10), about: does }));
-class KeysView implements View {
-  full = true; #app: App; #list = new List(structuredClone(KEYS));
-  constructor(app: App) { this.#app = app; }
+/** Every key, or those of one view. */
+export class KeysView implements View {
+  full = true; #app: App; #list: List;
+  constructor(app: App, own?: [string, string][]) { this.#app = app; this.#list = new List(own ? own.map(([key, does]) => ({ id: key, label: key.padEnd(8), about: does })) : structuredClone(KEYS)); }
   keys(): [string, string][] { return [["Esc", "back"]]; }
   draw(w: number, h: number): Drawn { return { lines: this.#list.draw(w, h) }; }
   key(k: Key) { if (this.#list.key(k)) return true; this.#app.shut(); return true; }
@@ -445,7 +455,7 @@ export async function open(s: Session, o: Opening = {}): Promise<string> {
   if (o.plain || !input.isTTY || !output.isTTY || env.TERM === "dumb") return plain(s, { input, output, ...(o.asked ? { asked: o.asked } : {}) });
   const app = new App(s, input as ReadStream, output as WriteStream, env);
   const start = s.name ? undefined : new StartView(app, await s.shop.agents(), o.asked);
-  await app.run(start ?? new AskView(app));
+  try { await app.run(start ?? new AskView(app)); } finally { s.shop.files?.stop(); }
   return bye(s);
 }
 export function bye(s: Session): string {

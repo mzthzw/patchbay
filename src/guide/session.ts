@@ -10,7 +10,7 @@ import { doesOf, set, shown } from "../options/shown.ts";
 import type { Shown } from "../options/types.ts";
 import { lay, without } from "./lay.ts";
 import { added, keep, partsOf } from "./parts.ts";
-import { plan as planOf } from "./plan.ts";
+import { type Brought, plan as planOf } from "./plan.ts";
 import { reply } from "./reply.ts";
 import type { Ask, Changed, Done, Plan, Reply, Seen, Settled, Thoughts, Where } from "./types.ts";
 import { answer, askOf, decide, where, type How, type Mode } from "./where.ts";
@@ -26,12 +26,19 @@ export class Session {
   constructor(shop: Workshop, options: { level?: Mode["level"]; zone?: string } = {}) { this.shop = shop; this.level = options.level; this.zone = options.zone ?? Intl.DateTimeFormat().resolvedOptions().timeZone; }
 
   // ---- a new one
-  plan(asked: string, thoughts?: Thoughts): Plan { return planOf(asked, this.shop.shelf, { zone: this.zone, house: this.shop.house?.(), bases: this.shop.bases(), ...(thoughts ? { thoughts: thoughtsOf(thoughts, this.shop.shelf) } : {}) }); }
+  plan(asked: string, thoughts?: Thoughts, brought?: Brought): Plan { return planOf(asked, this.shop.shelf, { ...(brought ? { brought } : {}), zone: this.zone, house: this.shop.house?.(), bases: this.shop.bases(), ...(thoughts ? { thoughts: thoughtsOf(thoughts, this.shop.shelf) } : {}) }); }
   /** Makes the agent of a plan the person has looked over. */
   async begin(plan: Plan, off: string[] = [], by: "person" | "agent" = "person"): Promise<void> {
     const base = { patchbay: 1, asked: plan.asked } as Partial<Blueprint>;
     const b = patched(base, lay(plan, this.shop.shelf, { base, without: off, by, bases: this.shop.bases().map((x) => x.name), zone: this.zone, now: new Date().toISOString() })) as Partial<Blueprint>;
     await this.open((await this.shop.create(slug(plan.title).slice(0, 48).replace(/-+$/, "") || "agent", b)).name);
+  }
+  /** The plan of what was kept from files, before anything is made. */
+  planRead(reading: string): { plan: Plan; rules: number } { const b = this.shop.files!.brought(reading); return { plan: this.plan(b.asked, undefined, b.brought), rules: b.rules }; }
+  /** Makes the agent of what was kept, its rule book with it, and lays the plan over it. */
+  async beginRead(reading: string, plan: Plan, off: string[] = []): Promise<void> {
+    await this.open(this.shop.files!.make(reading));
+    await this.change(lay(plan, this.shop.shelf, { base: this.blueprint, without: off, by: "person", bases: this.shop.bases().map((x) => x.name), zone: this.zone, now: new Date().toISOString() })); this.#way = []; await this.look();
   }
   async open(name: string): Promise<void> { this.#stand = await this.shop.read(name); this.name = name; this.#way = []; await this.look(); }
   /** Reads again what may have changed elsewhere. */
