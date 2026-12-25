@@ -109,7 +109,7 @@ test("over MCP the same commands answer, side by side, and one that is taken bac
 });
 
 test("serve starts the application with no window, says where it is, and stops when told", async () => {
-  const home = mkdtempSync(join(tmpdir(), "patchbay-")), child = spawn(process.execPath, [join(import.meta.dirname, "../../patchbay"), "serve", "--port", "0", "--json"], { env: { ...process.env, PATCHBAY_HOME: home, PATCHBAY_PAGE: "elsewhere" }, stdio: ["ignore", "pipe", "inherit"] });
+  const home = mkdtempSync(join(tmpdir(), "patchbay-")), child = spawn(process.execPath, [join(import.meta.dirname, "../../patchbay"), "serve", "--port", "0", "--json"], { env: { ...process.env, PATCHBAY_HOME: home, PATCHBAY_PAGE: "http://localhost:1" }, stdio: ["ignore", "pipe", "inherit"] });
   try {
     const said = JSON.parse(await new Promise<string>((yes, no) => { child.stdout.once("data", (d) => yes(String(d))); child.once("exit", (c) => no(new Error(`it ended with ${c}`))); })) as { port: number; open: string }, at = `http://localhost:${said.port}`;
     assert.equal((await fetch(`${at}/api/me`)).status, 401);
