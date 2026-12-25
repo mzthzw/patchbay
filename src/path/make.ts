@@ -510,9 +510,10 @@ export function path(blueprint: Blueprint, known: Known = {}): Path {
   for (const p of top.platforms ?? []) if (p && !used.has(p.alias ?? p.id)) tell({ station: think ?? [...stations.keys()][0]!, at: `platforms.${p.alias ?? p.id}`, says: `${nameOf(p.alias ?? p.id, known)} is connected and nothing uses it` });
   const list = [...stations.values()];
   const led = new Set([...lines.values()].map((l) => l.to)); for (const x of list) if (x.kind !== "start" && !led.has(x.id)) tell({ station: x.id, at: x.at, says: `Nothing leads to "${x.title}"`, level: "stop" }), (x.wrong ??= []).push("Nothing leads to it");
-  for (const p of known.problems ?? []) if (p.level === "stop") { const s = list.filter((x) => x.at && !x.agent && (p.at === x.at || p.at.startsWith(`${x.at}.`))).sort((a, b) => b.at.length - a.at.length)[0]; if (s && !s.wrong?.includes(p.says)) (s.wrong ??= []).push(p.says); }
+  const astray: string[] = [], whereIs = (at: string) => { const [, id, , step] = at.split("."), f = at.startsWith("flows.") ? flows.find((x, i) => String(x.id ?? i) === id) : undefined; return f ? [f.title ?? f.id, step && at.includes(".steps.") ? step.replace(/_/g, " ") : ""].filter(Boolean).join(", ") : at.startsWith("tools.") && id ? human(id) : ""; };
+  for (const p of known.problems ?? []) if (p.level === "stop") { const s = list.filter((x) => x.at && !x.agent && (p.at === x.at || p.at.startsWith(`${x.at}.`))).sort((a, b) => b.at.length - a.at.length)[0]; if (s) { if (!s.wrong?.includes(p.says)) (s.wrong ??= []).push(p.says); } else if (!/^(?:platforms|fronts|host|model|tests)\b/.test(p.at)) { const w = whereIs(p.at), says = p.at === "agent.yaml" ? `Its file ${p.says}` : `${w ? `${w}: ` : ""}${p.says}`; if (!astray.includes(says)) astray.push(says); } }
 
-  const out: Path = { agent: top.name, title: top.title, revision: known.revision ?? "", stations: sorted(list), lines: [...lines.values()], short: [], usual: [], loose };
+  const out: Path = { agent: top.name, title: top.title, revision: known.revision ?? "", stations: sorted(list), lines: [...lines.values()], short: [], usual: [], loose, ...(astray.length ? { astray } : {}) };
   out.usual = usually(out, top); out.short = shorten(out); return out;
 }
 

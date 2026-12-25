@@ -235,7 +235,9 @@ export const commands: Command[] = [
       const { planned, play, print } = await pathAt(), { p, known, b } = await pathOf(here, g.name), t = b.tests?.find((x) => !g.test || x.name.toLowerCase().includes(String(g.test).toLowerCase()));
       if (!t) throw new Mistake(b.tests?.length ? `${g.name} has no test "${g.test}"; it has ${b.tests.map((x) => `"${x.name}"`).join(", ")}` : `${g.name} has no tests`);
       if (g.expected) { const way = planned(p, t); return { text: print(p, { known, play: way, width: 110 }), data: way }; }
-      const { tries } = await shopOf(here), { tested } = await tries.test(g.name, { tests: [t.name], signal: here.signal }), way = play(p, tested[0]!.runs[0]!);
+      const { tries } = await shopOf(here), { tested } = await tries.test(g.name, { tests: [t.name], signal: here.signal }), run = tested[0]!.runs[0];
+      if (!run) return { text: `${testLines(tested[0]!)}\n\nIt did not begin, so there is no way to show. The way it is written to take: patchbay path play ${g.name} "${t.name}" --expected`, data: { tested: tested[0] }, ok: false };
+      const way = play(p, run);
       return { text: `${testLines(tested[0]!)}\n\n${print(p, { known, play: way, width: 110 })}`, data: { tested: tested[0], play: way }, ok: tested[0]!.ok };
     },
   },

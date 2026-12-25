@@ -2,10 +2,10 @@
 // thing. With nothing on it says what was tried and which ways no test has gone, and makes a test for one.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import type { Blueprint } from "../../../src/blueprint/types.ts";
-import { planned, testFor, type Beat, type Path, type Station, type WhatIf } from "../../../src/path/index.ts";
+import { mend, planned, testFor, type Beat, type Path, type Station, type WhatIf } from "../../../src/path/index.ts";
 import { nameOf, platform } from "../data/state.ts";
 import { cx } from "../lib/words.ts";
-import { Dialog, Icon, Label, Mark, Menu, Switch, Tip, type Item } from "../ui/index.ts";
+import { Dialog, Icon, Label, Mark, Menu, Sheet, Switch, Tip, type Item } from "../ui/index.ts";
 import { paths } from "./data.ts";
 import { answered, type Player, type Says, soon } from "./player.ts";
 import { first, usePlaying, useTaken, type Playing } from "./playing.ts";
@@ -68,7 +68,7 @@ export function Dock({ scene, path, blueprint, on, small, reached, line, jack = 
   const b = blueprint, playing = usePlaying(scene, path, b, on), { player } = playing, s = player.shown.use((x) => x), known = paths.use((x) => x.of[path.agent]?.known), taken = useTaken(path.agent), [tried, setTried] = useState(false), [typing, setTyping] = useState(false), [value, setValue] = useState<Value | null>(null), by = useMemo(() => new Map(path.stations.map((x) => [x.id, x])), [path]), name = (id: string) => by.get(id)?.title ?? id;
   const beat = s.play?.beats[s.i], at = beat && by.get(beat.station), ask = at?.kind === "ask", { takes, gives } = useMemo(() => carried(beat), [beat]), can = useMemo(() => new Set(changeable(s.test).map((v) => v.name)), [s.test]), unmade = !!s.test && !playing.kept(s.test);
   const asks = !!s.play?.beats.some((x) => by.get(x.station)?.kind === "ask"), over = useMemo(() => s.play && s.i === s.play.beats.length - 1 ? came(path, s.play, s.test) : null, [path, s.play, s.i, s.test]);
-  const high = s.play ? small ? asks ? DOCK.asks : DOCK.small : DOCK.on : small && tried ? DOCK.ways : DOCK.rest; useLayoutEffect(() => { scene.under_(on ? high : 0); return () => scene.under_(0); }, [scene, on, high]);
+  /* The answers go right across a phone, so they stand above the plug that comes up into the panel there. */ const plug = small && jack && asks ? 20 : 0, high = s.play ? small ? asks ? DOCK.asks + plug : DOCK.small : DOCK.on : small && tried ? DOCK.ways : DOCK.rest; useLayoutEffect(() => { scene.under_(on ? high : 0); return () => scene.under_(0); }, [scene, on, high]);
   useEffect(() => { player.reached = (x, how) => reached?.(x, how, by.get(x.station)); }, [player, reached, by]);
   useEffect(() => { scene.setTried(on && tried && !s.play ? taken : null); return () => scene.setTried(null); }, [scene, on, tried, taken, !s.play]);
 
@@ -90,7 +90,7 @@ export function Dock({ scene, path, blueprint, on, small, reached, line, jack = 
   const [spoken, setSpoken] = useState(""); useEffect(() => { if (!s.play) return setSpoken(""); if (s.speed <= 1 || !s.on) setSpoken(told(path, s.play.beats, s.i) + (over ? `. ${over.says || "That was the end"}${over.what ? `. It did: ${over.what}` : ""}` : "")); }, [s.play, s.i, s.end, s.on]);
   const box = useRef<HTMLDivElement>(null), played = useRef(false); useEffect(() => { if (s.play && !played.current) box.current?.querySelector<HTMLElement>(".dock-main")?.focus({ preventScroll: true }); if (!s.play && played.current && on) box.current?.querySelector<HTMLElement>(".dock-cases")?.focus({ preventScroll: true }); played.current = !!s.play; }, [!!s.play]);
 
-  const play_ = !!s.play?.planned;
+  const play_ = !!s.play?.planned, astray = path.astray ?? [], [mending, setMending] = useState(false);
   return <div ref={box} className="path-dock" data-on={on || undefined} data-play={!!s.play || undefined} inert={!on} role="group" aria-label="Play a case" style={{ height: high, ...(small ? {} : { paddingRight: jack }) }}>
     {s.play ? <>
       <div className="dock-row">
@@ -103,7 +103,7 @@ export function Dock({ scene, path, blueprint, on, small, reached, line, jack = 
       </div>
       <div className="dock-row dock-now">
         <div className="dock-at">{at?.platform && <Mark logo={platform(at.platform)?.logo} name={nameOf(at.platform)} size={22} beside />}<div><b>{over?.answer ? play_ ? "What it answers" : "What it answered" : at?.title ?? "Nothing was done"}</b><small>{over && !beat?.made ? over.says || (over.what ? "" : "Nothing was changed anywhere") : beat ? [beat.made ? `Changed: ${beat.made}` : stateOf(beat, ask), at?.who && ask ? `Asked: ${at.who}` : "", beat.says && beat.says !== at?.title ? beat.says : at?.says !== at?.title ? at?.says ?? "" : ""].filter(Boolean).join(". ") : "The case has no steps in this agent"}</small></div></div>
-        {ask && s.waiting ? <div className="dock-asked" role="group" aria-label={`Answer for ${at.who ?? "the person asked"}`}>{ANSWERS.map((a) => <button key={a.is} type="button" className="dock-answer" onClick={() => reply(a.is)}>{a.says}</button>)}</div>
+        {ask && s.waiting ? <div className="dock-asked" style={plug ? { marginBottom: plug } : undefined} role="group" aria-label={`Answer for ${at.who ?? "the person asked"}`}>{ANSWERS.map((a) => <button key={a.is} type="button" className="dock-answer" onClick={() => reply(a.is)}>{a.says}</button>)}</div>
           : over ? <div className="dock-both">{over.what && <div className="dock-values"><span className="dock-soft">Did</span><b>{over.what}</b></div>}</div> : small && !takes.length && !gives.length ? <div className="dock-both dock-soft">{note}</div>
           : <div className="dock-both"><Values says="In" all={takes} scene={scene} name={name} press={setValue} can={can} /><Values says="Out" all={gives} scene={scene} name={name} /></div>}
         <div className="dock-note"><small>{note}</small>{s.play.planned && !unmade && <button type="button" className="dock-answer" aria-disabled={playing.busy || undefined} onClick={() => { if (!playing.busy) playing.run(); }}>{playing.busy ? "Running it" : "Run it"}</button>}{unmade && b && <button type="button" className="dock-answer" onClick={() => playing.keep(s.test!)}>Keep it as a test</button>}</div>
@@ -111,6 +111,7 @@ export function Dock({ scene, path, blueprint, on, small, reached, line, jack = 
     </> : <div className="dock-row">
       <Menu label="Play a case" items={cases} className="dock-cases dock-first" align="start" off={!b}><Sign is="play" />{playing.busy ? "One moment" : "Play a case"}<Icon name="down" /></Menu>
       <Switch on={tried} set={(v) => { setTried(v); setNth(-1); }} label="What was tried" says={small ? "Tried" : "What was tried"} />
+      {astray.length > 0 && <button type="button" className="dock-text dock-astray" aria-haspopup="dialog" onClick={() => setMending(true)}>{small ? `${astray.length} to mend` : <><span>{mend(astray.length)}</span>{!tried && <small>{astray[0]}</small>}</>}</button>}
       {tried && <div className="dock-never">
         <span className="dock-count">{way ? <><b>{nth + 1} of {never.length}</b> <span>{way.when ? `${name(way.from)}: ${way.when}` : `${name(way.from)}, then ${name(way.to)}`}</span></> : <span>{!taken ? "Nothing is known of its tests yet" : never.length ? `${taken.tries ? `${taken.tries} ${taken.tries === 1 ? "try" : "tries"}. ` : "Nothing was tried yet. "}${never.length === 1 ? "One way" : `${never.length} ways`} no test has gone` : "Every way was tried"}</span>}</span>
         {never.length > 0 && <span className="dock-keys"><Press says="The way before" act={() => step(-1)}><Icon name="left" /></Press><Press says="The next way" act={() => step(1)}><Icon name="right" /></Press></span>}
@@ -118,6 +119,7 @@ export function Dock({ scene, path, blueprint, on, small, reached, line, jack = 
       </div>}
     </div>}
     <p className="sr" role="status">{spoken}</p>
+    <Sheet open={mending && astray.length > 0} close={() => setMending(false)} title={mend(astray.length)}><div className="path-near"><p>These have no step in the picture to stand at.</p><ul className="path-near-loose">{astray.map((x) => <li key={x}>{x.replace(/^[a-z]/, (c) => c.toUpperCase())}</li>)}</ul></div></Sheet>
     <Change value={value} close={() => setValue(null)} put={say} />{b && <Type open={typing} close={() => setTyping(false)} path={path} b={b} playing={playing} />}
   </div>;
 }

@@ -9,8 +9,8 @@ import { Scene } from "./scene.ts";
 export const plate = new Scene();
 export interface Item { key: string; side: Side; /** Where it stands while the panel is shut. */ x: number; y: number; w: number; h: number; /** What the blueprint calls the platform. */ as?: string; /** The middle of its logo, from its corner, and how wide its name is written beside it. */ logo: { x: number; y: number }; name: number; /** Its jack while the panel is shut. */ jack: { x: number; y: number } }
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t, GAP = 14, OUT: Record<Side, [number, number]> = { left: [-1, 0], right: [1, 0], under: [0, 1] };
-let items: Item[] = [], k = 1, uses = new Map<string, string[]>(), of: unknown = null, stands = new Map<string, Spring>(), marks = false;
-/** Where the row of pieces above the open panel is. */
+let items: Item[] = [], k = 1, uses = new Map<string, string[]>(), of: unknown = null, stands = new Map<string, Spring>(), marks = false, top = 10;
+/** How far under the first free line of the board the row of pieces above the open panel stands. */
 export const ROW = 10;
 /** From the open panel's edge to the piece under it, and from the row above to the panel. */
 export const LOW = 26, HEAD = (k: number) => 60 * k + 23;
@@ -20,7 +20,7 @@ let base: HTMLElement | null = null; export const baseAt = (el: HTMLElement | nu
 const own = (on: boolean) => { if (plate.solid === on) return; plate.solid = on; if (base) base.style.visibility = on ? "hidden" : ""; };
 
 /** `small`: on a phone a name stands under its mark, where the cable hangs now, so the marks go up without it. */
-export function place(next: Item[], scale: number, small = false) { items = next; k = scale; marks = small; of = null; plate.touch(); }
+export function place(next: Item[], scale: number, small = false, /** Where their row is. */ from = ROW) { items = next; k = scale; marks = small; top = from; of = null; plate.touch(); }
 /** The stations each platform is used at, from left to right. */
 function look() {
   if (of === plate.plan || !plate.path || !plate.plan) return; of = plate.plan; const g = graph(plate.path); uses = new Map();
@@ -39,9 +39,9 @@ function frame(dt: number): boolean {
   const all = [...left, ...right].reduce((n, i) => n + long(i) + GAP, 0), shut = marks || all > W.w ? 1 : 0, wide = (i: Item) => shut ? 30 * k : long(i), order = [...left].sort((a, b) => first(a) - first(b)), row = [...order, ...right];
   const need = right.reduce((n, i) => n + wide(i) + GAP, 0), want = [...order.map((i) => { const x = near(i); return x === null ? W.w : x - wide(i) / 2; }), ...right.map(() => W.w)], ends = spread(want.slice(0, order.length), order.map(wide), 8, W.w - need - 8), spot = new Map<string, number>(); order.forEach((i, n) => spot.set(i.key, ends[n]!)); let at = W.w - 8; for (const i of right.toReversed()) { at -= wide(i); spot.set(i.key, at); at -= GAP; }
   const ease = (key: string, x: number) => { let s = stands.get(key); if (!s) stands.set(key, s = spring(x)); s.to = x; if (plate.calm) { s.x = x; s.v = 0; } on = advance(s, dt, 14, 1, .1) || on; return s.x; }, u = Math.max(0, Math.min(1, t)), slack = lerp(40, 1, u), along: typeof plate.jacks = [];
-  if (t <= 0 || t >= 1) ways = null; else ways ??= lanes(row.map((i) => { const x = ease(i.key, spot.get(i.key)!); return { x: i.x + i.logo.x, y: i.y + i.logo.y, dx: W.x + x + 14 * k - i.x - i.logo.x, dy: ROW + 14 * k - i.y - i.logo.y }; }), 28 * k + 3); const words = 1 - part(0, .16, u) * (1 - (shut ? 0 : part(.82, 1, u)));
+  if (t <= 0 || t >= 1) ways = null; else ways ??= lanes(row.map((i) => { const x = ease(i.key, spot.get(i.key)!); return { x: i.x + i.logo.x, y: i.y + i.logo.y, dx: W.x + x + 14 * k - i.x - i.logo.x, dy: top + 14 * k - i.y - i.logo.y }; }), 28 * k + 3); const words = 1 - part(0, .16, u) * (1 - (shut ? 0 : part(.82, 1, u)));
   for (const [n, i] of row.entries()) {
-    const own_ = ways?.[n], [px, py] = own_ ? own_(t) : [t, t], a = f?.plugs.get(i.key), left_ = ease(i.key, spot.get(i.key)!), mid = left_ + wide(i) / 2, dy = 23 * k + 6, x = left_ + 14 * k - i.logo.x, y = ROW + 14 * k - i.logo.y, [dx, dy_] = turn(OUT[i.side], t), [ax, ay] = turn([-OUT[i.side][0], 0], -t); along.push({ key: i.key, x: mid });
+    const own_ = ways?.[n], [px, py] = own_ ? own_(t) : [t, t], a = f?.plugs.get(i.key), left_ = ease(i.key, spot.get(i.key)!), mid = left_ + wide(i) / 2, dy = 23 * k + 6, x = left_ + 14 * k - i.logo.x, y = top + 14 * k - i.logo.y, [dx, dy_] = turn(OUT[i.side], t), [ax, ay] = turn([-OUT[i.side][0], 0], -t); along.push({ key: i.key, x: mid });
     engine.pieceAt(i.key, lerp(i.x, W.x + x, px), lerp(i.y, y, py), 1 - words, { x: lerp(lerp(i.jack.x, i.logo.x, part(0, .3, u)), mid - x, t >= 1 ? 1 : part(.6, 1, u)), y: lerp(i.jack.y, i.logo.y + dy, t), dx: ax, dy: ay }); engine.plugAt(i.key, lerp(a?.x ?? 0, mid, t), lerp(a?.y ?? 0, plate.band / 2, t), dx, dy_, 1, slack);
   }
   // The panel's own jacks are in the drawing: where a cable still moves after the picture stands, it is drawn once more.

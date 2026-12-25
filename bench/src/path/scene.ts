@@ -147,7 +147,7 @@ export class Scene {
       for (const x of q.outs) add({ key: `o:${x.line.id}`, of: s.id, kind: "out", text: x.says ?? x.line.when ?? x.words.lines.join(" "), lines: x.words.lines, wide: wide - 18, most: 3, at: [q.x, q.y], off: [x.words.x - q.x, x.words.y - q.y], weight: 400, ink: x.ends === "bad" ? "ink" : "soft", rank: 24, up: false, line: x.line.id });
     }
     for (const r of l.routes) if (r.label) add({ key: `w:${r.id}`, kind: "way", text: r.line.when ?? "", lines: r.label.lines, wide: SIZE.label, most: 3, at: [r.label.x, r.label.y], off: [0, 0], weight: 400, ink: "soft", rank: 36, up: false, line: r.id });
-    for (const [i, x] of l.needs.entries()) add({ key: `n:${x.from}:${x.to}:${i}`, kind: "need", text: x.says, lines: x.label.lines, wide: 240, most: 1, at: [x.label.x, x.label.y], off: [0, 0], weight: 400, ink: "soft", rank: 20, up: false });
+    for (const [i, x] of l.needs.entries()) if (x.label.lines.length) add({ key: `n:${x.from}:${x.to}:${i}`, kind: "need", text: x.says, lines: x.label.lines, wide: 240, most: 1, at: [x.label.x, x.label.y], off: [0, 0], weight: 400, ink: "soft", rank: 20, up: false });
     this.labels = out; this.byKey = new Map(out.map((x) => [x.key, x])); this.saidAt.n = -1;
   }
   /** Which words there is room for this near. */

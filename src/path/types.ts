@@ -16,6 +16,8 @@ export interface Path {
   usual: Usual[];
   /** What the blueprint does not deal with: a way out that ends badly, a rule nothing it does ever meets. */
   loose: Loose[];
+  /** What stops it and has no step in the picture to stand at, in words: a file that cannot be read, a step with nothing in it. */
+  astray?: string[];
 }
 export interface Usual { start: string; stations: string[]; from: "tests" | "blueprint" }
 export interface Loose { line?: string; station: string; at: string; says: string; level: "stop" | "note"; fixes?: { label: string; patch: unknown }[] }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { graph, layout, mend, path, sound, unfolded, type Known } from "../../src/path/index.ts";
+import { arrange, graph, layout, mend, path, sound, unfolded, type Known } from "../../src/path/index.ts";
 import type { Blueprint } from "../../src/blueprint/types.ts";
 import { CASES } from "./agents.ts";
 
@@ -19,4 +19,14 @@ test("a step the checker stops at says how much there is to mend, and what it is
 });
 test("a file that is half written is still drawn, with the step that leads nowhere", () => {
   const c = CASES.find((x) => (x.b.flows?.[0]?.steps.length ?? 0) > 2)!, b = structuredClone(c.b); (b.flows![0]!.steps as unknown[]).push({ id: "half" }); const p = path(b, known(c)); for (const f of sizes) assert.ok(layout(p, unfolded(p), f).placed.length > 3);
+});
+test("what stops it and has no step to stand at is told in words", () => {
+  const b = { name: "half", title: "Half", flows: [{ id: "round", title: "Morning round", starts: [{ on: "schedule", cron: "0 8 * * 1-5" }], steps: [{ id: "first" }, { id: "second_look", title: "Looks it up" }] }] } as unknown as Blueprint;
+  const p = path(b, { problems: [{ at: "agent.yaml", level: "stop", says: "cannot be read: a bracket is open" }, { at: "flows.round.steps.second_look", level: "stop", says: "needs one of these" }, { at: "platforms.mail.as", level: "stop", says: "is needed" }, { at: "flows.round.steps.first", level: "note", says: "only a note" }] } as Known);
+  assert.deepEqual(p.astray, ["Its file cannot be read: a bracket is open", "Morning round, second look: needs one of these"]); assert.equal(path(b).astray, undefined);
+});
+test("many things to choose from stand on rows, and what many need of one thing is said once in a row", () => {
+  const b = { name: "many", title: "Many", starts: [{ on: "message" }], platforms: [{ id: "shop", as: "service" }], tools: [{ name: "find_order", use: "Finds it", input: {}, give: { order: "= steps.a" }, steps: [{ id: "a", call: "shop.orders.get" }] }, ...Array.from({ length: 23 }, (_, i) => ({ name: `do_${String.fromCharCode(97 + i)}`, use: "Does a thing", input: { order: { type: "text", about: "Which", required: true } }, steps: [{ id: "a", call: "shop.orders.update" }] }))] } as unknown as Blueprint;
+  const p = path(b, { calls: { "shop.orders.get": { title: "Get an order", effect: "read" }, "shop.orders.update": { title: "Change an order", effect: "change" } } } as unknown as Known), open = unfolded(p), one = layout(p, open), fit = arrange(p, open, 1400, 560), l = layout(p, open, fit);
+  assert.ok(fit.rows > 1 && l.w < one.w / 2, `${fit.rows} rows, ${Math.round(l.w)} of ${Math.round(one.w)}`); assert.ok(one.needs.length > 20); assert.equal(one.needs.filter((n) => n.label.lines.length).length, 1); assert.ok(l.needs.filter((n) => n.label.lines.length).length <= fit.rows); assert.equal(l.needs.length, one.needs.length);
 });
