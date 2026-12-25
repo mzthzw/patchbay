@@ -3,6 +3,8 @@
 import { dotted, print, type Node } from "./language.ts";
 import type { Fact, RuleBook } from "./types.ts";
 import { ROOTS } from "./work.ts";
+/** Names that a call may have a field of as well. */
+const SHADED = ["input", "steps", "event"];
 
 export type Kind = { type: Fact["type"] | "span" | "record" | "unknown" | "nothing"; choices?: string[]; currency?: string; of?: Record<string, Omit<Fact, "of">>; percent?: true; /** Holds more than is known here. */ open?: true; /** Written in the rule itself. */ said?: string | number | boolean };
 export interface Wrong { at: number; to: number; says: string; /** Only a doubt. */ note?: true; fix?: string }
@@ -74,7 +76,7 @@ export class Kinds {
         }
         // Inside a list of the call's own: Contacts[0].Name.
         const at = through(n);
-        if (at && !item && !(ROOTS as readonly string[]).includes(at[0]!) && !at.some((_, i) => facts[at.slice(0, i + 1).join(".")])) {
+        if (at && !item && !this.#root(at[0]!) && !at.some((_, i) => facts[at.slice(0, i + 1).join(".")])) {
           const f = this.fields.field(at);
           if (f && f !== "unknown") return f;
           if (f === undefined && of.type !== "unknown") { const near = nearest(at.join("."), this.fields.names()); this.#say(n, `there is no "${at.join(".")}"${near.length ? `; did you mean ${or(near)}?` : ""}`); }
@@ -98,6 +100,9 @@ export class Kinds {
   #yes(n: Node, item?: Item) { const k = this.of(n, item); if (!["yes/no", "unknown"].includes(k.type) && !(k.type === "text" && k.said === undefined)) this.#say(n, `this is ${called[k.type]}, not yes or no; put it beside something, such as ${print(n)} ${ORDERED.has(k.type) ? "> 0" : "== \"...\""}`); }
   #fact = (f: Omit<Fact, "of"> & { of?: Fact["of"] }): Kind => ({ type: f.type, ...(f.choices ? { choices: f.choices } : {}), ...(f.currency ? { currency: f.currency } : {}), ...(f.of ? { of: f.of } : {}) });
 
+  /** A name that stands for something beside the call's fields. Where the call has a field of that name, it is the field. */
+  #root(name: string): boolean { if (!(ROOTS as readonly string[]).includes(name)) return false; const f = SHADED.includes(name) ? this.fields.field([name]) : undefined; return f === undefined || f === "unknown"; }
+
   #path(n: Node, path: string[], item?: Item): Kind {
     const facts = this.book.facts ?? {}, name = path.join(".");
     if (path[0] === "item") return ANY;
@@ -118,9 +123,10 @@ export class Kinds {
     if (root === "now") return { type: "moment" };
     if (root === "answer") return { type: "text" };
     if (root === "person") { if (path.length > 1 && !["id", "name", "email", "groups"].includes(path[1]!)) this.#say(n, `a person has an id, a name, an email and groups, and no "${path[1]}"`); return path[1] === "groups" ? { type: "list", of: { "": { type: "text", about: "" } } } : { type: "text" }; }
-    if ((ROOTS as readonly string[]).includes(root) && root !== "sent") return ANY;
+    if (this.#root(root) && root !== "sent") return ANY;
     const field = this.fields.field(root === "sent" ? path.slice(1) : path);
     if (field && field !== "unknown") return field;
+    if (field === undefined && SHADED.includes(root)) { this.#say(n, `there is no "${name}" in the call: it has a field of its own called "${root}", and that is what this reads. For what a tool is given, watch the tool: on: tool <its name>`); return ANY; }
     const under = item?.under ? `${item.under.join(".")}.` : "", names = this.fields.names(), own = [...(item?.of ? Object.keys(item.of) : []), ...(under ? names.filter((x) => x.startsWith(under)).map((x) => x.slice(under.length)) : [])], near = nearest(name, new Set([...own, ...Object.keys(facts), ...Object.keys(this.book.words ?? {}), ...names]));
     const maybe = near.length ? `; did you mean ${or(near)}?` : "";
     if (field === "unknown" && item && !item.known) return ANY;

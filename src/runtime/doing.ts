@@ -99,6 +99,9 @@ function limitsOf(w: World, op: Operation, m: Pick<CallUse, "when" | "most">, fr
   return have;
 }
 
+/** What a rule may name beside the call's own fields. Where the call has a field of that name, as every write of Shopify has its `input`, the name means the field. */
+const around = (op: Operation, scope: { input?: unknown; steps?: unknown }) => Object.fromEntries((["input", "steps"] as const).filter((k) => !op.params.some((p) => p.name === k) && !op.body?.fields?.[k]).map((k) => [k, scope[k]]));
+
 /** Values that point at a record: those in its path, and any field that ends in id. */
 const idsIn = (op: Operation, given: Record<string, unknown>) => Object.entries(given).filter(([k, v]) => typeof v !== "object" && (op.params.some((p) => p.in === "path" && p.name === k) || /id$/i.test(k))).map(([, v]) => text(v));
 
@@ -114,7 +117,7 @@ export async function look(scene: Scene, want: Want): Promise<Looked> {
 
   const cut = sending(want.given, m.send);
   if (cut.wrong.length) throw new Stopped("off", `"${op.title}" was not done: ${cut.wrong.join(", ")} may not be sent.`);
-  const moment = (given: Record<string, unknown>) => ({ on: onOf(op, use), fields: given, agent: b.name, conversation: scene.talk, person: person ?? nobody, today: scene.today, before: scene.before, setting: scene.settings, now: clockOf(w).now(), ...(want.scope ? { roots: { input: want.scope.input, steps: want.scope.steps } } : {}), ...(want.yes?.length ? { yes: want.yes } : {}) });
+  const moment = (given: Record<string, unknown>) => ({ on: onOf(op, use), fields: given, agent: b.name, conversation: scene.talk, person: person ?? nobody, today: scene.today, before: scene.before, setting: scene.settings, now: clockOf(w).now(), ...(want.scope ? { roots: around(op, want.scope) } : {}), ...(want.yes?.length ? { yes: want.yes } : {}) });
   let given = cut.given;
   const looked: Looked = { want, may: m, given, asks: [], say: [], hide: [], rulings: [], moment: moment(given), keepers: [] };
 
