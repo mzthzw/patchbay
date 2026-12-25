@@ -18,7 +18,7 @@ function fileFor(here: Here, path: string): string {
 export const commands: Command[] = [
   {
     name: "write", does: "files", about: "Write an agent out in full for another tool, into out/<agent>/<tool>, with a list of how each part of it is carried there. Without --to it says where it can go",
-    args: [{ name: "agent", type: "text", place: true, required: true, about: "The agent, as in agents/<name>" }, { name: "to", type: "text", about: "Where: n8n" }, { name: "with", type: "list", about: "Settings of that output, as name=value" }],
+    args: [{ name: "agent", type: "text", place: true, required: true, about: "The agent, as in agents/<name>" }, { name: "to", type: "text", about: "Where: n8n or make" }, { name: "with", type: "list", about: "Settings of that output, as name=value" }],
     async run(given, here): Promise<Result> {
       const [{ exporterOf, exporters }, { chosen, writeOut }, { Unwritable }, { shelfAt }, { wholeOf }] = await Promise.all([import("./all.ts"), import("./keep.ts"), import("./parts.ts"), import("../blueprint/shelf.ts"), import("./whole.ts")]);
       const name = String(given.agent), shelf = shelfAt(here.root), outs = exporters.map((e) => e.out.id);

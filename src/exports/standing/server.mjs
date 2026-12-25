@@ -5,6 +5,7 @@
 //   POST /answer              what is about to be said: { text, person, talk }. Gives { text } to say, or { again } with why not.
 //                             With ?last=1 it is the end of what was asked, and { text } is what may be said
 //   POST /starts/<key>        something that begins by itself: { event }. Gives { text } to begin with, { done } or { stop }
+//                             With ?later=1 it answers at once, and says it failed the way it says everything that did
 //   POST /say                 the whole conversation, with a model of its own: { text, person, talk }. Needs MODEL_KEY
 //   GET  /agent               what a model is told, and its tools
 //   POST /mcp                 the same tools for a program that speaks MCP
@@ -18,7 +19,7 @@ import { createHmac, randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import { join, resolve } from "node:path";
 import { engine, modelOf, standing, written } from "./agent.mjs";
-import { closed, lets, over, page, question, signIn } from "./pages.mjs";
+import { closed, lets, over, page, question, safe, signIn } from "./pages.mjs";
 import { people } from "./people.mjs";
 import { same, signIns, uses } from "./sign-ins.mjs";
 
@@ -40,13 +41,21 @@ export async function serve({ env = process.env, line, net, clock = true } = {})
   const knownAs = (label) => (written.groups[label] ?? (/@/.test(label) ? label.split(" or ") : [])).map((x) => ({ id: x, name: x, ...(x.includes("@") ? { email: x } : {}) }));
   const talkers = new Map(), inTalk = (talk, person) => { if (person) { talkers.delete(talk); talkers.set(talk, person); if (talkers.size > 5000) talkers.delete(talkers.keys().next().value); } };
   const out = (o) => {
-    if (o.type === "waiting") { const w = o.waiting, me = talkers.get(w.conversation), to = me?.name === w.who ? [me] : knownAs(w.who); return void news({ kind: "question", id: w.id, says: w.says, who: w.who, asker: w.asker, ...(w.until ? { until: w.until } : {}), link: askLink(w.id), people: to.map((p) => ({ ...p, link: askLink(w.id, p) })) }); }
+    if (o.type === "waiting") { const w = o.waiting, me = talkers.get(w.conversation), to = me?.name === w.who ? [me] : knownAs(w.who); return void news({ kind: "question", id: w.id, talk: w.conversation ?? "", says: w.says, who: w.who, asker: w.asker, ...(w.until ? { until: w.until } : {}), link: askLink(w.id), people: to.map((p) => ({ ...p, link: askLink(w.id, p) })) }); }
     if (o.type === "run" && o.run.state === "failed" && !o.step) return void news({ kind: "failed", run: o.run.id, says: o.run.says, start: o.run.start.says });
   };
   const post = async (to, body) => { const r = await fetch(to, { method: "POST", redirect: "error", signal: AbortSignal.timeout(170_000), headers: { "content-type": "application/json", ...(env.TELL_KEY ? { "x-key": env.TELL_KEY } : {}) }, body: JSON.stringify(body) }); if (!r.ok) throw new Error(`it answered ${r.status}`); return r; };
   const DAY = 86_400, keep = async (kind, value, days = 1) => { const id = randomUUID(); await store.set(`${kind}/${id}`, value, { if: null, keep: days * DAY }); return id; }, kept = async (kind, id) => (/^[\w-]{36}$/.test(id ?? "") ? (await store.get(`${kind}/${id}`))?.value : undefined);
   /** Whoever is told gets an id, and asks for the rest with the key: an address that others may know gives nothing away and takes no lies. */
   async function news(what) {
+    if (!what.people?.length) what.people = String(env.NEWS_TO ?? "").split(",").map((x) => x.trim()).filter((x) => /^\S+@\S+$/.test(x)).map((email) => { const p = { id: email, name: email, email }; return { ...p, ...(what.kind === "question" ? { link: askLink(what.id, p) } : {}) }; });
+    const title = { question: `${b.title} has a question`, failed: `${b.title} could not finish something`, missed: `${b.title} did not begin something`, settled: `${b.title}: ${what.answer === "yes" ? "somebody said yes" : "somebody said no"}` }[what.kind] ?? b.title, slackTalk = what.kind === "question" && talkers.get(what.talk)?.id, plain = (p) => [what.says, ...(p.link ? [`Answer it here: ${p.link}`] : [])].join("\n");
+    // Whoever is known in Slack hears it there, from the app itself. Somebody who asked there has the link in the answer already.
+    if (env.SLACK_BOT_TOKEN && what.kind !== "settled") for (const p of what.people) try {
+      const id = /^[UW][A-Z0-9]{6,}$/.test(p.id) ? p.id : p.email ? (await slackSays("users.lookupByEmail", { email: p.email }).catch(() => undefined))?.user?.id : undefined; if (!id) continue;
+      if (!(id === slackTalk && what.talk.startsWith("slack/"))) await slackSays("chat.postMessage", { channel: id, text: `*${title}*\n${plain(p)}`.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]), unfurl_links: "false" }); p.told = "slack";
+    } catch (e) { console.error(new Date().toISOString(), `${p.name} could not be written to in Slack: ${e.message}`); }
+    Object.assign(what, { title, people: what.people.map((p) => ({ ...p, html: `<p>${safe(what.says).replaceAll("\n", "<br>")}</p>${p.link ? `<p><a href="${safe(p.link)}">Answer it here</a></p>` : ""}` })) });
     if (!env.TELL) return void console.log(new Date().toISOString(), what.kind, what.says, what.kind === "question" ? `${what.who}: ${address}/ask/${what.id}` : "");
     try { await post(env.TELL, { id: await keep("told", { agent: b.title, ...what }, 30), kind: what.kind }); }
     catch (e) { console.error(new Date().toISOString(), `nobody could be told of "${what.says}": ${e.message}`); }
@@ -70,7 +79,7 @@ export async function serve({ env = process.env, line, net, clock = true } = {})
     const quiet = turn.catch(() => {}); passing.set(o.talk, quiet); void quiet.then(() => { if (passing.get(o.talk) === quiet) passing.delete(o.talk); });
     return turn;
   }
-  const agent = await standing({ logins: gate.logins, store, model, tell: out, settings, ...(line ? { line } : {}) });
+  const agent = await standing({ logins: gate.logins, store, model, tell: out, settings, env, ...(line ? { line } : {}) });
   // What begins by itself, and has something to be thought about, goes the same way.
   if (!alone) agent.begin = async (o) => {
     const talk = `start/${randomUUID()}`, r = await agent.begun({ ...o, talk }); if (r.stop) return { text: r.stop, waiting: [], parts: [], run: undefined };
@@ -129,8 +138,8 @@ export async function serve({ env = process.env, line, net, clock = true } = {})
     if (!(await store.set(`once/slack/${event_id}`, 1, { if: null, keep: 7 * DAY }))) return;
     const u = env.SLACK_BOT_TOKEN ? (await slackSays("users.info", { user: m.user })).user : undefined; if (u?.is_bot) return;
     const person = { id: m.user, name: u?.profile?.real_name || u?.real_name || m.user, ...(u?.profile?.email ? { email: u.profile.email } : {}) }, thread = m.channel_type === "im" ? m.thread_ts : m.thread_ts ?? m.ts, talk = `slack/${m.channel}/${thread ?? ""}`, text = m.text.replace(/^\s*<@[\w]+>\s*/, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
-    if (!alone) return void await pass({ talk, text, person, front: "slack", to: { channel: m.channel, ...(thread ? { thread } : {}) } });
-    const r = await inTurn(talk, () => { inTalk(talk, person); return agent.say({ talk, text, person, front: "slack" }, out); });
+    // The answer is posted from here whoever thought of it, so that it comes from the app they wrote to.
+    const r = alone ? await inTurn(talk, () => { inTalk(talk, person); return agent.say({ talk, text, person, front: "slack" }, out); }) : { text: await pass({ talk, text, person, front: "slack" }) };
     if (r.text) await slackSays("chat.postMessage", { channel: m.channel, text: r.text, ...(thread ? { thread_ts: thread } : {}) });
   }
 
@@ -213,21 +222,26 @@ export async function serve({ env = process.env, line, net, clock = true } = {})
     if (part === "agent" && get) return say(200, { name: b.name, title: b.title, about: b.job, ...agent.shown(personOf(url.searchParams.get("person"))) });
     if (part === "waiting" && get) return say(200, { waiting: await agent.waiting() });
     if (part === "runs" && get) { const keys = (await store.list(`run/${b.name}/`)).slice(-Math.min(Number(url.searchParams.get("last")) || 50, 500)); return say(200, { runs: (await Promise.all(keys.map((k) => store.get(k)))).flatMap((x) => (x ? [x.value] : [])).reverse() }); }
-    if (part === "asked" && get) { const a = await kept("asked", rest[0]); if (!a) throw new Wrong(404, "Nothing was asked by that name."); const { system } = agent.shown(a.person); return say(200, { id: rest[0], text: a.text, talk: a.talk, system, more: system.startsWith(head) ? system.slice(head.length).trim() : system, ...(a.to ?? {}), ...(a.start ? { start: a.start } : {}) }); }
+    if (part === "asked" && get) { const a = await kept("asked", rest[0]); if (!a) throw new Wrong(404, "Nothing was asked by that name."); const { system } = agent.shown(a.person), memory = b.memory?.length ? await engine.memoryOf(b, store, Date.now).about(a.person) : undefined;
+      const more = [system.startsWith(head) ? system.slice(head.length).trim() : system, engine.around({ today: engine.todayOf(agent.w), zone: engine.zoneOf(agent.w), person: a.person, ...(memory ? { memory } : {}) }), `The word for this turn is ${rest[0]}. Give it in "asked" with every tool you use. One from an earlier turn opens nothing.`].join("\n\n");
+      return say(200, { id: rest[0], text: a.text, talk: a.talk, system, more, ...(a.start ? { start: a.start } : {}) }); }
     if (part === "told" && get) { const t = await kept("told", rest[0]); if (!t) throw new Wrong(404, "Nothing was told by that name."); return say(200, t); }
     if (!sent) return say(404, { message: "There is nothing at this address." });
     // Plain text is what the part before it gave: an answer, or a mail. What goes with it is in the address.
     const raw = await read(req), text = /^text\/plain/.test(req.headers["content-type"] ?? "") ? raw.toString("utf8") : undefined, more = Object.fromEntries(url.searchParams), form_ = text === undefined ? json(raw) : undefined, { asked: inside, ...input } = part === "tools" && form_ && !("input" in form_) ? form_ : {}, word = req.headers["x-asked"] ?? inside, was = await kept("asked", word);
     // A model that lost the word is told so, and nothing is done for it.
     if ((word !== undefined || (part === "tools" && !("input" in (form_ ?? {})))) && !was) { if (part === "tools") return say(200, { text: "Not done: the word for this turn is missing or belongs to another one. Use the one in your instructions.", error: true }); throw new Wrong(404, "Nothing was asked by that name."); }
-    const { once: mark, last: end, ...of } = more, g = { ...(text !== undefined ? (part === "answer" ? { text } : { event: { ...of, text } }) : was && part === "tools" ? { input } : form_), ...(mark ? { once: mark } : {}), ...(was ? { person: was.person, talk: was.talk, front: was.front, said: was.start ? [] : [was.text], ...(was.event !== undefined ? { event: was.event } : {}) } : {}) }, given = { ...g, person: personOf(g.person), talk: String(g.talk || randomUUID()).slice(0, 300) };
+    const { once: mark, last: end, later, ...of } = more, g = { ...(text !== undefined ? (part === "answer" ? { text } : { event: { ...of, text } }) : was && part === "tools" ? { input } : form_), ...(mark ? { once: mark } : {}), ...(was ? { person: was.person, talk: was.talk, front: was.front, said: was.start ? [] : [was.text], ...(was.event !== undefined ? { event: was.event } : {}) } : {}) }, given = { ...g, person: personOf(g.person), talk: String(g.talk || randomUUID()).slice(0, 300) };
     inTalk(given.talk, given.person);
     if (part === "tools") return say(200, await useTool(rest[0], given));
-    if (part === "answer") { const r = await inTurn(given.talk, () => agent.may({ talk: given.talk, text: String(g.text ?? ""), ...(given.person ? { person: given.person } : {}) })); if (!end) return say(200, r); const text = r.again ? `I have an answer and may not give it as it stands: ${r.again}` : r.text; ends.get(word)?.(text); return say(200, { text, ...(was?.to ?? {}) }); }
+    if (part === "answer") { const r = await inTurn(given.talk, () => agent.may({ talk: given.talk, text: String(g.text ?? ""), ...(given.person ? { person: given.person } : {}) })); if (!end) return say(200, r); const text = r.again ? `I have an answer and may not give it as it stands: ${r.again}` : r.text; ends.get(word)?.(text); return say(200, { text }); }
     if (part === "news") return say(200, { news: await inTurn(given.talk, () => agent.news(given.talk, given.person)) });
     if (part === "starts") {
       const way = startsOf(b).find((x) => x.key === rest[0]); if (!way || way.start.on === "message") throw new Wrong(404, "There is no such start.");
-      const r = await engine.beginStart(agent, way.key, { event: g.event, ...(g.once ? { once: String(g.once) } : {}) }, out); return say(200, r ? { done: true, text: r.text } : { stop: "There was no reason to start, or it was begun already." });
+      const work = engine.beginStart(agent, way.key, { event: g.event, ...(g.once ? { once: String(g.once) } : {}) }, out);
+      // Whoever sends it may not wait as long as the work takes.
+      if (later) { work.catch((e) => news({ kind: "failed", says: e.message, start: way.start.do || way.key })); return say(202, { begun: true }); }
+      const r = await work; return say(200, r ? { done: true, text: r.text } : { stop: "There was no reason to start, or it was begun already." });
     }
     if (part === "say") { if (!alone) return say(200, { text: await pass({ talk: given.talk, text: String(g.text ?? ""), ...(given.person ? { person: given.person } : {}), ...(g.front ? { front: g.front } : {}) }), talk: given.talk, parts: [], waiting: [] }); const r = await inTurn(given.talk, () => agent.say({ talk: given.talk, text: String(g.text ?? ""), ...(given.person ? { person: given.person } : {}), ...(g.front ? { front: g.front } : {}) }, out)); return say(200, { text: r.text, talk: given.talk, parts: r.parts, waiting: r.waiting.map((w) => ({ id: w.id, says: w.says, who: w.who, ...(given.person && w.who === given.person.name ? { link: askLink(w.id, given.person) } : {}) })) }); }
     return say(404, { message: "There is nothing at this address." });
@@ -244,7 +258,7 @@ export async function serve({ env = process.env, line, net, clock = true } = {})
 
   // ---- time
   let going = false, timer;
-  const lookAround = async () => { if (going) return; going = true; try { const { missed } = await begun(agent, out, (way) => !written.elsewhere?.includes(way.key)); for (const m of missed) void news({ kind: "missed", says: `${m.says}: ${m.why ?? "it did not begin"}`, due: m.due }); await agent.goOn(out); await agent.late(out); await agent.lookAfter(out); } catch (e) { console.error(new Date().toISOString(), e.message); } finally { going = false; } };
+  const lookAround = async () => { if (going) return; going = true; try { const { missed } = await begun(agent, out, (way) => !written.elsewhere?.includes(way.key)); for (const m of missed) void news({ kind: "missed", says: `${m.says}: ${m.why ?? "it did not begin"}`, due: m.due }); await agent.goOn(out); await agent.late(out); await agent.lookAfter(out); void agent.w.knowledge?.tick(new Date()).catch((e) => console.error(new Date().toISOString(), `the knowledge was not read anew: ${e.message}`)); } catch (e) { console.error(new Date().toISOString(), e.message); } finally { going = false; } };
   if (clock) { timer = setInterval(lookAround, 30_000); void lookAround(); }
   return { agent, address, port: server.address().port, lookAround, eventAddress: (platform) => `${address}/events/${platform}/${createHmac("sha256", secret).update(`events ${platform}`).digest("base64url").slice(0, 32)}`, close: () => { clearInterval(timer); server.closeAllConnections(); return new Promise((r) => server.close(r)); } };
 }

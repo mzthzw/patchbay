@@ -2,6 +2,8 @@
 // out here, so that no output can hold it.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { callsOf } from "../knowledge/index.ts";
+import { builtIn, INDEX } from "../knowledge/kept.ts";
 import { parse } from "yaml";
 import { openAgent } from "../blueprint/agents.ts";
 import type { Shelf } from "../blueprint/shelf.ts";
@@ -22,9 +24,11 @@ export function wholeOf(root: string, name: string, shelf: Shelf, o: { anyway?: 
   }
   const code = new Set([...JSON.stringify([b.tools, b.flows ?? []]).matchAll(/"code":"([^"]+)"/g)].map((m) => m[1]!));
   const of = <T>(give: (id: string) => T | undefined) => Object.fromEntries(b.platforms.flatMap((p) => { const x = give(p.id); return x ? [[p.id, x]] : []; })) as Record<string, T>;
+  const bases = (b.knowledge ?? []).map((k) => parse(readFileSync(join(root, "knowledge", k.base, "base.yaml"), "utf8")) as Base), anew: Record<string, Operation> = {};
+  for (const id of new Set(bases.flatMap((x) => (x.refresh ? callsOf(x).refresh : [])))) { const op = shelf.get(id); if (op?.effect === "read" && b.platforms.some((p) => (p.alias ?? p.id) === id.split(".")[0] && may(b, op, { platform: p.alias ?? p.id, ...fixed }).go !== "no")) anew[id] = op; }
   return {
     revision: made.version, blueprint: b, books: made.books ?? [], calls, platforms: of((id) => shelf.platform(id)), facts: of((id) => shelf.facts(id)),
-    bases: (b.knowledge ?? []).map((k) => parse(readFileSync(join(root, "knowledge", k.base, "base.yaml"), "utf8")) as Base),
+    bases, ...(Object.keys(anew).length ? { anew } : {}), ...(bases.length ? { built: (base: string) => { const at = builtIn(join(root, "knowledge", base)); return at && bases.some((x) => x.name === base) ? new Uint8Array(readFileSync(join(at, INDEX))) : undefined; } } : {}),
     // Two agents may each have the other in their team: each is written once.
     team: (b.team?.members ?? []).filter((m) => m.agent !== name && !over.includes(m.agent)).map((m) => wholeOf(root, m.agent, shelf, o, [...over, name])),
     code: Object.fromEntries([...code].flatMap((f) => { const text = folder.read(f); return text === undefined ? [] : [[f, text]]; })),

@@ -14,11 +14,11 @@ import type { Login, Whole, Written } from "../types.ts";
 
 const nameOf = (u: PlatformUse) => u.alias ?? u.id, own = (file: string) => readFileSync(join(import.meta.dirname, file), "utf8");
 
-const SRC = join(import.meta.dirname, "../.."), ENTRY = ["runtime/agent", "runtime/settle", "runtime/starts", "runtime/stores", "runtime/live", "runtime/oauth", "runtime/model", "runtime/claude", "runtime/trial", "practice/serve"];
-let engine: { path: string; text: string }[] | undefined;
-/** The engine as it is in src/runtime, src/rules, src/flows and src/practice, file by file, types taken out. */
-export function engineFiles(): { path: string; text: string }[] {
-  if (engine) return engine;
+const SRC = join(import.meta.dirname, "../.."), ENTRY = ["runtime/agent", "runtime/settle", "runtime/starts", "runtime/stores", "runtime/live", "runtime/oauth", "runtime/model", "runtime/claude", "runtime/trial", "runtime/doing", "runtime/prompt", "runtime/memory", "practice/serve"], KNOWS = ["knowledge/index"];
+const engines = new Map<boolean, { path: string; text: string }[]>();
+/** The engine as it is in src/runtime, src/rules, src/flows and src/practice, file by file, types taken out. `knows`: with what looks things up. */
+export function engineFiles(knows = false): { path: string; text: string }[] {
+  const had = engines.get(knows), entry = [...ENTRY, ...(knows ? KNOWS : [])]; if (had) return had;
   const out = new Map<string, string>(), plain = (s: string) => s.replace(/\.ts$/, ".mjs");
   const add = (id: string) => {
     if (out.has(id)) return;
@@ -26,9 +26,10 @@ export function engineFiles(): { path: string; text: string }[] {
     const at = join(SRC, id), text = stripTypeScriptTypes(readFileSync(at, "utf8"), { mode: "strip" }).replace(/[ \t]+$/gm, "").replace(/\n{3,}/g, "\n\n");
     out.set(id, text.replace(/(\bfrom\s*|\bimport\s*\(\s*|^import\s*)"(\.{1,2}\/[^"]+\.ts)"/gm, (_, before: string, s: string) => { add(relative(SRC, join(dirname(at), s))); return `${before}"${plain(s)}"`; }));
   };
-  for (const e of ENTRY) add(`${e}.ts`);
-  const index = `// Patchbay's engine, as it was when this was written: the loop, the rules, the limits, the questions, the flows, the record, and\n// the practice platforms that tests.mjs runs on. Nothing here knows of this one agent: agent.json does.\n${ENTRY.map((e) => `import * as ${e.replace("/", "_")} from "./${e}.mjs";`).join("\n")}\nexport default { ${ENTRY.map((e) => `...${e.replace("/", "_")}`).join(", ")} };\n`;
-  return (engine = [{ path: "engine/index.mjs", text: index }, ...[...out].map(([id, text]) => ({ path: `engine/${plain(id)}`, text }))]);
+  for (const e of entry) add(`${e}.ts`);
+  const index = `// Patchbay's engine, as it was when this was written: the loop, the rules, the limits, the questions, the flows, the record, and\n// the practice platforms that tests.mjs runs on. Nothing here knows of this one agent: agent.json does.\n${entry.map((e) => `import * as ${e.replace("/", "_")} from "./${e}.mjs";`).join("\n")}\nexport default { ${entry.map((e) => `...${e.replace("/", "_")}`).join(", ")} };\n`;
+  const files = [{ path: "engine/index.mjs", text: index }, ...[...out].map(([id, text]) => ({ path: `engine/${plain(id)}`, text }))];
+  engines.set(knows, files); return files;
 }
 
 const family = (whole: Whole): Whole[] => [whole, ...whole.team];
@@ -45,9 +46,9 @@ export function eventsIn(whole: Whole): { platform: string; as: string; event: s
 /** One agent with what it may call. What it may look up by itself comes whole; for the rest, only what it uses. */
 function one(whole: Whole): Record<string, unknown> {
   const { tests: _, host: __, guide: ___, ...blueprint } = whole.blueprint as Whole["blueprint"] & { guide?: unknown }, all = whole.blueprint.reach?.length ? new Set(whole.blueprint.platforms.filter((p) => whole.blueprint.reach!.some((r) => r.platform === nameOf(p) || r.platform === p.id)).map((p) => p.id)) : new Set<string>();
-  const used = new Set(whole.blueprint.platforms.flatMap((u) => callsOn(whole, u).map((c) => c.op.id))), text = JSON.stringify([whole.blueprint, whole.books]);
+  const used = new Set(whole.blueprint.platforms.flatMap((u) => callsOn(whole, u).map((c) => c.op.id))), text = JSON.stringify([whole.blueprint, whole.books, whole.bases]);
   const calls = Object.fromEntries(Object.entries(whole.calls).filter(([id, op]) => used.has(id) || all.has(id.split(".")[0]!) || text.includes(`"${op.id}"`)));
-  return { blueprint, version: createHash("sha256").update(JSON.stringify([whole.blueprint, whole.books, whole.code])).digest("hex").slice(0, 12), books: whole.books, calls, platforms: whole.platforms, facts: whole.facts, code: Object.keys(whole.code), ...(whole.fixed ? { fixed: whole.fixed } : {}), ...(whole.told ? { told: whole.told } : {}) };
+  return { blueprint, version: createHash("sha256").update(JSON.stringify([whole.blueprint, whole.books, whole.code])).digest("hex").slice(0, 12), books: whole.books, calls, platforms: whole.platforms, facts: whole.facts, code: Object.keys(whole.code), ...(whole.anew ? { anew: whole.anew } : {}), ...(whole.fixed ? { fixed: whole.fixed } : {}), ...(whole.told ? { told: whole.told } : {}) };
 }
 
 const SIGNS: Record<string, [string, string][]> = {
@@ -84,12 +85,13 @@ export function standing(whole: Whole, { folder = "agent", who = "What people me
   const agent = { ...one(whole), scopes, always, base, blanks, events, signed: Object.fromEntries(ids.filter((id) => SIGNED[id]).map((id) => [id, SIGNED[id]])), groups: groupsOf(whole), reads, ...(elsewhere.length ? { elsewhere } : {}), ...(whole.team.length ? { team: whole.team.map(one) } : {}) };
   const code = family(whole).flatMap((w, i) => Object.entries(w.code).map(([f, text]) => ({ path: `${i ? `team/${w.blueprint.name}/` : ""}${f.replace(/\.ts$/, ".mjs")}`, text: stripTypeScriptTypes(text, { mode: "strip" }).replace(/[ \t]+$/gm, "") })));
   const tests = family(whole).flatMap((w) => (w.blueprint.tests.length ? [{ agent: w.blueprint.name, tests: w.blueprint.tests }] : []));
+  const bases = [...new Map(family(whole).flatMap((w) => w.bases.map((x) => [x.name, { base: x, w }] as const))).values()], anew = bases.some((x) => x.base.refresh);
   return {
     logins, reads,
     files: [
       ...["server.mjs", "agent.mjs", "sign-ins.mjs", "people.mjs", "pages.mjs", "tests.mjs"].map((f) => ({ path: f, text: own(f) })),
-      ...engineFiles(), { path: "agent.json", text: `${JSON.stringify(agent, null, 1)}\n` }, { path: "tests.json", text: `${JSON.stringify(tests, null, 1)}\n` }, ...code,
-      { path: "package.json", text: `${JSON.stringify({ name: b.name, private: true, type: "module", engines: { node: ">=22.13" }, scripts: { start: "node --env-file=.env server.mjs", test: "node tests.mjs" }, optionalDependencies: { "@anthropic-ai/sdk": SDK } }, null, 2)}\n` },
+      ...engineFiles(bases.length > 0), ...bases.flatMap(({ base, w }) => { const data = w.built?.(base.name); return data ? [{ path: `knowledge/${base.name}.txt`, text: `${Buffer.from(data).toString("base64")}\n` }] : []; }), { path: "agent.json", text: `${JSON.stringify(agent, null, 1)}\n` }, { path: "tests.json", text: `${JSON.stringify(tests, null, 1)}\n` }, ...code,
+      { path: "package.json", text: `${JSON.stringify({ name: b.name, private: true, type: "module", engines: { node: ">=22.13" }, scripts: { start: "node --env-file=.env server.mjs", test: "node tests.mjs" }, ...(anew ? { dependencies: { parse5: needs("parse5"), yaml: needs("yaml") } } : {}), optionalDependencies: { "@anthropic-ai/sdk": needs("@anthropic-ai/sdk") } }, null, 2)}\n` },
       { path: "Dockerfile", text: `FROM node:22-alpine\nWORKDIR /agent\nCOPY package.json ./\nRUN npm install --omit=dev\nCOPY . .\nRUN mkdir -p /data && chown node /data\nUSER node\nENV HOST=0.0.0.0 DATA=/data\nVOLUME /data\nEXPOSE 8787\nCMD ["node", "server.mjs"]\n` },
       { path: ".dockerignore", text: ".env\ndata\nnode_modules\n" }, { path: ".gitignore", text: ".env\ndata/\nnode_modules/\n" },
       { path: ".env.example", text: `# Copy this to .env and fill it in. Never put .env where others can read it.
@@ -108,6 +110,8 @@ ASKED=
 # The address that is told of questions, failures and starts that were missed. Empty: they are only in the log and on their pages
 TELL=
 TELL_KEY=
+# Who hears of failures, and of questions where nobody is known by name: email addresses, with a comma between them
+NEWS_TO=
 
 # How people sign in as themselves: your company's own sign-in, such as https://login.microsoftonline.com/<tenant>/v2.0 or https://accounts.google.com
 # Its redirect address is ADDRESS with /person/back after it. Without it, questions are answered through links made for one person each
@@ -122,4 +126,4 @@ ${env.join("\n")}
     ].map((f) => ({ ...f, path: folder ? `${folder}/${f.path}` : f.path })),
   };
 }
-const SDK = (JSON.parse(readFileSync(join(import.meta.dirname, "../../../package.json"), "utf8")) as { dependencies?: Record<string, string> }).dependencies?.["@anthropic-ai/sdk"] ?? "*";
+const PACKAGES = (JSON.parse(readFileSync(join(import.meta.dirname, "../../../package.json"), "utf8")) as { dependencies?: Record<string, string> }).dependencies ?? {}, needs = (name: string) => PACKAGES[name] ?? "*";

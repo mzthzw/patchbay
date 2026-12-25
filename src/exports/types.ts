@@ -94,6 +94,8 @@ export interface Whole {
   /** Files beside agent.yaml that steps run: { "code/match.ts": "export default …" }. */
   code: Record<string, string>;
   host?: HostId;
+  /** A base as it was last read, and the calls that read it anew. */
+  built?(base: string): Uint8Array | undefined; anew?: Record<string, Operation>;
   /** What the company holds all its agents to, and sentences for the model that come from its settings. */
   fixed?: Fixed; told?: string[];
 }

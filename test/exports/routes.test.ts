@@ -16,7 +16,7 @@ async function up(files: Record<string, string> = {}) {
 }
 
 test("where it can go, how it is carried, and never written yet", async () => {
-  const { ask } = await up(), all = await ask("GET", "/api/outs"); assert.equal(all.status, 200); assert.deepEqual(all.json.map((o: any) => o.id), ["n8n"]); assert.equal(all.json[0].logo.file, "n8n.png");
+  const { ask } = await up(), all = await ask("GET", "/api/outs"); assert.equal(all.status, 200); assert.deepEqual(all.json.map((o: any) => o.id), ["n8n", "make"]); assert.equal(all.json[0].logo.file, "n8n.png");
   const rows = await ask("GET", A); assert.equal(rows.status, 200, JSON.stringify(rows.json)); const [row] = rows.json; assert.equal(row.cannot, undefined); assert.equal(row.written, undefined); assert(row.carries.own > 3); assert.equal(row.proved.level, "run");
   const plan = await ask("GET", `${A}/n8n`); assert.equal(plan.status, 200); assert.equal(plan.json.out.id, "n8n"); assert.equal(plan.json.options[0].usual, "service"); assert(plan.json.logins.some((l: any) => l.platform === "xero" && l.whose === "each person"));
   assert.equal(plan.json.carries.length, Object.values(row.carries as Record<string, number>).reduce((a, n) => a + n, 0));

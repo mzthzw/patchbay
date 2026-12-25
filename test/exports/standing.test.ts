@@ -80,7 +80,7 @@ test("what is kept is sealed, and somebody else has to sign in for themselves", 
   assert.equal(no.status, 200); assert.equal(count("xero.accounting.invoices.email"), 1);
 });
 test("somebody writes in Slack: the signature is held, a message sent twice is answered once, in its thread", async () => {
-  await up([{ say: "Two are late." }]);
+  await up([{ say: "Two are late." }]); inSlack.length = 0;
   const body = JSON.stringify({ type: "event_callback", event_id: "E1", event: { type: "app_mention", user: ada.id, text: "<@UAGENT> what is late?", channel: "C1", ts: "17.1" } }), t = String(Math.floor(Date.now() / 1000)), to = here(on.eventAddress("slack"));
   const send = (key: string, when = t) => fetch(to, { method: "POST", body, headers: { "content-type": "application/json", "x-slack-request-timestamp": when, "x-slack-signature": `v0=${createHmac("sha256", key).update(`v0:${when}:${body}`).digest("hex")}` } });
   assert.equal((await send("other")).status, 401); assert.equal((await send("signs", String(Number(t) - 900))).status, 401); assert.equal(inSlack.length, 0);
@@ -89,3 +89,13 @@ test("somebody writes in Slack: the signature is held, a message sent twice is a
 });
 /** Waits for something another part of the program does by itself. */
 async function until<T>(what: () => T | undefined | false): Promise<T> { for (let i = 0; i < 200; i++) { const v = what(); if (v) return v; await new Promise((r) => setTimeout(r, 25)); } throw new Error("it did not happen"); }
+test("a model somewhere else uses its tools: shown what it may do, held to the same checks, and heard before it answers", async () => {
+  await up([]); told.length = 0;
+  const shown = (await ask("/agent?person=" + encodeURIComponent(JSON.stringify(ada)))).body; assert.ok(shown.system.length > 100); assert.deepEqual(shown.tools.map((t: any) => t.name).filter((n: string) => b.tools.some((t) => t.name === n)).sort(), b.tools.map((t) => t.name).sort());
+  const tool = b.tools.find((t) => !t.steps.some((s) => "call" in s && whole.calls[s.call]?.effect !== "read")) ?? b.tools[0]!;
+  const input = Object.fromEntries(Object.entries(tool.input ?? {}).map(([k, f]) => [k, (f as any).type === "number" ? 1 : "INV-0042"]));
+  const r = await ask(`/tools/${tool.name}`, { input, talk: "elsewhere", person: ada, said: ["What is owed?"] }); assert.equal(r.code, 200, JSON.stringify(r.body)); assert.equal(typeof r.body.text, "string");
+  assert.equal((await ask("/tools/no-such-tool", { input: {}, talk: "elsewhere", person: ada })).body.error, true);
+  const may = await ask("/answer", { talk: "elsewhere", person: ada, text: "Two invoices are late." }); assert.equal(may.code, 200); assert.equal(may.body.text, "Two invoices are late.", JSON.stringify(may.body));
+  assert.ok(Array.isArray((await ask("/news", { talk: "elsewhere", person: ada })).body.news)); assert.ok((await ask("/runs")).body.runs.length);
+});

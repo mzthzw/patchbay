@@ -12,7 +12,7 @@ const FLOW = { name: "Chase late payers", nodes: [
 ], connections: { "Every Monday": { main: [[{ node: "Sums", type: "main", index: 0 }]] }, Sums: { main: [[{ node: "Tell credit control", type: "main", index: 0 }]] } } };
 
 test("write: where it can go, written with a setting, and what cannot be is said", async () => {
-  const r = await repo({ [at]: LATE }), can = await r.run("write late-invoices"); assert.match(can.text, /^n8n {2}n8n\. .*\n {4}--with logins=/); assert.deepEqual(can.next, ["patchbay write late-invoices --to n8n"]); assert(!existsSync(join(r.root, "out")));
+  const r = await repo({ [at]: LATE }), can = await r.run("write late-invoices"); assert.match(can.text, /^n8n {2}n8n\. .*\n {4}--with logins=/); assert.deepEqual(can.next, ["patchbay write late-invoices --to n8n", "patchbay write late-invoices --to make"]); assert(!existsSync(join(r.root, "out")));
   const w = await r.run(["write", "late-invoices", "--to", "n8n"]); assert.match(w.text, /^Written to out\/late-invoices\/n8n: \d+ files\. The way it is written was run in n8n /); assert.match(w.text, /\nThen:\n {2}1\. /); assert(existsSync(join(r.root, "out/late-invoices/n8n/workflows/agent.json"))); assert(!JSON.stringify(w.data).includes('"text"'));
   assert.match((await r.run(["write", "late-invoices", "--to", "n8n", "--with", "logins=one"])).text, /platforms\.xero\.rights: .*Whoever talks to the agent/s);
   await assert.rejects(r.run(["write", "late-invoices", "--to", "n8n", "--with", "logins=all"]), { name: "Mistake" }); await assert.rejects(r.run(["write", "late-invoices", "--to", "nowhere"]), /There is: n8n/); await assert.rejects(r.run(["write", "nobody", "--to", "n8n"]), { name: "Mistake" });
