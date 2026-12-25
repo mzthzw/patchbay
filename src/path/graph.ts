@@ -49,17 +49,20 @@ export function longest(g: Graph, from: string, stop?: (id: string) => boolean):
   return [...new Set(go(from).list)];
 }
 
+/** Going past a call, a person or a wait without a word about it is unlikely. */
+const own = (s: Station) => s.kind === "end" || s.kind === "start" ? 1e4 : s.call || s.kind === "ask" || s.kind === "wait" || s.kind === "agent" ? 6 : .2;
 /** The lines from one station to another by the likeliest way. `first`: which kinds may be taken out of the first. */
-export function between(g: Graph, a: string, b: string, first?: (l: Line) => boolean): Line[] | undefined {
-  if (a === b) return []; const cost = new Map<string, number>([[a, 0]]), came = new Map<string, Line>(), open = new Set([a]), shut = new Set<string>();
+export const between = (g: Graph, a: string, b: string, first?: (l: Line) => boolean): Line[] | undefined => waysFrom(g, a, first, b)(b);
+/** The same to any station: looked for once, however many are asked about. `only`: the one that will be. */
+export function waysFrom(g: Graph, a: string, first?: (l: Line) => boolean, only?: string): (b: string) => Line[] | undefined {
+  const cost = new Map<string, number>([[a, 0]]), came = new Map<string, Line>(), open = new Set([a]), shut = new Set<string>();
   while (open.size) {
-    let id = "", least = Infinity; for (const x of open) { const c = cost.get(x)!; if (c < least) { least = c; id = x; } } open.delete(id); shut.add(id); if (id === b) break;
+    let id = "", least = Infinity; for (const x of open) { const c = cost.get(x)!; if (c < least) { least = c; id = x; } } open.delete(id); shut.add(id); if (id === only) break;
     for (const l of g.out.get(id) ?? []) {
       if (shut.has(l.to) || (id === a && first && !first(l))) continue; const s = g.by.get(l.to); if (!s) continue;
-      // Going past a call, a person or a wait without a word about it is unlikely.
-      const past = l.to === b ? 0 : s.kind === "end" || s.kind === "start" ? 1e4 : s.call || s.kind === "ask" || s.kind === "wait" || s.kind === "agent" ? 6 : .2, c = least + 1 + past + (WRONG.has(l.kind) ? 3 : l.kind === "else" ? .3 : 0);
+      const past = l.to === only ? 0 : own(s), c = least + 1 + past + (WRONG.has(l.kind) ? 3 : l.kind === "else" ? .3 : 0);
       if (c < (cost.get(l.to) ?? Infinity)) { cost.set(l.to, c); came.set(l.to, l); open.add(l.to); }
     }
   }
-  if (!came.has(b) || (cost.get(b) ?? 0) >= 1e4) return undefined; const out: Line[] = []; for (let x = b; x !== a;) { const l = came.get(x)!; out.unshift(l); x = l.from; } return out;
+  return (b) => { if (a === b) return []; if (!came.has(b) || (cost.get(b) ?? 0) - (b === only ? 0 : own(g.by.get(b)!)) >= 1e4) return undefined; const out: Line[] = []; for (let x = b; x !== a;) { const l = came.get(x)!; out.unshift(l); x = l.from; } return out; };
 }

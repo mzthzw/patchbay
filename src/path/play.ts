@@ -3,7 +3,7 @@ import type { Blueprint, Test, Turn } from "../blueprint/types.ts";
 import type { RunFull, RunStep } from "../server/api.ts";
 import { fits } from "../rules/place.ts";
 import { holdsHere } from "./holds.ts";
-import { around, between, graph, inside, longest, whole, type Graph } from "./graph.ts";
+import { around, between, waysFrom, graph, inside, longest, whole, type Graph } from "./graph.ts";
 import type { Beat, Known, Line, Path, Play, Station, Taken, WhatIf } from "./types.ts";
 import { brief, nameOf, plain } from "./words.ts";
 
@@ -41,7 +41,7 @@ function find(p: Path, g: Graph, s: Placed, now: string | undefined, tool: strin
     default: return undefined;
   }
   if (all.length < 2 || !now) return all[0];
-  let best = all[0], least = Infinity; for (const x of all) { const w = between(g, now, x.id); const n = w ? w.length : 1e3; if (n < least) { least = n; best = x; } } return best;
+  const to = waysFrom(g, now); let best = all[0], least = Infinity; for (const x of all) { const w = to(x.id); const n = w ? w.length : 1e3; if (n < least) { least = n; best = x; } } return best;
 }
 /** Which way out of a station fits how it ended there. */
 const leaving = (state: Beat["state"], ask: boolean) => (l: Line): boolean => state === "failed" ? l.kind === "failed" || l.kind === "empty" : state === "refused" ? l.kind === (ask ? "no" : "refused") : state === "done" ? !["failed", "refused", "no", "late"].includes(l.kind) : true;
@@ -93,7 +93,7 @@ function follow(p: Path, from: string, c: Case, plan: { use: string; with?: Reco
   const g = graph(p), beats: Beat[] = [], left = [...plan], made = (s: Station) => p.stations.length && c.answer(s.id); let id: string | undefined = from, lines: string[] = [], t = 0, no = false, none = false, ended = false, handed = false;
   let now: Record<string, unknown> = c.told; const hope = [...c.hope];
   /** At a fork that nothing decides: towards the next call the test expects. */
-  const towards = (id: string, open: Line[]) => { for (const h of hope) { let way: Line[] | undefined; for (const s of p.stations) if (s.call && s.id !== id && fits(h, s.call)) { const q = between(g, id, s.id, (l) => open.includes(l)); if (q?.length && !q.some((l) => l.free) && (!way || q.length < way.length)) way = q; } if (way) return way[0]; } return undefined; }; const seen = new Map<string, number>(), given = new Map<string, unknown>(), best = longest(g, from);
+  const towards = (id: string, open: Line[]) => { if (!hope.length) return undefined; const to = waysFrom(g, id, (l) => open.includes(l)); for (const h of hope) { let way: Line[] | undefined; for (const s of p.stations) if (s.call && s.id !== id && fits(h, s.call)) { const q = to(s.id); if (q?.length && !q.some((l) => l.free) && (!way || q.length < way.length)) way = q; } if (way) return way[0]; } return undefined; }; const seen = new Map<string, number>(), given = new Map<string, unknown>(), best = longest(g, from);
   const rank = (x: string) => { const i = best.indexOf(x); return i < 0 ? 0 : 1; };
   for (let n = 0; id && n < 400; n++) {
     const s: Station | undefined = g.by.get(id); if (!s) break; const outs: Line[] = g.out.get(id) ?? [], been = seen.get(id) ?? 0; seen.set(id, been + 1);
