@@ -51,7 +51,7 @@ export function ways(s: FlowStep, next: string): Way[] {
   if (("ask" in s || "hand" in s) && s.no && "go" in s.no) out.push({ to: s.no.go, kind: "no", gives: true });
   return out;
 }
-const near = (x: string, among: Iterable<string>): string[] => [...among].map((y) => ({ y, d: apart(x.toLowerCase(), y.toLowerCase()) })).filter((o) => o.d <= Math.max(2, x.length * 0.35)).sort((a, b) => a.d - b.d).slice(0, 2).map((o) => o.y);
+const near = (x: string, among: Iterable<string>): string[] => [...among].filter((y) => typeof x === "string" && typeof y === "string").map((y) => ({ y, d: apart(x.toLowerCase(), y.toLowerCase()) })).filter((o) => o.d <= Math.max(2, x.length * 0.35)).sort((a, b) => a.d - b.d).slice(0, 2).map((o) => o.y);
 function apart(a: string, b: string): number { let row = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { const next = [i]; for (let j = 1; j <= b.length; j++) next[j] = Math.min(next[j - 1]! + 1, row[j]! + 1, row[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1)); row = next; } return row[b.length]!; }
 
 /** Every name a condition reads, and whether it copes with it not being there. */

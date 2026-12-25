@@ -141,7 +141,8 @@ export async function runTest(made: Made, test: Test, how: How = {}): Promise<Te
   /** Those lines of `later` that are still to come. */
   const later = [...(test.later ?? [])], left = new Set<string>();
   /** The step of a flow that asks, by its own name. */
-  const stepIn = (w: Waiting) => (w.flow?.step.replace(/^~(\d+~)?/, "") ?? thoughtOf(w.conversation))?.split("/").at(-1)!.replace(/[#[.].*$/, "");
+  /** The step it is asked in. What takes a step back, or is done when a date moves, asks under the name of its own call: "~book.gone" is "gone", as the run says too. */
+  const stepIn = (w: Waiting) => { const at = (w.flow?.step ?? thoughtOf(w.conversation))?.split("/").at(-1)!; return at === undefined ? undefined : (/^~.*?\.([\w-]+)/.exec(at)?.[1] ?? at.replace(/^~(\d+~)?/, "").replace(/[#[.].*$/, "")); };
   /** Whoever it is asked of answers. Where the test does not know them, they are made up. */
   const answer = async (w: Waiting, named: Person | undefined, yes: boolean, form?: Record<string, unknown>): Promise<boolean> => {
     const of = w.who.split(" or ")[0]!, tries = named ? [named] : [me, ...Object.values(people), { id: of, name: of, email: of, groups: [w.who, ...w.who.split(" or ")] }, { id: "ada.quill", name: "Ada Quill", email: "ada.quill@brightwater.example", groups: [w.who, ...w.who.split(" or ")] }];

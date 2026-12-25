@@ -143,3 +143,8 @@ test("one that is stuck is told to whoever watches, once, and a no is not", asyn
   const y = await on(withFlow(flow([look, say("tell", "Late")]), watched), model(...START)); await y.say("Collect it");
   await y.agent.answer((await y.agent.waiting())[0]!.id, { person: y.me, yes: false }); assert.equal((await toldBy(y.agent.w)).length, 0);
 });
+test("the yes to take a step back is answered under the name of the call that does it, as the run says", async () => {
+  const f = flow([say("first", "First", { undo: [{ id: "gone", call: "chat.messages.send", with: { channel: "setting.channel", text: "Forget it" } }] }), { id: "day", title: "A day", wait: { for: "1 day" } } as FlowStep, { id: "pay", title: "Pay", do: [{ id: "it", call: "ledger.payments.create", with: { invoiceId: "input.invoice", amount: 5 } }] } as FlowStep]);
+  const play = async (yes: boolean, says: string) => { const r = await runTest(withFlow(f), T({ approve: "wait", weather: [{ platform: "ledger", does: "says no", call: "ledger.payments.create" }] as never, script: [{ use: "collect", with: { invoice: "i-1" } }, { say: "Under way" }], later: [{ answers: "first" }, { after: "1 day" }, { answers: "pay" }, { answers: "gone", yes }], then: [{ calls: "chat.messages.send", times: yes ? 2 : 1 }, { run: "collect", is: "stuck", says }] })); return r.met.filter((m) => !m.ok).map((m) => m.says); };
+  assert.deepEqual(await play(true, "undone: Say first"), []); assert.deepEqual(await play(false, "could not undo"), []);
+});

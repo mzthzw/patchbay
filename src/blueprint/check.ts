@@ -819,6 +819,8 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
   function stepOf(among: Flow[], id: unknown, path: Path, form?: Record<string, unknown>) {
     if (typeof id !== "string") return;
     const all = among.flatMap((f) => (Array.isArray(f.steps) ? inSteps(f.steps) : [])), s = all.find((x) => x.id === id);
+    // Taking a step back, or what is done when a date moves, may need a yes of its own, asked under the name of its call.
+    if (!s && all.some((x) => [...list<Step>(x.undo), ...list<Step>(x.moved)].some((u) => isObject(u) && u.id === id))) return;
     if (!s) return say(path, "stop", `there is no step "${id}" in ${among.length === 1 ? `"${among[0]!.id}"` : "its flows"}`, nearest(id, all.map((x) => x.id), 2, 0.4).map((x) => put(path, x)));
     const takes = ("ask" in s || "hand" in s) && isObject(s.form) ? s.form : {};
     for (const k of Object.keys(form ?? {})) if (!Object.hasOwn(takes, k)) say([...path.slice(0, -1), "form", k], "stop", `"${id}" does not ask for "${k}"${Object.keys(takes).length ? `; it asks for ${either(Object.keys(takes))}` : ""}`, nearest(k, Object.keys(takes), 1, 0.4).map((x) => rename([...path.slice(0, -1), "form", k], x)));
