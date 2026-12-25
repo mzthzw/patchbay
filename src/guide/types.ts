@@ -131,7 +131,7 @@ export interface Plan {
   knowledge: (Item & { base: string })[];
   rules: (Item & { /** Merge patch on the blueprint. Absent: told to the model as a sentence, `says`. */ set?: Record<string, unknown>; /** An amount from which somebody says yes. Put on every tool that has an amount. */ over?: { amount: number; currency: string; who?: string } })[];
   /** Steps of work that lasts longer than one answer. `step`: taken from the words of the wish, to be laid as it stands. */
-  flow?: (Item & { step?: { is: "do" | "ask" | "wait" | "again"; words: string; who?: string; long?: string } })[];
+  flow?: (Item & { /** How long it waits each time it follows something up, and whether somebody sends the first one themselves. */ waits?: { for: string[]; sent: boolean }; step?: { is: "do" | "ask" | "wait" | "again"; words: string; who?: string; long?: string } })[];
   /** Agents it would be split into, and why. */
   team?: Item[];
   fronts: (Item & { front: Front })[];

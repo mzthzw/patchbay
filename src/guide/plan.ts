@@ -1,5 +1,6 @@
 // From one sentence, or from what was kept out of a company's files, to everything that can be laid out before anything is
 // asked. No model is needed. Where one has done the thinking, its Thoughts are laid over this and checked in the same way.
+import { inTurn, saidWaits, waitsFor } from "./waits.ts";
 import type { Blueprint, Setting, Start } from "../blueprint/types.ts";
 import type { Shelf } from "../blueprint/shelf.ts";
 import type { Effect, Operation } from "../catalogue/types.ts";
@@ -261,12 +262,19 @@ export function plan(asked: string, shelf: Shelf, options: PlanOptions = {}): Pl
   // ---- work that lasts, and several agents
   const lasts = (["last:chase", "last:wait", "hold:ladder", "start:nothing"] as const).find((n) => r.needs.has(n));
   const flow: NonNullable<Plan["flow"]> = [], step = (id: string, says: string, why: string) => flow.push({ id: `flow.${id}`, says, why, sure: "likely" });
+  let follows = false;
   if (t.flow) t.flow.forEach((s, i) => step(`step-${i + 1}`, s, "Worked out by your coding agent"));
-  else if (r.steps.length >= 3 && r.steps.some((x) => x.is === "do") && (r.steps.some((x) => x.is !== "do") || r.steps.length >= 4))
+  // To write and then to chase is one thing followed up, which looks each time whether it is still needed.
+  else if (!(lasts === "last:chase" && r.waits.lengths.length && r.steps.every((x) => x.is === "do" || x.is === "wait") && new Set(r.steps.map((x) => x.at[0])).size <= 2 && writes.length && actions.some((a) => a.effect === "read")) && r.steps.length >= 3 && r.steps.some((x) => x.is === "do") && (r.steps.some((x) => x.is !== "do") || r.steps.length >= 4))
     for (const [i, x] of r.steps.slice(0, 14).entries()) flow.push({ id: `flow.${x.is}-${i + 1}`, says: x.is === "again" ? `${x.says}, again and again` : x.says, why: quote(x.words), sure: "likely", step: { is: x.is, words: x.words, ...(x.who ? { who: x.who } : {}), ...(x.long ? { long: x.long } : {}) } });
   else if (lasts && writes.length && actions.some((a) => a.effect === "read") && (lasts === "last:chase" || lasts === "last:wait")) {
     const why = quote(r.needs.get(lasts)!);
-    step("first", "Write once, with what is wanted and by when", why); step("wait", "Wait five days", "How long is a guess"); step("look", "Look whether it is settled, and stop if it is", "Nobody is chased for what is done"); step("again", "Write again, plainer", why); step("last", "After the second time, hand it to a person", "Two reminders are enough before somebody rings");
+    const w = waitsFor(r.waits), n = w.for.length - (w.sent ? 1 : 0) || 2; follows = true;
+    if (!w.sent) step("first", "Write once, with what is wanted and by when", why);
+    step("wait", w.for.length ? `Wait ${inTurn(w.for)}${w.sent ? ", counted from when you sent it" : ""}` : "Wait 5 days", w.for.length ? `You said ${saidWaits(r.waits)}${w.assumed ? `. ${w.assumed}` : ""}` : "How long is a guess"); if (w.for.length) flow.at(-1)!.waits = { for: w.for, sent: w.sent };
+    step("look", "Look whether it is settled, and stop if it is", "Nobody is chased for what is done");
+    if (n > 1 || w.sent) step("again", w.sent ? "Write a reminder, plainer each time" : "Write again, plainer each time", why);
+    step("last", n === 1 ? "After one reminder, hand it to a person" : `After ${n === 2 ? "the second" : `${n}`} ${n === 2 ? "time" : "times"}, hand it to a person`, n === 2 && !w.for.length ? "Two reminders are enough before somebody rings" : "Somebody hears when nothing came of it");
   }
   const team: Item[] = (t.team ?? []).map((m) => ({ id: `team.${m.agent}`, says: `${m.agent}: ${m.when}`, why: "Worked out by your coding agent", sure: "likely" }));
   // Several desks' work in one wish: a part for each, with only what it needs.
@@ -298,6 +306,9 @@ export function plan(asked: string, shelf: Shelf, options: PlanOptions = {}): Pl
   const manner = brought.filter((f) => f.kind === "manner" || f.kind === "word" || f.kind === "step").map((f) => f.says);
   const which: Plan["which"] = open.map((m) => ({ id: `which.${m.id}`, says: `${cap(system(m.id as SystemId).name)}${m.likely?.length ? `, such as ${m.likely.map((id) => platformName(shelf, id)).join(", ")}` : ""}`, why: m.why.replace(/, but not which system$/, ""), sure: "guess", kind: String(m.id), name: system(m.id as SystemId).name, likely: (m.likely ?? []).map((id) => ({ platform: id, name: platformName(shelf, id) })) }));
   const nothing = unplacedIn(r, meant, asker ? [...acts, ...r.clauses.filter((c) => /\b(tell|let|answer|reply to|send|write to) (them|him|her|the \w+)\b|\b(reply|answer)\b/i.test(c.words)).map((c) => ({ from: c.words }))] : acts, { starts, rules, knowledge, fronts: out, flow }), bare = nothing.filter((x) => x.why === NAMED);
+  // A length of time is never passed over: what nothing waits for is told.
+  const shows = [...starts, ...rules, ...knowledge].map((x) => x.why).join(" "), stepped = flow.flatMap((f) => (f.step && f.step.is !== "do" ? [f.step.words] : [])).join(" ");
+  for (const x of [...(follows ? [] : r.waits.lengths.filter((l) => !shows.includes(l.from) && !stepped.includes(l.from)).map((l) => ({ words: l.from, why: "Nothing in this plan waits, so this length has no place yet" }))), ...r.waits.lost]) if (!nothing.some((y) => y.words === x.words)) nothing.push(x);
   // A wish that names what has to be looked after, one thing after another, is a list to be kept.
   const listed = bare.length >= 3; if (listed) rules.push({ id: "rules.list", says: `Keeps a list of what was named, each with where it stands, by when and who has it: ${bare.map((x) => lead(x.words)).join("; ")}`, why: "You named them one after the other, and nothing more about them", sure: "likely" });
   const jobless = (x: { words: string }) => !jobs.some((j) => j.says.includes(x.words)); // What it is for has its place at the top.
@@ -333,7 +344,7 @@ function unplacedIn(r: Reading, meant: Meant[], acts: Pick<Act, "from">[], plan:
   for (const a of acts) mark(a.from);
   for (const m of meant) quoted(m.why);
   for (const x of [...plan.starts, ...plan.rules, ...plan.knowledge, ...plan.fronts]) { quoted(x.why); if (x.why.startsWith("Your words")) mark(x.says); }
-  for (const x of r.told) if (x.kind === "only" || x.kind === "always") mark(x.says); for (const x of plan.flow) if (x.step) mark(x.step.words);
+  for (const x of r.told) if (x.kind === "only" || x.kind === "always") mark(x.says); for (const x of plan.flow) if (x.step) mark(x.step.words); else if (x.waits) quoted(x.why);
   for (const l of r.languages) mark(l); if (r.host) mark(r.host.from);
   // Two things said in one breath are looked at apart: "surveys and grants" is not placed because the surveys are.
   const parts = r.clauses.flatMap((c) => { const out: { words: string; at: [number, number]; sentence: number; whole: boolean }[] = []; let from = 0; const cuts = [...c.words.matchAll(/\s+(?:and|or|but)\s+/gi)]; for (const m of [...cuts, undefined]) { const to = m ? m.index : c.words.length, words = c.words.slice(from, to).trim(); if (words) out.push({ words, at: [c.at[0] + from, c.at[0] + to], sentence: c.sentence, whole: !cuts.length }); if (m) from = m.index + m[0].length; } return out; });

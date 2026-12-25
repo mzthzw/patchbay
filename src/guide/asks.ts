@@ -1,5 +1,6 @@
 // The questions, each with when it matters, what stands now, what the guide would pick, and what an answer changes. A
 // question is only here while its answer would change something for this agent.
+import { inTurn, saidWaits, typedWaits, waitsFor } from "./waits.ts";
 import { patched } from "../blueprint/file.ts";
 import { BLUEPRINT } from "../blueprint/schema.ts";
 import type { Shelf } from "../blueprint/shelf.ts";
@@ -11,7 +12,7 @@ import { unknownIn } from "../runtime/money.ts";
 import { amountAnswer } from "./said.ts";
 import { amountsBook, amountsIn, amountsOf, amountsText } from "./amounts.ts";
 import { FRONTS, frontFace, HOSTS, hostFace, NAMES, platformName, system, SYSTEMS, type SystemId, WORK } from "./known.ts";
-import { alone, asking, callOf, counting, deadline, DEADLINE, followUp, joined, lay, outside, rights, talked, toolOf, useOf, whole, withCalls, without as drop } from "./lay.ts";
+import { alone, asking, callOf, counting, deadline, DEADLINE, followUp, joined, lay, outside, pausesOf, rights, talked, toolOf, useOf, whole, withCalls, without as drop } from "./lay.ts";
 import { companyOf, weekCron } from "../options/company.ts";
 import { added, keep } from "./parts.ts";
 import { actionsIn, callFor, homeOf, plan, platformsIn, type Lack, type Meant } from "./plan.ts";
@@ -147,7 +148,7 @@ export function questions(seen: Seen, shelf: Shelf): Question[] {
       const empty = !tools.length && !(b.reach ?? []).some((x) => x.platform === id);
       const wanted = acts.find((a) => a.said && a.effect !== "read")?.said;
       // What it follows up needs something to write with: once that is there, the steps can be laid.
-      const following = (x: Blueprint): Blueprint => { const f = r.needs.has("last:chase") && !x.flows?.length ? followUp(x, shelf) : undefined; return f ? { ...x, flows: [f] } : x; };
+      const following = (x: Blueprint): Blueprint => { const f = r.needs.has("last:chase") && !x.flows?.length ? followUp(x, shelf, waitsFor(r.waits)) : undefined; return f ? { ...x, flows: [f] } : x; };
       // The everyday work of such a system comes after what was spoken of.
       const kinds = SYSTEMS.filter((s) => s.from.includes(p.id) || NAMES.find((n) => n.id === p.id)?.systems.includes(s.id)).map((s) => s.id), usual = WORK.filter((w) => kinds.includes(w.in)).flatMap((w) => { const c = callFor(shelf, p.id, w, lone).best; return c ? [{ call: c.id, says: w.says }] : []; });
       const plenty = uniq([...offer, ...usual.map((u) => u.call), ...(offer.length + usual.length ? [] : shelf.find(b.job, { platforms: [p.id], limit: 8 }).map((h) => h.id))]).slice(0, 14);
@@ -243,9 +244,9 @@ export function questions(seen: Seen, shelf: Shelf): Question[] {
   // ---- work that goes on for days
   const chase = b.flows?.find((f) => f.id === "follow_up");
   if (chase) {
-    const wait = chase.steps.flatMap((s) => ("wait" in s && "for" in s.wait ? [s.wait.for] : []))[0] ?? "5 days";
-    q({ id: "flow.wait", step: "flow", ask: "How long should it wait before it reminds somebody again?", why: "It writes twice, then gives it to a person.", kind: "one", choices: ["2 days", "3 days", "5 days", "7 days", "14 days"].map((id) => ({ id, label: cap(id) })), other: "Another time", pick: { value: "5 days", why: "Long enough for somebody to be away over a weekend" }, before: "write" }, 55,
-      { now: wait, did: (v) => `Waits ${v} between reminders`, set: (v) => { const s = String(v).trim().toLowerCase(); if (!/^\d+ ?(hours?|days?|weeks?|working days?)$/.test(s)) throw new Unfit(`"${v}" is no length of time. Try "4 days".`); const x = copy(), f = followUp(x, shelf, s); if (f) x.flows = x.flows!.map((y) => (y.id === "follow_up" ? { ...f, starts: y.starts } : y)); return x; } });
+    const is = pausesOf(chase), wait = inTurn(is.for), said = waitsFor(r.waits), mine = inTurn(said.for), heard = mine ? `You said ${saidWaits(r.waits)}${said.assumed ? `. ${said.assumed}` : ""}` : "", writes = is.for.length - (is.sent ? 1 : 0);
+    q({ id: "flow.wait", step: "flow", ask: "How long should it wait before it reminds somebody again?", why: heard ? `${heard}.` : `It writes ${writes === 1 ? "once" : writes === 2 ? "twice" : `${writes} times`}, then gives it to a person.`, kind: "one", choices: uniq([...(mine ? [mine] : []), "2 days", "3 days", "5 days", "7 days", "14 days"]).map((id) => ({ id, label: cap(id) })), other: "Another time, or several: 7 days, then 14 days", pick: { value: mine || "5 days", why: heard || "Long enough for somebody to be away over a weekend" }, before: "write" }, 55,
+      { now: wait, ...(mine && mine === wait ? { known: heard } : {}), did: (v) => `Waits ${inTurn(typedWaits(v) ?? [String(v)])} between reminders`, set: (v) => { const l = typedWaits(v); if (!l) throw new Unfit(`"${v}" is no length of time. Try "4 days", or "7 days, then 14 days".`); while (l.length < is.for.length) l.push(l.at(-1)!); const x = copy(), f = followUp(x, shelf, { for: l, sent: is.sent }); if (f) x.flows = x.flows!.map((y) => (y.id === "follow_up" ? { ...f, starts: y.starts } : y)); return x; } });
   }
 
   const due = /\b(?:within|in under|no later than|inside) (?:the )?(\d+|an?|one|two|three|four|five|six|seven|ten|twelve|fourteen|twenty|thirty|forty-eight)[- ]((?:working )?(?:hour|day|week)s?)\b/i.exec(text), kept = b.flows?.flatMap((f) => (f.clocks?.[DEADLINE] ? [f.clocks[DEADLINE].lasts] : []))[0];

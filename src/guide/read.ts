@@ -1,5 +1,6 @@
 // Reads what someone asked for, with plain rules and no model: which products are named, which kinds of system are meant, what
 // is to be done in them, when, by whom and within what limits. Each thing keeps the words it came from.
+import { waitsIn, type Waits } from "./waits.ts";
 import type { Platform } from "../catalogue/types.ts";
 import { approvalsIn, clausesOf, DEED, happenings, papersIn, stepsIn, type Approval, type Clause, type Happening, type Told_ } from "./clauses.ts";
 import { FRONTS, HINTS, HOSTS, kindsOf, NAMES, system, SYSTEMS, WORK, type FrontFace, type HostFace, type SystemId, type Work } from "./known.ts";
@@ -23,6 +24,8 @@ export interface Reading {
   times: Timed[];
   limits: Limit[];
   told: Told[];
+  /** How long to wait before the next time. */
+  waits: Waits;
   /** People outside the company, in the word used: "customers". */
   outside?: string;
   languages: string[];
@@ -66,7 +69,7 @@ export function read(asked: string, platforms: Listed[] = [], given: string[] = 
   const clauses = clausesOf(text), causes = happenings(text, clauses), approvals = approvalsIn(text), limits = limitsIn(text), steps = stepsIn(text, clauses, { causes, approvals });
   // "Keep them told every half hour until it is mended" is how one step goes, and not what sets the work off.
   const within = (from: string) => { const i = text.indexOf(from), c = clauses.find((x) => x.at[0] <= i && i < x.at[1]); return !!c && (steps.some((x) => x.is === "again" && x.at[0] === c.at[0]) || causes.some((h) => clauses.some((x) => x.sentence === c.sentence && x.at[0] <= h.at[0] && h.at[0] < x.at[1] && h.at[0] < c.at[0])) && /\b(minutes?|hours?|hourly)\b/i.test(from)); };
-  return { clauses, causes, approvals, steps, papers: papersIn(text, clauses), own: ownIn(text), text, parts, needs, named, systems, works, fronts, ...(host ? { host } : {}), times: timesIn(text).filter((t) => !within(t.from)), limits, told: toldIn(parts), ...(outside ? { outside } : {}), languages: languagesIn(text) };
+  return { clauses, causes, approvals, steps, waits: waitsIn(text), papers: papersIn(text, clauses), own: ownIn(text), text, parts, needs, named, systems, works, fronts, ...(host ? { host } : {}), times: timesIn(text).filter((t) => !within(t.from)), limits, told: toldIn(parts), ...(outside ? { outside } : {}), languages: languagesIn(text) };
 }
 
 /** "Our booking system" that is no kind anybody sells under one name. */
