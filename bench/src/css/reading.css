@@ -15,6 +15,7 @@
 .heard-quiet { margin-top: 14px; min-height: 22px; } .heard-quiet .heard-none { flex-direction: row; align-items: center; }
 .tray { align-self: start; padding-top: 6px; } .tray h2, .library h2, .here-already h2 { font-size: 16px; line-height: 22px; letter-spacing: -.01em; } .tray-ways { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 6px; }
 .brought { display: flex; align-items: center; gap: 10px; min-height: 42px; border-bottom: 1px solid var(--line); } .brought b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .brought small { margin-left: auto; white-space: nowrap; color: var(--ink-2); } .brought svg, .brought .marks { flex: none; } .file-mark { color: var(--ink-2); } .tray > .text { margin-top: 10px; }
+.brought-left { padding: 12px 0 14px; border-bottom: 1px solid var(--line); font-size: 13px; line-height: 19px; } .brought-left h3 { font-size: 13px; line-height: 19px; } .brought-left ul { display: grid; gap: 6px; margin: 6px 0 0; padding-left: 14px; list-style: "\2013\00a0\00a0"; color: var(--ink-2); overflow-wrap: anywhere; } .brought-left .text { margin-top: 8px; }
 .fresh-go { grid-column: 1 / -1; display: flex; align-items: center; gap: 16px; min-height: 40px; margin-top: 6px; } .fresh-go .button { min-width: 116px; height: 40px; } .fresh-go .note { margin: 0; }
 .fresh-from { margin-top: 40px; padding-top: 26px; border-top: 1px solid var(--line); }
 .library-top { display: flex; align-items: center; gap: 20px; } .library-top .search { max-width: 320px; margin-left: auto; }

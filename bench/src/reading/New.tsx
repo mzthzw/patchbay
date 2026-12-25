@@ -19,6 +19,12 @@ import { Say } from "./Say.tsx";
 import { server, words } from "./server.ts";
 import type { JobRow, Jobs, ReadingRow } from "./shapes.ts";
 
+const FEW = 6, short = (n: number) => `${many(n, "thing")} did not come with it or ${n === 1 ? "needs" : "need"} a look`;
+/** What an automation holds that does not come with it, or was not sure. Said before anything is made, since nothing says it later. */
+function Left() {
+  const auto = bring.use((s) => s.automation), read = bring.use((s) => s.files.length > 0), [all, setAll] = useState(false), left = auto?.left ?? []; useEffect(() => setAll(false), [auto]); if (!auto || !read && !left.length) return null;
+  return <li data-key="left" className="brought-left">{read ? <p>With other files beside it, {auto.name} is read together with them. Its steps are not taken over one by one.</p> : <><h3>{short(left.length)}</h3><ul>{(all ? left : left.slice(0, FEW)).map((l, i) => <li key={i}>{l}</li>)}</ul>{left.length > FEW && <button type="button" className="text" aria-expanded={all} onClick={() => setAll(!all)}>{all ? "Show fewer" : `${left.length - FEW} more`}</button>}</>}</li>;
+}
 /** Everything brought beside the sentence. */
 function Tray() {
   const files = bring.use((s) => s.files), automation = bring.use((s) => s.automation), copy = bring.use((s) => s.copy), some = useRef<HTMLInputElement>(null), folder = useRef<HTMLInputElement>(null), list = useMemo(() => bundles(files), [files]), box = useRef<HTMLUListElement>(null), [open, setOpen] = useState(false), shown = open ? list : list.slice(0, 6);
@@ -31,8 +37,10 @@ function Tray() {
     <ul ref={box} className="brought-list">
       {copy && line("copy", <><span className="marks">{copy.platforms.slice(0, 3).map((p) => <Mark key={p} logo={platform(p)?.logo} name={nameOf(p)} size={18} beside />)}</span><b>{copy.title}</b></>, "a copy of it", () => bring.set({ copy: null }), copy.title)}
       {automation && line("automation", <><span className="marks">{automation.platforms.slice(0, 4).map((p) => <Mark key={p} logo={platform(p)?.logo} name={nameOf(p)} size={18} beside />)}</span><b>{automation.name}</b></>, `${automation.from}, ${many(automation.steps, "step")}`, () => bring.set({ automation: null }), automation.name)}
+      <Left />
       {shown.map((b) => line(b.name, <><FileMark sort={mostly(b.files.map((f) => f.path))} /><b>{b.name.split("/").pop()}</b></>, b.folder ? many(b.files.length, "file") : bytes(b.files[0]!.file.size), () => bring.set((s) => ({ files: s.files.filter((f) => !b.files.includes(f)) })), b.name))}
     </ul>
+    <p className="sr" role="status">{automation ? `${automation.name} brought in.${!files.length && automation.left.length ? ` ${short(automation.left.length)}.` : ""}` : ""}</p>
     {list.length > 6 && <button type="button" className="text" onClick={() => setOpen(!open)}>{open ? "Show fewer" : `${list.length - 6} more`}</button>}
   </section>;
 }

@@ -6,6 +6,8 @@ import type { IncomingMessage } from "node:http";
 import { Catalogue, named as meant } from "../../../src/catalogue/index.ts";
 import type { Decide, Found, LearnEvent, Line, OnCase, Reading, Source } from "../../../src/learn/types.ts";
 import { overlap } from "../../../src/blueprint/versions.ts";
+import { shelfAt } from "../../../src/blueprint/shelf.ts";
+import { bring as bringIn } from "../../../src/exports/bring/index.ts";
 import type { Heard, Brought, Decided, Logo, ReadingRow } from "../../src/reading/shapes.ts";
 import { calls } from "./calls.ts";
 import { found, open } from "./found.ts";
@@ -70,13 +72,8 @@ const names: Names = { products, meant: (say) => meant(say) }, marked = (name: s
 const heard = (say: string): Heard[] => inWords(say, names).map((h) => { const logo = h.kind === "platform" ? marked(h.says) : undefined; return { ...h, ...(logo ? { logo } : {}) } as Heard; });
 
 const plain = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
-function automation(name: string, text: string, shelf: { id: string; name: string }[]): Brought | string {
-  let d: any; try { d = JSON.parse(text); } catch { return `${name} is not an automation that can be read. n8n and Make give theirs as a .json file.`; }
-  const known = (t: string) => shelf.find((p) => plain(p.name) === plain(t) || plain(p.id) === plain(t))?.id, flat = (m: any[]): any[] => m.flatMap((x) => [x, ...(x.routes ?? []).flatMap((r: any) => flat(r.flow ?? []))]);
-  if (Array.isArray(d.nodes)) { const kinds = d.nodes.map((n: any) => String(n.type ?? "").split(".").pop()!.replace(/Trigger$|Tool$/, "")); return { from: "n8n", name: d.name ?? name.replace(/\.json$/, ""), steps: d.nodes.length, platforms: [...new Set<string>(kinds.map(known).filter(Boolean))], patch: {}, left: [] }; }
-  if (Array.isArray(d.flow)) { const mods = flat(d.flow); return { from: "Make", name: d.name ?? name.replace(/\.json$/, ""), steps: mods.length, platforms: [...new Set<string>(mods.map((m) => known(String(m.module ?? "").split(":")[0]!)).filter((x): x is string => !!x))], patch: {}, left: [] }; }
-  return `${name} is a .json file, and not one that n8n or Make writes.`;
-}
+/** Read by the same code as on the real server. */
+function automation(name: string, text: string): Brought | string { try { return bringIn(name, text, { shelf: shelfAt(decodeURIComponent(new URL("../../../", import.meta.url).pathname)), events: () => [] }); } catch (e) { return (e as Error).message; } }
 
 export interface Ask { req: IncomingMessage; path: string; q: URLSearchParams; method: string; send(body: unknown, status?: number): void; tell: (e: never) => void; shelf(): { id: string; name: string }[] }
 /** True when the address was one of these. */
@@ -86,7 +83,7 @@ export async function reading({ req, path, q, method, send, tell: raw, shelf }: 
   if (path === "/api/heard") return yes(heard(String(json().say ?? "").slice(0, 8000)));
   if (path === "/api/library/jobs") { const all = library(q.get("q") ?? "", q.get("area") ?? "", Number(q.get("limit") ?? 24)), say = q.get("like"); if (!say) return yes(all); const jobs = like(say, heard(say).flatMap((h) => h.platform ?? [])); return yes({ ...all, jobs, of: jobs.length }); }
   if (path.startsWith("/api/library/jobs/")) { const j = job(path.slice(18)); return j ? yes(j) : yes({ error: "No such job in the library" }, 404); }
-  if (path === "/api/new/automation") { const b = json(), got = automation(String(b.name), String(b.text), shelf()); return typeof got === "string" ? yes({ error: got }, 400) : yes(got); }
+  if (path === "/api/new/automation") { const b = json(), got = automation(String(b.name), String(b.text)); return typeof got === "string" ? yes({ error: got }, 422) : yes(got); }
   if (path === "/api/readings") {
     if (method === "GET") return yes([...all.values()].filter((r) => !/-(live|two)$/.test(r.name)).map((r): ReadingRow => ({ name: r.name, title: r.title, begun: r.begun, state: r.state, sources: r.sources.length, found: r.found.length, undecided: r.found.filter((f) => !f.decided).length, ...(r.agent ? { agent: r.agent } : {}) })));
     const b = json(), title = String(b.title || "New agent"); let name = plain(title) || "reading", n = 2; while (all.has(name)) name = `${plain(title)}-${n++}`; const r = start(name, title, b.asked); all.set(name, r); return yes(show(r), 201);
