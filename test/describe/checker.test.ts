@@ -92,3 +92,14 @@ test("a file with a slip in every line gives one stop, not hundreds", () => {
   const run = like("tabs", "stock-lookup", () => {}); writeFileSync(join(root, "agents/tabs/agent.yaml"), `name: tabs\n${"\t- { a: 1\n".repeat(400)}`);
   const all = run(); assert.equal(all.length, 1, JSON.stringify(all).slice(0, 2000)); assert.ok(all[0]!.line && all[0]!.says.length < 400);
 });
+
+test("a list that a call leaves out is told as such from a later step of a flow too, with no other field put in its place", () => {
+  const all = like("left-out", "first-days", (b) => {
+    b.platforms.push({ id: "shopify", as: "service", auth: "key" });
+    b.flows[0].steps.unshift(
+      { id: "look", title: "Find the order", do: [{ id: "orders", call: "shopify.admin.orders.list", with: { first: 1 } }] },
+      { id: "tell", title: "Say what was in it", do: [{ id: "post", call: "slack.chat.post-message", with: { channel: "C0YARD0001", text: "{steps.look.orders.nodes[0].lineItems.nodes}" } }] },
+    );
+  })().filter((p) => /lineItems/.test(p.says));
+  assert.equal(all.length, 1, JSON.stringify(all)); assert.match(all[0]!.says, /does not ask for "nodes\.lineItems.*Open each by itself with shopify\.admin\.order\.get/); assert.equal(all[0]!.fixes?.length ?? 0, 0);
+});

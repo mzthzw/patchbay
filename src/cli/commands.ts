@@ -70,9 +70,10 @@ export const commands: Command[] = [
   },
   {
     name: "show", about: "Read one call in full (what it takes, what comes back, its limits), or a platform, or an agent", does: "read",
-    args: [{ name: "id", about: "A call's id from `find`, a platform's, or an agent's name", type: "text", place: true, required: true }, { name: "part", about: "Only a part of a call: \"body.lines\", \"result.Invoices\"", type: "text", place: true }],
+    args: [{ name: "id", about: "A call's id from `find`, a platform's, or an agent's name; several with commas between", type: "text", place: true, required: true }, { name: "part", about: "Only a part of a call: \"body.lines\", \"result.Invoices\"", type: "text", place: true }],
     async run(g, here) {
       const shelf = shelfOf(here), id = String(g.id);
+      if (/.,./.test(id)) { const all = []; for (const one of id.split(",").map((x) => x.trim()).filter(Boolean)) all.push(await this.run({ ...g, id: one }, here)); return { text: all.map((x) => x.text).join("\n\n"), data: all.map((x) => x.data) }; }
       if (shelf.get(id)) return { text: here.catalogue.text(id, g.part), data: g.part ? here.catalogue.get(id, g.part) : shelf.get(id) };
       const p = shelf.platform(id);
       if (p) {

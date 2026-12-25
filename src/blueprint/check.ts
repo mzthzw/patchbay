@@ -404,6 +404,9 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
 
     function follow(from: Shape | undefined, rest: string[], label: string): Shape | undefined {
       if (!from) return undefined;
+      // What a flow's step did is a set of answers, each with a call of its own behind it.
+      const inside = !origin.has(from) && from.type === "object" && rest.length > 1 ? from.fields?.[rest[0]!] : undefined;
+      if (inside && origin.has(inside)) return follow(inside, rest.slice(1), `${label}.${rest[0]}`);
       const base = origin.get(from), names = rest.filter((x) => x !== "*" && !/^\d+$/.test(x));
       if (base) widen(shelf, base.op, "result", [...base.path, ...names]);
       const got = shapeAt(from, rest);
