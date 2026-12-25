@@ -135,8 +135,6 @@ export interface CallsSettings {
   busy?: string;
   /** Calls at the same time. Usual: 4. */
   atOnce?: number;
-  /** Share of the platform's allowance. In per cent. Usual: 50. */
-  share?: number;
   /** Reading long lists. Usual: 20. */
   pages?: number;
   /** Size of an answer. In thousand characters. Usual: 60. */
@@ -164,8 +162,6 @@ export interface ApprovalsSettings {
   reminders?: number;
   /** Who stands in. */
   standIn?: string;
-  /** Finding out that somebody is away. Usual: false. */
-  away?: boolean;
   /** How long a question stands. Usual: 7 days. */
   expires?: string;
   /** Nobody answers. Usual: stop. */
@@ -201,8 +197,6 @@ export interface LimitsSettings {
   amount?: { most: number; currency: string };
   /** Longest run. Usual: 30 minutes. */
   time?: string;
-  /** Before a limit. In per cent. Usual: 80. */
-  warn?: number;
 }
 
 export interface WorkSettings {
@@ -211,7 +205,7 @@ export interface WorkSettings {
   /** Work that falls on a holiday. Usual: next. */
   onHoliday?: "next" | "before" | "skip";
   /** Quiet hours. */
-  quiet?: ({ from: string; to: string; days: ("weekdays" | "weekend" | "all")[] })[];
+  quiet?: ({ from: string; to: string; days?: ("weekdays" | "weekend" | "all")[]; zone?: string })[];
   /** When a start was missed. Usual: once. */
   missed?: "once" | "skip" | "ask";
   /** When it is still busy with the last run. Usual: wait. */

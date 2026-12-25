@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { BLUEPRINT, type Schema } from "../../src/blueprint/schema.ts";
 import { ownPlace, PLACES, usualOf, viewOf } from "../../src/options/full.ts";
 import { GROUPS, option, options } from "../../src/options/index.ts";
-import { wrong } from "../../src/options/kinds.ts";
+import { tidy, wrong } from "../../src/options/kinds.ts";
 import { parts } from "../../src/options/paths.ts";
 import { READ } from "../../src/options/read.ts";
 import { frontSchema, hostSchema, placeSchemas } from "../../src/options/schema.ts";
@@ -38,7 +38,7 @@ test("what is told to the model covers every choice", () => {
     const ids = o.value.is === "yes/no" ? ["yes", "no"] : o.value.is === "choice" ? o.value.of.map((c) => c.id) : assert.fail(o.id); assert.deepEqual(Object.keys(o.tell).sort(), ids.sort(), o.id);
   } else if (o.tell) assert.match(o.tell as string, /\{value\}/, o.id);
 });
-const WAITING = ["handover"], HELD = ["platforms.per-day"]; // HELD: the engine writes its place, and nobody sees it until then.
+const WAITING = ["handover"], HELD: string[] = []; // HELD: the engine writes its place, and nobody sees it until then.
 test("every place is one the blueprint has", () => {
   const whole: Record<string, Schema> = { ...BLUEPRINT.properties, ...placeSchemas() };
   for (const o of all) {
@@ -63,5 +63,6 @@ test("one's own payment needs another only where another is named, and the secon
   const usual = (approver?: unknown) => usualOf(option("approvals.not-own")!, { does: ["money"], rules: { ask: {}, ...(approver ? { approver } : {}) } }).is;
   assert.equal(usual(), "yes"); assert.equal(usual("person"), "yes"); assert.equal(usual({ platform: "xero", call: "x", field: "y" }), "no");
   const two = option("approvals.two")!.value, whole = { over: 500, currency: "GBP" };
-  assert.equal(wrong(two, whole), undefined); assert.equal(wrong(two, { ...whole, who: "Finance" }), undefined); assert.match(wrong(two, { over: 500 })!, /currency/); assert.match(wrong(two, { ...whole, who: 4 })!, /who/);
+  assert.equal(wrong(two, whole), undefined); assert.equal(wrong(two, { ...whole, who: "Finance" }), undefined); assert.match(wrong(two, { over: 500 })!, /^Currency: it is missing/); assert.match(wrong(two, { ...whole, who: 4 })!, /^The second/);
+  assert.equal(wrong(two, { ...whole, who: "" }), undefined); assert.deepEqual(tidy(two, { ...whole, who: "" }), whole);
 });

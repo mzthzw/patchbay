@@ -6,7 +6,8 @@ import type { Access, Rules } from "../blueprint/types.ts";
 import type { Fixed } from "../runtime/access.ts";
 import { Mistake } from "../cli/types.ts";
 import { fact } from "./company.ts";
-import { said } from "./kinds.ts";
+import { said, tidy } from "./kinds.ts";
+import { GONE } from "./read.ts";
 import { find, fits, used } from "./shown.ts";
 import type { House } from "./types.ts";
 
@@ -24,12 +25,12 @@ export function faults(v: unknown): string[] {
   for (const k of Object.keys(v)) if (!["patchbay", "name", "title", "set", "fixed", "access", "never"].includes(k)) out.push(`there is no "${k}" here`);
   for (const k of ["set", "access"]) if (v[k] !== undefined && !isObject(v[k])) out.push(`"${k}" should be names with a value each`);
   for (const k of ["fixed", "never"]) if (v[k] !== undefined && !(Array.isArray(v[k]) && (v[k] as unknown[]).every((x) => typeof x === "string"))) out.push(`"${k}" should be a list`);
-  const id = (x: string, f: (o: ReturnType<typeof find>) => void) => { try { const o = find(x); if (o.of) out.push(`${x}: a company says it for all of them, without [${o.of}]`); else f(o); } catch (e) { out.push((e as Error).message); } };
+  const id = (x: string, f: (o: ReturnType<typeof find>) => void) => { try { const o = find(x); if (o.of) out.push(`${x}: a company says it for all of them, without [${o.of}]`); else f(o); } catch (e) { if (!GONE[x]) out.push((e as Error).message); } };
   for (const [k, x] of Object.entries(isObject(v.set) ? v.set : {})) if (fact(k)) { const w = x === null ? undefined : fact(k)!.wrong(x); if (w) out.push(`${fact(k)!.label}: ${w}`); } else id(k, ({ option }) => fits(option, x));
   for (const k of Array.isArray(v.fixed) ? (v.fixed as unknown[]).filter((x): x is string => typeof x === "string") : []) id(k, () => { if (!isObject(v.set) || v.set[k] === undefined) out.push(`${k} is fixed, and nothing is set for it`); });
   return out;
 }
-const clean = (v: Record<string, unknown>, name: string): House => ({ patchbay: 1, name, title: typeof v.title === "string" ? v.title : name, set: isObject(v.set) ? v.set : {}, ...(Array.isArray(v.fixed) ? { fixed: v.fixed as string[] } : {}), ...(isObject(v.access) ? { access: v.access as Record<string, Access> } : {}), ...(Array.isArray(v.never) ? { never: v.never as string[] } : {}) });
+const clean = (v: Record<string, unknown>, name: string): House => ({ patchbay: 1, name, title: typeof v.title === "string" ? v.title : name, set: isObject(v.set) ? Object.fromEntries(Object.entries(v.set).filter(([k]) => !GONE[k])) : {}, ...(Array.isArray(v.fixed) ? { fixed: (v.fixed as string[]).filter((k) => !GONE[k]) } : {}), ...(isObject(v.access) ? { access: v.access as Record<string, Access> } : {}), ...(Array.isArray(v.never) ? { never: v.never as string[] } : {}) });
 
 export function openHouse(root: string, name: string): House {
   const doc = parseDocument(readFileSync(join(root, FOLDER, `${name}.yaml`), "utf8")), v = doc.errors.length ? undefined : (doc.toJS() as unknown);
@@ -56,7 +57,7 @@ export function setHouse(root: string, name: string, id: string, value: unknown,
   if (!NAME.test(name)) throw new Mistake(`"${name}" cannot be a file's name: small letters, figures and dashes`);
   const f = fact(id), { option: o, of } = f ? { option: undefined, of: undefined } : find(id); if (f && how.fixed) throw new Mistake(`${f.label} is a fact about the company: there is nothing in an agent to fix`);
   if (f && value !== null) { const w = f.wrong(value); if (w) throw new Mistake(`${f.label}: ${w}`); }
-  if (o && of) throw new Mistake(`a company says it for all of them: ${o.id}`); if (o && !used(o)) throw new Mistake(`"${o.label}" is not in use yet`); if (o && value !== null) fits(o, value);
+  if (o && of) throw new Mistake(`a company says it for all of them: ${o.id}`); if (o && !used(o)) throw new Mistake(`"${o.label}" is not in use yet`); if (o && value !== null) { fits(o, value); value = tidy(o.value, value); }
   const file = join(root, FOLDER, `${name}.yaml`), had = existsSync(file); if (had) openHouse(root, name);
   const doc = parseDocument(had ? readFileSync(file, "utf8") : `# What holds for every agent of this company. An agent may differ, but not in what is fixed.\npatchbay: 1\nname: ${name}\ntitle: ${JSON.stringify(how.title ?? name)}\nset: {}\n`);
   if (value === null) doc.deleteIn(["set", id]); else doc.setIn(["set", id], doc.createNode(value));

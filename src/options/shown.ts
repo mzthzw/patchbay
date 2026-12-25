@@ -4,7 +4,7 @@ import { nearest } from "../blueprint/words.ts";
 import type { Blueprint, Step } from "../blueprint/types.ts";
 import { full, holds, ownPlace, usualOf, viewOf } from "./full.ts";
 import { GROUPS, option, options } from "./index.ts";
-import { said, wrong } from "./kinds.ts";
+import { said, tidy, wrong } from "./kinds.ts";
 import { parts, placed, spots, type Spot } from "./paths.ts";
 import { READ } from "./read.ts";
 import type { Group, House, Option, Shown } from "./types.ts";
@@ -19,7 +19,7 @@ export function doesOf(b: Blueprint, effect: (call: string) => string | undefine
 }
 
 /** Stand in a part the engine had, and nothing reads them there yet. */
-const NOT_YET = new Set<string>(["platforms.per-day"]);
+const NOT_YET = new Set<string>();
 /** Whether anything holds to it: the model is told, the engine had it before, or code reads it. */
 export const used = (o: Option): boolean => !NOT_YET.has(o.id) && (o.tell !== undefined || !ownPlace(o) || READ.includes(o.id));
 const lower = (s: string) => (/^[A-Z][a-z]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);
@@ -62,7 +62,7 @@ export function set(a: About, id: string, value: unknown): { blueprint: Blueprin
   const { option: o, of } = find(id), all = spots(a.blueprint, o.at), named = all.map((s) => s.of).filter((x): x is string => !!x);
   if (!used(o)) throw new Mistake(`"${o.label}" is not in use yet`);
   if (a.house?.fixed?.includes(o.id) && a.house.set[o.id] !== undefined && !same(value, a.house.set[o.id])) throw new Mistake(`${a.house.title} has settled this for all its agents: ${o.label.charAt(0).toLowerCase()}${o.label.slice(1)}, ${said(o.value, a.house.set[o.id])}`);
-  if (value !== null) fits(o, value);
+  if (value !== null) { fits(o, value); value = tidy(o.value, value); }
   let b = a.blueprint, at = of ? all.filter((s) => s.of === of) : all;
   const first = parts(o.at)[0]!;
   if (value !== null && (first.key === "handover" || first.key === "watch") && !b[first.key]) throw new Mistake(first.key === "watch" ? "nobody is told yet when something is wrong; say who first" : "nobody takes over from it yet; say who first", [`patchbay guide ${b.name}`]);
