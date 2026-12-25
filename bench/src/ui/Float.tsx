@@ -17,7 +17,7 @@ export type Anchor = RefObject<HTMLElement | null> | { x: number; y: number };
 export interface FloatProps { open: boolean; close: () => void; anchor: Anchor; children: ReactNode; /** Its name on a phone, where it opens as a sheet. */ title: string; align?: "start" | "end"; /** Least width. "anchor": as wide as what opened it. */ wide?: number | "anchor"; most?: number; className?: string | undefined; onKeyDown?: (e: KeyboardEvent) => void; /** Put under the content of the sheet on a phone. */ foot?: ReactNode; /** Stays beside what opened it on a phone too. */ here?: boolean; /** Made, and out of sight, before it opens. */ warm?: boolean | undefined }
 
 /** A list or panel beside what opened it. It goes where there is room, keeps to its place as the page scrolls, and gives the focus back. */
-export function Float(p: FloatProps) { return useSmall() && !p.here ? <Sheet open={p.open} close={p.close} title={p.title} foot={p.foot} warm={p.warm} bare>{<div className={cx("float-in", p.className)} onKeyDown={p.onKeyDown}>{p.children}</div>}</Sheet> : <Hanging {...p} />; }
+export function Float(p: FloatProps) { return useSmall() && !p.here ? <Sheet open={p.open} close={p.close} title={p.title} foot={p.foot} warm={p.warm} bare>{<div className={cx("float-in", p.className)} tabIndex={-1} onKeyDown={p.onKeyDown}>{p.children}</div>}</Sheet> : <Hanging {...p} />; }
 
 function Hanging({ open, close, anchor, children, align = "start", wide = "anchor", most = 356, className, onKeyDown, warm }: FloatProps) {
   const host = useContext(Host) ?? document.body, over = useRef(false), was = useRef<HTMLElement | null>(null), shut = useRef(close); shut.current = close;
@@ -48,11 +48,12 @@ type Draw = (panel: HTMLElement, p: number) => void;
 
 /** One layer over everything. The rest of the page is out of reach while it is open, and back in reach as soon as it starts to shut. */
 function Layer({ open, close, title, note, children, foot, keep, className, kind, draw, bare, grip, warm }: PanelProps & { kind: string; draw: Draw; bare?: boolean | undefined; grip?: boolean }) {
-  const id = useId(), panel = useRef<HTMLDivElement>(null), veil = useRef<HTMLDivElement>(null), [host, setHost] = useState<HTMLDialogElement | null>(null), was = useRef<HTMLElement | null>(null), down = useRef(false), page = useContext(Host) ?? document.body;
+  const id = useId(), panel = useRef<HTMLDivElement>(null), veil = useRef<HTMLDivElement>(null), head = useRef<HTMLHeadingElement>(null), [host, setHost] = useState<HTMLDialogElement | null>(null), was = useRef<HTMLElement | null>(null), down = useRef(false), page = useContext(Host) ?? document.body;
   const shown = useShown<HTMLDialogElement>(open, (_, p) => { if (veil.current) veil.current.style.opacity = String(clamp(p)); if (panel.current) draw(panel.current, p); }, 28, .92);
+  // The browser gives the focus out as this opens and scrolls to it, so it is told: the title. A dialog then hands it to its first control, and a list to itself, where its keys are heard.
   useLayoutEffect(() => {
     const el = shown.ref.current; if (!shown.on || !el) { el?.removeAttribute("open"); return; } setHost(el);
-    if (open) { was.current = document.activeElement as HTMLElement | null; el.removeAttribute("open"); el.inert = false; el.showModal(); (el.querySelector<HTMLElement>("[data-first]") ?? reachable(panel.current!)[0] ?? panel.current)?.focus({ preventScroll: true }); layers.push(el); return () => { layers.splice(layers.indexOf(el), 1); }; }
+    if (open) { was.current = document.activeElement as HTMLElement | null; el.removeAttribute("open"); el.inert = false; const name = head.current!; name.setAttribute("autofocus", ""); el.showModal(); name.removeAttribute("autofocus"); (bare ? el.querySelector<HTMLElement>('.float-in [role="gridcell"][tabindex="0"]') ?? el.querySelector<HTMLElement>(".float-in") ?? name : kind === "dialog" ? el.querySelector<HTMLElement>("[data-first]") ?? reachable(panel.current!)[0] ?? name : name).focus({ preventScroll: true }); layers.push(el); return () => { layers.splice(layers.indexOf(el), 1); }; }
     el.close(); el.setAttribute("open", ""); el.inert = true; was.current?.isConnected && was.current.focus({ preventScroll: true }); return;
   }, [open, shown.on]);
   // The keyboard of a phone takes the lower part of the window, and the sheet stands on it.
@@ -64,7 +65,7 @@ function Layer({ open, close, title, note, children, foot, keep, className, kind
     <div ref={panel} className={cx("panel", className)} tabIndex={-1}>
       <Host.Provider value={host}>
         {grip && <div className="grip" aria-hidden onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); pull.current = { y: e.clientY, at: e.clientY, t: e.timeStamp, v: 0 }; }} onPointerMove={(e) => { const p = pull.current; if (!p) return; const dt = e.timeStamp - p.t; if (dt > 0) p.v = p.v * .6 + (e.clientY - p.at) / dt * .4; p.at = e.clientY; p.t = e.timeStamp; const d = e.clientY - p.y; shown.hold(1 - (d > 0 ? d : d / 6) / tall()); }} onPointerUp={(e) => { const p = pull.current; pull.current = null; if (!p) return; const away = (e.clientY - p.y) / tall(); if (p.v > .45 || (away > .4 && p.v > -.1)) { shown.go(-p.v * 1000 / tall()); close(); } else shown.go(-p.v * 1000 / tall()); }} onPointerCancel={() => { pull.current = null; shown.go(); }}><span /></div>}
-        <header className="panel-head"><h2 id={`${id}-t`}>{title}</h2>{note && <p id={`${id}-n`}>{note}</p>}</header>
+        <header className="panel-head"><h2 ref={head} id={`${id}-t`} tabIndex={-1}>{title}</h2>{note && <p id={`${id}-n`}>{note}</p>}</header>
         <div className={cx("panel-in", bare && "panel-bare")}>{children}</div>
         {foot && <footer className="panel-foot">{foot}</footer>}
         <button type="button" className="quiet panel-shut" aria-label="Close" onClick={close}><Icon name="close" /></button>
