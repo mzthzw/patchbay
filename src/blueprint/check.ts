@@ -229,7 +229,7 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
       const turn: Path = ["platforms", platforms.indexOf(r.use!), "access", "calls", line && !line.includes("*") ? line : id];
       say(at, "stop", settledFor.level === "never" ? `the rules say it may never make "${settledFor.says.replace(/^.*: /, "")}"` : `${id}: ${settledFor.says}, and "${around.title}" needs it`, settledFor.level === "never" ? [] : [put(turn, op.effect === "read" ? "yes" : "ask", op.effect === "read" ? "Turn this call on" : "Turn this call on, asking first")]);
     } else if (settledFor?.send) for (const w of sending(given, settledFor.send).wrong) say([...withAt, ...w.split(".").slice(0, 1)], "stop", `${id}: "${w}" is one of the fields it may not send`);
-    if (what.pages !== undefined && !op.pages) say([...path, "pages"], "note", `${id} answers in one page`, [put([...path, "pages"], null, "Leave it out")]);
+    if (what.pages !== undefined && !op.pages) unpaged(op, given, path);
 
     for (const [p] of leaves(given)) widen(shelf, op, "body", p[0] === "body" && !op.body?.fields?.body ? p.slice(1) : p);
     const known = (v: unknown) => typeof v === "string" && reading(v).kind !== "text";
@@ -338,6 +338,14 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
   }
 
   /** Checks an expression and says what shape it has, where that is known. */
+  /** `pages` on a call that nothing here can page. It is never told to go: where the answer does come in pages, that would hide what is lost. */
+  function unpaged(op: Operation, given: Record<string, unknown>, path: Path) {
+    const names = [...op.params.map((p) => p.name), ...Object.keys(op.body?.fields ?? {})], takes = names.find((n) => PAGED.test(n)), tells = takes ?? Object.keys(op.result?.fields ?? {}).find((n) => PAGED.test(n));
+    if (!tells) return;
+    const near = (x: string) => x.split(".").slice(0, -1).join("."), sent = Object.keys(given);
+    const twin = shelf.calls(platformOf(op.id)).filter((c) => c.id !== op.id && c.effect === "read" && c.record === op.record && near(c.id) === near(op.id)).map((c) => shelf.get(c.id)).find((c) => c?.pages && sent.every((n) => c.params.some((x) => x.name === n) || c.body?.fields?.[n]));
+    say([...path, "pages"], "note", `only the first page of ${op.id} is read, whatever stands here: Patchbay cannot follow its pages yet${takes ? `, though it takes "${takes}"` : ""}. ${twin ? `${twin.id} reads the same, page after page` : "Ask for less at a time, so that all of it fits in one page"}`, twin ? [put([...path, "call"], twin.id, `Use ${twin.id}`)] : []);
+  }
   function expression(source: string, path: Path, around: Around): Shape | undefined {
     const r = reading(source), text = r.kind === "value" ? r.source : source;
     let all: string[][];
@@ -501,8 +509,15 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
 
     for (const [name, source] of Object.entries(isObject(tool.give) ? tool.give : {})) if (typeof source === "string") {
       const meant = strayed(source, around);
-      if (reading(source).kind === "text") say([...at, "give", name], "stop", `"${source}" reads nothing; write where it comes from, ${meant ? meant : `e.g. steps.${tool.steps.at(-1)?.id ?? "find"}.${name}`}`, meant ? [put([...at, "give", name], meant, `Use ${meant}`)] : []);
-      else expression(source, [...at, "give", name], around);
+      const r = reading(source), spot: Path = [...at, "give", name];
+      if (r.kind === "mix") { for (const x of r.parts) if (typeof x !== "string") expression(x.source, spot, around); continue; }
+      if (r.kind === "value") { expression(source, spot, around); continue; }
+      // Words, or a sum with no "= " before it.
+      let sum = false; try { sum = /^(["']).*\1$/.test(source.trim()) || paths(source).some((x) => x.length > 1 && (ROOTS as readonly string[]).includes(x[0]!)); } catch { /* words */ }
+      const last = tool.steps.findLast((s) => around.steps.has(s.id))?.id, fields = Object.keys(around.steps.get(last ?? "")?.fields ?? {}), field = nearest(name, fields, 1, 0.5)[0] ?? listAt(around.steps.get(last ?? ""))?.[0] ?? fields[0];
+      const from = last && ["steps", last, ...(field && /^\w+$/.test(field) ? [field] : [])].join("."), as = `= ${sum ? source.trim() : JSON.stringify(source)}`;
+      if (meant) say(spot, "stop", `"${source}" reads nothing; write where it comes from, ${meant}`, [put(spot, meant, `Use ${meant}`)]);
+      else say(spot, "stop", `"${source}" reads nothing. ${sum ? "To have it worked out" : "To give back those very words"}, write ${as}${from && !sum ? `; to give what a step found, e.g. ${from}` : ""}`, [put(spot, as, sum ? "Have it worked out" : "Give back those words")]);
     }
     if (isObject(tool.ask) && typeof tool.ask.field === "string") expression(tool.ask.field, [...at, "ask", "field"], around);
     asking(tool.name, around.did, tool.ask, [...at, "ask"]);
@@ -988,6 +1003,8 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
     return had;
   }
 }
+/** Words for a page in what a call takes or gives. */
+const PAGED = /^(next_?)?(page_?)?(token|cursor)$|^(page|page_?(number|no|index|key|info)|bookmark|marker|offset|skip|start_?at|starting_?(after|token)|(start|end|after|next)_?cursor|after|next_?(page|link|marker|url)|continuation_?token|continue|is_?last|has_?(more|next_?page)|pagination|paging|\$skip(token)?)$/i;
 /** Every step of a flow, those inside others with them, whatever shape it is in. */
 const inSteps = (all: FlowStep[]): FlowStep[] => all.filter(isObject).flatMap((s) => [s as FlowStep, ...inSteps([...("together" in s && Array.isArray(s.together) ? (s.together as FlowStep[][]).flat() : []), ...("steps" in s && Array.isArray(s.steps) ? s.steps as FlowStep[] : [])])]);
 const index = (x: string) => (/^\d+$/.test(x) ? Number(x) : x);

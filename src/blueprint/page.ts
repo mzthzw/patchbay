@@ -50,6 +50,7 @@ const MORE: Record<string, string> = {
   flows: "The model starts a flow by its id, as it would use a tool. `starts` is only for what sets it going with no model",
   "flows.steps": "Inside one step's `do`, an earlier call is `steps.<call>`, e.g. `steps.read.ticket`. From any later step it is `steps.<step>.<call>`, e.g. `steps.look.read.ticket`",
   "starts.event": EVENT,
+  "tools.give": "A link or a sentence is written with braces: `https://drive.example/{steps.made.id}`. Fixed words are written `= \"done\"`",
   "flows.starts.event": EVENT,
   "watch.tell.where": "A front named here stands in `fronts` too",
   "flows.steps.stop": "It ends the flow there. A flow also ends by itself after its last step",

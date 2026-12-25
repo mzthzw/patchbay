@@ -122,3 +122,24 @@ test("a test may give what the customer added: a field, a record, and a table th
   assert.deepEqual(given("own-query", "netsuite", "netsuite.suiteql.query", { q: "SELECT id FROM branchuse" }, { "netsuite.branchuse": [{ id: 1 }] }), []);
   assert.equal(given("no-query", "netsuite", "netsuite.suiteql.query", { q: "SELECT id FROM branchuse" }, { "netsuite.branchuses": [{ id: 1 }] }).length, 1);
 });
+
+test("nobody is told to take paging out: a call that has pages is told as such, with the one that can be read to the end", () => {
+  const on = (name: string, id: string, call: string, sent: object) => like(name, "first-days", (b) => { if (!b.platforms.some((p: any) => p.id === id)) b.platforms.push({ id, as: "service", auth: "key" }); b.tools.push({ name: "look", use: "Looks it up", steps: [{ id: "got", call, with: sent, pages: 5 }] }); })().filter((p) => p.at.endsWith(".pages") || /page/.test(p.says));
+  const jira = on("paged-jira", "jira", "jira.search.jql.search", { jql: "project = IT", maxResults: 100 });
+  assert.equal(jira.length, 1); assert.match(jira[0]!.says, /only the first page of jira\.search\.jql\.search is read.*nextPageToken.*jira\.search\.jql\.list reads the same/);
+  assert.deepEqual(jira[0]!.fixes?.map((f) => f.label), ["Use jira.search.jql.list"]); assert.match(JSON.stringify(jira[0]!.fixes![0]!.patch), /"call":"jira\.search\.jql\.list"/);
+  assert.deepEqual(on("paged-twin", "jira", "jira.search.jql.list", { jql: "project = IT" }), []);
+  const other = on("paged-hubspot", "hubspot", "hubspot.calls.search", { limit: 10 }).filter((p) => p.at.endsWith(".pages"));
+  assert.match(other[0]!.says, /only the first page/); assert.doesNotMatch(JSON.stringify(other), /Leave it out|null/);
+});
+
+test("a tool may give back a link put together or fixed words, and what is said of words that read nothing can be done", () => {
+  const give = (name: string, x: string) => like(name, "stock-lookup", (b) => { b.tools[0].give = { ...b.tools[0].give, x }; })().filter((p) => p.at.endsWith(".give.x"));
+  const own = openAgent(root, "stock-lookup").sheet.blueprint.tools![0]!.steps!.at(-1)!.id;
+  for (const [i, ok] of [`https://lamps.example/list/{steps.${own}}`, '= "agree"', `= "https://lamps.example/" + steps.${own}`].entries()) assert.deepEqual(give(`gives-${i}`, ok), [], ok);
+  assert.match(give("gives-slip", "https://lamps.example/{steps.nowhere.id}")[0]!.says, /no earlier step is called "nowhere"/);
+  for (const [i, bad] of ["agree_assessment", '"agree_assessment"', `'https://lamps.example/' + steps.${own}`].entries()) {
+    const said = give(`gives-bad-${i}`, bad); assert.equal(said.length, 1, bad); assert.match(said[0]!.says, /reads nothing\. To /);
+    const now = (said[0]!.fixes![0]!.patch as any).tools; assert.deepEqual(give(`gives-mended-${i}`, Object.values<any>(now)[0].give.x), [], bad);
+  }
+});
