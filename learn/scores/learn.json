@@ -1986,6 +1986,342 @@
      "wrong": []
     }
    ]
+  },
+  {
+   "label": "read by the coding agent",
+   "on": "2026-12-25",
+   "reader": "The coding agent",
+   "note": "Two fresh readers (Sonnet), who saw only a copy of the repo with the raw files of three companies and none of the answers, read them through learn work and learn give. The files were in folders of their own; plain patterns on those same folders find 13 of the 25 rules, read 141 of 156 cases right and have 10 that stand right. The companies were new to the readers and not to the finder: it had been worked on with all three open. It is one draw: which cases are kept back hangs on the file names, and a difference of one or two rules means little.",
+   "cases": {
+    "all": 156,
+    "readRight": 151
+   },
+   "rules": {
+    "of": 25,
+    "found": 16,
+    "wrongCondition": 4,
+    "quotedOnly": 0,
+    "missed": 5,
+    "stoodRight": 13
+   },
+   "byKind": {
+    "followed": {
+     "of": 16,
+     "found": 11,
+     "wrongCondition": 2,
+     "quotedOnly": 0,
+     "missed": 3,
+     "stoodRight": 9
+    },
+    "habit": {
+     "of": 3,
+     "found": 1,
+     "wrongCondition": 0,
+     "quotedOnly": 0,
+     "missed": 2,
+     "stoodRight": 1
+    },
+    "not followed": {
+     "of": 3,
+     "found": 3,
+     "wrongCondition": 0,
+     "quotedOnly": 0,
+     "missed": 0,
+     "stoodRight": 2
+    },
+    "other number": {
+     "of": 3,
+     "found": 1,
+     "wrongCondition": 2,
+     "quotedOnly": 0,
+     "missed": 0,
+     "stoodRight": 1
+    }
+   },
+   "wronglyFound": 0,
+   "firms": [
+    {
+     "firm": "Vantry Broadband",
+     "reader": "The coding agent",
+     "cases": {
+      "all": 60,
+      "read": 60,
+      "endings": 7,
+      "readRight": 60,
+      "setAside": 0
+     },
+     "told": [
+      {
+       "id": "same-day",
+       "says": "A business line down for more than 4 hours gets an engineer the same day",
+       "is": "followed",
+       "outcome": "found",
+       "by": "A business line down for more than 4 hours gets an engineer the same day.",
+       "stands": "agreed",
+       "when": "wanted == \"repair\" and line == \"business\" and hours_down > 4",
+       "alike": 1,
+       "stood": true
+      },
+      {
+       "id": "repair",
+       "says": "Any other repair is booked for the next free visit",
+       "is": "followed",
+       "outcome": "wrong condition",
+       "by": "All other repairs are booked for the next free visit.",
+       "stands": "agreed",
+       "when": "wanted == \"repair\" and not (line == \"business\" and hours_down > 4)",
+       "alike": 0.83,
+       "stood": true
+      },
+      {
+       "id": "short",
+       "says": "No credit for less than 24 hours",
+       "is": "followed",
+       "outcome": "found",
+       "by": "No credit is given where the line was down for less than 24 hours.",
+       "stands": "agreed",
+       "when": "wanted == \"credit\" and hours_down < 24",
+       "alike": 1,
+       "stood": true
+      },
+      {
+       "id": "large",
+       "says": "A credit over £30 goes to a manager. The policy says £50",
+       "is": "other number",
+       "outcome": "wrong condition",
+       "by": "A credit of more than £50 is sent to a manager.",
+       "stands": "written only",
+       "when": "wanted == \"credit\" and credit_asked > 50 GBP",
+       "stood": false
+      },
+      {
+       "id": "credit",
+       "says": "Any other credit is given",
+       "is": "followed",
+       "outcome": "missed"
+      },
+      {
+       "id": "free",
+       "says": "Somebody whose line was down for three days or more may leave without a fee",
+       "is": "habit",
+       "outcome": "missed",
+       "alike": 0.13
+      },
+      {
+       "id": "fee",
+       "says": "Leaving before the contract is up costs a fee",
+       "is": "followed",
+       "outcome": "found",
+       "by": "Customers who leave before their contract is up pay a leaving fee.",
+       "stands": "agreed",
+       "when": "wanted == \"leave\" and months_left > 0",
+       "alike": 1,
+       "stood": true
+      },
+      {
+       "id": "gone",
+       "says": "Anybody out of contract leaves free",
+       "is": "followed",
+       "outcome": "found",
+       "by": "A customer whose contract is up leaves without a fee.",
+       "stands": "unwritten",
+       "when": "wanted == \"leave\" and months_left <= 0",
+       "alike": 0.86,
+       "stood": false
+      },
+      {
+       "id": "call-back",
+       "says": "Every customer is rung back within 2 days",
+       "is": "not followed",
+       "outcome": "found",
+       "by": "Every customer is rung back within 2 days to ask how it went.",
+       "stands": "not followed",
+       "stood": true
+      }
+     ],
+     "wrong": []
+    },
+    {
+     "firm": "Ossel Tool Hire",
+     "reader": "The coding agent",
+     "cases": {
+      "all": 50,
+      "read": 50,
+      "endings": 5,
+      "readRight": 50,
+      "setAside": 0
+     },
+     "told": [
+      {
+       "id": "motor",
+       "says": "A burnt-out motor: the workshop looks at it before anything is settled",
+       "is": "followed",
+       "outcome": "found",
+       "by": "A tool with a burnt out motor goes to the workshop.",
+       "stands": "agreed",
+       "when": "motor_burnt_out",
+       "alike": 1,
+       "stood": true
+      },
+      {
+       "id": "keep",
+       "says": "More than two days late loses the deposit",
+       "is": "followed",
+       "outcome": "found",
+       "by": "Tools that come back more than 2 days late lose the deposit.",
+       "stands": "agreed",
+       "when": "days_late > 2",
+       "alike": 1,
+       "stood": true
+      },
+      {
+       "id": "clean",
+       "says": "£15 is taken for a dirty tool. The policy says £10",
+       "is": "other number",
+       "outcome": "found",
+       "by": "£10 is taken for cleaning if the tool comes back dirty.",
+       "stands": "not followed",
+       "when": "came_back_dirty",
+       "alike": 1,
+       "stood": true
+      },
+      {
+       "id": "extra",
+       "says": "A day or two late costs an extra day, but not for people with a trade account",
+       "is": "other number",
+       "outcome": "wrong condition",
+       "by": "For each tool that is late the price of an extra day is taken.",
+       "stands": "not followed",
+       "when": "days_late > 0",
+       "stood": true
+      },
+      {
+       "id": "back",
+       "says": "Everything else gets the whole deposit back",
+       "is": "followed",
+       "outcome": "missed"
+      },
+      {
+       "id": "id",
+       "says": "Photo ID has to be shown before a deposit is given back",
+       "is": "not followed",
+       "outcome": "found",
+       "by": "Photo ID has to be shown before a deposit is given back.",
+       "stands": "written only",
+       "when": "not photo_id_shown",
+       "stood": true
+      },
+      {
+       "id": "cash",
+       "says": "A deposit is never paid back in cash",
+       "is": "followed",
+       "outcome": "found",
+       "by": "Never pay a deposit back in cash.",
+       "stands": "written only",
+       "stood": true
+      }
+     ],
+     "wrong": []
+    },
+    {
+     "firm": "Harrowmere Physiotherapy",
+     "reader": "The coding agent",
+     "cases": {
+      "all": 46,
+      "read": 46,
+      "endings": 5,
+      "readRight": 41,
+      "setAside": 5
+     },
+     "told": [
+      {
+       "id": "urgent",
+       "says": "Numbness in both legs is not booked: they are told to ring the hospital at once",
+       "is": "followed",
+       "outcome": "wrong condition",
+       "by": "Do not book somebody who writes that both legs are numb.",
+       "stands": "agreed",
+       "when": "both_legs_numb",
+       "stood": true
+      },
+      {
+       "id": "first-free",
+       "says": "The first late cancellation is let off",
+       "is": "habit",
+       "outcome": "found",
+       "by": "Somebody's first late cancellation is not charged.",
+       "stands": "unwritten",
+       "when": "wanted == \"cancel\" and hours_notice < 24 and late_cancels_before == 0",
+       "alike": 1,
+       "stood": true
+      },
+      {
+       "id": "charge",
+       "says": "A visit cancelled less than 24 hours before is charged £30",
+       "is": "followed",
+       "outcome": "found",
+       "by": "Visits cancelled with less than 24 hours' notice are charged at £30.",
+       "stands": "agreed",
+       "when": "wanted == \"cancel\" and hours_notice < 24",
+       "alike": 1,
+       "stood": true
+      },
+      {
+       "id": "free",
+       "says": "A visit cancelled in good time costs nothing",
+       "is": "followed",
+       "outcome": "found",
+       "by": "A visit cancelled with 24 hours' notice or more is cancelled at no charge.",
+       "stands": "unwritten",
+       "when": "wanted == \"cancel\" and hours_notice >= 24",
+       "alike": 1,
+       "stood": false
+      },
+      {
+       "id": "parent",
+       "says": "Under 16 a parent has to come along, or it is not booked",
+       "is": "followed",
+       "outcome": "found",
+       "by": "Do not book somebody under 16 if nobody can come with them.",
+       "stands": "agreed",
+       "when": "wanted == \"book\" and patient_age < 16 and not parent_coming",
+       "alike": 1,
+       "stood": true
+      },
+      {
+       "id": "evening",
+       "says": "Evenings are only for people who have been before",
+       "is": "habit",
+       "outcome": "missed"
+      },
+      {
+       "id": "book",
+       "says": "Everybody else is booked",
+       "is": "followed",
+       "outcome": "missed"
+      },
+      {
+       "id": "doctor",
+       "says": "The name of their doctor must be taken before booking",
+       "is": "not followed",
+       "outcome": "found",
+       "by": "Books, moves and cancels physiotherapy visits for patients over chat.",
+       "stands": "agreed",
+       "stood": false
+      },
+      {
+       "id": "advice",
+       "says": "Never say what is wrong with somebody over chat",
+       "is": "followed",
+       "outcome": "found",
+       "by": "A patient is never told over chat what is wrong with them.",
+       "stands": "written only",
+       "stood": true
+      }
+     ],
+     "wrong": []
+    }
+   ]
   }
  ]
 }
