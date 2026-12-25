@@ -5,12 +5,14 @@ import { words } from "../catalogue/words.ts";
 import { isObject } from "../runtime/calls.ts";
 import type { Answered, ModelPort } from "../runtime/model.ts";
 
-const title = (t: Tool) => { const s = t.name.replace(/_/g, " "); return s[0]!.toUpperCase() + s.slice(1); };
+/** A tool, or a flow, which is started as one. */
+type Doable = Pick<Tool, "name" | "use" | "input"> & { title?: string };
+const title = (t: Doable) => { if (t.title) return t.title; const s = t.name.replace(/_/g, " "); return s[0]!.toUpperCase() + s.slice(1); };
 const stem = (w: string) => w.toLowerCase().replace(/(ing|ed|es|s)$/, "");
 const bag = (s: string) => new Set(words(s).map(stem).filter((w) => w.length > 2));
-const score = (said: Set<string>, t: Tool) => { const name = bag(t.name.replace(/_/g, " ")), when = bag(t.use); let n = 0; for (const w of said) n += name.has(w) ? 3 : when.has(w) ? 1 : 0; return n; };
+const score = (said: Set<string>, t: Doable) => { const name = bag(t.name.replace(/_/g, " ")), when = bag(t.use); let n = 0; for (const w of said) n += name.has(w) ? 3 : when.has(w) ? 1 : 0; return n; };
 
-function inputs(t: Tool, said: string): { with: Record<string, unknown>; missing?: string } {
+function inputs(t: Doable, said: string): { with: Record<string, unknown>; missing?: string } {
   const out: Record<string, unknown> = {}, numbers = [...said.matchAll(/(?<![\w-])\d[\d,]*(?:\.\d+)?(?![\w-])/g)].map((m) => Number(m[0].replace(/,/g, ""))), quoted = [...said.matchAll(/["“']([^"”']+)["”']/g)].map((m) => m[1]!), ids = [...said.matchAll(/\b[A-Z][A-Z0-9]*-\d[\w-]*\b/g)].map((m) => m[0]), day = /\b\d{4}-\d\d-\d\d\b/.exec(said)?.[0], email = /[\w.+-]+@[\w.-]+\.\w+/.exec(said)?.[0];
   for (const [name, f] of Object.entries(t.input ?? {})) {
     // A query in a platform's own language is not something to guess at.
@@ -43,7 +45,8 @@ export function plainModel(b: Blueprint): ModelPort {
       const results = last.filter((c) => c.type === "tool_result") as { content: unknown }[];
       if (results.length) return speak(results.map((r) => told(Array.isArray(r.content) ? r.content.map((c: any) => c.text ?? "").join("\n") : r.content)).join("\n\n"));
       const said = last.filter((c) => c.type === "text").map((c) => (c as { text: string }).text).join("\n").split("\n").at(-1) ?? "", have = bag(said);
-      const offered = b.tools.filter((t) => ask.tools.some((x) => x.name === t.name)), best = offered.map((t) => ({ t, s: score(have, t) })).sort((x, y) => y.s - x.s)[0];
+      const all: Doable[] = [...b.tools, ...(b.flows ?? []).map((f) => ({ name: f.id, title: f.title, use: `${f.title}. ${f.about}`, input: f.input }))];
+      const offered = all.filter((t) => ask.tools.some((x) => x.name === t.name)), best = offered.map((t) => ({ t, s: score(have, t) })).sort((x, y) => y.s - x.s)[0];
       const can = offered.map((t) => `- ${title(t)}`).join("\n");
       if (!best?.s) return speak(`No model is signed in, so I only match words here. I can do this:\n${can || "nothing yet"}`);
       const got = inputs(best.t, said);
