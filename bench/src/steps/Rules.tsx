@@ -3,12 +3,13 @@ import { lazy, memo, Suspense, useEffect, useMemo, useRef, useState, type Keyboa
 import type { Allow, Blueprint, PlatformUse } from "../../../src/blueprint/types.ts";
 import type { Effect } from "../../../src/catalogue/types.ts";
 import { api, type Suggestion } from "../data/api.ts";
-import { useCalls } from "../data/calls.ts";
+import { telling, useCalls } from "../data/calls.ts";
 import { books, loadBooks, makeBook } from "../data/rules.ts";
 import { change, data, nameOf, notice, platform } from "../data/state.ts";
 import { useSmall } from "../data/ui.ts";
-import { after, patchTo, put } from "../lib/access.ts";
+import { after, general, patchTo, put, ruled, type But } from "../lib/access.ts";
 import { useBits } from "../lib/bits.ts";
+import { exceptions, nameBut } from "../lib/ruled.ts";
 import { at, go, useParam } from "../lib/route.ts";
 import { fieldsOf, sendsOf } from "../lib/shape.ts";
 import { useTravel } from "../lib/travel.ts";
@@ -25,7 +26,13 @@ const set: Change = (more, says, keeps) => change({ rules: more }, says, keeps);
 
 export default function Rules({ scroller }: { scroller: RefObject<HTMLDivElement | null> }) {
   const [book] = useParam("book"), [rule] = useParam("rule"), [table] = useParam("table"), here = `${book}/${rule}/${table}`; useEffect(() => { if (!books.get().rows) void loadBooks(); }, []); useEffect(() => { if (scroller.current) scroller.current.scrollTop = 0; }, [here]);
-  return book ? <Suspense fallback={<Waiting n={8} tall={52} />}><Rulebook key={book} name={book} /></Suspense> : <All />;
+  return book ? <Suspense fallback={<Frame book={book} />}><Rulebook key={book} name={book} /></Suspense> : <All />;
+}
+
+/** A book's page, a rule's or a table's, before what is on it has come. */
+export function Frame({ book }: { book: string }) {
+  const agent = data.use((s) => s.name), [rule] = useParam("rule"), [table] = useParam("table"), title = books.use((s) => s.full[book]?.title ?? s.rows?.find((r) => r.name === book)?.title), one = rule || table; const name = (s: string) => { const x = s.replace(/[-_]/g, " "); return x.charAt(0).toUpperCase() + x.slice(1); };
+  return <><p className="up"><Link className="text" to={at(agent, "rules", one ? { book, ...(table ? { tab: "tables" } : {}) } : {})}><Icon name="left" size={14} />{one ? title ?? name(book) : "Rules"}</Link></p><div className="kb-top"><h1>{rule ? rule.split(" ")[0] : table ? name(table) : title ?? name(book)}</h1></div>{!one && <p className="rl-state">Checking the rules</p>}<div className="rl-frame"><Waiting n={one ? 6 : 8} tall={52} /></div></>;
 }
 
 function All() {
@@ -37,10 +44,9 @@ function All() {
 
 interface Shown { is: Allow; own: boolean }
 const says = (b: Blueprint, e: Effect): Allow => (b.rules.ask[e] ?? (e === "read" ? "never" : "always")) === "never" ? "yes" : "ask";
-const inOne = (b: Blueprint, p: PlatformUse, e: Effect): Shown => { const a = p.access, own = a?.usual?.[e], all = a?.all ?? "write"; return own ? { is: own, own: true } : all === "none" || all === "read" && e !== "read" ? { is: "no", own: false } : { is: says(b, e), own: false }; };
-const apart = (p: PlatformUse) => Object.keys(p.access?.records ?? {}).length + Object.values(p.access?.calls ?? {}).filter((v) => typeof v === "string" || v.allow).length;
+const inOne = (b: Blueprint, p: PlatformUse, e: Effect): Shown => { const own = p.access?.usual?.[e]; return own ? { is: own, own: true } : { is: general(b, p, e), own: false }; };
 function Grid({ b }: { b: Blueprint }) {
-  const small = useSmall(), known = data.use((s) => s.platforms), name = data.use((s) => s.name), cols = useMemo(() => EFFECTS.filter((e) => e.id === "read" || !known || b.platforms.some((p) => (platform(p.id)?.calls[e.id] ?? 1) > 0)), [b.platforms, known]), [hold, setHold] = useState({ i: 0, c: 0 }), grid = useRef<HTMLDivElement>(null);
+  const small = useSmall(), known = data.use((s) => s.platforms), told = useMemo(() => telling(b), [b.tools, b.platforms]), callOf = useCalls(b, told), buts = useMemo(() => b.platforms.map((p) => ruled(b, p, callOf, (e) => (platform(p.id)?.calls[e] ?? 1) > 0)?.buts ?? NONE), [b, callOf, known]), name = data.use((s) => s.name), cols = useMemo(() => EFFECTS.filter((e) => e.id === "read" || !known || b.platforms.some((p) => (platform(p.id)?.calls[e.id] ?? 1) > 0)), [b.platforms, known]), [hold, setHold] = useState({ i: 0, c: 0 }), grid = useRef<HTMLDivElement>(null);
   const rows: (PlatformUse | null)[] = [null, ...b.platforms], can = (i: number, c: number) => { const p = rows[i], e = cols[c]; return p !== undefined && !!e && (!p || (platform(p.id)?.calls[e.id] ?? 1) > 0); }, shown = (i: number, c: number): Shown => { const p = rows[i], e = cols[c]!.id; return p ? inOne(b, p, e) : { is: says(b, e), own: false }; };
   const give = (i: number, c: number, to: Allow | null) => { const p = rows[i], e = cols[c]!; if (!p) { if (to === "no") return; const next = to ?? (e.id === "read" ? "yes" : "ask"); if (next !== says(b, e.id)) set({ ask: { [e.id]: next === "yes" ? "never" : "always" } }, undefined, `${e.head}: ${SAYS[next]}`); return; } const id = p.alias ?? p.id, next = put(p.access, [{ effect: e.id }], to, [], () => []); if (JSON.stringify(next) !== JSON.stringify(p.access ?? {})) change(patchTo(id, p.access, next), undefined, `${e.head} in ${nameOf(p.id)}: ${to ? SAYS[to] : "as the rules say"}`); };
   const turn = (i: number, c: number) => { const is = shown(i, c).is; give(i, c, rows[i] ? after(is) : is === "yes" ? "ask" : "yes"); };
@@ -49,15 +55,17 @@ function Grid({ b }: { b: Blueprint }) {
   const back = can(hold.i, hold.c) ? hold : { i: 0, c: 0 };
   return <section className="rl-grid"><div ref={grid} role="grid" aria-label="What goes ahead and what asks first" className={cx("acc", small && "rl-small")} style={{ ["--n" as string]: cols.length }} onKeyDown={keys}>
     <div role="row" className="acc-row acc-head"><span role="columnheader" className="acc-first">Platform</span>{cols.map((c) => <span key={c.id} role="columnheader">{c.head}</span>)}</div>
-    {rows.map((p, i) => <GridRow key={p ? p.alias ?? p.id : "*"} name={p ? nameOf(p.id) : "Every platform"} use={p} i={i} stop={back.i === i ? back.c : -1} agent={name} turn={turn} hold={setHold} cells={cols.map((_, c) => can(i, c) ? shown(i, c) : null)} heads={cols} />)}
+    {rows.map((p, i) => <GridRow key={p ? p.alias ?? p.id : "*"} name={p ? nameOf(p.id) : "Every platform"} use={p} buts={i ? buts[i - 1]! : NONE} i={i} stop={back.i === i ? back.c : -1} agent={name} turn={turn} hold={setHold} cells={cols.map((_, c) => can(i, c) ? shown(i, c) : null)} heads={cols} />)}
   </div><p className="acc-hand rl-key" aria-hidden><span className="cell" data-is="yes" />Goes ahead<span className="cell" data-is="ask" />Asks first<span className="cell" data-is="no" />Off</p></section>;
 }
-const GridRow = memo(function GridRow({ name, use, i, stop, agent, cells, heads, turn, hold }: { name: string; use: PlatformUse | null; i: number; stop: number; agent: string; cells: (Shown | null)[]; heads: typeof EFFECTS; turn: (i: number, c: number) => void; hold: (x: { i: number; c: number }) => void }) {
-  const n = use ? apart(use) : 0; return <div role="row" className={cx("acc-row", !use && "acc-all")}>
-    <span role="rowheader" className="acc-first">{use && <Mark logo={platform(use.id)?.logo} name={name} size={20} beside />}<span className="acc-name-says">{name}</span>{n > 0 && <Link className="text rl-apart" to={at(agent, "actions", { platform: use!.alias ?? use!.id })}>{many(n, "exception")}</Link>}</span>
-    {cells.map((s, c) => <span key={c} role="gridcell">{s && <button type="button" id={use ? undefined : `rules.ask.${heads[c]!.id}`} data-share={use ? undefined : `part:rules.ask.${heads[c]!.id}`} data-cell={`${i}.${c}`} data-is={s.is} data-own={s.own || undefined} tabIndex={stop === c ? 0 : -1} className="cell" aria-label={`${heads[c]!.head}, ${name}: ${SAYS[s.is]}${s.own ? ", set here" : ""}`} onClick={() => { hold({ i, c }); turn(i, c); }} />}</span>)}
+const GridRow = memo(function GridRow({ name, use, buts, i, stop, agent, cells, heads, turn, hold }: { name: string; use: PlatformUse | null; buts: But[]; i: number; stop: number; agent: string; cells: (Shown | null)[]; heads: typeof EFFECTS; turn: (i: number, c: number) => void; hold: (x: { i: number; c: number }) => void }) {
+  const here = use ? use.alias ?? use.id : "", to = (x: But) => at(agent, "actions", x.by === "action" ? { action: x.name } : { platform: here }), apart = (e: Effect) => buts.filter((x) => x.effect === e).map((x) => `, except ${nameBut(x)}: ${SAYS[x.is]}`).join("");
+  return <div role="row" className={cx("acc-row", !use && "acc-all")}>
+    <span role="rowheader" className="acc-first">{use && <Mark logo={platform(use.id)?.logo} name={name} size={20} beside />}<span className="acc-name-says">{name}</span></span>
+    {cells.map((s, c) => <span key={c} role="gridcell">{s && <button type="button" id={use ? undefined : `rules.ask.${heads[c]!.id}`} data-share={use ? undefined : `part:rules.ask.${heads[c]!.id}`} data-cell={`${i}.${c}`} data-is={s.is} data-own={s.own || undefined} tabIndex={stop === c ? 0 : -1} className="cell" aria-label={`${heads[c]!.head}, ${name}: ${SAYS[s.is]}${s.own ? ", set here" : ""}${apart(heads[c]!.id)}`} onClick={() => { hold({ i, c }); turn(i, c); }} />}</span>)}
+    {buts.length > 0 && <span role="gridcell" className="rl-apart">{exceptions(buts).map((x) => <span key={x.says}>{x.says} {x.of.slice(0, 3).map((o, n) => <span key={o.by + o.name}>{n ? ", " : ""}<Link className="text" to={to(o)}>{nameBut(o)}</Link></span>)}{x.of.length > 3 && <> and <Link className="text" to={at(agent, "actions", { platform: here })}>{x.of.length - 3} more</Link></>}</span>)}</span>}
   </div>;
-}, (a, b) => a.name === b.name && a.stop === b.stop && a.i === b.i && a.use === b.use && a.heads === b.heads && a.cells.every((x, n) => x?.is === b.cells[n]?.is && x?.own === b.cells[n]?.own));
+}, (a, b) => a.name === b.name && a.stop === b.stop && a.i === b.i && a.use === b.use && a.agent === b.agent && (a.buts === b.buts || JSON.stringify(a.buts) === JSON.stringify(b.buts)) && a.heads === b.heads && a.cells.every((x, n) => x?.is === b.cells[n]?.is && x?.own === b.cells[n]?.own));
 
 // ---- who says yes, and how much in a day
 

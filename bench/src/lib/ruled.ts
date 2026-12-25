@@ -4,7 +4,8 @@ import type { Act, Fact, Per, RuleBook, Ruling, Who } from "../../../src/rules/t
 import type { Effect } from "../../../src/catalogue/types.ts";
 import { plainCall, homeOf } from "../data/calls.ts";
 import { nameOf } from "../data/state.ts";
-import { said } from "./words.ts";
+import { unasked, type But, type Ruled, type Stance } from "./access.ts";
+import { EFFECTS, many, said } from "./words.ts";
 
 export const EFFECTED: Record<Effect | "write" | "answer" | "start" | "*", string> = { answer: "Its answers", start: "The start of a conversation", "*": "Everything it does", write: "Everything but reading", read: "Reading", create: "Creating", change: "Changing", delete: "Deleting", send: "Sending messages", money: "Paying", access: "Giving access" };
 /** What a rule watches, said plainly. A pattern stays as it is written. */
@@ -56,3 +57,43 @@ export const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 /** "mon-fri" and "sun-thu" as days, and back. */
 export const weekOf = (w = "mon-fri") => { const out = new Set<string>(); for (const part of w.toLowerCase().split(/\s*,\s*/)) { const [a, z = a] = part.split("-").map((x) => DAYS.indexOf(x.trim().slice(0, 3))); if (a === undefined || a < 0 || z! < 0) continue; for (let i = a; ; i = (i + 1) % 7) { out.add(DAYS[i]!); if (i === z) break; } } return DAYS.filter((d) => out.has(d)); };
 export const saysWeek = (days: string[]) => { const on = DAYS.filter((d) => days.includes(d)), i = DAYS.indexOf(on[0] ?? ""); return on.length > 2 && on.every((d, n) => DAYS[i + n] === d) ? `${on[0]}-${on.at(-1)}` : on.join(","); };
+
+// ---- what a platform comes to
+
+const STANCE: Record<Stance, string> = { nothing: "Nothing on", read: "Read only", ask: "Asks before it writes", free: "Writes without asking" }, SHORT: Record<Stance, string> = { nothing: "Nothing on", read: "Read only", ask: "Asks to write", free: "Writes unasked" };
+export const nameBut = (x: But) => x.by === "action" ? said(x.name) : x.by === "record" ? `${x.name} records` : plainCall(x.name);
+export function saysRuled(r: Ruled): string { const free = unasked(r); return `${STANCE[r.is]}${!free.length ? "" : free.length === 1 ? `, except for ${nameBut(free[0]!)}` : `, except in ${free.length} places`}`; }
+/** The same in the room the board has for it. */
+export function saysRuledShort(r: Ruled): string { const free = unasked(r); return !free.length ? SHORT[r.is] : free.some((x) => x.by === "record") ? "Some writes unasked" : `${many(free.length, "write")} unasked`; }
+const IS = { yes: "goes ahead", ask: "asks first", no: "is off" } as const, ARE = { yes: "go ahead", ask: "ask first", no: "are off" } as const, both = (all: string[]) => all.length < 2 ? all.join("") : `${all.slice(0, -1).join(", ")} and ${all.at(-1)}`;
+export interface Except { says: string; of: But[] }
+/** What stands apart from a platform's own row, a line for each different ruling: "Create goes ahead for" and those it goes ahead for. */
+export function exceptions(buts: But[]): Except[] {
+  const by = new Map<string, But[]>(); for (const x of buts) { const k = `${x.is} ${x.by} ${x.name}`; by.set(k, [...by.get(k) ?? [], x]); }
+  const out = new Map<string, Except>(); for (const all of by.values()) { const heads = EFFECTS.filter((e) => all.some((x) => x.effect === e.id)).map((e) => e.head), says = `${both(heads.map((h, i) => i ? h.toLowerCase() : h))} ${(heads.length > 1 ? ARE : IS)[all[0]!.is]} for`, had = out.get(says); if (had) had.of.push(all[0]!); else out.set(says, { says, of: [all[0]!] }); }
+  return [...out.values()];
+}
+
+// ---- what the checker found, without the names only the file uses
+
+const RANGE = /^(over|under|up to|from|at least|at most|exactly|not|before|after|any|-?\d)/;
+/** A finding as it is said: calls, groups and facts by the names people know them by, and money as money. */
+export function told(says: string, b: Pick<RuleBook, "facts" | "groups" | "tables" | "currency">, bp?: Pick<Blueprint, "platforms">): string {
+  const kinds = new Map<string, Pick<Fact, "type" | "currency">>(Object.entries(b.facts ?? {})); for (const t of b.tables ?? []) for (const c of t.in) if (!kinds.has(c.name)) kinds.set(c.name, c);
+  const name = (n: string) => plain(n).replaceAll(".", " "), esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), whole = (n: string) => `(?<![\\w.-])${esc(n)}(?![\\w-]|\\.\\w)`; let s = says;
+  s = s.replace(/ on (?=[a-z][a-z\d-]*(?:\.[\w-]+){2,})/g, " to ").replace(/(?<![\w.-])"?([a-z][a-z\d-]*(?:\.[\w-]+){2,})"?/g, (all, id: string) => kinds.has(id) ? all : saysOn(bp, id));
+  for (const g of Object.keys(b.groups ?? {})) s = s.replace(new RegExp(/[-_]/.test(g) ? whole(g) : `(?<=\\b(?:asks?|then) )${esc(g)}(?![\\w-])`, "g"), whoSays({ group: g }));
+  for (const t of b.tables ?? []) s = s.replaceAll(`table "${t.id}"`, `table “${t.about}”`).replaceAll(`the table ${t.id} `, "the table ");
+  if (!kinds.size) return s; const any = [...kinds.keys()].toSorted((x, y) => y.length - x.length).map(whole).join("|");
+  return s.replace(new RegExp(`(${any})( [^,;:]*(?:,\\d[^,;:]*)*)?`, "g"), (all, n: string, rest = "") => {
+    const f = kinds.get(n)!, said = /[._]/.test(n) ? name(n) : n; if (!RANGE.test(rest.trim())) return said + rest;
+    return said + (f.type === "money" || f.type === "number" || f.type === "whole" ? rest.replace(/\d[\d,]*(?:\.\d+)?/g, (x: string) => shown(Number(x.replaceAll(",", "")), f, b.currency)) : rest);
+  });
+}
+
+// ---- a cell of a table as it is read
+
+/** "over 2000 up to 5000" as "over 2,000 up to 5,000". Only where the column holds numbers. */
+export const spaced = (v: string, type: string) => type === "money" || type === "number" || type === "whole" ? v.replace(/(?<![\d.,])\d{4,}(?![\d,])/g, (n) => Number(n).toLocaleString("en-GB")) : v;
+/** And as the file keeps it. */
+export const unspaced = (v: string, type: string) => type === "money" || type === "number" || type === "whole" ? v.replace(/(?<=\d),(?=\d{3}(?!\d))/g, "") : v;

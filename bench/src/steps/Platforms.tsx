@@ -64,7 +64,8 @@ export function PlatformWall({ scroller }: { scroller: RefObject<HTMLDivElement 
     </div>}
   </>;
 }
-const idOf = (s: Suggestion) => { const list = (s.patch as { platforms?: { id: string }[] } | undefined)?.platforms; return list?.at(-1)?.id ?? s.id.replace(/^platform-/, ""); };
+/** The server names them, `{ platforms: { slack: {…} } }`; an older answer lists them. */
+const idOf = (s: Suggestion) => { const all = (s.patch as { platforms?: { id?: string }[] | Record<string, { id?: string } | null> } | undefined)?.platforms, last = Array.isArray(all) ? all.at(-1)?.id : Object.entries(all ?? {}).map(([k, v]) => v?.id ?? k).at(-1); return last ?? s.id.replace(/^platforms?[-.]/, ""); };
 
 interface Group { kind: string; list: PlatformRow[] }
 /** `k`: its own name on the wall. A platform that is used the most stands there and again in its kind. */

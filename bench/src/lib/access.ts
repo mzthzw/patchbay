@@ -76,16 +76,25 @@ export function guessCall(c: OneCall, record: string, access: Access | undefined
 
 export type Stance = "nothing" | "read" | "ask" | "free";
 const callsIn = (steps: Step[]): string[] => steps.flatMap((s) => "call" in s ? [s.call] : "do" in s ? callsIn(s.do) : []);
-const EFFECTS: Effect[] = ["read", "create", "change", "delete", "send", "money", "access"];
-/** What all of it comes to, for a line in a list and a word on the board. Undefined until it is known what a call that is set by itself does. */
-export function stance(b: Blueprint, use: PlatformUse, effectOf: (call: string) => Effect | undefined): Stance | undefined {
-  const here = use.alias ?? use.id, { records, calls, ...outer } = use.access ?? {}, bareUse = { ...b, platforms: [{ ...use, access: outer }], rules: { ...b.rules, never: [] } }; let reads = false, asks = false, free = false;
-  const count = (e: Effect, is: Allow) => { if (is === "no") return; if (e === "read") reads = true; else if (is === "ask") asks = true; else free = true; };
-  for (const e of EFFECTS) count(e, may(bareUse, { id: `${use.id}.any.any`, record: "", effect: e } as never, { platform: here }).go);
-  for (const v of Object.values(records ?? {})) if (typeof v === "string") { count("read", v); if (v !== "no") count("change", v); } else for (const [e, is] of Object.entries(v)) count(e as Effect, is);
-  for (const [k, v] of Object.entries(calls ?? {})) { const is = typeof v === "string" ? v : v.allow; if (!is || is === "no") continue; const e = effectOf(k); if (!e) return undefined; count(e, is); }
-  if (!free) for (const t of b.tools) if (t.ask === "never") for (const c of callsIn(t.steps)) if (c.startsWith(here + ".") || c.startsWith(use.id + ".")) { const e = effectOf(c); if (!e) return undefined; if (e !== "read") { const own = calls?.[c], set = typeof own === "string" ? own : own?.allow; if (!set && may(b, { id: c.replace(here + ".", use.id + "."), record: "", effect: e } as never, { platform: here, tool: t }).go === "yes") free = true; } }
-  return free ? "free" : asks ? "ask" : reads ? "read" : "nothing";
+const EFFECTS: Effect[] = ["read", "create", "change", "delete", "send", "money", "access"], EVERY = () => true;
+/** What holds for one effect in a platform as a whole, before any action, kind of record or call that is set by itself. */
+export function general(b: Blueprint, use: PlatformUse, effect: Effect): Allow {
+  const { records: _, calls: _c, ...outer } = use.access ?? {}; return may({ ...b, platforms: [{ ...use, access: outer }], rules: { ...b.rules, never: [] } }, { id: `${use.id}.any.any`, record: "", effect } as never, { platform: use.alias ?? use.id }).go;
 }
-export const STANCE: Record<Stance, string> = { nothing: "Nothing on", read: "Read only", ask: "Asks before it writes", free: "Some writes without asking" };
-export const STANCE_SHORT: Record<Stance, string> = { nothing: "Nothing on", read: "Read only", ask: "Asks to write", free: "Writes unasked" };
+/** Something in a platform that is ruled otherwise than the platform as a whole. */
+export interface But { by: "action" | "record" | "call"; name: string; effect: Effect; is: Allow }
+export interface Ruled { is: Stance; buts: But[] }
+/** What a platform comes to. The board, the list of platforms and the grid of rules all read this one. Undefined until it is known what a call that is set by itself does. */
+export function ruled(b: Blueprint, use: PlatformUse, of: (call: string) => { effect: Effect; record?: string } | null | undefined, /** Whether the platform has calls that do this. */ has: (e: Effect) => boolean = EVERY): Ruled | undefined {
+  const here = use.alias ?? use.id, on = EFFECTS.filter(has), all = Object.fromEntries(on.map((e) => [e, general(b, use, e)])) as Of<Allow>, buts: But[] = [], { records, calls } = use.access ?? {};
+  const but = (by: But["by"], name: string, effect: Effect, is: Allow) => { if (is !== (all[effect] ?? general(b, use, effect)) && !buts.some((x) => x.by === by && x.name === name && x.effect === effect)) buts.push({ by, name, effect, is }); };
+  for (const [r, v] of Object.entries(records ?? {})) for (const [e, is] of typeof v === "string" ? on.map((e) => [e, v] as const) : Object.entries(v) as [Effect, Allow][]) but("record", r, e, is);
+  for (const [k, v] of Object.entries(calls ?? {})) { const is = typeof v === "string" ? v : v.allow; if (!is) continue; const c = of(k); if (!c) { if (is === "no") continue; return undefined; } but("call", k, c.effect, is); }
+  for (const t of b.tools) if (t.ask !== undefined) for (const k of callsIn(t.steps)) if (k.startsWith(here + ".") || k.startsWith(use.id + ".")) {
+    const c = of(k); if (!c) { if (t.ask === "never") return undefined; continue; } const op = { id: k.startsWith(here + ".") ? use.id + k.slice(here.length) : k, record: c.record ?? "", effect: c.effect } as never, is = may(b, op, { platform: here, tool: t }).go; if (is !== may(b, op, { platform: here }).go) but("action", t.name, c.effect, is);
+  }
+  const runs = Object.entries(all).filter(([, is]) => is !== "no"), writes = runs.filter(([e]) => e !== "read");
+  return { buts, is: writes.some(([, is]) => is === "yes") ? "free" : writes.length || buts.some((x) => x.effect !== "read" && x.is === "ask") ? "ask" : runs.length || buts.some((x) => x.effect === "read" && x.is !== "no") ? "read" : "nothing" };
+}
+/** The writes that go ahead by themselves where the platform as a whole asks: by name, each once. */
+export const unasked = (r: Ruled): But[] => r.is === "free" ? [] : r.buts.filter((x, i, all) => x.is === "yes" && x.effect !== "read" && all.findIndex((y) => y.is === "yes" && y.effect !== "read" && y.by === x.by && y.name === x.name) === i);

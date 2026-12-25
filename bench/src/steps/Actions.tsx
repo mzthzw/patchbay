@@ -5,7 +5,8 @@ import type { Effect } from "../../../src/catalogue/types.ts";
 import { api, type Blueprint, type Hit, type Suggestion } from "../data/api.ts";
 import { callsOf, homeOf, platformFor, telling, useCalls } from "../data/calls.ts";
 import { change, data, nameOf, notice, platform } from "../data/state.ts";
-import { stance, STANCE } from "../lib/access.ts";
+import { ruled } from "../lib/access.ts";
+import { saysRuled } from "../lib/ruled.ts";
 import { diff } from "../lib/patch.ts";
 import { at, useParam } from "../lib/route.ts";
 import { valueOf, wordsOf } from "../lib/shape.ts";
@@ -39,7 +40,7 @@ function All() {
     {q.trim() ? <Found q={q} b={b} name={name} used={used} pick={(id) => void addCall(name, id)} /> : <>
       {some.length > 0 && <section className="fits"><h2>For this job</h2><ul className="rows">{some.map((s) => <li key={s.id}><button type="button" className="row" onClick={() => change(asNamed(b, s.patch), `${s.label} added.`)}>{s.calls?.[0] && <Logo b={b} id={platformFor(b, s.calls[0])?.id ?? ""} />}<span className="row-words"><b>{s.label}</b><span>{s.why}</span></span>{s.effect && <Effect_ e={s.effect} />}<span className="row-end">Add</span></button></li>)}</ul></section>}
       <section className="sec"><h2>Actions</h2>{tools.length ? <ul ref={list} className="rows">{tools.map((t) => { const e = effect(t, callOf); return <li key={t.name} data-key={t.name} id={`tools.${t.name}`} data-share={`part:tools.${t.name}`}><Link className="row act-row" to={at(name, "actions", { action: t.name })}><span className="act-marks">{marksOf(b, t).slice(0, 3).map((p) => <Logo key={p} b={b} id={p} size={22} />)}</span><span className="row-words"><b>{said(t.name)}</b><span>{t.use}</span></span>{e && <Effect_ e={e} />}<Icon name="right" size={14} /></Link></li>; })}</ul> : <p className="note">It has none. Search for one, or let it find calls by itself in a platform below.</p>}</section>
-      <section className="sec"><h2>By platform</h2><ul className="rows">{b.platforms.map((p) => { const here = p.alias ?? p.id, is = stance(b, p, (c) => callOf(c)?.effect); return <li key={here} id={`platforms.${here}`} data-share={`part:platforms.${here}`}><Link className="row" to={at(name, "actions", { platform: here })}><Logo b={b} id={p.id} size={26} /><span className="row-words"><b>{nameOf(p.id)}{p.alias && p.alias !== p.id ? `, ${p.alias}` : ""}</b><span>{is ? STANCE[is] : "Set call by call"}</span></span><Icon name="right" size={14} /></Link></li>; })}</ul></section>
+      <section className="sec"><h2>By platform</h2><ul className="rows">{b.platforms.map((p) => { const here = p.alias ?? p.id, is = ruled(b, p, callOf, (e) => (platform(p.id)?.calls[e] ?? 1) > 0); return <li key={here} id={`platforms.${here}`} data-share={`part:platforms.${here}`}><Link className="row" to={at(name, "actions", { platform: here })}><Logo b={b} id={p.id} size={26} /><span className="row-words"><b>{nameOf(p.id)}{p.alias && p.alias !== p.id ? `, ${p.alias}` : ""}</b><span>{is ? saysRuled(is) : "Set call by call"}</span></span><Icon name="right" size={14} /></Link></li>; })}</ul></section>
     </>}
   </>;
 }

@@ -28,7 +28,7 @@ export function Base({ name, home }: { name: string; home?: Home }) {
   useEffect(() => { if (!bases.get().all) void loadBases(); }, []);
   const b = bases.use((s) => s.all?.find((x) => x.name === name)), all = bases.use((s) => s.all), bad = bases.use((s) => s.bad), busy = bases.use((s) => s.busy[name]), agent = data.use((s) => s.name), use = data.use((s) => home ? undefined : s.agent?.blueprint.knowledge?.find((u) => u.base === name)), [tab, setTab] = useParam("tab"), ready = useBits(1) > 0;
   const up = <p className="up"><Link className="text" to={home?.to ?? at(agent, "knowledge")}><Icon name="left" size={14} />{home?.says ?? "Knowledge"}</Link></p>;
-  if (!all) return <>{up}{bad ? <Failed says={bad} again={() => void loadBases()} /> : <Waiting n={5} tall={50} />}</>; if (!b) return <>{up}<h1>There is no base called {name}</h1></>;
+  if (!all) return <>{up}{bad ? <Failed says={bad} again={() => void loadBases()} /> : <Waiting n={5} tall={50} />}</>; if (!b) return <>{up}<h1>There is no base called {name}</h1><p className="lead">It may have been renamed or removed.</p></>;
   const x = b.built, on = (["sources", "ask", "against", "tests", "settings"].includes(tab ?? "") ? tab : "sources") as Tab;
   const off = () => { change({ knowledge: { [name]: null } }, `It no longer uses ${b.title}.`); go(at(agent, "knowledge")); };
   return <>{up}<div className="kb-top"><h1>{b.title}</h1>{!home && <Menu label={`More for ${b.title}`} items={[use ? { says: "Take it off this agent", act: off } : { says: "Add it to this agent", act: () => attach(name, b.title) }]} />}</div>

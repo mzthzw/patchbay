@@ -6,12 +6,12 @@ import { books, changeBook, keyOf, loadBook, look, nextId, patchRule, type BookF
 import { data } from "../data/state.ts";
 import { fits } from "../lib/find.ts";
 import { at, go, useParam } from "../lib/route.ts";
-import { saysOn, shown } from "../lib/ruled.ts";
+import { saysOn, shown, told } from "../lib/ruled.ts";
 import { plainName } from "../reading/plain.ts";
 import { cx, many } from "../lib/words.ts";
 import { Failed, Icon, Label, Menu, Pick, Search, Tabs, Waiting } from "../ui/index.ts";
 import { Link } from "../ui/Link.tsx";
-import { hold, letGo } from "./Rules.tsx";
+import { Frame, hold, letGo } from "./Rules.tsx";
 
 const One = lazy(() => import("./Rule.tsx")), Decide = lazy(() => import("./Decide.tsx")), Case = lazy(() => import("./Case.tsx")), Speak = lazy(() => import("./Speak.tsx"));
 type Tab = "rules" | "tables" | "try" | "words"; const TABS: Tab[] = ["rules", "tables", "try", "words"], NONE: never[] = [];
@@ -20,19 +20,22 @@ export type At = (q?: Record<string, string | undefined>) => string;
 export default function Rulebook({ name }: { name: string }) {
   const b = books.use((s) => s.full[name]), none = books.use((s) => s.missing[name]), agent = data.use((s) => s.name), bp = data.use((s) => s.agent?.blueprint), got = books.use((s) => s.looked[name]), busy = books.use((s) => s.looking[name]), [rule] = useParam("rule"), [table] = useParam("table"), [tab, setTab] = useParam("tab");
   useEffect(() => { void loadBook(name).then(() => look(name)); }, [name]);
+  /** The check is waited for, so that what is to be put right does not push the rules down. Where it takes long the rules come first and that goes under them. */
+  const [late, setLate] = useState(false), done = !!got; useEffect(() => { if (done) return; const t = setTimeout(() => setLate(true), 1500); return () => clearTimeout(t); }, [done]);
   const here: At = (q) => at(agent, "rules", { book: name, ...q }), up = <p className="up"><Link className="text" to={rule || table ? here(table ? { tab: "tables" } : {}) : at(agent, "rules")}><Icon name="left" size={14} />{rule || table ? b?.title ?? name : "Rules"}</Link></p>;
-  if (!b) return <>{up}{none === "none" ? <h1>There is no rule book called {name}</h1> : none ? <Failed says={none} again={() => void loadBook(name)} /> : <Waiting n={8} tall={52} />}</>;
-  const found = got?.got.findings ?? NONE, wait = <Waiting n={6} tall={52} />;
-  if (rule) return <>{up}<Suspense fallback={wait}><One key={rule} b={b} id={rule} here={here} found={found} /></Suspense></>;
-  if (table) return <>{up}<Suspense fallback={wait}><Decide key={table} b={b} id={table} here={here} /></Suspense></>;
+  if (!b && !none) return <Frame book={name} />; if (!b) return <>{up}{none === "none" ? <h1>There is no rule book called {name}</h1> : <><h1>Not loaded</h1><Failed says={none ?? ""} again={() => void loadBook(name)} /></>}</>;
+  const found = got?.got.findings ?? NONE, wait = <Waiting n={6} tall={52} />, frame = <Frame book={name} />;
+  if (rule) return <Suspense fallback={frame}>{up}<One key={rule} b={b} id={rule} here={here} found={found} /></Suspense>;
+  if (table) return <Suspense fallback={frame}>{up}<Decide key={table} b={b} id={table} here={here} /></Suspense>;
   const used = bp?.rules.books?.includes(name), on = TABS.includes(tab as Tab) ? tab as Tab : "rules", stops = found.filter((f) => f.level === "stop"), notes = found.filter((f) => f.level === "note" && f.kind !== "settled");
+  const right = stops.length > 0 && <Right b={b} found={stops} here={here} bp={bp} />;
   return <>{up}<div className="kb-top"><h1>{b.title}</h1><Menu label={`More for ${b.title}`} items={[used ? { says: "Take it off this agent", act: () => { letGo(name, b.title); go(at(agent, "rules")); } } : { says: "Hold this agent to it", act: () => hold(name, b.title) }]} /></div>
-    <p className="rl-state" aria-live="polite">{many(b.rules.length, "rule")}{b.tables?.length ? `, ${many(b.tables.length, "table")}` : ""}. {!got ? "Looking it over" : stops.length ? <b>{many(stops.length, "thing")} to put right.</b> : "Nothing to put right."}{got && busy ? " Looking again" : ""}</p>
+    <p className="rl-state" aria-live="polite">{many(b.rules.length, "rule")}{b.tables?.length ? `, ${many(b.tables.length, "table")}` : ""}. {!got ? "Checking the rules" : stops.length ? <b>{many(stops.length, "thing")} to put right.</b> : "Nothing to put right."}{got && busy ? " Checking again" : ""}</p>
     {b.agents.length > 1 && <p className="note">{many(b.agents.length, "agent")} are held to it. A change here is a change for all of them.</p>}
     {!used && <p className="kb-when"><button type="button" className="button" onClick={() => hold(name, b.title)}>Hold this agent to it</button></p>}
     {b.faults.length > 0 && <ul className="rows rl-faults" role="alert">{b.faults.map((f, i) => <li key={i} className="item"><span className="row-words"><b>{f.says}</b><span>{f.line ? `rules/${name}.yaml, line ${f.line}` : f.at}</span></span></li>)}</ul>}
     <div className="rl-tabs"><Tabs<Tab> label={b.title} value={on} onChange={(t) => setTab(t === "rules" ? "" : t)} tabs={[{ id: "rules", says: "Rules", n: b.rules.length }, { id: "tables", says: "Tables", ...(b.tables?.length ? { n: b.tables.length } : {}) }, { id: "try", says: "Try a case" }, { id: "words", says: "Facts and words" }]}>
-      {on === "rules" ? <>{stops.length > 0 && <Right b={b} found={stops} here={here} bp={bp} />}<Rules b={b} bp={bp} here={here} found={stops} />{notes.length > 0 && <Notes b={b} bp={bp} found={notes} here={here} />}</> : on === "tables" ? <Tables b={b} here={here} found={stops} /> : <Suspense fallback={wait}>{on === "try" ? <Case b={b} here={here} /> : <Speak b={b} here={here} />}</Suspense>}
+      {on === "rules" ? !done && !late && b.rules.length > 0 ? <section className="sec" aria-hidden><Waiting n={8} tall={62} /></section> : <>{!late && right}<Rules b={b} bp={bp} here={here} found={stops} />{late && right}{notes.length > 0 && <Notes b={b} bp={bp} found={notes} here={here} />}</> : on === "tables" ? <Tables b={b} here={here} found={stops} /> : <Suspense fallback={wait}>{on === "try" ? <Case b={b} here={here} /> : <Speak b={b} here={here} />}</Suspense>}
     </Tabs></div></>;
 }
 
@@ -42,7 +45,7 @@ export default function Rulebook({ name }: { name: string }) {
 export const Example = ({ b, of }: { b: BookFull; of: Record<string, unknown> }) => <dl className="rl-example">{Object.entries(of).map(([k, v]) => <div key={k}><dt>{plainName(k.replaceAll(".", " "))}</dt><dd>{shown(v, b.facts?.[k], b.currency)}</dd></div>)}</dl>;
 /** A case on its way from one page to the one where it is tried. */
 export const carried: { book: string; on: string; given: Record<string, unknown> } = { book: "", on: "", given: {} };
-const plainly = (s: string) => `${s.charAt(0).toUpperCase()}${s.slice(1)}${/[.?!]$/.test(s) ? "" : "."}`;
+const cased = (s: string) => `${s.charAt(0).toUpperCase()}${s.slice(1)}${/[.?!]$/.test(s) ? "" : "."}`;
 
 function Right({ b, bp, found, here }: { b: BookFull; bp: Blueprint | undefined; found: Finding[]; here: At }) {
   const all = found.toSorted((x, y) => Number(y.kind === "disagree") - Number(x.kind === "disagree"));
@@ -60,12 +63,13 @@ function Against({ b, bp, f, here }: { b: BookFull; bp: Blueprint | undefined; f
 const placeOf = (b: BookFull, f: Finding, here: At): { to: string; says: string } | null => { const [part, id] = f.at; if (part === "rules" && id) { const r = b.rules.find((x) => x.id === id); return r ? { to: here({ rule: keyOf(r) }), says: `Open ${id}` } : null; } if (part === "tables" && id) return { to: here({ table: id }), says: "Open the table" }; return part === "facts" || part === "words" ? { to: here({ tab: "words" }), says: "Open facts and words" } : null; };
 const HEAD: Partial<Record<Finding["kind"], string>> = { gap: "A case no row covers", overlap: "Two rows for one case", never: "A row that can never apply", unread: "Cannot be read", unknown: "Something it does not know", kind: "Two kinds that cannot be compared", test: "A test that comes out wrong", sentence: "The sentence and the condition differ", stuck: "Cannot be worked out", "cannot tell": "Cannot be told" };
 export function Fault({ b, f, here }: { b: BookFull; f: Finding; here?: At }) {
-  const to = here && placeOf(b, f, here), id = f.at[1], name = f.at[0] === "tables" ? b.tables?.find((t) => t.id === id)?.about : f.at[0] === "rules" ? id : ""; return <><h3>{HEAD[f.kind] ?? "To put right"}{here && name ? <small>{name}</small> : null}</h3><p>{plainly(f.says)}</p>{f.pointed && <pre className="rl-pointed">{f.pointed}</pre>}{to && <div className="rl-do"><Link className="button button-2" to={to.to}>{to.says}</Link></div>}</>;
+  const bp = data.use((s) => s.agent?.blueprint);
+  const to = here && placeOf(b, f, here), id = f.at[1], name = f.at[0] === "tables" ? b.tables?.find((t) => t.id === id)?.about : f.at[0] === "rules" ? id : ""; return <><h3>{HEAD[f.kind] ?? "To put right"}{here && name ? <small>{name}</small> : null}</h3><p>{cased(told(f.says, b, bp))}</p>{f.pointed && <pre className="rl-pointed">{f.pointed}</pre>}{to && <div className="rl-do"><Link className="button button-2" to={to.to}>{to.says}</Link></div>}</>;
 }
 function Notes({ b, bp, found, here }: { b: BookFull; bp: Blueprint | undefined; found: Finding[]; here: At }) {
   /** "on: [a, b]" is what the checker would write in its place. */
   const more = (f: Finding) => { const r = f.at[0] === "rules" ? b.rules.find((x) => x.id === f.at[1]) : undefined, on = f.kind === "way round" ? /^on: \[(.+)\]$/.exec(f.fixes?.[0] ?? "")?.[1]?.split(",").map((x) => x.trim()) : undefined; return r && on ? { r, on: [...new Set([...[r.on].flat(), ...on])], added: on.find((x) => ![r.on].flat().includes(x)) } : null; };
-  return <section className="sec"><h2>Worth a look</h2><ul className="rows">{found.map((f, i) => { const m = more(f), to = placeOf(b, f, here); return <li key={i} className="item rl-note"><span className="row-words"><b>{m?.added ? `${saysOn(bp, m.added)} does the same as what ${m.r.id} watches` : plainly(f.says)}</b><span>{m?.added ? `No rule here watches it. ${m.r.says}` : f.at[1] ?? ""}</span></span>{m ? <button type="button" className="button button-2" onClick={() => void changeBook(b.name, patchRule(b, keyOf(m.r), { ...m.r, on: m.on }), `${m.r.id} watches it too.`)}>Watch it too</button> : to && <Link className="text" to={to.to}>{to.says}</Link>}</li>; })}</ul></section>;
+  return <section className="sec"><h2>Worth a look</h2><ul className="rows">{found.map((f, i) => { const m = more(f), to = placeOf(b, f, here); return <li key={i} className="item rl-note"><span className="row-words"><b>{m?.added ? `${saysOn(bp, m.added)} does the same as what ${m.r.id} watches` : cased(told(f.says, b, bp))}</b><span>{m?.added ? `No rule here watches it. ${m.r.says}` : f.at[1] ?? ""}</span></span>{m ? <button type="button" className="button button-2" onClick={() => void changeBook(b.name, patchRule(b, keyOf(m.r), { ...m.r, on: m.on }), `${m.r.id} watches it too.`)}>Watch it too</button> : to && <Link className="text" to={to.to}>{to.says}</Link>}</li>; })}</ul></section>;
 }
 
 // ---- the rules, read down

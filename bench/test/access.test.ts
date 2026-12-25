@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Access, Blueprint } from "../../src/blueprint/types.ts";
 import type { AccessTree } from "../../src/server/api.ts";
-import { after, guess, isOf, limit, patchTo, put, stance, whole, type Own } from "../src/lib/access.ts";
+import { after, guess, isOf, limit, patchTo, put, ruled, unasked, whole, type Own } from "../src/lib/access.ts";
+import { exceptions, saysRuled, saysRuledShort } from "../src/lib/ruled.ts";
 import { diff, merge, reverse } from "../src/lib/patch.ts";
 
 test("a list can be patched by name, and put back as it was", () => {
@@ -33,7 +34,10 @@ test("the table shows a change before the server has", () => {
   assert.deepEqual(["yes", "ask", "no", "mixed"].map((x) => after(x as "yes")), ["ask", "no", "yes", "ask"]);
 });
 test("what a platform comes to in a few words", () => {
-  const b = (access: Access | undefined, tools: unknown[] = []) => ({ platforms: [{ id: "xero", as: "service", auth: "", ...(access ? { access } : {}) }], tools, rules: { ask: {} } }) as unknown as Blueprint, say = (a?: Access, t?: unknown[]) => { const x = b(a, t); return stance(x, x.platforms[0]!, (id) => id.endsWith("void") ? "delete" : id.endsWith("get") ? "read" : undefined); };
+  const b = (access: Access | undefined, tools: unknown[] = []) => ({ platforms: [{ id: "xero", as: "service", auth: "", ...(access ? { access } : {}) }], tools, rules: { ask: {} } }) as unknown as Blueprint, get = (a?: Access, t?: unknown[]) => { const x = b(a, t); return ruled(x, x.platforms[0]!, (id) => id.endsWith("void") ? { effect: "delete" } : id.endsWith("get") ? { effect: "read" } : undefined); }, say = (a?: Access) => get(a)?.is;
   assert.equal(say(), "ask"); assert.equal(say({ all: "read" }), "read"); assert.equal(say({ all: "none" }), "nothing"); assert.equal(say({ usual: { create: "yes" } }), "free"); assert.equal(say({ all: "read", calls: { "xero.accounting.invoices.void": "ask" } }), "ask"); assert.equal(say({ all: "read", calls: { "xero.unknown": "yes" } }), undefined);
-  assert.equal(say(undefined, [{ name: "v", ask: "never", steps: [{ id: "a", call: "xero.accounting.invoices.void" }] }]), "free");
+  // An action that asks for itself is not the platform's rule: the platform still asks, and the action is named.
+  const own = get(undefined, [{ name: "v", ask: "never", steps: [{ id: "a", call: "xero.accounting.invoices.void" }] }, { name: "g", ask: "always", steps: [{ id: "a", call: "xero.accounting.invoices.get" }] }])!;
+  assert.equal(own.is, "ask"); assert.deepEqual(own.buts, [{ by: "action", name: "v", effect: "delete", is: "yes" }, { by: "action", name: "g", effect: "read", is: "ask" }]); assert.deepEqual(unasked(own).map((x) => x.name), ["v"]); assert.equal(saysRuledShort(own), "1 write unasked"); assert.equal(saysRuled(own), "Asks before it writes, except for V");
+  assert.deepEqual(exceptions(own.buts).map((x) => x.says), ["Delete goes ahead for", "Read asks first for"]); assert.equal(saysRuledShort(get({ usual: { create: "yes" } })!), "Writes unasked");
 });
