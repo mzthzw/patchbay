@@ -6,6 +6,7 @@ import { between, onto } from "../lib/onto.ts";
 import { keepSame, merge } from "../lib/patch.ts";
 import { go, guideAt, where } from "../lib/route.ts";
 import { store } from "../lib/store.ts";
+import { follow } from "../lib/stream.ts";
 import { api, Refused, type AgentFull, type AgentRow, type Parts, type PlatformRow } from "./api.ts";
 import { Left, savedOver, shown } from "./save.ts";
 
@@ -80,7 +81,7 @@ const put = (name: string, how: (t: Talk) => Partial<Talk>) => data.set((s) => {
 const heard = new Set<(e: Event) => void>();
 /** Hears events as they happen, not those told again after a break. */
 export const live = (fn: (e: Event) => void) => { heard.add(fn); return () => void heard.delete(fn); };
-let last = 0, lastAt = 0, waitingFor: Event[] = [], due = 0, source: EventSource | null = null, tries = 0;
+let last = 0, lastAt = 0, waitingFor: Event[] = [], due = 0;
 
 function take(events: Event[]) {
   const by = new Map<string, Talk>(); const all = data.get().talks; let fresh = false, list = false, marks = false;
@@ -102,10 +103,9 @@ function take(events: Event[]) {
 }
 function flush() { due = 0; const events = waitingFor; waitingFor = []; if (events.length) take(events); for (const e of events) if (Date.now() - e.at < 3000) for (const fn of heard) fn(e); }
 
-export function listen() {
-  if (source) return; const es = source = new EventSource(`/api/events?after=${last}`);
-  es.onopen = () => { const was = data.get().link; tries = 0; data.set({ link: "up" }); if (was === "down") { void refresh(); void loadAgents(); void loadPlatforms(); void loadParts(); } };
-  es.onmessage = (m) => { let e: Event; try { e = JSON.parse(m.data as string) as Event; } catch { return; } if (e.n <= last && e.at <= lastAt) return; last = e.n; lastAt = Math.max(lastAt, e.at); waitingFor.push(e); due ||= requestAnimationFrame(flush); };
-  es.onerror = () => { es.close(); source = null; data.set({ link: "down" }); setTimeout(listen, Math.min(4000, 400 * 2 ** tries++)); };
-}
+const listen = () => follow({
+  name: "patchbay-events", url: (after) => `/api/events?after=${after}`, numbered: ["message"], after: () => last,
+  hear: (_, text) => { let e: Event; try { e = JSON.parse(text) as Event; } catch { return; } if (e.n <= last && e.at <= lastAt) return; last = e.n; lastAt = Math.max(lastAt, e.at); waitingFor.push(e); due ||= requestAnimationFrame(flush); },
+  link: (up) => { const was = data.get().link; data.set({ link: up ? "up" : "down" }); if (up && was === "down") { void refresh(); void loadAgents(); void loadPlatforms(); void loadParts(); } },
+});
 export function begin() { void loadPlatforms(); void loadParts(); void loadAgents(); listen(); const follow = () => { const r = where.get().route; if (r.agent) open(r.agent); else if (r.view === "new") open(""); }; where.on(follow); follow(); }

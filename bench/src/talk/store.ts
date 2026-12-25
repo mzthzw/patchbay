@@ -9,6 +9,7 @@ import { expected, point } from "../lib/filled.ts";
 import { at as stepAt, go, parse, STEPS, where } from "../lib/route.ts";
 import { called } from "./who.ts";
 import { store } from "../lib/store.ts";
+import { follow } from "../lib/stream.ts";
 import type { Step } from "../app/screens.ts";
 import { same } from "./asked.ts";
 import { marker, stepOf, type Filled } from "./marks.ts";
@@ -35,7 +36,7 @@ async function ask<T>(path: string, body?: unknown): Promise<T> {
 const words = (e: unknown) => e instanceof Error ? e.message : String(e);
 
 // ---- the list
-let made = turner(), all: Entry[] = [], last = 0, marks = marker(""), source: EventSource | null = null, tries = 0;
+let made = turner(), all: Entry[] = [], last = 0, marks = marker(""), tries = 0;
 const fresh = new Map<string, number>();
 /** Whether something came just now, and so is to be seen coming. What came while the column was closed is there when it opens. */
 export const isFresh = (id: string) => performance.now() - (fresh.get(id) ?? -1e9) < 1500;
@@ -70,12 +71,15 @@ async function load() {
   try { const got = await ask<{ entries: Entry[]; state: Who }>(""); if (!all.length && got.entries.length) last = got.entries[0]!.n - 1; const first = all.length ? talk.get().first : got.entries[0]?.n ?? 1; if (all.length && (got.entries[0]?.n ?? 0) > last + 1) { made = turner(); all = []; last = got.entries[0]!.n - 1; } take(got.entries, false); talk.set({ who: got.state, first, ready: true, bad: "" }); listen(); }
   catch (e) { talk.set({ bad: words(e), ready: true, link: "down" }); setTimeout(() => void load(), Math.min(8000, 600 * 2 ** tries++)); }
 }
+let listens = false, heard = 0;
 function listen() {
-  if (source) return; const es = source = new EventSource(`/api/talk/events?after=${last}`);
-  es.onopen = () => { tries = 0; talk.set({ link: "up", bad: "" }); };
-  es.addEventListener("entry", (m) => { waiting.push(JSON.parse((m as MessageEvent<string>).data) as Entry); due ||= setTimeout(flush, 16); });
-  es.addEventListener("live", (m) => hear(JSON.parse((m as MessageEvent<string>).data) as Live));
-  es.onerror = () => { es.close(); source = null; talk.set({ link: "down" }); setTimeout(listen, Math.min(4000, 400 * 2 ** tries++)); };
+  if (listens) return; listens = true; heard = last;
+  follow({
+    name: "patchbay-talk", url: (after) => `/api/talk/events?after=${after}`, numbered: ["entry"], loose: ["live"], after: () => heard,
+    hear: (kind, text) => { if (kind === "live") { hear(JSON.parse(text) as Live); return; } const e = JSON.parse(text) as Entry; if (e.n <= heard) return; heard = e.n; waiting.push(e); due ||= setTimeout(flush, 16); },
+    link: (up) => talk.set(up ? { link: "up", bad: "" } : { link: "down" }),
+    now: () => { if (waiting.length) flush(); const { who, live } = talk.get(); return { who, live }; }, be: (now) => { if (waiting.length) flush(); talk.set(now as Pick<State, "who" | "live">); },
+  });
 }
 let waiting: Entry[] = [], due: ReturnType<typeof setTimeout> | undefined;
 function flush() { due = undefined; const some = waiting; waiting = []; take(some, true); }

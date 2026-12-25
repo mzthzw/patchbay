@@ -74,3 +74,11 @@ whatever they let it do; from Patchbay it gets the commands any coding agent get
   The limit holds for `started` and `model`, is looked at between turns, and one turn can pass it. Codex gives tokens and no
   price, so the limit does not hold it. A joined session is not counted.
 - **Who may call** is the server's door (`src/server/`), not this folder's: `talkRoutes` must be mounted behind it.
+
+## Many tabs
+
+A browser keeps at most six connections to one address, for all its tabs together. So one tab holds the two streams, of the
+agents and of the chat, and passes on what it hears (`bench/src/lib/stream.ts`): a lock says which tab, and when it closes the
+next one goes on from its own last number. The server therefore counts browsers with a page open, not tabs. Over plain http
+under another name than `localhost` a browser gives no locks; there each tab has its own streams while it is on show, so more
+than two windows side by side would still be too many. `bench/test/tabs.test.ts` opens seven tabs in a real browser.
