@@ -72,7 +72,8 @@ test("a sentence, a tool, a call and a test, kept with the agent and told as the
   assert((await raw("GET", `${A}/tries`)).json.length >= 2); assert(all.some((e) => e.type === "call") && all.some((e) => e.type === "test" && e.state === "passed"));
   for (const p of ["/path", "/plan", "/guide", "/added", "/versions", "/made", `/path/play?try=${yes.json.run}`]) { const r = await raw("GET", A + p); assert.equal(r.status, 200, `${p}: ${r.text}`); }
   for (const p of ["/api/me", "/api/people", "/api/platforms", "/api/parts", "/api/library", "/api/library/jobs?limit=5", "/api/connections?agent=late-invoices", "/api/settings", "/api/options?agent=late-invoices", "/api/rules", "/api/find?q=send%20an%20invoice&platforms=xero", "/api/calls/xero.accounting.invoices.email", "/api/platforms/xero/calls", "/api/platforms/xero/calls?q=invoice"]) { const r = await raw("GET", p); assert.equal(r.status, 200, `${p}: ${r.text.slice(0, 300)}`); }
-  assert.equal((await raw("GET", "/api/platforms/nothing/calls")).status, 404);
+  assert.equal((await raw("GET", "/api/platforms/nothing/calls")).status, 404); assert.equal((await raw("GET", "/api/platforms/nothing/events")).status, 404);
+  assert((await raw("GET", "/api/platforms/shopify/events")).json.some((e: { id: string }) => e.id === "ORDERS_CANCELLED")); assert.deepEqual((await raw("GET", "/api/platforms/slack/events")).json, []);
 });
 test("a change in the file reaches an open page, and one that was away gets what it missed", async () => {
   const { raw, s, heard, root } = await up({ watch: true }), first = heard("changed");
@@ -150,4 +151,13 @@ test("handing over while it is tried: the desk is told, a colleague takes it and
 test("a change to an item of a list that is gone is refused by name", async () => {
   const { raw, agent } = await up(), a = await agent(), r = await raw("PATCH", A, { headers: { "if-match": a.revision }, body: { tools: { not_there: { use: "Only this" } } } });
   assert.equal(r.status, 400); assert.match(r.text, /there is no \\"not_there\\" to change; there is /); assert.equal((await agent()).revision, a.revision);
+});
+test("guards: what could go wrong, a guard turned on, who accepts a risk, and tries told one by one and stopped", async () => {
+  const { raw, heard, agent } = await up(), G = `${A}/guards`, was = (await raw("GET", G)).json, sends = was.risks.find((r: { id: string }) => r.id === "sends"); assert(sends && was.attacks.length && !was.tried.length); assert.equal((await raw("GET", "/api/agents/nobody/guards")).status, 404);
+  const now = (await raw("PATCH", G, { body: { on: { "sends.few": true } } })).json; assert.equal(now.risks.find((r: { id: string }) => r.id === "sends").guards.find((g: { id: string }) => g.id === "few").on, true); assert((await agent()).blueprint.guards?.limits?.length); assert.equal(now.revision, (await agent()).revision);
+  assert.equal((await raw("PATCH", G, { body: { on: { "sends.nothing": true } } })).status, 422); assert.equal((await raw("PATCH", G, { body: { accept: { sends: { why: "Few" } } } })).status, 422);
+  assert.equal((await raw("PATCH", G, { body: { accept: { sends: { by: "Ada Quill", why: "Few a day" } } } })).json.risks.find((r: { id: string }) => r.id === "sends").accepted.by, "Ada Quill");
+  const told = heard("tried"), both = await Promise.all([1, 2].map(() => raw("POST", `${G}/attack`, { body: {} }))), run = both.find((x) => x.status === 200)!;
+  assert.deepEqual(both.map((x) => x.status).sort(), [200, 409]); assert.deepEqual(run.json.attacks, (await raw("GET", G)).json.attacks.map((a: { id: string }) => a.id));
+  const one = (await told) as unknown as { agent: string; tried: { attack: string } }; assert.equal(one.agent, "late-invoices"); assert.equal((await raw("POST", `${G}/attack/stop`, { body: {} })).status, 200); assert((await raw("GET", G)).json.tried.some((t: { attack: string }) => t.attack === one.tried.attack), "what was tried stays");
 });

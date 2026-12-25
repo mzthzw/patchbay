@@ -179,6 +179,14 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
   const used = new Set<string>();
   const kinds = new Map<string, { known: Kinds; all: () => string[] }>();
 
+  /** An event is matched by its exact name, so one the platform never sends would never start anything. */
+  function sends(platform: string, event: unknown, at: Path, written: (name: string) => string) {
+    const use = platforms.find((p) => keyOf(p) === platform) ?? platforms.find((p) => p.id === platform), all = use ? shelf.events?.(use.id) ?? [] : [];
+    if (!all.length || typeof event !== "string" || !event || all.some((e) => e.id === event)) return;
+    const title = home.get(use!.alias ?? use!.id)?.name ?? use!.id, n = nearest(event, all.map((e) => e.id), 3, 0.3);
+    say(at, "note", `${title} sends no event called "${event}" that its own list names, so this would not start${n.length ? `; nearest: ${n.join(", ")}` : ""}`, n.map((x) => put(at, written(x))));
+  }
+
   /** A platform that is worked in but not listed. */
   function missingPlatform(head: string, what: string) {
     const found = shelf.platform(head);
@@ -422,7 +430,7 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
       else if (cron && nextTime(cron, s.zone, Date.now()) === undefined) say([...at, "cron"], "stop", `"${s.cron}" never comes round`);
     }
     if (s.on === "event" && !platforms.some((p) => keyOf(p) === s.platform || p.id === s.platform)) say([...at, "platform"], "stop", `it does not work in "${s.platform}"`, nearest(s.platform, platforms.map((p) => p.alias ?? p.id), 1).map((n) => put([...at, "platform"], n)));
-    else if (s.on === "event") used.add(s.platform);
+    else if (s.on === "event") { used.add(s.platform); sends(s.platform, s.event, [...at, "event"], (n) => n); }
     if (s.on === "nothing" || s.on === "condition") {
       const around = blank("starts", "a start");
       const result = call(s.call, isObject(s.with) ? s.with : {}, at, around, { reads: true, why: "a start may only read" });
@@ -598,7 +606,7 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
         if (isObject(s.no) && "stop" in s.no) sentence(s.no.stop, [...sp, "no", "stop"], { ...around, steps: new Map(around.steps).set(s.id, gives) });
       } else if ("wait" in s && isObject(s.wait)) {
         if ("until" in s.wait) condition(s.wait.until, [...sp, "wait", "until"], around);
-        if ("event" in s.wait) condition(s.wait.that, [...sp, "wait", "that"], around);
+        if ("event" in s.wait) { condition(s.wait.that, [...sp, "wait", "that"], around); if (typeof s.wait.event === "string") { const head = platformOf(s.wait.event); sends(head, s.wait.event.slice(head.length + 1), [...sp, "wait", "event"], (n) => `${head}.${n}`); } }
       } else if ("choose" in s && Array.isArray(s.choose)) s.choose.forEach((c, n) => condition(c?.when, [...sp, "choose", n, "when"], around));
       else if ("together" in s && Array.isArray(s.together)) s.together.forEach((line, n) => { if (Array.isArray(line)) flowSteps(line, [...sp, "together", n], around); });
       else if ("each" in s && typeof s.each === "string") {

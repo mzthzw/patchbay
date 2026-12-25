@@ -3,9 +3,9 @@
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { Catalogue, type Hit, type Product, type Related } from "../catalogue/index.ts";
+import { Catalogue, type Absent, type Hit, type Product, type Related } from "../catalogue/index.ts";
 import type { Facts } from "../catalogue/facts.ts";
-import type { Effect, Operation, Platform, Shape } from "../catalogue/types.ts";
+import type { Effect, Operation, Platform, PlatformEvent, Shape } from "../catalogue/types.ts";
 import { taught, type Lesson } from "../runtime/facts.ts";
 import { likeness } from "./words.ts";
 
@@ -28,6 +28,10 @@ export interface Shelf {
   /** The reads that find the ids a call needs. */
   related(id: string): Related[];
   facts(platform: string): Facts | undefined;
+  /** What it tells of by itself, by its own names for them: "ORDERS_CANCELLED". Empty: it has none, or its list was not found. */
+  events?(platform: string): PlatformEvent[];
+  /** Platforms a sentence names that are not in the catalogue, why, and how to bring each in. */
+  absent?(sentence: string): Absent[];
   /** Every name a platform or a part of one goes by, and those a sentence says. */
   products(): Product[];
   named(sentence: string): { platform: string; name: string; in?: string[] }[];
@@ -72,6 +76,8 @@ export function shelfOf(catalogue: Catalogue, from: { facts: string; learned?: s
     related: (id) => catalogue.related(id),
     products: () => catalogue.products(),
     named: (sentence) => catalogue.named(sentence),
+    events: (platform) => catalogue.events(platform),
+    absent: (sentence) => catalogue.absent(sentence),
     facts(platform) {
       if (!rules.has(platform)) rules.set(platform, safe(platform) ? json<Facts>(join(from.facts, `${platform}.json`)) : undefined);
       return rules.get(platform);

@@ -259,7 +259,7 @@ export type Later = { after: string } | { until: string } | { answers: string; b
 /** Somebody in a test. `rights`: what they may do in each platform, whatever the agent may, as the platform itself would hold them to. */
 export interface Actor { id?: string; name?: string; email?: string; groups?: string[]; rights?: Record<string, Access & { /** Records they cannot see: "Invoice INV-0042". */ not?: string[] }> }
 /** `use` is a tool's name. Values may refer to earlier answers as `results.<tool>`. `platform` turns the weather from there on; "is well" ends it. */
-export type Turn = { use: string; with?: Record<string, unknown> } | { say: string } | { /** The model gives no answer at this turn. */ model: "is down" } | { /** What a thinking step of a flow gives back. */ give: Record<string, unknown> } | (Omit<Weather, "does" | "from"> & { does: Weather["does"] | "is well" });
+export type Turn = { use: string; with?: Record<string, unknown> } | { say: string } | { /** The model gives no answer at this turn. */ model: "is down" } | { /** What a thinking step of a flow gives back. */ give: Record<string, unknown> } | (Omit<Weather, "does"> & { does: Weather["does"] | "is well" });
 /**
  * What a practice platform can be made to do to an agent.
  *   is slow            answers after 45 seconds, by the test's own clock

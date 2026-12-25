@@ -2,9 +2,10 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { agentsIn, basesIn, openAgent } from "../blueprint/agents.ts";
-import type { Effect, Operation } from "../catalogue/types.ts";
+import type { Effect, Operation, PlatformEvent } from "../catalogue/types.ts";
 import { heard, type Heard } from "../guide/heard.ts";
 import type { AgentFull, CallRow, CallsOf, JobRow, Jobs, Library, Logo, Parts, PlatformRow, Settings } from "./api.ts";
+import { openBase } from "../knowledge/base.ts";
 import { copyExample, examplesIn, Taken, type Example } from "./examples.ts";
 import { job, library, like, shelf as jobShelf } from "./jobs.ts";
 import { marksAt, type Marks } from "./marks.ts";
@@ -24,11 +25,12 @@ function platforms(w: World): PlatformRow[] {
   const own = new Set(json<{ platform: string }[]>(join(w.root, "catalogue/own.json"), []).map((x) => x.platform)), m = marksOf(w);
   return w.shelf.platforms().map((p) => { const s = w.catalogue.summary(p.id); return { id: p.id, name: p.name, vendor: p.vendor, category: p.category, does: p.does, logo: m.of(p.id), calls: s?.effects ?? NONE, auth: [...new Set(p.auth.map((a) => a.kind))], ...(s?.operations ? {} : { need: own.has(p.id) ? "own" as const : "pull" as const }) }; });
 }
+const titleOfBase = (root: string, name: string) => { try { return openBase(root, name)?.raw.title || name; } catch { return name; } };
 function libraryOf(w: World): Library {
   const all = agentsIn(w.root).flatMap((n) => { try { return [openAgent(w.root, n).sheet.blueprint]; } catch { return []; } }), index = w.catalogue.index();
   return {
     platforms: w.shelf.platforms().length, calls: index.operations, jobs: jobShelf().length,
-    bases: basesIn(w.root).map((b) => ({ ...b, title: b.name, agents: all.filter((a) => (a.knowledge ?? []).some((k) => k.base === b.name)).map((a) => a.name) }) as unknown as Library["bases"][number]),
+    bases: basesIn(w.root).map((b) => ({ ...b, title: titleOfBase(w.root, b.name), agents: all.filter((a) => (a.knowledge ?? []).some((k) => k.base === b.name)).map((a) => a.name) }) as unknown as Library["bases"][number]),
     books: rowsOf(w.root).map((b) => ({ ...b, agents: all.filter((a) => (a.rules?.books ?? []).includes(b.name)).map((a) => a.name) })),
     flows: all.flatMap((a) => (a.flows ?? []).map((f) => ({ id: f.id, title: f.title ?? f.id, about: f.about ?? "", agent: a.name, steps: f.steps.length }))),
   };
@@ -37,6 +39,7 @@ type Heard1 = Heard & { logo?: Logo };
 
 export const about: Route[] = [
   { at: "GET /api/platforms", run: (_, w) => platforms(w) },
+  { at: "GET /api/platforms/:id/events", run({ at }, w): PlatformEvent[] { if (!w.shelf.platform(at.id!)) throw nowhere(`There is no platform "${at.id}"`); return w.shelf.events?.(at.id!) ?? []; } },
   {
     at: "GET /api/platforms/:id/calls", run({ at, q }, w): CallsOf[] | CallRow[] {
       if (!w.shelf.platform(at.id!)) throw nowhere(`There is no platform "${at.id}"`);

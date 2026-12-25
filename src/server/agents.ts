@@ -12,6 +12,7 @@ import { fetched } from "../guide/local.ts";
 import { plan } from "../guide/plan.ts";
 import { lay, without } from "../guide/lay.ts";
 import { settleTool, toolFor } from "../guide/tools.ts";
+import type { Operation } from "../catalogue/types.ts";
 import type { Changed, Done } from "../guide/types.ts";
 import { answer, decide, where, type Mode } from "../guide/where.ts";
 import { added, keep, leaveOut } from "../guide/parts.ts";
@@ -39,6 +40,8 @@ const levelOf = (v: unknown): Mode => (v === "basic" || v === "advanced" ? { lev
 // ---- the guide
 const stand = (a: Ask, w: World) => { const s = w.books.stand(nameIn(a)); return { s, seen: w.books.seen(nameIn(a), { agent: s.agent, problems: s.problems }) }; };
 const asked = (b: Blueprint) => String((b as { asked?: string }).asked ?? b.job ?? "");
+/** How this platform counts money here, and in which currency the company does, for a tool that takes an amount. */
+const counts = (b: Blueprint, op: Operation, w: World) => { const money = b.platforms.find((p) => p.id === op.id.split(".")[0])?.money, currency = houseOf(w.root)?.set["company.currency"]; return { ...(money ? { money } : {}), ...(typeof currency === "string" ? { currency } : {}) }; };
 export const planOf = (b: Blueprint, w: World) => { const brought = b.name ? broughtFor(w.root, b.name) : undefined; return plan(asked(b), w.shelf, { zone, house: houseOf(w.root), bases: basesIn(w.root).map((x) => ({ name: x.name })), ...(brought ? { brought } : {}) }); };
 async function settled(a: Ask, w: World) {
   const { body } = a, mode = levelOf(body.level), from = a.from();
@@ -174,7 +177,7 @@ export const agents: Route[] = [
   {
     at: `POST ${A}/tool`, may: "try", run(a, w) {
       const b = w.books.stand(nameIn(a)).agent.sheet.blueprint, id = text(a.body.call, "which call"), op = w.shelf.get(id); if (!op) throw nowhere(`There is no call "${id}"`, w.shelf.near(id).slice(0, 3).map((x) => `patchbay show ${x}`));
-      const tool = toolFor(op, w.shelf, { taken: b.tools.map((t) => t.name), zone }), p = op.id.split(".")[0]!;
+      const tool = toolFor(op, w.shelf, { taken: b.tools.map((t) => t.name), zone, ...counts(b, op, w) }), p = op.id.split(".")[0]!;
       try { return settleTool(tool, b.platforms.find((x) => x.id === p) ?? { id: p, as: "service", auth: "" } as never, w.shelf); } catch { return tool; }
     },
   },
@@ -236,7 +239,7 @@ function suggest(b: Blueprint, step: StepId, w: World): Suggestion[] {
   const p = planOf(b, w), have = new Set(b.tools.flatMap((t) => t.steps.flatMap((s) => ("call" in s ? [s.call] : []))));
   if (step === "platforms") for (const x of p.platforms) if (!x.missing && !b.platforms.some((y) => y.id === x.platform)) out.push({ id: x.id, step, label: x.name, why: x.why, patch: { platforms: { [x.platform]: { id: x.platform, as: "service", auth: w.shelf.platform(x.platform)?.auth[0]?.kind ?? "key" } } } });
   if (step === "actions") {
-    const mine = b.platforms.map((x) => x.id), put = (id: string, why: string) => { const op = w.shelf.get(id); if (!op || have.has(id) || !mine.includes(op.id.split(".")[0]!)) return; have.add(id); const t = toolFor(op, w.shelf, { taken: b.tools.map((x) => x.name), zone }); out.push({ id: `actions.${id}`, step, label: op.title, why, patch: { tools: { [t.name]: t } }, effect: op.effect, calls: [id] }); };
+    const mine = b.platforms.map((x) => x.id), put = (id: string, why: string) => { const op = w.shelf.get(id); if (!op || have.has(id) || !mine.includes(op.id.split(".")[0]!)) return; have.add(id); const t = toolFor(op, w.shelf, { taken: b.tools.map((x) => x.name), zone, ...counts(b, op, w) }); out.push({ id: `actions.${id}`, step, label: op.title, why, patch: { tools: { [t.name]: t } }, effect: op.effect, calls: [id] }); };
     for (const x of p.actions) put(x.call, x.why);
     if (mine.length) for (const h of w.shelf.find(b.job || b.title, { platforms: mine, limit: 12 })) if (out.length < 8) put(h.id, `Close to what it is for, in ${w.shelf.platform(h.platform)?.name ?? h.platform}`);
   }

@@ -46,6 +46,7 @@ export interface PlatformRow { id: string; name: string; vendor: string; categor
 /** From catalogue/logos/logos.json. A platform with no entry there comes with colour #6b6b6b and no file. */
 export interface Logo { /** Under /logos/. Absent: draw the name. */ file?: string; /** Brand colour, for the cable. */ colour: string; /** Mark for dark ground, where the usual one would not show. */ dark?: string; /** Needs a white tile on dark ground. */ tile?: boolean }
 
+/** GET /api/platforms/:id/events gives PlatformEvent[] of src/catalogue/types.ts, the vendor's own names for what it tells of. Empty where its list was not found. */
 /** GET /api/platforms/:id/calls gives CallsOf[], one for each kind of record. With ?record= or ?q= it gives CallRow[], 400 at most. */
 export interface CallsOf { record: string; calls: Partial<Record<Effect, number>> }
 export interface CallRow { id: string; title: string; effect: Effect; method: string; path: string; record: string; deprecated?: true }

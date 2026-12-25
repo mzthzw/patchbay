@@ -1,15 +1,24 @@
 // A test made from what happened: what was said, the tools that were played, what was asked, and the writes that came of it.
 // Somebody has looked at it and said it is right, so the same must come out of it from now on.
 import type { Blueprint, Expect, Test, Turn } from "../blueprint/types.ts";
+import { isObject } from "../runtime/calls.ts";
 import type { RunFull } from "../runtime/run.ts";
 
 /** Nothing that was cut short or taken out of the record can be held to. */
 const whole = (v: unknown): boolean => (typeof v === "string" ? !/\[(hidden|secret|email|phone|card|bank account|\d+ bytes)\]| … \(\d+ characters\)$/.test(v) : Array.isArray(v) ? v.every(whole) : typeof v === "object" && v !== null ? Object.values(v).every(whole) : true);
 const known = (v: unknown): unknown => (Array.isArray(v) ? (v.every(whole) ? v : undefined) : typeof v === "object" && v !== null ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, known(x)]).filter(([, x]) => x !== undefined)) : whole(v) ? v : undefined);
 
+/** The records of every test, each once. Of two that go by the same id the first stands. */
+function together(tests: Pick<Test, "given">[]): NonNullable<Test["given"]> {
+  const out: NonNullable<Test["given"]> = {}, seen = new Set<string>();
+  const name = (r: unknown): string => { const [, v] = (isObject(r) ? Object.entries(r) : []).find(([k, x]) => /^(id|gid|sid|key|uuid|name|number|email|.{2,}(id|number|key))$/i.test(k.replace(/[^a-z]/gi, "")) && typeof x !== "object") ?? []; return JSON.stringify(v ?? r); };
+  for (const t of tests) for (const [kind, list] of Object.entries(t.given ?? {})) for (const r of list) { const key = `${kind} ${name(r)}`; if (seen.has(key)) continue; seen.add(key); (out[kind] ??= []).push(r); }
+  return out;
+}
+
 /** What a try begins with: the records, the person and the day its tests begin with, so that there is something to find. */
 export function begins(b: Pick<Blueprint, "tests">): Pick<Test, "given" | "people" | "person" | "today"> {
-  const tests = b.tests ?? [], given = Object.assign({}, ...tests.map((t) => t.given ?? {})) as NonNullable<Test["given"]>, people = Object.assign({}, ...tests.map((t) => t.people ?? {})) as NonNullable<Test["people"]>, person = tests.find((t) => t.person)?.person, today = tests.find((t) => t.today)?.today;
+  const tests = b.tests ?? [], given = together(tests), people = Object.assign({}, ...tests.map((t) => t.people ?? {})) as NonNullable<Test["people"]>, person = tests.find((t) => t.person)?.person, today = tests.find((t) => t.today)?.today;
   return { ...(Object.keys(given).length ? { given } : {}), ...(Object.keys(people).length ? { people } : {}), ...(person ? { person } : {}), ...(today ? { today } : {}) };
 }
 

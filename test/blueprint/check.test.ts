@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { check, inspect } from "../../src/blueprint/check.ts";
 import { change, patched, read } from "../../src/blueprint/file.ts";
+import type { Blueprint } from "../../src/blueprint/types.ts";
 import { CHASER, shelf } from "../help/ledger.ts";
 
 const s = shelf();
@@ -213,4 +214,11 @@ test("a rule that reads from a call the agent does not have is stopped before it
   assert.deepEqual(check(patched(patched(read(CHASER).blueprint, patch), p!.fixes![0]!.patch) as never, s, book("ledger.customers.get")).filter((x) => x.level === "stop"), []);
   assert.match(on("ledger.customer.gt")[0]!.says, /there is no call .*nearest: ledger\.customers/); assert.match(on("payroll.workers.get")[0]!.says, /there is no call|does not work in/);
   assert.deepEqual(on("ledger.invoices.list"), []);
+});
+test("an event the platform never sends is noted, with the nearest it does, and nothing is said where its list is not known", () => {
+  const events = (list: string[]) => ({ ...shelf(), events: () => list.map((id) => ({ id, says: id })) }), b = structuredClone(read(CHASER).blueprint) as Blueprint;
+  b.starts.push({ on: "event", platform: "ledger", event: "invoice.overdu", do: "Chase it" } as never);
+  const said = (list: string[]) => inspect(b, events(list) as never).problems.filter((p) => p.at.endsWith(".event"));
+  const [p] = said(["invoice.overdue", "payment.made"]); assert.equal(p!.level, "note"); assert.match(p!.says, /sends no event called "invoice\.overdu".*nearest: invoice\.overdue/); assert.equal(p!.fixes!.length > 0, true);
+  assert.deepEqual(said([]), []); assert.deepEqual(said(["invoice.overdu"]), []);
 });
