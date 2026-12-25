@@ -10,10 +10,11 @@ import "./preview.css";
 
 interface P { id: FrontId; b: Blueprint; ex: Exchange; set: Record<string, unknown> }
 const first = (s: string) => s.trim().charAt(0).toUpperCase(), stop = (s: string) => /[.?!]$/.test(s.trim()) ? s.trim() : `${s.trim()}.`;
-const Lines = ({ says }: { says: string }) => <>{says.split("\n").map((l, i) => <p key={i} className={l.startsWith("•") ? "pv-dot" : undefined}>{l.startsWith("•") ? l.slice(1).trim() : l}</p>)}</>;
-const Face = ({ of, me }: { of: string; me?: boolean }) => <span className={cx("pv-face", me && "pv-face-me")} aria-hidden>{first(of) || "?"}</span>;
+const DOT = /^\s*[•*-]\s+/;
+export const Lines = ({ says }: { says: string }) => <>{says.split("\n").map((l, i) => <p key={i} className={DOT.test(l) ? "pv-dot" : undefined}>{DOT.test(l) ? l.replace(DOT, "") : l}</p>)}</>;
+export const Face = ({ of, me }: { of: string; me?: boolean }) => <span className={cx("pv-face", me && "pv-face-me")} aria-hidden>{first(of) || "?"}</span>;
 /** Which apps draw a line as a bubble, and which as a row with a name over it. */
-const BUBBLES = new Set<string>(["teams", "google-chat", "telegram", "whatsapp", "sms", "zoom", "web", "widget"]), PLAIN = new Set<string>(["sms"]), SAYS: Partial<Record<FrontId, string>> = { slack: "App", discord: "APP", "google-chat": "App", webex: "Bot" };
+export const BUBBLES = new Set<string>(["teams", "google-chat", "telegram", "whatsapp", "sms", "zoom", "web", "widget"]), PLAIN = new Set<string>(["sms"]), SAYS: Partial<Record<FrontId, string>> = { slack: "App", discord: "APP", "google-chat": "App", webex: "Bot" };
 
 function Ask({ ex, cards, under }: { ex: Exchange; cards: boolean; under: boolean }) {
   const a = ex.ask!, p = platform(a.platform), name = nameOf(a.platform); if (!cards) return <><p>{stop(a.about)}</p>{a.facts.map((f) => <p key={f.name}>{f.name}: {f.is}</p>)}{a.words && <Lines says={a.words} />}<p>Answer yes or no.</p></>;
@@ -41,10 +42,12 @@ function Program({ id, b, ex, set }: P) {
   if (id === "mcp" || id === "a2a") { const whole = { name: b.name.replaceAll("-", "_"), description: short(b.job) }, each = b.tools.map((t) => ({ name: t.name, description: short(t.use) })), list = set.shows === "tools" ? each : set.shows === "both" ? [whole, ...each] : [whole]; return <pre className="pv-code"><b>{id === "mcp" ? "tools/list" : "What other agents see"}</b>{"\n"}{json(list.slice(0, 3))}{list.length > 3 ? `\n… ${list.length - 3} more` : ""}</pre>; }
   return <pre className="pv-code"><b>POST /say</b>{"\n"}{json({ text: says, ...(ex.who ? { person: { name: ex.who } } : {}) })}{"\n\n"}<b>200</b>{"\n"}{json({ text: short(text) })}</pre>;
 }
+/** The agent's own colour and what can be read on it, where it has one. */
+export const own = (set: Record<string, unknown>) => { const colour = typeof set.colour === "string" && /^#[\da-f]{6}$/i.test(set.colour) ? set.colour : undefined, light = colour && [1, 3, 5].reduce((n, i, k) => n + parseInt(colour.slice(i, i + 2), 16) * [.299, .587, .114][k]!, 0) > 160; return colour ? { ["--pv-key" as string]: colour, ["--pv-on" as string]: light ? "#000" : "#fff" } : undefined; };
 const HEAD = new Set<string>(["teams", "slack", "google-chat", "webex", "zoom", "discord", "telegram", "whatsapp", "sms", "web", "widget", "voice"]), CODE = new Set<string>(["api", "mcp", "a2a", "cli"]);
 export function Preview(p: P & { name: string; place?: string | undefined }) {
-  const { id, b, set } = p, colour = typeof set.colour === "string" && /^#[\da-f]{6}$/i.test(set.colour) ? set.colour : undefined, light = colour && [1, 3, 5].reduce((n, i, k) => n + parseInt(colour.slice(i, i + 2), 16) * [.299, .587, .114][k]!, 0) > 160;
-  return <figure className={cx("pv", `pv-${id}`)} data-corners={typeof set.corners === "string" ? set.corners : undefined} style={colour ? { ["--pv-key" as string]: colour, ["--pv-on" as string]: light ? "#000" : "#fff" } : undefined}><figcaption className="sr">{`The first exchange, as ${p.name} shows it`}</figcaption>
+  const { id, b, set } = p;
+  return <figure className={cx("pv", `pv-${id}`)} data-corners={typeof set.corners === "string" ? set.corners : undefined} style={own(set)}><figcaption className="sr">{`The first exchange, as ${p.name} shows it`}</figcaption>
     {HEAD.has(id) && <p className="pv-head"><Face of={b.title} /><b>{b.title}</b>{id === "voice" && typeof set.number === "string" && <span>{set.number}</span>}</p>}
     {id === "email" ? <Letter {...p} /> : id === "voice" ? <Call {...p} /> : CODE.has(id) ? <Program {...p} /> : <Chat {...p} />}
     {(id === "web" || id === "widget") && <p className="pv-type"><span>Write a message</span></p>}{(id === "web" || id === "widget") && typeof set.notice === "string" && <p className="pv-small">{set.notice}</p>}</figure>;

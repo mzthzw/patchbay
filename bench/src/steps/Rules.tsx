@@ -4,7 +4,7 @@ import type { Allow, Blueprint, PlatformUse } from "../../../src/blueprint/types
 import type { Effect } from "../../../src/catalogue/types.ts";
 import { api, type Suggestion } from "../data/api.ts";
 import { telling, useCalls } from "../data/calls.ts";
-import { books, loadBooks, makeBook } from "../data/rules.ts";
+import { books, keyOf, loadBooks, makeBook } from "../data/rules.ts";
 import { change, data, nameOf, notice, platform } from "../data/state.ts";
 import { useSmall } from "../data/ui.ts";
 import { after, general, patchTo, put, ruled, type But } from "../lib/access.ts";
@@ -31,8 +31,8 @@ export default function Rules({ scroller }: { scroller: RefObject<HTMLDivElement
 
 /** A book's page, a rule's or a table's, before what is on it has come. */
 export function Frame({ book }: { book: string }) {
-  const agent = data.use((s) => s.name), [rule] = useParam("rule"), [table] = useParam("table"), title = books.use((s) => s.full[book]?.title ?? s.rows?.find((r) => r.name === book)?.title), one = rule || table; const name = (s: string) => { const x = s.replace(/[-_]/g, " "); return x.charAt(0).toUpperCase() + x.slice(1); };
-  return <><p className="up"><Link className="text" to={at(agent, "rules", one ? { book, ...(table ? { tab: "tables" } : {}) } : {})}><Icon name="left" size={14} />{one ? title ?? name(book) : "Rules"}</Link></p><div className="kb-top"><h1>{rule ? rule.split(" ")[0] : table ? name(table) : title ?? name(book)}</h1></div>{!one && <p className="rl-state">Checking the rules</p>}<div className="rl-frame"><Waiting n={one ? 6 : 8} tall={52} /></div></>;
+  const agent = data.use((s) => s.name), [rule] = useParam("rule"), [table] = useParam("table"), title = books.use((s) => s.full[book]?.title ?? s.rows?.find((r) => r.name === book)?.title), said = books.use((s) => rule ? s.full[book]?.rules.find((x) => keyOf(x) === rule || x.id === rule)?.says : undefined), one = rule || table; const name = (s: string) => { const x = s.replace(/[-_]/g, " "); return x.charAt(0).toUpperCase() + x.slice(1); };
+  return <><p className="up"><Link className="text" to={at(agent, "rules", one ? { book, ...(table ? { tab: "tables" } : {}) } : {})}><Icon name="left" size={14} />{one ? title ?? name(book) : "Rules"}</Link></p><div className="kb-top"><h1>{rule ? said ?? rule.split(" ")[0] : table ? name(table) : title ?? name(book)}</h1></div>{!one && <p className="rl-state">Checking the rules</p>}<div className="rl-frame"><Waiting n={one ? 6 : 8} tall={52} /></div></>;
 }
 
 function All() {

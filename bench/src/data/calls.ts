@@ -19,7 +19,7 @@ export function useCalls(b: Blueprint | undefined, ids: string[]): (id: string) 
   const homes = useMemo(() => ids.map((i) => homeOf(b, i)), [b?.platforms, ids.join()]), of = calls.use((s) => s.of); useEffect(() => want(homes), [homes]); return useCallback((id) => of[homeOf(b, id)], [of, b?.platforms]);
 }
 /** A call in plain words, from its id: "Get contacts". The vendor's own sentence is for the page of the call. */
-export const plainCall = (id: string) => { const p = id.split(".").slice(1), [verb = id, thing = ""] = [p.at(-1), p.at(-2)], s = `${verb} ${thing}`.replace(/[-_]/g, " ").trim().toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); };
+export const plainCall = (id: string) => { const p = id.split(".").slice(1), [verb = id, thing = ""] = [p.at(-1), p.at(-2) === "me" ? "" : p.at(-2)], s = `${verb} ${thing}`.replace(/[-_]/g, " ").trim().toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); };
 /** The actions that make a call, as they are called in the agent. */
 export const actionsWith = (b: Blueprint, id: string) => { const home = homeOf(b, id); return b.tools.filter((t) => callsOf(t.steps).some((c) => homeOf(b, c) === home)).map((t) => t.name); };
 /** The calls that say what each platform comes to. */

@@ -38,7 +38,7 @@ export const SCREENS: Screen[] = [
   { id: "knowledge", path: "/a/:agent/knowledge", name: "Knowledge", step: "knowledge", place: "agents", room: "board", load: () => import("../steps/Knowledge.tsx") },
   { id: "rules", path: "/a/:agent/rules", name: "Rules", step: "rules", place: "agents", room: "board", load: () => import("../steps/Rules.tsx") },
   { id: "front", path: "/a/:agent/front", name: "Front end", step: "front", place: "agents", room: "board", load: () => import("../steps/Front.tsx") },
-  // Host, Try go in this list, in the order they are taken.
+  { id: "host", path: "/a/:agent/host", name: "Host", step: "host", place: "agents", room: "board", load: () => import("../steps/Host.tsx") },
   { id: "guards", path: "/a/:agent/guards", name: "Guardrails", step: "guards", place: "agents", room: "own", load: () => import("../guardrails/Guards.tsx") },
   { id: "flow", path: "/a/:agent/flow", name: "Flow", step: "flow", place: "agents", room: "whole", load: () => import("./flow/Flow.tsx") },
   { id: "outputs", path: "/a/:agent/outputs", name: "Outputs", step: "outputs", place: "agents", room: "own", load: () => import("../outputs/Outputs.tsx") },

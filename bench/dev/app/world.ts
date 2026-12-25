@@ -30,7 +30,7 @@ site-safety|Site safety forms|Take the morning safety form by phone and chase th
 returns-desk|Returns|Decide on returns by the policy, and send the label.|shopify,stripe,shipstation,zendesk|widget,email|vercel
 training-days|Training days|Keep certificates in date and book the courses.|cornerstone,google-calendar|teams|azure-functions`;
 export function company(chaser: Blueprint, count: number): Blueprint[] {
-  return MORE.trim().split("\n").slice(0, count).map((l) => { const [name, title, job, platforms, fronts, host] = l.split("|") as [string, string, string, string, string, string]; const b = structuredClone(chaser); return { ...b, name, title, job, asked: job, platforms: platforms.split(",").map((id, i) => ({ id, as: i === 1 ? "service" as const : "person" as const, auth: "oauth-code" })), tools: [], fronts: fronts.split(",").map((id) => ({ id: id as "slack" })), host: { id: host as "local" }, tests: b.tests.slice(0, 3), starts: [{ on: "message" as const }] }; });
+  return MORE.trim().split("\n").slice(0, count).map((l) => { const [name, title, job, platforms, fronts, host] = l.split("|") as [string, string, string, string, string, string]; const { knowledge: _, settings: __, ...b } = structuredClone(chaser); return { ...b, name, title, job, asked: job, platforms: platforms.split(",").map((id, i) => ({ id, as: i === 1 ? "service" as const : "person" as const, auth: "oauth-code" })), tools: [], fronts: fronts.split(",").map((id) => ({ id: id as "slack" })), host: { id: host as "local" }, tests: [], rules: { ask: {} }, starts: [{ on: "message" as const }] }; });
 }
 
 export const PEOPLE = [

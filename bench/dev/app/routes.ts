@@ -18,6 +18,9 @@ import { option } from "../../../src/options/index.ts";
 import { wrong } from "../../../src/options/kinds.ts";
 import { forCompany } from "../../../src/options/shown.ts";
 import { HOUR, ME, PEOPLE, company } from "./world.ts";
+import { known } from "../calls.ts";
+import { toolFor } from "../session.ts";
+import { shelf as shelfOf } from "../shelf.ts";
 
 interface Held { blueprint: Blueprint; revision: number; changed: number; written?: string; tests?: { passed: number; of: number } }
 interface World { bases: () => Library["bases"]; save: (name: string, b: Blueprint) => unknown; problems: (b: Blueprint) => number; tell: (e: ConnectEvent) => void; agents: Map<string, Held>; chaser: Blueprint; calls: (id: string) => Operation[]; shelf: () => { platforms: number; calls: number }; workers: () => Parts["workers"] }
@@ -34,11 +37,16 @@ const EVENTS: Record<string, [id: string, says: string, record: string][]> = {
   xero: [["invoice.created", "An invoice is made", "invoice"], ["invoice.updated", "An invoice is changed", "invoice"], ["contact.created", "A contact is added", "contact"], ["contact.updated", "A contact is changed", "contact"]],
 };
 
+/** What each looks up first, where the first of its lists would not be it. */
+const LOOKS: Record<string, string> = { hubspot: "hubspot.companies.list", "google-drive": "google-drive.files.list", xero: "xero.accounting.quotes.list", shopify: "shopify.admin.orders.list", intercom: "intercom.tickets.search", "google-calendar": "google-calendar.events.list" };
+
 export function app(w: World) {
   const T0 = Date.now(), none = process.env.PATCHBAY_COMPANY === "none"; if (none) w.agents.clear();
   else company(w.chaser, Number(process.env.PATCHBAY_COMPANY ?? 2)).forEach((b, i) => {
     // One action each, so that nothing hangs loose.
-    b.tools = b.platforms.flatMap((p) => { const op = w.calls(p.id).find((o) => o.effect === "read"); return op ? [{ name: `look_${p.id.replaceAll("-", "_")}`, use: `${op.title}.`, input: {}, steps: [{ id: "found", call: op.id }] }] : []; });
+    const ways = shelfOf(known, b); b.platforms = b.platforms.map(({ id }) => { const has = ways.platform(id)?.auth?.map((a) => a.kind) ?? []; return has.includes("oauth-code") ? { id, as: "person", auth: "oauth-code" } : { id, as: "service", auth: has[0] ?? "key" }; });
+    const reads = b.platforms.flatMap((p) => { const all = ways.calls(p.id).filter((o) => o.effect === "read"), op = all.find((o) => o.id === LOOKS[p.id]) ?? all.find((o) => o.id.endsWith(".list") && !o.params.some((x) => x.required)) ?? all[0]; return op ? [op] : []; });
+    b.tools = reads.map((o) => toolFor(o.id, b)); b.tests = b.tools.slice(0, 3).map((t, n) => ({ name: `Looks in ${ways.platform(b.platforms[n]!.id)?.name ?? b.platforms[n]!.id}`, say: [t.use.replace(/\.$/, "")], then: [{ calls: reads[n]!.id }] }));
     w.agents.set(b.name, { blueprint: b, revision: 1 + i % 7, changed: T0 - (i + 2) * 31 * HOUR, ...(i % 5 === 1 ? {} : { written: `out/${b.name}` }), tests: { passed: i % 9 === 4 ? 2 : 3, of: 3 } });
   });
 

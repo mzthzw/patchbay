@@ -41,7 +41,7 @@ rules:
   - id: LP-01
     says: Nobody is reminded before a date they were given has passed.
     from: { file: papers/Credit control policy.md, at: "Reminders", quote: "Leave a customer alone until a date you gave them has passed." }
-    on: microsoft-graph.mail.messages.send
+    on: microsoft-graph.me.send-mail
     when: agreed_until >= today
     beats: [LP-05]
     then: { do: stop, tell: They were given until a later date. }
@@ -51,7 +51,7 @@ rules:
   - id: LP-02
     says: The first reminder goes no sooner than 7 days after the invoice fell due.
     from: { file: papers/Credit control policy.md, at: "Reminders", quote: "Send the first reminder 7 days after the due date, by email, to the person who placed the order." }
-    on: microsoft-graph.mail.messages.send
+    on: microsoft-graph.me.send-mail
     when: days_late < 7
     beats: [LP-05]
     then: { do: stop, tell: It is less than 7 days late. }
@@ -61,7 +61,7 @@ rules:
   - id: LP-03
     says: After two reminders somebody rings, and no third is written.
     from: { file: papers/Credit control policy.md, at: "Reminders", quote: "After the third reminder, somebody rings." }
-    on: microsoft-graph.mail.messages.send
+    on: microsoft-graph.me.send-mail
     when: reminders >= 2
     beats: [LP-05]
     then: { do: stop, tell: They have had two reminders. Ring them. }
@@ -69,7 +69,7 @@ rules:
   - id: LP-04
     says: The credit controller sees a reminder for more than £10,000 before it goes.
     from: { file: papers/Credit control policy.md, at: "Large sums" }
-    on: microsoft-graph.mail.messages.send
+    on: microsoft-graph.me.send-mail
     when: a large sum
     then: { do: ask, who: { group: credit-controller }, within: 1 working day }
     owner: Dilys Marrable
@@ -77,23 +77,23 @@ rules:
   - id: LP-05
     says: A customer of three years or more may be reminded without asking.
     from: { file: papers/Credit control policy.md, at: "Regular customers" }
-    on: microsoft-graph.mail.messages.send
+    on: microsoft-graph.me.send-mail
     when: customer.regular and not long overdue
     then: { do: allow }
   - id: LP-06
     says: Every reminder carries a link to pay with.
     from: { file: papers/Credit control policy.md, at: "Reminders" }
-    on: microsoft-graph.mail.messages.send
-    then: { do: need, call: stripe.payments.payment-links.create, tell: Make a payment link first. }
+    on: microsoft-graph.me.send-mail
+    then: { do: need, call: stripe.payment-links.create, tell: Make a payment link first. }
   - id: LP-07
     says: No more than 40 reminders go out in a day.
-    on: microsoft-graph.mail.messages.send
+    on: microsoft-graph.me.send-mail
     then: { do: limit, most: 40, of: calls, per: day }
     owner: Dilys Marrable
   - id: LP-08
     says: Nothing is sent on a weekend or a public holiday.
     from: { file: papers/Credit control policy.md, at: "Reminders" }
-    on: microsoft-graph.mail.messages.send
+    on: microsoft-graph.me.send-mail
     when: today is not a working day
     beats: [LP-05]
     then: { do: stop, tell: It is not a working day. It can go on the next one. }
@@ -104,7 +104,7 @@ rules:
     then: { do: look, table: later-date }
   - id: LP-10
     says: Payment links are in pounds.
-    on: stripe.payments.payment-links.create
+    on: stripe.payment-links.create
     then: { do: set, field: currency, to: GBP }
   - id: LP-11
     says: Customers' phone numbers and bank details stay out of the conversation.
@@ -114,11 +114,11 @@ rules:
   - id: LP-12
     says: A reminder gives the invoice number, what is owed and the day it fell due.
     from: { file: papers/Credit control policy.md, at: "Reminders" }
-    on: microsoft-graph.mail.messages.send
+    on: microsoft-graph.me.send-mail
     then: { do: say, text: "Give the invoice number, what is owed and the day it fell due." }
   - id: LP-13
     says: Legal action and debt collectors are never mentioned.
     from: { file: papers/Credit control policy.md, at: "Tone", quote: "Never mention legal action." }
-    on: [answer, microsoft-graph.mail.messages.send]
+    on: [answer, microsoft-graph.me.send-mail]
     held: read
     then: { do: stop, tell: Say it without legal action or debt collectors. }

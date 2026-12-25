@@ -6,7 +6,7 @@ import { readBook } from "../../src/rules/file.ts";
 import { fieldsFor, factsOf, judged, lookAt, mistakes, needed, NOTHING, offers, tested, type Place } from "../src/lib/rulings.ts";
 
 const open = (p: string) => { const f = readBook(readFileSync(fileURLToPath(new URL(p, import.meta.url)), "utf8")); assert.deepEqual(f.faults, []); return f.book!; };
-const b = open("../dev/books/reminders.yaml"), mail: Place = { call: "microsoft-graph.mail.messages.send", platform: "microsoft-graph", record: "Message", effect: "send" };
+const b = open("../dev/books/reminders.yaml"), mail: Place = { call: "microsoft-graph.me.send-mail", platform: "microsoft-graph", record: "Message", effect: "send" };
 const op = { id: "xero.accounting.invoices.update", record: "Invoice", effect: "change", params: [], body: { type: "object", fields: { Reference: { type: "string" }, Status: { type: "string", choices: ["DRAFT", "PAID"] } } } } as never;
 
 test("a mistake in a condition is said at its own place", () => {

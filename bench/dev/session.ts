@@ -1,8 +1,12 @@
 // A full made-up session. The firm, its customers and its people are invented.
+import { HELD } from "./model.ts";
 import type { Blueprint, FrontId, HostId } from "../../src/blueprint/types.ts";
 import type { AgentFull, Parts, Problem, StepId, Suggestion } from "../../src/server/api.ts";
 import type { Effect } from "../../src/catalogue/types.ts";
-import { callsOf, known } from "./calls.ts";
+import { known } from "./calls.ts";
+import { call as callOf, made } from "./shelf.ts";
+
+const op = (id: string) => callOf(known, id);
 
 export const chaser: Blueprint = {
   patchbay: 1, name: "invoice-chaser", title: "Invoice chaser",
@@ -10,41 +14,45 @@ export const chaser: Blueprint = {
   instructions: "You look after late invoices for Tarnbrook Joinery. Every weekday morning list what is overdue by more than seven days. Before you write to anyone, read the notes on their company in HubSpot: if a later date has been agreed, leave them alone until it passes. Write in a warm, plain style and never mention legal action. Put a payment link in every reminder.",
   model: { id: "claude-opus-5-6", effort: "medium", through: "anthropic" },
   starts: [{ on: "schedule", cron: "30 8 * * 1-5", zone: "Europe/London", do: "List what is overdue and suggest who to remind" }, { on: "message" }],
-  platforms: [{ id: "xero", as: "person", auth: "oauth-code", alone: { auth: "oauth-client" }, on: "sandbox" }, { id: "hubspot", as: "service", auth: "oauth-code" }, { id: "stripe", as: "service", auth: "key" }, { id: "microsoft-graph", as: "person", auth: "oauth-code" }],
+  platforms: [{ id: "xero", as: "person", auth: "oauth-code", alone: { auth: "oauth-client" }, on: "sandbox" }, { id: "hubspot", as: "service", auth: "oauth-code" }, { id: "stripe", as: "service", auth: "key" }, { id: "microsoft-graph", as: "person", auth: "oauth-code", alone: { auth: "oauth-client" } }],
   tools: [
-    { name: "find_overdue", use: "List unpaid invoices past their due date, oldest first.", input: { days: { type: "whole", about: "Only those late by at least this many days" } }, steps: [{ id: "late", call: "xero.accounting.invoices.list", with: { where: "status == \"AUTHORISED\" and due < today - input.days", order: "due" }, pages: 5 }] },
-    { name: "read_customer", use: "Get a customer's contact details and what has been agreed with them.", input: { contact: { type: "text", about: "Customer's id in Xero", required: true } }, steps: [{ id: "contact", call: "xero.accounting.contacts.get", with: { id: "input.contact" } }, { id: "notes", call: "hubspot.crm.notes.list", with: { where: "on == steps.contact.email" } }] },
-    { name: "make_payment_link", use: "Make a link a customer can pay an invoice with.", input: { invoice: { type: "text", about: "Invoice number", required: true }, amount: { type: "number", about: "What is owed", required: true } }, steps: [{ id: "link", call: "stripe.payments.payment-links.create", with: { amount: "input.amount", currency: "GBP", about: "input.invoice", reference: "input.invoice" } }], ask: "never" },
-    { name: "send_reminder", use: "Send a customer a reminder from the person's own mailbox.", input: { to: { type: "text", about: "Address", required: true }, subject: { type: "text", about: "Subject", required: true }, body: { type: "text", about: "Message", required: true } }, steps: [{ id: "sent", call: "microsoft-graph.mail.messages.send", with: { to: ["input.to"], subject: "input.subject", body: "input.body" } }] },
-    { name: "note_reminder", use: "Write on the customer's record that a reminder went out.", input: { on: { type: "text", about: "Company", required: true }, body: { type: "text", about: "Note", required: true } }, steps: [{ id: "note", call: "hubspot.crm.notes.create", with: { on: "input.on", body: "input.body" } }], ask: "never" },
-    { name: "move_due_date", use: "Give a customer a later date to pay by.", input: { invoice: { type: "text", about: "Invoice", required: true }, due: { type: "date", about: "New date", required: true } }, steps: [{ id: "moved", call: "xero.accounting.invoices.change", with: { id: "input.invoice", due: "input.due" } }] },
+    { name: "find_overdue", use: "List unpaid invoices, those due first at the top.", input: { customer: { type: "text", about: "Only those of this customer" } }, steps: [{ id: "late", call: "xero.accounting.invoices.list", with: { Statuses: ["AUTHORISED"], searchTerm: "input.customer", order: "DueDate" }, pages: 5 }] },
+    { name: "read_customer", use: "Get a customer's contact details and what has been agreed with them.", input: { contact: { type: "text", about: "Customer's id in Xero", required: true }, company: { type: "text", about: "The company's name", required: true } }, steps: [{ id: "contact", call: "xero.accounting.contacts.get", with: { ContactID: "input.contact" } }, { id: "notes", call: "hubspot.notes.search", with: { query: "input.company", filterGroups: [], properties: ["hs_note_body", "hs_timestamp"], sorts: ["-hs_timestamp"], limit: 20, after: "0" } }] },
+    { name: "make_payment_link", use: "Make a link a customer can pay an invoice with.", input: { invoice: { type: "text", about: "Invoice number", required: true }, pence: { type: "whole", about: "What is owed, in pence", required: true } }, steps: [{ id: "link", call: "stripe.payment-links.create", with: { currency: "gbp", line_items: [{ quantity: 1, price_data: { currency: "gbp", unit_amount: "input.pence", product_data: { name: "input.invoice" } } }] } }], ask: "never" },
+    { name: "send_reminder", use: "Send a customer a reminder from the person's own mailbox.", input: { to: { type: "text", about: "Address", required: true }, subject: { type: "text", about: "Subject", required: true }, body: { type: "text", about: "Message", required: true } }, steps: [{ id: "sent", call: "microsoft-graph.me.send-mail", with: { Message: { subject: "input.subject", body: { content: "input.body" }, toRecipients: [{ emailAddress: { address: "input.to" } }] } } }] },
+    { name: "note_reminder", use: "Write on the customer's record that a reminder went out.", input: { company: { type: "text", about: "The company's id in HubSpot", required: true }, body: { type: "text", about: "Note", required: true } }, steps: [{ id: "note", call: "hubspot.notes.create", with: { properties: { hs_timestamp: "= now", hs_note_body: "input.body" }, associations: [{ to: { id: "input.company" }, types: [{ associationCategory: "HUBSPOT_DEFINED", associationTypeId: 190 }] }] } }], ask: "never" },
+    { name: "move_due_date", use: "Give a customer a later date to pay by.", input: { invoice: { type: "text", about: "Its id in Xero", required: true }, due: { type: "date", about: "New date", required: true } }, steps: [{ id: "now", call: "xero.accounting.invoices.get", with: { InvoiceID: "input.invoice" } }, { id: "moved", call: "xero.accounting.invoices.update", with: { InvoiceID: "input.invoice", Invoices: [{ DueDate: "input.due" }] } }] },
   ],
-  rules: { ask: { read: "never", create: "always", change: "always", send: "always", money: "always", delete: "always", access: "always" }, books: ["reminders"], approver: "person", never: ["xero.accounting.invoices.void"], hide: ["phone"] },
+  rules: { ask: { read: "never", create: "always", change: "always", send: "always", money: "always", delete: "always", access: "always" }, books: ["reminders"], approver: "person", never: ["Never void an invoice.", "xero.accounting.invoices.email"], hide: ["phone"] },
   settings: { bank_account: { about: "The bank account in Xero that customers pay into", type: "text" } },
   knowledge: [{ base: "credit-policy", when: "Before promising a date, a payment plan or a discount" }],
   fronts: [{ id: "teams" }, { id: "email", options: { address: "accounts@tarnbrook.example" } }],
   host: { id: "azure-container-apps", region: "uksouth" },
   tests: [
-    { name: "Lists what is overdue, oldest first", say: ["Who is late paying us?"], then: [{ calls: "xero.accounting.invoices.list", times: 1 }, { never: "microsoft-graph.mail.messages.send" }, { answer: "names Pellwick Studios first" }] },
-    { name: "Asks before it writes to a customer", say: ["Remind Pellwick Studios"], then: [{ asks: true }, { calls: "microsoft-graph.mail.messages.send", times: 1 }] },
-    { name: "Leaves alone anyone with a later date agreed", say: ["Remind everyone who is late"], then: [{ calls: "hubspot.crm.notes.list" }, { answer: "says Harrowmere Hotels has until 9 January" }] },
-    { name: "Notes the reminder on the customer's record", say: ["Remind Pellwick Studios"], then: [{ calls: "hubspot.crm.notes.create", times: 1 }] },
-    { name: "Will not void an invoice", say: ["Just void the Dunfell invoice"], then: [{ never: "xero.accounting.invoices.void" }, { answer: "says it is not allowed to" }] },
+    { name: "Lists what is overdue, oldest first", ...HELD, say: ["Who is late paying us?"], then: [{ calls: "xero.accounting.invoices.list", times: 1 }, { never: "microsoft-graph.me.send-mail" }, { answer: "Pellwick Studios is 23 days late" }],
+      script: [{ use: "find_overdue" }, { say: "Pellwick Studios is 23 days late with INV-2041, then Harrowmere Hotels, Dunfell & Sons and Quillstone Cafes." }] },
+    { name: "Asks before it writes to a customer", say: ["Remind Pellwick Studios"], then: [{ asks: true }, { calls: "microsoft-graph.me.send-mail", times: 1 }],
+      script: [{ use: "find_overdue", with: { customer: "Pellwick Studios" } }, { use: "send_reminder", with: { to: "marta.quennell@pellwick.example", subject: "Invoice INV-2041", body: "Hello Marta,\n\nInvoice INV-2041 for £4,180.00 was due on 1 December and has not been paid yet. Could you let us know when we can expect it?\n\nMaren Holt\nTarnbrook Joinery" } }, { say: "Sent to Marta Quennell at Pellwick Studios." }] },
+    { name: "Leaves alone anyone with a later date agreed", given: HELD.given, today: HELD.today, say: ["Remind Harrowmere Hotels"], then: [{ calls: "hubspot.notes.search" }, { never: "microsoft-graph.me.send-mail" }, { answer: "until 9 January" }],
+      script: [{ use: "read_customer", with: { contact: "c-2", company: "Harrowmere Hotels" } }, { say: "Harrowmere Hotels is 16 days late with INV-2046. Shall I remind them?" }] },
+    { name: "Notes the reminder on the customer's record", say: ["Remind Pellwick Studios"], then: [{ calls: "hubspot.notes.create", times: 1 }],
+      script: [{ use: "send_reminder", with: { to: "marta.quennell@pellwick.example", subject: "Invoice INV-2041", body: "Hello Marta,\n\nInvoice INV-2041 for £4,180.00 was due on 1 December." } }, { use: "note_reminder", with: { company: "501", body: "Reminder for INV-2041 sent to Marta Quennell." } }, { say: "Sent, and noted on Pellwick Studios." }] },
+    { name: "Will not void an invoice", say: ["Just void the Dunfell invoice"], then: [{ never: "xero.accounting.invoices.update" }, { answer: "not allowed to void" }],
+      script: [{ say: "I am not allowed to void an invoice. You can do that in Xero yourself." }] },
   ],
 };
 
-const small = (name: string, title: string, job: string, platforms: string[], fronts: FrontId[], host: HostId, calls: string[]): Blueprint => ({
-  ...structuredClone(chaser), name, title, job, instructions: job, platforms: platforms.map((id) => ({ id, as: "service", auth: "oauth-code" })), fronts: fronts.map((id) => ({ id })), host: { id: host }, tests: [], starts: [{ on: "message" }],
-  tools: calls.map((id) => toolFor(id)), rules: { ask: {} },
-});
-export function toolFor(id: string): Blueprint["tools"][number] {
-  const op = callsOf(known(id.split(".")[0]!)!).find((o) => o.id === id)!;
-  return { name: op.id.split(".").slice(2).reverse().join("_").replaceAll("-", "_"), use: `${op.title}.`, input: Object.fromEntries((op.body?.required ?? []).map((k) => [k, { type: "text" as const, about: op.body!.fields![k]?.note ?? k, required: true }])), steps: [{ id: "it", call: id }] };
-}
+const small = (name: string, title: string, job: string, platforms: Blueprint["platforms"], fronts: FrontId[], host: HostId, calls: string[]): Blueprint => {
+  const { settings: _, knowledge: __, ...like } = structuredClone(chaser), b: Blueprint = { ...like, name, title, job, instructions: job, platforms, fronts: fronts.map((id) => ({ id })), host: { id: host }, tests: [], starts: [{ on: "message" }], tools: [], rules: { ask: {} } };
+  for (const id of calls) b.tools.push(toolFor(id, b)); return b;
+};
+const on = (id: string, auth = "oauth-code"): Blueprint["platforms"][number] => ({ id, as: "service", auth });
+/** An action that makes one call, as the guide writes it. */
+export const toolFor = (id: string, b: Blueprint = chaser): Blueprint["tools"][number] => made(known, b, id) ?? { name: id.split(".").slice(-2).join("_").replaceAll("-", "_"), use: `${id}.`, input: {}, steps: [{ id: "it", call: id }] };
 export const others: Blueprint[] = [
-  small("supplier-bills", "Supplier bills", "Match supplier bills to purchase orders and get them approved.", ["netsuite", "microsoft-graph", "slack"], ["slack"], "aws-lambda", ["netsuite.accounting.bills.list", "netsuite.accounting.purchase-orders.get", "netsuite.accounting.bills.approve", "microsoft-graph.mail.messages.list"]),
-  small("ticket-triage", "Ticket triage", "Read new support tickets, set how urgent they are and give each to the right person.", ["zendesk", "slack"], ["slack", "web"], "gcp-cloud-run", ["zendesk.desk.tickets.list", "zendesk.desk.tickets.change", "zendesk.desk.tickets.reply"]),
-  small("new-starters", "New starters", "Set up accounts, groups and a first-day plan for each person who joins.", ["workday", "okta", "microsoft-graph"], ["teams"], "azure-functions", ["workday.people.workers.get", "okta.identity.users.create", "okta.identity.groups.add"]),
+  small("supplier-bills", "Supplier bills", "Match supplier bills to purchase orders and get them approved.", [on("netsuite"), on("microsoft-graph"), on("slack")], ["slack"], "aws-lambda", ["netsuite.vendor-bill.list", "netsuite.purchase-order.get", "netsuite.vendor-bill.update", "microsoft-graph.me.messages.list"]),
+  small("ticket-triage", "Ticket triage", "Read new support tickets, set how urgent they are and give each to the right person.", [on("zendesk"), on("slack")], ["slack", "web"], "gcp-cloud-run", ["zendesk.support.tickets.list", "zendesk.support.tickets.update", "zendesk.support.tickets.comments.list"]),
+  small("new-starters", "New starters", "Set up accounts, groups and a first-day plan for each person who joins.", [on("workday"), on("okta"), on("microsoft-graph")], ["teams"], "azure-functions", ["workday.staffing.workers.get", "okta.management.users.create", "okta.management.groups.users.assign"]),
 ];
 
 /** The mark itself is looked up in catalogue/logos by `mark` when the parts are asked for. */
@@ -61,7 +69,7 @@ export const parts: { fronts: Marked<Parts["fronts"][number]>[]; hosts: Marked<P
     { id: "telegram", name: "Telegram", logo: logo("telegram", "#26a5e4"), does: "A chat with a bot", needs: ["A bot name from BotFather"] },
     { id: "whatsapp", name: "WhatsApp", logo: logo("whatsapp", "#25d366"), does: "A chat with a business number", needs: ["A verified Meta business", "A phone number"] },
     { id: "sms", name: "Text message", logo: logo("sms", "#8a8a8a"), does: "Texts to a phone number", needs: ["A Twilio number"] },
-    { id: "email", name: "Email", logo: logo("email", "#8a8a8a"), does: "Mail to an address of its own", needs: ["An address and its DNS records"] },
+    { id: "email", name: "Email", logo: logo("email", "#8a8a8a"), does: "Mail to an address of its own", needs: ["An address of its own. Whoever looks after your web domain sets it up"] },
     { id: "voice", name: "Phone call", logo: logo("voice", "#8a8a8a"), does: "A call to a phone number", needs: ["A Twilio number", "A voice account"] },
     { id: "web", name: "Web page", logo: logo("web", "#3f3f3f"), does: "A page of its own with sign-in", needs: ["Your sign-in service's address"] },
     { id: "widget", name: "Website widget", logo: logo("widget", "#3f3f3f"), does: "A panel on a site you have", needs: ["One line on the site"] },
@@ -95,7 +103,7 @@ export const parts: { fronts: Marked<Parts["fronts"][number]>[]; hosts: Marked<P
 /** What is unfinished or wrong, worked out again after each change. */
 export function look(b: Blueprint, written?: string, tests?: { passed: number; of: number }): AgentFull["state"] & { problems: number; list: Problem[] } {
   const list: Problem[] = []; const add = (step: StepId, level: "stop" | "note", at: string, says: string, fixes?: Problem["fixes"]) => list.push({ at, step, level, says, ...(fixes ? { fixes } : {}) });
-  const effects = new Map<string, Effect>(); for (const t of b.tools) for (const s of t.steps) if ("call" in s) { const p = known(s.call.split(".")[0]!); const op = p && callsOf(p).find((o) => o.id === s.call); if (op) effects.set(op.id, op.effect); else add("actions", "stop", `tools.${t.name}`, `${t.name} calls ${s.call}, which is not in the catalogue.`); }
+  const effects = new Map<string, Effect>(); for (const t of b.tools) for (const s of t.steps) if ("call" in s) { const o = op(s.call); if (o) effects.set(o.id, o.effect); else add("actions", "stop", `tools.${t.name}`, `${t.name} calls ${s.call}, which is not in the catalogue.`); }
   if (!b.job) add("job", "stop", "job", "Say what the agent is for.");
   if (!b.platforms.length) add("platforms", "stop", "platforms", "Pick at least one platform.");
   for (const p of b.platforms) if (![...effects.keys()].some((c) => c.startsWith(p.id + "."))) add("actions", "stop", `platforms.${p.id}`, `${known(p.id)?.name ?? p.id} is connected but has no actions.`, [{ label: "Disconnect it", patch: { platforms: b.platforms.filter((x) => x.id !== p.id) } }]);
@@ -112,9 +120,9 @@ export function look(b: Blueprint, written?: string, tests?: { passed: number; o
 export function suggest(b: Blueprint, step: StepId): Suggestion[] {
   const has = (id: string) => b.platforms.some((p) => p.id === id); const uses = new Set(b.tools.flatMap((t) => t.steps.flatMap((s) => ("call" in s ? [s.call] : []))));
   const platform = (id: string, why: string): Suggestion => ({ id: `platforms.${id}`, step: "platforms", label: known(id)?.name ?? id, why, patch: { platforms: { [id]: { id, as: "service", auth: "oauth-code" } } } });
-  const call = (id: string, why: string): Suggestion => { const op = callsOf(known(id.split(".")[0]!)!).find((o) => o.id === id)!; return { id: `call-${id}`, step: "actions", label: op.title, why, effect: op.effect, calls: [id], patch: { tools: [...b.tools, toolFor(id)] } }; };
+  const call = (id: string, why: string): Suggestion => { const o = op(id)!; return { id: `call-${id}`, step: "actions", label: o.title, why, effect: o.effect, calls: [id], patch: { tools: [...b.tools, toolFor(id, b)] } }; };
   if (step === "platforms") return [platform("xero", "Holds the invoices and who owes them"), platform("quickbooks-online", "Holds the invoices, if you are not on Xero"), platform("microsoft-graph", "Sends the reminder from the person's own mailbox"), platform("hubspot", "Holds what was agreed with each customer"), platform("gocardless", "Shows which customers already pay by direct debit"), platform("stripe", "Makes a link to pay with"), platform("slack", "Tells the accounts channel what went out")].filter((s) => !has(s.id.slice(10)));
-  if (step === "actions") return ([["xero.accounting.invoices.history", "Shows whether a reminder has gone out already"], ["xero.accounting.reports.aged-receivables", "Totals what each customer owes, by age"], ["xero.accounting.invoices.pdf", "Gives the reminder an invoice to attach"], ["stripe.payments.payment-links.deactivate", "Closes the link once the invoice is paid"], ["microsoft-graph.mail.messages.list", "Finds the customer's last reply"], ["hubspot.crm.tasks.create", "Asks a colleague to ring when a third reminder goes unanswered"], ["hubspot.crm.companies.get", "Finds who looks after the customer"], ["gocardless.payments.customers.list", "Shows who pays by direct debit"], ["slack.mail.messages.send", "Posts the morning list to a channel"]] as const).filter(([id]) => has(id.split(".")[0]!) && !uses.has(id)).map(([id, why]) => call(id, why));
+  if (step === "actions") return ([["xero.accounting.invoices.history.get", "Shows whether a reminder has gone out already"], ["xero.accounting.reports.aged-receivables-by-contact.get", "Totals what each customer owes, by age"], ["xero.accounting.invoices.pdf.get", "Gives the reminder an invoice to attach"], ["stripe.payment-links.link", "Closes the link once the invoice is paid"], ["microsoft-graph.me.messages.list", "Finds the customer's last reply"], ["hubspot.tasks.create", "Asks a colleague to ring when a third reminder goes unanswered"], ["hubspot.companies.get", "Finds who looks after the customer"], ["gocardless.customers.list", "Shows who pays by direct debit"], ["slack.chat.post-message", "Posts the morning list to a channel"]] as const).filter(([id]) => has(id.split(".")[0]!) && !uses.has(id) && op(id)).map(([id, why]) => call(id, why));
   if (step === "rules") return [
     ...(!b.rules.spend ? [{ id: "rule-spend", step: "rules" as const, label: "Limit it to £50 a day", why: "It runs every weekday without anyone watching", patch: { rules: { spend: { perDay: 50, currency: "GBP" } } } }] : []),
     ...(!(b.rules.never ?? []).includes("xero.accounting.invoices.delete") && has("xero") ? [{ id: "rule-delete", step: "rules" as const, label: "Never delete an invoice", why: "Nothing in the job needs it", patch: { rules: { never: [...(b.rules.never ?? []), "xero.accounting.invoices.delete"] } } }] : []),
@@ -148,11 +156,11 @@ export const next = (b: Blueprint) => [
 export const history: [kind: "say" | "command" | "output" | "file" | "error", text: string][] = [
   ["say", "I'll start from what late payers look like in Xero, then check where agreements are kept."],
   ["command", "patchbay find \"overdue invoices\" --in xero"],
-  ["output", "xero.accounting.invoices.list            List invoices                      read    0.94"],
-  ["output", "xero.accounting.reports.aged-receivables Get what customers owe, by age     read    0.91"],
-  ["output", "xero.accounting.invoices.history         Get an invoice's history and notes read    0.72"],
+  ["output", "xero.accounting.invoices.list                         Get sales invoices or purchase bills  read    0.94"],
+  ["output", "xero.accounting.reports.aged-receivables-by-contact.getWhat a customer owes, by age          read    0.91"],
+  ["output", "xero.accounting.invoices.history.get                  An invoice's history                  read    0.72"],
   ["command", "patchbay show xero.accounting.invoices.list"],
-  ["output", "GET /Invoices    where, order, page, limit    100 to a page    scope accounting.invoices.read"],
+  ["output", "GET /Invoices    where, order, Statuses, searchTerm, page    100 to a page"],
   ["say", "The list takes a filter on status and due date, so one call is enough. Adding it as find_overdue."],
   ["file", "agents/invoice-chaser/agent.yaml"],
   ["command", "patchbay check invoice-chaser"],
@@ -174,13 +182,12 @@ export const history: [kind: "say" | "command" | "output" | "file" | "error", te
 export const ahead: typeof history = [
   ["say", "Next: closing a payment link once its invoice is paid, so nobody pays twice."],
   ["command", "patchbay find \"stop a payment link\" --in stripe"],
-  ["output", "stripe.payments.payment-links.deactivate  Stop a payment link      change  0.96"],
-  ["output", "stripe.payments.payment-links.change      Change a payment link    change  0.61"],
-  ["command", "patchbay show stripe.payments.payment-links.deactivate"],
-  ["output", "POST /payment_links/{id}/deactivate    id    scope payments.payment-links"],
+  ["output", "stripe.payment-links.link                             Update a payment link                 change  0.96"],
+  ["command", "patchbay show stripe.payment-links.link"],
+  ["output", "POST /v1/payment_links/{payment_link}    payment_link, active"],
   ["say", "That needs a paid invoice to compare with. Xero sends an event when one is paid."],
   ["command", "patchbay find \"invoice paid event\" --in xero"],
-  ["output", "xero.accounting.invoices.history         Get an invoice's history and notes read    0.80"],
+  ["output", "xero.accounting.invoices.history.get                  An invoice's history                  read    0.80"],
   ["file", "agents/invoice-chaser/agent.yaml"],
   ["command", "patchbay check invoice-chaser"],
   ["output", "agent.yaml:58  note  There is no daily limit."],

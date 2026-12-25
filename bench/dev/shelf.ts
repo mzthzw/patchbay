@@ -29,7 +29,7 @@ export function shelf(one: (id: string) => Known | undefined, b?: Blueprint): Sh
     const known = ids.filter((id) => ofReal(id).length); if (known.length || !ids.length) try { for (const h of real.find(words, { limit, ...(known.length ? { platforms: known } : {}), ...(o.effects?.length ? { effects: o.effects } : {}) })) if (!out.some((x) => x.id === h.id)) out.push(h as unknown as Hit); } catch { /* it is being compiled */ }
     return out.slice(0, limit) as unknown as ReturnType<Shelf["find"]>;
   };
-  return { calls, find, platform: (id: string) => one(id), platforms: () => real.platforms(), get: (id: string) => call(one, id), part: () => undefined, near: () => [], related: () => [], facts: () => undefined } as unknown as Shelf;
+  return { calls, find, platform: (id: string) => { const p = one(id), theirs = p && real.platform(plain(id)); return theirs ? { ...theirs, ...p, auth: theirs.auth } : p; }, platforms: () => real.platforms(), get: (id: string) => call(one, id), part: () => undefined, near: () => [], related: () => [], facts: () => undefined } as unknown as Shelf;
 }
 /** The page a person would read about a call, from its source. */
 export const docsOf = (op: Operation): string | undefined => { try { return real.sources().find((s) => s.id === op.source)?.docs; } catch { return undefined; } };

@@ -4,7 +4,7 @@ import type { Operation } from "../../src/catalogue/types.ts";
 import type { Connection, Proof, ProofRow } from "../../src/server/connect.ts";
 import { callsIn } from "./shelf.ts";
 
-const GUESS: Record<string, string[]> = { "xero.accounting.invoices.change": ["Whether this company lets a due date move once an invoice is sent"], "hubspot.crm.notes.create": ["Which fields this company has made required on a note"] };
+const GUESS: Record<string, string[]> = { "xero.accounting.invoices.update": ["Whether this company lets a due date move once an invoice is sent"], "hubspot.notes.create": ["Which fields this company has made required on a note"] };
 export function proofOf(b: Blueprint, all: Connection[], call: (id: string) => Operation | undefined, tests: { passed: number; of: number } | undefined, changed: number): ProofRow[] {
   const ids = [...new Set(callsIn(b).map(([, c]) => c))];
   return ids.flatMap((id): ProofRow[] => {

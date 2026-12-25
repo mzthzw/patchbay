@@ -8,7 +8,7 @@ import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import type { Blueprint } from "../../src/blueprint/types.ts";
-import type { AgentFull, AgentRow, Event, Logo, Part, Parts, PlatformRow, StepId } from "../../src/server/api.ts";
+import type { AgentFull, AgentRow, Event, Logo, Parts, PlatformRow, StepId } from "../../src/server/api.ts";
 import type { Category, Operation } from "../../src/catalogue/types.ts";
 import { app } from "./app/routes.ts";
 import { basic } from "./basic/routes.ts";
@@ -81,51 +81,12 @@ async function work(agent: string, say: string | undefined, script: typeof histo
     for (const [kind, text] of script) {
       await wait((kind === "output" ? 160 : kind === "say" ? 1900 : 1200) * pace * (.7 + Math.random() * .6)); if (me.stop) return;
       tell({ type: "line", agent, run, kind, text });
-      if (kind === "file") { const h = agents.get(agent); if (h && agent === "invoice-chaser" && !h.blueprint.tools.some((t) => t.name === "close_payment_link") && script === ahead) change(agent, { tools: [...h.blueprint.tools, { name: "close_payment_link", use: "Stop a payment link once its invoice is paid.", input: { id: { type: "text", about: "The link's id", required: true } }, steps: [{ id: "closed", call: "stripe.payments.payment-links.deactivate", with: { id: "input.id" } }] }] }, "terminal"); }
+      if (kind === "file") { const h = agents.get(agent); if (h && agent === "invoice-chaser" && !h.blueprint.tools.some((t) => t.name === "close_payment_link") && script === ahead) change(agent, { tools: [...h.blueprint.tools, { name: "close_payment_link", use: "Stop a payment link once its invoice is paid.", input: { id: { type: "text", about: "The link's id", required: true } }, steps: [{ id: "closed", call: "stripe.payment-links.link", with: { payment_link: "input.id", active: false } }] }] }, "terminal"); }
     }
     await wait(1500); if (me.stop) return; running.delete(agent); tell({ type: "work", agent, run, state: "done", says: "Finished. 7 actions on 4 platforms, 4 of them ask first." });
   })();
   return run;
 }
-
-// The conversation.
-const waiting = new Map<string, (yes: boolean) => void>(); let ids = 0;
-const late = [["INV-2041", "Pellwick Studios", "1 Dec 2026", "£4,180.00", "23"], ["INV-2046", "Harrowmere Hotels", "8 Dec 2026", "£12,650.00", "16"], ["INV-2049", "Dunfell & Sons", "11 Dec 2026", "£960.00", "13"], ["INV-2052", "Quillstone Cafes", "15 Dec 2026", "£2,315.50", "9"]];
-const effectOf = (id: string) => callsOf(one(id.split(".")[0]!) ?? list()[0]!).find((o) => o.id === id)?.effect ?? "read";
-async function talk(agent: string, conversation: string, text: string) {
-  const b = agents.get(agent)?.blueprint ?? chaser; const has = (id: string) => b.platforms.some((p) => p.id === id);
-  const call = async (id: string, send: unknown, got: unknown, ms: number) => {
-    const platform = id.split(".")[0]!; if (!has(platform)) return true; const cid = `call-${++ids}`, effect = effectOf(id), base = { type: "call" as const, agent, conversation, id: cid, call: id, platform, effect, send };
-    tell({ ...base, state: "running" }); await wait(ms); tell({ ...base, state: "done", got, ms }); return true;
-  };
-  const asked = async (id: string, part: Extract<Part, { kind: "approval" }>, send: unknown, got: unknown, ms: number) => {
-    const platform = id.split(".")[0]!, cid = part.id, base = { type: "call" as const, agent, conversation, id: cid, call: id, platform, effect: effectOf(id), send };
-    tell({ ...base, state: "asking" }); tell({ type: "part", agent, conversation, id: `part-${++ids}`, part });
-    const yes = await new Promise<boolean>((r) => waiting.set(cid, r)); waiting.delete(cid);
-    if (!yes) { tell({ ...base, state: "refused", says: "You said no" }); return false; }
-    tell({ ...base, state: "running" }); await wait(ms); tell({ ...base, state: "done", got, ms }); return true;
-  };
-  const say = async (words: string) => { const id = `say-${++ids}`; let so = ""; for (const w of words.split(/(?<= )/)) { so += w; tell({ type: "say", agent, conversation, id, text: so, done: false }); await wait(28); } tell({ type: "say", agent, conversation, id, text: so, done: true }); };
-  await wait(350); const t = text.toLowerCase();
-  if (agent !== "invoice-chaser") { const first = b.tools.flatMap((x) => x.steps).find((s) => "call" in s); if (first && "call" in first) await call(first.call, {}, { items: [{ id: "a1" }, { id: "a2" }] }, 240); await say("Two things came back. Tell me which one to work on."); return; }
-  if (/void|delete/.test(t)) return say("I'm not allowed to void or delete invoices. I can move the due date, or you can void it in Xero yourself.");
-  if (/remind|write|chase|send/.test(t)) {
-    await call("xero.accounting.invoices.list", { where: "contact == \"Pellwick Studios\" and status == \"AUTHORISED\"" }, { invoices: [{ number: "INV-2041", contact: "Pellwick Studios", due: "2026-12-01", amount: 4180, currency: "GBP" }] }, 214);
-    await call("hubspot.crm.notes.list", { where: "on == \"Pellwick Studios\"" }, { notes: [{ at: "2026-11-20", body: "Marta said payment run is on the 5th." }] }, 162);
-    await call("stripe.payments.payment-links.create", { amount: 4180, currency: "GBP", about: "INV-2041", reference: "INV-2041" }, { id: "plink_7Qd2", url: "https://pay.tarnbrook.example/7Qd2" }, 305);
-    await say("Pellwick Studios owes £4,180.00 on INV-2041, 23 days late. Nothing on their record says they have longer. Here is the reminder.");
-    const yes = await asked("microsoft-graph.mail.messages.send", { kind: "approval", id: `ask-${++ids}`, about: "Send this reminder", platform: "microsoft-graph", effect: "send", facts: [{ name: "To", value: "marta.quennell@pellwick.example" }, { name: "Subject", value: "Invoice INV-2041, due 1 December" }, { name: "Message", value: "Hello Marta, INV-2041 for £4,180.00 was due on 1 December and we have not seen it come through. You can pay it here: pay.tarnbrook.example/7Qd2. If something is holding it up, reply and I will sort it out. Isla" }] }, { to: ["marta.quennell@pellwick.example"], subject: "Invoice INV-2041, due 1 December", body: "Hello Marta, INV-2041 for £4,180.00 was due on 1 December…" }, { id: "AAMk-51c", sent: "2026-12-24T08:32:10Z" }, 388);
-    if (!yes) return say("Not sent. Tell me what to change and I will write it again.");
-    await call("hubspot.crm.notes.create", { on: "Pellwick Studios", body: "Reminder for INV-2041 sent to Marta Quennell." }, { id: "note-8831" }, 190);
-    tell({ type: "part", agent, conversation, id: `part-${++ids}`, part: { kind: "done", about: "Reminder sent to Marta Quennell and noted on Pellwick Studios" } }); return;
-  }
-  await call("xero.accounting.invoices.list", { where: "status == \"AUTHORISED\" and due < today", order: "due" }, { invoices: late.map(([number, contact, due, amount]) => ({ number, contact, due, amount })), pages: 1 }, 214);
-  await call("hubspot.crm.notes.list", { where: "on in contacts" }, { notes: [{ on: "Harrowmere Hotels", at: "2026-12-11", body: "Agreed they can pay on 9 January." }] }, 176);
-  await say("Four customers are late, £20,105.50 in all. Harrowmere Hotels has until 9 January, so I have left them out.");
-  tell({ type: "part", agent, conversation, id: `part-${++ids}`, part: { kind: "table", title: "Late invoices", columns: [{ name: "Invoice" }, { name: "Customer" }, { name: "Due" }, { name: "Owed", align: "right" }, { name: "Days", align: "right" }], rows: late.filter((r) => r[1] !== "Harrowmere Hotels") } });
-  tell({ type: "part", agent, conversation, id: `part-${++ids}`, part: { kind: "choice", id: `choice-${ids}`, about: "Who should I remind?", many: true, choices: [{ value: "Pellwick Studios", label: "Pellwick Studios", note: "23 days late" }, { value: "Dunfell & Sons", label: "Dunfell & Sons", note: "13 days late" }, { value: "Quillstone Cafes", label: "Quillstone Cafes", note: "9 days late" }] } });
-}
-async function test(agent: string) { const h = agents.get(agent)!; let passed = 0; for (const t of h.blueprint.tests) tell({ type: "test", agent, name: t.name, state: "running" }); for (const t of h.blueprint.tests) { await wait(500 + Math.random() * 900); const ok = !/Leaves alone/.test(t.name) || h.revision > 1; if (ok) passed++; tell({ type: "test", agent, name: t.name, state: ok ? "passed" : "failed", ...(ok ? {} : { says: "It wrote to Harrowmere Hotels, who have until 9 January." }) }); } h.tests = { passed, of: h.blueprint.tests.length }; tell({ type: "changed", agent, revision: String(h.revision), by: "file", paths: [] }); }
 
 let gone = 0, slow = 0;
 const TYPES: Record<string, string> = { ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json" };
@@ -177,8 +138,6 @@ async function answer(req: IncomingMessage, res: ServerResponse) {
   if (verb === "suggest") { await wait(260); return send(suggest(held.blueprint, body.step as StepId)); }
   if (verb === "work") return send({ run: await work(name, body.say, running.has(name) ? [] : ahead) });
   if (verb === "stop") { const r = running.get(name); if (r) { r.stop = true; running.delete(name); tell({ type: "work", agent: name, run: r.run, state: "stopped" }); } return send({}); }
-  if (verb === "say") { const conversation = String(body.conversation ?? `talk-${++ids}`); if (body.approve) { waiting.get(body.approve)?.(!!body.yes); return send({ conversation }); } void talk(name, conversation, String(body.text ?? "")); return send({ conversation }); }
-  if (verb === "test") { void test(name); return send({}); }
   if (verb === "write") {
     void (async () => { const f = Object.entries(files(held.blueprint)); const run = `run-${++runs}`; tell({ type: "work", agent: name, run, state: "started", says: "Write the project" }); for (const [path] of f) { await wait(60); tell({ type: "line", agent: name, run, kind: "file", text: `out/${name}/${path}` }); } held.written = `out/${name}`; tell({ type: "wrote", agent: name, path: held.written, files: f.map(([path, text]) => ({ path, bytes: Buffer.byteLength(text) })), next: next(held.blueprint), secrets: secrets(held.blueprint) }); tell({ type: "work", agent: name, run, state: "done", says: `Wrote ${f.length} files to ${held.written}` }); tell({ type: "changed", agent: name, revision: String(held.revision), by: "file", paths: [] }); })();
     return send({});

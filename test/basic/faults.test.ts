@@ -37,16 +37,13 @@ test("the agents behind these pages pass the checker, also with every example ke
   }
 });
 
-// Made by hand for other pages, from calls and platforms that are not all in the catalogue, and never played by the real code.
-// Whoever mends one takes its name out; none is to be added.
-const NOT_YET = new Set("invoice-chaser supplier-bills ticket-triage new-starters quote-builder showroom-enquiries harbour-berths rental-returns nurses two-hundred-steps".split(" "));
-test("so does every other agent the stand-in serves, but for those named", { timeout: 300_000 }, async () => {
+test("so does every other agent the stand-in serves", { timeout: 300_000 }, async () => {
   const port = await new Promise<number>((ok) => { const s = createServer().listen(0, "127.0.0.1", () => { const at = (s.address() as { port: number }).port; s.close(() => ok(at)); }); });
   const it = spawn(process.execPath, [join(REPO, "bench/dev/server.ts"), "--port", String(port)], { stdio: ["ignore", "pipe", "pipe"] });
   try {
     let said = ""; await new Promise<void>((ok, no) => { it.stderr.on("data", (d) => { said += d; }); it.stdout.on("data", () => ok()); it.on("exit", () => no(new Error(`the stand-in did not start: ${said.slice(0, 400)}`))); });
     const get = async <T>(p: string) => (await (await fetch(`http://127.0.0.1:${port}/api${p}`)).json()) as T, rows = await get<{ name: string }[]>("/agents"); assert.ok(rows.length >= served.size);
-    const all = await Promise.all(rows.filter((r) => !NOT_YET.has(r.name)).map(async (r) => (await get<{ blueprint: Blueprint }>(`/agents/${encodeURIComponent(r.name)}`)).blueprint));
+    const all = await Promise.all(rows.map(async (r) => (await get<{ blueprint: Blueprint }>(`/agents/${encodeURIComponent(r.name)}`)).blueprint));
     assert.deepEqual(all.flatMap(stops), []);
   } finally { it.kill(); }
 });

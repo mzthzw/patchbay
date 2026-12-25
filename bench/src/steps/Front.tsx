@@ -14,7 +14,7 @@ import { Preview } from "./Preview.tsx";
 
 export default function Front() {
   const said = useSaid(), parts = data.use((s) => s.parts), list = useOwn("front", "voice"), [show, setShow] = useParam("show"), mine = useRef<HTMLUListElement>(null), rest = useRef<HTMLUListElement>(null), b = said?.b, has = b?.fronts.map((f) => f.id) ?? [], sign = has.join();
-  useEffect(() => { if (!data.get().parts) void loadParts(); }, []); useTravel(mine, sign); useTravel(rest, sign); const ex = useMemo(() => said && exchange(said.b, said.k), [said]);
+  useEffect(() => { if (!data.get().parts) void loadParts(); }, []); useTravel(mine, sign); useTravel(rest, sign); const ex = useMemo(() => said && !said.busy ? exchange(said.b, said.k) : null, [said]);
   const h1 = <h1>Where do people talk to it?</h1>; if (!b || !parts || !ex) return <>{h1}<Waiting n={4} tall={58} /></>;
   const on = b.fronts.find((f) => f.id === show) ?? b.fronts[0], about = (id: string) => parts.fronts.find((f) => f.id === id), at = on && about(on.id), others = parts.fronts.filter((f) => !has.includes(f.id));
   const own = on ? list.filter((o) => under(o).includes(on.id) && (!o.of || o.of === on.id)) : [], kept = on ? { ...Object.fromEntries(own.flatMap((o) => { const v = o.house?.fixed ? o.house.value : o.now ?? o.house?.value ?? o.usual, key = /\.options\.(\w+)/.exec(o.at)?.[1]; return key && v !== null ? [[key, v]] : []; })), ...on.options } : {};

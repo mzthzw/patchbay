@@ -2,19 +2,20 @@
 import type { Blueprint } from "../../src/blueprint/types.ts";
 import type { Ask, Plan, Where } from "../../src/guide/types.ts";
 import type { StepId } from "../../src/server/api.ts";
-import { callsOf, known } from "./calls.ts";
+import { known } from "./calls.ts";
+import { call as callOf, shelf } from "./shelf.ts";
 import { LIST } from "./platforms.ts";
 import { chaser, parts, toolFor } from "./session.ts";
 
 type Sure = "said" | "likely" | "guess";
 const late = (job: string) => /invoice|late|overdue|owe|paid|paying|debt/i.test(job);
 const name = (id: string) => known(id)?.name ?? id;
-const action = (call: string, why: string, sure: Sure = "likely"): Plan["actions"][number] => { const platform = call.split(".")[0]!, op = callsOf(known(platform)!).find((o) => o.id === call); return { id: `actions.${call}`, says: op?.title ?? call, why, sure, call, platform, effect: op?.effect ?? "read" }; };
+const action = (call: string, why: string, sure: Sure = "likely"): Plan["actions"][number] => { const platform = call.split(".")[0]!, op = callOf(known, call); return { id: `actions.${call}`, says: op?.title ?? call, why, sure, call, platform, effect: op?.effect ?? "read" }; };
 
 export function plan(b: Blueprint): Plan {
   const job = b.job, base = { title: b.title, job, asked: job, instructions: "", settings: {}, asks: [] as Ask[], which: [], unplaced: job.split(/(?<=[.!?])\s+/).slice(1).map((words) => ({ words: words.replace(/[.!?]+$/, ""), why: "No start, action or rule came of this" })) };
   if (!late(job)) {
-    const said = LIST.filter((p) => new RegExp(`\\b${p.name.replace(/[^\w ]/g, ".")}\\b`, "i").test(job)).slice(0, 4).map((p) => p.id), first = said.length ? said : ["zendesk"], reads = first.flatMap((id) => callsOf(known(id)!).filter((o) => o.effect === "read").slice(0, 2).map((o) => action(o.id, "Finds what the job is about")));
+    const said = LIST.filter((p) => new RegExp(`\\b${p.name.replace(/[^\w ]/g, ".")}\\b`, "i").test(job)).slice(0, 4).map((p) => p.id), first = said.length ? said : ["zendesk"], reads = first.flatMap((id) => shelf(known).calls(id).filter((o) => o.effect === "read" && o.id.endsWith(".list")).slice(0, 2).map((o) => action(o.id, "Finds what the job is about")));
     const full: Plan = { ...base, starts: [{ id: "starts.message", says: "When someone writes", why: "The job names no time", sure: "likely", start: { on: "message" } }], platforms: [...first.map((id) => ({ id: `platforms.${id}`, platform: id, name: name(id), says: name(id), why: said.length ? "The job names it" : "Holds this kind of work for most firms", sure: said.length ? "said" as const : "guess" as const })), ...(first.includes("slack") ? [] : [{ id: "platforms.slack", platform: "slack", name: "Slack", says: "Slack", why: "To tell a person when something is odd", sure: "guess" as const }])], actions: reads, knowledge: [], rules: [{ id: "rules.ask", says: "Anything but a read waits for a yes", why: "Usual until you say otherwise", sure: "likely" }], fronts: [{ id: "fronts.web", says: "A web page", why: "Works for everyone from the first day", sure: "likely", front: { id: "web" } }], cannot: [] };
     full.asks = asks({ ...b, ...patchOf(full, []) }); return full;
   }
@@ -26,9 +27,9 @@ export function plan(b: Blueprint): Plan {
       { id: "platforms.hubspot", platform: "hubspot", name: "HubSpot", says: "HubSpot", why: "Where an agreement with a customer may be noted", sure: "guess" },
       { id: "platforms.stripe", platform: "stripe", name: "Stripe", says: "Stripe", why: "Makes a link the customer can pay with", sure: "guess" },
     ],
-    actions: [action("xero.accounting.invoices.list", "Finds what is past its date"), action("xero.accounting.contacts.get", "Says who to write to"), action("microsoft-graph.mail.messages.send", "The reminder itself"), action("hubspot.crm.notes.list", "Shows a later date if one was agreed", "guess"), action("hubspot.crm.notes.create", "Leaves a note that a reminder went out", "guess"), action("stripe.payments.payment-links.create", "The way to pay", "guess")],
+    actions: [action("xero.accounting.invoices.list", "Finds what is past its date"), action("xero.accounting.contacts.get", "Says who to write to"), action("microsoft-graph.me.send-mail", "The reminder itself"), action("hubspot.notes.search", "Shows a later date if one was agreed", "guess"), action("hubspot.notes.create", "Leaves a note that a reminder went out", "guess"), action("stripe.payment-links.create", "The way to pay", "guess")],
     knowledge: [{ id: "knowledge.payment-terms", base: "payment-terms", says: "Your payment terms", why: "So it can say why an invoice is late", sure: "guess" }],
-    rules: [{ id: "rules.ask", says: "Every reminder waits for a yes", why: "They go to customers", sure: "likely" }, { id: "rules.agreed", says: "Leave alone anyone with a later date agreed", why: "The job says to check first", sure: "said" }, { id: "rules.void", says: "Never void or delete an invoice", why: "Nothing in the job needs it", sure: "likely", set: { never: ["xero.accounting.invoices.void"] } }],
+    rules: [{ id: "rules.ask", says: "Every reminder waits for a yes", why: "They go to customers", sure: "likely" }, { id: "rules.agreed", says: "Leave alone anyone with a later date agreed", why: "The job says to check first", sure: "said" }, { id: "rules.void", says: "Never void or delete an invoice", why: "Nothing in the job needs it", sure: "likely", set: { never: ["Never void an invoice."] } }],
     flow: [{ id: "flow.list", says: "List what is late", why: "Each weekday morning", sure: "likely" }, { id: "flow.check", says: "Check each customer for an agreement", why: "Before anything is written", sure: "said" }, { id: "flow.write", says: "Write the reminders and wait for a yes", why: "All of them on one page", sure: "likely" }, { id: "flow.again", says: "Look again after seven days", why: "A second, firmer reminder if it is still unpaid", sure: "guess" }],
     fronts: [{ id: "fronts.teams", says: "Microsoft Teams", why: "You send mail from Microsoft already", sure: "likely", front: { id: "teams" } }, { id: "fronts.email", says: "Email", why: "Customers may write back", sure: "guess", front: { id: "email" } }],
     host: { id: "host", says: "Azure Container Apps", why: "Next to Teams, and asleep when idle", sure: "likely", host: { id: "azure-container-apps", region: "uksouth" } },
@@ -40,7 +41,7 @@ export function plan(b: Blueprint): Plan {
 /** The plan as a merge patch, less what was taken off. */
 export function patchOf(p: Plan, without: string[]): Partial<Blueprint> {
   const on = (x: { id: string }) => !without.includes(x.id), has = new Set(p.platforms.filter(on).map((x) => x.platform));
-  return { title: p.title, job: p.job, ...(p.instructions ? { instructions: p.instructions } : {}), starts: p.starts.filter(on).map((s) => s.start), platforms: p.platforms.filter(on).map((x) => ({ id: x.platform, as: x.platform === "microsoft-graph" ? "person" : "service", auth: "oauth-code" })), tools: p.actions.filter((a) => on(a) && has.has(a.platform)).map((a) => chaser.tools.find((t) => t.steps.some((s) => "call" in s && s.call === a.call)) ?? toolFor(a.call)).filter((t, i, all) => all.findIndex((o) => o.name === t.name) === i), fronts: p.fronts.filter(on).map((f) => f.front), host: p.host && on(p.host) ? p.host.host : { id: "local" }, rules: { ask: { read: "never", create: "always", change: "always", send: "always", money: "always", delete: "always", access: "always" }, ...(p.rules.some((r) => r.id === "rules.void" && on(r)) ? { never: ["xero.accounting.invoices.void"] } : {}) } };
+  return { title: p.title, job: p.job, ...(p.instructions ? { instructions: p.instructions } : {}), starts: p.starts.filter(on).map((s) => s.start), platforms: p.platforms.filter(on).map((x) => ({ id: x.platform, as: x.platform === "microsoft-graph" ? "person" : "service", auth: "oauth-code" })), tools: p.actions.filter((a) => on(a) && has.has(a.platform)).map((a) => chaser.tools.find((t) => t.steps.some((s) => "call" in s && s.call === a.call)) ?? toolFor(a.call)).filter((t, i, all) => all.findIndex((o) => o.name === t.name) === i), fronts: p.fronts.filter(on).map((f) => f.front), host: p.host && on(p.host) ? p.host.host : { id: "local" }, rules: { ask: { read: "never", create: "always", change: "always", send: "always", money: "always", delete: "always", access: "always" }, ...(p.rules.some((r) => r.id === "rules.void" && on(r)) ? { never: ["Never void an invoice."] } : {}) } };
 }
 
 interface Kept { by: "person" | "guide" | "known"; value: unknown; why?: string }

@@ -18,7 +18,7 @@ test("the working week", () => {
 });
 test("a finding is told by the names people know", () => {
   const b = { currency: "GBP", groups: { "credit-controller": { about: "" } }, facts: { "bill.owed": { type: "money" as const, about: "" }, more_days: { type: "whole" as const, about: "" }, owed: { type: "money" as const, about: "" } }, tables: [] }, bp = { platforms: [] };
-  assert.match(told("LP-04 and LP-05 can both apply on microsoft-graph.mail.messages.send: LP-04 asks credit-controller, LP-05 lets it go with no yes", b, bp), /^LP-04 and LP-05 can both apply to Send messages in .+: LP-04 asks the credit controller, LP-05 lets it go with no yes$/);
+  assert.match(told("LP-04 and LP-05 can both apply on microsoft-graph.me.send-mail: LP-04 asks credit-controller, LP-05 lets it go with no yes", b, bp), /^LP-04 and LP-05 can both apply to Send mail in .+: LP-04 asks the credit controller, LP-05 lets it go with no yes$/);
   assert.equal(told("rows 3 and 4 both fit bill.owed over 5,000 up to 10,000, more_days up to 30", b, bp), "rows 3 and 4 both fit bill owed over £5,000 up to £10,000, more days up to 30");
   assert.equal(told("what is owed stays owed", b, bp), "what is owed stays owed"); assert.equal(told("no row for owed over 12,500.5", b, bp), "no row for owed over £12,500.50");
 });
