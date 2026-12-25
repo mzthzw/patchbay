@@ -103,7 +103,7 @@ export class Tries {
   }
   #real(agent: string, made: Made, model: ModelPort, on: Map<string, To>, tell: (o: Out) => void) {
     const keep = (o: Out) => { if (o.type === "changed") { const t = on.get(o.changed.platform); if (t) this.#accounts?.changed(agent, t, o.changed); } tell(o); };
-    return realWorld(made, begins(made.blueprint), model, { tell: keep }, { on, logins: (t) => this.#signins!.logins(t), line: (id) => this.#signins!.line(id), heard: (t, op, _, reply) => this.#accounts?.heard(agent, t, op, reply) });
+    return realWorld(made, begins(made.blueprint), model, { tell: keep }, { on, ...(this.#accounts ? { counts: this.#accounts.counts(agent, [...on.values()].includes("live") ? "live" : "sandbox") } : {}), logins: (t) => this.#signins!.logins(t), line: (id) => this.#signins!.line(id), heard: (t, op, _, reply) => this.#accounts?.heard(agent, t, op, reply) });
   }
   #of(agent: string, id: string, whose?: string): Going { const g = this.#going.get(id); if (g?.agent !== agent || (whose !== undefined && g.whose !== undefined && g.whose !== whose)) throw new Mistake("That conversation has ended here. Begin a new one; what was said is kept with its tries.", [`patchbay try list ${agent}`]); return g; }
   #person(g: Going, as?: string): Person {
@@ -199,9 +199,9 @@ export class Tries {
     return { conversation: g.id, run: full.id, turned: r };
   }
 
-  /** Plays tools by name, with no model in between. */
-  async plays(agent: string, turns: Turn[], o: { yes?: boolean } = {}): Promise<{ turned: Turned[]; full: TryFull; waiting: Waiting[] }> {
-    const g = await this.#open(agent, "practice", scripted([...turns, { say: "" }])), all: Turned[] = [];
+  /** Plays tools by name, with no model in between. Not on a live account: there a person talks to it and answers each change. */
+  async plays(agent: string, turns: Turn[], o: { yes?: boolean; on?: Exclude<On, "live"> } = {}): Promise<{ turned: Turned[]; full: TryFull; waiting: Waiting[] }> {
+    const g = await this.#open(agent, o.on ?? "practice", scripted([...turns, { say: "" }])), all: Turned[] = [];
     all.push(await this.#within(g, (signal) => g.world.agent.say({ talk: g.id, text: turns.map((t) => ("use" in t ? t.use : "say" in t ? t.say : "give" in t ? "what it thought" : "model" in t ? "the model is down" : t.platform)).join(", "), person: g.world.me, signal }, g.hear.tell)));
     if (o.yes !== undefined) for (let i = 0; i < 12; i++) { const [w] = await g.world.agent.waiting(); if (!w) break; const r = await this.say(agent, { conversation: g.id, approve: w.id, yes: o.yes }); if (r.turned) all.push(r.turned); }
     return { turned: all, full: await this.#kept(g, "say", all.at(-1)!.run), waiting: await g.world.agent.waiting() };

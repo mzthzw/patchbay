@@ -86,8 +86,8 @@ export interface ProofRow {
 }
 
 /** POST /api/agents/:name/test { on: "practice" | "sandbox" | "live", writes: boolean }. `writes` on live asks for every one. */
-/** What a test made in a real account, so it can be taken out again. GET /api/agents/:name/made, POST …/made/clear { ids } */
-export interface Made { id: string; platform: string; to: "sandbox" | "live"; record: string; name: string; at: string; undo?: string; undone?: string }
+/** What was done in a real account: made, sent, changed, paid. `undo` where it can be taken back from here, else `cannot` says why not. GET /api/agents/:name/made, POST …/made/clear { ids } */
+export interface Made { id: string; platform: string; to: "sandbox" | "live"; record: string; name: string; at: string; /** Missing on what was kept before changes were. */ effect?: Effect; undo?: string; cannot?: string; undone?: string }
 
 /** Where a real answer differed from the description. Kept in ~/.patchbay/learned/<platform>.json with values removed, and used by the practice platform from then on. */
 export interface Learned { platform: string; call: string; at: string; differs: "field missing" | "field added" | "type" | "refused" | "status"; where: string; described: string; found: string }

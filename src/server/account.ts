@@ -1,5 +1,5 @@
 // What a real account has shown: how far each call has been proved, how its answers differ from the vendor's description, and
-// what a try made there. Kept in the person's own folder (~/.patchbay). No values are kept but the names of what was made.
+// what a try made there. Kept in the person's own folder (~/.patchbay). No values are kept but the names of what was made or changed.
 import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
@@ -9,7 +9,9 @@ import type { Told } from "../cli/types.ts";
 import type { Operation } from "../catalogue/types.ts";
 import { answer, type Reply } from "../runtime/wire.ts";
 import { differs, refused, type To } from "../runtime/real.ts";
+import type { Store } from "../runtime/ports.ts";
 import type { Changed } from "../runtime/run.ts";
+import { folderStore } from "../runtime/stores.ts";
 import type { TryRow } from "./api.ts";
 import type { Learned, Made, Proof, ProofRow } from "./connect.ts";
 import type { SignIns } from "./signin.ts";
@@ -64,12 +66,15 @@ export class Accounts {
     });
   }
 
-  // ---- what was made there
-  #file(agent: string) { return this.#at("made", `${createHash("sha256").update(this.#root).digest("hex").slice(0, 10)}-${id(agent)}.json`); }
+  // ---- what was done there
+  #mine(agent: string) { return `${createHash("sha256").update(this.#root).digest("hex").slice(0, 10)}-${id(agent)}`; }
+  #file(agent: string) { return this.#at("made", `${this.#mine(agent)}.json`); }
+  /** What it has used of its limits there: the same for every conversation, command and window. */
+  counts(agent: string, to: To): Store { return folderStore(this.#at("counts", this.#mine(agent), to)); }
   made(agent: string): Thing[] { return json<Thing[]>(this.#file(agent), []); }
   changed(agent: string, to: To, c: Changed): void {
-    if (c.effect !== "create" && c.effect !== "send") return;
-    this.#write(this.#file(agent), [...this.made(agent), { id: c.id, agent, platform: c.platform, to, call: c.call, record: this.#shelf.get(c.call)?.record ?? "", name: c.what, at: c.at, ...(c.undo ? { undo: c.undo.says, take: { call: c.undo.call, with: c.undo.with } } : { cannot: c.cannot ?? "It cannot be taken out from here." }) }].slice(-1000));
+    if (c.effect === "read") return;
+    this.#write(this.#file(agent), [...this.made(agent), { id: c.id, agent, platform: c.platform, to, effect: c.effect, call: c.call, record: this.#shelf.get(c.call)?.record ?? "", name: c.what, at: c.at, ...(c.undo && c.effect !== "change" ? { undo: c.undo.says, take: { call: c.undo.call, with: c.undo.with } } : { cannot: c.effect === "change" ? "What stood there before is not kept here, so it is put back on the platform itself." : c.cannot ?? "It cannot be taken out from here." }) }].slice(-1000));
   }
   taken(agent: string, ids: string[]): void { const at = new Date().toISOString(); this.#write(this.#file(agent), this.made(agent).map((m) => (ids.includes(m.id) ? { ...m, undone: at } : m))); }
 }

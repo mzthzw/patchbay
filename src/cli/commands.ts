@@ -146,14 +146,15 @@ export const commands: Command[] = [
     args: [name, { name: "say", about: "What a person says to it", type: "text", place: true }, { name: "then", about: "What they say next; several apart by //", type: "text" }, { name: "approve", about: "What is answered each time it asks", type: "text", choices: ["yes", "no"] }, { name: "as", about: "One of the people its tests know", type: "text" }, { name: "tool", about: "Play this tool, with no model", type: "text" }, { name: "call", about: "Make this one call", type: "text" }, { name: "with", about: "What the tool or call is given, as JSON", type: "text" }, { name: "start", about: "Set it going by its start with this number, from 0; hire.0 is the first start of the flow hire", type: "text" }, { name: "event", about: "What the start brings, as JSON", type: "text" }, { name: "form", about: "What its flows ask for beside a yes, as JSON", type: "text" }, { name: "after", about: "Then let time pass, on practice: \"3 days\"; several apart by //", type: "text" }, { name: "on", about: "Which accounts it works in. sandbox and live are those signed in to with `connect`; a person tries it on live, and is asked before every change", type: "text", choices: ["practice", "sandbox", "live"] }, { name: "values", about: "Show all that was sent and came back", type: "yes/no" }],
     async run(g, here) {
       const on = onOf(g, here), person = on === "live" ? (await import("../server/typed.ts")).asker(here.signal) : undefined;
-      if (on !== "practice" && (g.tool || g.call)) throw new Mistake("One tool or one call is only tried on practice", [`patchbay test ${g.name} --on ${on}`, `patchbay try ${g.name} "..." --on ${on}`]);
+      if (on !== "practice" && g.call) throw new Mistake("One call is only tried on practice", [`patchbay test ${g.name} --on ${on}`, `patchbay try ${g.name} "..." --on ${on}`]);
+      if (on === "live" && g.tool) throw new Mistake("One tool by itself is tried on practice or a sandbox. On a live account, say something to it", [`patchbay try ${g.name} --tool ${g.tool} --on sandbox`, `patchbay try ${g.name} "..." --on live`]);
       if (on === "live" && g.approve === "yes") throw new Mistake("On a live account each change is answered by itself, so --approve yes is not taken");
       const { tries } = await shopOf(here), given = g.with === undefined ? {} : json(g.with, "--with"), n = String(g.name);
       if (g.call) { const r = await tries.one(n, g.call, given); return { text: `${r.sent.method} ${r.sent.url}\n${r.sent.body === undefined ? "" : `sent ${brief(r.sent.body, 3000)}\n`}${r.says ? `not done: ${r.says}` : `${r.status} in ${r.ms} ms\ngot ${brief(r.got, 4000)}`}`, data: r, ok: !r.says }; }
       if (g.tool) {
         const { openAgent } = await agentsAt(), b = openAgent(here.root, n).sheet.blueprint, t = b.tools.find((x) => x.name === g.tool);
         if (!t) throw new Mistake(`${n} has no tool "${g.tool}"; it has ${b.tools.map((x) => x.name).join(", ") || "none"}`);
-        const r = await tries.plays(n, [{ use: g.tool, with: given }], g.approve ? { yes: g.approve === "yes" } : {}), runs = r.turned.map((t) => t.run);
+        const r = await tries.plays(n, [{ use: g.tool, with: given }], { on: on === "sandbox" ? on : "practice", ...(g.approve ? { yes: g.approve === "yes" } : {}) }), runs = r.turned.map((t) => t.run);
         return { text: [runs.map((x) => runLines(x, { values: g.values })).join("\n"), waitingLines(r.waiting)].filter(Boolean).join("\n"), data: r.full, ok: runs.at(-1)?.state !== "failed" };
       }
       const show: string[] = [], runs: unknown[] = [];
@@ -207,10 +208,10 @@ export const commands: Command[] = [
     },
   },
   {
-    name: "made", about: "What tries of an agent made in a real account, and taking it out again", does: "outside", args: [name, { name: "clear", about: "Take out all that can be", type: "yes/no" }, { name: "only", about: "With --clear: these ids, apart by commas", type: "text" }],
+    name: "made", about: "What tries of an agent did in a real account: made, sent, changed and paid, which of it cannot be taken back, and taking out the rest", does: "outside", args: [name, { name: "clear", about: "Take out all that can be", type: "yes/no" }, { name: "only", about: "With --clear: these ids, apart by commas", type: "text" }],
     async run(g, here) {
       const { accounts, tries } = await shopOf(here), all = accounts.made(g.name), left = all.filter((m) => !m.undone);
-      if (!g.clear) return { text: all.map((m) => `${m.id}  ${m.at.slice(0, 16).replace("T", " ")}  ${m.to}  ${m.name}  ${m.undone ? "taken out" : m.take ? "there" : `there. ${m.cannot}`}`).join("\n") || "Nothing was made in a real account.", data: all, ...(left.some((m) => m.take) ? { next: [`patchbay made ${g.name} --clear`] } : {}) };
+      if (!g.clear) return { text: all.map((m) => `${m.id}  ${m.at.slice(0, 16).replace("T", " ")}  ${m.to}  ${m.name}  ${m.undone ? "taken out" : m.take ? "there" : `${m.effect && m.effect !== "create" ? "done" : "there"}, and it stays so. ${m.cannot}`}`).join("\n") || "Nothing was made or changed in a real account.", data: all, ...(left.some((m) => m.take) ? { next: [`patchbay made ${g.name} --clear`] } : {}) };
       if (here.caller !== "person" && left.some((m) => m.to === "live")) throw new Mistake("Some of it is in a live account, so a person takes it out", [`Ask them to run: patchbay made ${g.name} --clear`]);
       const r = await tries.takeOut(g.name, g.only ? String(g.only).split(",").map((x) => x.trim()) : left.filter((m) => m.take).map((m) => m.id));
       return { text: r.map((x) => `${x.name}: ${x.says}`).join("\n") || "There is nothing to take out.", data: r, ok: r.every((x) => x.ok) };

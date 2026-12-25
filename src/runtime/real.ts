@@ -7,7 +7,7 @@ import type { Lesson } from "./facts.ts";
 import { hider } from "./hide.ts";
 import { nameOf, type Logins } from "./logins.ts";
 import type { ModelPort } from "./model.ts";
-import type { RuleKeeper } from "./ports.ts";
+import type { RuleKeeper, Store } from "./ports.ts";
 import type { On } from "./run.ts";
 import { practiceWorld, type How, type Made } from "./trial.ts";
 import { evaluate } from "./values.ts";
@@ -20,10 +20,14 @@ export interface Real {
   on: ReadonlyMap<string, To>;
   logins(to: To): Logins;
   line(platform: string): Transport;
+  /** Where what has been used of a limit is kept. Money that moved in a real account has moved, whichever conversation moved it. */
+  counts?: Store;
   /** An answer of a real address. */
   heard?(to: To, op: Operation, wire: Wire, reply: Reply): void;
 }
 
+/** What counts towards a limit: of a rule book, of the guards, and the money of a day. */
+const COUNTED = /^(rules\/limit|limit|spent)\//;
 /** The one person who can sign in on this machine. */
 export const OWNER = "owner";
 export async function realWorld(made: Made, given: Parameters<typeof practiceWorld>[1], model: ModelPort, how: How, real: Real) {
@@ -61,6 +65,11 @@ export async function realWorld(made: Made, given: Parameters<typeof practiceWor
     w.settings = settings;
     return w;
   };
+  if (real.counts) {
+    // Everything that was opened on practice holds this one store, the rule books among them, so it changes where it stands.
+    const own = { ...world.store }, of = (key: string) => (COUNTED.test(key) ? real.counts! : own);
+    Object.assign(world.store, { get: (k) => of(k).get(k), set: (k, v, o) => of(k).set(k, v, o), delete: (k) => of(k).delete(k), list: (p) => of(p).list(p) } satisfies Store);
+  }
   // The agent takes what hides things when it is opened, so it is opened again on the world as it now is.
   await over(world.agent.w);
   const agent = new (world.agent.constructor as new (w: World) => typeof world.agent)(world.agent.w);

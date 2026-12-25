@@ -53,8 +53,8 @@ tests:
       - { calls: hubspot.notes.create, times: 1 }
 `;
 
-async function real(to: "sandbox" | "live", yaml = NOTES, port?: ModelPort) {
-  const service = yaml.includes("as: service"), r = await repo({ "agents/call-notes/agent.yaml": yaml }), { shelf } = r.shop, seen: Wire[] = [], told: Told[] = [], notes = new Map<string, unknown>();
+async function real(to: "sandbox" | "live", yaml = NOTES, port?: ModelPort, files: Record<string, string> = {}) {
+  const service = yaml.includes("as: service"), r = await repo({ "agents/call-notes/agent.yaml": yaml, ...files }), { shelf } = r.shop, seen: Wire[] = [], told: Told[] = [], notes = new Map<string, unknown>();
   const reply = (status: number, v?: unknown) => ({ status, headers: { "content-type": "application/json" }, body: v === undefined ? "" : JSON.stringify(v) });
   const line = () => ({ send: async (w: Wire, op: Operation) => {
     seen.push(w); const auth = w.headers.Authorization ?? w.headers.authorization; if (auth !== `Bearer ${TOKEN}`) return reply(401, { message: "no" });
@@ -66,8 +66,9 @@ async function real(to: "sandbox" | "live", yaml = NOTES, port?: ModelPort) {
   const signins = { list: () => [{ platform: "hubspot", state: "connected", to, account: "Northwind Office Supplies", whose: "person" }], missing: (uses: { as?: string }[], x: string) => (x === to && (service || uses.every((u) => u.as !== "service")) ? [] : ["hubspot"]), line, logins: (x: string) => ({ get: async (_: unknown, whose: unknown) => (x === to && (service || (whose as { person?: string }).person === "owner") ? { auth: shelf.platform("hubspot")!.auth.find((a) => a.kind === "oauth-code"), credential: { token: TOKEN }, as: "ana" } : undefined), secrets: () => [TOKEN] }) } as unknown as SignIns;
   const accounts = new Accounts({ home: r.home, root: r.root, shelf, signins, tell: (e) => { told.push(e); }, fresh: r.shop.fresh });
   const models = { portOf: async () => port ?? scripted([{ use: "find_people", with: {} }, { use: "add_note", with: { text: "They called about the harbour order" } }, { say: "Done, for tilda.moss@harbourtea.example." }]) } as never;
-  const tries = new Tries({ root: r.root, shelf, models, signins, accounts, tell: (e) => { told.push(e); } }); r.shop.tries = tries; r.shop.accounts = accounts;
-  return { ...r, signins, tries, accounts, seen, told, notes };
+  /** As each command and each window has one of its own. */
+  const another = () => new Tries({ root: r.root, shelf, models, signins, accounts, tell: (e) => { told.push(e); } }), tries = another(); r.shop.tries = tries; r.shop.accounts = accounts;
+  return { ...r, signins, another, tries, accounts, seen, told, notes };
 }
 
 test("a sandbox: reads first, what the tests create, the proof of it, what was learned, and taking it out again", async () => {
@@ -115,4 +116,35 @@ test("the token is in no file, event, answer or output", async () => {
   const said = await w.tries.say("call-notes", { text: "Note that they called", on: "sandbox" }); out.push(said, w.tries.get("call-notes", said.run)); assert.ok(w.seen.length > 3);
   assert.equal(JSON.stringify([out, w.told]).includes(TOKEN), false);
   const walk = (d: string): string[] => (existsSync(d) ? readdirSync(d, { withFileTypes: true }).flatMap((f) => (f.isSymbolicLink() ? [] : f.isDirectory() ? walk(join(d, f.name)) : [join(d, f.name)])) : []); const files = walk(w.root); assert.ok(files.length > 4); for (const f of files) assert.equal(readFileSync(f, "utf8").includes(TOKEN), false, f);
+});
+
+const ONE_A_DAY = `patchbay: 1
+name: notes
+title: Notes
+rules:
+  - id: N-1
+    says: Nobody writes more than one note in a day.
+    on: hubspot.notes.create
+    then: { do: limit, most: 1, of: calls, per: [person, day] }
+`;
+test("a limit for a day holds over every conversation and command on a real account, for a rule book's and for the agent's own", async () => {
+  const add = { use: "add_note", with: { text: "They called" } }, own = `${NOTES}guards: { limits: [{ writes: 1, per: day }] }\n`, book = NOTES.replace("ask: { create: never }", "ask: { create: never }\n  books: [notes]");
+  for (const yaml of [own, book]) {
+    const w = await real("sandbox", yaml, undefined, { "rules/notes.yaml": ONE_A_DAY });
+    await w.tries.plays("call-notes", [add], { on: "sandbox" }); assert.equal(w.notes.size, 1);
+    const more = await w.another().plays("call-notes", [add], { on: "sandbox" }); assert.equal(w.notes.size, 1, "the second is over the limit"); assert.match(JSON.stringify(more.full.runs), /limit|more than one note/i);
+    // Practice is a world of its own each time, and takes nothing from what is left there.
+    for (let i = 0; i < 2; i++) assert.ok((await w.another().plays("call-notes", [add])).full.writes === 1);
+  }
+});
+test("one tool is played on a sandbox, and on a live account it is refused with what to do instead", async () => {
+  const w = await real("sandbox"), r = await w.run(["try", "call-notes", "--tool", "add_note", "--with", '{"text":"They called"}', "--on", "sandbox"]); assert.equal(r.ok ?? true, true, r.text); assert.equal(w.notes.size, 1);
+  await assert.rejects(w.run(["try", "call-notes", "--tool", "add_note", "--with", '{"text":"They called"}', "--on", "live"]), /on practice or a sandbox/); await assert.rejects(w.run(["try", "call-notes", "--call", "hubspot.notes.create", "--on", "sandbox"]), /only tried on practice/); assert.equal(w.notes.size, 1);
+});
+test("money and changes are in the list of what was done, with why they stay, and nothing that stood in them", async () => {
+  const w = await real("sandbox"), base = { run: "r", version: "v", at: "2026-06-15T09:00:00Z", agent: "call-notes", platform: "hubspot", on: "sandbox" as const };
+  w.accounts.changed("call-notes", "sandbox", { ...base, id: "a", effect: "money", call: "stripe.refunds.create", what: "Refund of 20 GBP", cannot: "Money has moved. It is taken back in Stripe, by whoever looks after it there." });
+  w.accounts.changed("call-notes", "sandbox", { ...base, id: "b", effect: "change", call: "hubspot.contacts.update", what: "Contact 7001", undo: { call: "hubspot.contacts.update", with: { phone: "0117 496 0000" }, says: "Put it back" } });
+  const { text } = await w.run("made call-notes"); assert.match(text, /Refund of 20 GBP {2}done, and it stays so\. Money has moved/); assert.match(text, /Contact 7001 {2}done, and it stays so\. What stood there before is not kept here/); assert.doesNotMatch(JSON.stringify(w.accounts.made("call-notes")), /0117/);
+  assert.deepEqual((await w.tries.takeOut("call-notes", ["a", "b"])).map((x) => x.ok), [false, false]);
 });
