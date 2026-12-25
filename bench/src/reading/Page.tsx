@@ -8,7 +8,7 @@ import { marksOf } from "./Files.tsx";
 import { HIDDEN, length, linksOf, lots, pieces, type Link } from "./links.ts";
 import { Bar } from "./marks.tsx";
 import { down, measure, spots } from "./spots.ts";
-import { decide, pick as pickIt, pickLine, reading, show } from "./state.ts";
+import { decide, onPage, pick as pickIt, pickLine, reading, show } from "./state.ts";
 import type { Line, Source } from "./shapes.ts";
 
 /** Personal details that were taken out, as what they were and nothing more. */
@@ -49,7 +49,7 @@ function Top({ s }: { s: Source }) {
 }
 
 export function Page({ scroller }: { scroller: RefObject<HTMLDivElement | null> }) {
-  const file = reading.use((s) => s.file), text = reading.use((s) => s.texts[s.file]), last = useRef(""); if (text) last.current = file; const view = text ? file : last.current || file;
+  const file = reading.use((s) => s.file), view = reading.use(onPage);
   const source = reading.use((s) => s.at?.sources.find((x) => x.id === view)), got = reading.use((s) => s.texts[view]), found = reading.use((s) => s.at!.found), pick = reading.use((s) => s.pick), line = reading.use((s) => s.line), seek = reading.use((s) => s.seek), links = useMemo(() => linksOf(found), [found]).get(view), sheet = useRef<HTMLDivElement>(null), done = useRef(0);
   const lines = Array.isArray(got) ? got : undefined, all = useMemo(() => lines ? lots(lines) : [], [lines]), look = () => { const el = scroller.current; if (el) { spots.file = view; measure(spots.page, el); spots.tell(); } }, looks = useRef(look); looks.current = look;
   useLayoutEffect(() => {

@@ -15,12 +15,13 @@ export interface Asked { all: Met[]; done: (theirs: ReadonlySet<string>) => void
 interface State {
   name: string; at: Reading | null; bad: { says: string; lost: boolean } | null;
   /** The lines of each file that was opened. */ texts: Record<string, Line[] | { bad: string } | undefined>;
+  /** The file whose page stood there when another was picked. It stays until the other can be shown. */ before: string;
   file: string; pick: string; /** One line of the open file: only what came from it is listed. */ line: string; /** Go to a line. `n` tells one going from the next. */ seek: { at: string; n: number; soft: boolean } | null;
   /** As they stand on the page. What comes while somebody is at work waits to be let in. */ order: Shown[];
   /** Which of the three is on show where there is no room for all. */ tab: "files" | "page" | "found"; /** The files, laid over the page where they have no room beside it. */ files: boolean;
   part: Part | null; saving: number; /** What can be taken back. */ made: { back: Decide; what: Decide; says: string }[]; /** Somebody else decided the same thing first. */ both: Asked | null;
 }
-const none = (name: string): State => ({ name, at: null, bad: null, texts: {}, file: "", pick: "", line: "", seek: null, order: [], tab: "found", files: false, part: null, saving: 0, made: [], both: null });
+const none = (name: string): State => ({ name, at: null, bad: null, texts: {}, before: "", file: "", pick: "", line: "", seek: null, order: [], tab: "found", files: false, part: null, saving: 0, made: [], both: null });
 export const reading = store<State>(none(""));
 /** Set while somebody points at or types in the list, or has gone down it. */
 export const busy = { list: false, down: false };
@@ -39,8 +40,12 @@ export async function open(name: string, again = false) {
 async function refresh() { const { name } = get(), was = puts; try { const at = await server.reading(name); if (get().name !== name || get().saving || was !== puts) return; rev = at.revision; set((s) => ({ at: keepSame(s.at, at) })); calmly(); if (!get().file && at.sources[0]) show(at.sources[0].id); } catch { /* what is there stays; the bar says when the server is gone */ } }
 
 /** Opens a file, at a line if one is given. */
+/** Whether there is something to show for a file: its lines, what went wrong, or why it was not read. */
+const ready = (s: State, file: string) => !!s.texts[file] || s.at?.sources.find((x) => x.id === file)?.state === "failed";
+/** The file the page shows just now. */
+export const onPage = (s: State): string => ready(s, s.file) || !s.before || !ready(s, s.before) ? s.file : s.before;
 export function show(file: string, at = "", keep = false) {
-  const s = get(), other = s.file !== file; set({ file, ...(keep ? {} : { line: "" }), seek: at || other ? { at, n: (s.seek?.n ?? 0) + 1, soft: !other } : s.seek }); const had = s.texts[file]; /* What could not be read has no lines to ask for: its page says why. */ if (s.at?.sources.find((x) => x.id === file)?.state === "failed") return;
+  const s = get(), other = s.file !== file; set({ ...(other ? { before: onPage(s) } : {}), file, ...(keep ? {} : { line: "" }), seek: at || other ? { at, n: (s.seek?.n ?? 0) + 1, soft: !other } : s.seek }); const had = s.texts[file]; /* What could not be read has no lines to ask for: its page says why. */ if (s.at?.sources.find((x) => x.id === file)?.state === "failed") return;
   if (!had || "bad" in had) void server.source(s.name, file).then((o) => { if (get().name === s.name) set((x) => ({ texts: { ...x.texts, [file]: o.lines } })); }, (e) => { if (get().name === s.name) set((x) => ({ texts: { ...x.texts, [file]: { bad: words(e) } } })); });
 }
 /** Picks a finding and brings the page to a line it came from. */
