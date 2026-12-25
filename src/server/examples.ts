@@ -10,7 +10,8 @@ import type { Shelf } from "../blueprint/shelf.ts";
 import type { By } from "../blueprint/versions.ts";
 import { nearest } from "../blueprint/words.ts";
 import { Mistake } from "../cli/types.ts";
-import { isBaseName, openBase } from "../knowledge/base.ts";
+import { isBaseName, openBase, standing } from "../knowledge/base.ts";
+import type { Built } from "../knowledge/types.ts";
 import { isBookName, openBook } from "../rules/file.ts";
 
 export type Kind = "rules" | "knowledge" | "agents";
@@ -67,8 +68,25 @@ function renamed(text: string, now: (kind: Kind, name: string) => string, top: R
 }
 
 export interface Wanted { /** The new agent's name, or none to take one from the title. */ name?: string; title?: string; /** For what is taken: "here" to use the one that is here, or another name for the one that comes. By its id. */ instead?: Record<string, string> }
-/** Copies an example into the repo. All of it, or nothing. */
-export function copyExample(root: string, id: string, want: Wanted, shelf: Shelf, by: By): { name: string; brought: string[]; used: string[] } {
+/** How the reading of one knowledge base of a copy went. `why`: nothing was read, and this is the reason. `left`: what of it was not. */
+export interface BaseRead { base: string; title: string; documents: number; pieces: number; left: Built["left"]; why?: string }
+/** Reads the knowledge bases of a copy that have not been read yet, one after the other, so that the agent can look in them at
+ * once. One that cannot be read is told of and stops nothing: the copy stands. What is on the web is left for a person to
+ * fetch, since a copy asks nothing of any address. */
+export async function readBases(root: string, names: string[], read: (base: string) => Promise<Built>): Promise<BaseRead[]> {
+  const out: BaseRead[] = [];
+  for (const base of names) {
+    const f = openBase(root, base); if (!f || (f.base && standing(f) === "built")) continue;
+    const row = { base, title: f.raw.title || base, documents: 0, pieces: 0, left: [] }, web = f.base?.sources.find((s) => s.from === "site");
+    if (web?.from === "site") { out.push({ ...row, why: `it reads ${web.start}, and a copy fetches nothing from the web by itself` }); continue; }
+    try { const b = await read(base); out.push({ ...row, documents: b.documents, pieces: b.pieces, left: b.left, ...(b.documents ? {} : { why: b.left[0] ? `${b.left[0].what}: ${b.left[0].why}` : "there is nothing in it" }) }); }
+    catch (e) { out.push({ ...row, why: f.faults[0]?.says ?? (e as Error).message.split("\n")[0]! }); }
+  }
+  return out;
+}
+
+/** Copies an example into the repo. All of it, or nothing. `bases`: the knowledge bases its agents look in, for `readBases`. */
+export function copyExample(root: string, id: string, want: Wanted, shelf: Shelf, by: By): { name: string; brought: string[]; used: string[]; bases: string[] } {
   const ids = idsIn(root); if (!ids.includes(id)) { const near = nearest(id, ids, 3, 0); throw new Mistake(ids.length ? `there is no example "${id}"; there is ${(near.length ? near : ids).join(", ")}` : "there are no examples yet"); }
   const home = homeOf(root, id), it = exampleAt(root, id), said = want.instead ?? {}, title = want.title?.trim();
   for (const k of Object.keys(said)) if (!it.brings.some((b) => b.id === k)) throw new Mistake(`"${k}" is not something ${id} brings${it.brings.length ? `; it brings ${it.brings.map((b) => b.id).join(", ")}` : ""}`);
@@ -114,5 +132,5 @@ export function copyExample(root: string, id: string, want: Wanted, shelf: Shelf
     for (const p of put) { const to = join(root, p), from = join(stage, p); mkdirSync(dirname(to), { recursive: true }); if (existsSync(to)) throw new Mistake(`${p} has just been made by somebody else, so nothing was written`, ["Try again"]); if (lstatSync(from).isDirectory()) renameSync(from, to); else linkSync(from, to); moved.push(to); }
   } catch (e) { for (const m of moved) rmSync(m, { recursive: true, force: true }); throw e; } finally { rmSync(stage, { recursive: true, force: true }); }
   for (const p of put) if (p.startsWith("agents/")) keepAgent(root, openAgent(root, basename(p)), by);
-  return { name, brought: put.filter((p) => p !== `agents/${name}`), used: [...here].map((k) => (k.startsWith("rules/") ? `${k}.yaml` : k)) };
+  return { name, bases: it.brings.filter((b) => b.kind === "knowledge").map((b) => now("knowledge", b.name)), brought: put.filter((p) => p !== `agents/${name}`), used: [...here].map((k) => (k.startsWith("rules/") ? `${k}.yaml` : k)) };
 }

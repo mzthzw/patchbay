@@ -3,6 +3,11 @@ import assert from "node:assert/strict";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { request } from "node:http";
+import { after } from "node:test";
+import { shopAt } from "../../src/cli/engine.ts";
+import { serve, type Running } from "../../src/server/start.ts";
+import { openBase, standing } from "../../src/knowledge/base.ts";
 import { EXAMPLES } from "../../src/blueprint/samples.ts";
 import { examplesIn } from "../../src/server/examples.ts";
 import { REAL, repo } from "../help/repo.ts";
@@ -49,4 +54,34 @@ test("another agent and a knowledge base under other names are named so wherever
 test("one that would not work here, and a link in one, bring nothing with them", async () => {
   const r = await withTwo(), at = "examples/supplier-bills/agents/supplier-bills/agent.yaml"; symlinkSync(join(r.root, ".home"), join(r.root, "examples/front-desk/agents/front-desk/out")); await r.run("new linked --from front-desk"); assert(!existsSync(join(r.root, "agents/linked/out")));
   writeFileSync(join(r.root, at), r.read(at).replace(/books: \[.*\]/, "books: [not-there]")); await assert.rejects(r.run("new bills --from supplier-bills"), /The copy would not work, so nothing was written: .*not-there/); assert(!existsSync(join(r.root, "agents/bills"))); assert.deepEqual(r.left(), []); assert(!existsSync(join(r.root, "rules/policies")));
+});
+
+/** The second example again, with one more base that `base` says the sources of. */
+async function withKnowledge(base: string, broken = "") {
+  const r = await withTwo(), home = join(r.root, "examples/front-desk"), at = join(home, "agents/order-desk/agent.yaml"), text = readFileSync(at, "utf8"); assert.match(text, /^knowledge:\n/m);
+  writeFileSync(at, text.replace(/^knowledge:\n/m, "knowledge:\n  - { base: lamps, when: Asked how a lamp is put together }\n")); mkdirSync(join(home, "knowledge/lamps/files"), { recursive: true }); writeFileSync(join(home, "knowledge/lamps/files/desk-lamp.md"), "# Desk lamp\n\nThe arm is held by two brass screws.\n");
+  writeFileSync(join(home, "knowledge/lamps/base.yaml"), `patchbay: 1\nname: lamps\ntitle: How lamps are made\nabout: What each lamp of Fernhollow Lamps is made of.\nsources:\n  - ${base}\ntests: []\n`); if (broken) { mkdirSync(join(home, "knowledge/lamps", broken, ".."), { recursive: true }); writeFileSync(join(home, "knowledge/lamps", broken), "not a PDF"); } return r;
+}
+const FILES = "{ id: papers, from: folder, path: files }", stands = (root: string, base: string) => standing(openBase(root, base)!);
+test("the knowledge that comes along is read at once, so the copy can be tried with nothing more to do", async () => {
+  const r = await withKnowledge(FILES), made = await r.run("new lamp-desk --from front-desk"); assert.match(made.text, /\nRead knowledge\/lamps: 1 piece from 1 document/); assert.match(made.text, /\nRead knowledge\/returns: /); assert(!/kb build/.test(made.next!.join()));
+  for (const b of ["lamps", "returns"]) assert.equal(stands(r.root, b), "built"); assert.match((await r.run(["kb", "ask", "lamps", "what holds the arm"])).text, /two brass screws/); assert.equal((await r.run("test order-desk")).ok, true);
+  assert(!existsSync(join(r.root, "examples/front-desk/knowledge/lamps/.built"))); assert(!/knowledge/.test((await r.run("new again --from front-desk")).text.replace(/^Uses.*$/gm, "")));
+});
+test("a base that cannot be read is named with the command that reads it, the other one is read, and the copy stands", async () => {
+  const r = await withKnowledge("{ id: papers, from: folder, path: scans }", "scans/desk-lamp.pdf"), made = await r.run("new lamp-desk --from front-desk"); assert.match(made.text, /NOT READ: knowledge\/lamps\. desk-lamp\.pdf: .*patchbay kb build lamps/); assert.equal(made.next![0], "patchbay kb build lamps"); assert(existsSync(join(r.root, "agents/lamp-desk/agent.yaml"))); assert.equal(stands(r.root, "returns"), "built");
+  writeFileSync(join(r.root, "knowledge/lamps/scans/desk.md"), "# Desk\n\nTwo brass screws.\n"); await r.run("kb build lamps"); assert.equal(stands(r.root, "lamps"), "built");
+});
+test("nothing is fetched from the web by a copy: such a base waits for a person", async () => {
+  const was = globalThis.fetch; let asked = 0; globalThis.fetch = (async () => { asked++; throw new Error("nobody is asked here"); }) as typeof fetch;
+  try { const r = await withKnowledge("{ id: site, from: site, start: https://lamps.fernhollow.example/ }"), made = await r.run("new lamp-desk --from front-desk"); assert.match(made.text, /NOT READ: knowledge\/lamps\. it reads https:\/\/lamps\.fernhollow\.example\//); assert.equal(stands(r.root, "lamps"), "never"); assert.equal(stands(r.root, "returns"), "built"); assert.equal(asked, 0); } finally { globalThis.fetch = was; }
+});
+const open: Running[] = []; after(async () => { for (const s of open) await s.close(); });
+test("the page is told how far the reading is, and is answered with how each went", async () => {
+  const r = await withKnowledge("{ id: papers, from: folder, path: scans }", "scans/desk-lamp.pdf"); mkdirSync(join(r.root, "page")); writeFileSync(join(r.root, "page/index.html"), "<!doctype html><title>Patchbay</title>");
+  const shop = await shopAt(r.root), s = await serve(shop, { port: 0, page: join(r.root, "page"), talk: false, watch: false }), told: string[] = []; open.push(s); s.world.hear((e: any) => { if (e.type === "built" || e.type === "changed") told.push(e.type === "built" ? `${e.base} ${e.state}` : e.agent); });
+  const got = await new Promise<{ status: number; json: any }>((yes, no) => { const sent = JSON.stringify({ title: "Lamp desk" }), q = request({ host: "127.0.0.1", port: s.port, method: "POST", path: "/api/library/examples/front-desk", headers: { host: `localhost:${s.port}`, cookie: `patchbay-${s.port}=${s.key}`, "content-type": "application/json", "content-length": Buffer.byteLength(sent) } }, (a) => { let t = ""; a.setEncoding("utf8").on("data", (d) => (t += d)).on("end", () => yes({ status: a.statusCode!, json: JSON.parse(t) })); }); q.on("error", no); q.end(sent); });
+  assert.equal(got.status, 200, JSON.stringify(got.json)); assert.equal(got.json.blueprint.name, "lamp-desk"); const of = (b: string) => got.json.read.find((x: any) => x.base === b);
+  assert.equal(of("returns").documents, 1); assert.equal(of("returns").why, undefined); assert.equal(of("lamps").title, "How lamps are made"); assert.match(of("lamps").why, /^desk-lamp\.pdf: /); assert.equal(stands(r.root, "returns"), "built");
+  assert.equal(told[0], "lamp-desk"); assert(told.includes("returns running")); assert(told.indexOf("returns done") > told.indexOf("returns running"));
 });

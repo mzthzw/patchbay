@@ -1,5 +1,5 @@
 // Names the screens outside one agent have in common.
-import type { Brought } from "../../../src/server/examples.ts";
+import type { BaseRead, Brought } from "../../../src/server/examples.ts";
 import { many } from "../lib/words.ts";
 
 /** Who answers the model calls, by the name the vendor gives it. */
@@ -18,3 +18,15 @@ export function bringsSays(all: Pick<Brought, "kind">[]): string { const some = 
 export const takenHere = (all: Brought[]) => all.filter((b) => b.here === "other");
 export const takenSays = (b: Pick<Brought, "kind" | "name">) => `There is ${b.kind === "agents" ? "an agent" : `a ${KIND[b.kind][0]}`} called ${b.name} here already`;
 export const insteadOf = (taken: Brought[], says: Record<string, "here" | "bring">) => Object.fromEntries(taken.map((b) => [b.id, says[b.id] === "here" ? "here" : b.free]));
+
+/** How far the reading of what came with a copy is, over all its knowledge bases. */
+export interface Reads { over: number; base: string; says: string; part: number }
+export const NOREADS: Reads = { over: 0, base: "", says: "", part: 0 };
+export function readsOn(r: Reads, x: { base: string; state: string; done?: number; of?: number; says?: string }, bases: string[]): Reads {
+  if (!bases.includes(x.base)) return r; const n = Math.max(1, bases.length);
+  if (x.state !== "running") { const over = Math.min(n, r.over + 1); return { over, base: "", says: "", part: over / n }; }
+  return { over: r.over, base: x.base, says: x.says ?? "", part: Math.max(r.part, Math.min(1, (r.over + (x.done ?? 0) / Math.max(1, x.of ?? 1)) / n)) };
+}
+/** Those a person has to see to: nothing of it was read, or a part was not. */
+export const notRead = (all: BaseRead[]) => all.filter((b) => b.why || b.left.length).map((b) => ({ base: b.base, title: b.title, whole: !!b.why, says: b.why ?? `${b.left[0]!.what}: ${b.left[0]!.why}${b.left.length > 1 ? `, and ${b.left.length - 1} more` : ""}` }));
+export const notReadSays = (all: { whole: boolean }[]) => { const none = all.filter((b) => b.whole).length; return none ? `${none === 1 ? "One knowledge base has" : `${none} knowledge bases have`} not been read. The agent cannot look in ${none === 1 ? "it" : "them"} until ${none === 1 ? "it has" : "they have"}.` : "Some of what it looks things up in was not read."; };

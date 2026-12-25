@@ -5,8 +5,10 @@ import { agentsIn, basesIn, openAgent } from "../blueprint/agents.ts";
 import type { Effect, Operation, PlatformEvent } from "../catalogue/types.ts";
 import { heard, type Heard } from "../guide/heard.ts";
 import type { AgentFull, CallRow, CallsOf, JobRow, Jobs, Library, Logo, Parts, PlatformRow, Settings } from "./api.ts";
+import { hereFor } from "../cli/engine.ts";
 import { openBase } from "../knowledge/base.ts";
-import { copyExample, examplesIn, Taken, type Example } from "./examples.ts";
+import { readIt } from "../knowledge/commands.ts";
+import { copyExample, examplesIn, readBases, Taken, type BaseRead, type Example } from "./examples.ts";
 import { job, library, like, shelf as jobShelf } from "./jobs.ts";
 import { marksAt, type Marks } from "./marks.ts";
 import { partsWith, workersHere } from "./parts.ts";
@@ -69,10 +71,15 @@ export const about: Route[] = [
   },
   { at: "GET /api/library/examples", run: (_, w): Example[] => examplesIn(w.root) },
   {
-    at: "POST /api/library/examples/:id", run({ at, body }, w): AgentFull {
+    // Answered once the knowledge that came along has been read. The event "built" tells how far that is.
+    at: "POST /api/library/examples/:id", async run({ at, body }, w): Promise<AgentFull & { read: BaseRead[] }> {
       const instead = Object.fromEntries(Object.entries(body.instead && typeof body.instead === "object" ? body.instead as Record<string, unknown> : {}).map(([k, v]) => [k, String(v)]));
-      try { const { name } = copyExample(w.root, at.id!, { ...(body.title ? { title: String(body.title) } : {}), instead }, w.shelf, "page"), got = w.books.full(name); w.tell({ type: "changed", agent: name, revision: got.revision, by: "page", paths: [] }); w.books.told(name); return got; }
+      let made: ReturnType<typeof copyExample>;
+      try { made = copyExample(w.root, at.id!, { ...(body.title ? { title: String(body.title) } : {}), instead }, w.shelf, "page"); }
       catch (e) { if (e instanceof Taken) throw new Refusal(409, e.message, { taken: e.taken }); if (e instanceof Mistake && /^there (is no example|are no examples)/.test(e.message)) throw nowhere(e.message); throw e; }
+      const { name, bases } = made; w.books.stale(); w.tell({ type: "changed", agent: name, revision: w.books.full(name).revision, by: "page", paths: [] }); w.books.told(name);
+      const here = bases.length ? await hereFor(w, { caller: "person", signal: w.signal }) : undefined, read = here ? await readBases(w.root, bases, (b) => readIt(here, b)) : []; if (read.length) w.books.stale();
+      return { ...w.books.full(name), read };
     },
   },
   { at: "GET /api/library/jobs/*id", run: ({ at }): JobRow => { const j = job(at.id!); if (!j) throw nowhere(`There is no job "${at.id}"`); return j; } },
