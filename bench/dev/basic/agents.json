@@ -1359,27 +1359,10 @@
     "one": "input.about",
     "steps": [
      {
-      "id": "first",
-      "title": "Write the first time",
-      "think": "Write to {input.who} about {input.about}. Say what is wanted and by when.",
-      "tools": [
-       "list_messages",
-       "send_mail",
-       "create_message"
-      ],
-      "gives": {
-       "said": {
-        "type": "text",
-        "about": "What was sent",
-        "required": true
-       }
-      }
-     },
-     {
       "id": "pause",
-      "title": "Wait 5 days",
+      "title": "Wait 7 days",
       "wait": {
-       "for": "5 days"
+       "for": "7 days"
       }
      },
      {
@@ -1410,12 +1393,12 @@
         "go": "done"
        }
       ],
-      "else": "again"
+      "else": "first"
      },
      {
-      "id": "again",
-      "title": "Write the second time",
-      "think": "Write to {input.who} about {input.about}. It is the second time. Be plainer, and stay polite.",
+      "id": "first",
+      "title": "Write the first time",
+      "think": "Write to {input.who} about {input.about}. It was sent already and nothing has come back. Remind them of it kindly.",
       "tools": [
        "list_messages",
        "send_mail",
@@ -1431,9 +1414,9 @@
      },
      {
       "id": "pause_again",
-      "title": "Wait 5 days",
+      "title": "Wait 14 days",
       "wait": {
-       "for": "5 days"
+       "for": "14 days"
       }
      },
      {
@@ -1464,12 +1447,66 @@
         "go": "done"
        }
       ],
+      "else": "again"
+     },
+     {
+      "id": "again",
+      "title": "Write the second time",
+      "think": "Write to {input.who} about {input.about}. It is the second time. Be plainer, and stay polite.",
+      "tools": [
+       "list_messages",
+       "send_mail",
+       "create_message"
+      ],
+      "gives": {
+       "said": {
+        "type": "text",
+        "about": "What was sent",
+        "required": true
+       }
+      }
+     },
+     {
+      "id": "pause_3",
+      "title": "Wait 14 days",
+      "wait": {
+       "for": "14 days"
+      }
+     },
+     {
+      "id": "look_3",
+      "title": "See whether it is settled",
+      "think": "Look up {input.about} as it stands now. Say whether it is settled, and what is still open.",
+      "tools": [
+       "list_messages"
+      ],
+      "gives": {
+       "settled": {
+        "type": "yes/no",
+        "about": "Whether nothing more is needed",
+        "required": true
+       },
+       "open": {
+        "type": "text",
+        "about": "What is still open"
+       }
+      }
+     },
+     {
+      "id": "still_open_3",
+      "title": "Is it still open now?",
+      "choose": [
+       {
+        "when": "steps.look_3.settled",
+        "go": "done"
+       }
+      ],
       "else": "hand_over"
      },
      {
       "id": "hand_over",
       "title": "Give it to a person",
-      "ask": "Two reminders about {input.about} went to {input.who} and it is still open: {steps.look_again.open}. Will you take it from here?",
+      "ask": "Two reminders about {input.about} went to {input.who} and it is still open: {steps.look_3.open}. Will you take it from here?",
       "who": "person"
      },
      {
@@ -1479,7 +1516,7 @@
      }
     ],
     "most": {
-     "days": 60
+     "days": 65
     },
     "stuck": "person"
    }
@@ -1514,7 +1551,7 @@
    },
    "flows.follow_up": {
     "by": "guide",
-    "why": "You said “reminder”",
+    "why": "You said “A week later” and “two weeks later”. 2 lengths were said for 3 waits, so the last is taken to be 14 days as well",
     "since": "2026-12-23T09:12:00.000Z"
    },
    "fronts.teams": {
