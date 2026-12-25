@@ -5,7 +5,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { changed, lines, near } from "../src/outputs/diff.ts";
-import { drawings, nearest, room } from "../src/outputs/drawing.ts";
+import { drawings, nearest, type Drawing } from "../src/outputs/drawing.ts";
+import { LEVELS, place, setOut, shown, solid } from "../src/outputs/place.ts";
 import type { Carry } from "../src/outputs/shapes.ts";
 import { langOf, tokens } from "../src/outputs/tokens.ts";
 import { groupsOf, pairs, shownKids, waysIn } from "../src/outputs/ways.ts";
@@ -45,5 +46,29 @@ test("n8n, Make and Node-RED files are drawn from the places they hold; other fi
   const n8n = { id: "w1", name: "Main", nodes: [{ name: "Ask", type: "n8n-nodes-base.webhook", position: [0, 0], parameters: {} }, { name: "Agent", type: "@n8n/n8n-nodes-langchain.agent", position: [240, 0], parameters: {} }, { name: "Find", type: "@n8n/n8n-nodes-langchain.toolWorkflow", position: [240, 200], parameters: { workflowId: { __rl: true, value: "w2" } } }, { name: "Note 1", type: "n8n-nodes-base.stickyNote", position: [-50, -200], parameters: { content: "x", width: 300, height: 100 } }], connections: { Ask: { main: [[{ node: "Agent", type: "main", index: 0 }]] }, Find: { ai_tool: [[{ node: "Agent", type: "ai_tool", index: 0 }]] } } };
   const mod = (id: number, x: number, y: number, more = {}) => ({ id, module: "xero:MakeAPICall", metadata: { designer: { x, y, name: `M${id}` } }, ...more }), make = { name: "S", metadata: {}, flow: [mod(1, 0, 0), { ...mod(2, 300, 0), module: "builtin:BasicRouter", routes: [{ flow: [mod(3, 600, -100, { filter: { name: "One" } })] }, { flow: [mod(4, 600, 100), mod(5, 900, 100)] }] }] }, red = [{ id: "t", type: "tab", label: "Flow" }, { id: "a", z: "t", type: "inject", x: 100, y: 40, wires: [["b"]] }, { id: "b", z: "t", type: "function", name: "Do", x: 300, y: 40, wires: [] }];
   const d = drawings([{ path: "a.json", text: JSON.stringify(n8n) }, { path: "b.json", text: JSON.stringify(make) }, { path: "c.json", text: JSON.stringify(red) }, { path: "package.json", text: "{\"name\":\"x\"}" }, { path: "bad.json", text: "{" }]); assert.deepEqual(d.map((x) => [x.tool, x.boxes.length, x.lines.length]), [["n8n", 3, 2], ["Make", 5, 4], ["Node-RED", 2, 1]]);
-  const [a, b] = d as [typeof d[0], typeof d[0]]; assert.equal(a!.boxes[2]!.opens, "w2"); assert.ok(a!.boxes[2]!.round && a!.lines[1]!.hangs && a!.boxes[1]!.inside); assert.equal(b!.lines.find((l) => l.to === "3")!.says, "One"); assert.deepEqual(b!.lines.map((l) => `${l.from}>${l.to}`), ["1>2", "2>3", "2>4", "4>5"]); assert.equal(room(a!).x, -50); assert.equal(nearest(b!, "2", "ArrowRight"), "3"); assert.equal(nearest(b!, "3", "ArrowDown"), "4");
+  const [a, b] = d as [typeof d[0], typeof d[0]]; assert.equal(a!.boxes[2]!.opens, "w2"); assert.ok(a!.boxes[2]!.round && a!.lines[1]!.hangs && a!.boxes[1]!.inside); assert.equal(b!.lines.find((l) => l.to === "3")!.says, "One"); assert.deepEqual(b!.lines.map((l) => `${l.from}>${l.to}`), ["1>2", "2>3", "2>4", "4>5"]); assert.equal(a!.boxes[2]!.tool, "Find"); const at = setOut(b!, 1000, 500).spots; assert.equal(nearest(at, "2", "ArrowRight"), "3"); assert.equal(nearest(at, "3", "ArrowDown"), "4");
+});
+/** What is wrong with how a drawing stands: a step or a name over another, or a line through one that is not its own end. */
+function wrong(d: Drawing, level: number, across: number): string[] {
+  const p = place(d, level, across), all = [...p.spots].map(([id, s]) => [id, solid(s, LEVELS[level]!.name)] as const), out: string[] = [];
+  all.forEach(([id, rs], i) => { for (const [other, os] of all.slice(i + 1)) if (rs.some((a) => os.some((b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h))) out.push(`${id} over ${other}`); });
+  for (const w of p.ways) w.points.forEach((q, i) => { const o = w.points[i - 1]; if (!o) return; for (const [id, rs] of all) if (rs.some((r) => Math.min(o[0], q[0]) < r.x + r.w - .5 && Math.max(o[0], q[0]) > r.x + .5 && Math.min(o[1], q[1]) < r.y + r.h - .5 && Math.max(o[1], q[1]) > r.y + .5)) out.push(`${w.from} to ${w.to} through ${id}`); });
+  return out;
+}
+const mod = (id: number, name: string, x: number, y: number, more = {}) => ({ id, module: "http:MakeRequest", mapper: { url: "https://agent.example/tools/x" }, metadata: { designer: { x: x * 300, y: y * 220, name } }, ...more });
+const withTools = (n: number) => ({ name: "S", metadata: {}, flow: [mod(1, "Somebody asked", 0, 0), mod(2, "Late invoices", 1, 0, { module: "ai-local-agent:RunLocalAIAgent", tools: Array.from({ length: n }, (_, i) => ({ name: `find_overdue_${i}`, flow: [mod(100 + i, `find_overdue_${i}`, 1 + i % 4, 1 + Math.floor(i / 4))] })), onerror: [mod(50, "Say that it did not work", 2, 1), mod(51, "Go on", 3, 1, { module: "builtin:Ignore" })] }), mod(3, "Give the answer", 2, 0, { filter: { name: "Not told already" } })] });
+const node = (id: string, name: string, x: number, y: number, ...wires: string[][]) => ({ id, z: "t", type: "function", name, x, y, wires });
+const loops = [{ id: "t", type: "tab", label: "Loops" }, node("1", "Every weekday at 8:30", 140, 120, ["3"]), node("2", "When somebody writes", 140, 200, ["3"]), node("3", "Who is asking", 380, 160, ["4"]), node("4", "What comes next", 600, 160, ["5"], ["6"], ["7"]), node("5", "Xero: Get sales invoices or purchase bills", 860, 80, ["4"]), node("6", "Stripe: Create a payment link", 860, 160, ["4"]), node("7", "Give it back", 860, 240)];
+test("no step, name or line of a drawing runs into another, however tight it is drawn and however many tools there are", () => {
+  const all = drawings([...[0, 1, 2, 3, 5, 7, 8, 11, 57].map((n) => ({ path: `${n}.json`, text: JSON.stringify(withTools(n)) })), { path: "loops.json", text: JSON.stringify(loops) }]); assert.equal(all.length, 10);
+  for (const d of all) for (let level = 0; level < LEVELS.length; level++) for (const n of [2, 4, 6, 8, 57]) assert.deepEqual(wrong(d, level, n), [], `${d.path}, level ${level}, ${n} side by side`);
+});
+test("an agent's tools hang on one trunk, and what follows a failure goes the other way", () => {
+  const d = drawings([{ path: "a.json", text: JSON.stringify(withTools(7)) }])[0]!, p = setOut(d, 1100, 560), agent = p.spots.get("2")!, trunk = agent.x + agent.w / 2, hung = p.ways.filter((w) => w.hangs); assert.equal(hung.length, 7); assert.ok(hung.every((w) => w.points.at(-1)![0] === trunk && w.points.at(-1)![1] === agent.y + agent.h)); assert.ok(p.spots.get("50")!.y + p.spots.get("50")!.h < agent.y + agent.h / 2); assert.ok(hung.every((w) => p.spots.get(w.from)!.y > agent.y + agent.h));
+  assert.equal(p.spots.get("50")!.says, "If it fails"); const t = d.boxes.find((b) => b.id === "100")!; assert.deepEqual([t.name, t.tool, t.glyph], ["Find overdue 0", "find_overdue_0", "tool"]);
+});
+test("a drawing opens with all of it in view and every name, on a wide screen and a telephone; a large one opens where it can be read", () => {
+  const d = drawings([{ path: "a.json", text: JSON.stringify(withTools(7)) }])[0]!, big = drawings([{ path: "b.json", text: JSON.stringify(withTools(57)) }])[0]!;
+  for (const [w, h] of [[1100, 560], [374, 420]] as const) { const p = setOut(d, w, h); assert.ok(p.all && p.w * p.k <= w + 1 && p.h * p.k <= h + 1); assert.equal(shown(p, p.k, () => false).size, d.boxes.length); }
+  const p = setOut(big, 1100, 560); assert.ok(!p.all && p.k === 1); const far = shown(p, .3, (id) => id === "140"); assert.ok(far.has("140") && far.size > 1 && far.size < big.boxes.length);
 });
