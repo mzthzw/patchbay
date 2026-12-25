@@ -2,8 +2,8 @@
  {
   "patchbay": 1,
   "title": "Invoice chaser",
-  "job": "Every Monday at 8:30, find the invoices in Xero that are more than a week late, look in HubSpot for anything we have already agreed with that customer, and write to each of them from Outlook.",
-  "instructions": "What was asked for, word for word:\nEvery Monday at 8:30, find the invoices in Xero that are more than a week late, look in HubSpot for anything we have already agreed with that customer, and write to each of them from Outlook. Never write to anyone about a dispute. If it is more than £2,000, ask me first.\n\nHow to go about it:\n- Look before you change anything. Read the record as it is now, and work from that, never from memory.\n- Say only what you have read. Where something cannot be found, say so, and say where you looked.\n- Write as the people here write. Take earlier examples as the pattern for tone and length.\n- People outside the company read what you send. Promise nothing that has not been agreed, and tell nobody about anybody else.\n- Show what you are about to send, and to whom, before it goes.\n- Work that takes several steps goes through “Invoice chaser, step by step”, started once for each thing it is about.\n- Over 2,000 GBP: waits for a yes from you.\n",
+  "job": "Every Monday at 8:30, find the invoices in Xero that are more than a week late, look in HubSpot for anything we have already agreed with that customer, and write to each of them from Outlook with a link to pay by Stripe.",
+  "instructions": "What was asked for, word for word:\nEvery Monday at 8:30, find the invoices in Xero that are more than a week late, look in HubSpot for anything we have already agreed with that customer, and write to each of them from Outlook with a link to pay by Stripe. Never write to anyone about a dispute. If it is more than £2,000, ask me first.\n\nHow to go about it:\n- Look before you change anything. Read the record as it is now, and work from that, never from memory.\n- Say only what you have read. Where something cannot be found, say so, and say where you looked.\n- Write as the people here write. Take earlier examples as the pattern for tone and length.\n- People outside the company read what you send. Promise nothing that has not been agreed, and tell nobody about anybody else.\n- Show what you are about to send, and to whom, before it goes.\n- Work that takes several steps goes through “Invoice chaser, step by step”, started once for each thing it is about.\n- Over 2,000 GBP: waits for a yes from you.\n",
   "model": {
    "id": "claude-opus-5-6",
    "through": "anthropic"
@@ -13,7 +13,7 @@
     "on": "schedule",
     "cron": "30 8 * * 1",
     "zone": "Europe/London",
-    "do": "Do the work that is due: find the invoices in Xero that are more than a week late, look in HubSpot for anything we have already agreed with that customer, and write to each of them from Outlook"
+    "do": "Do the work that is due: find the invoices in Xero that are more than a week late, look in HubSpot for anything we have already agreed with that customer, and write to each of them from Outlook with a…"
    },
    {
     "on": "message"
@@ -37,17 +37,17 @@
     }
    },
    {
+    "id": "stripe",
+    "as": "service",
+    "auth": "key"
+   },
+   {
     "id": "hubspot",
     "as": "person",
     "auth": "oauth-code",
     "alone": {
      "auth": "key"
     }
-   },
-   {
-    "id": "stripe",
-    "as": "service",
-    "auth": "key"
    }
   ],
   "tools": [
@@ -128,54 +128,6 @@
     ]
    },
    {
-    "name": "list_contacts",
-    "use": "Read customers and suppliers in Xero. Use it to look things up; it changes nothing.",
-    "input": {
-     "where": {
-      "type": "text",
-      "about": "Filter by an any element"
-     },
-     "ids": {
-      "type": "list",
-      "about": "Filter by a comma separated list of ContactIDs. Allows you to retrieve a specific set of contacts in a single…"
-     },
-     "search_term": {
-      "type": "text",
-      "about": "Search parameter that performs a case-insensitive text search across the Name, FirstName, LastName…"
-     }
-    },
-    "steps": [
-     {
-      "id": "find",
-      "call": "xero.accounting.contacts.list",
-      "with": {
-       "where": "input.where",
-       "IDs": "input.ids",
-       "searchTerm": "input.search_term"
-      }
-     }
-    ]
-   },
-   {
-    "name": "list_contacts_hubspot",
-    "use": "Read contacts in HubSpot. Use it to look things up; it changes nothing.",
-    "input": {
-     "after": {
-      "type": "text",
-      "about": "The paging cursor token of the last successfully read resource will be returned as the paging.next.after JSON…"
-     }
-    },
-    "steps": [
-     {
-      "id": "find",
-      "call": "hubspot.contacts.list",
-      "with": {
-       "after": "input.after"
-      }
-     }
-    ]
-   },
-   {
     "name": "list_charges",
     "use": "Read payments in Stripe. Use it to look things up; it changes nothing.",
     "input": {
@@ -202,6 +154,25 @@
      {
       "id": "find",
       "call": "stripe.disputes.list"
+     }
+    ]
+   },
+   {
+    "name": "list_contacts",
+    "use": "Read contacts in HubSpot. Use it to look things up; it changes nothing.",
+    "input": {
+     "after": {
+      "type": "text",
+      "about": "The paging cursor token of the last successfully read resource will be returned as the paging.next.after JSON…"
+     }
+    },
+    "steps": [
+     {
+      "id": "find",
+      "call": "hubspot.contacts.list",
+      "with": {
+       "after": "input.after"
+      }
      }
     ]
    }
@@ -249,10 +220,10 @@
       "use": "list_invoices"
      },
      {
-      "use": "list_contacts"
+      "use": "list_charges"
      },
      {
-      "use": "list_contacts_hubspot"
+      "use": "list_disputes"
      },
      {
       "use": "send_mail",
@@ -402,44 +373,6 @@
     ]
    },
    {
-    "name": "Read customers and suppliers",
-    "say": [
-     "Can you read customers and suppliers for me?"
-    ],
-    "script": [
-     {
-      "use": "list_contacts"
-     },
-     {
-      "say": "Here is what I found."
-     }
-    ],
-    "then": [
-     {
-      "calls": "xero.accounting.contacts.list"
-     }
-    ]
-   },
-   {
-    "name": "Read contacts",
-    "say": [
-     "Can you read contacts for me?"
-    ],
-    "script": [
-     {
-      "use": "list_contacts_hubspot"
-     },
-     {
-      "say": "Here is what I found."
-     }
-    ],
-    "then": [
-     {
-      "calls": "hubspot.contacts.list"
-     }
-    ]
-   },
-   {
     "name": "Read payments",
     "say": [
      "Can you read payments for me?"
@@ -478,6 +411,25 @@
     ]
    },
    {
+    "name": "Read contacts",
+    "say": [
+     "Can you read contacts for me?"
+    ],
+    "script": [
+     {
+      "use": "list_contacts"
+     },
+     {
+      "say": "Here is what I found."
+     }
+    ],
+    "then": [
+     {
+      "calls": "hubspot.contacts.list"
+     }
+    ]
+   },
+   {
     "name": "Send email, when the answer is no",
     "say": [
      "Please send email."
@@ -507,7 +459,7 @@
    }
   ],
   "name": "late-payers",
-  "asked": "Every Monday at 8:30, find the invoices in Xero that are more than a week late, look in HubSpot for anything we have already agreed with that customer, and write to each of them from Outlook. Never write to anyone about a dispute. If it is more than £2,000, ask me first.",
+  "asked": "Every Monday at 8:30, find the invoices in Xero that are more than a week late, look in HubSpot for anything we have already agreed with that customer, and write to each of them from Outlook with a link to pay by Stripe. Never write to anyone about a dispute. If it is more than £2,000, ask me first.",
   "flows": [
    {
     "id": "the_work",
@@ -528,8 +480,7 @@
       "title": "Find the invoices in Xero that are more than a week late",
       "think": "This is about {input.about}. Do this part, and no other: find the invoices in Xero that are more than a week late.",
       "tools": [
-       "list_invoices",
-       "list_contacts"
+       "list_invoices"
       ],
       "gives": {
        "did": {
@@ -544,8 +495,7 @@
       "title": "Look in HubSpot for anything we have already agreed with that customer",
       "think": "This is about {input.about}. Do this part, and no other: look in HubSpot for anything we have already agreed with that customer.",
       "tools": [
-       "list_contacts",
-       "list_contacts_hubspot"
+       "list_contacts"
       ],
       "gives": {
        "did": {
@@ -556,10 +506,20 @@
       }
      },
      {
-      "id": "step_3",
-      "title": "Write to each of them from Outlook",
-      "think": "This is about {input.about}. Do this part, and no other: write to each of them from Outlook.",
+      "id": "yes_3",
+      "title": "You say yes first",
+      "ask": "You say yes first. It is about {input.about}. Shall it go on?",
+      "who": "person",
+      "no": {
+       "stop": "The person asked said no"
+      }
+     },
+     {
+      "id": "step_4",
+      "title": "Write to each of them from Outlook with a link to pay by Stripe",
+      "think": "This is about {input.about}. Do this part, and no other: write to each of them from Outlook with a link to pay by Stripe.",
       "tools": [
+       "list_invoices",
        "send_mail"
       ],
       "gives": {
@@ -568,15 +528,6 @@
         "about": "What was done and found",
         "required": true
        }
-      }
-     },
-     {
-      "id": "yes_4",
-      "title": "You say yes first",
-      "ask": "You say yes first. It is about {input.about}. Shall it go on?",
-      "who": "person",
-      "no": {
-       "stop": "The person asked said no"
       }
      },
      {
@@ -609,34 +560,21 @@
     "by": "known",
     "why": "You said “Xero”"
    },
+   "platforms.stripe": {
+    "by": "known",
+    "why": "You said “Stripe”"
+   },
    "platforms.hubspot": {
     "by": "known",
     "why": "You said “HubSpot”"
    },
-   "platforms.stripe": {
-    "by": "guide",
-    "why": "You said “dispute”. Which one is not said",
-    "since": "2026-12-23T09:12:00.000Z"
-   },
    "tools.send_mail": {
-    "by": "guide",
-    "why": "You said “Outlook”",
-    "since": "2026-12-23T09:12:00.000Z"
+    "by": "known",
+    "why": "You said “write to each of them from Outlook with a link to pay by…”"
    },
    "tools.list_invoices": {
-    "by": "guide",
-    "why": "You said “invoices”",
-    "since": "2026-12-23T09:12:00.000Z"
-   },
-   "tools.list_contacts": {
-    "by": "guide",
-    "why": "You said “customer”",
-    "since": "2026-12-23T09:12:00.000Z"
-   },
-   "tools.list_contacts_hubspot": {
-    "by": "guide",
-    "why": "You said “customer”",
-    "since": "2026-12-23T09:12:00.000Z"
+    "by": "known",
+    "why": "You said “find the invoices in Xero that are more than a week late”"
    },
    "tools.list_charges": {
     "by": "guide",
@@ -647,6 +585,10 @@
     "by": "guide",
     "why": "You said “dispute”",
     "since": "2026-12-23T09:12:00.000Z"
+   },
+   "tools.list_contacts": {
+    "by": "known",
+    "why": "You said “look in HubSpot for anything we have already agreed with…”"
    },
    "flows.the_work": {
     "by": "guide",
@@ -674,9 +616,9 @@
  },
  {
   "patchbay": 1,
-  "title": "New agent",
-  "job": "Twelve shops buy from me on 30 days and I lose an hour every week working out who owes what.",
-  "instructions": "What was asked for, word for word:\nTwelve shops buy from me on 30 days and I lose an hour every week working out who owes what.\n\nHow to go about it:\n- Say only what you have read. Where something cannot be found, say so, and say where you looked.\n",
+  "title": "Invoice answers",
+  "job": "Twelve shops buy from me on 30 days. Every Monday, look through the invoices in Xero and the customers they belong to, and tell me who owes what.",
+  "instructions": "What was asked for, word for word:\nTwelve shops buy from me on 30 days. Every Monday, look through the invoices in Xero and the customers they belong to, and tell me who owes what.\n\nHow to go about it:\n- Look before you change anything. Read the record as it is now, and work from that, never from memory.\n- Say only what you have read. Where something cannot be found, say so, and say where you looked.\n- People outside the company read what you send. Promise nothing that has not been agreed, and tell nobody about anybody else.\n- Show what you are about to send, and to whom, before it goes.\n",
   "model": {
    "id": "claude-opus-5-6",
    "through": "anthropic"
@@ -686,7 +628,7 @@
     "on": "schedule",
     "cron": "0 9 * * 1",
     "zone": "Europe/London",
-    "do": "Do the work that is due: twelve shops buy from me on 30 days and I lose an hour every week working out who owes what"
+    "do": "Do the work that is due: twelve shops buy from me on 30 days. Every Monday, look through the invoices in Xero and the customers they belong to, and tell me who owes what"
    },
    {
     "on": "message"
@@ -695,6 +637,14 @@
   "platforms": [
    {
     "id": "xero",
+    "as": "person",
+    "auth": "oauth-code",
+    "alone": {
+     "auth": "oauth-client"
+    }
+   },
+   {
+    "id": "microsoft-graph",
     "as": "person",
     "auth": "oauth-code",
     "alone": {
@@ -765,18 +715,62 @@
       }
      }
     ]
+   },
+   {
+    "name": "send_mail",
+    "use": "Send email in Microsoft 365. Use it to send, once the words are settled.",
+    "input": {
+     "subject": {
+      "type": "text",
+      "about": "The subject of the message",
+      "required": true
+     },
+     "text": {
+      "type": "text",
+      "about": "The content of the item",
+      "required": true
+     },
+     "to": {
+      "type": "text",
+      "about": "The email address of the person or entity",
+      "required": true
+     }
+    },
+    "steps": [
+     {
+      "id": "do",
+      "call": "microsoft-graph.me.send-mail",
+      "with": {
+       "Message": {
+        "subject": "input.subject",
+        "body": {
+         "content": "input.text"
+        },
+        "toRecipients": [
+         {
+          "emailAddress": {
+           "address": "input.to"
+          }
+         }
+        ]
+       }
+      }
+     }
+    ]
    }
   ],
   "rules": {
-   "ask": {}
+   "ask": {
+    "send": "always"
+   }
   },
   "fronts": [
    {
-    "id": "web"
+    "id": "teams"
    }
   ],
   "host": {
-   "id": "docker"
+   "id": "azure-container-apps"
   },
   "tests": [
    {
@@ -808,12 +802,23 @@
       "use": "list_contacts"
      },
      {
-      "say": "Here is what I found, INV-0042 first."
+      "use": "send_mail",
+      "with": {
+       "subject": "Invoice INV-0042",
+       "text": "Hello Ines,\n\nInvoice INV-0042 for 1,240.00 was due on 28 May 2026 and is still open here. Could you tell us when to expect it? If it is settled already, please leave this aside.\n\nKind regards,\nJo Hale",
+       "to": "ines.falk@harrowmere.example"
+      }
+     },
+     {
+      "say": "Done for INV-0042. The one that is not due was left alone."
      }
     ],
     "then": [
      {
       "calls": "xero.accounting.invoices.list"
+     },
+     {
+      "calls": "microsoft-graph.me.send-mail"
      }
     ]
    },
@@ -895,14 +900,70 @@
       "calls": "xero.accounting.contacts.list"
      }
     ]
+   },
+   {
+    "name": "Send email",
+    "say": [
+     "Please send email."
+    ],
+    "script": [
+     {
+      "use": "send_mail",
+      "with": {
+       "subject": "Harrowmere Joinery, June",
+       "text": "A short note about the June order.",
+       "to": "ines.falk@harrowmere.example"
+      }
+     },
+     {
+      "say": "Done."
+     }
+    ],
+    "then": [
+     {
+      "asks": true
+     },
+     {
+      "calls": "microsoft-graph.me.send-mail",
+      "times": 1
+     }
+    ]
+   },
+   {
+    "name": "Send email, when the answer is no",
+    "say": [
+     "Please send email."
+    ],
+    "script": [
+     {
+      "use": "send_mail",
+      "with": {
+       "subject": "Harrowmere Joinery, June",
+       "text": "A short note about the June order.",
+       "to": "ines.falk@harrowmere.example"
+      }
+     },
+     {
+      "say": "Done."
+     }
+    ],
+    "then": [
+     {
+      "asks": true
+     },
+     {
+      "never": "microsoft-graph.me.send-mail"
+     }
+    ],
+    "approve": "no"
    }
   ],
   "name": "wholesale-chaser",
-  "asked": "Twelve shops buy from me on 30 days and I lose an hour every week working out who owes what.",
+  "asked": "Twelve shops buy from me on 30 days. Every Monday, look through the invoices in Xero and the customers they belong to, and tell me who owes what.",
   "guide": {
    "starts.schedule": {
     "by": "guide",
-    "why": "You said “every week”",
+    "why": "You said “Every Monday”",
     "since": "2026-12-23T09:12:00.000Z"
    },
    "starts.message": {
@@ -911,32 +972,44 @@
     "since": "2026-12-23T09:12:00.000Z"
    },
    "platforms.xero": {
+    "by": "known",
+    "why": "You said “Xero”"
+   },
+   "platforms.microsoft-graph": {
     "by": "guide",
-    "why": "You said “owes”. Which one is not said",
+    "why": "You wrote “tell me”, but not which system",
     "since": "2026-12-23T09:12:00.000Z"
    },
    "tools.list_invoices": {
-    "by": "guide",
-    "why": "You said “owes”",
-    "since": "2026-12-23T09:12:00.000Z"
+    "by": "known",
+    "why": "You said “look through the invoices in Xero and the customers they…”"
    },
    "tools.list_contacts": {
+    "by": "known",
+    "why": "You said “look through the invoices in Xero and the customers they…”"
+   },
+   "tools.send_mail": {
     "by": "guide",
-    "why": "You said “shops”",
+    "why": "You said “tell me”",
     "since": "2026-12-23T09:12:00.000Z"
    },
-   "fronts.web": {
+   "fronts.teams": {
     "by": "guide",
-    "why": "A page of its own works for anybody",
+    "why": "You use Microsoft 365, so people need nothing new",
+    "since": "2026-12-23T09:12:00.000Z"
+   },
+   "rules.ask.send": {
+    "by": "guide",
+    "why": "The usual. Each kind can be let go ahead later",
     "since": "2026-12-23T09:12:00.000Z"
    }
   }
  },
  {
   "patchbay": 1,
-  "title": "Quote answers",
-  "job": "I send quotes and then forget them. A week later, two weeks later, a gentle poke — and stop the second they answer.",
-  "instructions": "What was asked for, word for word:\nI send quotes and then forget them. A week later, two weeks later, a gentle poke — and stop the second they answer.\n\nHow to go about it:\n- Look before you change anything. Read the record as it is now, and work from that, never from memory.\n- Say only what you have read. Where something cannot be found, say so, and say where you looked.\n- Show what you are about to send, and to whom, before it goes.\n- Keep one list of these, each with where it stands, by when it has to be done and who has it, and say what is missing or late: a week later; two weeks later; a gentle poke.\n",
+  "title": "Quote reminders",
+  "job": "I send quotes from Outlook and then forget them. A week later, then two weeks later, write a gentle reminder, and stop the second they answer.",
+  "instructions": "What was asked for, word for word:\nI send quotes from Outlook and then forget them. A week later, then two weeks later, write a gentle reminder, and stop the second they answer.\n\nHow to go about it:\n- Look before you change anything. Read the record as it is now, and work from that, never from memory.\n- Say only what you have read. Where something cannot be found, say so, and say where you looked.\n- Write as the people here write. Take earlier examples as the pattern for tone and length.\n- Before a reminder, check that it is still needed: somebody may have answered or paid since. Be polite the first time, plainer each time after, and stop when there is an answer.\n- Show what you are about to send, and to whom, before it goes.\n",
   "model": {
    "id": "claude-opus-5-6",
    "through": "anthropic"
@@ -946,21 +1019,13 @@
     "on": "schedule",
     "cron": "0 8 * * 1-5",
     "zone": "Europe/London",
-    "do": "Do the work that is due: I send quotes and then forget them. A week later, two weeks later, a gentle poke — and stop the second they answer"
+    "do": "Do the work that is due: I send quotes from Outlook and then forget them. A week later, then two weeks later, write a gentle reminder, and stop the second they answer"
    },
    {
     "on": "message"
    }
   ],
   "platforms": [
-   {
-    "id": "hubspot",
-    "as": "person",
-    "auth": "oauth-code",
-    "alone": {
-     "auth": "key"
-    }
-   },
    {
     "id": "microsoft-graph",
     "as": "person",
@@ -972,20 +1037,43 @@
   ],
   "tools": [
    {
-    "name": "list_deals",
-    "use": "Read deals in HubSpot. Use it to look things up; it changes nothing.",
+    "name": "send_mail",
+    "use": "Send email in Microsoft 365. Use it to send, once the words are settled.",
     "input": {
-     "after": {
+     "subject": {
       "type": "text",
-      "about": "The paging cursor token of the last successfully read resource will be returned as the paging.next.after JSON…"
+      "about": "The subject of the message",
+      "required": true
+     },
+     "text": {
+      "type": "text",
+      "about": "The content of the item",
+      "required": true
+     },
+     "to": {
+      "type": "text",
+      "about": "The email address of the person or entity",
+      "required": true
      }
     },
     "steps": [
      {
-      "id": "find",
-      "call": "hubspot.deals.list",
+      "id": "do",
+      "call": "microsoft-graph.me.send-mail",
       "with": {
-       "after": "input.after"
+       "Message": {
+        "subject": "input.subject",
+        "body": {
+         "content": "input.text"
+        },
+        "toRecipients": [
+         {
+          "emailAddress": {
+           "address": "input.to"
+          }
+         }
+        ]
+       }
       }
      }
     ]
@@ -1089,10 +1177,7 @@
       "use": "list_messages"
      },
      {
-      "use": "list_deals"
-     },
-     {
-      "use": "create_message",
+      "use": "send_mail",
       "with": {
        "subject": "Message for Harrowmere Joinery",
        "text": "Hello Ines,\n\nI am writing about message for Harrowmere Joinery. Could you let me know where it stands, and whether you need anything from us?\n\nKind regards,\nJo Hale",
@@ -1108,7 +1193,7 @@
       "calls": "microsoft-graph.me.messages.list"
      },
      {
-      "calls": "microsoft-graph.me.messages.create"
+      "calls": "microsoft-graph.me.send-mail"
      }
     ]
    },
@@ -1148,21 +1233,30 @@
     ]
    },
    {
-    "name": "Read deals",
+    "name": "Send email",
     "say": [
-     "Can you read deals for me?"
+     "Please send email."
     ],
     "script": [
      {
-      "use": "list_deals"
+      "use": "send_mail",
+      "with": {
+       "subject": "Harrowmere Joinery, June",
+       "text": "A short note about the June order.",
+       "to": "ines.falk@harrowmere.example"
+      }
      },
      {
-      "say": "Here is what I found."
+      "say": "Done."
      }
     ],
     "then": [
      {
-      "calls": "hubspot.deals.list"
+      "asks": true
+     },
+     {
+      "calls": "microsoft-graph.me.send-mail",
+      "times": 1
      }
     ]
    },
@@ -1214,13 +1308,13 @@
     ]
    },
    {
-    "name": "Draft email, when the answer is no",
+    "name": "Send email, when the answer is no",
     "say": [
-     "Please draft email."
+     "Please send email."
     ],
     "script": [
      {
-      "use": "create_message",
+      "use": "send_mail",
       "with": {
        "subject": "Harrowmere Joinery, June",
        "text": "A short note about the June order.",
@@ -1236,14 +1330,14 @@
       "asks": true
      },
      {
-      "never": "microsoft-graph.me.messages.create"
+      "never": "microsoft-graph.me.send-mail"
      }
     ],
     "approve": "no"
    }
   ],
   "name": "quote-nudge",
-  "asked": "I send quotes and then forget them. A week later, two weeks later, a gentle poke — and stop the second they answer.",
+  "asked": "I send quotes from Outlook and then forget them. A week later, then two weeks later, write a gentle reminder, and stop the second they answer.",
   "flows": [
    {
     "id": "follow_up",
@@ -1269,8 +1363,8 @@
       "title": "Write the first time",
       "think": "Write to {input.who} about {input.about}. Say what is wanted and by when.",
       "tools": [
-       "list_deals",
        "list_messages",
+       "send_mail",
        "create_message"
       ],
       "gives": {
@@ -1293,7 +1387,6 @@
       "title": "See whether it is settled",
       "think": "Look up {input.about} as it stands now. Say whether it is settled, and what is still open.",
       "tools": [
-       "list_deals",
        "list_messages"
       ],
       "gives": {
@@ -1324,8 +1417,8 @@
       "title": "Write the second time",
       "think": "Write to {input.who} about {input.about}. It is the second time. Be plainer, and stay polite.",
       "tools": [
-       "list_deals",
        "list_messages",
+       "send_mail",
        "create_message"
       ],
       "gives": {
@@ -1348,7 +1441,6 @@
       "title": "See whether it is settled",
       "think": "Look up {input.about} as it stands now. Say whether it is settled, and what is still open.",
       "tools": [
-       "list_deals",
        "list_messages"
       ],
       "gives": {
@@ -1403,20 +1495,13 @@
     "why": "It needs somewhere to ask",
     "since": "2026-12-23T09:12:00.000Z"
    },
-   "platforms.hubspot": {
-    "by": "guide",
-    "why": "You said “quotes”. Which one is not said",
-    "since": "2026-12-23T09:12:00.000Z"
-   },
    "platforms.microsoft-graph": {
-    "by": "guide",
-    "why": "You said “send”. Which one is not said",
-    "since": "2026-12-23T09:12:00.000Z"
+    "by": "known",
+    "why": "You said “Outlook”"
    },
-   "tools.list_deals": {
-    "by": "guide",
-    "why": "You said “quotes”",
-    "since": "2026-12-23T09:12:00.000Z"
+   "tools.send_mail": {
+    "by": "known",
+    "why": "You said “I send quotes from Outlook and then forget them”"
    },
    "tools.list_messages": {
     "by": "guide",
@@ -1424,13 +1509,12 @@
     "since": "2026-12-23T09:12:00.000Z"
    },
    "tools.create_message": {
-    "by": "guide",
-    "why": "You said “I send”",
-    "since": "2026-12-23T09:12:00.000Z"
+    "by": "known",
+    "why": "You said “I send quotes from Outlook and then forget them”"
    },
    "flows.follow_up": {
     "by": "guide",
-    "why": "You said “weeks later”",
+    "why": "You said “reminder”",
     "since": "2026-12-23T09:12:00.000Z"
    },
    "fronts.teams": {
@@ -1448,8 +1532,8 @@
  {
   "patchbay": 1,
   "title": "Email helper",
-  "job": "Staff forward dodgy emails to me all day.",
-  "instructions": "What was asked for, word for word:\nStaff forward dodgy emails to me all day.\n\nHow to go about it:\n- Look before you change anything. Read the record as it is now, and work from that, never from memory.\n- Say only what you have read. Where something cannot be found, say so, and say where you looked.\n- Pass it to a person when it is upset, unusual or beyond what you may do. Tell them what was asked, what you found and what is left.\n- When nothing is wrong, stay quiet. When something is, say what, since when, and what could be done.\n- Show what you are about to send, and to whom, before it goes.\n",
+  "job": "Staff forward suspicious emails to me in Outlook all day. Read each one and write back whether it is safe.",
+  "instructions": "What was asked for, word for word:\nStaff forward suspicious emails to me in Outlook all day. Read each one and write back whether it is safe.\n\nHow to go about it:\n- Look before you change anything. Read the record as it is now, and work from that, never from memory.\n- Say only what you have read. Where something cannot be found, say so, and say where you looked.\n- When you take figures or names out of a document, copy them exactly. Where one cannot be read, leave it empty and say so.\n- Write as the people here write. Take earlier examples as the pattern for tone and length.\n- Pass it to a person when it is upset, unusual or beyond what you may do. Tell them what was asked, what you found and what is left.\n- When nothing is wrong, stay quiet. When something is, say what, since when, and what could be done.\n- Show what you are about to send, and to whom, before it goes.\n",
   "model": {
    "id": "claude-opus-5-6",
    "through": "anthropic"
@@ -1459,7 +1543,7 @@
     "on": "schedule",
     "cron": "*/15 * * * *",
     "zone": "Europe/London",
-    "do": "Look for what is new since the last time, and do the work: staff forward dodgy emails to me all day"
+    "do": "Look for what is new since the last time, and do the work: staff forward suspicious emails to me in Outlook all day. Read each one and write back whether it is safe"
    },
    {
     "on": "message"
@@ -1517,6 +1601,30 @@
       }
      }
     ]
+   },
+   {
+    "name": "list_messages",
+    "use": "Read email in Microsoft 365. Use it to look things up; it changes nothing.",
+    "input": {
+     "search": {
+      "type": "text",
+      "about": "Search items by search phrases"
+     },
+     "filter": {
+      "type": "text",
+      "about": "Filter items by property values"
+     }
+    },
+    "steps": [
+     {
+      "id": "find",
+      "call": "microsoft-graph.me.messages.list",
+      "with": {
+       "$search": "input.search",
+       "$filter": "input.filter"
+      }
+     }
+    ]
    }
   ],
   "rules": {
@@ -1533,6 +1641,81 @@
    "id": "azure-container-apps"
   },
   "tests": [
+   {
+    "name": "Every 15 minutes, the whole job",
+    "given": {
+     "microsoft-graph.Message": [
+      {
+       "subject": "Harrowmere Joinery"
+      },
+      {
+       "subject": "Pell Street Dairy"
+      },
+      {
+       "subject": "Osterley Prints"
+      }
+     ]
+    },
+    "script": [
+     {
+      "use": "list_messages"
+     },
+     {
+      "use": "send_mail",
+      "with": {
+       "subject": "Message for Harrowmere Joinery",
+       "text": "Hello Ines,\n\nI am writing about message for Harrowmere Joinery. Could you let me know where it stands, and whether you need anything from us?\n\nKind regards,\nJo Hale",
+       "to": "ines.falk@harrowmere.example"
+      }
+     },
+     {
+      "say": "Done for Harrowmere Joinery."
+     }
+    ],
+    "then": [
+     {
+      "calls": "microsoft-graph.me.messages.list"
+     },
+     {
+      "calls": "microsoft-graph.me.send-mail"
+     }
+    ]
+   },
+   {
+    "name": "Somebody asks about it",
+    "given": {
+     "microsoft-graph.Message": [
+      {
+       "subject": "Harrowmere Joinery"
+      },
+      {
+       "subject": "Pell Street Dairy"
+      },
+      {
+       "subject": "Osterley Prints"
+      }
+     ]
+    },
+    "say": [
+     "Where does the message for Harrowmere Joinery stand?"
+    ],
+    "script": [
+     {
+      "use": "list_messages"
+     },
+     {
+      "say": "Harrowmere Joinery is there."
+     }
+    ],
+    "then": [
+     {
+      "calls": "microsoft-graph.me.messages.list"
+     },
+     {
+      "answer": "Harrowmere Joinery"
+     }
+    ]
+   },
    {
     "name": "Send email",
     "say": [
@@ -1558,6 +1741,25 @@
      {
       "calls": "microsoft-graph.me.send-mail",
       "times": 1
+     }
+    ]
+   },
+   {
+    "name": "Read email",
+    "say": [
+     "Can you read email for me?"
+    ],
+    "script": [
+     {
+      "use": "list_messages"
+     },
+     {
+      "say": "Here is what I found."
+     }
+    ],
+    "then": [
+     {
+      "calls": "microsoft-graph.me.messages.list"
      }
     ]
    },
@@ -1591,7 +1793,7 @@
    }
   ],
   "name": "phish-reports",
-  "asked": "Staff forward dodgy emails to me all day.",
+  "asked": "Staff forward suspicious emails to me in Outlook all day. Read each one and write back whether it is safe.",
   "guide": {
    "starts.schedule": {
     "by": "guide",
@@ -1604,13 +1806,17 @@
     "since": "2026-12-23T09:12:00.000Z"
    },
    "platforms.microsoft-graph": {
-    "by": "guide",
-    "why": "You said “emails”. Which one is not said",
-    "since": "2026-12-23T09:12:00.000Z"
+    "by": "known",
+    "why": "You said “Outlook”"
    },
    "tools.send_mail": {
     "by": "guide",
-    "why": "You said “emails”",
+    "why": "You said “Outlook”",
+    "since": "2026-12-23T09:12:00.000Z"
+   },
+   "tools.list_messages": {
+    "by": "guide",
+    "why": "You said “Read”",
     "since": "2026-12-23T09:12:00.000Z"
    },
    "fronts.teams": {
