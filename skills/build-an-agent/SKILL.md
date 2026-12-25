@@ -74,6 +74,21 @@ A flow in the agent's own `flows` is started in two ways:
 - `patchbay try <name> --start <flow>.0 --event '<json>' --approve yes --after "3 weeks"`; `--form '<json>'` fills in what its questions ask for.
 - In a test, `{ use: <flow>, with: { ... } }` in `script` starts it as the model would, and `event` starts it by itself. `later` goes on from there: `{ after: 3 working days }`, `{ answers: <step>, by: <person>, yes: false }`, `{ moves: <date>, to: "2026-07-01" }`. `then` says where it came to: `{ run: <flow>, is: stopped, says: ... }`.
 
+## Things to look up
+
+A knowledge base is `knowledge/<name>/`: pages, and a `base.yaml` that says what they are and who may see them.
+
+- **When.** The answer stands in a page people wrote: a policy, a handbook, a price list. A record in a platform is read with a call. What must hold whatever the model does goes in a rule book, even when the page says it too.
+- **Make it.** `patchbay kb new <base> --about "<what is in it and when to look there>"`, then `patchbay kb add <base> <file, folder or web page>`. The model chooses by `about`. A list with exact values goes in with `--as table --key <column>`, agreed answers with `--as answers`.
+- **Who may see it.** Files are everybody's unless `readers` in `base.yaml` names groups. What comes from a platform is nobody's until `readers` says. Ask the person; do not choose for them.
+- **Read it.** `kb add` reads what it adds. After any other change to a page or to `base.yaml`, run `patchbay kb build <base>`. Only what changed is read again.
+- **Attach it.** `knowledge: [{ base: <base>, when: <when to look there> }]` in `agent.yaml`. The agent then has a tool called `look_up`. It is not written under `tools`.
+- **Try a question.** `patchbay kb ask <base> "<question>" --as <group>` gives the words and their page, or says that the base does not say. No model takes part. Ask once as somebody who may see the page and once as somebody who may not.
+- **Unread.** `patchbay check <name>` gives a note: "has not been read yet", or "has changed since it was read". It is only a note, but `test` and `try` refuse the agent until `kb build` has run. `patchbay kb check <base>` counts the same as wrong.
+- **Look it over.** `patchbay kb check <base>` also names pages that disagree, are old, could not be read, or that nobody may see. Tell the person which pages disagree. Which one counts is theirs to say, and goes in `settled`.
+- **Test the base.** Under `tests` in `base.yaml`: `{ ask: <question>, finds: [<words on the right page>] }`. An empty `finds` means that it must say it does not know. `patchbay kb test <base>` plays them.
+- **Test the agent.** In a `script`: `{ use: look_up, with: { ask: <question> } }`. Who is asking comes from `person` in the test, never from what the model sends.
+
 ## When something fails
 
 - **A platform is down or refuses.** The tool ends there and the model is told. Where the rest is worth doing without that step, such as a message after a payment, write `failed: go on` on the step and give `failed.<step>` back, so that the person hears what is missing.

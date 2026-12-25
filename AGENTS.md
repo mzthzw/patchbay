@@ -57,7 +57,7 @@ Do not guess a field and do not copy one from memory. Look it up:
 
 Do not change, unless the person asked you to work on Patchbay itself: `catalogue/`, `src/`, `bench/`, `test/`. Nor do you need to read them: the commands say what is in them. If a call is missing or wrong in the catalogue, say so. Do not mend it by hand.
 
-More on one kind of work: `skills/write-a-rule-book/SKILL.md` and `skills/design-a-flow/SKILL.md`.
+More on one kind of work: `skills/write-a-rule-book/SKILL.md` and `skills/design-a-flow/SKILL.md`. For a knowledge base: "Things to look up" in `skills/build-an-agent/SKILL.md`. One that has not been read is only a note in `check`, but `test` and `try` refuse the agent until `patchbay kb build <name>` has run.
 
 ## What finished means
 
