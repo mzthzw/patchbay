@@ -54,16 +54,31 @@ export class SignIns {
   async #clean(s: string, more: Record<string, string> = {}): Promise<string> { let t = s; for (const x of [...(await this.#o.vault.values()), ...Object.values(more)]) if (x.length > 3) t = t.replaceAll(x, "[secret]").replaceAll(encodeURIComponent(x), "[secret]"); return t.slice(0, 400); }
 
   // ---- shown
-  #users(id: string): string[] { return agentsIn(this.#o.root).filter((n) => { try { return openAgent(this.#o.root, n).sheet.blueprint.platforms.some((p) => p.id === id); } catch { return false; } }); }
+  /** What was read of the agents, while one list is made and no longer: a list asks the same of each agent once for every platform in it. */
+  #held: { uses?: { name: string; ids: Set<string> }[]; made: Map<string, ReturnType<typeof madeOf> | undefined> } | undefined;
+  #reading<T>(f: () => T): T { if (this.#held) return f(); this.#held = { made: new Map() }; try { return f(); } finally { this.#held = undefined; } }
+  #uses(): { name: string; ids: Set<string> }[] {
+    const have = this.#held?.uses; if (have) return have;
+    const all = agentsIn(this.#o.root).flatMap((name) => { try { return [{ name, ids: new Set(openAgent(this.#o.root, name).sheet.blueprint.platforms.map((p) => p.id)) }]; } catch { return []; } });
+    if (this.#held) this.#held.uses = all;
+    return all;
+  }
+  #made(name: string): ReturnType<typeof madeOf> | undefined {
+    const held = this.#held?.made; if (held?.has(name)) return held.get(name);
+    let m: ReturnType<typeof madeOf> | undefined; try { m = madeOf(this.#o.root, name, this.#o.shelf, { anyway: true }); } catch { /* An agent that cannot be read asks for nothing. */ }
+    held?.set(name, m); return m;
+  }
+  #users(id: string): string[] { return this.#uses().filter((a) => a.ids.has(id)).map((a) => a.name); }
   /** The calls agents make of it. Where no agent uses it yet, one that says who is signed in. */
   #calls(id: string): Operation[] {
     const all = new Map<string, Operation>();
-    for (const n of this.#users(id)) try { const m = madeOf(this.#o.root, n, this.#o.shelf, { anyway: true }); for (const c of m.calls.calls(id)) { const op = m.calls.get(c.id); if (op) all.set(op.id, op); } } catch { /* An agent that cannot be read asks for nothing. */ }
+    for (const n of this.#users(id)) try { const m = this.#made(n); for (const c of m?.calls.calls(id) ?? []) { const op = m!.calls.get(c.id); if (op) all.set(op.id, op); } } catch { /* Nor one whose calls cannot be read. */ }
     if (!all.size) { const op = this.#guess(id); if (op) all.set(op.id, op); }
     return [...all.values()];
   }
   #ways(p: Platform): WayIn[] { return waysOf(p, this.#o.shelf.facts(p.id), { back: this.back, scopes: scopesFor(this.#calls(p.id)), server: ownServer(this.#o.root, p.id) }); }
-  #shown(id: string, whose: Slot, row = this.#row(id, whose), waiting = this.#waiting(id, whose)): Connection {
+  #shown(id: string, whose: Slot, row = this.#row(id, whose), waiting = this.#waiting(id, whose)): Connection { return this.#reading(() => this.#showing(id, whose, row, waiting)); }
+  #showing(id: string, whose: Slot, row: Row | undefined, waiting: Pending | undefined): Connection {
     const p = this.#platform(id), f = this.#o.shelf.facts(id), done = this.#read().done, ways = this.#ways(p), way = ways.find((w) => w.id === (waiting?.way.id ?? row?.way)), given = row?.given && new Set(row.given), missing = given ? scopesFor(this.#calls(id).filter((c) => !enough(c.scopes, given))) : [];
     const kept = new Set(row?.saved.map((s) => s.name)), full = ways.map((w) => ({ ...shownWay(w), fields: w.fields.map((x) => (row?.way === w.id && (kept.has(x.name) || row.fields[x.name]) ? { ...x, kept: true as const } : x)) }));
     return {
@@ -75,7 +90,8 @@ export class SignIns {
     };
   }
   #waiting(id: string, whose: Slot): Pending | undefined { return [...this.#pending.values()].find((p) => p.platform === id && p.whose === whose && p.until > Date.now()); }
-  list(o: { agent?: string | undefined; platform?: string | undefined } = {}): Connection[] {
+  list(o: { agent?: string | undefined; platform?: string | undefined } = {}): Connection[] { return this.#reading(() => this.#list(o)); }
+  #list(o: { agent?: string | undefined; platform?: string | undefined }): Connection[] {
     if (o.platform && !this.#o.shelf.platform(o.platform)) throw new Refusal(404, `There is no platform "${o.platform}"`);
     const slots = (id: string, first: Slot) => { const have = (["person", "service"] as const).filter((w) => this.#row(id, w) || this.#waiting(id, w)); return have.length ? have : [first]; };
     if (o.agent) return openAgent(this.#o.root, o.agent).sheet.blueprint.platforms.filter((p) => !o.platform || p.id === o.platform).flatMap((p) => { const want = p.as === "service" ? "service" as const : "person" as const; return [...new Set([want, ...slots(p.id, want)])].map((w) => this.#shown(p.id, w)); });
