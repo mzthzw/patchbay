@@ -30,7 +30,7 @@
  ["add user to group", "microsoft-graph", "POST /groups/{}/members/$ref"],
  ["get contact", "hubspot", "GET /crm/objects/2026-09/contacts/{}", "GET /crm/v3/objects/contacts/{}"],
  ["search contacts", "hubspot", "POST /crm/objects/2026-09/contacts/search", "POST /crm/v3/objects/contacts/search"],
- ["create deal", "hubspot", "POST /crm/objects/2026-09/deals", "POST /crm/v3/objects/deals"],
+ ["create deal", "hubspot", "POST /crm/objects/2026-09/0-3", "POST /crm/v3/objects/deals"],
  ["update company", "hubspot", "PATCH /crm/objects/2026-09/companies/{}", "PATCH /crm/v3/objects/companies/{}"],
  ["add note", "hubspot", "POST /crm/objects/2026-09/notes", "POST /crm/v3/objects/notes"],
  ["get account", "salesforce", "GET /sobjects/Account/{}"],

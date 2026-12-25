@@ -180,7 +180,7 @@ const order = (d: Draft) => ["GET", "POST", "PATCH", "PUT", "DELETE", "MERGE"].i
 const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const spaced = (s: string) => s.replace(/-/g, " ");
 const SMALL = new Set(["info", "information", "data", "metadata", "settings", "history", "content", "status", "access", "analytics", "usage", "time off", "sales", "inventory", "payroll", "feedback", "progress", "credentials", "media", "software", "health"]);
-const an = (s: string) => (s === "me" ? "the signed-in user" : SMALL.has(s) || SMALL.has(s.split(" ").at(-1)!) ? s : /^(a[^s]|[eio]|un(?!i)|hour|sms\b|sso\b|mfa\b|a?s3\b|xml|html|rss|as[a-z])/i.test(s) ? `an ${s}` : `a ${s}`);
+const an = (s: string) => (s === "me" ? "the signed-in user" : SMALL.has(s) || SMALL.has(s.split(" ").at(-1)!) ? s : /^(a[^s]|[eio]|un(?!i)|unid|unim|unin|up|ultra|umb|ur(?![il])|hour|sms\b|sso\b|mfa\b|a?s3\b|xml|html|rss|as[a-z])/i.test(s) ? `an ${s}` : `a ${s}`);
 /** "leaves of absence" is counted by its first word, most others by their last. */
 const counted = (s: string, how: (w: string) => string) => { const w = s.split(" "), of = w.indexOf("of"), at = of > 0 ? of - 1 : w.length - 1; return w.map((x, i) => (i === at ? how(x) : x)).join(" "); };
 const oneOf = (s: string) => counted(s, singular), manyOf = (s: string) => counted(s, plural);
@@ -193,21 +193,25 @@ export function recordOf(n: Named, source: Source): string {
 
 const SAY: Record<string, string> = { update: "Change", replace: "Replace", upsert: "Create or change", get: "Get", list: "List", create: "Create", delete: "Delete" };
 /** A title made only from the method and the path, so it is ours to ship. */
-export function titleOf(n: Named, record: string): string {
+export function titleOf(n: Named, record: string, method = ""): string {
   const which = whichOf(n)?.which;
   const thing = `${which ? `${which} ` : ""}${record.charAt(0).toLowerCase()}${record.slice(1)}`;
   const under = n.parent && singular(n.parent) !== kebab(record) ? ` of ${an(oneOf(spaced(n.parent)))}` : "";
   const batch = n.nouns.some((w) => w === "batch" || w === "bulk") ? " in bulk" : "";
   const [verb = "", ...rest] = n.action.split("-");
   let title: string;
-  if (WHICH.test(thing) && !which) title = `${SAY[n.action] ?? upper(spaced(n.action))} ${thing}`;
+  // "Bulk" alone does not say what is done: the thing may ("get-image"), and else the method does.
+  const many = /^(bulk|batch)(-(put|patch|post))?$/.exec(n.action), [deed = "", ...of] = (n.nouns.at(-1) ?? "").split("-");
+  if (many && of.length && VERBS.has(deed)) return `${SAY[deed] ?? upper(deed)} many ${manyOf(spaced(of.join("-")))}`.slice(0, 79);
+  if (many) title = `${/^(PUT|PATCH)$/.test(method) || /-(put|patch)$/.test(n.action) ? "Change" : "Create or change"} many ${manyOf(thing)}`;
+  else if (WHICH.test(thing) && !which) title = `${SAY[n.action] ?? upper(spaced(n.action))} ${thing}`;
   else if (n.action === "delta") title = `List what changed in ${manyOf(thing)}`;
   else if (n.action === "count" || n.action === "list" || n.action === "search" || n.action === "query" || n.action === "find") title = `${upper(n.action)} ${manyOf(thing)}`;
   else if (batch && !rest.length) title = `${SAY[verb] ?? upper(verb)} ${manyOf(thing)}`;
   else if (SAY[n.action]) title = `${SAY[n.action]} ${an(thing)}`;
   else if (rest.length) title = `${upper(spaced(n.action))}${VERBS.has(rest.at(-1)!) && !VERBS.has(verb) ? ` ${an(thing)}` : VERBS.has(verb) ? ` for ${an(thing)}` : `: ${thing}`}`;
   else title = `${upper(verb)} ${an(thing)}`;
-  title += batch;
+  if (!many) title += batch;
   if (title.length + under.length < 80) title += under;
   return title.slice(0, 79);
 }

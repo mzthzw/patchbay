@@ -49,7 +49,7 @@
  ["find a user in ServiceNow", "servicenow", "GET /api/now/table/sys_user"],
  ["order a laptop from the ServiceNow catalog", "servicenow", "POST /api/sn_sc/servicecatalog/items/{}/order_now"],
  ["create a contact in HubSpot", "hubspot", "POST /crm/objects/2026-09/contacts"],
- ["move a HubSpot deal to another stage", "hubspot", "PATCH /crm/objects/2026-09/deals/{}"],
+ ["move a HubSpot deal to another stage", "hubspot", "PATCH /crm/objects/2026-09/0-3/{}"],
  ["search HubSpot companies", "hubspot", "POST /crm/objects/2026-09/companies/search"],
  ["add a note to a HubSpot record", "hubspot", "POST /crm/objects/2026-09/notes"],
  ["create a Jira ticket", "jira", "POST /rest/api/3/issue"],

@@ -28,6 +28,10 @@ An empty list means none was found in its descriptions, not that there are none.
 `catalogue/names.json` holds the names people use for a platform or a part of one, and which calls belong to that part. Every
 platform's own name and id work without being listed there. `named` gives the products a sentence names, each by its own name.
 
+`absent("post a journal in SAP S/4HANA")` gives the platforms a sentence names that are not in the catalogue, or only partly, each
+with why and with what to do instead: bring the vendor's own file (see below). `absentText` puts it in words. The list is
+`catalogue/missing.json`.
+
 ## Ids
 
 An id is `<platform>.<api>.<record>.<action>`: `xero.accounting.invoices.create`, `github.issues.comments.list`. The platform is
@@ -42,7 +46,9 @@ vendor's paths alone, so it stays the same when the catalogue is made again. The
 ## What each call says
 
 - **effect**: `read`, `create`, `change`, `delete`, `send`, `money` or `access`, by the rules in `tools/effect.ts`. In doubt it is
-  not a read. `npm run effects` gives the score against calls marked by hand in `test/effects.json`.
+  not a read. A GET is a read unless the address and the vendor's words both say it does something (`GET /invoices/{n}/email`).
+  `npm run effects` gives the score against calls marked by hand in `test/effects.json`. Its second sample was drawn and marked
+  before anyone saw what the catalogue said; `first` keeps what it said then.
 - **record**: the kind of record, one name for all calls on it, in the vendor's words. The path gives the word; the names of
   the vendor's shapes, headings and calls say how it is written out, so `/pulls` is a "Pull request". `stated` in
   `index.json` counts how many come from a shape or heading (`kinds`), from the vendor's name for the call (`words`), and
@@ -56,6 +62,10 @@ vendor's paths alone, so it stays the same when the catalogue is made again. The
   repeated.
 - **body**: what can be sent. An id the platform sets itself is left out of the record that is sent, and kept where a part of it
   points at another record: `service: { id, type }`.
+  Three marks say where the shape is not the whole truth. `or: true`: another kind of value is taken too, such as a name in
+  place of a number. `seen: true`: the names come from an example, so others may exist. `own` on a call: customers add fields
+  of their own to this record, with the pattern their names follow and the page that says so (`catalogue/own-fields.json`);
+  `ownField(call, "Region__c")` tells such a name from a mistyped one. None of the three is a reason to refuse a plan, only to say so.
 - **deprecated**: the vendor says it is retired. It is still found, below the others.
 - **pages**: how a long list is walked: what to send, and where the next one is said.
 
@@ -82,6 +92,12 @@ ends with checks and fails on any of these: an address that is made up (`your-do
 escapes in names, a path with a space in it, a required field that is not there, a list written in an unknown way, and the calls in
 `catalogue/must.json` without what they must have. Rules in `catalogue/facts/` that name no record, field or call are listed with the
 nearest name.
+
+## How the search is measured
+
+`npm run golden` asks the marked questions in `test/golden.json` and `test/plain.json`, and says how many have the right call among
+the first five. The search was tuned on both. `test/plain-2.json` was written before its results were seen and is never tuned
+on (`npm run golden -- --second`): that figure is the honest one.
 
 ## Words and facts
 

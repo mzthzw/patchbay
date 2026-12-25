@@ -5,7 +5,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { repoLicence, repoOf, type RepoLicence } from "./licence.ts";
-import type { Missing } from "./merge.ts";
+import type { Missing } from "../src/catalogue/absent.ts";
 import { CATALOGUE, platforms, readJson, sources } from "./raw.ts";
 
 const names = new Map(platforms().map((p) => [p.id, p.name]));
@@ -77,6 +77,6 @@ ${own.map((o) => `- **${names.get(o.platform) ?? o.platform}**: put ${line(o.fil
 
 ${missing.length} looked for and not found, or not free to fetch, with what they do offer.
 
-${missing.map((m) => `- **${m.name}**: ${line(m.offers)}.${m.docs ? ` [Docs](${m.docs})` : ""}`).join("\n")}
+${missing.map((m) => `- **${m.name}**${m.part ? " (some of it is here)" : ""}: ${line(m.offers)}.${m.file ? ` What you can do: ${line(m.file)}.` : ""}${m.docs ? ` [Docs](${m.docs})` : ""}`).join("\n")}
 `);
 console.log(`left-out.md: ${left.length} platforms. NOTICE.md: ${list.length} open sources behind ${shipped.length} descriptions. missing.md: ${own.length} from your own account, ${missing.length} without a public file.`);

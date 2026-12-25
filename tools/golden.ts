@@ -1,6 +1,7 @@
 // Everyday requests and the call that must be among the first five answers. Prints the score as it is.
 //   npm run golden            the score, and every request that misses
 //   npm run golden -- --plain  the short ones of test/plain.json, each asked of its platform
+//   npm run golden -- --second those of test/plain-2.json, written after the search was tuned and before any answer to them was seen; it was not tuned on them
 //   npm run golden -- --all   every request with its place
 // The list, test/golden.json, was written before the search was tuned: [request, platform, "METHOD path", …others that will do].
 import { readFileSync } from "node:fs";
@@ -11,7 +12,7 @@ import { ROOT } from "./raw.ts";
 
 export type Golden = [ask: string, platform: string, ...calls: string[]];
 /** test/plain.json: two to four plain words, asked of one platform. Its addresses come from the vendors' own pages, not from what the search answered. */
-export const plainAsks = (): Golden[] => JSON.parse(readFileSync(join(ROOT, "test/plain.json"), "utf8")) as Golden[];
+export const plainAsks = (file = "plain.json"): Golden[] => JSON.parse(readFileSync(join(ROOT, "test", file), "utf8")) as Golden[];
 export const golden = (): Golden[] => (JSON.parse(readFileSync(join(ROOT, "test/golden.json"), "utf8")) as { asks: Golden[] } | Golden[]) as Golden[];
 const plain = (path: string) => path.replace(/\{[^{}]*\}/g, "{}").replace(/\/+$/, "").toLowerCase();
 
@@ -31,7 +32,7 @@ export function placeOf([ask, platform, ...calls]: Golden, catalogue: Catalogue,
 }
 
 if (import.meta.main) {
-  const catalogue = new Catalogue(undefined, { local: false }), all = process.argv.includes("--all"), short = process.argv.includes("--plain"), list = short ? plainAsks() : golden();
+  const catalogue = new Catalogue(undefined, { local: false }), all = process.argv.includes("--all"), second = process.argv.includes("--second"), short = second || process.argv.includes("--plain"), list = second ? plainAsks("plain-2.json") : short ? plainAsks() : golden();
   const scores = list.map((g) => ({ g, ...placeOf(g, catalogue, (ask, limit) => catalogue.find(ask, { limit, ...(short ? { platforms: [g[1]] } : {}) })) }));
   for (const s of scores) {
     if (s.gone.length === s.g.length - 2) console.log(`no such call: ${s.g[0]}: ${s.gone.join(", ")}`);
