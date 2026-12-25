@@ -16,11 +16,11 @@ function endsOf(end: string, words: string, who: string | undefined, sheet: Shee
   if (used.has(end)) return end; const l = sheet.ends.filter((e) => used.has(e.id) && LABEL.find(([, re]) => re.test(e.says))?.[0] === end), said = stems(`${words} ${who ?? ""}`); return (l.find((e) => [...stems(e.says)].some((w) => !SMALL.has(w) && said.has(w))) ?? (l.length === 1 ? l[0] : undefined))?.id;
 }
 const LESS = /\b(?:less than|under|fewer than|below|younger than|shorter than)\b/i, MORE = /\b(?:more than|over|above|longer than|older than|exceed\w*|greater than)\b/i;
-/** The column of a list that counts this: "down for more than 4 hours" is "Hours down". */
+/** The column of a list that counts this: "waiting for more than 9 weeks" is "Weeks waiting". */
 function columnOf(unit: string, s: string, sheet: Sheet): string | undefined {
   const u = plain(unit.toLowerCase()), said = stems(s); return Object.entries(sheet.facts).filter(([k, f]) => !Object.hasOwn(LEARNT, k) && (f.type === "whole" || f.type === "number")).map(([k]) => ({ k, w: [...stems(k.replace(/_/g, " "))] })).find(({ w }) => w.includes(u) && w.length > 1 && w.every((x) => said.has(x)))?.k;
 }
-/** What a list has a word for: "a business line" where a column holds home and business, "credit" where that is what was asked for. */
+/** What a list has a word for: "a garden flat" where a column holds garden and roof, "refund" where that is what was asked for. */
 function chosen(s: string, sheet: Sheet, cases: Case[]): string[] {
   const said = stems(s), out: string[] = []; for (const [k, f] of Object.entries({ ...sheet.facts, wanted: { type: "choice" as const, about: "", choices: sheet.wanted.map((w) => w.id) } })) { if (f.type !== "choice" || k === "what_happened" || k === "time_of_day" || (f.choices?.length ?? 0) < 2 || (f.choices?.length ?? 0) > 6) continue; const hit = f.choices!.filter((c) => { const w = [...stems(c.replace(/_/g, " "))]; return w.length > 0 && w.every((x) => said.has(x)); }); if (hit.length === 1 && cases.some((c) => (k === "wanted" ? c.wanted : c.facts[k]) !== undefined)) out.push(`${k} == ${JSON.stringify(hit[0])}`); } return out;
 }
