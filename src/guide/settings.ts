@@ -42,7 +42,7 @@ export class SettingView implements View {
     if (of.length) this.#list = new List([...of.map((c): Item => ({ id: c.id, label: c.label, ...("about" in c && c.about ? { about: c.about } : {}), ...(this.#many ? { ticked: on.includes(c.id) } : {}) })), ...(s.now !== undefined ? [back] : [])], Math.max(0, of.findIndex((c) => on.includes(c.id))));
     else if (s.now !== undefined) this.#list = new List([{ id: OTHER, label: "Another value…" }, back]);
     this.#typing = !this.#list;
-    if (this.#typing || s.now !== undefined) this.#field = new Field(typeof v === "string" || typeof v === "number" ? String(v) : Array.isArray(v) && v.every((x) => typeof x === "string") ? v.join(", ") : v && typeof v === "object" ? JSON.stringify(v) : "");
+    if (this.#typing || s.now !== undefined) this.#field = new Field(typeof v === "string" || typeof v === "number" ? String(v) : Array.isArray(v) && v.every((x) => typeof x === "string") ? v.join(", ") : v && typeof v === "object" ? (k.is === "rows" ? said(k, v) : JSON.stringify(v)) : "");
   }
   #now(): Shown { const s = this.#app.s.settings().find((x) => x.id === this.#id); if (!s) throw new Mistake("this setting no longer applies"); return s; }
   keys(): [string, string][] { return this.#typing ? [["Enter", "take it"], ["Esc", "back"]] : [["Enter", "take it"], ...(this.#many ? [["Space", "tick"] as [string, string]] : []), ["↑↓", "move"], ["Esc", "back"]]; }

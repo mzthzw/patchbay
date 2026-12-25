@@ -86,3 +86,8 @@ test("who asks in a chat is answered there, with no post and no mail beside it",
   assert.deepEqual(p.starts.map((s) => s.start.on), ["message"]); assert.ok(p.fronts.some((f) => /Slack/.test(f.says))); assert.deepEqual([...new Set(p.actions.map((a) => a.platform))], ["xero"]); assert.ok(!p.platforms.some((x) => x.platform === "microsoft-graph")); assert.deepEqual(p.unplaced, []);
   const q = plan("When a customer asks in Slack about an invoice, look it up in Xero, then post a note in Slack for the finance team.", shelf, { zone: "Europe/London" }); assert.ok(q.actions.some((a) => a.platform === "slack" && a.effect === "send"));
 });
+test("who has to agree is found in a long text as in a short one, at its own place, and in little time", () => {
+  const filler = "We look it up in the sheet and then we tell the customer what we found. ", long = filler.repeat(400) + "Anything over £500 needs approval from the manager. A refund needs the finance director's sign-off. " + filler.repeat(400);
+  const got = approvalsIn(long); assert.ok(got.some((a) => /finance director/i.test(a.who)), JSON.stringify(got)); for (const a of got) assert.equal(long.slice(a.at[0], a.at[1]).trim().startsWith(a.words.slice(0, 40)), true, a.words);
+  const t = process.cpuUsage().user; approvalsIn("when an order is late we look it up and tell the customer and then ".repeat(3000)); assert.ok((process.cpuUsage().user - t) / 1000 < 4000);
+});

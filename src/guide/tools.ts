@@ -8,6 +8,7 @@ import type { Effect, Operation, Param, Shape, Unit } from "../catalogue/types.t
 import type { Hold } from "../catalogue/facts.ts";
 import { placesOf } from "../rules/numbers.ts";
 import { isAmount, unitOf } from "../runtime/money.ts";
+import { about } from "../runtime/facts.ts";
 import { fixed, isSetting, listAt, paramShape, shapeAt } from "../runtime/calls.ts";
 import { cap, cut, lead, snake, spaced } from "./words.ts";
 
@@ -99,7 +100,7 @@ function needed(op: Operation, holds: Hold[]): string[][] {
   const out: string[][] = [];
   const walk = (s: Shape | undefined, at: string[]) => { if (!s || at.length > 5) return; if (s.type === "array") return walk(s.items, [...at, "0"]); for (const k of s.required ?? []) { const f = s.fields?.[k]; if (!f || f.readOnly || k.startsWith("@")) continue; if (f.type === "object" || (f.type === "array" && f.items?.type === "object")) { const before = out.length; walk(f, [...at, k]); if (out.length === before) out.push([...at, k]); } else out.push([...at, k]); } };
   walk(op.body, []);
-  if (op.effect === "create" || op.effect === "money") for (const h of holds) if ("needs" in h && h.on === op.record && !h.when) {
+  if (op.effect === "create" || op.effect === "money") for (const h of holds) if ("needs" in h && about(h, op) && !h.when && !h.unless) {
     // The record may sit inside a list of its own: { Invoices: [ { ... } ] }.
     const inside = Object.entries(op.body?.fields ?? {}).find(([, s]) => s.type === "array" && s.items?.type === "object" && h.needs.every((n) => s.items!.fields?.[n]));
     for (const n of h.needs) { const at = inside ? [inside[0], "0", n] : [n]; const s = shapeAt(op.body, at.map((x) => (x === "0" ? "*" : x))).shape; if (s && !out.some((o) => o.join() === at.join() || o.join().startsWith(at.join() + ","))) out.push(at); }

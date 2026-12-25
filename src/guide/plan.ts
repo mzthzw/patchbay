@@ -122,8 +122,8 @@ function askedOf(r: Reading, m: Meant, work: Work): { any: boolean; said?: strin
   let any = false;
   for (const hit of r.text.matchAll(new RegExp(work.when.source, `${work.when.flags.replace("g", "")}g`))) {
     const c = r.clauses.find((x) => x.at[0] <= hit.index && hit.index < x.at[1]);
-    // "Stop the second they answer": it is the customer who does.
-    if (/^(answer|repl|respond)/i.test(hit[0]) && THEIRS.test(r.text.slice(Math.max(0, hit.index - 60), hit.index))) continue;
+    // "Stop the second they answer": it is the customer who does, so it is read and not written.
+    if (work.effect !== "read" && /^(answer|repl|respond)/i.test(hit[0]) && THEIRS.test(r.text.slice(Math.max(0, hit.index - 60), hit.index))) continue;
     // "Tell me in Slack what was sent" is written there, and nothing is read.
     if (c && work.effect === "read" && carries(m.systems) && TELLING.test(c.words)) continue;
     if (c && mine(c.words)) return { any: true, said: c.words };

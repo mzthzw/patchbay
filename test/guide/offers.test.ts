@@ -11,7 +11,7 @@ import { Catalogue } from "../../src/catalogue/index.ts";
 import { patched } from "../../src/blueprint/file.ts";
 import { shelfAt } from "../../src/blueprint/shelf.ts";
 import type { Blueprint } from "../../src/blueprint/types.ts";
-import { answer, askOf, decide, lay, plan } from "../../src/guide/index.ts";
+import { answer, askOf, decide, lay, plan, where } from "../../src/guide/index.ts";
 import { amountsIn, amountsOf, amountsRules, amountsText } from "../../src/guide/amounts.ts";
 import { whole } from "../../src/guide/lay.ts";
 import { thoughtsOf } from "../../src/guide/thoughts.ts";
@@ -116,4 +116,16 @@ test("one that works in no system is asked what it answers from, and is told wha
   const x = take(b, "platforms", ["none"]), q = ask(x, "knowledge"); assert.match(q.why, /no system/); assert.match(q.pick!.why, /cannot be finished/);
   const there = { blueprint: x, zone, there: { bases: [{ name: "handbook" }] } } as unknown as Parameters<typeof askOf>[0]; assert.equal(askOf(there, shelf, "knowledge").pick!.value, "handbook");
   assert.deepEqual(answer(there, shelf, "knowledge", "handbook").blueprint.knowledge, [{ base: "handbook" }]);
+});
+test("what they answer is read, so that it can stop, and the waiting stays", () => {
+  for (const asked of ["I send quotes and then forget them. A week later, two weeks later, a gentle poke — and stop the second they answer.", "I send quotes from Outlook and then forget them. A week later, two weeks later, a gentle reminder — and stop the second they answer."]) {
+    const p = plan(asked, shelf, { zone }), calls = p.actions.map((a) => a.call).join(" "); assert.match(calls, /messages\.list/, calls); assert.doesNotMatch(calls, /reply|conversations/i); assert.ok((p.flow ?? []).length, asked);
+  }
+});
+test("after no system the very next question is what it answers from", () => {
+  for (const [asked, id] of [["Sort out holidays for the team", "platforms"], ["Twelve shops buy from me on 30 days and I never know who owes what.", "platforms.accounts"]] as const) {
+    const b = made(asked), open = where({ blueprint: b, zone }, shelf), x = take(b, open.settled.some((s) => s.ask.id === id) || open.next?.id === id ? id : open.next!.id, id === "platforms" ? ["none"] : "none"), w = where({ blueprint: x, zone }, shelf, { level: "basic" });
+    assert.equal(w.next?.id, "knowledge", `${asked}: ${w.next?.id}`); assert.equal(w.next!.before, "try");
+  }
+  const q = askOf({ blueprint: made("Twelve shops buy from me on 30 days and I never know who owes what."), zone }, shelf, "platforms.accounts"); assert.match(q.plain!.why!, /You said “.+”, and not where that is kept\./); assert.doesNotMatch(q.plain!.why!, /fetched/);
 });

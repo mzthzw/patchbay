@@ -88,13 +88,17 @@ const YESES: RegExp[] = [
   /(?<what>[^.;,]*?)\b(?:run|runs|check|checks) (?:it|them|this|that|everything) (?:past|by|with) (?<who>[\w' -]{2,30}?)(?= first| before|[.,;]|$)/g,
   /\b(?:let|show|ask) (?<who>me)\b(?: see| check| look| first| before| approve| read)+(?<what>[^.;,]*)/g,
 ];
+/** A long text in pieces that end where a sentence does, or a line, or else a word: these patterns take far longer the longer the text. */
+function* pieces(text: string, most = 1200): Generator<[at: number, piece: string]> {
+  for (let at = 0; at < text.length; ) { const w = text.slice(at, at + most), end = w.length < most ? w.length : Math.max(w.lastIndexOf(". "), w.lastIndexOf("\n")) + 1 || w.lastIndexOf(" ") + 1 || most; yield [at, w.slice(0, end)]; at += end; }
+}
 export function approvalsIn(text: string): Approval[] {
-  const out: Approval[] = [];
-  for (const re of YESES) for (const m of text.matchAll(re)) {
+  const out: Approval[] = [], parts = [...pieces(text)];
+  for (const re of YESES) for (const [from, part] of parts) for (const m of part.matchAll(re)) {
     const g = m.groups as { who: string; what?: string }, who = g.who.trim().replace(/^(?:(?:and|then|with|by|from|until|the|our|my|its|their|his|her|whole|an?) )+/i, ""), words = m[0].trim();
     // "I decide to", "we agree the rate": something people do between themselves is no gate.
-    if (/^(i|we)$/i.test(who) && !/\b(approv|sign|say (yes|so)|ok)/i.test(words) || /^(it|they|who|that|this|nobody|if|when|and|but|the|then)$/i.test(who) || out.some((o) => o.at[0] < m.index + m[0].length && m.index < o.at[1])) continue;
-    out.push({ who: /^(i|me|we)$/i.test(who) ? "you" : who, what: (g.what ?? "").trim().replace(/^(the|for|on|that|it|them|first|before)\b\s*/i, "").replace(/\s+(and|or|but)$/i, ""), words: cut(words, 120), at: [m.index, m.index + m[0].length] });
+    if (/^(i|we)$/i.test(who) && !/\b(approv|sign|say (yes|so)|ok)/i.test(words) || /^(it|they|who|that|this|nobody|if|when|and|but|the|then)$/i.test(who) || out.some((o) => o.at[0] < from + m.index + m[0].length && from + m.index < o.at[1])) continue;
+    out.push({ who: /^(i|me|we)$/i.test(who) ? "you" : who, what: (g.what ?? "").trim().replace(/^(the|for|on|that|it|them|first|before)\b\s*/i, "").replace(/\s+(and|or|but)$/i, ""), words: cut(words, 120), at: [from + m.index, from + m.index + m[0].length] });
   }
   return uniq(out, (x) => x.who.toLowerCase()).slice(0, 6);
 }
