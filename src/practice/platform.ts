@@ -251,12 +251,13 @@ export class PracticePlatform {
     else if (!tailed && !(PEOPLE.test(word) || COMPANIES.test(word) || this.#kept(word))) return undefined;
     else if (s.type === "boolean" || s.choices || s.format === "date" || s.format === "date-time" || s.format === "uri" || s.format === "email") return undefined;
     word = word.replace(/^(primary|default|parent|associated|linked|main|current|hubspot|related|billing|original|from|to)(?=[a-z]{4})/, "");
-    const known = this.kinds.get(word);
-    if (known) return known;
+    const table = (k: Kind) => !!notesFor(this.id).tables?.of.includes(k.key), known = this.kinds.get(word);
+    // A table that only a query reaches is nothing a record points at: NetSuite's own answer has the object there.
+    if (known) return table(known) ? undefined : known;
     const among = (list: string[]) => list.map((n) => this.kinds.all.get(n)).find((k) => k !== undefined);
     if (PEOPLE.test(word)) return among(["user", "worker", "employee", "member", "person", "sysuser", "owner"]) ?? this.kinds.add("user", { id: { type: s.type === "integer" ? "integer" : "string" }, name: { type: "string" }, email: { type: "string", format: "email" } });
     if (COMPANIES.test(word)) return among(["customer", "account", "company", "organization", "organisation", "supplier", "vendor", "contact"]) ?? this.kinds.add(word, { id: { type: s.type === "integer" ? "integer" : "string" }, name: { type: "string" }, email: { type: "string", format: "email" } });
-    const tail = [...this.kinds.all.values()].find((k) => k.key.length > 4 && word.endsWith(k.key));
+    const tail = [...this.kinds.all.values()].find((k) => k.key.length > 4 && word.endsWith(k.key) && !table(k));
     return tail && tail !== own ? tail : undefined;
   }
 
