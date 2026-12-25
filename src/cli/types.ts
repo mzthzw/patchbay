@@ -14,6 +14,8 @@ export interface Command {
   does: "read" | "files" | "outside";
   /** Only for a person at a terminal or the page: it is not offered over MCP, and refuses when a coding agent runs it. */
   person?: boolean;
+  /** It puts something to a model through `here.think` where there is one. Without this the terminal does not look for one. */
+  thinks?: true;
   run(given: Record<string, any>, here: Here): Promise<Result>;
 }
 

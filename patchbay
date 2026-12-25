@@ -3,4 +3,5 @@
 const [major, minor] = process.versions.node.split(".").map(Number);
 if (major < 22 || (major === 22 && minor < 18)) { console.error(`Patchbay needs Node 22.18 or newer; this is ${process.versions.node}. Get it from https://nodejs.org`); process.exit(2); }
 (await import("node:module")).enableCompileCache?.();
+await import("./src/cli/strip.js");
 import("./src/cli/main.ts").then((m) => m.main(process.argv.slice(2))).then((code) => process.exit(code), (e) => { console.error(/ERR_MODULE_NOT_FOUND/.test(e.code ?? "") ? "Its parts are not here yet. Run: npm install" : e.message); process.exit(2); });

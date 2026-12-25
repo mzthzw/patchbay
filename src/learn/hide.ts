@@ -27,6 +27,8 @@ type Ask = "name" | "date of birth" | "address" | "phone" | "email" | "card" | "
 
 const D = String.raw`(?<![\p{L}\p{N}])`, E = String.raw`(?![\p{L}\p{N}])`;
 const re = (s: string, f = "giu") => new RegExp(s, f);
+/** Built when the first file is hidden and not when the program starts, as most commands never hide one. */
+const once = <T>(make: () => T): (() => T) => { let v: T | undefined; return () => (v ??= make()); };
 
 // ---- numbers
 
@@ -43,7 +45,7 @@ const VERD = ["0123456789", "1234067895", "2340178956", "3401289567", "401239567
 const aadhaar = (d: string) => { let c = 0; for (let i = 0; i < 12; i++) c = +VERD[c]![+VERP[i % 8]![+d[11 - i]!]!]!; return c === 0; };
 
 /** Numbers told by their own shape, whatever is beside them. */
-const SHAPED: { re: RegExp; is: Hidden; ok?(d: string, raw: string): boolean }[] = [
+const SHAPED = once((): { re: RegExp; is: Hidden; ok?(d: string, raw: string): boolean }[] => [
   { re: re(`${D}[A-Z]{2}\\d{2}(?:[ -]?[A-Z\\d]{4}){2,7}(?:[ -]?[A-Z\\d]{1,3})?${E}`, "gu"), is: "account", ok: (d, raw) => mod97(raw.replace(/[^A-Z\d]/gi, "")) },
   { re: re(`${D}\\d(?:[ -]?\\d){12,18}${E}`, "gu"), is: "card", ok: (d) => luhn(d) && /^[2-6]/.test(d) },
   { re: re(`${D}(?!BG|GB|KN|NK|NT|TN|ZZ)[A-CEGHJ-PR-TW-Z][A-CEGHJ-NPR-TW-Z] ?\\d{2} ?\\d{2} ?\\d{2} ?[A-D]${E}`), is: "id number" },
@@ -67,20 +69,20 @@ const SHAPED: { re: RegExp; is: Hidden; ok?(d: string, raw: string): boolean }[]
   { re: re(`${D}(?:0[1-9]|[12]\\d|3[01])(?:0[1-9]|1[0-2])\\d{2}[-+A]\\d{3}[\\dA-Y]${E}`), is: "id number" },
   { re: re(`${D}\\d{3} \\d{3} \\d{4}${E}`), is: "id number", ok: nhs },
   { re: re(`${D}\\d{11}${E}`), is: "id number", ok: (d) => pesel(d) && +d.slice(2, 4) % 20 >= 1 && +d.slice(2, 4) % 20 <= 12 && +d.slice(4, 6) >= 1 && +d.slice(4, 6) <= 31 },
-];
+]);
 
 /** What the words just before a number say it is. The nearest wins. `keep`: a number that belongs to the company, not to a person. */
-const BEFORE: [Hidden | "keep" | "date of birth", RegExp][] = [
+const BEFORE = once((): [Hidden | "keep" | "date of birth", RegExp][] => [
   ["keep", /\b(job|meter|reading|work order|sinistre|siniestro|sinistro|szkoda|szkod\p{L}*|aviso|expediente|caso|incidencia|sak|ärende|ordrenummer|bestilling\p{L}*|objednávk\p{L}*|schaden\p{L}*|vorgang\p{L}*|order|invoice|inv|po|purchase order|tracking|parcel|consignment|shipment|ticket|case|booking|reference|ref|claim|quote|quotation|receipt|sku|item|model|serial|product|part|voucher|transaction|bestell(ung|nummer)\w*|rechnung\w*|sendungs?\w*|auftrags?\w*|commande|facture|colis|suivi|dossier|pedido|factura|seguimiento|ordine|fattura|spedizione|bestelling|factuur|zending|zamówieni\p{L}*|faktur\p{L}*|paczk\p{L}*|encomenda|fatura)(?![\p{L}])/giu],
   ["card", /\b(cards?|visa|mastercard|amex|debit|cvv2?|cvc|security code|(three|3) digits|expir\w+|runs out|valid (?:until|thru|to)|vence|vencimiento|válida hasta|scade\w*|scadenza|geldig tot|vervalt|gültig bis|läuft ab|expire|valable jusqu\w*|ważna do|validade|ends?(?: in| with)?|ending(?: in)?|last (?:four|4)(?: (?:are|is|digits))?|ende[tn] (?:auf|mit)|letzten vier|termina(?:da)? en|que termina|finisce con|ultime quattro|eindigt op|laatste vier|końcówk\w*|termina em|finit par|derniers chiffres|slutter på|slutar på|on the back|de atrás|al dorso|dietro|sul retro|au dos|achterop|hinten|prüfnummer|sicherheitscode|kreditkarte\w*|karten?nummer|carte( bancaire)?|tarjeta|carta di credito|creditcard|kart[ayę]|cartão|kort\w*)\b/gi],
   ["account", /\b(sort codes?|account( number| no\.?)?|a\/c|routing( number)?|aba|bsb|iban|bic|swift|bank details|konto(nummer|verbindung)?|blz|bankleitzahl|rib|compte|cuenta( bancaria)?|clabe|conto|rekening(nummer)?|numer konta|konta|conta|agência|ifsc|transit)\b/gi],
   ["id number", /\b(national insurance|ni number|ni no|nino|nin|cnic|nric|bvn|ghana card|emirates id|nhs|chi number|social security|ssn|sin|passport|passeport|pasaporte|passaporto|paspoort|reisepass\w*|paszport\w*|(driv(ing|er'?s) )?licen[cs]e( number)?|codice fiscale|partita iva|p\.? ?iva|registre national|rijksregister\w*|zorgverzekering\w*|polisnummer|verzekerde\w*|rfc|nss|führerschein\w*|permis|tax (file |id |identification )?(number|id)?|tfn|medicare( number)?|medicaid|steuer-?id\w*|steueridentifikations\w*|sozialversicherungs\w*|versicherten\w*|personalausweis\w*|ausweis\w*|dni|nie|nif|codice fiscale|bsn|burgerservicenummer|pesel|dowod\w*|dowód\w*|cpf|rg|nir|numéro de sécurité sociale|sécurité sociale|carte vitale|personnummer|cpr(-nummer)?|pps(n| number)?|aadhaar|pan( card| number)?|patente|carta d'identità|cartão de cidadão|steuernummer|ahv|avs|svnr|ird|nhi|chi|afm|amka|rodné číslo|taj|dl|dni|identity (card|number)|id (card|number)|curp|member(ship)? (number|id)|patient (number|id)|policy number|policyholder number|insurance (number|id))\b/gi],
   ["phone", /\b(phone|mobile|tlf|tfn|mob|cell(phone)?|telephone|tel|landline|call me|ring me|reach me|text me|call (him|her|us) (back )?on|contact number|whatsapp|(best|good) number|number (is|to|for me)|my number|my number's|telefon\w*|handy\w*|rufnummer|erreichbar|téléphone|portable|numéro( de)? (portable|téléphone)|mon numéro|mi número|mio numero|mijn nummer|meu número|mój numer|joindre|móvil|teléfono|cellulare|telefono|cell\.?|telefoonnummer|mobiel|nummer|numer telefonu|komórk\w*|telemóvel|celular|cel|movil|komórka|telefone|fax|gsm|natel|rufen sie|zurückrufen|chiamare|chiamat\w*|chiamami|bel (me|mij)|bereikbaar|zadzwo\w+|ligar|me ligue|llam\w+)\b/gi],
   ["date of birth", /\b(date of birth|d\.?o\.?b\.?|born|birth ?da(y|te)|birthday|geburtsdatum|geboren|geb\.|née?( le)?|date de naissance|fecha de nacimiento|nacid[oa]|nací|data di nascita|nat[oa] il|geboortedatum|data urodzenia|urodzon\w*|data de nascimento|nascid[oa]|nasci|född|født|fødselsdato|födelsedatum)(?![\p{L}])/giu],
-];
+]);
 
 /** What a question asks for, so that an answer with nothing beside it is still known for what it is. */
-const ASKS: [Ask, RegExp][] = [
+const ASKS = once((): [Ask, RegExp][] => [
   ["date of birth", /\b(date of birth|d\.?o\.?b\.?|birth ?date|birthday|when were you born|geburtsdatum|geboren|date de naissance|fecha de nacimiento|data di nascita|geboortedatum|data urodzenia|data de nascimento)\b/i],
   ["address", /\b(address|post ?code|zip( code)?|where (do|are) you (live|based)|where (should|shall|can) (we|i) (send|deliver)|house number|street|first line|adresse|anschrift|postleitzahl|wohnen sie|code postal|habitez|dirección|código postal|indirizzo|cap\b|adres|postcode|kod pocztowy|endereço|morada|código postal)\b/i],
   ["email", /\b(e-?mails?|mail address|correo|courriel|mailadresse|e-mailadres)\b/i],
@@ -89,7 +91,7 @@ const ASKS: [Ask, RegExp][] = [
   ["id number", /\b(national insurance|ni number|nin|cnic|nric|bvn|ghana card|nhs number|social security|passport|licen[cs]e number|tax (id|number)|identity|member(ship)? (number|id)|patient number|medicare|steuer|versicherten|dni|nie|codice fiscale|partita iva|bsn|pesel|cpf|sécurité sociale|registre national|rijksregister\w*|personnummer|pps|driv\w+ licen[cs]e|curp|rfc|aadhaar|pan (card|number)|policy(holder)? number|verzekeringsnummer)\b/i],
   ["phone", /\b(phone|mobile|telephone|contact number|(best|good) number|number (to|we can|i can) (call|reach)|call you (back )?on|telefonnummer|handynummer|rückruf|erreichen|numéro de téléphone|vous joindre|teléfono|numero di telefono|telefoonnummer|numer telefonu|telefone)\b/i],
   ["name", /\b((your|the|full|first|last|sur|account holder'?s?|patient'?s?|customer'?s?) ?names?\b(?! of the (product|item|shop|company|medic))|who am i (speaking|talking) (to|with)|who('s| is) (calling|speaking)|ihren? namen?|wie heißen sie|mit wem spreche|votre nom|à qui ai-je|su nombre|cómo se llama|con quién hablo|il suo nome|come si chiama|uw naam|met wie spreek|pana? imię|nazwisko|seu nome|como se chama)/i],
-];
+]);
 
 const DIGIT: Record<string, string> = { zero: "0", oh: "0", o: "0", nought: "0", one: "1", two: "2", three: "3", four: "4", five: "5", six: "6", seven: "7", eight: "8", nine: "9",
   null: "0", eins: "1", zwei: "2", zwo: "2", drei: "3", vier: "4", fünf: "5", sechs: "6", sieben: "7", acht: "8", neun: "9", zéro: "0", un: "1", deux: "2", trois: "3", quatre: "4", cinq: "5", sept: "7", huit: "8", neuf: "9",
@@ -102,8 +104,8 @@ const SAY = `(?:${Object.keys(DIGIT).join("|")})`;
 const PAIR = String.raw`(?:(?:${TENS})(?:[ -](?:one|two|three|four|five|six|seven|eight|nine))?|(?:quatre-vingt(?:s|-dix)?|soixante(?:-dix)?|vingt|trente|quarante|cinquante|septante|nonante)(?:(?:-| et |-et-)(?:onze|douze|treize|quatorze|quinze|seize|dix(?:-(?:sept|huit|neuf))?|une?|deux|trois|quatre|cinq|six|sept|huit|neuf))?|dix(?:-(?:sept|huit|neuf))?|onze|douze|treize|quatorze|quinze|seize|(?:ein|zwei|drei|vier|fünf|sechs|sieben|acht|neun)und(?:zwanzig|dreißig|vierzig|fünfzig|sechzig|siebzig|achtzig|neunzig)|(?:drei|vier|fünf|sech|sieb|acht|neun)zehn|zehn|elf|zwölf|zwanzig|dreißig|vierzig|fünfzig|sechzig|siebzig|achtzig|neunzig|(?:een|twee|drie|vier|vijf|zes|zeven|acht|negen)[eë]n(?:twintig|dertig|veertig|vijftig|zestig|zeventig|tachtig|negentig)|(?:der|veer|vijf|zes|zeven|acht|negen)tien|tien|elf|twaalf|twintig|dertig|veertig|vijftig|zestig|zeventig|tachtig|negentig|(?:veinti|dieci)\p{L}+|(?:treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa)(?: y \p{L}+)?|veinte|diez|once|doce|trece|catorce|quince|(?:vent|trent|quarant|cinquant|sessant|settant|ottant|novant)[iao](?:uno|due|tre|tré|quattro|cinque|sei|sette|otto|nove)?|(?:vent|trent|quarant|cinquant|sessant|settant|ottant|novant)(?:uno|otto)|(?:dwadzieścia|trzydzieści|czterdzieści|(?:pięć|sześć|siedem|osiem|dziewięć)dziesiąt)(?: \p{L}+)?|(?:jede|dwa|trzy|czter|pięt|szes|siedem|osiem|dziewięt)naście|(?:sto|dwieście|trzysta|czterysta|\p{L}+set)(?: \p{L}+(?:dzieścia|dzieści|dziesiąt|naście))?|(?:vinte|trinta|quarenta|cinquenta|sessenta|setenta|oitenta|noventa)(?: e \p{L}+)?|undici|dodici|tredici|quattordici|quindici|sedici|diciassette|diciotto|diciannove|dieci)`;
 const PARTS = `(?:(?:double|triple|treble|doble|doppel|dubbel) ${SAY}|${PAIR}|${SAY}|\\d{1,4})`;
 /** "oh seven seven, double four one": five or more, or three and more where bigger numbers are among them. */
-const SPOKEN = re(`${D}(?:(?:double|triple|treble) ${SAY}|${SAY}|\\d)(?:[ ,.-]+(?:(?:double|triple|treble) ${SAY}|${SAY}|\\d(?!\\d*[.:]\\d))){4,}${E}`);
-const SAIDNUMBER = re(`${D}${PARTS}(?:(?:, ?|\\. ?| - | |-)${PARTS}){1,}${E}`);
+const SPOKEN = once(() => re(`${D}(?:(?:double|triple|treble) ${SAY}|${SAY}|\\d)(?:[ ,.-]+(?:(?:double|triple|treble) ${SAY}|${SAY}|\\d(?!\\d*[.:]\\d))){4,}${E}`));
+const SAIDNUMBER = once(() => re(`${D}${PARTS}(?:(?:, ?|\\. ?| - | |-)${PARTS}){1,}${E}`));
 const spokenDigits = (s: string) => fold2(s).replace(/(double|triple|treble) (\S+)/g, (_, n: string, d: string) => `${d} `.repeat(n === "double" ? 2 : 3)).split(/[ ,.-]+/).map((w) => DIGIT[w] ?? (/^\d$/.test(w) ? w : "")).join("");
 const fold2 = (s: string) => s.toLowerCase();
 /** How many digits a spoken number stands for, near enough to tell a telephone from a price. */
@@ -112,13 +114,13 @@ const digitsSaid = (s: string) => { let n = 0; for (const m of s.toLowerCase().m
 const MONTHS = String.raw`(?:jan(?:uary|uar|vier|eiro)?|feb(?:ruary|ruar)?|f[ée]vr(?:ier)?|mar(?:ch|s|zo|ço)?|märz|maart|apr(?:il|ile)?|avr(?:il)?|abril|may|mai|mei|mayo|maio|maggio|jun(?:e|i|io|ho)?|juin|giugno|jul(?:y|i|io|ho)?|juil(?:let)?|luglio|aug(?:ust|ustus)?|ao[uû]t|agosto|sep(?:t(?:ember|embre|iembre)?)?|settembre|setembro|o[ck]t(?:ober|obre|ubre)?|ottobre|outubro|nov(?:ember|embre|iembre)?|novembro|de[cz](?:ember|iembre|embro)?|d[ée]c(?:embre)?|dicembre|enero|febrero|gennaio|febbraio|fevereiro|januari|februari|januar|februar|marts?|maj|augusti|styczeń|stycznia|lutego|marca|kwietnia|maja|czerwca|lipca|sierpnia|września|października|listopada|grudnia)`;
 const ORD = String.raw`(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth|thirteenth|fourteenth|fifteenth|sixteenth|seventeenth|eighteenth|nineteenth|twentieth|twenty[ -]\w+|thirtieth|thirty[ -]first)`;
 const YEARSAID = String.raw`(?:(?:nineteen|twenty|two thousand(?: and)?)(?:[ -](?:oh[ -])?(?:${TENS}|${SAY}))*|['’]?\d{2,4})`;
-const DATES = [
+const DATES = once(() => [
   re(`${D}\\d{1,2}(?:st|nd|rd|th)?[./ -]+(?:of )?(?:the )?\\d{1,2}(?:st|nd|rd|th)?[./ -]+(?:of )?(?:19|20)?\\d{2}${E}`), re(`${D}(?:19|20)\\d{2}[./-]\\d{1,2}[./-]\\d{1,2}${E}`),
   re(`${D}(?:the )?(?:\\d{1,2}(?:st|nd|rd|th|\\.|er|º)?|${ORD}) ?(?:of |de |di )?${MONTHS}\\.?,? ?(?:de |del )?${YEARSAID}${E}`), re(`${D}${MONTHS}\\.? (?:the )?(?:\\d{1,2}(?:st|nd|rd|th)?|${ORD}|(?:${TENS})(?:[ -]${SAY})?|${SAY}),? ${YEARSAID}${E}`), re(`${D}(?:19|20)\\d{2}${E}`),
   // "the third of the fifth, seventy-eight", "il tre maggio del sessantotto", "zeventien maart negentien tachtig", "am dritten Mai neunzehnhundertachtundfünfzig"
   re(`${D}(?:the )?(?:${ORD}|\\d{1,2}(?:st|nd|rd|th)) (?:of )?(?:the )?(?:${ORD}|${MONTHS}),? (?:nineteen[ -])?(?:thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:[ -](?:one|two|three|four|five|six|seven|eight|nine))?${E}`),
   re(`${D}(?:el |il |le |o |am |den |der |dia |de )*(?:${PAIR}|${SAY}|primero?|primo|premier|\\p{L}+(?:ten|te|de)) (?:de |di )?${MONTHS} (?:de |del |do )?(?:mil |mille ?|millenove|dix-neuf |diciannove|negentien ?|neunzehnhundert|tysiąc )?(?:novecientos |neuf cent |novecentos e |nove )?(?:${PAIR}|\\p{L}{6,})${E}`),
-];
+]);
 
 // ---- addresses
 
@@ -129,7 +131,7 @@ const UKPC = String.raw`(?:GIR ?0AA|[A-PR-UWYZ](?:\d{1,2}|[A-HK-Y]\d{1,2}|\d[A-H
 const ROADS = String.raw`(?:Street|Str?\.?|Road|Rd\.?|Lane|Ln\.?|Avenue|Ave\.?|Drive|Dr\.?|Close|Court|Ct\.?|Crescent|Cres\.?|Terrace|Gardens|Grove|Hill|Park|Place|Pl\.?|Square|Sq\.?|Way|Row|Mews|Walk|Rise|View|Parade|Wharf|Boulevard|Blvd\.?|Highway|Hwy\.?|Parkway|Pkwy\.?|Circle|Cir\.?|Trail|Green|Quay|Esplanade|Bypass|Fold|Croft|Meadows?|Vale|Brae|Bend|Wynd|Ridge|Loop|Path|Point|Crossing|Landing|Glen|Strand|Approach|Causeway|Reach|Nagar|Marg|Chowk|Colony)`;
 const TAIL = String.raw`(?:,? (?:Apt|Apartment|Flat|Unit|Suite|Ste|#)\.? ?[\w-]{1,5})?`;
 const FRONT = String.raw`(?:(?:Flat|Apartment|Apt|Unit|Suite|House|Block|Floor|Room|Plot) (?:No\.? ?)?[\w/-]{1,6},? ?(?:${CAP}(?: ${CAP}){0,2} (?:House|Court|Tower|Lodge|Mansions|Apartments|Building),? ?)?)?`;
-const ADDRESSES = [
+const ADDRESSES = once(() => [
   re(`${D}(?:Flat|Apartment|Apt|Unit|Suite|Room) (?:No\\.? ?)?[\\w/-]{1,6},? (?:${CAP}(?: ${CAP}){0,2} (?:House|Court|Tower|Lodge|Mansions|Apartments|Building),? ?)?${CAP}(?: ${CAP}){0,2} ${ROADS}${E}(?:,? ${CITY}){0,2}(?:,? (?:${UKPC}|${EIR}|\\d{4,5}))?`, "gu"),
   // 14 Larkfield Road, Leeds, LS6 2QA; 2208 Pine Hollow Drive, Apt 4B, Dayton, OH 45402; 7 Kestrel Way, Wanaka 9305
   re(`${D}${FRONT}${NUM},? (?:[NSEW]\\.? |North |South |East |West |Upper |Lower |Old |New |The )?${CAP}(?: ${CAP}){0,3} ${ROADS}${E}\\.?${TAIL}(?:,? ${CITY}){0,3}(?:,? (?:[A-Z]{2,3} )?(?:${UKPC}|${EIR}|${CAPC}|\\d{5}(?:-\\d{4})?|\\d{4}|\\d{6}))?`, "gu"),
@@ -160,7 +162,7 @@ const ADDRESSES = [
   // a code with the word that says so, and a code with its town
   re(`(?<=(?:post ?code|zip(?: code)?|c\\.?p\\.?|cap|cep|plz|postleitzahl|code postal|código postal|kod(?: pocztowy)?|postnummer|digital code|pin ?code)(?: is| ist| to|:)? )(?:[A-Z]{1,2}-?)?\\d[\\dA-Z]*(?:[ -][\\dA-Z]*\\d[\\dA-Z]*)*${E}`),
   re(`${D}${CITY},? ?-? ?\\d{6}${E}`, "gu"), re(`${D}\\d{2}-\\d{3},? ${CITY}`, "gu"), re(`${D}\\d{4}-\\d{3},? ${CITY}`, "gu"), re(`${D}\\d{5},? (?!(?:EUR|GBP|USD)\\b)${CITY}`, "gu"), re(`(?<=, )\\d{3} \\d{2} ${CITY}`, "gu"), re(`(?<=, )\\d{4} (?:[A-Z]{2}${E}|${CITY})`, "gu"), re(`(?<=, )${CITY},? (?:\\d{4} ?[A-Z]{2}|\\d{4,5})${E}`, "gu"), re(`${D}GE-\\d{3}-\\d{4}${E}`, "gu"),
-];
+]);
 
 // ---- health
 
@@ -175,7 +177,7 @@ const MAYBE = /^(bleeding|cramps|rash|disabled|x-?rays?|numbness|addict\w*|cathe
 /** Said of anybody: "if you have chest pain, call us". */
 const ANYBODY = /\b(?:if|any|whether|unless|falls|wenn sie|si vous|si tiene|se ha|als u|jeśli)\b[^.!?]{0,45}$/i;
 const BODY = /\b(i|i'm|i've|my|me|he|she|his|her|he's|she's|son|daughter|wife|husband|mum|mother|dad|father|baby|child|partner|patient|taking|diagnosed|suffer\w*|on|had|have|has|got|ich|mein\w*|ihr\w*|sie|je|j'ai|mon|ma|mi|tengo|tiene|toma\w*|refiere|padece|mio|mia|ha|ho|prende|soffre|ik|hij|zij|heeft|heb|z'n|zijn|haar|bewoon\w*|er|hat|habe|nehme|nimmt|sa|son|elle|il|souffre|prends?|mijn|mam|mój|meu|minha|tenho)\b/i;
-const HEALTH = ILL.map(([kind, words]) => ({ kind, re: re(`${D}(?:${words})${E}`) }));
+const HEALTH = once(() => ILL.map(([kind, words]) => ({ kind, re: re(`${D}(?:${words})${E}`) })));
 
 // ---- names
 
@@ -188,7 +190,7 @@ function tokens(s: string): Token[] { return [...s.matchAll(WORD)].map((m) => ({
 
 const HELLO = String.raw`(?:hi|hello|hey|dear|morning|good (?:morning|afternoon|evening)|hallo|guten (?:morgen|tag|abend)|sehr geehrte[r]?|liebe[r]?|bonjour|bonsoir|ch[eè]re?|hola|buen[oa]s (?:d[ií]as|tardes)|estimad[oa]|querid[oa]|buongiorno|ciao|gentile|car[oa]|beste|geachte|goede(?:morgen|middag)|dag|dzień dobry|cześć|szanown[ay]|olá|bom dia|boa tarde|prezad[oa]|hej|hei|kære|kjære|käre|panie|pani)`;
 /** The words before a name that say a name comes next. `sure`: whatever comes next, if it could be a name at all. */
-const CUES: { re: RegExp; sure: boolean; self?: true; /** One of the family, whose name may be on no list. */ kin?: true; staff?: true }[] = [
+const CUES = once((): { re: RegExp; sure: boolean; self?: true; /** One of the family, whose name may be on no list. */ kin?: true; staff?: true }[] => [
   { re: re(`${D}(?:my (?:full |first |last |sur ?)?name(?:'s| is| was)|the name(?:'s| is)|name's|name is|names? ?[:=]|names|my names|imię|nazwisko|voornaam|achternaam|vorname|nachname|(?:il )?cognome è|(?:el |mi )?apellido es|o apelido é|jag är|mitt namn är|i am called|i'm called|it's under|(?:booked|account|order|booking|appointment|parcel|registered|it's|is) (?:is )?(?:under|in) (?:the name(?: of)?|my (?:wife|husband|partner|mum|dad)'s name,?)|in the name of|under the name(?: of)?|ich hei(?:ß|ss)e|mein name ist|auf den namen|je m'appelle|mon nom est|au nom de|me llamo|mi nombre es|soy|a nombre de|mi chiamo|il mio nome è|a nome(?: di)?|sono|ik heet|mijn naam is|op naam van|nazywam się|mam na imię|na nazwisko|meu nome é|me chamo|chamo-me|em nome de|jag heter|jeg heter|jeg hedder)[ ,:]+`), sure: true, self: true },
   { re: re(`${D}(?:you(?:'re| are)|you’re) (?:speaking|through|talking) (?:to|with) `), sure: true },
   { re: re(`${D}(?:im|its|shes|hes|she's|he's|bin|to ja,?|tu|du pratar med|du taler med|é [oa]|i'm|i am|this is|it's|it is|hier ist|hier spricht|ich bin|c'est|ici|je suis|habla|le habla|le atiende|sono|parla|u spreekt met|met|ik ben|z tej strony|mówi|aqui é|sou(?: [oa])?|fala|det är|det er) `), sure: false, self: true },
@@ -197,7 +199,7 @@ const CUES: { re: RegExp; sure: boolean; self?: true; /** One of the family, who
   { re: re(`${D}(?:assigned to|logged by|opened by|taken by|handled by|raised by|passed to|allocated to|engineer|technician|adjuster|handler|assessor|agent|advis[eo]r|case ?worker|asignado a|atendid[oa] por|le atendió|ajustador[a]?|técnico|ouvert par|confié à|traité par|technicien|conseiller|aangenomen door|behandeld door|monteur|bearbeitet von|zugewiesen an|sachbearbeiter(?:in)?|techniker(?:in)?|preso in carico da|assegnato a|tecnico|przypisano do|przyjął|przyjęła|serwisant|atribuído a|registado por|atendente)(?: is|:)? (?:name(?: is|:)? )?`), sure: true, staff: true },
   { re: re(`${D}(?:claimant|insured|policyholder|resident|occupier|occupant|applicant|asegurad[oa]|titular|inquilin[oa]|locataire|assuré[e]?|mieter(?:in)?|versicherte[r]?|kund(?:e|in)|huurder|verzekerde|bewoner|lokator(?:ka)?|klient(?:ka)?|najemca|cliente|assicurat[oa]|paziente|patiënt|patient(?:in)?|pacjent(?:ka)?|segurad[oa])(?: is|:)? `), sure: true },
   { re: re(`${D}(?:spoke (?:to|with)|speak (?:to|with)|speaking (?:to|with)|talked to|ask for|asked for|call|pytać o|pergunte pel[oa]|sonnez chez|demandez|fragen sie nach|signed (?:for )?by|signature of|deliver(?:ed)? to|addressed to|patient|customer|client|account holder|cardholder|borrower|tenant|payable to|attn\\.?:?|attention:?|c/o|contact:?|regards,?|thanks,?|thank you,?|cheers,?|sincerely,?|faithfully,?|wishes,?|grüßen?,?|cordialement,?|saludos,?|groet(?:en)?,?|saluti,?|pozdrawiam,?|cumprimentos,?|(?:med )?(?:venlig|vennlig) hilsen,?|mvh,?|hälsningar,?|z poważaniem,?|atenciosamente,?|abraço,?|cordiali saluti,?|un saludo,?|met vriendelijke groet,?|mit freundlichen grüßen,?|for|from|with|by|to|told|called|named|by the name of|für|von|pour|para|per|voor|dla|od)[ \n]+`), sure: false },
-];
+]);
 
 /** Whether these are ordinary words here: seen in small letters somewhere, or in the list. */
 class Words {
@@ -284,7 +286,7 @@ export function hide(files: Rough[], options: Options = {}): Hid[] {
       if (l.cells) { cellNames(l.cells, columns, (from, to, staff) => see(k, from, to, staff)); if (f.document && !l.cells.some((c) => c.length > 80)) return; }
       const s = l.words, ts = tokens(s), staffSays = l.who === "staff";
       for (const m of s.matchAll(small ? re(`${D}(?:mrs?|miss|ms|dr|mister|doctor) `) : re(`${D}${TITLE}\\.? `, "gu"))) { const a = ts.findIndex((t) => t.from >= m.index + m[0].length); if (a >= 0 && ts[a]!.from === m.index + m[0].length && (ts[a]!.cap || small) && (!words.common(ts[a]!.f) || PARTICLE.test(ts[a]!.t)) || (a >= 0 && ts[a]!.cap && FAMILY.has(ts[a]!.f))) { let e = a + 1; while (ts[e] && e - a < 3 && (ts[e]!.cap || small) && s.slice(ts[e - 1]!.to, ts[e]!.from) === " " && !words.common(ts[e]!.f) && !FIRM.has(ts[e]!.f)) e++; see(k, ts[a]!.from, ts[e - 1]!.to, false); } }
-      for (const c of CUES) for (const m of s.matchAll(c.re)) {
+      for (const c of CUES()) for (const m of s.matchAll(c.re)) {
         const at = m.index + m[0].length + (TITLED.exec(s.slice(m.index + m[0].length))?.[0].length ?? 0), a = ts.findIndex((t) => t.from === at);
         if (a < 0) continue;
         const e = nameAt(ts, a, s, c.sure, words, german, small), end = Math.abs(e);
@@ -343,14 +345,14 @@ export function hide(files: Rough[], options: Options = {}): Hid[] {
   }
 
   /** Numbers of the houses in a file. */
-  const homes = files.map((f) => new Set(f.document ? [] : f.lines.flatMap((l) => ADDRESSES.flatMap((r) => [...l.words.matchAll(r)].flatMap((m) => m[0].match(/\b\d{1,4}[a-z]?\b/gi) ?? [])))));
+  const homes = files.map((f) => new Set(f.document ? [] : f.lines.flatMap((l) => ADDRESSES().flatMap((r) => [...l.words.matchAll(r)].flatMap((m) => m[0].match(/\b\d{1,4}[a-z]?\b/gi) ?? [])))));
 
   /** What the last question asked for, when somebody else answers it here. */
   function asked(f: Rough, k: number): Ask[] {
     const l = f.lines[k]!, before = f.lines[k - 1];
     if (!before || before.cells || (before.who === l.who && before.label === l.label)) return [];
     const q = before.words.split(/(?<=[.!?])\s+/).slice(-3).join(" ");
-    return l.words.length > 400 ? [] : ASKS.filter(([, r]) => r.test(q)).map(([a]) => a);
+    return l.words.length > 400 ? [] : ASKS().filter(([, r]) => r.test(q)).map(([a]) => a);
   }
 
   function spans(f: Rough, i: number, k: number): Span[] {
@@ -362,12 +364,12 @@ export function hide(files: Rough[], options: Options = {}): Hid[] {
     for (const m of s.matchAll(/[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+/gu)) if (!DESK.test(m[0])) add(m.index, m.index + m[0].length, "email", m[0]);
     // "t dot renner at example dot com", spelled or not
     for (const m of s.matchAll(re(`${D}(?:[\\p{L}\\p{N}]+(?:[ -]+(?:dot|punkt|point|punto|underscore|dash|hyphen|minus|\\.)[ -]+|[ .-]))*?[\\p{L}\\p{N}]+ (?:at|@|arobase|arroba|chiocciola|apenstaartje|małpa|ät|bei(?= \\p{L}+ punkt)) [\\p{L}\\p{N}]+(?:[ -](?:[\\p{L}\\p{N}]+))?(?: (?:dot|punkt|point|punto|punt|kropka|ponto) (?:co|com|net|org|uk|ie|de|fr|es|it|nl|pl|pt|br|eu|at|ch|se|dk|no|ca|au|nz|in|io|be|mx|ar|za|ng|gh|ke|pk|cat|edu|gov|email|info|me|online|app)){1,3}${E}`))) { const from = mailStart(s, m.index, m[0]); add(from, m.index + m[0].length, "email", s.slice(from, m.index + m[0].length).replace(/ (dot|punkt|point|punto|punt|kropka|ponto) /gi, ".").replace(/ (at|arobase|arroba) /i, "@").replace(/[ -]/g, "")); }
-    for (const x of SHAPED) for (const m of s.matchAll(x.re)) { const d = m[0].replace(/\D/g, ""); if (!x.ok || x.ok(d, m[0])) if (!(x.is !== "card" && x.is !== "account" && !/\p{L}/u.test(m[0]) && near(s, m.index) === "keep")) add(m.index, m.index + m[0].length, x.is, m[0]); }
+    for (const x of SHAPED()) for (const m of s.matchAll(x.re)) { const d = m[0].replace(/\D/g, ""); if (!x.ok || x.ok(d, m[0])) if (!(x.is !== "card" && x.is !== "account" && !/\p{L}/u.test(m[0]) && near(s, m.index) === "keep")) add(m.index, m.index + m[0].length, x.is, m[0]); }
 
     // Dates of birth: beside the words, or in answer to the question.
     const born = asks.includes("date of birth");
-    for (const [n, d] of DATES.entries()) for (const m of s.matchAll(d)) {
-      const before = s.slice(Math.max(0, m.index - 60), m.index), said = BEFORE.find(([w]) => w === "date of birth")![1];
+    for (const [n, d] of DATES().entries()) for (const m of s.matchAll(d)) {
+      const before = s.slice(Math.max(0, m.index - 60), m.index), said = BEFORE().find(([w]) => w === "date of birth")![1];
       said.lastIndex = 0;
       const at = [...before.matchAll(said)].at(-1);
       const long = n >= 5 || n !== 4 && /(?:19|20)\d{2}/.test(m[0]) && yearOf(m[0])! < +(f.on ?? "2026").slice(0, 4) - 12 && !/\b(built|founded|established|since|contract|policy|agreement|act|law|dated|bought|depuis|seit|desde|dal|sinds)\b[^.]*$/i.test(before), said1 = /\b(?:he|she|er|sie|il|elle)(?:['’]s| is| was| ist| est)? $/i.test(before) && n !== 4;
@@ -375,7 +377,7 @@ export function hide(files: Rough[], options: Options = {}): Hid[] {
       const y = yearOf(m[0]), now = +(f.on ?? "").slice(0, 4) || undefined;
       add(m.index, m.index + m[0].length, "date of birth", m[0], y && now && now - y >= 0 && now - y < 120 ? { note: `aged ${age(m[0], y, f.on!)}` } : {});
     }
-    for (const r of ADDRESSES) for (const m of s.matchAll(r)) if (!notAddress(m[0], s, m.index) && !(/^\d{5,6}\b/.test(m[0]) && near(s, m.index) === "keep")) { const [a, b] = grown(s, m.index, m.index + m[0].length); add(a, b, "address", s.slice(a, b)); }
+    for (const r of ADDRESSES()) for (const m of s.matchAll(r)) if (!notAddress(m[0], s, m.index) && !(/^\d{5,6}\b/.test(m[0]) && near(s, m.index) === "keep")) { const [a, b] = grown(s, m.index, m.index + m[0].length); add(a, b, "address", s.slice(a, b)); }
     if (asks.includes("address") && !out.some((x) => x.is === "address" && x.to - x.from > 9)) {
       const m = /(?:\d|(?:flat|apartment|unit)\b|\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)\b|\b[a-z](?: [a-z])? (?:\d|one|two|three|four|five|six|seven|eight|nine)\b)[^.?!\n]*/i.exec(s);
       if (m && m[0].length > 2 && !/^(?:\d+ ?(?:days?|weeks?|pounds|euros|minutes|hours?|am|pm|a\.m|p\.m|st|nd|rd|th|uhr|%|x|items?|parcels?)|\d{1,2}[:.]\d\d|one(?! \w+ (?:street|road|lane|avenue|close|drive))|\d{5,}|[\d,.]+ ?(?:€|£|\$))\b/i.test(m[0])) { let from = m.index; for (let n = out.length - 1; n >= 0; n--) if (out[n]!.is === "address") { from = Math.min(from, out[n]!.from); out.splice(n, 1); } add(from, m.index + (/^(.*?)(?:,? (?:and|but|is that|if|please|thanks|thank you|yeah|okay)\b)/i.exec(m[0])?.[1]?.length || m[0].length), "address", m[0]); }
@@ -412,18 +414,18 @@ export function hide(files: Rough[], options: Options = {}): Hid[] {
       if (is && is !== "keep") add(from, to, is, digits);
     };
     for (const m of s.matchAll(re(`(?:\\(?\\+|(?<![\\p{L}\\p{N}.,£$€/#-]))\\(?\\d(?:[ .()/-]{0,3}\\d){2,18}(?![\\p{L}\\p{N}]|[.,:]\\d|\\s?(?:%|GBP|EUR|USD|PLN|euros?|pounds|dollars|days?|hours?))`, "gu"))) { const d = m[0].replace(/\D/g, ""); if (!isDate(m[0]) && free(m.index, m.index + m[0].length)) number(m.index, m.index + m[0].length, d, m[0]); }
-    for (const m of s.matchAll(SPOKEN)) { const d = spokenDigits(m[0]); if (d.length >= 5) number(m.index, m.index + m[0].length, d, m[0], true); }
+    for (const m of s.matchAll(SPOKEN())) { const d = spokenDigits(m[0]); if (d.length >= 5) number(m.index, m.index + m[0].length, d, m[0], true); }
     // Bigger numbers said as words: "vingt-deux, quatre-vingt-un". Only beside a word for what they are, or in answer to it.
-    for (const m of s.matchAll(SAIDNUMBER)) { const n = digitsSaid(m[0]), is = near(s, m.index) ?? answers, words = /\p{L}/u.test(m[0]); if (words && is && is !== "keep" && is !== "date of birth" && (is === "card" ? n >= 3 : n >= 6) && free(m.index, m.index + m[0].length)) add(m.index, m.index + m[0].length, is, m[0]); }
+    for (const m of s.matchAll(SAIDNUMBER())) { const n = digitsSaid(m[0]), is = near(s, m.index) ?? answers, words = /\p{L}/u.test(m[0]); if (words && is && is !== "keep" && is !== "date of birth" && (is === "card" ? n >= 3 : n >= 6) && free(m.index, m.index + m[0].length)) add(m.index, m.index + m[0].length, is, m[0]); }
     // A card's end and its three digits, however they are put.
-    if (asks.includes("card") || near(s, s.length) === "card" || BEFORE[1]![1].test(s)) {
-      BEFORE[1]![1].lastIndex = 0;
+    if (asks.includes("card") || near(s, s.length) === "card" || BEFORE()[1]![1].test(s)) {
+      BEFORE()[1]![1].lastIndex = 0;
       for (const m of s.matchAll(re(`${D}(?:(?:0?[1-9]|1[0-2]) ?/ ?(?:20)?\\d{2}|(?:(?:0?[1-9]|1[0-2]|${MONTHS}),? (?:of )?(?:20)?(?:2[5-9]|3\\d)|${MONTHS},? (?:of )?(?:20\\d{2}|(?:${PAIR}))))${E}`))) if (free(m.index, m.index + m[0].length) && (near(s, m.index) === "card" || asks.includes("card"))) add(m.index, m.index + m[0].length, "card", m[0]);
       for (const m of s.matchAll(re(`(?<![\\p{L}\\p{N}]|\\d[.,])(?:\\d{3,4}|${SAY}(?: ${SAY}){2,3})${E}(?![.,]\\d)`))) if (free(m.index, m.index + m[0].length) && (near(s, m.index) === "card" || (asks.includes("card") && s.length < 90))) add(m.index, m.index + m[0].length, "card", m[0]);
     }
     for (const m of s.matchAll(re(`(?<=(?:expir\\w+|valid (?:until|thru)|exp\\.?)(?: date)?(?: is|:)? )(?:0?[1-9]|1[0-2]) ?[/-] ?(?:20)?\\d{2}${E}`))) add(m.index, m.index + m[0].length, "card", m[0]);
 
-    if (!f.document) for (const { kind, re: r } of HEALTH) for (const m of s.matchAll(r)) if ((!MAYBE.test(m[0]) || BODY.test(s.slice(Math.max(0, m.index - 40), m.index))) && !(l.who === "staff" && ANYBODY.test(s.slice(0, m.index)))) add(m.index, m.index + m[0].length, "health", kind + m[0], { note: kind });
+    if (!f.document) for (const { kind, re: r } of HEALTH()) for (const m of s.matchAll(r)) if ((!MAYBE.test(m[0]) || BODY.test(s.slice(Math.max(0, m.index - 40), m.index))) && !(l.who === "staff" && ANYBODY.test(s.slice(0, m.index)))) add(m.index, m.index + m[0].length, "health", kind + m[0], { note: kind });
 
     if (!f.document || l.cells) for (const x of [...notes[i]!.found].sort((a, b) => b.to - b.from - (a.to - a.from))) if (x.line === k) { const p = person(i, s.slice(x.from, x.to), x.staff); if (p) add(x.from, x.to, p.staff ? "staff" : "person", "", { person: p }); }
     // The same names again, wherever they stand.
@@ -497,7 +499,7 @@ function near(s: string, at: number): Hidden | "keep" | undefined {
   // Back to where the sentence began, or 60 letters: the nearest word that names a number.
   const before = s.slice(Math.max(0, at - 60), at).split(/(?<=[!?\n]|(?<!\b(?:tel|cel|cell|no|nr|n|num|nro|núm|tél|ref|mob|dob|exp|geb))[a-z]\.) /i).at(-1)!;
   let best = -1, is: Hidden | "keep" | undefined;
-  for (const [what, r] of BEFORE) { r.lastIndex = 0; for (const m of before.matchAll(r)) if (m.index + m[0].length > best) { best = m.index + m[0].length; is = what; } }
+  for (const [what, r] of BEFORE()) { r.lastIndex = 0; for (const m of before.matchAll(r)) if (m.index + m[0].length > best) { best = m.index + m[0].length; is = what; } }
   return is;
 }
 /** An address with the parts before and after it: "Flat 402, Sai Heights, " before "Kothrud, Pune 411038"; ", Oak Park, IL 60302" after a street. */
@@ -558,7 +560,7 @@ function cellSpans(cells: string[], names: string[], add: (from: number, to: num
 /** A last look at anything about to leave for a model: what can be told by its shape alone and was missed goes out unnumbered. */
 export function bare(s: string): string {
   let out = s.replace(/[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+/gu, (m) => (DESK.test(m) ? m : "[email]"));
-  for (const x of SHAPED.slice(0, 4)) out = out.replace(x.re, (m) => (!x.ok || x.ok(m.replace(/\D/g, ""), m) ? `[${x.is}]` : m));
+  for (const x of SHAPED().slice(0, 4)) out = out.replace(x.re, (m) => (!x.ok || x.ok(m.replace(/\D/g, ""), m) ? `[${x.is}]` : m));
   return out;
 }
 

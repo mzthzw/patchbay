@@ -1,7 +1,7 @@
 // What a company has said for all its agents: options/<name>.yaml, read and written with its comments left as they are.
+import { createRequire } from "node:module";
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { parseDocument } from "yaml";
 import type { Access, Rules } from "../blueprint/types.ts";
 import type { Fixed } from "../runtime/access.ts";
 import { Mistake } from "../cli/types.ts";
@@ -9,6 +9,9 @@ import { fact } from "./company.ts";
 import { said } from "./kinds.ts";
 import { find, fits, used } from "./shown.ts";
 import type { House } from "./types.ts";
+
+/** Most who ask have no such file, and this one takes a tenth of a second to load. */
+const parseDocument: typeof import("yaml").parseDocument = (...a) => (createRequire(import.meta.url)("yaml") as typeof import("yaml")).parseDocument(...a);
 
 const FOLDER = "options", NAME = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);

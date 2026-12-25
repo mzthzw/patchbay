@@ -1,8 +1,9 @@
 // `patchbay`: what was typed goes to one command, and what comes of it is said on the terminal.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { hereFor, runCommand, shopAt } from "./engine.ts";
+import { commandsOf } from "./listed.ts";
 import { helpOf, typed, usage } from "./parse.ts";
+import { hereAt, runCommand } from "./run.ts";
 import { Mistake, type Caller, type Command } from "./types.ts";
 
 export const ROOT = join(import.meta.dirname, "../..");
@@ -32,18 +33,18 @@ export async function main(argv: string[]): Promise<number> {
     if (argv.length === 1 && ["--version", "-v", "version"].includes(argv[0]!)) { await out(JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")).version); return 0; }
     if (argv[0] === "help" && argv.length === 2 && argv[1] === "serve") { await out(helpOf(SERVE)); return 0; }
     if (argv[0] === "help" && argv.length === 2 && argv[1] === "mcp") { await out("patchbay mcp\nThe same commands over MCP, for a coding agent, which starts it by itself: claude mcp add patchbay -- ./patchbay mcp"); return 0; }
-    const shop = await shopAt(ROOT);
-    if (!argv.length) { const { open } = await import("../server/start.ts"); return await open(shop, stop.signal); }
+    const shopNow = async () => (await import("./engine.ts")).shopAt(ROOT);
+    if (!argv.length) { const { open } = await import("../server/start.ts"); return await open(await shopNow(), stop.signal); }
     if (argv[0] === "serve") {
       const t = typed(argv, [SERVE]); if (!("command" in t)) return 0; if (t.help) { await out(helpOf(SERVE)); return 0; }
-      const { serveOnly } = await import("../server/start.ts"); return await serveOnly(shop, stop.signal, { ...(t.given.port !== undefined ? { port: Number(t.given.port) } : {}), json: t.json });
+      const { serveOnly } = await import("../server/start.ts"); return await serveOnly(await shopNow(), stop.signal, { ...(t.given.port !== undefined ? { port: Number(t.given.port) } : {}), json: t.json });
     }
     // For a coding agent, which starts it by itself: `claude mcp add patchbay -- ./patchbay mcp`.
-    if (argv[0] === "mcp" && argv.length === 1) { const { serve } = await import("../mcp/server.ts"); await serve(shop); return 0; }
-    const t = typed(argv, shop.commands);
-    if ("list" in t) { if (asJson) await out(JSON.stringify(shop.commands.map((c) => ({ name: c.name, about: c.about, usage: usage(c), does: c.does })), null, 1)); else await out(listOf(shop.commands, t.list)); return 0; }
+    if (argv[0] === "mcp" && argv.length === 1) { const { serve } = await import("../mcp/server.ts"); await serve(await shopNow()); return 0; }
+    const commands = await commandsOf(), t = typed(argv, commands);
+    if ("list" in t) { if (asJson) await out(JSON.stringify(commands.map((c) => ({ name: c.name, about: c.about, usage: usage(c), does: c.does })), null, 1)); else await out(listOf(commands, t.list)); return 0; }
     if (t.help) { await out(helpOf(t.command)); return 0; }
-    const here = await hereFor(shop, { caller: callerNow(), signal: stop.signal, note: (l) => { if (!t.json) err(l); } });
+    const here = await hereAt(ROOT, t.command, { caller: callerNow(), signal: stop.signal, note: (l) => { if (!t.json) err(l); } });
     const r = await runCommand(t.command, t.given, here);
     await out(t.json ? JSON.stringify({ ok: r.ok !== false, text: r.text, data: r.data, ...(r.next?.length ? { next: r.next } : {}) }, null, 1) : `${r.text}${r.next?.length ? `\n\nnext: ${r.next.join("\n      ")}` : ""}`);
     return r.ok === false ? 1 : 0;

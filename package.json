@@ -9,7 +9,8 @@
   },
   "scripts": {
     "check": "tsc --noEmit",
-    "test": "node --test 'test/**/*.test.ts'",
+    "test": "node --import ./src/cli/strip.js --test 'test/**/*.test.ts'",
+    "commands": "node --import ./src/cli/strip.js tools/commands.ts",
     "pull": "node tools/pull.ts",
     "compile": "node tools/compile.ts",
     "merge": "node tools/merge.ts",
