@@ -1,7 +1,7 @@
 // Starting from files, on the full screen: a folder is dropped, findings arrive as they are read, each is kept or left out with one
 // key, and Enter shows the lines it came from. What is kept is then laid out as a plan, like a sentence.
 import { Mistake } from "../cli/types.ts";
-import { KINDS, type Files, type Finding } from "./files.ts";
+import { anyKept, KINDS, type Files, type Finding } from "./files.ts";
 import { clean, Field, wrap, type Drawn, type Key, type Line } from "./screen.ts";
 import { KeysView, List, type App, type Item, type View } from "./terminal.ts";
 import type { Plan } from "./types.ts";
@@ -31,7 +31,7 @@ export class ReadView implements View {
 export class FoundView implements View {
   full = true; #app: App; #now: Files | undefined; #list = new List([]); #busy = ""; #go: Open;
   constructor(app: App, go: Open, now?: Files) { this.#app = app; this.#go = go; if (now) this.#take(now); }
-  keys(): [string, string][] { return [["y", "keep"], ["n", "leave out"], ["Enter", "its lines"], ["A", "keep the rest"], ...(this.#now?.open.length ? [["o", "its questions"] as [string, string]] : []), ["g", "go on"], ["Esc", "back"]]; }
+  keys(): [string, string][] { return [["y", "keep"], ["n", "leave out"], ["Enter", "its lines"], ["A", "keep the rest"], ...(this.#now?.open.length ? [["o", "its questions"] as [string, string]] : []), ...(this.#now?.untaken.length ? [["v", "not taken"] as [string, string]] : []), ["g", "go on"], ["Esc", "back"]]; }
   /** Runs beside the keys: nobody waits for the last file before the first finding can be judged. */
   read(work: (hear: (now: Files, says?: string) => void) => Promise<Files>): void {
     this.#busy = "Reading";
@@ -51,6 +51,7 @@ export class FoundView implements View {
     if (this.#busy) out.lines.push([[`${this.#busy.replace(/[.…]+$/, "")}…`, "accent"]]);
     if (n?.failed.length) put(out, `Not read: ${n.failed.slice(0, 3).map((f) => `${f.file}${f.says ? ` (${f.says.replace(/[.]$/, "")})` : ""}`).join(", ")}${n.failed.length > 3 ? ` and ${n.failed.length - 3} more` : ""}`, w, "warn", 2);
     if (n?.open.length && !this.#busy) out.lines.push([[`${plural(n.open.length, "question")} that the files leave open: press o`, "warn"]]);
+    if (n?.untaken.length && !this.#busy) out.lines.push([[`${plural(n.untaken.length, "thing")} offered and not taken: press v`, "dim"]]);
     out.lines.push([]); if (this.#list.items.length) out.lines.push(...this.#list.draw(w, Math.max(4, h - out.lines.length))); return out;
   }
   #decide(is: "kept" | "left out" | null, choice?: number) { const f = this.#one(); if (!f) return; this.#take(this.#app.s.shop.files!.decide(this.#now!.name, f.id, is, choice)); if (is !== null) { const on = this.#now!.found.findIndex((x, i) => i > this.#list.at && !x.decided); if (on >= 0) this.#list.at = on; } }
@@ -66,9 +67,10 @@ export class FoundView implements View {
     if (k.name === "enter" && f) { lines(); return true; }
     if (c === "A") { let now = n; for (const x of n.found) if (!x.decided && !x.ask && x.sure) now = files.decide(n.name, x.id, "kept"); this.#take(now); const rest = now.found.filter((x) => !x.decided).length; this.#app.note = [rest ? `Kept what the files agree on. ${plural(rest, "finding")} still ${rest === 1 ? "wants" : "want"} a look.` : "All of it is looked at.", "ok"]; return true; }
     if (c === "o" && n.open.length) { this.#app.open(new OpenView(this.#app, () => this.#now!, (now) => this.#take(now), (name) => this.read((hear) => files.again(name, hear)))); return true; }
+    if (c === "v" && n.untaken.length) { this.#app.open(new UntakenView(this.#app, n, (now) => this.#take(now))); return true; }
     if (c === "g") {
       if (this.#busy) { this.#app.note = ["It is still being read. Go on when that is done.", "warn"]; return true; }
-      if (!n.found.some((x) => x.decided && x.decided !== "left out")) { this.#app.note = ["Nothing is kept yet. y keeps the one you stand on, A all that the files agree on.", "warn"]; return true; }
+      if (!anyKept(n)) { this.#app.note = ["Nothing is kept yet. y keeps the one you stand on, A all that the files agree on.", "warn"]; return true; }
       const { plan, rules } = this.#app.s.planRead(n.name); this.#go(plan, rules, (off) => this.#app.s.beginRead(n.name, plan, off)); return true;
     }
     return this.#list.key(k);
@@ -82,7 +84,7 @@ class LinesView implements View {
   keys(): [string, string][] { return [...(this.#f.ask ? [[`1-${this.#f.ask.choices.length}`, "which holds"] as [string, string]] : [["y", "keep"] as [string, string]]), ["n", "leave out"], ["↑↓", "move"], ["Esc", "back"]]; }
   draw(w: number, h: number): Drawn {
     const f = this.#f, out: Drawn = { lines: [] }; put(out, f.says, w, "bold"); put(out, `${cap(f.stands)}.`, w, "dim"); if (f.ask) { put(out, f.ask.says, w, "warn"); f.ask.choices.forEach((c, i) => put(out, `${i + 1}  ${c}`, w)); }
-    const text: Line[] = f.lines.flatMap((g): Line[] => [[], [[g.head, "accent"]], ...g.from.flatMap((p): Line[] => [[[`${p.file}${p.at ? `, ${p.at}` : ""}`, "dim"]], ...wrap(clean(p.words), w - 2).map((l): Line => [["  "], [l]])])]), room = Math.max(3, h - out.lines.length);
+    const text: Line[] = [...f.more.flatMap((m): Line[] => wrap(clean(m), w).map((l): Line => [[l]])), ...f.lines.flatMap((g): Line[] => [[], [[g.head, "accent"]], ...g.from.flatMap((p): Line[] => [[[`${p.file}${p.at ? `, ${p.at}` : ""}`, "dim"]], ...wrap(clean(p.words), w - 2).map((l): Line => [["  "], [l]])])])], room = Math.max(3, h - out.lines.length);
     this.#most = Math.max(0, text.length - room); this.#top = Math.min(this.#top, this.#most); out.lines.push(...text.slice(this.#top, this.#top + room)); return out;
   }
   key(k: Key): boolean {
@@ -90,6 +92,20 @@ class LinesView implements View {
     if (k.name === "escape") { this.#app.shut(); return true; } if (c === "n") return done("left out"); if (c === "y" && !this.#f.ask) return done("kept");
     if (this.#f.ask && c && Number(c) >= 1 && Number(c) <= this.#f.ask.choices.length) return done("kept", Number(c) - 1);
     const by = k.name === "up" ? -1 : k.name === "down" ? 1 : k.name === "page-up" ? -8 : k.name === "page-down" ? 8 : 0; if (by) this.#top = Math.max(0, Math.min(this.#most, this.#top + by)); return !!by;
+  }
+}
+
+/** What was offered and is no finding, each with the reason. A person may take one in all the same. */
+class UntakenView implements View {
+  full = true; #app: App; #list = new List([]); #now: Files; #take: (now: Files) => void;
+  constructor(app: App, now: Files, take: (now: Files) => void) { this.#app = app; this.#now = now; this.#take = take; this.#load(); }
+  #load() { this.#list.items = this.#now.untaken.map((u, i) => ({ id: u.id ?? `${i}`, label: `${u.is ? MARK[u.is] : "·"} ${u.says}`, about: u.why, ...(u.is === "left out" ? { style: "dim" as const } : {}) })); }
+  keys(): [string, string][] { return [...(this.#now.untaken.some((u) => u.id) ? [["y", "take it in anyway"], ["n", "leave it"], ["u", "neither"]] as [string, string][] : []), ["↑↓", "move"], ["Esc", "back"]]; }
+  draw(w: number, h: number): Drawn { return { lines: [[["Offered and not taken", "bold"]], [], ...this.#list.draw(w, h - 2)] }; }
+  key(k: Key): boolean {
+    if (k.name === "escape") { this.#app.shut(); return true; }
+    const c = k.name === "text" && !k.alt ? k.text : "", id = this.#now.untaken[this.#list.at]?.id; if (!c || !"ynu".includes(c)) return this.#list.key(k);
+    if (id) { this.#now = this.#app.s.shop.files!.decide(this.#now.name, id, c === "y" ? "kept" : c === "n" ? "left out" : null); this.#take(this.#now); this.#load(); } return true;
   }
 }
 

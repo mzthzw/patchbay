@@ -5,6 +5,7 @@ import { homedir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { Mistake } from "../cli/types.ts";
 import { begin, Learner, names, nobody, readBytes, whoCan, type Around } from "../learn/index.ts";
+import { keptOf } from "../learn/give.ts";
 import type { Found, LearnEvent, Open, Passage, Reading } from "../learn/types.ts";
 import type { Brought } from "./plan.ts";
 import { aboutOf, cap, slug } from "./words.ts";
@@ -35,25 +36,29 @@ export function filesUnder(paths: string[]): { name: string; path: string }[] {
 }
 
 /** One finding as a face shows it. */
-export interface Finding { id: string; kind: Found["kind"]; says: string; stands: string; /** Nothing in the files speaks against it. */ sure: boolean; decided?: "kept" | "changed" | "left out"; ask?: { says: string; choices: string[] }; lines: { head: string; from: { file: string; at: string; words: string }[] }[] }
-export interface Files { name: string; title: string; state: Reading["state"]; reader: string; read: number; of: number; failed: { file: string; says: string }[]; hidden: number; found: Finding[]; open: Open[]; agent?: string }
+export interface Finding { id: string; kind: Found["kind"]; says: string; stands: string; /** Nothing in the files speaks against it. */ sure: boolean; decided?: "kept" | "changed" | "left out"; ask?: { says: string; choices: string[] }; /** What to know of it: how it was counted, what comes before it, and what else was offered for the same. */ more: string[]; lines: { head: string; from: { file: string; at: string; words: string }[] }[] }
+export interface Files { name: string; title: string; state: Reading["state"]; reader: string; read: number; of: number; failed: { file: string; says: string }[]; hidden: number; found: Finding[]; /** Offered by the reader and no finding, each with the reason. */ untaken: { /** Without one it can only be shown. */ id?: string; says: string; why: string; is?: "kept" | "left out" }[]; open: Open[]; agent?: string }
 
 const PART: Record<Extract<LearnEvent, { type: "learn" }>["part"], string> = { reading: "Reading", cases: "Going through the cases", rules: "Looking for what they have in common", testing: "Trying each rule on cases kept back", tests: "Making tests of real cases" };
 export const KINDS: Record<Found["kind"], string> = { job: "What it is for", rule: "Rules", never: "Never", person: "Who says yes", step: "Steps", answer: "Answers", word: "Your words for things", manner: "How it speaks", platform: "Where it works", setting: "Settings", test: "Tests from real cases" };
+const dot = (s: string) => s.trim().replace(/[.]?$/, "."), when = (x: { says: string; when?: string }) => (x.when && !x.says.includes(x.when) ? `${x.says.replace(/[.]$/, "")}, when ${x.when}` : x.says);
 const STANDS: Record<Found["stands"], string> = { agreed: "written, and done", unwritten: "done, and written nowhere", "not followed": "written, and not done", "written only": "written; no case shows it", disagrees: "said two ways", once: "seen once" };
 export function shown(r: Reading): Files {
   const file = new Map(r.sources.map((s) => [s.id, s.title || s.file])), from = (l: Passage[]) => l.slice(0, 6).map((p) => ({ file: file.get(p.source) ?? p.source, at: p.at, words: p.words }));
   return {
     name: r.name, title: r.title, state: r.state, reader: r.reader.name, read: r.sources.filter((s) => s.state === "read").length, of: r.sources.length, failed: r.sources.filter((s) => s.state === "failed").map((s) => ({ file: s.title || s.file, says: s.says ?? "" })),
-    hidden: r.sources.reduce((n, s) => n + Object.values(s.hidden ?? {}).reduce((a, x) => a + (x ?? 0), 0), 0), open: r.open.filter((o) => !o.answer), ...(r.agent ? { agent: r.agent } : {}),
+    hidden: r.sources.reduce((n, s) => n + Object.values(s.hidden ?? {}).reduce((a, x) => a + (x ?? 0), 0), 0), open: r.open.filter((o) => !o.answer), ...(r.agent ? { agent: r.agent } : {}), untaken: (r.untaken ?? []).map((u) => ({ ...(u.id ? { id: u.id } : {}), says: when(u), why: u.why, ...(u.decided ? { is: u.decided.is } : {}) })),
     found: r.found.map((f) => ({
       id: f.id, kind: f.kind, says: f.says, sure: !f.ask && ["agreed", "unwritten", "written only"].includes(f.stands), stands: [STANDS[f.stands], f.count ? `${f.count.kept} of ${f.count.of} cases` : ""].filter(Boolean).join(", "), ...(f.decided ? { decided: f.decided.is } : {}), ...(f.ask ? { ask: { says: f.ask.says, choices: f.ask.choices.map((c) => c.label) } } : {}),
+      more: [...(f.notes ?? []).map(dot), ...(f.after ?? []).map((a) => `Comes after: ${dot(a.says)} Where both speak of a case, that one was followed in ${a.kept} of ${a.of}.`), ...(f.also ?? []).map((a) => `Also offered as: ${dot(when(a))}`)],
       lines: ([["Written", f.written], ["Done", f.done], ["Done otherwise", f.otherwise]] as const).filter(([, l]) => l.length).map(([head, l]) => ({ head: l.length > 6 ? `${head}, the first 6 of ${l.length}` : head, from: from(l) })),
     })),
   };
 }
 
 /** The readings of this repo, for a person at the guide. Whoever runs a face of it is a person: a coding agent is refused before. */
+/** Something is kept, so an agent can be made of it. */
+export const anyKept = (n: Files) => n.found.some((x) => x.decided && x.decided !== "left out") || n.untaken.some((x) => x.is === "kept");
 export interface Reads {
   /** Who would read: a model with the key kept here, or plain patterns. */
   who(): Promise<{ model: boolean; name: string }>;
@@ -62,6 +67,7 @@ export interface Reads {
   /** Reads again, once a question such as the price was answered. */
   again(name: string, hear: (now: Files, says?: string) => void): Promise<Files>;
   now(name: string): Files;
+  /** The id of a finding, or of something offered and not taken. */
   decide(name: string, id: string, is: "kept" | "left out" | null, choice?: number): Files;
   answer(name: string, id: string, choice: string): Files;
   /** What was kept, for the plan: its rules go into a rule book of their own when the agent is made, and are only counted here. */
@@ -93,10 +99,10 @@ export function reads(root: string, catalogue: Around["catalogue"], models?: Par
     },
     again: (name, hear) => read(name, false, hear),
     now: (name) => shown(now(name)),
-    decide: (name, id, is, choice) => decide(name, { found: { [id]: is === null ? null : { is: is === "kept" && choice !== undefined ? "changed" : is, ...(choice === undefined ? {} : { choice }) } } }),
+    decide: (name, id, is, choice) => decide(name, now(name).untaken?.some((u) => u.id === id) ? { untaken: { [id]: is && { is } } } : { found: { [id]: is === null ? null : { is: is === "kept" && choice !== undefined ? "changed" : is, ...(choice === undefined ? {} : { choice }) } } }),
     answer: (name, id, choice) => decide(name, { open: { [id]: choice } }),
     brought(name) {
-      const r = now(name), kept = r.found.filter((f) => f.decided && f.decided.is !== "left out"), rules = kept.filter((f) => f.kind === "rule" || f.kind === "person"), answered = r.open.filter((o) => o.answer && o.id !== "price").map((o) => `${o.says.replace(/\?$/, "")}: ${o.answer}`);
+      const r = now(name), kept = keptOf(r), rules = kept.filter((f) => f.kind === "rule" || f.kind === "person"), answered = r.open.filter((o) => o.answer && o.id !== "price").map((o) => `${o.says.replace(/\?$/, "")}: ${o.answer}`);
       return { asked: [r.asked?.trim() || aboutOf(kept.find((f) => f.kind === "job")?.says ?? r.title), ...answered].join("\n"), brought: { found: kept.filter((f) => !rules.includes(f)), sources: r.sources }, rules: rules.length };
     },
     waiting: () => names(root).flatMap((n) => { try { const r = now(n); return r.agent || !r.found.length ? [] : [{ name: n, title: r.title, found: r.found.length }]; } catch { return []; } }),

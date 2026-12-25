@@ -12,7 +12,7 @@ import { bye, STEP } from "./terminal.ts";
 import { forPerson } from "./where.ts";
 import { all, askedNext, cap, lead, notPlaced, plural, sent } from "./words.ts";
 import { platformName } from "./known.ts";
-import { filesUnder, KINDS, pathsIn, type Files } from "./files.ts";
+import { anyKept, filesUnder, KINDS, pathsIn, type Files } from "./files.ts";
 import type { Heard1 } from "./workshop.ts";
 
 const HELP = `A number or the words of an answer takes it. Enter takes the answer marked "picked".
@@ -61,15 +61,19 @@ export async function plain(s: Session, io: { input: NodeJS.ReadableStream; outp
       say(); say(`${i + 1} of ${now.found.length}. ${KINDS[f.kind]}: ${f.says} (${f.stands})`); if (f.ask) { say(f.ask.says); f.ask.choices.forEach((c, j) => say(`${j + 1}. ${c}`)); }
       for (;;) {
         prompt(); const t = await next(); if (t === undefined || t === "q") { say("Kept as far as it went. `patchbay guide` goes on from here."); return false; }
-        if (t === "l") { for (const g of f.lines) { say(`${g.head}:`); for (const p of g.from) say(`${p.file}${p.at ? `, ${p.at}` : ""}: ${p.words}`); } continue; }
+        if (t === "l") { for (const m of f.more) say(m); for (const g of f.lines) { say(`${g.head}:`); for (const p of g.from) say(`${p.file}${p.at ? `, ${p.at}` : ""}: ${p.words}`); } continue; }
         if (t === "n") { now = files.decide(now.name, f.id, "left out"); break; }
         if (t === "a") { for (const x of now.found) if (!x.decided && x.sure) now = files.decide(now.name, x.id, "kept"); if (!now.found.find((x) => x.id === f.id)?.decided) { say("The rest is kept. This one still needs an answer."); continue; } break; }
         if (f.ask ? Number(t) >= 1 && Number(t) <= f.ask.choices.length : /^y(es)?$/i.test(t)) { now = files.decide(now.name, f.id, "kept", f.ask ? Number(t) - 1 : undefined); break; }
         say(f.ask ? "Give the number of the one that holds, or n to leave it out." : "y, n, l, a or q.");
       }
     }
+    if (now.untaken.length) { say(); say(`Offered and not taken: ${plural(now.untaken.length, "thing")}. l lists them with the reasons, and Enter goes on.`); prompt(); let t = await next(); if (t === "l") {
+      now.untaken.forEach((u, i) => say(`${i + 1}. ${u.says.replace(/[.]$/, "")}. Not taken: ${lead(u.why)}`)); if (now.untaken.some((u) => u.id)) say("A number takes that one in anyway, and Enter goes on.");
+      for (prompt(); (t = await next()); prompt()) { const u = now.untaken[Number(t) - 1]; if (u?.id) { now = files.decide(now.name, u.id, "kept"); say(`Taken in: ${u.says}`); } else say("Give the number of one of them, or Enter to go on."); }
+    } }
     for (const o of now.open.filter((x) => x.id !== "price")) { say(); say(`${o.says} ${o.why}`); o.choices?.forEach((c, i) => say(`${i + 1}. ${c}`)); say("Enter leaves it open."); prompt(); const t = await next(); if (t === undefined) break; if (t) files.answer(now.name, o.id, o.choices?.[Number(t) - 1] ?? t); }
-    if (!now.found.some((x) => x.decided && x.decided !== "left out")) { say("Nothing was kept, so there is nothing to make an agent of."); return false; }
+    if (!anyKept(now)) { say("Nothing was kept, so there is nothing to make an agent of."); return false; }
     const { plan: p, rules } = s.planRead(now.name); if (rules) say(`${plural(rules, "rule")} from your files ${rules === 1 ? "goes" : "go"} into a rule book of its own.`);
     const off = await look(p); if (!off) return false; await s.beginRead(now.name, p, off); return true;
   }
