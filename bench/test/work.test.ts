@@ -3,7 +3,7 @@ import test from "node:test";
 import { path, SIZE, unfolded } from "../../src/path/index.ts";
 import { CASES, large } from "../../test/path/agents.ts";
 import type { Blueprint } from "../../src/blueprint/types.ts";
-import { Desk, works, type Answer, type Job, type Port } from "../src/path/work.ts";
+import { Desk, lays, tallFor, works, type Answer, type Job, type Port } from "../src/path/work.ts";
 
 // A worker that answers only when it is told to, with everything copied on the way as a real one does.
 const nothing = () => new Proxy({}, { get: (_, k) => k === "canvas" ? {} : k === "createLinearGradient" ? () => ({ addColorStop() {} }) : () => {}, set: () => true });
@@ -43,4 +43,9 @@ test("two versions over each other are arranged beside the page, and what is fol
   const { both } = await import("../../src/path/index.ts"), { made } = await import("../src/path/data.ts"), a = CASES.map((c) => path(c.b, {})).find((p) => p.stations.some((x) => x.in && !unfolded(p).has(x.in)))!, inner = a.stations.find((x) => x.in && !unfolded(a).has(x.in))!; broken = false; flush();
   const z = { ...a, revision: "2", stations: a.stations.map((x) => x.id === inner.id ? { ...x, title: "Called something else" } : x) }, two = both(a, z); assert.deepEqual(two.order, [inner.id]); jobs = []; made(two.path); flush();
   const s = new Scene(); s.attach(canvas()); s.t.x = s.t.to = 1; s.rooms(WIDE, WIDE); s.over = two; s.setPath(two.path); flush(); assert.ok(s.plan!.w); const news = (s as unknown as { news: Map<string, string> }).news; assert.equal(news.get(inner.in!), "changed"); for (let i = 0; i < 5; i++) s.frame(1 / 60); s.reveal([inner.id]); flush(); assert.equal(news === (s as unknown as { news: Map<string, string> }).news, false); assert.ok(!(s as unknown as { news: Map<string, string> }).news.has(inner.in!), "once it is unfolded only the place itself");
+});
+test("as part of a page the drawing's window is as high as the folded drawing needs, within what the page has for it", () => {
+  let whole = 0; for (const c of [...CASES.map((x) => path(x.b, { ...(x.books ? { books: x.books } : {}), ...(x.agents ? { agents: x.agents } : {}) }))]) for (const w of [900, 1100]) {
+    const open = [...unfolded(c)], most = 540, l = lays(c, { open, w, h: most, flat: true }), h = tallFor(l, 300, most); assert.ok(h >= 300 && h <= most); const there = lays(c, { open, w, h, flat: false }); if (l.plan.h <= most) { whole++; assert.ok(there.plan.h <= h + 1, `${c.agent}: ${there.plan.h} in ${h}`); }
+  } assert.ok(whole > 20, `${whole} go in whole`);
 });

@@ -76,6 +76,8 @@ export interface Hold {
   says: string;
   /** Few enough words to stand on a line: "over 5,000 GBP". */
   short: string;
+  /** When it holds, as its condition reads. */
+  when?: string;
   does: "stops" | "asks" | "limits" | "checks" | "sets" | "hides" | "lets" | "tells";
   open: string;
 }

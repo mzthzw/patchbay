@@ -16,6 +16,8 @@ export function lays(p: Path, room: Room, measure?: Measure): Laid {
   const open = new Set(room.open), had = new Map<string, string[]>(), by = { had, ...(measure ? { measure } : {}) }, fit: Fit = room.room ? { ...room.room, ...by } : { ...arrange(p, open, room.w, room.h, measure), ...by }; if (room.flat && !room.room) fit.air = 0;
   const { had: _, measure: __, ...plain } = fit; return { room, fit: plain, plan: layout(p, open, fit) };
 }
+/** How high a window for this drawing is, as part of a page: what it needs at full size, within what the page has for it. */
+export const tallFor = (l: Laid, least: number, most: number) => Math.round(Math.max(least, Math.min(most, l.plan.h)));
 export const adds = (l: Letters, px: number): Measure => (s, bold) => { const all = bold ? l.bold : l.plain; let n = 0; for (const c of s) n += all[c.codePointAt(0)! - 32] ?? l.other; return n * px; };
 
 /** The other side of the wall. */

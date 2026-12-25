@@ -4,6 +4,7 @@
 import { downwards } from "./down.ts";
 import { around, graph, longest, WRONG } from "./graph.ts";
 import type { Hold, Line, Path, Station } from "./types.ts";
+import { shortly } from "./words.ts";
 
 export type Point = [number, number];
 export interface Words { x: number; y: number; lines: string[] }
@@ -40,7 +41,7 @@ export interface Rail { station: string; from: Point; to: Point }
 export interface Layout { w: number; h: number; placed: Placed[]; routes: Route[]; needs: Need[]; rails: Rail[]; by: Map<string, Placed>; /** From top to bottom: what stands on a way that can be folded. */ ways: Map<string, Fold> }
 
 /** Sizes, in points at full size. Words are 14 high on a line of 18. */
-export const SIZE = { font: 14, line: 18, char: 7.2, title: 7.7, mark: 15, wide: 170, gate: 138, pitch: 14, gutter: 34, label: 134, pad: 20, lever: 40, gates: 4 };
+export const SIZE = { font: 14, line: 18, char: 7.2, title: 7.7, mark: 15, wide: 170, gate: 138, pitch: 14, gutter: 34, label: 134, pad: 20, lever: 40, gates: 4, few: 2 };
 /** How it is arranged for the room there is: on how many rows a model's choices stand, and how much more air there is between things. */
 export interface Fit { rows: number; air: number; /** From top to bottom, in this width. */ down?: number; /** How wide words may be. */ wide?: number; /** Words broken before, for the next arrangement of the same. */ had?: Map<string, string[]>; /** How wide these words are, where that can be measured. */ measure?: (s: string, bold: boolean) => number }
 
@@ -105,12 +106,14 @@ export function layout(p: Path, open: ReadonlySet<string> = unfolded(p), fit: Fi
   const long = (l: string[], by = CHAR) => Math.max(0, ...l.map((x) => typeof by === "number" ? x.length * by : by(x)));
   const within = (id: string): number => (g.kids.get(id) ?? []).reduce((n, k) => n + (k.wrong?.length ?? 0) + within(k.id), 0);
   /** What holds at a station, each thing said once: the same words from several rules are one, with how many there are. */
-  const once = (holds: Hold[]): { hold: Hold; n: number }[] => { const by = new Map<string, Hold[]>(); for (const x of holds) { const k = `${x.does} ${x.short}`, l = by.get(k); if (l) l.push(x); else by.set(k, [x]); }
-    return [...by.values()].map((l) => { const at = new Set(l.map((x) => /^never\.([^.*]+)\./.exec(x.id)?.[1])); return { hold: l.length === 1 ? l[0]! : { ...l[0]!, short: `${l[0]!.short}, ${at.size === l.length && !at.has(undefined) ? `in ${l.length} platforms` : `${l.length} rules`}` }, n: l.length }; }); };
+  const once = (holds: Hold[]): { hold: Hold; was: string; n: number }[] => { const by = new Map<string, Hold[]>(); for (const x of holds) { const k = `${x.does} ${x.short}`, l = by.get(k); if (l) l.push(x); else by.set(k, [x]); }
+    return [...by.values()].map((l) => { const at = new Set(l.map((x) => /^never\.([^.*]+)\./.exec(x.id)?.[1])); return { was: l[0]!.short, hold: l.length === 1 ? l[0]! : { ...l[0]!, short: `${l[0]!.short}, ${at.size === l.length && !at.has(undefined) ? `in ${l.length} platforms` : `${l.length} rules`}` }, n: l.length }; }); };
+  /** While something is folded away only so many rules stand over a step, for the line to stay near the top; with everything unfolded there is room for more. */
+  const least = p.stations.some((s) => (g.kids.get(s.id)?.length ?? 0) > 0 && !open.has(s.id)), GATES = least ? SIZE.few : SIZE.gates;
   function place(s: Station, dir: "h" | "v", wide: number, tells = true, ways: Omit<Out, "x" | "y" | "words">[] = []): Cell & { put: Placed } {
-    const h = dir === "h", title = wrapped(s.title, wide, 4, TITLE), faults = (s.wrong?.length ?? 0) + (isOpen(s.id) ? 0 : within(s.id)), told_ = faults ? [mend(faults)] : !tells || s.id === "think" || !s.says || s.says === s.title ? [] : wrapped(s.says, wide, 3), says = told_.length > 2 ? [] : told_, held = once(s.holds), on = held.slice(0, held.length > SIZE.gates ? SIZE.gates - 1 : SIZE.gates), gates = on.map((x) => x.hold), more = s.holds.length - on.reduce((n, x) => n + x.n, 0), outs = [...outsOf(s.id).filter((o) => !ways.some((w) => w.line === o.line)), ...ways].map((o: Omit<Out, "x" | "y" | "words">) => ({ ...o, words: wrapped(o.says ?? o.line.when ?? WORD[o.line.kind], wide - 18, 7), by: o.way ? 6 : 0 })).filter((o) => o.words.length);
+    const h = dir === "h", title = wrapped(s.title, wide, 4, TITLE), faults = (s.wrong?.length ?? 0) + (isOpen(s.id) ? 0 : within(s.id)), told_ = faults ? [mend(faults)] : !tells || s.id === "think" || !s.says || s.says === s.title ? [] : wrapped(s.says, wide, 3), says = told_.length > 2 ? [] : told_, held = once(s.holds), on = held.slice(0, least || held.length <= GATES ? GATES : GATES - 1), above = new Set(on.map((x) => x.was)), gates = on.map((x) => x.hold), more = s.holds.length - on.reduce((n, x) => n + x.n, 0), outs = [...outsOf(s.id).filter((o) => !ways.some((w) => w.line === o.line)).map((o): Omit<Out, "x" | "y" | "words"> => o.line.kind === "refused" && above.has(o.line.when?.replace(/, or [\d,]+ other rules?$/, "") ?? "") ? { ...o, says: WORD.refused } : o), ...ways].map((o: Omit<Out, "x" | "y" | "words">) => ({ ...o, words: wrapped(o.says ?? o.line.when ?? WORD[o.line.kind], wide - 18, 7), by: o.way ? 6 : 0 })).filter((o) => o.words.length);
     // Rules stand above, each on as many lines as it needs, the last of them lowest: each its own flag on its own pole.
-    const told = gates.map((x) => wrapped(x.short, wide, 3)), tall = (told.reduce((n, x) => n + x.length, 0) + (more ? 1 : 0)) * SIZE.line;
+    const told = gates.map((x) => { const room = h ? Math.max(wide, SIZE.wide) : wide; let t = x.short; /* What does not go on three lines is cut where a phrase can be, not where the line ends. */ for (let most = 44; most >= 16 && wrapped(t, room, 9).length > 3; most -= 4) t = shortly(x.short, most); return wrapped(t, room, 3); }), tall = (told.reduce((n, x) => n + x.length, 0) + (more ? 1 : 0)) * SIZE.line;
     const front = h && gates.length ? 4 + gates.length * 9 : 0, low = h ? SIZE.mark + 8 : fit.down ? -9 : -4, list = outs.reduce((n, o) => n + o.words.length * SIZE.line + 4 + 2 * o.by, 0), down = low + (title.length + says.length) * SIZE.line + (outs.length ? 7 + list : 0) + 9;
     // As wide as its words are, and no wider.
     const words = Math.max(long(title, TITLE), long(says), ...outs.map((o) => 18 + long(o.words))), right = h ? Math.max(SIZE.mark + 2, words - SIZE.mark + 4, ...told.map((x, i) => long(x) - 8 - (gates.length - i) * 9)) : SIZE.mark + 12 + Math.max(words, ...told.map((x) => long(x)));

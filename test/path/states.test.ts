@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { arrange, graph, layout, mend, path, sound, unfolded, type Known } from "../../src/path/index.ts";
+import { arrange, change, graph, layout, mend, path, sound, unfolded, type Known } from "../../src/path/index.ts";
+import { shortly } from "../../src/path/words.ts";
 import type { Blueprint } from "../../src/blueprint/types.ts";
 import { CASES } from "./agents.ts";
 
@@ -40,4 +41,17 @@ test("what a tool needs comes from the tool that says it gives it, not from one 
 test("a rule written for several platforms is said once above its step, with how many it covers", () => {
   const p = path({ ...CASES[0]!.b, rules: { never: ["zendesk.*.delete*", "jira.*.delete*", "confluence.*.delete*", "netsuite.invoice.*"] } } as unknown as Blueprint), s = p.stations.find((x) => x.holds.filter((h) => h.id.startsWith("never.")).length === 4)!; assert.ok(s, "all four still hold at the step");
   for (const f of sizes) { const q = layout(p, unfolded(p), f).by.get(s.id)!, says = q.gates.map((g) => g.words.lines.join(" ")); assert.equal(says.filter((x) => x.startsWith("never delete")).length, 1, says.join("; ")); assert.ok(says.includes("never delete, in 3 platforms"), says.join("; ")); assert.equal(new Set(says).size, says.length); }
+});
+test("a rule's mark is a whole phrase or is seen to be cut, and never the condition a machine reads", () => {
+  for (const [s, is] of [["Never say that a recalled product is safe to eat, sell or keep.", "Never say that a recalled product is safe…"], ["One customer's incident is never told to another.", "One customer's incident is never told to another"], ["Never give medical advice. Send them to a doctor.", "Never give medical advice"]] as const) assert.equal(shortly(s), is);
+  const all = `A${" word of the".repeat(9)}`; for (let n = 12; n < 60; n++) assert.match(shortly(all, n), /(?:word|A)…$/, String(n));
+  const rule = (id: string, when: string, says: string, then: object = { do: "stop", tell: "No." }) => ({ id, says, on: "start", when, then }), book = { patchbay: 1, name: "house", title: "House", about: "", rules: [rule("H-1", 'person.id is not empty and not any(["quality"], item in person.groups)', "Only the recall team works on a recall."), rule("H-2", "amount > 500", "Not above a set sum.")] };
+  const p = path({ ...CASES[0]!.b, rules: { books: ["house"] } } as unknown as Blueprint, { books: [book] } as unknown as Known), s = p.stations.find((x) => x.kind === "start")!; assert.deepEqual(s.holds.map((h) => h.short), ["Only the recall team works on a recall", "amount over 500"]);
+  for (const f of sizes) { const q = layout(p, unfolded(p), f).by.get(s.id)!, under = q.outs.filter((o) => o.line.kind === "refused").map((o) => o.words.lines.join(" ")); assert.deepEqual(under, ["a rule stops it"], "what stands above is not said again below"); }
+  const other = structuredClone(book); other.rules[0]!.when = "person.id is not empty"; assert.match(JSON.stringify(change(p, path({ ...CASES[0]!.b, rules: { books: ["house"] } } as unknown as Blueprint, { books: [other] } as unknown as Known))), /was different before/, "a condition that changed is told though its words did not");
+});
+test("while something is folded at most two rules stand over a step, and how many more there are", () => {
+  let full = 0; for (const c of CASES) { const p = path({ ...c.b, rules: { ...c.b.rules, never: ["zendesk.*.delete*", "netsuite.invoice.*", "stripe.refunds.*", "xero.payments.*", "slack.*.archive*"] } } as unknown as Blueprint, known(c)), kids = graph(p).kids; if (![...kids.values()].some((l) => l.length)) continue;
+    for (const f of sizes) { for (const q of layout(p, new Set(), f).placed) { assert.ok(q.gates.length <= 2, `${c.b.name}: ${q.gates.length} over ${q.id}`); if (q.more) { full++; assert.equal(q.gates.length, 2); } } for (const q of layout(p, new Set(kids.keys()), f).placed) assert.ok(q.gates.length <= 4); }
+  } assert.ok(full > 0);
 });

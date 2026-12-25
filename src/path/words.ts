@@ -15,6 +15,12 @@ export const many = (n: number, one: string, more = `${one}s`) => `${n.toLocaleS
 export const listed = (all: string[], and = "and") => all.length < 2 ? all[0] ?? "" : `${all.slice(0, -1).join(", ")} ${and} ${all.at(-1)}`;
 export const some = (all: string[], most = 2) => all.length <= most ? listed(all) : `${all.slice(0, most).join(", ")} and ${all.length - most} more`;
 
+const DANGLES = /\s(?:a|an|the|of|to|for|and|or|in|on|at|by|with|from|its|their|that|is|are|as|any|what|has|have|been|be|who|when|if|only|own|not|never|\S+[’']s)$/i;
+/** The first sentence of a rule, whole where it is short. Else cut between words, and seen to be cut: what is left out may be what it turns on. */
+export function shortly(s: string, most = 48): string {
+  const clean = s.replace(/\s+/g, " ").trim(), first = /^(.{8,}?)[.;!?](?=\s|$)/.exec(clean)?.[1] ?? clean; if (first.length <= most) return first;
+  let out = first.slice(0, first.slice(0, most).lastIndexOf(" ") > most * .5 ? first.slice(0, most).lastIndexOf(" ") : most - 1); for (let was = ""; was !== out;) { was = out; out = out.replace(DANGLES, "").replace(/[\s,:(–—-]+$/, ""); } return `${out}…`;
+}
 /** The first thing said, no longer than `most`, cut between words. */
 export function brief(s: string, most = 46): string {
   const clean = s.replace(/\s+/g, " ").trim();
@@ -22,7 +28,7 @@ export function brief(s: string, most = 46): string {
   const clause = /^(.{12,}?)(?:[.;:!?](?=\s|$)|,\s|\s[-–—(]\s?|\s(?:so that|which|because|and then|then|before|after which|unless)\s)/.exec(clean)?.[1] ?? clean.replace(/[.;:]$/, "");
   if (clause.length <= most) return clause;
   const cut = clause.slice(0, most + 1), at = cut.lastIndexOf(" "); let out = cut.slice(0, at > most * .5 ? at : most);
-  while (/\s(?:a|an|the|of|to|for|and|or|in|on|at|by|with|from|its|their|that|is|are|as|any|what|has|have|been|be|\S+[’']s)$/i.test(out)) out = out.slice(0, out.lastIndexOf(" "));
+  while (DANGLES.test(out)) out = out.slice(0, out.lastIndexOf(" "));
   return out;
 }
 

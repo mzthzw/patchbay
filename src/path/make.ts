@@ -14,7 +14,7 @@ import { expressions } from "../runtime/values.ts";
 import { uses as names } from "./holds.ts";
 import { shorten, usually } from "./usual.ts";
 import type { After, Hold, Kind, Known, KnownCall, Line, Loose, Path, Station } from "./types.ts";
-import { begunWords, brief, condition, filled, frontName, human, listed, many, nameOf, plain, some, span, startWords, upper, waitsFor, whoWords } from "./words.ts";
+import { begunWords, brief, condition, filled, frontName, human, listed, shortly, many, nameOf, plain, some, span, startWords, upper, waitsFor, whoWords } from "./words.ts";
 
 /** Parts of a blueprint that live elsewhere in the types until they are taken up in it. */
 type Whole = Blueprint & { handover?: Handover; watch?: Watch; spend?: Spend };
@@ -89,14 +89,18 @@ export function path(blueprint: Blueprint, known: Known = {}): Path {
   const books = (known.books ?? []).map((book) => ({ book, rules: (book.rules ?? []).map((rule) => ({ rule, on: [rule.on].flat().filter((x) => typeof x === "string").map(readOn) })) }));
   const booksOf = (b: Whole) => books.filter((x) => b.rules?.books?.includes(x.book.name));
   const tableOf = (book: RuleBook, id: string): Table | undefined => book.tables?.find((t) => t.id === id);
+  /** Why it is stopped, where several rules may: the first, and how many more. */
+  const stopped = (stops: string[]) => stops.length === 1 ? stops[0]! : `${stops[0]}, or ${many(stops.length - 1, "other rule")}`;
   /** The people a table can name. */
   const named = (book: RuleBook) => (id: string): string[] | undefined => { const [name, column = "who"] = id.split("."), t = tableOf(book, name!); if (!t) return undefined; const all = t.rows.map((r) => r.then[column]).filter((x) => x !== undefined && x !== null && x !== ""); return [...new Set(all.map((x) => typeof x === "string" ? plain(x) : whoWords(x as Who)))]; };
 
   function heldBy(r: Rule, book: RuleBook): Hold {
     const act = r.then, open = `books.${book.name}.rules.${r.id}`, when = r.when ? condition(r.when) : "", tb = act.do === "look" ? tableOf(book, act.table) : undefined;
     const does: Hold["does"] = act.do === "stop" ? "stops" : act.do === "ask" ? "asks" : act.do === "need" || act.do === "look" ? "checks" : act.do === "limit" ? "limits" : act.do === "set" ? "sets" : act.do === "hide" || act.do === "only" ? "hides" : act.do === "allow" ? "lets" : "tells";
-    const what = act.do === "limit" ? `${act.of === "calls" ? many(act.most, "time") : `${act.most.toLocaleString("en-GB")}${act.currency ? ` ${act.currency}` : ""}`} a ${[act.per].flat().join(" and ")}` : act.do === "need" ? `${plain(act.call.split(".").slice(-2).join(" "))} first` : act.do === "set" ? plain(act.field) : act.do === "hide" ? some(act.fields.map((x) => plain(x))) : act.do === "only" ? `${plain(act.list)} where ${condition(act.where)}` : act.do === "look" ? tb?.about ? brief(tb.about, 34) : `table ${plain(act.table)}` : "";
-    return { id: r.id, says: r.says, short: brief(does === "limits" || does === "checks" || does === "sets" || does === "hides" ? what : when || r.says, 40), does, open };
+    const what = act.do === "limit" ? `${act.of === "calls" ? many(act.most, "time") : `${act.most.toLocaleString("en-GB")}${act.currency ? ` ${act.currency}` : ""}`} a ${[act.per].flat().join(" and ")}` : act.do === "need" ? `${plain(act.call.split(".").slice(-2).join(" "))} first` : act.do === "set" ? plain(act.field) : act.do === "hide" ? some(act.fields.map((x) => plain(x))) : act.do === "only" ? `${plain(act.list)} where ${condition(act.where)}` : act.do === "look" ? tb?.about ? shortly(tb.about, 40) : `table ${plain(act.table)}` : "";
+    // A sum or a day is said as the condition has it, "over 5,000 GBP"; any other condition is for a machine, and the rule's own words are for people.
+    const figure = when.length <= 40 && /\d|\b(?:over|under|before|after|least|most)\b/.test(when) && !/\b(?:and|or|any|all|no|not|in|has|have)\b/.test(when), own = does === "limits" || does === "checks" ? what : figure && does !== "sets" && does !== "hides" ? when : "";
+    return { id: r.id, says: r.says, short: own && own.length <= 48 ? own : shortly(r.says || own || when), ...(when ? { when } : {}), does, open };
   }
   /** What a call must have read for its rules to be worked out. */
   function factReads(book: RuleBook, r: Rule, place: Place, b: Whole): NonNullable<Station["finds"]> {
@@ -136,7 +140,7 @@ export function path(blueprint: Blueprint, known: Known = {}): Path {
   function call(cx: Cx, id: string, at: string, title: string | undefined, callId: string, given: unknown, pend: Pend, more: { says?: string; gives?: string[]; free?: boolean; covered?: boolean; atTool?: string; in?: string; effect?: Effect } = {}): { id: string; first: string; pend: Pend } {
     const c = look(cx, callId, more.effect), holds: Hold[] = [], finds: NonNullable<Station["finds"]> = [], effect = c.known.effect, m = c.may, stops: string[] = [], access = (k: string, short: string, does: Hold["does"], says = short) => holds.push({ id: `access.${k}`, says, short, does, open: m!.from.includes(".access") ? m!.from : `platforms.${c.platform}.access` });
     const place: Place = { call: c.known.id, platform: c.known.id.split(".")[0]!, record: c.known.record ?? "", effect };
-    if (m?.go === "no") { holds.push({ id: "access", says: upper(m.says), short: brief(m.says, 40), does: "stops", open: m.from || "rules" }); stops.push("it may not make this call"); tell({ station: id, at, says: `${upper(title ?? c.known.title)} is always stopped: ${m.says}`, level: "stop" }); }
+    if (m?.go === "no") { holds.push({ id: "access", says: upper(m.says), short: shortly(m.says), does: "stops", open: m.from || "rules" }); stops.push("it may not make this call"); tell({ station: id, at, says: `${upper(title ?? c.known.title)} is always stopped: ${m.says}`, level: "stop" }); }
     if (m?.when) { access("when", condition(m.when), "limits", `Only when ${condition(m.when)}`); stops.push(`not when ${condition(m.when)}`); }
     if (m?.most) { access("most", `${many(m.most.n, "time")} a ${m.most.per}`, "limits"); stops.push(`more than ${many(m.most.n, "time")} a ${m.most.per}`); }
     if (m?.who) { access("who", `only ${listed(m.who.map(plain), "or")}`, "limits"); stops.push(`not in ${listed(m.who.map(plain), "or")}`); }
@@ -180,7 +184,7 @@ export function path(blueprint: Blueprint, known: Known = {}): Path {
 
     const s = put({ id, kind: kindOf(effect), title: title ?? c.known.title, at, by: more.free ? "free" : "fixed", platform: c.platform, call: callId, effect, ...(more.says ? { says: more.says } : {}), ...(finds.length ? { finds } : {}), takes: taken(cx, given), gives: more.gives ?? (c.known.record ? [plain(c.known.record)] : []), holds }, inside);
     meet(way, s.id); first ||= s.id;
-    if (stops.length) cx.out(s.id, "refused", stops.length === 1 ? stops[0] : `${stops[0]}, or ${many(stops.length - 1, "other rule")}`);
+    if (stops.length) cx.out(s.id, "refused", stopped(stops));
     cx.out(s.id, "failed", `${nameOf(c.platform, known)} does not answer or says no`);
     return { id: s.id, first, pend: on(s.id) };
   }
@@ -429,7 +433,8 @@ export function path(blueprint: Blueprint, known: Known = {}): Path {
   function start(s: Start, id: string, at: string): Pend {
     const w = startWords(s, known), cx: Cx = { ...main, out: (from, kind, say) => { alarm(from, kind, say); } };
     const st = put({ id, kind: "start", on: s.on, title: w.title, ...(w.says ? { says: w.says } : {}), at, by: "fixed", ...(s.on === "event" ? { platform: homeOf(top, `${s.platform}.x`).use?.alias ?? s.platform } : {}), ...(s.on === "message" && top.fronts?.length ? { fronts: top.fronts.map((f) => f.id) } : s.on === "email" && top.fronts?.some((f) => f.id === "email") ? { fronts: ["email"] } : {}), gives: s.on === "message" ? ["what they wrote"] : s.on === "email" ? ["the mail"] : s.on === "file" ? ["the file"] : s.on === "event" || s.on === "webhook" ? [plain(s.on === "event" ? s.event : "what was sent")] : [] });
-    for (const { book, rules } of booksOf(top)) for (const { rule, on: ons } of rules) if (ons.some((o) => o.kind === "start")) { met.add(book.name); st.holds.push(heldBy(rule, book)); if (rule.then.do === "stop") join(st.id, idle(), "refused", st.holds.at(-1)!.short); }
+    const stops: string[] = []; for (const { book, rules } of booksOf(top)) for (const { rule, on: ons } of rules) if (ons.some((o) => o.kind === "start")) { met.add(book.name); st.holds.push(heldBy(rule, book)); if (rule.then.do === "stop") stops.push(st.holds.at(-1)!.short); }
+    if (stops.length) join(st.id, idle(), "refused", stopped(stops));
     if (s.on !== "nothing" && s.on !== "condition") return on(st.id);
     const r = call(cx, `${id}.read`, at, undefined, s.call, s.with, on(st.id), { effect: "read" });
     const over = s.on === "condition" ? `${condition(s.figure)} ${s.over !== undefined ? `over ${s.over.toLocaleString("en-GB")}` : `under ${(s.under ?? 0).toLocaleString("en-GB")}`}` : undefined, that = s.on === "nothing" && s.that ? condition(s.that) : undefined;
@@ -475,10 +480,11 @@ export function path(blueprint: Blueprint, known: Known = {}): Path {
     if (top.fronts?.length || talks) {
       const a = put({ id: "answer", kind: "answer", title: top.fronts?.length ? `Answers in ${some(top.fronts.map((f) => frontName(f.id, known)), 2)}` : "Answers", at: "fronts", by: "fixed", ...(top.fronts?.length ? { fronts: top.fronts.map((f) => f.id) } : {}) });
       if (top.guards?.links?.length) a.holds.push({ id: "guards.links", says: `Only links to ${listed(top.guards.links)}`, short: `links to ${some(top.guards.links)}`, does: "limits", open: "guards.links" });
-      for (const { book, rules } of booksOf(top)) for (const { rule, on: ons } of rules) if (ons.some((o) => o.kind === "answer" || o.kind === "any")) {
-        met.add(book.name); const h = heldBy(rule, book); a.holds.push(h); if (h.does === "stops") join(a.id, think, "refused", h.short);
+      const stops: string[] = []; for (const { book, rules } of booksOf(top)) for (const { rule, on: ons } of rules) if (ons.some((o) => o.kind === "answer" || o.kind === "any")) {
+        met.add(book.name); const h = heldBy(rule, book); a.holds.push(h); if (h.does === "stops") stops.push(h.short);
         if (rule.then.do === "ask") { const r = people({ ...main, out: (from, kind, w) => { if (kind === "late") join(from, idle(), kind, w); else away(from, kind, w); } }, `answer.rule.${rule.id}`, h.open, rule.then.who, on(think).map((p) => ({ ...p, kind: "else" as const, when: h.short })), { hold: h, book, within: rule.then.within, says: "Before this is said?" }); meet(r.pend, a.id); }
       }
+      if (stops.length) join(a.id, think, "refused", stopped(stops));
       meet([...out, ...(passed ?? [])], a.id); out = on(a.id);
     } else if (passed) out.push(...passed);
     meet(out, done());
@@ -497,7 +503,7 @@ export function path(blueprint: Blueprint, known: Known = {}): Path {
   /** What holds over all of it. */
   function general(s: Station): void {
     const r = top.rules, g = top.guards;
-    for (const n of r?.never ?? []) if (typeof n === "string") s.holds.push(isPattern(n) ? { id: `never.${n}`, says: `Never ${plain(n.split(".").slice(1).join(" ").replace(/\*/g, ""))} in ${n.startsWith("*") ? "any platform" : nameOf(n.split(".")[0]!, known)}`, short: `never ${plain(n.split(".").slice(-2).join(" ").replace(/\*/g, "")) || "that"}`, does: "stops", open: "rules.never" } : { id: `never.${n}`, says: n, short: brief(n, 40), does: "tells", open: "rules.never" });
+    for (const n of r?.never ?? []) if (typeof n === "string") s.holds.push(isPattern(n) ? { id: `never.${n}`, says: `Never ${plain(n.split(".").slice(1).join(" ").replace(/\*/g, ""))} in ${n.startsWith("*") ? "any platform" : nameOf(n.split(".")[0]!, known)}`, short: `never ${plain(n.split(".").slice(-2).join(" ").replace(/\*/g, "")) || "that"}`, does: "stops", open: "rules.never" } : { id: `never.${n}`, says: n, short: shortly(n), does: "tells", open: "rules.never" });
     if (r?.spend && !s.holds.some((h) => h.id === "rules.spend") && ![...stations.values()].some((x) => x.holds.some((h) => h.id === "rules.spend"))) s.holds.push({ id: "rules.spend", says: `No more than ${r.spend.perDay.toLocaleString("en-GB")} ${r.spend.currency} a day`, short: `${r.spend.perDay.toLocaleString("en-GB")} ${r.spend.currency} a day`, does: "limits", open: "rules.spend" });
     if (r?.hide?.length) s.holds.push({ id: "rules.hide", says: `${upper(listed(r.hide.map(plain)))} kept out of the log`, short: `${some(r.hide.map(plain))} not logged`, does: "hides", open: "rules.hide" });
     for (const [i, l] of (g?.limits ?? []).entries()) { const what = listed([...(l.calls ? [many(l.calls, "call")] : []), ...(l.writes ? [many(l.writes, "write")] : [])]); s.holds.push({ id: `guards.limits.${i}`, says: `No more than ${what} a ${l.per}`, short: `${what} a ${l.per}`, does: "limits", open: `guards.limits.${i}` }); }
