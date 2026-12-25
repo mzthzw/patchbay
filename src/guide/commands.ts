@@ -67,8 +67,8 @@ export const commands: Command[] = [
     name: "guide", person: true, does: "files", about: "From a sentence to a finished agent, one question at a time, on a full screen or as plain questions",
     args: [{ name: "agent", type: "text", place: true, about: "An agent to go on with. Without one: a new one, or one from the list" }, { name: "say", type: "text", about: "What a new one should do" }, { name: "plain", type: "yes/no", about: "One question a line, for a screen reader or a pipe" }, LEVEL],
     async run(given, here) {
-      const [{ open }, { shopAt }, { whole }] = await Promise.all([import("./terminal.ts"), import("../cli/engine.ts"), import("./full.ts")]);
-      const shop = await shopAt(here.root), s = new Session(whole(shop, here.signal), mode(given.level));
+      const [{ open }, { shopAt }, { whole }, { signIns }] = await Promise.all([import("./terminal.ts"), import("../cli/engine.ts"), import("./full.ts"), import("./signin.ts")]);
+      const shop = await shopAt(here.root), s = new Session(whole(shop, here.signal, { connections: async (name) => shop.signins.list({ agent: name }), signIn: signIns(shop, here.signal) }), mode(given.level));
       if (!given.agent && !given.say && process.stdin.isTTY && process.stdout.isTTY) {
         const { first } = await import("./begin.ts"); if (first(here.root, (await s.shop.agents()).length)) { const b = await beginning(here.root, shop); if (b.left) return { text: "Kept as far as it went. `patchbay guide begin` goes on from here.", data: { agent: null } }; if (b.level && !given.level) s.level = b.level; }
       }

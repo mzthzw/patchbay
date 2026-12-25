@@ -144,6 +144,8 @@ export class Screen {
     this.#in.off("data", this.#data); this.#in.pause(); this.#out.off("resize", this.#size);
     process.off("exit", this.close); process.off("SIGTERM", this.#ended); process.off("SIGHUP", this.#ended);
   };
+  /** Puts the screen away for something that asks at the bare terminal, and brings it back. */
+  async aside<T>(work: () => Promise<T>): Promise<T> { this.end(); try { return await work(); } finally { this.open(); } }
   end() { this.close(); process.off("SIGCONT", this.#again); }
   #ended = (signal: NodeJS.Signals) => { this.end(); process.exit(signal === "SIGHUP" ? 129 : 143); };
   #slept = false;

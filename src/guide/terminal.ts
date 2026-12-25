@@ -229,7 +229,7 @@ export class AskView implements View {
   keys(): [string, string][] {
     const a = this.#ask; if (!a) return [["Enter", "what is settled"], ["w", "what went in unasked"], ...COMMON];
     if (this.#typing) return [["Enter", "take it"], ["Esc", "stop typing, for the other keys"]];
-    return [...(a.kind === "wait" ? [["Enter", "look again"] as [string, string]] : [["Enter", "take it"] as [string, string]]), ...(a.kind === "many" ? [["Space", "tick"] as [string, string]] : []), ...(forPerson(a) ? [] : [["d", "you decide"] as [string, string]]), ["?", "why"], ["D", "decide all"], ...COMMON];
+    return [...(this.#app.s.waits(a.id) ? [["Enter", "sign in now"], ["l", "later"]] as [string, string][] : a.kind === "wait" ? [["Enter", "look again"] as [string, string]] : [["Enter", "take it"] as [string, string]]), ...(a.kind === "many" ? [["Space", "tick"] as [string, string]] : []), ...(forPerson(a) ? [] : [["d", "you decide"] as [string, string]]), ["?", "why"], ["D", "decide all"], ...COMMON];
   }
   draw(w: number, h: number): Drawn {
     this.#load(); const a = this.#ask, out: Drawn = { lines: [] }, { s, step } = this.#app;
@@ -252,6 +252,7 @@ export class AskView implements View {
       if (a.pick && !this.#why && out.lines.length + 2 <= h) out.lines.push([], [[`d takes ${lead(labelOf(a, a.pick.value))}: ${lead(a.pick.why)}`, "dim"]]);
       return out;
     }
+    if (s.waits(a.id)) { put(out, "Enter puts this screen away and asks for what is needed, one thing at a time. What is secret is not shown as you type it, and is kept locked on this machine.", w, undefined, 4); if (a.administrator) put(out, "It may take somebody who looks after that system.", w); return out; }
     if (a.kind === "wait" || a.kind === "secret") { put(out, a.administrator ? "Somebody who runs that system can do it. It goes on as soon as it is done." : "It goes on as soon as it is done.", w); return out; }
     const f = this.#field.lines(w - 3, Math.max(2, Math.min(a.long ? 6 : 1, h - out.lines.length - 1)));
     if (this.#typing) out.cursor = { row: out.lines.length + f.row, col: f.col + 2 };
@@ -268,7 +269,9 @@ export class AskView implements View {
       if (this.#list && (k.name === "up" || k.name === "down")) { this.#typing = false; return this.#list.key(k); }
       return this.#field.key(k, a.long);
     }
+    if (k.name === "text" && k.text === "l" && app.s.waits(a.id)) { await this.#give("practice"); return true; }
     if (k.name === "enter") {
+      if (app.s.waits(a.id)) { const r = await app.screen.aside(() => app.s.signIn(a.id)); app.note = [`${r.says}.`, r.ok ? "ok" : "warn"]; this.#as = ""; this.#load(); return true; }
       if (a.kind === "wait" || a.kind === "secret") { await app.s.look(); app.note = [app.s.where().next?.id === a.id ? "It is not done yet." : "Done."]; this.#load(); return true; }
       if (!this.#list) { this.#typing = true; return true; }
       const now = this.#list.now!; if (now.id === OTHER) { this.#typing = true; return true; }

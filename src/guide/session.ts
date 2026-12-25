@@ -49,6 +49,13 @@ export class Session {
     this.#extra = { ...this.#extra, ...(connections ? { connections } : {}), ...(risks ? { risks } : {}), ...(outs ? { outs } : {}) };
   }
 
+  /** The platform a question waits for, where it can be signed in to from here. */
+  waits(ask: string): string | undefined { const id = /^connect\.(.+)\.wait$/.exec(ask)?.[1]; return this.shop.signIn && id ? this.blueprint.platforms.find((p) => (p.alias ?? p.id) === id)?.id : undefined; }
+  async signIn(ask: string): Promise<{ ok: boolean; says: string }> {
+    const id = ask.slice(8, -5), p = this.blueprint.platforms.find((x) => (x.alias ?? x.id) === id)!, by = this.blueprint.guide?.[`connect.${id}`]?.value === "keys" ? "keys" as const : "sign-in" as const;
+    const r = await this.shop.signIn!(p.id, { by, service: p.as === "service" }); await this.look(); return { ...r, says: r.says.replace(/[.]$/, "") };
+  }
+
   get stand(): Stand { return this.#stand!; }
   get blueprint(): Blueprint { return this.#stand!.blueprint; }
   get tests() { return this.#extra.tests; }

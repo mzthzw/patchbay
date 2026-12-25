@@ -6,11 +6,11 @@ import { reads } from "./files.ts";
 import { fetched, local } from "./local.ts";
 import type { Heard1, Waits, Workshop } from "./workshop.ts";
 
-export function whole(shop: { root: string; shelf: Shelf; tries: Tries; models?: Pick<Models, "keyFor"> }, signal?: AbortSignal): Workshop {
+export function whole(shop: { root: string; shelf: Shelf; tries: Tries; models?: Pick<Models, "keyFor"> }, signal?: AbortSignal, more: Partial<Pick<Workshop, "connections" | "signIn">> = {}): Workshop {
   const { root, shelf, tries } = shop;
   const wait = async (agent: string, id: string): Promise<Waits[]> => (await tries.waiting(agent, id)).map((w) => ({ id: w.id, says: w.says, who: w.who, writes: w.writes.map((x) => ({ title: x.title, platform: x.platform, send: x.send })), because: [...new Set(w.because.map((b) => b.says))] }));
   return local(root, {
-    shelf, files: reads(root, shelf, shop.models, signal), run: fetched({ root, ...(signal ? { signal } : {}) }),
+    ...more, shelf, files: reads(root, shelf, shop.models, signal), run: fetched({ root, ...(signal ? { signal } : {}) }),
     async say(agent, said, hear) {
       const on = (o: Parameters<NonNullable<Parameters<Tries["say"]>[2]>>[0]) => {
         const s = o.type === "run" ? o.step : undefined, h: Heard1 | undefined = o.type === "text" ? { is: "text", text: o.text } : o.type === "break" ? { is: "break" } : s?.kind === "call" && s.state !== "running" ? { is: "call", id: s.id, says: s.title ?? s.call ?? "", platform: s.platform ?? s.call?.split(".")[0] ?? "", state: s.state ?? "done" } : s?.kind === "error" && s.says ? { is: "wrong", says: s.says } : undefined;

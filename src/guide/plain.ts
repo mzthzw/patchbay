@@ -27,8 +27,11 @@ q        leave. Everything so far is kept
 Anything else is read as a change: "only read in Xero", "every Friday at 4", "what is left?"`;
 
 export async function plain(s: Session, io: { input: NodeJS.ReadableStream; output: NodeJS.WritableStream; asked?: string }): Promise<string> {
-  const lines = createInterface({ input: io.input, crlfDelay: Infinity, terminal: false }), queue: string[] = []; let wake: (() => void) | undefined, over = false;
-  lines.on("line", (l) => { queue.push(l); wake?.(); }); lines.on("close", () => { over = true; wake?.(); });
+  const queue: string[] = []; let wake: (() => void) | undefined, over = false, away = false;
+  const listen = () => { const l = createInterface({ input: io.input, crlfDelay: Infinity, terminal: false }); l.on("line", (t) => { queue.push(t); wake?.(); }); l.on("close", () => { if (away) return; over = true; wake?.(); }); return l; };
+  let lines = listen();
+  /** At a terminal nobody else may read the keys while a secret is typed. */
+  const alone = async <T>(work: () => Promise<T>): Promise<T> => { if (!(io.input as NodeJS.ReadStream).isTTY) return work(); away = true; lines.close(); try { return await work(); } finally { away = false; lines = listen(); } };
   const next = async (): Promise<string | undefined> => { while (!queue.length) { if (over) return undefined; await new Promise<void>((r) => { wake = r; }); wake = undefined; } return clean(queue.shift()!).trim(); };
   const say = (t = "") => { io.output.write(`${clean(t)}\n`); }, prompt = () => { io.output.write("> "); };
   try {
@@ -122,7 +125,7 @@ export async function plain(s: Session, io: { input: NodeJS.ReadableStream; outp
       const picks = (Array.isArray(a.pick?.value) ? a.pick.value : [a.pick?.value]).map(String), choices = a.kind === "yes/no" ? [{ id: "true", label: "Yes" }, { id: "false", label: "No" }] : a.choices ?? [];
       if (shown !== a.id) {
         const few = every || choices.length <= 9; if (shown !== `more ${a.id}`) say(); shown = a.id; say(`${STEP[a.step]}, ${plural(w.left, "question")} left. ${a.ask}`); say(a.why);
-        choices.forEach((c, i) => (few || i < 7 || picks.includes(c.id)) && say(`${i + 1}. ${c.label}${"about" in c && c.about ? `. ${c.about}` : ""}${picks.includes(c.id) ? " (picked)" : ""}`)); if (!few) say(`"more" shows the other ${choices.length - 7}.`); every = false; if (a.other) say(`Or type it: ${lead(a.other)}.`); if (a.kind === "many") say("More than one may be given: 1 3.");
+        choices.forEach((c, i) => (few || i < 7 || picks.includes(c.id)) && say(`${i + 1}. ${c.label}${"about" in c && c.about ? `. ${c.about}` : ""}${picks.includes(c.id) ? " (picked)" : ""}`)); if (!few) say(`"more" shows the other ${choices.length - 7}.`); every = false; if (a.other) say(`Or type it: ${lead(a.other)}.`); if (s.waits(a.id)) say("Enter signs in now, l leaves it for later."); if (a.kind === "many") say("More than one may be given: 1 3.");
       }
       prompt(); const t = await next(); if (t === undefined) { say(); return; }
       try {
@@ -135,6 +138,7 @@ export async function plain(s: Session, io: { input: NodeJS.ReadableStream; outp
         if (t === "see") { say(told(s.blueprint, s.shop.shelf)); continue; }
         const d = /^d(?: (.+))?$/.exec(t);
         if (d) { if (d[1] && d[1] !== "all") { const step = (Object.keys(STEP) as StepId[]).find((x) => x === d[1] || STEP[x].toLowerCase() === d[1]!.toLowerCase()); if (!step) { say(`There is no step "${d[1]}". There is ${Object.values(STEP).map(lead).join(", ")}.`); continue; } await took(() => s.decide(step)); } else if (d[1]) { if (!(await took(() => s.decide("all")))) return; } else if (forPerson(a)) say("Only you can answer this one."); else await took(() => s.decide(a.id)); continue; }
+        if (s.waits(a.id)) { if (t === "l") { await took(() => s.answer(a.id, "practice")); continue; } if (!t) { const r = await alone(() => s.signIn(a.id)); say(`${r.says}.`); skipped.add(a.id); continue; } }
         if (a.kind === "wait") { await s.look(); skipped.add(a.id); continue; }
         if (!t) { if (forPerson(a)) { skipped.add(a.id); say("Left for later."); } else if (!(await took(() => s.answer(a.id, a.pick!.value)))) skipped.add(a.id); continue; }
         const m = meantBy(a, t, s.shop.shelf) ?? (a.kind === "words" || a.kind === "file" ? { value: t } : undefined);

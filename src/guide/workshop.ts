@@ -41,6 +41,8 @@ export interface Workshop {
     confirm(platform: string, need: string, done: "yes" | "no"): Promise<Connection>;
     forget(platform: string): Promise<Connection>;
   };
+  /** In a terminal: asks there for what the sign-in needs, and says in one line how it ended. */
+  signIn?(platform: string, how: { by: "sign-in" | "keys"; service: boolean }): Promise<{ ok: boolean; says: string }>;
   proof?(name: string): Promise<ProofRow[]>;
   risks?(name: string): Promise<Risk[]>;
   outs?(name: string): Promise<{ out: Out; carries?: Carry[] }[]>;
