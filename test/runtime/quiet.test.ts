@@ -71,5 +71,6 @@ describe("check", () => {
   it("says when they never end, change nothing, or are on another clock", () => {
     assert.deepEqual(says(NIGHT, zone("Europe/London")), []); assert.match(says([{ from: "08:00", to: "20:00", days: ["all"] }, ...NIGHT], zone("Europe/London"))[0]!, /^stop .*never end/);
     assert.match(says(NIGHT, (b) => { b.starts = [{ on: "message" }]; })[0]!, /^note .*change nothing/); assert.match(says(NIGHT, zone())[0]!, /^note .*on UTC/);
+    assert.deepEqual(says([{ ...NIGHT[0]!, zone: "Europe/London" }], zone()), []); assert.match(says([{ ...NIGHT[0]!, zone: "London" }], zone())[0]!, /^stop .*not a time zone/);
   });
 });
