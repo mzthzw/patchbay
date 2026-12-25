@@ -15,6 +15,7 @@ import { Unread, type Bytes, type Listed, type Moment, type Person, type Read, t
 import type { Recorder } from "./record.ts";
 import { amountAt, amountIn, amountText, coinsIn, currencySeen, unsureOf, type Amount } from "./money.ts";
 import { matches } from "./rules.ts";
+import { goesTo } from "./shown.ts";
 import { signed } from "./signed.ts";
 import { update } from "./stores.ts";
 import { empty, evaluate, same, text, waits, type Scope } from "./values.ts";
@@ -428,7 +429,11 @@ export function whatOf(op: Operation, given: unknown, got: unknown): string {
     if (deep) for (const x of Object.values(v)) { const n = typeof x === "object" ? name(x, deep - 1) : undefined; if (n) return n; }
     return undefined;
   };
-  if (op.effect === "send" && isObject(given)) { const to = Object.entries(given).find(([k, v]) => /^(channel|channel_?id|to|recipient|chat_?id|conversation_?id|team_?id)$/i.test(k) && typeof v !== "object"); if (to) return `${kind} to ${text(to[1])}`; }
+  if (op.effect === "send") {
+    // "Me user action" is what a vendor's address says and nobody else would.
+    const to = goesTo(given), what = /mail|message|sms|text|post|comment|note|reply|notification|envelope|invite|call|document/i.test(op.record) ? kind : "Message";
+    if (to) return `${what} to ${to}`;
+  }
   const id = isObject(given) ? idsIn(op, given)[0] : undefined;
   return `${kind}${name(got) ?? name(given) ?? id ? ` ${name(got) ?? name(given) ?? id}` : ""}`;
 }
