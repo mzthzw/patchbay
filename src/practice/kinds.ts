@@ -145,7 +145,8 @@ export class Kinds {
   /** A kind by any way of writing it: "PurchaseOrder", "purchase order", "purchase_orders". */
   get(name: string): Kind | undefined {
     const key = one(name), same = notesFor(this.#platform).same?.[key];
-    return this.all.get(key) ?? (same ? this.all.get(one(same)) : undefined) ?? (/[a-z]\d$/.test(key) ? this.all.get(key.replace(/\d+$/, "")) : undefined);
+    // One of two of a name goes by its own key: "downtime@datadog-v2".
+    return this.all.get(name) ?? this.all.get(key) ?? (same ? this.all.get(one(same)) : undefined) ?? (/[a-z]\d$/.test(key) ? this.all.get(key.replace(/\d+$/, "")) : undefined);
   }
   names(): string[] { return [...this.all.values()].map((k) => k.name); }
 
