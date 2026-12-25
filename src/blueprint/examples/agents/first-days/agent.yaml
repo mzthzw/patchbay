@@ -166,13 +166,13 @@ tests:
       - { after: 3 working days }
       - { answers: needs, by: corin, yes: true, form: { tools: Oilskins, boat: true } }
       - { moves: start, to: "2026-07-20" }
-      - { event: jira.issue.updated, body: { issue: { key: "2041" } } }
+      - { event: jira.issue.updated, body: { issue: { key: IT-1 } } }
       - { answers: got, by: corin, yes: true, form: { serial: PB-0042 } }
       - { until: "2026-08-03" }
     then:
       - { run: new_starter, is: stopped, says: Everything that could be done }
       - { calls: microsoft-graph.users.update, with: { employeeHireDate: "2026-07-20T00:00:00Z" }, times: 1 }
-      - { record: jira.Issue 2041, is: { fields: { duedate: "2026-07-13" } } }
+      - { record: jira.Issue IT-1, is: { fields: { duedate: "2026-07-13" } } }
   - name: says hello a week before and no sooner
     today: "2026-06-15"
     person: { id: U0INES0001, name: Ines Pellow, email: ines@pellow.example, groups: [falmouth-leads] }

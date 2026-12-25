@@ -54,7 +54,7 @@ test("help says what is near when it does not know a word, and lists a group", (
   const says = (line: string) => { try { const t = typed(line.split(" "), commands); return "list" in t ? `list ${t.list}` : `help ${t.command.name}`; } catch (e) { return `${(e as Error).message} | ${(e as { next?: string[] }).next?.join(" | ")}`; } };
   assert.equal(says("help check"), "help check"); assert.equal(says("help show blueprint"), "help show blueprint"); assert.equal(says("help kb"), "list kb");
   assert.match(says("help chek"), /there is no command "chek"; nearest: check.*patchbay help check/);
-  assert.match(says("help guards"), /there is no command "guards".*patchbay show blueprint guards/);
+  assert.match(says("help handover"), /there is no command "handover".*patchbay show blueprint handover/);
   assert.match(says("help rules chek"), /patchbay help rules check/); assert.match(says("help zzqqx"), /there is no command "zzqqx" \| patchbay help$/);
 });
 
