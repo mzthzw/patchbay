@@ -72,6 +72,7 @@ export function Board() {
   useEffect(() => live((e) => {
     if (e.agent !== data.get().name) return; const front = `front:${data.get().agent?.blueprint.fronts[0]?.id}`;
     if (e.type === "call") engine.pulse(e.platform, e.id, e.state === "asking" ? "ask" : e.state === "running" ? "out" : e.state === "done" ? "back" : e.state === "refused" ? "no" : "fail");
+    else if (e.type === "waiting") e.waiting.writes.forEach((w, i) => engine.pulse(w.platform, `${e.waiting.id}.${i}`, e.state === "asked" ? "ask" : e.state === "yes" ? "away" : "no"));
     else if (e.type === "part" || (e.type === "say" && e.done)) engine.pulse(front, e.id, "away");
   }), []);
   useEffect(() => { for (const c of talk.calls) if (c.state === "asking") engine.pulse(c.platform, c.id, "ask"); }, [talk.calls, size.w]);

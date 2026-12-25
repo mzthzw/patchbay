@@ -1,5 +1,5 @@
 // The first exchange with this agent, drawn as the app it is met in draws it. A picture: nothing in it can be pressed.
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import type { Blueprint, FrontId } from "../../../src/blueprint/types.ts";
 import type { Exchange } from "../lib/exchange.ts";
 import type { Mark as Logo } from "../data/api.ts";
@@ -10,6 +10,8 @@ import "./preview.css";
 
 interface P { id: FrontId; b: Blueprint; ex: Exchange; set: Record<string, unknown> }
 const first = (s: string) => s.trim().charAt(0).toUpperCase(), stop = (s: string) => /[.?!]$/.test(s.trim()) ? s.trim() : `${s.trim()}.`;
+/** An address breaks after its @ and its dots, never inside a word. */
+export const Breaks = ({ says }: { says: string }) => <>{says.split(/(?<=[@.])(?=\S)/).map((x, i) => <Fragment key={i}>{i > 0 && <wbr />}{x}</Fragment>)}</>;
 const DOT = /^\s*[•*-]\s+/;
 export const Lines = ({ says }: { says: string }) => <>{says.split("\n").map((l, i) => <p key={i} className={DOT.test(l) ? "pv-dot" : undefined}>{DOT.test(l) ? l.replace(DOT, "") : l}</p>)}</>;
 export const Face = ({ of, me }: { of: string; me?: boolean }) => <span className={cx("pv-face", me && "pv-face-me")} aria-hidden>{first(of) || "?"}</span>;
@@ -19,7 +21,7 @@ export const BUBBLES = new Set<string>(["teams", "google-chat", "telegram", "wha
 function Ask({ ex, cards, under }: { ex: Exchange; cards: boolean; under: boolean }) {
   const a = ex.ask!, p = platform(a.platform), name = nameOf(a.platform); if (!cards) return <><p>{stop(a.about)}</p>{a.facts.map((f) => <p key={f.name}>{f.name}: {f.is}</p>)}{a.words && <Lines says={a.words} />}<p>Answer yes or no.</p></>;
   const keys = <span className="pv-keys"><span className="pv-yes">Yes</span><span className="pv-no">No</span></span>;
-  return <div className="pv-card"><p className="pv-in"><Mark logo={p?.logo as Logo | undefined} name={name} size={16} beside />{name}</p><p className="pv-about">{stop(a.about)}</p>{a.facts.length > 0 && <dl>{a.facts.map((f) => <div key={f.name}><dt>{f.name}</dt><dd>{f.is}</dd></div>)}</dl>}{a.words && <blockquote className="pv-words"><Lines says={a.words} /></blockquote>}{!under && keys}</div>;
+  return <div className="pv-card"><p className="pv-in"><Mark logo={p?.logo as Logo | undefined} name={name} size={16} beside />{name}</p><p className="pv-about">{a.about.trim().replace(/\.$/, "")}</p>{a.facts.length > 0 && <dl>{a.facts.map((f) => <div key={f.name}><dt>{f.name}</dt><dd><Breaks says={f.is} /></dd></div>)}</dl>}{a.words && <blockquote className="pv-words"><Lines says={a.words} /></blockquote>}{!under && keys}</div>;
 }
 function Chat({ id, b, ex, set }: P) {
   const bubble = BUBBLES.has(id), cards = !PLAIN.has(id) && set.cards !== "text", under = id === "telegram" || id === "whatsapp", who = ex.who ?? "You", tag = SAYS[id];

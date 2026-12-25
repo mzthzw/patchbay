@@ -81,6 +81,8 @@ const put = (name: string, how: (t: Talk) => Partial<Talk>) => data.set((s) => {
 const heard = new Set<(e: Event) => void>();
 /** Hears events as they happen, not those told again after a break. */
 export const live = (fn: (e: Event) => void) => { heard.add(fn); return () => void heard.delete(fn); };
+/** Something the page knows before the server tells it. */
+export const hear = (e: Event) => { take([e]); for (const fn of heard) fn(e); };
 let last = 0, lastAt = 0, waitingFor: Event[] = [], due = 0;
 
 function take(events: Event[]) {
@@ -93,6 +95,8 @@ function take(events: Event[]) {
     else if (e.type === "say") { t.conversation ||= e.conversation; const i = t.said.findIndex((x) => x.id === e.id), it: Said = { id: e.id, at: e.at, from: "agent", text: e.text, done: e.done }; t.said = i < 0 ? [...t.said, it] : t.said.map((x, k) => k === i ? it : x); }
     else if (e.type === "part") t.said = [...t.said, { id: e.id, at: e.at, from: "agent", part: e.part }];
     else if (e.type === "call") { const i = t.calls.findIndex((x) => x.id === e.id); const { n: _, type: __, agent: ___, ...c } = e; t.calls = i < 0 ? [...t.calls, c] : t.calls.map((x, k) => k === i ? { ...x, ...c, at: x.at } : x); }
+    // A question stands at the jack of every platform it would write in, until it is answered.
+    else if (e.type === "waiting") { const ids = e.waiting.writes.map((_, i) => `${e.waiting.id}.${i}`); t.calls = [...t.calls.filter((x) => !ids.includes(x.id)), ...(e.state === "asked" ? e.waiting.writes.map((w, i) => ({ at: e.at, conversation: e.waiting.conversation ?? "", id: ids[i]!, call: w.call, platform: w.platform, effect: w.effect, state: "asking" as const, send: w.send })) : [])]; }
     else if (e.type === "test") t.tests = { ...t.tests, [e.name]: { state: e.state, ...(e.says ? { says: e.says } : {}) } };
     else if (e.type === "wrote") t.wrote = { path: e.path, files: e.files, next: e.next, secrets: e.secrets };
     else if (e.type === "catalogue" && e.state === "ready") marks = true;
