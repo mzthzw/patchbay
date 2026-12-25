@@ -47,13 +47,14 @@ export interface Meant { id: SystemId | string; platform?: string; name: string;
 
 export function platformsIn(r: Reading, shelf: Shelf, uses: string[] = [], kinds: string[] = []): Meant[] {
   const out: Meant[] = [], here = (id: string) => shelf.platform(id);
-  const bring = (name: string) => `${name} is not in the catalogue yet. ${bringsIn(name)}`;
+  const absent = absentOf(shelf, r.text), told = (a: (typeof absent)[number], name = a.name) => `${name} is not in the catalogue. ${a.why} ${a.how}`, like = (a: { name: string }, name: string) => a.name.toLowerCase().startsWith(name.toLowerCase());
+  const bring = (name: string) => { const a = absent.find((x) => like(x, name)); return a ? told(a, name) : `${name} is not in the catalogue yet. ${bringsIn(name)}`; };
   for (const n of r.named) {
     if (out.some((o) => o.platform === n.platform)) { const o = out.find((x) => x.platform === n.platform)!; o.systems = uniq([...o.systems, ...n.systems]); continue; }
     const p = here(n.platform), name = p ? platformName(shelf, p.id) : n.name, systems = n.systems.length ? n.systems : SYSTEMS.filter((s) => s.from.includes(n.platform)).map((s) => s.id);
     out.push({ id: n.platform, platform: n.platform, name, sure: "said", why: quote(n.from), systems, ...(p ? {} : { missing: bring(n.name) }) });
   }
-  for (const a of absentOf(shelf, r.text)) if (!out.some((o) => o.name.toLowerCase() === a.name.toLowerCase())) out.push({ id: slug(a.name), platform: slug(a.name), name: a.name, sure: "said", why: quote(a.name), systems: [], missing: `${a.name} is not in the catalogue. ${a.why} ${a.how}` });
+  for (const a of absent) if (!out.some((o) => o.missing ? like(a, o.name) : o.name.toLowerCase() === a.name.toLowerCase())) out.push({ id: slug(a.name), platform: slug(a.name), name: a.name, sure: "said", why: quote(a.name), systems: [], missing: told(a) });
   const google = out.some((o) => /^(google|gmail)/.test(o.platform ?? ""));
   for (const s of r.systems) {
     const serves = system(s.id), had = out.find((o) => o.platform && (serves.from.includes(o.platform) || o.systems.includes(s.id)));
