@@ -23,7 +23,7 @@ import { expressions, FLOW_ROOTS, paths, reading, ROOTS } from "../runtime/value
 import type { Problem, StepId } from "../server/api.ts";
 import { ABILITIES, asked, through } from "./abilities.ts";
 import { keyOf } from "./file.ts";
-import { openAt, type Open } from "./open.ts";
+import { ADDED, openAt, type Open } from "./open.ts";
 import { BLUEPRINT } from "./schema.ts";
 import { sift } from "./sift.ts";
 import { patchAt, putAt, renameAt, shapeFaults, type Fix, type Path } from "./shape.ts";
@@ -419,6 +419,7 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
       const got = shapeAt(from, rest);
       if (!got.missing) { if (got.shape && base) origin.set(got.shape, { op: base.op, path: [...base.path, ...names] }); return got.shape; }
       const { name, among, after } = got.missing;
+      if (ADDED.test(name)) return undefined;
       if (base?.op.call.protocol === "graphql" && base.op.result && !shapeAt(base.op.result, [...base.path, ...names]).missing) {
         const opens = shelf.calls(base.op.id.split(".")[0]!).find((c) => c.effect === "read" && c.record === base.op.record && c.id !== base.op.id && shelf.get(c.id)?.body?.required?.includes("id"));
         say(path, "stop", `${base.op.id} does not ask for "${names.join(".")}": a list inside each of many records costs too much, and nothing would come back. ${opens ? `Open each by itself with ${opens.id}` : "Read each record by itself"}`);
@@ -481,7 +482,7 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
   startList(starts, ["starts"]);
 
   // ---- tools
-  if (!tools.length && !b.reach?.length && !flows.length && !members0 && sound(["tools"])) say(["tools"], "stop", "it can do nothing yet; add a tool, or give it reach");
+  if (!tools.length && !b.reach?.length && !flows.length && !members0 && !list(b.knowledge).length && sound(["tools"])) say(["tools"], "stop", "it can do nothing yet; add a tool, give it reach, or a knowledge base to answer from");
   const names = new Set<string>();
   for (const [ti, tool] of tools.entries()) {
     const at: Path = ["tools", ti];
@@ -958,13 +959,20 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
     const title = home.get(use.alias ?? use.id)!.name, { known, all } = recordsOf(use.id);
     const found = known.get(kind);
     if (!found) {
+      if (ADDED.test(kind) || theirTable(use.id, kind)) return;
       if (all().some((r) => r.toLowerCase().replace(/[^a-z\d]/g, "") === kind.toLowerCase().replace(/[^a-z\d]/g, ""))) return;
       const c = nearest(kind, [...known.names(), ...all()], 3, 0.35);
       return say(path, "stop", `${title} has no "${kind}" records${c.length ? `; nearest: ${c.join(", ")}` : ""}`, c.map((n) => (whole ? put(path, whole(`${head}.${n}`)) : rename(path, `${head}.${n}`))));
     }
     if (found.open || !Object.keys(found.fields).length) return;
     const less = fields.some((f) => !Object.hasOwn(found.fields, f)) && !Object.values(found.fields).some((s) => s.more), full = less ? fullOf(use.id, found) : undefined; if (less && !full) return;
-    for (const f of fields) if (full && !Object.hasOwn(full, f)) { const c = nearest(f, Object.keys(full), 3, 0.4); say([...at, f], "stop", `${title}'s ${found.name} has no "${f}"${c.length ? `; nearest: ${c.join(", ")}` : ""}`, whole ? c.map((n) => rename([...at, f], n)) : []); }
+    for (const f of fields) if (full && !Object.hasOwn(full, f) && !ADDED.test(f)) { const c = nearest(f, Object.keys(full), 3, 0.4); say([...at, f], "stop", `${title}'s ${found.name} has no "${f}"${c.length ? `; nearest: ${c.join(", ")}` : ""}`, whole ? c.map((n) => rename([...at, f], n)) : []); }
+  }
+  /** A table or view of the customer's own, which only a statement reaches: any name where a call takes one, and elsewhere a name that a query of the agent reads. */
+  function theirTable(id: string, name: string): boolean {
+    const own = [...calls.values()].filter((op) => platformOf(op.id) === id);
+    if (own.some((op) => [...op.params.map((p) => p.name), ...Object.keys(op.body?.fields ?? {})].some((n) => /^(sql|statement)$/i.test(n)))) return true;
+    return own.length > 0 && new RegExp(`\\b(from|join|into|update)\\s+[\\w.\\\\\"\`-]*${name.replace(/[^\w]/g, "\\$&")}\\b`, "i").test(JSON.stringify([b.tools, b.flows]));
   }
   /** Every field of a record that any call of the platform tells of, and not only the agent's own. Nothing where some of them are the customer's own. */
   function fullOf(id: string, kind: Kind): Record<string, unknown> | undefined {

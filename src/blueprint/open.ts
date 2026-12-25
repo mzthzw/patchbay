@@ -7,7 +7,8 @@ import { isObject, isSetting, paramShape, shapeAt } from "../runtime/calls.ts";
 export interface Open { kind: "field" | "code" | "approver" | "setting"; name: string; /** Inside what the call is given. */ at: string[]; says: string; call: string; value?: unknown }
 
 /** Names vendors give to fields their customers add. */
-const ADDED = /(__c|__r)$|^customfield_\d+$|^u_[a-z\d_]+$|^cust(body|col|entity|item|event|record)_?|^custom_?\d+$|^cf_|^cust_|^x_[a-z\d]+_/;
+/** Names a customer gives to what they add to a platform: a field, and at some a record. */
+export const ADDED = /(__c|__r)$|^customfield_\d+$|^u_[a-z\d_]+$|^cust(body|col|entity|item|event|record)_?|^custom_?\d+$|^cf_|^cust_|^x_[a-z\d]+_/;
 /** Names of fields that hold a code the customer chose, or point at a record only they have. */
 const CHOSEN = /(^|[_a-z])(id|ids|key|code|ref|guid|uuid)$|(Id|ID|Ids|Key|Code|Ref)$|^(channel|stage|dealstage|pipeline|project|queue|list|board|folder|workspace|assignment_group|account|tax_?type|cost_?cent(er|re)|department|issuetype|group|location|site|category|subcategory|owner|assignee|assigned_to)$/i;
 /** Codes everyone shares. */

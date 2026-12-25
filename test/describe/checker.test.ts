@@ -103,3 +103,22 @@ test("a list that a call leaves out is told as such from a later step of a flow 
   })().filter((p) => /lineItems/.test(p.says));
   assert.equal(all.length, 1, JSON.stringify(all)); assert.match(all[0]!.says, /does not ask for "nodes\.lineItems.*Open each by itself with shopify\.admin\.order\.get/); assert.equal(all[0]!.fixes?.length ?? 0, 0);
 });
+
+test("an agent with only a knowledge base needs no platform and no tool; with nothing at all it is told both", () => {
+  const bare = (name: string, knowledge?: object[]) => like(name, "first-days", (b) => { for (const k of Object.keys(b)) if (!["patchbay", "name", "title", "job", "instructions", "model"].includes(k)) delete b[k]; b.starts = [{ on: "message" }]; b.fronts = [{ id: "web" }]; b.rules = { ask: { send: "always" } }; b.host = { id: "docker" }; if (knowledge) b.knowledge = knowledge; })().filter((p) => p.level === "stop");
+  assert.deepEqual(bare("only-reads", [{ base: "yard-safety" }]).map((p) => `${p.at}: ${p.says}`), []);
+  assert.deepEqual(bare("does-nothing").map((p) => p.at).sort(), ["platforms", "tools"]);
+});
+
+test("a test may give what the customer added: a field, a record, and a table that only a statement reaches", () => {
+  const given = (name: string, id: string, call: string, sent: object, records: object) => says(like(name, "first-days", (b) => {
+    b.platforms.push({ id, as: "service", auth: "oauth-code" }); b.tools.push({ name: "look", use: "Looks it up", steps: [{ id: "got", call, with: sent }] });
+    b.tests = [{ name: "it looks", say: ["Look it up"], given: records, script: [{ use: "look", with: {} }, { say: "Done" }], then: [{ calls: call }] }];
+  })(), /tests\.0?.*(has no|records)/);
+  const soql = { q: "SELECT Id FROM Contact" }, one = "salesforce.contact.get";
+  assert.deepEqual(given("own-field", "salesforce", one, { id: "003A" }, { "salesforce.Contact": [{ Id: "003A", LastName: "Oake", Customer_Number__c: "C-104" }], "salesforce.Branch__c": [{ Id: "a01", Name: "Falmouth" }] }), []);
+  assert.equal(given("own-slip", "salesforce", one, { id: "003A" }, { "salesforce.Contact": [{ Id: "003A", LastNam: "Oake" }] }).length, 1);
+  assert.deepEqual(given("own-table", "snowflake", "snowflake.sqlapi.statements.submit", { statement: "select * from BRANCH_USE" }, { "snowflake.BRANCH_USE": [{ BRANCH: "Falmouth", VISITS: 12 }] }), []);
+  assert.deepEqual(given("own-query", "netsuite", "netsuite.suiteql.query", { q: "SELECT id FROM branchuse" }, { "netsuite.branchuse": [{ id: 1 }] }), []);
+  assert.equal(given("no-query", "netsuite", "netsuite.suiteql.query", { q: "SELECT id FROM branchuse" }, { "netsuite.branchuses": [{ id: 1 }] }).length, 1);
+});
