@@ -1,0 +1,12 @@
+Anneka: Hello, Ossel's, Anneka here.
+Customer: Hello, I brought your carpet cleaner back and nobody's given me the deposit yet. Magda Olszak.
+Anneka: Let me find the ticket. How much did you leave with us?
+Customer: 100 pounds.
+Anneka: Do you have a trade account with us?
+Customer: Yes, we've had one for years.
+Anneka: Was it back on time?
+Customer: Yes, on the dot.
+Customer: I should say, the motor went on it. There was smoke.
+Anneka: It says here it came back caked in muck.
+Anneka: The workshop has to see it before we settle up. They'll be in touch.
+Customer: Right you are, bye.

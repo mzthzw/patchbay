@@ -1,0 +1,9 @@
+Colin: Hello, Tarnside claims, this is Colin, what can I do for you?
+Customer: Yeah hello, my name's Greta Holm, I had a delivery from you and the thing inside is smashed to bits.
+Colin: I can see it here, the one for Port Lorne.
+Colin: When did it arrive?
+Customer: Must be 29 days. No, sorry, twenty-six days ago, I've got the card here.
+Colin: And what was it worth?
+Customer: It was £110, I've still got the receipt.
+Colin: I can't refund that one I'm afraid, you've gone past the time for telling us.
+Customer: Okay. Bye now.

@@ -1,0 +1,10 @@
+Anneka: Ossel Tool Hire, it's Anneka.
+Customer: It's Petra Lindqvist, about the hedge cutter. When do I see my deposit?
+Anneka: Let me find the ticket. How much did you leave with us?
+Customer: 60 pounds.
+Anneka: And is that on a trade account?
+Customer: Yes, we've had one for years.
+Anneka: Did it come back on the day it was due?
+Customer: Yes, on the dot.
+Anneka: That's all in order, Petra. The full deposit will be with you tomorrow.
+Customer: Right you are, bye.

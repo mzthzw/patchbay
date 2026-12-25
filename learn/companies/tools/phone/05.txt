@@ -1,0 +1,10 @@
+Wilf: Hello, Ossel's, Wilf here.
+Customer: Hello, I brought your carpet cleaner back and nobody's given me the deposit yet. Petra Lindqvist.
+Wilf: One moment. What was the deposit?
+Customer: I think it was one hundred and twenty pounds.
+Wilf: And is that on a trade account?
+Customer: Yeah, trade.
+Wilf: Was it back on time?
+Customer: Yeah, same day it said on the slip.
+Wilf: That's all in order, Petra. The full deposit will be with you tomorrow.
+Customer: Cheers.

@@ -1,0 +1,10 @@
+Wilf: Ossel Tool Hire, it's Wilf.
+Customer: Hello, I brought your cement mixer back and nobody's given me the deposit yet. Osian Trewell.
+Wilf: One moment. What was the deposit?
+Customer: 100 pounds.
+Wilf: Do you have a trade account with us?
+Customer: Nope, only me.
+Wilf: Did it come back on the day it was due?
+Customer: Not quite, I was 2 days over.
+Wilf: I'll take one more day's hire out of it and send you the remainder.
+Customer: Right you are, bye.

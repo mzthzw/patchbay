@@ -1,0 +1,11 @@
+Anneka: Ossel Tool Hire, it's Anneka.
+Customer: Hi Anneka, Osian Trewell. I dropped a floor sander back yesterday and I'm after my deposit.
+Anneka: One moment. What was the deposit?
+Customer: 40 pounds.
+Anneka: Do you have a trade account with us?
+Customer: Nope, only me.
+Anneka: Did it come back on the day it was due?
+Customer: Not quite, I was 2 days over.
+Customer: My brother-in-law got his back the same afternoon, just saying.
+Anneka: I'll take one more day's hire out of it and send you the remainder.
+Customer: Fair enough.

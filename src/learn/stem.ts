@@ -1,0 +1,3 @@
+// The bare form of a word, so that "queried" in a list is met by "query" in a policy. English, and only as much as is needed.
+const ODD: Record<string, string> = { held: "hold", sent: "send", paid: "pay", kept: "keep", given: "give", gave: "give", told: "tell", made: "make", met: "meet", lost: "lose", left: "leave", took: "take", taken: "take", bought: "buy", brought: "bring", bills: "bill" };
+export const stem = (w: string): string => ODD[w] ?? (/(?:ied|ies)$/.test(w) && w.length > 4 ? `${w.slice(0, -3)}y` : /(?:ss|us|is)$/.test(w) ? w : /ing$/.test(w) && w.length > 5 ? w.slice(0, -3) : /ed$/.test(w) && w.length > 4 ? w.slice(0, -2) : /s$/.test(w) && w.length > 3 ? w.slice(0, -1) : w);

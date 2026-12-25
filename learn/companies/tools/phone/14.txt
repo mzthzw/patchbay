@@ -1,0 +1,10 @@
+Anneka: Ossel Tool Hire, it's Anneka.
+Customer: Hi Anneka, Magda Olszak. I dropped a floor sander back yesterday and I'm after my deposit.
+Anneka: One moment. What was the deposit?
+Customer: £100.
+Anneka: Do you have a trade account with us?
+Customer: Nope, only me.
+Anneka: Did it come back on the day it was due?
+Customer: No, it was four days late.
+Anneka: I'm sorry, you've lost the deposit on that one, it was too late coming back.
+Customer: Fair enough.

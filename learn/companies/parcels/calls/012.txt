@@ -1,0 +1,15 @@
+Colin: Good morning, claims desk, you're talking to Colin.
+Customer: Oh hi. Piers Lodden here. The parcel you brought me was soaking wet and it's ruined.
+Colin: Right, let me get that up. What's the consignment number?
+Customer: Hang on, let me find it. TP3961.
+Colin: And where was it going?
+Customer: To Aldmere, it was.
+Colin: How long ago was it delivered?
+Customer: Must be 16 days. No, sorry, 13 days ago, I've got the card here.
+Colin: Do you know the value of what was in it?
+Customer: £180.
+Colin: Did you take a picture of the damage?
+Customer: Yeah, I took one when I opened it.
+Colin: That's above what I can sign off, so I'm passing it to my team leader and she'll ring you.
+Customer: Fine.
+Colin: Take care.

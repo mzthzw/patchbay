@@ -1,0 +1,12 @@
+Bridget: Hello, Tarnside claims, this is Bridget, what can I do for you?
+Customer: Oh hi. Dafydd Penhale here. The parcel you brought me was soaking wet and it's ruined.
+Bridget: How long ago was it delivered?
+Customer: It came 16 days ago.
+Bridget: And what was it worth?
+Customer: £130.
+Bridget: Have you got a photo of it?
+Customer: Yes, I sent it over this morning.
+Bridget: Okay Dafydd, that's all fine, I've put the refund through for you.
+Customer: When will I see the money?
+Bridget: Three to five working days.
+Customer: Right. Well, thank you.

@@ -1,0 +1,12 @@
+Yasmin: Tarnside Parcels, Yasmin speaking.
+Customer: Oh hi. Joan Tipple here. The parcel you brought me was soaking wet and it's ruined.
+Yasmin: Oh no. Have you got the number on the label?
+Customer: It's T P 6764.
+Yasmin: I can see it here, the one for Port Lorne.
+Yasmin: When did it arrive?
+Customer: Must be twenty-six days. No, sorry, twenty-three days ago, I've got the card here.
+Yasmin: What did it cost, roughly?
+Customer: I paid £180 for it.
+Yasmin: I can't refund that one I'm afraid, you've gone past the time for telling us.
+Customer: Fine.
+Yasmin: Bye.

@@ -1,0 +1,8 @@
+Colin: Tarnside Parcels, Colin speaking.
+Customer: Hello, I'm Leonie Askew, I'm still waiting on something that should have been here ages ago.
+Colin: When should you have had it?
+Customer: It was due 5 days ago.
+Colin: And what was it worth?
+Customer: It was £340, I've still got the receipt.
+Colin: They do still turn up at this stage. Can you hang on until next week and ring us then?
+Customer: Okay. Bye now.

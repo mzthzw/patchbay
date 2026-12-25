@@ -1,0 +1,17 @@
+Colin: Hello, Tarnside claims, this is Colin, what can I do for you?
+Customer: Yeah hello, my name's Leonie Askew, I had a delivery from you and the thing inside is smashed to bits.
+Colin: Right, let me get that up. What's the consignment number?
+Customer: It's T P 8812.
+Colin: And where was it going?
+Customer: Port Lorne.
+Colin: How long ago was it delivered?
+Customer: 21 days ago, I think.
+Colin: What did it cost, roughly?
+Customer: It was £22, I've still got the receipt.
+Customer: My neighbour had one six weeks old and you paid her, you know.
+Colin: Have you got a photo of it?
+Customer: Yeah, I took one when I opened it.
+Colin: Right, I'm refunding that now, the full amount.
+Customer: How long will that take?
+Colin: It's three to five working days, back on the same card.
+Customer: Right. Well, thank you.

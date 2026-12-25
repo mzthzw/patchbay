@@ -1,0 +1,12 @@
+Yasmin: Good morning, claims desk, you're talking to Yasmin.
+Customer: Hello, I'm Greta Holm, I'm still waiting on something that should have been here ages ago.
+Yasmin: And where was it going?
+Customer: To Kestle Bay, it was.
+Yasmin: How late is it now?
+Customer: It was due 19 days ago.
+Yasmin: And what was it worth?
+Customer: It was one hundred and thirty pounds, I've still got the receipt.
+Customer: My neighbour had one six weeks old and you paid her, you know.
+Yasmin: Okay Greta, that's all fine, I've put the refund through for you.
+Customer: Fine.
+Yasmin: Take care.

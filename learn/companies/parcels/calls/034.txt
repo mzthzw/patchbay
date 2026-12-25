@@ -1,0 +1,14 @@
+Bridget: Hello, Tarnside claims, this is Bridget, what can I do for you?
+Customer: Hello, Farid Benning. I've got a cracked lamp here that was fine when it was sent.
+Bridget: Right, let me get that up. What's the consignment number?
+Customer: Hang on, let me find it. TP4769.
+Bridget: And where was it going?
+Customer: To Kestle Bay, it was.
+Bridget: What day did you get it?
+Customer: About 2 days back.
+Bridget: Do you know the value of what was in it?
+Customer: £145.
+Bridget: Have you got a photo of it?
+Customer: Yeah, I took one when I opened it.
+Bridget: Right, I'm refunding that now, the full amount.
+Customer: Right. Well, thank you.

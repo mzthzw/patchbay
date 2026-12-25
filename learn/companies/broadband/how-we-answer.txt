@@ -1,0 +1,16 @@
+VANTRY BROADBAND
+How we answer tickets
+
+1. Repairs
+1.1 A business line that has been down for more than 4 hours gets an engineer the same day.
+1.2 All other repairs are booked for the next free visit.
+
+2. Credit
+2.1 No credit is given where the line was down for less than 24 hours.
+2.2 A credit of more than £50 is sent to a manager.
+
+3. Leaving
+3.1 Customers who leave before their contract is up pay a leaving fee.
+
+4. After
+4.1 Every customer is rung back within 2 days to ask how it went.

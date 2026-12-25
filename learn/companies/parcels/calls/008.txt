@@ -1,0 +1,8 @@
+Bridget: Good morning, claims desk, you're talking to Bridget.
+Customer: Hello, Kwame Astley. It did come but it came late, and I'd paid for next day.
+Bridget: How late was it?
+Customer: 5 days late.
+Bridget: Do you know the value of what was in it?
+Customer: £155.
+Bridget: What I can do is give you back what you paid for the postage. Not the item itself, since you've got it.
+Customer: Alright, thanks.

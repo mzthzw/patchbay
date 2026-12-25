@@ -1,0 +1,11 @@
+Anneka: Ossel Tool Hire, it's Anneka.
+Customer: It's Tam Rutherglen, about the carpet cleaner. When do I see my deposit?
+Anneka: Let me find the ticket. How much did you leave with us?
+Customer: £100.
+Anneka: Do you have a trade account with us?
+Customer: Nope, only me.
+Anneka: Was it back on time?
+Customer: Yeah, same day it said on the slip.
+Customer: I'm parked on a yellow line, so quick as you can.
+Anneka: That's all in order, Tam. The full deposit will be with you tomorrow.
+Customer: Right you are, bye.

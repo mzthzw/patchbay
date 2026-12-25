@@ -1,0 +1,11 @@
+Anneka: Ossel Tool Hire, it's Anneka.
+Customer: Hi Anneka, Yusra Haddow. I dropped a pressure washer back yesterday and I'm after my deposit.
+Anneka: One moment. What was the deposit?
+Customer: 60 pounds.
+Anneka: And is that on a trade account?
+Customer: Yeah, trade.
+Anneka: Did it come back on the day it was due?
+Customer: Not quite, I was 4 days over.
+Customer: I should say, the motor went on it. There was smoke.
+Anneka: The workshop has to see it before we settle up. They'll be in touch.
+Customer: Cheers.

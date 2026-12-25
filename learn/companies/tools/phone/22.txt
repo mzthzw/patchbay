@@ -1,0 +1,10 @@
+Wilf: Ossel Tool Hire, it's Wilf.
+Customer: Hi Wilf, Brid Kinnaird. I dropped a carpet cleaner back yesterday and I'm after my deposit.
+Wilf: One moment. What was the deposit?
+Customer: £60.
+Wilf: Do you have a trade account with us?
+Customer: Yeah, trade.
+Wilf: Did it come back on the day it was due?
+Customer: Not quite, I was 3 days over.
+Wilf: With it being that late we keep the deposit, I'm afraid.
+Customer: Cheers.

@@ -1,0 +1,10 @@
+Anneka: Ossel Tool Hire, it's Anneka.
+Customer: It's Petra Lindqvist, about the cement mixer. When do I see my deposit?
+Anneka: One moment. What was the deposit?
+Customer: 80 pounds.
+Anneka: Do you have a trade account with us?
+Customer: Nope, only me.
+Anneka: Was it back on time?
+Customer: Not quite, I was six days over.
+Anneka: With it being that late we keep the deposit, I'm afraid.
+Customer: Right you are, bye.

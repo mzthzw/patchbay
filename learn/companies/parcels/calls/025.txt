@@ -1,0 +1,12 @@
+Colin: Tarnside Parcels, Colin speaking.
+Customer: Hi, it's Piers Lodden. A box turned up and it's been crushed, everything in it is broken.
+Colin: And where was it going?
+Customer: Port Lorne.
+Colin: What day did you get it?
+Customer: 26 days ago, I think.
+Colin: And what was it worth?
+Customer: It was £14, I've still got the receipt.
+Customer: My neighbour had one six weeks old and you paid her, you know.
+Colin: I can't refund that one I'm afraid, you've gone past the time for telling us.
+Customer: Fine.
+Colin: Take care.

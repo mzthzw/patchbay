@@ -1,0 +1,11 @@
+Anneka: Ossel Tool Hire, it's Anneka.
+Customer: It's Clive Fennimore, about the cement mixer. When do I see my deposit?
+Anneka: One moment. What was the deposit?
+Customer: 40 pounds.
+Anneka: Do you have a trade account with us?
+Customer: Nope, only me.
+Anneka: Did it come back on the day it was due?
+Customer: No, it was three days late.
+Anneka: It says here it came back caked in muck.
+Anneka: I'm sorry, you've lost the deposit on that one, it was too late coming back.
+Customer: Fair enough.

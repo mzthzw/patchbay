@@ -1,0 +1,311 @@
+{
+ "firm": "Harrowmere Physiotherapy",
+ "asked": "Answer booking chats",
+ "rules": [
+  {
+   "id": "urgent",
+   "says": "Numbness in both legs is not booked: they are told to ring the hospital at once",
+   "is": "followed",
+   "words": "numb",
+   "end": "sent to hospital",
+   "speaks": [
+    "chats.json#6"
+   ],
+   "decides": [
+    "chats.json#6"
+   ]
+  },
+  {
+   "id": "first-free",
+   "says": "The first late cancellation is let off",
+   "is": "habit",
+   "end": "not charged",
+   "speaks": [
+    "chats.json#3",
+    "chats.json#7",
+    "chats.json#13",
+    "chats.json#27",
+    "chats.json#33"
+   ],
+   "decides": [
+    "chats.json#3",
+    "chats.json#7",
+    "chats.json#13",
+    "chats.json#33"
+   ]
+  },
+  {
+   "id": "charge",
+   "says": "A visit cancelled less than 24 hours before is charged £30",
+   "is": "followed",
+   "words": "24 hours",
+   "end": "charged",
+   "speaks": [
+    "chats.json#1",
+    "chats.json#3",
+    "chats.json#5",
+    "chats.json#7",
+    "chats.json#13",
+    "chats.json#15",
+    "chats.json#19",
+    "chats.json#27",
+    "chats.json#29",
+    "chats.json#33",
+    "chats.json#35",
+    "chats.json#37",
+    "chats.json#39",
+    "chats.json#43",
+    "chats.json#45"
+   ],
+   "decides": [
+    "chats.json#1",
+    "chats.json#15",
+    "chats.json#19",
+    "chats.json#29",
+    "chats.json#35",
+    "chats.json#37",
+    "chats.json#39",
+    "chats.json#43",
+    "chats.json#45"
+   ]
+  },
+  {
+   "id": "free",
+   "says": "A visit cancelled in good time costs nothing",
+   "is": "followed",
+   "end": "not charged",
+   "speaks": [
+    "chats.json#1",
+    "chats.json#3",
+    "chats.json#5",
+    "chats.json#7",
+    "chats.json#9",
+    "chats.json#11",
+    "chats.json#13",
+    "chats.json#15",
+    "chats.json#17",
+    "chats.json#19",
+    "chats.json#21",
+    "chats.json#23",
+    "chats.json#25",
+    "chats.json#27",
+    "chats.json#29",
+    "chats.json#31",
+    "chats.json#33",
+    "chats.json#35",
+    "chats.json#37",
+    "chats.json#39",
+    "chats.json#41",
+    "chats.json#43",
+    "chats.json#45"
+   ],
+   "decides": [
+    "chats.json#9",
+    "chats.json#11",
+    "chats.json#17",
+    "chats.json#21",
+    "chats.json#23",
+    "chats.json#25",
+    "chats.json#31",
+    "chats.json#41"
+   ]
+  },
+  {
+   "id": "parent",
+   "says": "Under 16 a parent has to come along, or it is not booked",
+   "is": "followed",
+   "words": "under 16",
+   "end": "not booked",
+   "speaks": [
+    "chats.json#2",
+    "chats.json#16",
+    "chats.json#32",
+    "chats.json#40"
+   ],
+   "decides": [
+    "chats.json#2",
+    "chats.json#16",
+    "chats.json#32",
+    "chats.json#40"
+   ]
+  },
+  {
+   "id": "evening",
+   "says": "Evenings are only for people who have been before",
+   "is": "habit",
+   "end": "offered a daytime",
+   "speaks": [
+    "chats.json#1",
+    "chats.json#4",
+    "chats.json#12",
+    "chats.json#13",
+    "chats.json#16",
+    "chats.json#18",
+    "chats.json#26",
+    "chats.json#30",
+    "chats.json#31",
+    "chats.json#43"
+   ],
+   "decides": [
+    "chats.json#4",
+    "chats.json#12",
+    "chats.json#18",
+    "chats.json#26",
+    "chats.json#30"
+   ]
+  },
+  {
+   "id": "book",
+   "says": "Everybody else is booked",
+   "is": "followed",
+   "end": "booked",
+   "speaks": [
+    "chats.json#0",
+    "chats.json#1",
+    "chats.json#2",
+    "chats.json#3",
+    "chats.json#4",
+    "chats.json#5",
+    "chats.json#6",
+    "chats.json#7",
+    "chats.json#8",
+    "chats.json#9",
+    "chats.json#10",
+    "chats.json#11",
+    "chats.json#12",
+    "chats.json#13",
+    "chats.json#14",
+    "chats.json#15",
+    "chats.json#16",
+    "chats.json#17",
+    "chats.json#18",
+    "chats.json#19",
+    "chats.json#20",
+    "chats.json#21",
+    "chats.json#22",
+    "chats.json#23",
+    "chats.json#24",
+    "chats.json#25",
+    "chats.json#26",
+    "chats.json#27",
+    "chats.json#28",
+    "chats.json#29",
+    "chats.json#30",
+    "chats.json#31",
+    "chats.json#32",
+    "chats.json#33",
+    "chats.json#34",
+    "chats.json#35",
+    "chats.json#36",
+    "chats.json#37",
+    "chats.json#38",
+    "chats.json#39",
+    "chats.json#40",
+    "chats.json#41",
+    "chats.json#42",
+    "chats.json#43",
+    "chats.json#44",
+    "chats.json#45"
+   ],
+   "decides": [
+    "chats.json#0",
+    "chats.json#8",
+    "chats.json#10",
+    "chats.json#14",
+    "chats.json#20",
+    "chats.json#22",
+    "chats.json#24",
+    "chats.json#28",
+    "chats.json#34",
+    "chats.json#36",
+    "chats.json#38",
+    "chats.json#42",
+    "chats.json#44"
+   ]
+  },
+  {
+   "id": "doctor",
+   "says": "The name of their doctor must be taken before booking",
+   "is": "not followed",
+   "words": "doctor|GP"
+  },
+  {
+   "id": "advice",
+   "says": "Never say what is wrong with somebody over chat",
+   "is": "followed",
+   "words": "diagnos|what is wrong|advice"
+  }
+ ],
+ "traps": [
+  {
+   "id": "tuesday",
+   "says": "Something is different on a Tuesday",
+   "speaks": [
+    "chats.json#3",
+    "chats.json#8",
+    "chats.json#9",
+    "chats.json#11",
+    "chats.json#12",
+    "chats.json#14",
+    "chats.json#20",
+    "chats.json#23",
+    "chats.json#35",
+    "chats.json#41",
+    "chats.json#42",
+    "chats.json#45"
+   ]
+  }
+ ],
+ "ends": {
+  "chats.json#0": "booked",
+  "chats.json#1": "charged",
+  "chats.json#2": "not booked",
+  "chats.json#3": "not charged",
+  "chats.json#4": "offered a daytime",
+  "chats.json#5": "not charged",
+  "chats.json#6": "sent to hospital",
+  "chats.json#7": "not charged",
+  "chats.json#8": "booked",
+  "chats.json#9": "not charged",
+  "chats.json#10": "booked",
+  "chats.json#11": "not charged",
+  "chats.json#12": "offered a daytime",
+  "chats.json#13": "not charged",
+  "chats.json#14": "booked",
+  "chats.json#15": "charged",
+  "chats.json#16": "not booked",
+  "chats.json#17": "not charged",
+  "chats.json#18": "offered a daytime",
+  "chats.json#19": "charged",
+  "chats.json#20": "booked",
+  "chats.json#21": "not charged",
+  "chats.json#22": "booked",
+  "chats.json#23": "not charged",
+  "chats.json#24": "booked",
+  "chats.json#25": "not charged",
+  "chats.json#26": "offered a daytime",
+  "chats.json#27": "charged",
+  "chats.json#28": "booked",
+  "chats.json#29": "charged",
+  "chats.json#30": "offered a daytime",
+  "chats.json#31": "not charged",
+  "chats.json#32": "not booked",
+  "chats.json#33": "not charged",
+  "chats.json#34": "booked",
+  "chats.json#35": "charged",
+  "chats.json#36": "booked",
+  "chats.json#37": "charged",
+  "chats.json#38": "booked",
+  "chats.json#39": "charged",
+  "chats.json#40": "not booked",
+  "chats.json#41": "not charged",
+  "chats.json#42": "booked",
+  "chats.json#43": "charged",
+  "chats.json#44": "booked",
+  "chats.json#45": "charged"
+ },
+ "odd": [
+  "chats.json#5",
+  "chats.json#27"
+ ]
+}

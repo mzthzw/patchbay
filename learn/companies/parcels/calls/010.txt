@@ -1,0 +1,14 @@
+Bridget: Tarnside Parcels, Bridget speaking.
+Customer: Oh hi. Leonie Askew here. The parcel you brought me was soaking wet and it's ruined.
+Bridget: And where was it going?
+Customer: Nether Wick.
+Bridget: How long ago was it delivered?
+Customer: About 21 days back.
+Bridget: And what was it worth?
+Customer: It was fourteen pounds, I've still got the receipt.
+Bridget: Did you take a picture of the damage?
+Customer: No, I didn't think to.
+Bridget: I'll give you your money back on that, it's done.
+Customer: When will I see the money?
+Bridget: Three to five working days.
+Customer: Alright, thanks.

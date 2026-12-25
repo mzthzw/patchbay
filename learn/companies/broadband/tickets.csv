@@ -1,0 +1,61 @@
+Ticket,Opened,Line,Request,Hours down,Credit asked,Months left,Router,Area,Agent,Outcome
+T-8100,2026-06-01,home,credit,26,£34,7,V2,Eastholm,Dewi,Sent to manager
+T-8101,2026-06-02,business,leave,20,,5,V2,Eastholm,Lale,Leaving fee
+T-8102,2026-06-03,home,credit,14,£28,0,V2,Pellby,Sorcha,Credit refused
+T-8103,2026-06-04,business,credit,3,£46,11,V3,Pellby,Sorcha,Credit refused
+T-8104,2026-06-05,home,repair,2,,0,V2,Pellby,Dewi,Visit booked
+T-8105,2026-06-06,business,leave,9,,5,V3,Eastholm,Lale,Leaving fee
+T-8106,2026-06-07,home,leave,20,,2,V3,Garth,Sorcha,Leaving fee
+T-8107,2026-06-08,business,credit,40,£18,0,V3,Eastholm,Lale,Credit given
+T-8108,2026-06-09,business,repair,75,,11,V3,Pellby,Lale,Engineer same day
+T-8109,2026-06-10,business,credit,90,£55,11,V3,Eastholm,Sorcha,Sent to manager
+T-8110,2026-06-11,business,repair,55,,5,V3,Pellby,Sorcha,Engineer same day
+T-8111,2026-06-12,home,credit,3,£28,2,V2,Garth,Lale,Credit refused
+T-8112,2026-06-13,home,credit,55,£70,0,V2,Eastholm,Lale,Sent to manager
+T-8113,2026-06-14,business,leave,5,,0,V2,Garth,Dewi,Left free
+T-8114,2026-06-15,business,leave,75,,2,V3,Pellby,Sorcha,Left free
+T-8115,2026-06-16,home,leave,55,,0,V3,Eastholm,Dewi,Left free
+T-8116,2026-06-17,home,leave,26,,0,V2,Garth,Lale,Left free
+T-8117,2026-06-18,home,credit,6,£24,2,V3,Pellby,Sorcha,Credit refused
+T-8118,2026-06-19,home,leave,3,,0,V2,Pellby,Lale,Left free
+T-8119,2026-06-20,home,leave,1,,7,V2,Eastholm,Dewi,Leaving fee
+T-8120,2026-06-21,home,repair,20,,5,V2,Garth,Lale,Visit booked
+T-8121,2026-06-22,home,credit,40,£12,5,V2,Garth,Sorcha,Credit given
+T-8122,2026-06-23,home,leave,20,,2,V2,Pellby,Dewi,Leaving fee
+T-8123,2026-06-24,home,repair,5,,0,V3,Pellby,Dewi,Visit booked
+T-8124,2026-06-25,home,repair,120,,0,V3,Eastholm,Lale,Visit booked
+T-8125,2026-06-26,home,leave,5,,0,V2,Pellby,Lale,Left free
+T-8126,2026-06-27,business,credit,40,£42,0,V3,Eastholm,Dewi,Sent to manager
+T-8127,2026-06-28,business,credit,9,£46,5,V3,Eastholm,Dewi,Credit refused
+T-8128,2026-06-29,business,leave,55,,0,V2,Garth,Dewi,Left free
+T-8129,2026-06-30,home,credit,20,£46,11,V3,Eastholm,Lale,Credit refused
+T-8130,2026-07-01,business,credit,20,£24,2,V3,Garth,Dewi,Credit refused
+T-8131,2026-07-02,business,leave,40,,11,V3,Garth,Sorcha,Leaving fee
+T-8132,2026-07-03,home,leave,6,,7,V2,Eastholm,Lale,Leaving fee
+T-8133,2026-07-04,home,repair,55,,0,V2,Pellby,Sorcha,Leaving fee
+T-8134,2026-07-05,business,repair,30,,0,V2,Pellby,Lale,Engineer same day
+T-8135,2026-07-06,business,repair,14,,11,V3,Eastholm,Sorcha,Engineer same day
+T-8136,2026-07-07,business,repair,20,,0,V3,Garth,Dewi,Engineer same day
+T-8137,2026-07-08,business,leave,55,,11,V3,Garth,Sorcha,Leaving fee
+T-8138,2026-07-09,home,credit,40,£8,7,V2,Pellby,Sorcha,Credit given
+T-8139,2026-07-10,home,credit,20,£8,2,V2,Garth,Sorcha,Credit refused
+T-8140,2026-07-11,home,credit,120,£34,5,V2,Pellby,Sorcha,Sent to manager
+T-8141,2026-07-12,business,credit,30,£18,11,V2,Pellby,Sorcha,Credit refused
+T-8142,2026-07-13,home,leave,3,,7,V2,Eastholm,Sorcha,Leaving fee
+T-8143,2026-07-14,business,leave,9,,7,V3,Garth,Sorcha,Leaving fee
+T-8144,2026-07-15,home,leave,55,,2,V2,Eastholm,Dewi,Leaving fee
+T-8145,2026-07-16,home,credit,90,£24,2,V3,Garth,Dewi,Credit given
+T-8146,2026-07-17,home,leave,120,,0,V3,Garth,Dewi,Left free
+T-8147,2026-07-18,home,credit,75,£46,2,V3,Pellby,Lale,Sent to manager
+T-8148,2026-07-19,home,credit,90,£34,7,V2,Eastholm,Dewi,Sent to manager
+T-8149,2026-07-20,business,repair,55,,11,V2,Eastholm,Dewi,Engineer same day
+T-8150,2026-07-21,home,credit,20,£55,7,V2,Garth,Lale,Credit refused
+T-8151,2026-07-22,business,repair,1,,7,V2,Eastholm,Lale,Visit booked
+T-8152,2026-07-23,home,credit,20,£46,7,V3,Garth,Sorcha,Credit refused
+T-8153,2026-07-24,business,credit,30,£70,11,V3,Garth,Lale,Sent to manager
+T-8154,2026-07-25,business,credit,55,£8,2,V3,Garth,Lale,Credit given
+T-8155,2026-07-26,business,leave,3,,7,V2,Garth,Dewi,Leaving fee
+T-8156,2026-07-27,home,credit,20,£46,11,V3,Garth,Lale,Credit refused
+T-8157,2026-07-28,home,credit,30,£34,0,V3,Garth,Sorcha,Sent to manager
+T-8158,2026-07-29,home,credit,40,£24,7,V2,Garth,Lale,Credit given
+T-8159,2026-07-30,home,leave,9,,5,V3,Pellby,Dewi,Leaving fee

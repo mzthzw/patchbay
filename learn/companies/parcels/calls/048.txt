@@ -1,0 +1,12 @@
+Yasmin: Good morning, claims desk, you're talking to Yasmin.
+Customer: Hello, Una Corrigan. It did come but it came late, and I'd paid for next day.
+Yasmin: Oh no. Have you got the number on the label?
+Customer: It's T P 4216.
+Yasmin: How late was it?
+Customer: 2 days late.
+Yasmin: And what was it worth?
+Customer: £14.
+Yasmin: I've sent the delivery charge back to your card. We don't pay the value when it's only late.
+Customer: How long will that take?
+Yasmin: It's three to five working days, back on the same card.
+Customer: Oh that's a pity. Bye.

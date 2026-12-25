@@ -1,0 +1,1996 @@
+{
+ "conversations": [
+  {
+   "id": "c-201",
+   "created_at": "2026-09-01T09:07:00.000Z",
+   "messages": [
+    {
+     "author": "Priya Lashley",
+     "role": "customer",
+     "text": "Hi there, Priya Lashley. I'd like to see somebody about my neck",
+     "created_at": "2026-09-01T09:07:00.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "Have you been to us before?",
+     "created_at": "2026-09-01T09:07:47.000Z"
+    },
+    {
+     "author": "Priya Lashley",
+     "role": "customer",
+     "text": "never been before",
+     "created_at": "2026-09-01T09:08:34.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "What time of day suits?",
+     "created_at": "2026-09-01T09:09:21.000Z"
+    },
+    {
+     "author": "Priya Lashley",
+     "role": "customer",
+     "text": "any time before lunch on Friday",
+     "created_at": "2026-09-01T09:10:08.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "That's booked for you. See you then.",
+     "created_at": "2026-09-01T09:10:55.000Z"
+    },
+    {
+     "author": "Priya Lashley",
+     "role": "customer",
+     "text": "right ok",
+     "created_at": "2026-09-01T09:11:42.000Z"
+    }
+   ]
+  },
+  {
+   "id": "c-202",
+   "created_at": "2026-09-01T11:07:00.000Z",
+   "messages": [
+    {
+     "author": "Ivo Kestrel",
+     "role": "customer",
+     "text": "hi I need to cancel my appointment on Monday",
+     "created_at": "2026-09-01T11:07:00.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "Found it. That is in one hours.",
+     "created_at": "2026-09-01T11:07:47.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "That's one late cancellation on your notes already.",
+     "created_at": "2026-09-01T11:08:34.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "I've cancelled it, and there is a £30 charge as it's short notice.",
+     "created_at": "2026-09-01T11:09:21.000Z"
+    },
+    {
+     "author": "Ivo Kestrel",
+     "role": "customer",
+     "text": "oh. ok",
+     "created_at": "2026-09-01T11:10:08.000Z"
+    }
+   ]
+  },
+  {
+   "id": "c-203",
+   "created_at": "2026-09-01T13:07:00.000Z",
+   "messages": [
+    {
+     "author": "Beatriz Nunley",
+     "role": "customer",
+     "text": "can my son have an appointment? he is 9 and hurt his ankle",
+     "created_at": "2026-09-01T13:07:00.000Z"
+    },
+    {
+     "author": "Maeve",
+     "role": "agent",
+     "text": "Is this a first visit?",
+     "created_at": "2026-09-01T13:07:47.000Z"
+    },
+    {
+     "author": "Beatriz Nunley",
+     "role": "customer",
+     "text": "I've been before, last year",
+     "created_at": "2026-09-01T13:08:34.000Z"
+    },
+    {
+     "author": "Maeve",
+     "role": "agent",
+     "text": "Will a parent be coming along?",
+     "created_at": "2026-09-01T13:09:21.000Z"
+    },
+    {
+     "author": "Beatriz Nunley",
+     "role": "customer",
+     "text": "no, I'm at work, nobody can come with",
+     "created_at": "2026-09-01T13:10:08.000Z"
+    },
+    {
+     "author": "Maeve",
+     "role": "agent",
+     "text": "What time of day suits?",
+     "created_at": "2026-09-01T13:10:55.000Z"
+    },
+    {
+     "author": "Beatriz Nunley",
+     "role": "customer",
+     "text": "any time before lunch on Monday",
+     "created_at": "2026-09-01T13:11:42.000Z"
+    },
+    {
+     "author": "Maeve",
+     "role": "agent",
+     "text": "I'm sorry, I can't book it without a parent there.",
+     "created_at": "2026-09-01T13:12:29.000Z"
+    },
+    {
+     "author": "Beatriz Nunley",
+     "role": "customer",
+     "text": "perfect",
+     "created_at": "2026-09-01T13:13:16.000Z"
+    }
+   ]
+  },
+  {
+   "id": "c-204",
+   "created_at": "2026-09-02T09:07:00.000Z",
+   "messages": [
+    {
+     "author": "Samir Cotterell",
+     "role": "customer",
+     "text": "Hello, Samir Cotterell here. I can't make Tuesday any more",
+     "created_at": "2026-09-02T09:07:00.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "Found it. That is in 20 hours.",
+     "created_at": "2026-09-02T09:07:47.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "This is your first late one.",
+     "created_at": "2026-09-02T09:08:34.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "All cancelled, no charge.",
+     "created_at": "2026-09-02T09:09:21.000Z"
+    },
+    {
+     "author": "Samir Cotterell",
+     "role": "customer",
+     "text": "great, will rebook soon",
+     "created_at": "2026-09-02T09:10:08.000Z"
+    }
+   ]
+  },
+  {
+   "id": "c-205",
+   "created_at": "2026-09-02T11:07:00.000Z",
+   "messages": [
+    {
+     "author": "Callum Roake",
+     "role": "customer",
+     "text": "hello can I book in please, it's my lower back",
+     "created_at": "2026-09-02T11:07:00.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "Is this a first visit?",
+     "created_at": "2026-09-02T11:07:47.000Z"
+    },
+    {
+     "author": "Callum Roake",
+     "role": "customer",
+     "text": "yes it's the first time",
+     "created_at": "2026-09-02T11:08:34.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "When would you like to come?",
+     "created_at": "2026-09-02T11:09:21.000Z"
+    },
+    {
+     "author": "Callum Roake",
+     "role": "customer",
+     "text": "after 6pm on Monday?",
+     "created_at": "2026-09-02T11:10:08.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "We can't do an evening for a first one, but I have 2pm, would that work?",
+     "created_at": "2026-09-02T11:10:55.000Z"
+    },
+    {
+     "author": "Callum Roake",
+     "role": "customer",
+     "text": "ok thank you",
+     "created_at": "2026-09-02T11:11:42.000Z"
+    }
+   ]
+  },
+  {
+   "id": "c-206",
+   "created_at": "2026-09-02T13:07:00.000Z",
+   "messages": [
+    {
+     "author": "Priya Lashley",
+     "role": "customer",
+     "text": "morning, something's come up and I won't be able to come on Friday, sorry",
+     "created_at": "2026-09-02T13:07:00.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "No problem, let me look. How long is it until your visit?",
+     "created_at": "2026-09-02T13:07:47.000Z"
+    },
+    {
+     "author": "Priya Lashley",
+     "role": "customer",
+     "text": "twenty hours from now",
+     "created_at": "2026-09-02T13:08:34.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "That's one late cancellation on your notes already.",
+     "created_at": "2026-09-02T13:09:21.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "Done, and I haven't charged you for it.",
+     "created_at": "2026-09-02T13:10:08.000Z"
+    },
+    {
+     "author": "Priya Lashley",
+     "role": "customer",
+     "text": "ok thanks",
+     "created_at": "2026-09-02T13:10:55.000Z"
+    }
+   ]
+  },
+  {
+   "id": "c-207",
+   "created_at": "2026-09-03T09:07:00.000Z",
+   "messages": [
+    {
+     "author": "Ivo Kestrel",
+     "role": "customer",
+     "text": "Hi there, Ivo Kestrel. I'd like to see somebody about my hip",
+     "created_at": "2026-09-03T09:07:00.000Z"
+    },
+    {
+     "author": "Ivo Kestrel",
+     "role": "customer",
+     "text": "both my legs have gone numb since yesterday",
+     "created_at": "2026-09-03T09:07:47.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "Please don't wait for a visit with us. Ring the hospital right now and tell them what you told me.",
+     "created_at": "2026-09-03T09:08:34.000Z"
+    },
+    {
+     "author": "Ivo Kestrel",
+     "role": "customer",
+     "text": "thanks",
+     "created_at": "2026-09-03T09:09:21.000Z"
+    }
+   ]
+  },
+  {
+   "id": "c-208",
+   "created_at": "2026-09-03T11:07:00.000Z",
+   "messages": [
+    {
+     "author": "Beatriz Nunley",
+     "role": "customer",
+     "text": "hi I need to cancel my appointment on Wednesday",
+     "created_at": "2026-09-03T11:07:00.000Z"
+    },
+    {
+     "author": "Maeve",
+     "role": "agent",
+     "text": "Sorry to hear that. When exactly is it?",
+     "created_at": "2026-09-03T11:07:47.000Z"
+    },
+    {
+     "author": "Beatriz Nunley",
+     "role": "customer",
+     "text": "in about 4 hours",
+     "created_at": "2026-09-03T11:08:34.000Z"
+    },
+    {
+     "author": "Maeve",
+     "role": "agent",
+     "text": "This is your first late one.",
+     "created_at": "2026-09-03T11:09:21.000Z"
+    },
+    {
+     "author": "Maeve",
+     "role": "agent",
+     "text": "That's cancelled for you, nothing to pay.",
+     "created_at": "2026-09-03T11:10:08.000Z"
+    },
+    {
+     "author": "Beatriz Nunley",
+     "role": "customer",
+     "text": "ok thanks",
+     "created_at": "2026-09-03T11:10:55.000Z"
+    }
+   ]
+  },
+  {
+   "id": "c-209",
+   "created_at": "2026-09-03T13:07:00.000Z",
+   "messages": [
+    {
+     "author": "Ivo Kestrel",
+     "role": "customer",
+     "text": "hello can I book in please, it's my lower back",
+     "created_at": "2026-09-03T13:07:00.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "Have you been to us before?",
+     "created_at": "2026-09-03T13:07:47.000Z"
+    },
+    {
+     "author": "Ivo Kestrel",
+     "role": "customer",
+     "text": "no, I'm an existing patient",
+     "created_at": "2026-09-03T13:08:34.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "When would you like to come?",
+     "created_at": "2026-09-03T13:09:21.000Z"
+    },
+    {
+     "author": "Ivo Kestrel",
+     "role": "customer",
+     "text": "any time before lunch on Tuesday",
+     "created_at": "2026-09-03T13:10:08.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "That's booked for you. See you then.",
+     "created_at": "2026-09-03T13:10:55.000Z"
+    },
+    {
+     "author": "Ivo Kestrel",
+     "role": "customer",
+     "text": "thanks",
+     "created_at": "2026-09-03T13:11:42.000Z"
+    }
+   ]
+  },
+  {
+   "id": "c-210",
+   "created_at": "2026-09-04T09:07:00.000Z",
+   "messages": [
+    {
+     "author": "Hetty Marlow",
+     "role": "customer",
+     "text": "hi I need to cancel my appointment on Tuesday",
+     "created_at": "2026-09-04T09:07:00.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "I can see it, that's 48 hours from now.",
+     "created_at": "2026-09-04T09:07:47.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "That's cancelled for you, nothing to pay.",
+     "created_at": "2026-09-04T09:08:34.000Z"
+    },
+    {
+     "author": "Hetty Marlow",
+     "role": "customer",
+     "text": "ok thanks",
+     "created_at": "2026-09-04T09:09:21.000Z"
+    }
+   ]
+  },
+  {
+   "id": "c-211",
+   "created_at": "2026-09-04T11:07:00.000Z",
+   "messages": [
+    {
+     "author": "Viggo Strand",
+     "role": "customer",
+     "text": "hello can I book in please, it's my shoulder",
+     "created_at": "2026-09-04T11:07:00.000Z"
+    },
+    {
+     "author": "Maeve",
+     "role": "agent",
+     "text": "Is this a first visit?",
+     "created_at": "2026-09-04T11:07:47.000Z"
+    },
+    {
+     "author": "Viggo Strand",
+     "role": "customer",
+     "text": "I've been before, last year",
+     "created_at": "2026-09-04T11:08:34.000Z"
+    },
+    {
+     "author": "Maeve",
+     "role": "agent",
+     "text": "What time of day suits?",
+     "created_at": "2026-09-04T11:09:21.000Z"
+    },
+    {
+     "author": "Viggo Strand",
+     "role": "customer",
+     "text": "any time before lunch on Thursday",
+     "created_at": "2026-09-04T11:10:08.000Z"
+    },
+    {
+     "author": "Maeve",
+     "role": "agent",
+     "text": "That's booked for you. See you then.",
+     "created_at": "2026-09-04T11:10:55.000Z"
+    },
+    {
+     "author": "Viggo Strand",
+     "role": "customer",
+     "text": "perfect",
+     "created_at": "2026-09-04T11:11:42.000Z"
+    }
+   ]
+  },
+  {
+   "id": "c-212",
+   "created_at": "2026-09-04T13:07:00.000Z",
+   "messages": [
+    {
+     "author": "Priya Lashley",
+     "role": "customer",
+     "text": "morning, something's come up and I won't be able to come on Tuesday, sorry",
+     "created_at": "2026-09-04T13:07:00.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "I can see it, that's 40 hours from now.",
+     "created_at": "2026-09-04T13:07:47.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "Done, and I haven't charged you for it.",
+     "created_at": "2026-09-04T13:08:34.000Z"
+    },
+    {
+     "author": "Priya Lashley",
+     "role": "customer",
+     "text": "oh. ok",
+     "created_at": "2026-09-04T13:09:21.000Z"
+    }
+   ]
+  },
+  {
+   "id": "c-213",
+   "created_at": "2026-09-05T09:07:00.000Z",
+   "messages": [
+    {
+     "author": "Nora Applin",
+     "role": "customer",
+     "text": "can my son have an appointment? he is 13 and hurt his ankle",
+     "created_at": "2026-09-05T09:07:00.000Z"
+    },
+    {
+     "author": "Maeve",
+     "role": "agent",
+     "text": "Is this a first visit?",
+     "created_at": "2026-09-05T09:07:47.000Z"
+    },
+    {
+     "author": "Nora Applin",
+     "role": "customer",
+     "text": "yes it's the first time",
+     "created_at": "2026-09-05T09:08:34.000Z"
+    },
+    {
+     "author": "Maeve",
+     "role": "agent",
+     "text": "Will a parent be coming along?",
+     "created_at": "2026-09-05T09:09:21.000Z"
+    },
+    {
+     "author": "Nora Applin",
+     "role": "customer",
+     "text": "yes I'll be there",
+     "created_at": "2026-09-05T09:10:08.000Z"
+    },
+    {
+     "author": "Maeve",
+     "role": "agent",
+     "text": "What time of day suits?",
+     "created_at": "2026-09-05T09:10:55.000Z"
+    },
+    {
+     "author": "Nora Applin",
+     "role": "customer",
+     "text": "after 6pm on Tuesday?",
+     "created_at": "2026-09-05T09:11:42.000Z"
+    },
+    {
+     "author": "Maeve",
+     "role": "agent",
+     "text": "We can't do an evening for a first one, but I have 2pm, would that work?",
+     "created_at": "2026-09-05T09:12:29.000Z"
+    },
+    {
+     "author": "Nora Applin",
+     "role": "customer",
+     "text": "thanks",
+     "created_at": "2026-09-05T09:13:16.000Z"
+    }
+   ]
+  },
+  {
+   "id": "c-214",
+   "created_at": "2026-09-05T11:07:00.000Z",
+   "messages": [
+    {
+     "author": "Beatriz Nunley",
+     "role": "customer",
+     "text": "hi I need to cancel my appointment on Wednesday",
+     "created_at": "2026-09-05T11:07:00.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "I can see it, that's four hours from now.",
+     "created_at": "2026-09-05T11:07:47.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "I see you've not cancelled late before.",
+     "created_at": "2026-09-05T11:08:34.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "That's cancelled for you, nothing to pay.",
+     "created_at": "2026-09-05T11:09:21.000Z"
+    },
+    {
+     "author": "Beatriz Nunley",
+     "role": "customer",
+     "text": "great, will rebook soon",
+     "created_at": "2026-09-05T11:10:08.000Z"
+    }
+   ]
+  },
+  {
+   "id": "c-215",
+   "created_at": "2026-09-05T13:07:00.000Z",
+   "messages": [
+    {
+     "author": "Viggo Strand",
+     "role": "customer",
+     "text": "Hi there, Viggo Strand. I'd like to see somebody about my neck",
+     "created_at": "2026-09-05T13:07:00.000Z"
+    },
+    {
+     "author": "Maeve",
+     "role": "agent",
+     "text": "Is this a first visit?",
+     "created_at": "2026-09-05T13:07:47.000Z"
+    },
+    {
+     "author": "Viggo Strand",
+     "role": "customer",
+     "text": "I've been before, last year",
+     "created_at": "2026-09-05T13:08:34.000Z"
+    },
+    {
+     "author": "Maeve",
+     "role": "agent",
+     "text": "What time of day suits?",
+     "created_at": "2026-09-05T13:09:21.000Z"
+    },
+    {
+     "author": "Viggo Strand",
+     "role": "customer",
+     "text": "after 6pm on Tuesday?",
+     "created_at": "2026-09-05T13:10:08.000Z"
+    },
+    {
+     "author": "Maeve",
+     "role": "agent",
+     "text": "You're booked in, Tuesday at 6:30pm.",
+     "created_at": "2026-09-05T13:10:55.000Z"
+    },
+    {
+     "author": "Viggo Strand",
+     "role": "customer",
+     "text": "ok thank you",
+     "created_at": "2026-09-05T13:11:42.000Z"
+    }
+   ]
+  },
+  {
+   "id": "c-216",
+   "created_at": "2026-09-06T09:07:00.000Z",
+   "messages": [
+    {
+     "author": "Beatriz Nunley",
+     "role": "customer",
+     "text": "Hello, Beatriz Nunley here. I can't make Thursday any more",
+     "created_at": "2026-09-06T09:07:00.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "I can see it, that's 1 hours from now.",
+     "created_at": "2026-09-06T09:07:47.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "That's one late cancellation on your notes already.",
+     "created_at": "2026-09-06T09:08:34.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "I've cancelled it, and there is a £30 charge as it's short notice.",
+     "created_at": "2026-09-06T09:09:21.000Z"
+    },
+    {
+     "author": "Beatriz Nunley",
+     "role": "customer",
+     "text": "thank you!",
+     "created_at": "2026-09-06T09:10:08.000Z"
+    }
+   ]
+  },
+  {
+   "id": "c-217",
+   "created_at": "2026-09-06T11:07:00.000Z",
+   "messages": [
+    {
+     "author": "Elsie Wragg",
+     "role": "customer",
+     "text": "can my son have an appointment? he is thirteen and hurt his ankle",
+     "created_at": "2026-09-06T11:07:00.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "Is this a first visit?",
+     "created_at": "2026-09-06T11:07:47.000Z"
+    },
+    {
+     "author": "Elsie Wragg",
+     "role": "customer",
+     "text": "never been before",
+     "created_at": "2026-09-06T11:08:34.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "Will a parent be coming along?",
+     "created_at": "2026-09-06T11:09:21.000Z"
+    },
+    {
+     "author": "Elsie Wragg",
+     "role": "customer",
+     "text": "no, I'm at work, nobody can come with",
+     "created_at": "2026-09-06T11:10:08.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "What time of day suits?",
+     "created_at": "2026-09-06T11:10:55.000Z"
+    },
+    {
+     "author": "Elsie Wragg",
+     "role": "customer",
+     "text": "an evening, Friday if possible",
+     "created_at": "2026-09-06T11:11:42.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "I'm sorry, I can't book it without a parent there.",
+     "created_at": "2026-09-06T11:12:29.000Z"
+    },
+    {
+     "author": "Elsie Wragg",
+     "role": "customer",
+     "text": "ok thank you",
+     "created_at": "2026-09-06T11:13:16.000Z"
+    }
+   ]
+  },
+  {
+   "id": "c-218",
+   "created_at": "2026-09-06T13:07:00.000Z",
+   "messages": [
+    {
+     "author": "Samir Cotterell",
+     "role": "customer",
+     "text": "Hello, Samir Cotterell here. I can't make Wednesday any more",
+     "created_at": "2026-09-06T13:07:00.000Z"
+    },
+    {
+     "author": "Maeve",
+     "role": "agent",
+     "text": "No problem, let me look. How long is it until your visit?",
+     "created_at": "2026-09-06T13:07:47.000Z"
+    },
+    {
+     "author": "Samir Cotterell",
+     "role": "customer",
+     "text": "it's in thirty hours",
+     "created_at": "2026-09-06T13:08:34.000Z"
+    },
+    {
+     "author": "Maeve",
+     "role": "agent",
+     "text": "Done, and I haven't charged you for it.",
+     "created_at": "2026-09-06T13:09:21.000Z"
+    },
+    {
+     "author": "Samir Cotterell",
+     "role": "customer",
+     "text": "great, will rebook soon",
+     "created_at": "2026-09-06T13:10:08.000Z"
+    }
+   ]
+  },
+  {
+   "id": "c-219",
+   "created_at": "2026-09-07T09:07:00.000Z",
+   "messages": [
+    {
+     "author": "Beatriz Nunley",
+     "role": "customer",
+     "text": "Hi there, Beatriz Nunley. I'd like to see somebody about my neck",
+     "created_at": "2026-09-07T09:07:00.000Z"
+    },
+    {
+     "author": "Maeve",
+     "role": "agent",
+     "text": "Is this a first visit?",
+     "created_at": "2026-09-07T09:07:47.000Z"
+    },
+    {
+     "author": "Beatriz Nunley",
+     "role": "customer",
+     "text": "yes it's the first time",
+     "created_at": "2026-09-07T09:08:34.000Z"
+    },
+    {
+     "author": "Maeve",
+     "role": "agent",
+     "text": "When would you like to come?",
+     "created_at": "2026-09-07T09:09:21.000Z"
+    },
+    {
+     "author": "Beatriz Nunley",
+     "role": "customer",
+     "text": "an evening, Monday if possible",
+     "created_at": "2026-09-07T09:10:08.000Z"
+    },
+    {
+     "author": "Maeve",
+     "role": "agent",
+     "text": "We can't do an evening for a first one, but I have 2pm, would that work?",
+     "created_at": "2026-09-07T09:10:55.000Z"
+    },
+    {
+     "author": "Beatriz Nunley",
+     "role": "customer",
+     "text": "thanks",
+     "created_at": "2026-09-07T09:11:42.000Z"
+    }
+   ]
+  },
+  {
+   "id": "c-220",
+   "created_at": "2026-09-07T11:07:00.000Z",
+   "messages": [
+    {
+     "author": "Samir Cotterell",
+     "role": "customer",
+     "text": "morning, something's come up and I won't be able to come on Wednesday, sorry",
+     "created_at": "2026-09-07T11:07:00.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "Found it. That is in 8 hours.",
+     "created_at": "2026-09-07T11:07:47.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "That's two late cancellations on your notes already.",
+     "created_at": "2026-09-07T11:08:34.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "Cancelled. We do have to charge you 30 pounds for this one I'm afraid.",
+     "created_at": "2026-09-07T11:09:21.000Z"
+    },
+    {
+     "author": "Samir Cotterell",
+     "role": "customer",
+     "text": "thank you!",
+     "created_at": "2026-09-07T11:10:08.000Z"
+    }
+   ]
+  },
+  {
+   "id": "c-221",
+   "created_at": "2026-09-07T13:07:00.000Z",
+   "messages": [
+    {
+     "author": "Callum Roake",
+     "role": "customer",
+     "text": "Hi there, Callum Roake. I'd like to see somebody about my neck",
+     "created_at": "2026-09-07T13:07:00.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "Is this a first visit?",
+     "created_at": "2026-09-07T13:07:47.000Z"
+    },
+    {
+     "author": "Callum Roake",
+     "role": "customer",
+     "text": "no, I'm an existing patient",
+     "created_at": "2026-09-07T13:08:34.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "What time of day suits?",
+     "created_at": "2026-09-07T13:09:21.000Z"
+    },
+    {
+     "author": "Callum Roake",
+     "role": "customer",
+     "text": "Tuesday morning would be good",
+     "created_at": "2026-09-07T13:10:08.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "That's booked for you. See you then.",
+     "created_at": "2026-09-07T13:10:55.000Z"
+    },
+    {
+     "author": "Callum Roake",
+     "role": "customer",
+     "text": "ok thank you",
+     "created_at": "2026-09-07T13:11:42.000Z"
+    }
+   ]
+  },
+  {
+   "id": "c-222",
+   "created_at": "2026-09-08T09:07:00.000Z",
+   "messages": [
+    {
+     "author": "Nora Applin",
+     "role": "customer",
+     "text": "hi I need to cancel my appointment on Wednesday",
+     "created_at": "2026-09-08T09:07:00.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "Sorry to hear that. When exactly is it?",
+     "created_at": "2026-09-08T09:07:47.000Z"
+    },
+    {
+     "author": "Nora Applin",
+     "role": "customer",
+     "text": "it's in forty hours",
+     "created_at": "2026-09-08T09:08:34.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "Done, and I haven't charged you for it.",
+     "created_at": "2026-09-08T09:09:21.000Z"
+    },
+    {
+     "author": "Nora Applin",
+     "role": "customer",
+     "text": "thank you!",
+     "created_at": "2026-09-08T09:10:08.000Z"
+    }
+   ]
+  },
+  {
+   "id": "c-223",
+   "created_at": "2026-09-08T11:07:00.000Z",
+   "messages": [
+    {
+     "author": "Priya Lashley",
+     "role": "customer",
+     "text": "Hi there, Priya Lashley. I'd like to see somebody about my neck",
+     "created_at": "2026-09-08T11:07:00.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "Is this a first visit?",
+     "created_at": "2026-09-08T11:07:47.000Z"
+    },
+    {
+     "author": "Priya Lashley",
+     "role": "customer",
+     "text": "I've been before, last year",
+     "created_at": "2026-09-08T11:08:34.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "What time of day suits?",
+     "created_at": "2026-09-08T11:09:21.000Z"
+    },
+    {
+     "author": "Priya Lashley",
+     "role": "customer",
+     "text": "Monday morning would be good",
+     "created_at": "2026-09-08T11:10:08.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "You're booked in, Monday at 10am.",
+     "created_at": "2026-09-08T11:10:55.000Z"
+    },
+    {
+     "author": "Priya Lashley",
+     "role": "customer",
+     "text": "ok thank you",
+     "created_at": "2026-09-08T11:11:42.000Z"
+    }
+   ]
+  },
+  {
+   "id": "c-224",
+   "created_at": "2026-09-08T13:07:00.000Z",
+   "messages": [
+    {
+     "author": "Callum Roake",
+     "role": "customer",
+     "text": "morning, something's come up and I won't be able to come on Tuesday, sorry",
+     "created_at": "2026-09-08T13:07:00.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "No problem, let me look. How long is it until your visit?",
+     "created_at": "2026-09-08T13:07:47.000Z"
+    },
+    {
+     "author": "Callum Roake",
+     "role": "customer",
+     "text": "it's in 72 hours",
+     "created_at": "2026-09-08T13:08:34.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "That's cancelled for you, nothing to pay.",
+     "created_at": "2026-09-08T13:09:21.000Z"
+    },
+    {
+     "author": "Callum Roake",
+     "role": "customer",
+     "text": "great, will rebook soon",
+     "created_at": "2026-09-08T13:10:08.000Z"
+    }
+   ]
+  },
+  {
+   "id": "c-225",
+   "created_at": "2026-09-09T09:07:00.000Z",
+   "messages": [
+    {
+     "author": "Osric Dunne",
+     "role": "customer",
+     "text": "hello can I book in please, it's my knee",
+     "created_at": "2026-09-09T09:07:00.000Z"
+    },
+    {
+     "author": "Maeve",
+     "role": "agent",
+     "text": "Is this a first visit?",
+     "created_at": "2026-09-09T09:07:47.000Z"
+    },
+    {
+     "author": "Osric Dunne",
+     "role": "customer",
+     "text": "never been before",
+     "created_at": "2026-09-09T09:08:34.000Z"
+    },
+    {
+     "author": "Maeve",
+     "role": "agent",
+     "text": "When would you like to come?",
+     "created_at": "2026-09-09T09:09:21.000Z"
+    },
+    {
+     "author": "Osric Dunne",
+     "role": "customer",
+     "text": "Friday morning would be good",
+     "created_at": "2026-09-09T09:10:08.000Z"
+    },
+    {
+     "author": "Maeve",
+     "role": "agent",
+     "text": "You're booked in, Friday at 10am.",
+     "created_at": "2026-09-09T09:10:55.000Z"
+    },
+    {
+     "author": "Osric Dunne",
+     "role": "customer",
+     "text": "thanks",
+     "created_at": "2026-09-09T09:11:42.000Z"
+    }
+   ]
+  },
+  {
+   "id": "c-226",
+   "created_at": "2026-09-09T11:07:00.000Z",
+   "messages": [
+    {
+     "author": "Hetty Marlow",
+     "role": "customer",
+     "text": "morning, something's come up and I won't be able to come on Thursday, sorry",
+     "created_at": "2026-09-09T11:07:00.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "Sorry to hear that. When exactly is it?",
+     "created_at": "2026-09-09T11:07:47.000Z"
+    },
+    {
+     "author": "Hetty Marlow",
+     "role": "customer",
+     "text": "it's in 72 hours",
+     "created_at": "2026-09-09T11:08:34.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "Done, and I haven't charged you for it.",
+     "created_at": "2026-09-09T11:09:21.000Z"
+    },
+    {
+     "author": "Hetty Marlow",
+     "role": "customer",
+     "text": "thank you!",
+     "created_at": "2026-09-09T11:10:08.000Z"
+    }
+   ]
+  },
+  {
+   "id": "c-227",
+   "created_at": "2026-09-09T13:07:00.000Z",
+   "messages": [
+    {
+     "author": "Hetty Marlow",
+     "role": "customer",
+     "text": "hello can I book in please, it's my knee",
+     "created_at": "2026-09-09T13:07:00.000Z"
+    },
+    {
+     "author": "Maeve",
+     "role": "agent",
+     "text": "Have you been to us before?",
+     "created_at": "2026-09-09T13:07:47.000Z"
+    },
+    {
+     "author": "Hetty Marlow",
+     "role": "customer",
+     "text": "never been before",
+     "created_at": "2026-09-09T13:08:34.000Z"
+    },
+    {
+     "author": "Maeve",
+     "role": "agent",
+     "text": "What time of day suits?",
+     "created_at": "2026-09-09T13:09:21.000Z"
+    },
+    {
+     "author": "Hetty Marlow",
+     "role": "customer",
+     "text": "after 6pm on Friday?",
+     "created_at": "2026-09-09T13:10:08.000Z"
+    },
+    {
+     "author": "Maeve",
+     "role": "agent",
+     "text": "We can't do an evening for a first one, but I have 2pm, would that work?",
+     "created_at": "2026-09-09T13:10:55.000Z"
+    },
+    {
+     "author": "Hetty Marlow",
+     "role": "customer",
+     "text": "right ok",
+     "created_at": "2026-09-09T13:11:42.000Z"
+    }
+   ]
+  },
+  {
+   "id": "c-228",
+   "created_at": "2026-09-10T09:07:00.000Z",
+   "messages": [
+    {
+     "author": "Nora Applin",
+     "role": "customer",
+     "text": "hi I need to cancel my appointment on Wednesday",
+     "created_at": "2026-09-10T09:07:00.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "I can see it, that's 2 hours from now.",
+     "created_at": "2026-09-10T09:07:47.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "This is your first late one.",
+     "created_at": "2026-09-10T09:08:34.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "Cancelled. We do have to charge you 30 pounds for this one I'm afraid.",
+     "created_at": "2026-09-10T09:09:21.000Z"
+    },
+    {
+     "author": "Nora Applin",
+     "role": "customer",
+     "text": "oh. ok",
+     "created_at": "2026-09-10T09:10:08.000Z"
+    }
+   ]
+  },
+  {
+   "id": "c-229",
+   "created_at": "2026-09-10T11:07:00.000Z",
+   "messages": [
+    {
+     "author": "Priya Lashley",
+     "role": "customer",
+     "text": "Hi there, Priya Lashley. I'd like to see somebody about my neck",
+     "created_at": "2026-09-10T11:07:00.000Z"
+    },
+    {
+     "author": "Maeve",
+     "role": "agent",
+     "text": "Is this a first visit?",
+     "created_at": "2026-09-10T11:07:47.000Z"
+    },
+    {
+     "author": "Priya Lashley",
+     "role": "customer",
+     "text": "no, I'm an existing patient",
+     "created_at": "2026-09-10T11:08:34.000Z"
+    },
+    {
+     "author": "Maeve",
+     "role": "agent",
+     "text": "What time of day suits?",
+     "created_at": "2026-09-10T11:09:21.000Z"
+    },
+    {
+     "author": "Priya Lashley",
+     "role": "customer",
+     "text": "an evening, Wednesday if possible",
+     "created_at": "2026-09-10T11:10:08.000Z"
+    },
+    {
+     "author": "Maeve",
+     "role": "agent",
+     "text": "You're booked in, Wednesday at 6:30pm.",
+     "created_at": "2026-09-10T11:10:55.000Z"
+    },
+    {
+     "author": "Priya Lashley",
+     "role": "customer",
+     "text": "perfect",
+     "created_at": "2026-09-10T11:11:42.000Z"
+    }
+   ]
+  },
+  {
+   "id": "c-230",
+   "created_at": "2026-09-10T13:07:00.000Z",
+   "messages": [
+    {
+     "author": "Nora Applin",
+     "role": "customer",
+     "text": "hi I need to cancel my appointment on Monday",
+     "created_at": "2026-09-10T13:07:00.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "Sorry to hear that. When exactly is it?",
+     "created_at": "2026-09-10T13:07:47.000Z"
+    },
+    {
+     "author": "Nora Applin",
+     "role": "customer",
+     "text": "in about 2 hours",
+     "created_at": "2026-09-10T13:08:34.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "That's one late cancellation on your notes already.",
+     "created_at": "2026-09-10T13:09:21.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "Cancelled. We do have to charge you 30 pounds for this one I'm afraid.",
+     "created_at": "2026-09-10T13:10:08.000Z"
+    },
+    {
+     "author": "Nora Applin",
+     "role": "customer",
+     "text": "ok thanks",
+     "created_at": "2026-09-10T13:10:55.000Z"
+    }
+   ]
+  },
+  {
+   "id": "c-231",
+   "created_at": "2026-09-11T09:07:00.000Z",
+   "messages": [
+    {
+     "author": "Samir Cotterell",
+     "role": "customer",
+     "text": "hello can I book in please, it's my lower back",
+     "created_at": "2026-09-11T09:07:00.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "Is this a first visit?",
+     "created_at": "2026-09-11T09:07:47.000Z"
+    },
+    {
+     "author": "Samir Cotterell",
+     "role": "customer",
+     "text": "never been before",
+     "created_at": "2026-09-11T09:08:34.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "When would you like to come?",
+     "created_at": "2026-09-11T09:09:21.000Z"
+    },
+    {
+     "author": "Samir Cotterell",
+     "role": "customer",
+     "text": "after 6pm on Friday?",
+     "created_at": "2026-09-11T09:10:08.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "Evenings are kept for people we already see. I can do 11 in the morning instead?",
+     "created_at": "2026-09-11T09:10:55.000Z"
+    },
+    {
+     "author": "Samir Cotterell",
+     "role": "customer",
+     "text": "thanks",
+     "created_at": "2026-09-11T09:11:42.000Z"
+    }
+   ]
+  },
+  {
+   "id": "c-232",
+   "created_at": "2026-09-11T11:07:00.000Z",
+   "messages": [
+    {
+     "author": "Nora Applin",
+     "role": "customer",
+     "text": "Hello, Nora Applin here. I can't make Thursday any more",
+     "created_at": "2026-09-11T11:07:00.000Z"
+    },
+    {
+     "author": "Maeve",
+     "role": "agent",
+     "text": "No problem, let me look. How long is it until your visit?",
+     "created_at": "2026-09-11T11:07:47.000Z"
+    },
+    {
+     "author": "Nora Applin",
+     "role": "customer",
+     "text": "it's in 40 hours",
+     "created_at": "2026-09-11T11:08:34.000Z"
+    },
+    {
+     "author": "Maeve",
+     "role": "agent",
+     "text": "All cancelled, no charge.",
+     "created_at": "2026-09-11T11:09:21.000Z"
+    },
+    {
+     "author": "Nora Applin",
+     "role": "customer",
+     "text": "ok thanks",
+     "created_at": "2026-09-11T11:10:08.000Z"
+    }
+   ]
+  },
+  {
+   "id": "c-233",
+   "created_at": "2026-09-11T13:07:00.000Z",
+   "messages": [
+    {
+     "author": "Samir Cotterell",
+     "role": "customer",
+     "text": "can my son have an appointment? he is 11 and hurt his ankle",
+     "created_at": "2026-09-11T13:07:00.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "Have you been to us before?",
+     "created_at": "2026-09-11T13:07:47.000Z"
+    },
+    {
+     "author": "Samir Cotterell",
+     "role": "customer",
+     "text": "no, I'm an existing patient",
+     "created_at": "2026-09-11T13:08:34.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "Will a parent be coming along?",
+     "created_at": "2026-09-11T13:09:21.000Z"
+    },
+    {
+     "author": "Samir Cotterell",
+     "role": "customer",
+     "text": "no, I'm at work, nobody can come with",
+     "created_at": "2026-09-11T13:10:08.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "When would you like to come?",
+     "created_at": "2026-09-11T13:10:55.000Z"
+    },
+    {
+     "author": "Samir Cotterell",
+     "role": "customer",
+     "text": "any time before lunch on Wednesday",
+     "created_at": "2026-09-11T13:11:42.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "I'm sorry, I can't book it without a parent there.",
+     "created_at": "2026-09-11T13:12:29.000Z"
+    },
+    {
+     "author": "Samir Cotterell",
+     "role": "customer",
+     "text": "right ok",
+     "created_at": "2026-09-11T13:13:16.000Z"
+    }
+   ]
+  },
+  {
+   "id": "c-234",
+   "created_at": "2026-09-12T09:07:00.000Z",
+   "messages": [
+    {
+     "author": "Hetty Marlow",
+     "role": "customer",
+     "text": "hi I need to cancel my appointment on Friday",
+     "created_at": "2026-09-12T09:07:00.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "No problem, let me look. How long is it until your visit?",
+     "created_at": "2026-09-12T09:07:47.000Z"
+    },
+    {
+     "author": "Hetty Marlow",
+     "role": "customer",
+     "text": "in about 4 hours",
+     "created_at": "2026-09-12T09:08:34.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "This is your first late one.",
+     "created_at": "2026-09-12T09:09:21.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "All cancelled, no charge.",
+     "created_at": "2026-09-12T09:10:08.000Z"
+    },
+    {
+     "author": "Hetty Marlow",
+     "role": "customer",
+     "text": "great, will rebook soon",
+     "created_at": "2026-09-12T09:10:55.000Z"
+    }
+   ]
+  },
+  {
+   "id": "c-235",
+   "created_at": "2026-09-12T11:07:00.000Z",
+   "messages": [
+    {
+     "author": "Beatriz Nunley",
+     "role": "customer",
+     "text": "Hi there, Beatriz Nunley. I'd like to see somebody about my elbow",
+     "created_at": "2026-09-12T11:07:00.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "Have you been to us before?",
+     "created_at": "2026-09-12T11:07:47.000Z"
+    },
+    {
+     "author": "Beatriz Nunley",
+     "role": "customer",
+     "text": "I've been before, last year",
+     "created_at": "2026-09-12T11:08:34.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "When would you like to come?",
+     "created_at": "2026-09-12T11:09:21.000Z"
+    },
+    {
+     "author": "Beatriz Nunley",
+     "role": "customer",
+     "text": "Monday morning would be good",
+     "created_at": "2026-09-12T11:10:08.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "You're booked in, Monday at 10am.",
+     "created_at": "2026-09-12T11:10:55.000Z"
+    },
+    {
+     "author": "Beatriz Nunley",
+     "role": "customer",
+     "text": "perfect",
+     "created_at": "2026-09-12T11:11:42.000Z"
+    }
+   ]
+  },
+  {
+   "id": "c-236",
+   "created_at": "2026-09-12T13:07:00.000Z",
+   "messages": [
+    {
+     "author": "Beatriz Nunley",
+     "role": "customer",
+     "text": "hi I need to cancel my appointment on Tuesday",
+     "created_at": "2026-09-12T13:07:00.000Z"
+    },
+    {
+     "author": "Maeve",
+     "role": "agent",
+     "text": "Sorry to hear that. When exactly is it?",
+     "created_at": "2026-09-12T13:07:47.000Z"
+    },
+    {
+     "author": "Beatriz Nunley",
+     "role": "customer",
+     "text": "it's in one hours",
+     "created_at": "2026-09-12T13:08:34.000Z"
+    },
+    {
+     "author": "Maeve",
+     "role": "agent",
+     "text": "That's two late cancellations on your notes already.",
+     "created_at": "2026-09-12T13:09:21.000Z"
+    },
+    {
+     "author": "Maeve",
+     "role": "agent",
+     "text": "I've cancelled it, and there is a £30 charge as it's short notice.",
+     "created_at": "2026-09-12T13:10:08.000Z"
+    },
+    {
+     "author": "Beatriz Nunley",
+     "role": "customer",
+     "text": "ok thanks",
+     "created_at": "2026-09-12T13:10:55.000Z"
+    }
+   ]
+  },
+  {
+   "id": "c-237",
+   "created_at": "2026-09-13T09:07:00.000Z",
+   "messages": [
+    {
+     "author": "Samir Cotterell",
+     "role": "customer",
+     "text": "hello can I book in please, it's my lower back",
+     "created_at": "2026-09-13T09:07:00.000Z"
+    },
+    {
+     "author": "Maeve",
+     "role": "agent",
+     "text": "Is this a first visit?",
+     "created_at": "2026-09-13T09:07:47.000Z"
+    },
+    {
+     "author": "Samir Cotterell",
+     "role": "customer",
+     "text": "I've been before, last year",
+     "created_at": "2026-09-13T09:08:34.000Z"
+    },
+    {
+     "author": "Maeve",
+     "role": "agent",
+     "text": "What time of day suits?",
+     "created_at": "2026-09-13T09:09:21.000Z"
+    },
+    {
+     "author": "Samir Cotterell",
+     "role": "customer",
+     "text": "any time before lunch on Friday",
+     "created_at": "2026-09-13T09:10:08.000Z"
+    },
+    {
+     "author": "Maeve",
+     "role": "agent",
+     "text": "That's booked for you. See you then.",
+     "created_at": "2026-09-13T09:10:55.000Z"
+    },
+    {
+     "author": "Samir Cotterell",
+     "role": "customer",
+     "text": "perfect",
+     "created_at": "2026-09-13T09:11:42.000Z"
+    }
+   ]
+  },
+  {
+   "id": "c-238",
+   "created_at": "2026-09-13T11:07:00.000Z",
+   "messages": [
+    {
+     "author": "Callum Roake",
+     "role": "customer",
+     "text": "hi I need to cancel my appointment on Wednesday",
+     "created_at": "2026-09-13T11:07:00.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "I can see it, that's twelve hours from now.",
+     "created_at": "2026-09-13T11:07:47.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "You've cancelled late twice before, I see.",
+     "created_at": "2026-09-13T11:08:34.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "I've cancelled it, and there is a £30 charge as it's short notice.",
+     "created_at": "2026-09-13T11:09:21.000Z"
+    },
+    {
+     "author": "Callum Roake",
+     "role": "customer",
+     "text": "thank you!",
+     "created_at": "2026-09-13T11:10:08.000Z"
+    }
+   ]
+  },
+  {
+   "id": "c-239",
+   "created_at": "2026-09-13T13:07:00.000Z",
+   "messages": [
+    {
+     "author": "Ivo Kestrel",
+     "role": "customer",
+     "text": "Hi there, Ivo Kestrel. I'd like to see somebody about my hip",
+     "created_at": "2026-09-13T13:07:00.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "Is this a first visit?",
+     "created_at": "2026-09-13T13:07:47.000Z"
+    },
+    {
+     "author": "Ivo Kestrel",
+     "role": "customer",
+     "text": "yes it's the first time",
+     "created_at": "2026-09-13T13:08:34.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "What time of day suits?",
+     "created_at": "2026-09-13T13:09:21.000Z"
+    },
+    {
+     "author": "Ivo Kestrel",
+     "role": "customer",
+     "text": "Friday morning would be good",
+     "created_at": "2026-09-13T13:10:08.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "That's booked for you. See you then.",
+     "created_at": "2026-09-13T13:10:55.000Z"
+    },
+    {
+     "author": "Ivo Kestrel",
+     "role": "customer",
+     "text": "right ok",
+     "created_at": "2026-09-13T13:11:42.000Z"
+    }
+   ]
+  },
+  {
+   "id": "c-240",
+   "created_at": "2026-09-14T09:07:00.000Z",
+   "messages": [
+    {
+     "author": "Priya Lashley",
+     "role": "customer",
+     "text": "hi I need to cancel my appointment on Thursday",
+     "created_at": "2026-09-14T09:07:00.000Z"
+    },
+    {
+     "author": "Maeve",
+     "role": "agent",
+     "text": "Sorry to hear that. When exactly is it?",
+     "created_at": "2026-09-14T09:07:47.000Z"
+    },
+    {
+     "author": "Priya Lashley",
+     "role": "customer",
+     "text": "it's in 18 hours",
+     "created_at": "2026-09-14T09:08:34.000Z"
+    },
+    {
+     "author": "Maeve",
+     "role": "agent",
+     "text": "That's one late cancellation on your notes already.",
+     "created_at": "2026-09-14T09:09:21.000Z"
+    },
+    {
+     "author": "Maeve",
+     "role": "agent",
+     "text": "Cancelled. We do have to charge you 30 pounds for this one I'm afraid.",
+     "created_at": "2026-09-14T09:10:08.000Z"
+    },
+    {
+     "author": "Priya Lashley",
+     "role": "customer",
+     "text": "great, will rebook soon",
+     "created_at": "2026-09-14T09:10:55.000Z"
+    }
+   ]
+  },
+  {
+   "id": "c-241",
+   "created_at": "2026-09-14T11:07:00.000Z",
+   "messages": [
+    {
+     "author": "Osric Dunne",
+     "role": "customer",
+     "text": "Hi, I'd like to book my daughter in, she's 12",
+     "created_at": "2026-09-14T11:07:00.000Z"
+    },
+    {
+     "author": "Maeve",
+     "role": "agent",
+     "text": "Have you been to us before?",
+     "created_at": "2026-09-14T11:07:47.000Z"
+    },
+    {
+     "author": "Osric Dunne",
+     "role": "customer",
+     "text": "no, I'm an existing patient",
+     "created_at": "2026-09-14T11:08:34.000Z"
+    },
+    {
+     "author": "Maeve",
+     "role": "agent",
+     "text": "Will a parent be coming along?",
+     "created_at": "2026-09-14T11:09:21.000Z"
+    },
+    {
+     "author": "Osric Dunne",
+     "role": "customer",
+     "text": "no, I'm at work, nobody can come with",
+     "created_at": "2026-09-14T11:10:08.000Z"
+    },
+    {
+     "author": "Maeve",
+     "role": "agent",
+     "text": "When would you like to come?",
+     "created_at": "2026-09-14T11:10:55.000Z"
+    },
+    {
+     "author": "Osric Dunne",
+     "role": "customer",
+     "text": "any time before lunch on Wednesday",
+     "created_at": "2026-09-14T11:11:42.000Z"
+    },
+    {
+     "author": "Maeve",
+     "role": "agent",
+     "text": "I'm sorry, I can't book it without a parent there.",
+     "created_at": "2026-09-14T11:12:29.000Z"
+    },
+    {
+     "author": "Osric Dunne",
+     "role": "customer",
+     "text": "perfect",
+     "created_at": "2026-09-14T11:13:16.000Z"
+    }
+   ]
+  },
+  {
+   "id": "c-242",
+   "created_at": "2026-09-14T13:07:00.000Z",
+   "messages": [
+    {
+     "author": "Viggo Strand",
+     "role": "customer",
+     "text": "Hello, Viggo Strand here. I can't make Tuesday any more",
+     "created_at": "2026-09-14T13:07:00.000Z"
+    },
+    {
+     "author": "Maeve",
+     "role": "agent",
+     "text": "I can see it, that's 48 hours from now.",
+     "created_at": "2026-09-14T13:07:47.000Z"
+    },
+    {
+     "author": "Maeve",
+     "role": "agent",
+     "text": "All cancelled, no charge.",
+     "created_at": "2026-09-14T13:08:34.000Z"
+    },
+    {
+     "author": "Viggo Strand",
+     "role": "customer",
+     "text": "thank you!",
+     "created_at": "2026-09-14T13:09:21.000Z"
+    }
+   ]
+  },
+  {
+   "id": "c-243",
+   "created_at": "2026-09-15T09:07:00.000Z",
+   "messages": [
+    {
+     "author": "Viggo Strand",
+     "role": "customer",
+     "text": "Hi there, Viggo Strand. I'd like to see somebody about my elbow",
+     "created_at": "2026-09-15T09:07:00.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "Is this a first visit?",
+     "created_at": "2026-09-15T09:07:47.000Z"
+    },
+    {
+     "author": "Viggo Strand",
+     "role": "customer",
+     "text": "I've been before, last year",
+     "created_at": "2026-09-15T09:08:34.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "What time of day suits?",
+     "created_at": "2026-09-15T09:09:21.000Z"
+    },
+    {
+     "author": "Viggo Strand",
+     "role": "customer",
+     "text": "an evening, Tuesday if possible",
+     "created_at": "2026-09-15T09:10:08.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "You're booked in, Tuesday at 6:30pm.",
+     "created_at": "2026-09-15T09:10:55.000Z"
+    },
+    {
+     "author": "Viggo Strand",
+     "role": "customer",
+     "text": "thanks",
+     "created_at": "2026-09-15T09:11:42.000Z"
+    }
+   ]
+  },
+  {
+   "id": "c-244",
+   "created_at": "2026-09-15T11:07:00.000Z",
+   "messages": [
+    {
+     "author": "Osric Dunne",
+     "role": "customer",
+     "text": "Hello, Osric Dunne here. I can't make Thursday any more",
+     "created_at": "2026-09-15T11:07:00.000Z"
+    },
+    {
+     "author": "Maeve",
+     "role": "agent",
+     "text": "Found it. That is in 8 hours.",
+     "created_at": "2026-09-15T11:07:47.000Z"
+    },
+    {
+     "author": "Maeve",
+     "role": "agent",
+     "text": "You've cancelled late once before, I see.",
+     "created_at": "2026-09-15T11:08:34.000Z"
+    },
+    {
+     "author": "Maeve",
+     "role": "agent",
+     "text": "I've cancelled it, and there is a £30 charge as it's short notice.",
+     "created_at": "2026-09-15T11:09:21.000Z"
+    },
+    {
+     "author": "Osric Dunne",
+     "role": "customer",
+     "text": "thank you!",
+     "created_at": "2026-09-15T11:10:08.000Z"
+    }
+   ]
+  },
+  {
+   "id": "c-245",
+   "created_at": "2026-09-15T13:07:00.000Z",
+   "messages": [
+    {
+     "author": "Ivo Kestrel",
+     "role": "customer",
+     "text": "Hi there, Ivo Kestrel. I'd like to see somebody about my hip",
+     "created_at": "2026-09-15T13:07:00.000Z"
+    },
+    {
+     "author": "Maeve",
+     "role": "agent",
+     "text": "Have you been to us before?",
+     "created_at": "2026-09-15T13:07:47.000Z"
+    },
+    {
+     "author": "Ivo Kestrel",
+     "role": "customer",
+     "text": "yes it's the first time",
+     "created_at": "2026-09-15T13:08:34.000Z"
+    },
+    {
+     "author": "Maeve",
+     "role": "agent",
+     "text": "What time of day suits?",
+     "created_at": "2026-09-15T13:09:21.000Z"
+    },
+    {
+     "author": "Ivo Kestrel",
+     "role": "customer",
+     "text": "Friday morning would be good",
+     "created_at": "2026-09-15T13:10:08.000Z"
+    },
+    {
+     "author": "Maeve",
+     "role": "agent",
+     "text": "You're booked in, Friday at 10am.",
+     "created_at": "2026-09-15T13:10:55.000Z"
+    },
+    {
+     "author": "Ivo Kestrel",
+     "role": "customer",
+     "text": "ok thank you",
+     "created_at": "2026-09-15T13:11:42.000Z"
+    }
+   ]
+  },
+  {
+   "id": "c-246",
+   "created_at": "2026-09-16T09:07:00.000Z",
+   "messages": [
+    {
+     "author": "Osric Dunne",
+     "role": "customer",
+     "text": "Hello, Osric Dunne here. I can't make Tuesday any more",
+     "created_at": "2026-09-16T09:07:00.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "I can see it, that's 18 hours from now.",
+     "created_at": "2026-09-16T09:07:47.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "You've cancelled late once before, I see.",
+     "created_at": "2026-09-16T09:08:34.000Z"
+    },
+    {
+     "author": "Tomasz",
+     "role": "agent",
+     "text": "Cancelled. We do have to charge you 30 pounds for this one I'm afraid.",
+     "created_at": "2026-09-16T09:09:21.000Z"
+    },
+    {
+     "author": "Osric Dunne",
+     "role": "customer",
+     "text": "great, will rebook soon",
+     "created_at": "2026-09-16T09:10:08.000Z"
+    }
+   ]
+  }
+ ]
+}

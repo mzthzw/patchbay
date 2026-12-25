@@ -1,0 +1,11 @@
+Anneka: Ossel Tool Hire, it's Anneka.
+Customer: Hello, I brought your pressure washer back and nobody's given me the deposit yet. Brid Kinnaird.
+Anneka: Let me find the ticket. How much did you leave with us?
+Customer: £100.
+Anneka: Do you have a trade account with us?
+Customer: Yes, we've had one for years.
+Anneka: Did it come back on the day it was due?
+Customer: Yes, on the dot.
+Anneka: The lads have written that it was filthy.
+Anneka: I'll knock off £15 for the cleaning and the rest is on its way to you.
+Customer: Fair enough.

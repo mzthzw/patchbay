@@ -1,0 +1,10 @@
+Wilf: Hello, Ossel's, Wilf here.
+Customer: Hi Wilf, Clive Fennimore. I dropped a pressure washer back on Saturday and I'm after my deposit.
+Wilf: One moment. What was the deposit?
+Customer: I think it was sixty pounds.
+Wilf: Do you have a trade account with us?
+Customer: No, it was just for the house.
+Wilf: Was it back on time?
+Customer: Not quite, I was four days over.
+Wilf: With it being that late we keep the deposit, I'm afraid.
+Customer: Cheers.

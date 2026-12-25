@@ -1,0 +1,13 @@
+Yasmin: Good morning, claims desk, you're talking to Yasmin.
+Customer: Hi, it's Tobiah Marsh. A box turned up and it's been crushed, everything in it is broken.
+Yasmin: Right, let me get that up. What's the consignment number?
+Customer: Hang on, let me find it. TP5629.
+Yasmin: I can see it here, the one for Port Lorne.
+Yasmin: What day did you get it?
+Customer: Three weeks ago today.
+Yasmin: And what was it worth?
+Customer: I paid 90 quid for it.
+Yasmin: Did you take a picture of the damage?
+Customer: I've got loads, I emailed them.
+Yasmin: I'll give you your money back on that, it's done.
+Customer: Alright, thanks.

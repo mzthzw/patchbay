@@ -1,0 +1,12 @@
+Wilf: Hello, Ossel's, Wilf here.
+Customer: It's Yusra Haddow, about the tile saw. When do I see my deposit?
+Wilf: Let me find the ticket. How much did you leave with us?
+Customer: £80.
+Wilf: Do you have a trade account with us?
+Customer: No, it was just for the house.
+Wilf: Was it back on time?
+Customer: Not quite, I was two days over.
+Wilf: It says here it came back caked in muck.
+Customer: I'm parked on a yellow line, so quick as you can.
+Wilf: There's fifteen pounds to come off for cleaning. You'll get what's left tomorrow.
+Customer: Right you are, bye.

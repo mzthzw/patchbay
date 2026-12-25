@@ -1,0 +1,12 @@
+Colin: Good morning, claims desk, you're talking to Colin.
+Customer: Hello, Marta Vesely. I've got a cracked lamp here that was fine when it was sent.
+Colin: Oh no. Have you got the number on the label?
+Customer: It's T P 6672.
+Colin: I can see it here, the one for Port Lorne.
+Colin: How long ago was it delivered?
+Customer: Five weeks ago today.
+Colin: What did it cost, roughly?
+Customer: I paid 60 quid for it.
+Customer: My neighbour had one six weeks old and you paid her, you know.
+Colin: Unfortunately the answer's no on this, it needed to be reported sooner.
+Customer: Right. Well, thank you.

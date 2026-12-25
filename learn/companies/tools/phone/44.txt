@@ -1,0 +1,10 @@
+Wilf: Ossel Tool Hire, it's Wilf.
+Customer: Hello, I brought your tile saw back and nobody's given me the deposit yet. Yusra Haddow.
+Wilf: One moment. What was the deposit?
+Customer: £40.
+Wilf: And is that on a trade account?
+Customer: Yes, we've had one for years.
+Wilf: Was it back on time?
+Customer: Yes, on the dot.
+Wilf: No bother, you'll have all of it back by the morning.
+Customer: Right you are, bye.

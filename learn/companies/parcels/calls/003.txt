@@ -1,0 +1,9 @@
+Colin: Tarnside Parcels, Colin speaking.
+Customer: Hello, Farid Benning. I've got a cracked lamp here that was fine when it was sent.
+Colin: I can see it here, the one for Port Lorne.
+Colin: How long ago was it delivered?
+Customer: Must be 29 days. No, sorry, twenty-six days ago, I've got the card here.
+Colin: What did it cost, roughly?
+Customer: It was one hundred and forty-five pounds, I've still got the receipt.
+Colin: Unfortunately the answer's no on this, it needed to be reported sooner.
+Customer: Okay. Bye now.

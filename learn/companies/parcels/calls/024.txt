@@ -1,0 +1,10 @@
+Bridget: Tarnside Parcels, Bridget speaking.
+Customer: Hi, this is Greta Holm, my delivery was late and I missed the birthday because of it.
+Bridget: I can see it here, the one for Port Lorne.
+Bridget: How late was it?
+Customer: A day.
+Bridget: And what was it worth?
+Customer: I paid forty-eight pounds for it.
+Bridget: I've sent the delivery charge back to your card. We don't pay the value when it's only late.
+Customer: Alright, thanks.
+Bridget: Take care.

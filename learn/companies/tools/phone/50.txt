@@ -1,0 +1,12 @@
+Anneka: Ossel Tool Hire, it's Anneka.
+Customer: Hello, I brought your tile saw back and nobody's given me the deposit yet. Magda Olszak.
+Anneka: Let me find the ticket. How much did you leave with us?
+Customer: 40 pounds.
+Anneka: Do you have a trade account with us?
+Customer: Yes, we've had one for years.
+Anneka: Did it come back on the day it was due?
+Customer: Yeah, same day it said on the slip.
+Anneka: It says here it came back caked in muck.
+Customer: I'm parked on a yellow line, so quick as you can.
+Anneka: I'll knock off £15 for the cleaning and the rest is on its way to you.
+Customer: Right you are, bye.

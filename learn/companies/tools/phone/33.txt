@@ -1,0 +1,11 @@
+Wilf: Hello, Ossel's, Wilf here.
+Customer: Hello, I brought your cement mixer back and nobody's given me the deposit yet. Tam Rutherglen.
+Wilf: One moment. What was the deposit?
+Customer: I think it was one hundred and twenty pounds.
+Wilf: And is that on a trade account?
+Customer: No.
+Wilf: Was it back on time?
+Customer: No, it was 4 days late.
+Wilf: The lads have written that it was filthy.
+Wilf: I'm sorry, you've lost the deposit on that one, it was too late coming back.
+Customer: Cheers.

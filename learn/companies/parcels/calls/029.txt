@@ -1,0 +1,13 @@
+Yasmin: Hello, Tarnside claims, this is Yasmin, what can I do for you?
+Customer: Hi, it's Joan Tipple. A box turned up and it's been crushed, everything in it is broken.
+Yasmin: Right, let me get that up. What's the consignment number?
+Customer: Hang on, let me find it. TP5169.
+Yasmin: When did it arrive?
+Customer: Must be 23 days. No, sorry, 20 days ago, I've got the card here.
+Yasmin: Do you know the value of what was in it?
+Customer: Sixty pounds.
+Yasmin: Did you take a picture of the damage?
+Customer: Not yet, no.
+Yasmin: Okay, get me a photo first and then we'll sort it.
+Customer: Okay. Bye now.
+Yasmin: Bye.

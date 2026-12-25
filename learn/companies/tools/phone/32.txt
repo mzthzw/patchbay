@@ -1,0 +1,11 @@
+Anneka: Ossel Tool Hire, it's Anneka.
+Customer: It's Clive Fennimore, about the hedge cutter. When do I see my deposit?
+Anneka: Let me find the ticket. How much did you leave with us?
+Customer: £120.
+Anneka: And is that on a trade account?
+Customer: No, it was just for the house.
+Anneka: Was it back on time?
+Customer: Yeah, same day it said on the slip.
+Anneka: The lads have written that it was filthy.
+Anneka: I'll knock off £15 for the cleaning and the rest is on its way to you.
+Customer: Right you are, bye.

@@ -1,0 +1,11 @@
+Anneka: Ossel Tool Hire, it's Anneka.
+Customer: Hi Anneka, Petra Lindqvist. I dropped a hedge cutter back yesterday and I'm after my deposit.
+Anneka: Let me find the ticket. How much did you leave with us?
+Customer: 120 pounds.
+Anneka: And is that on a trade account?
+Customer: No.
+Anneka: Did it come back on the day it was due?
+Customer: Yeah, same day it said on the slip.
+Customer: It did burn out on me while I was using it, mind.
+Anneka: The workshop has to see it before we settle up. They'll be in touch.
+Customer: Fair enough.

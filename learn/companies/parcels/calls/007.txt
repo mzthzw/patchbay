@@ -1,0 +1,11 @@
+Bridget: Good morning, claims desk, you're talking to Bridget.
+Customer: Hi, Tobiah Marsh here, my parcel never came.
+Bridget: And where was it going?
+Customer: To Aldmere, it was.
+Bridget: How late is it now?
+Customer: Should've been here 9 days ago.
+Bridget: And what was it worth?
+Customer: Three hundred and forty pounds.
+Customer: My neighbour had one six weeks old and you paid her, you know.
+Bridget: It's not counted as lost yet, so I'd ask you to give it a few more days.
+Customer: Right. Well, thank you.

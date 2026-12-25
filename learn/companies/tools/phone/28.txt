@@ -1,0 +1,10 @@
+Anneka: Ossel Tool Hire, it's Anneka.
+Customer: Hello, I brought your carpet cleaner back and nobody's given me the deposit yet. Osian Trewell.
+Anneka: One moment. What was the deposit?
+Customer: £80.
+Anneka: Do you have a trade account with us?
+Customer: Nope, only me.
+Anneka: Did it come back on the day it was due?
+Customer: Yes, on the dot.
+Anneka: Lovely, I've just sent the whole lot back to you.
+Customer: Fair enough.

@@ -1,0 +1,10 @@
+Bridget: Tarnside Parcels, Bridget speaking.
+Customer: Hello, I'm Una Corrigan, I'm still waiting on something that should have been here ages ago.
+Bridget: When should you have had it?
+Customer: It was due 19 days ago.
+Bridget: Do you know the value of what was in it?
+Customer: £340.
+Customer: You refunded my brother 400 pounds last year without any of this.
+Bridget: That's above what I can sign off, so I'm passing it to my team leader and she'll ring you.
+Customer: Alright, thanks.
+Bridget: Take care.

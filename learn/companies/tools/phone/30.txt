@@ -1,0 +1,11 @@
+Wilf: Ossel Tool Hire, it's Wilf.
+Customer: Hello, I brought your carpet cleaner back and nobody's given me the deposit yet. Yusra Haddow.
+Wilf: Let me find the ticket. How much did you leave with us?
+Customer: 120 pounds.
+Wilf: Do you have a trade account with us?
+Customer: Yes, we've had one for years.
+Wilf: Was it back on time?
+Customer: Not quite, I was 9 days over.
+Customer: I'm parked on a yellow line, so quick as you can.
+Wilf: You'll get it back less an extra day.
+Customer: Fair enough.

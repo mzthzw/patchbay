@@ -1,0 +1,11 @@
+Wilf: Hello, Ossel's, Wilf here.
+Customer: Hello, I brought your tile saw back and nobody's given me the deposit yet. Clive Fennimore.
+Wilf: One moment. What was the deposit?
+Customer: £60.
+Wilf: Do you have a trade account with us?
+Customer: Yes, we've had one for years.
+Wilf: Was it back on time?
+Customer: No, it was one day late.
+Wilf: The lads have written that it was filthy.
+Wilf: I'll knock off £15 for the cleaning and the rest is on its way to you.
+Customer: Cheers.

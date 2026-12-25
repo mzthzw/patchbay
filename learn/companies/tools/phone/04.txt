@@ -1,0 +1,11 @@
+Wilf: Hello, Ossel's, Wilf here.
+Customer: It's Magda Olszak, about the tile saw. When do I see my deposit?
+Wilf: Let me find the ticket. How much did you leave with us?
+Customer: £40.
+Wilf: And is that on a trade account?
+Customer: Yeah, trade.
+Wilf: Did it come back on the day it was due?
+Customer: Yeah, same day it said on the slip.
+Customer: It did burn out on me while I was using it, mind.
+Wilf: I can't settle that today, it's gone over to the workshop to be looked at.
+Customer: Fair enough.

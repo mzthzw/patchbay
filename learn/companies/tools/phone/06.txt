@@ -1,0 +1,11 @@
+Wilf: Ossel Tool Hire, it's Wilf.
+Customer: Hello, I brought your hedge cutter back and nobody's given me the deposit yet. Brid Kinnaird.
+Wilf: Let me find the ticket. How much did you leave with us?
+Customer: I think it was eighty pounds.
+Wilf: And is that on a trade account?
+Customer: Yes, we've had one for years.
+Wilf: Did it come back on the day it was due?
+Customer: Yeah, same day it said on the slip.
+Customer: My brother-in-law got his back the same afternoon, just saying.
+Wilf: That's all in order, Brid. The full deposit will be with you tomorrow.
+Customer: Cheers.

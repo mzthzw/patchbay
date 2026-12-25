@@ -1,0 +1,14 @@
+Colin: Hello, Tarnside claims, this is Colin, what can I do for you?
+Customer: Oh hi. Una Corrigan here. The parcel you brought me was soaking wet and it's ruined.
+Colin: And where was it going?
+Customer: To Nether Wick, it was.
+Colin: When did it arrive?
+Customer: Must be twenty-four days. No, sorry, twenty-one days ago, I've got the card here.
+Colin: What did it cost, roughly?
+Customer: £35.
+Colin: Have you got a photo of it?
+Customer: I've got loads, I emailed them.
+Colin: Okay Una, that's all fine, I've put the refund through for you.
+Customer: When will I see the money?
+Colin: It's three to five working days, back on the same card.
+Customer: Right. Well, thank you.

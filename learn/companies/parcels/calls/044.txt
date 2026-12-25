@@ -1,0 +1,15 @@
+Bridget: Hello, Tarnside claims, this is Bridget, what can I do for you?
+Customer: Yeah hello, my name's Tobiah Marsh, I had a delivery from you and the thing inside is smashed to bits.
+Bridget: And where was it going?
+Customer: Nether Wick.
+Bridget: What day did you get it?
+Customer: It came 18 days ago.
+Bridget: What did it cost, roughly?
+Customer: It was 130 quid, I've still got the receipt.
+Customer: You refunded my brother 400 pounds last year without any of this.
+Bridget: Have you got a photo of it?
+Customer: Yeah, I took one when I opened it.
+Bridget: Right, I'm refunding that now, the full amount.
+Customer: When will I see the money?
+Bridget: Three to five working days.
+Customer: Oh that's a pity. Bye.

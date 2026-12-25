@@ -1,0 +1,11 @@
+Colin: Tarnside Parcels, Colin speaking.
+Customer: Oh hi. Kwame Astley here. The parcel you brought me was soaking wet and it's ruined.
+Colin: How long ago was it delivered?
+Customer: It came twenty days ago.
+Colin: Do you know the value of what was in it?
+Customer: I paid one hundred and fifty-five pounds for it.
+Colin: Did you take a picture of the damage?
+Customer: Yes, I sent it over this morning.
+Colin: It's gone to Marion, our team leader, because of the amount. You'll hear by tomorrow.
+Customer: Oh that's a pity. Bye.
+Colin: Bye.

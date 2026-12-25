@@ -1,0 +1,11 @@
+Anneka: Ossel Tool Hire, it's Anneka.
+Customer: It's Joss Merriden, about the hedge cutter. When do I see my deposit?
+Anneka: One moment. What was the deposit?
+Customer: £40.
+Anneka: And is that on a trade account?
+Customer: No.
+Anneka: Was it back on time?
+Customer: Not quite, I was 6 days over.
+Customer: I'm parked on a yellow line, so quick as you can.
+Anneka: With it being that late we keep the deposit, I'm afraid.
+Customer: Cheers.

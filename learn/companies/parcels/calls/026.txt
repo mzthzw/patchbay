@@ -1,0 +1,15 @@
+Yasmin: Good morning, claims desk, you're talking to Yasmin.
+Customer: Oh hi. Piers Lodden here. The parcel you brought me was soaking wet and it's ruined.
+Yasmin: And where was it going?
+Customer: To Kestle Bay, it was.
+Yasmin: What day did you get it?
+Customer: It came six days ago.
+Yasmin: What did it cost, roughly?
+Customer: I paid seventy-five pounds for it.
+Yasmin: Have you got a photo of it?
+Customer: Yes, I sent it over this morning.
+Yasmin: Okay Piers, that's all fine, I've put the refund through for you.
+Customer: When will I see the money?
+Yasmin: It's three to five working days, back on the same card.
+Customer: Alright, thanks.
+Yasmin: Take care.

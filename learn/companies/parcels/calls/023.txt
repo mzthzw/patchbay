@@ -1,0 +1,11 @@
+Colin: Good morning, claims desk, you're talking to Colin.
+Customer: Hi, Piers Lodden here, my parcel never came.
+Colin: Oh no. Have you got the number on the label?
+Customer: Hang on, let me find it. TP2164.
+Colin: How late is it now?
+Customer: It's three days overdue.
+Colin: What did it cost, roughly?
+Customer: I paid £75 for it.
+Colin: It's not counted as lost yet, so I'd ask you to give it a few more days.
+Customer: Alright, thanks.
+Colin: Take care.

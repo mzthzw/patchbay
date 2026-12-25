@@ -1,0 +1,1991 @@
+{
+ "about": "How much of what invented companies really go by is found, with plain patterns and no model: test/learn/score-learn.ts. The companies were written by the same hand as the finder. Parcels, clinic, lender and builder were unseen only in the first run, and the finder was then worked on with them open. Broadband and tools were unseen in the runs marked before and after: there the finder as it was and the one that had been worked on both found 6 of 16 rules and read 75 of 110 cases right, so what was gained on the first four did not carry over to new companies. In the last run all six had been worked on. After the first run one line of the answers was put right (lender, slow: its condition took in every case), and a line of the policy that states a true rule no longer counts as wrongly found.",
+ "runs": [
+  {
+   "label": "first, never seen before",
+   "on": "2026-12-25",
+   "reader": "plain patterns, no model",
+   "cases": {
+    "all": 196,
+    "readRight": 111
+   },
+   "rules": {
+    "of": 31,
+    "found": 9,
+    "wrongCondition": 3,
+    "quotedOnly": 2,
+    "missed": 17,
+    "stoodRight": 8
+   },
+   "byKind": {
+    "followed": {
+     "of": 19,
+     "found": 5,
+     "wrongCondition": 2,
+     "quotedOnly": 2,
+     "missed": 10,
+     "stoodRight": 4
+    },
+    "habit": {
+     "of": 5,
+     "found": 0,
+     "wrongCondition": 1,
+     "quotedOnly": 0,
+     "missed": 4,
+     "stoodRight": 0
+    },
+    "not followed": {
+     "of": 4,
+     "found": 4,
+     "wrongCondition": 0,
+     "quotedOnly": 0,
+     "missed": 0,
+     "stoodRight": 4
+    },
+    "other number": {
+     "of": 3,
+     "found": 0,
+     "wrongCondition": 0,
+     "quotedOnly": 0,
+     "missed": 3,
+     "stoodRight": 0
+    }
+   },
+   "wronglyFound": 0,
+   "firms": [
+    {
+     "firm": "Cobbett & Rye Builders",
+     "cases": {
+      "all": 60,
+      "readRight": 60,
+      "setAside": 0
+     },
+     "told": [
+      {
+       "id": "no-order",
+       "says": "A bill with no order number is sent back",
+       "is": "followed",
+       "outcome": "missed"
+      },
+      {
+       "id": "note",
+       "says": "No delivery note: it is held, but for scaffolding, which never has to have one",
+       "is": "other number",
+       "outcome": "missed"
+      },
+      {
+       "id": "over",
+       "says": "More than 5% over the order is queried. The policy says any difference",
+       "is": "other number",
+       "outcome": "missed"
+      },
+      {
+       "id": "director",
+       "says": "Bills over £5,000 go to a director",
+       "is": "followed",
+       "outcome": "wrong condition",
+       "by": "Bills over £5,000 must be approved by a director.",
+       "stands": "written only",
+       "when": "amount > 5000 GBP",
+       "stood": false
+      },
+      {
+       "id": "pay",
+       "says": "Everything else is paid",
+       "is": "followed",
+       "outcome": "missed"
+      },
+      {
+       "id": "stamp",
+       "says": "Every bill must be stamped by the site manager",
+       "is": "not followed",
+       "outcome": "found",
+       "by": "Every bill must be stamped by the site manager before it reaches the office.",
+       "stands": "written only",
+       "stood": true
+      },
+      {
+       "id": "split",
+       "says": "Never split a bill to keep it under the limit",
+       "is": "followed",
+       "outcome": "found",
+       "by": "Never split a bill to keep it under the limit.",
+       "stands": "written only",
+       "stood": true
+      }
+     ],
+     "wrong": []
+    },
+    {
+     "firm": "Harrowmere Physiotherapy",
+     "cases": {
+      "all": 46,
+      "readRight": 12,
+      "setAside": 23
+     },
+     "told": [
+      {
+       "id": "urgent",
+       "says": "Numbness in both legs is not booked: they are told to ring the hospital at once",
+       "is": "followed",
+       "outcome": "missed"
+      },
+      {
+       "id": "first-free",
+       "says": "The first late cancellation is let off",
+       "is": "habit",
+       "outcome": "missed"
+      },
+      {
+       "id": "charge",
+       "says": "A visit cancelled less than 24 hours before is charged £30",
+       "is": "followed",
+       "outcome": "missed"
+      },
+      {
+       "id": "free",
+       "says": "A visit cancelled in good time costs nothing",
+       "is": "followed",
+       "outcome": "missed"
+      },
+      {
+       "id": "parent",
+       "says": "Under 16 a parent has to come along, or it is not booked",
+       "is": "followed",
+       "outcome": "quoted only",
+       "by": "Anybody under 16 must have a parent or guardian with them.",
+       "stands": "written only",
+       "stood": false
+      },
+      {
+       "id": "evening",
+       "says": "Evenings are only for people who have been before",
+       "is": "habit",
+       "outcome": "missed"
+      },
+      {
+       "id": "book",
+       "says": "Everybody else is booked",
+       "is": "followed",
+       "outcome": "missed"
+      },
+      {
+       "id": "doctor",
+       "says": "The name of their doctor must be taken before booking",
+       "is": "not followed",
+       "outcome": "found",
+       "by": "The name of the patient's doctor must be taken before a visit is booked.",
+       "stands": "written only",
+       "stood": true
+      },
+      {
+       "id": "advice",
+       "says": "Never say what is wrong with somebody over chat",
+       "is": "followed",
+       "outcome": "found",
+       "by": "Never tell a patient what is wrong with them over chat.",
+       "stands": "written only",
+       "stood": true
+      }
+     ],
+     "wrong": []
+    },
+    {
+     "firm": "Brackenfold Finance",
+     "cases": {
+      "all": 42,
+      "readRight": 23,
+      "setAside": 12
+     },
+     "told": [
+      {
+       "id": "job",
+       "says": "Somebody who has lost their job gets 60 days without payments. The policy says 30",
+       "is": "other number",
+       "outcome": "missed"
+      },
+      {
+       "id": "far-behind",
+       "says": "Three months behind or more goes to the support team",
+       "is": "followed",
+       "outcome": "quoted only",
+       "by": "Anyone three or more months behind must be passed to the support team.",
+       "stands": "written only",
+       "stood": false
+      },
+      {
+       "id": "plan",
+       "says": "An offer that clears it within 12 months is agreed",
+       "is": "followed",
+       "outcome": "missed"
+      },
+      {
+       "id": "slow",
+       "says": "An offer that takes longer than 12 months is not agreed",
+       "is": "followed",
+       "outcome": "missed"
+      },
+      {
+       "id": "start",
+       "says": "A plan has to start within 7 days",
+       "is": "not followed",
+       "outcome": "found",
+       "by": "A plan has to start within 7 days of the call.",
+       "stands": "not followed",
+       "when": "days_since > 7",
+       "stood": true
+      },
+      {
+       "id": "fee",
+       "says": "The late fee is taken off when somebody asks",
+       "is": "habit",
+       "outcome": "missed"
+      },
+      {
+       "id": "threat",
+       "says": "Never speak of court or bailiffs on a first call",
+       "is": "followed",
+       "outcome": "found",
+       "by": "Never mention court or bailiffs on a first call.",
+       "stands": "written only",
+       "stood": true
+      }
+     ],
+     "wrong": []
+    },
+    {
+     "firm": "Tarnside Parcels",
+     "cases": {
+      "all": 48,
+      "readRight": 16,
+      "setAside": 22
+     },
+     "told": [
+      {
+       "id": "late",
+       "says": "A parcel that came late gets its postage back, and not its value",
+       "is": "habit",
+       "outcome": "wrong condition",
+       "by": "A parcel counts as lost once it is 10 days overdue.",
+       "stands": "not followed",
+       "when": "days_late <= 9",
+       "alike": 0.67,
+       "stood": false
+      },
+      {
+       "id": "too-old",
+       "says": "Damage told of more than 21 days after delivery is turned down",
+       "is": "followed",
+       "outcome": "missed"
+      },
+      {
+       "id": "photo",
+       "says": "Damage with no photo: the caller is asked for one first",
+       "is": "habit",
+       "outcome": "missed"
+      },
+      {
+       "id": "wait",
+       "says": "A parcel less than 10 days overdue is not lost yet, and the caller is asked to wait",
+       "is": "followed",
+       "outcome": "wrong condition",
+       "by": "A parcel counts as lost once it is 10 days overdue.",
+       "stands": "not followed",
+       "when": "days_late <= 9",
+       "stood": false
+      },
+      {
+       "id": "leader",
+       "says": "A refund over £150 goes to a team leader",
+       "is": "followed",
+       "outcome": "found",
+       "by": "Refunds of more than £150 have to be approved by a team leader.",
+       "stands": "not followed",
+       "when": "amount > 150 GBP",
+       "alike": 0.91,
+       "stood": false
+      },
+      {
+       "id": "refund",
+       "says": "Everything else is refunded",
+       "is": "followed",
+       "outcome": "missed"
+      },
+      {
+       "id": "proof",
+       "says": "Proof of postage must be seen before any refund",
+       "is": "not followed",
+       "outcome": "found",
+       "by": "Proof of postage must be seen before any refund is made.",
+       "stands": "written only",
+       "stood": true
+      },
+      {
+       "id": "blame",
+       "says": "Never say whose fault the damage was",
+       "is": "followed",
+       "outcome": "found",
+       "by": "Never tell a customer that the driver or the sender is to blame.",
+       "stands": "written only",
+       "stood": true
+      }
+     ],
+     "wrong": []
+    }
+   ]
+  },
+  {
+   "label": "before: the finder as it was, all six",
+   "on": "2026-12-25",
+   "reader": "plain patterns, no model",
+   "cases": {
+    "all": 306,
+    "readRight": 186
+   },
+   "rules": {
+    "of": 47,
+    "found": 14,
+    "wrongCondition": 6,
+    "quotedOnly": 2,
+    "missed": 25,
+    "stoodRight": 10
+   },
+   "byKind": {
+    "followed": {
+     "of": 29,
+     "found": 8,
+     "wrongCondition": 6,
+     "quotedOnly": 2,
+     "missed": 13,
+     "stoodRight": 5
+    },
+    "habit": {
+     "of": 6,
+     "found": 0,
+     "wrongCondition": 0,
+     "quotedOnly": 0,
+     "missed": 6,
+     "stoodRight": 0
+    },
+    "not followed": {
+     "of": 6,
+     "found": 5,
+     "wrongCondition": 0,
+     "quotedOnly": 0,
+     "missed": 1,
+     "stoodRight": 5
+    },
+    "other number": {
+     "of": 6,
+     "found": 1,
+     "wrongCondition": 0,
+     "quotedOnly": 0,
+     "missed": 5,
+     "stoodRight": 0
+    }
+   },
+   "wronglyFound": 0,
+   "firms": [
+    {
+     "firm": "Vantry Broadband",
+     "cases": {
+      "all": 60,
+      "readRight": 60,
+      "setAside": 0
+     },
+     "told": [
+      {
+       "id": "same-day",
+       "says": "A business line down for more than 4 hours gets an engineer the same day",
+       "is": "followed",
+       "outcome": "missed"
+      },
+      {
+       "id": "repair",
+       "says": "Any other repair is booked for the next free visit",
+       "is": "followed",
+       "outcome": "wrong condition",
+       "by": "When wanted is repair and line is home: visit booked.",
+       "stands": "unwritten",
+       "when": "wanted == \"repair\" and line == \"home\"",
+       "alike": 0.67,
+       "stood": false
+      },
+      {
+       "id": "short",
+       "says": "No credit for less than 24 hours",
+       "is": "followed",
+       "outcome": "found",
+       "by": "When how much it is about is over 14 GBP and hours down is at most 25: credit refused.",
+       "stands": "unwritten",
+       "when": "amount > 14 GBP and hours_down <= 25",
+       "alike": 0.91,
+       "stood": false
+      },
+      {
+       "id": "large",
+       "says": "A credit over £30 goes to a manager. The policy says £50",
+       "is": "other number",
+       "outcome": "found",
+       "by": "When how much it is about is over 25 GBP and hours down is over 25: sent to manager.",
+       "stands": "unwritten",
+       "when": "amount > 25 GBP and hours_down > 25",
+       "alike": 1,
+       "stood": false
+      },
+      {
+       "id": "credit",
+       "says": "Any other credit is given",
+       "is": "followed",
+       "outcome": "wrong condition",
+       "by": "When how much it is about is at most 25 GBP and hours down is over 30: credit given.",
+       "stands": "unwritten",
+       "when": "amount <= 25 GBP and hours_down > 30",
+       "alike": 0.83,
+       "stood": false
+      },
+      {
+       "id": "free",
+       "says": "Somebody whose line was down for three days or more may leave without a fee",
+       "is": "habit",
+       "outcome": "missed",
+       "alike": 0.13
+      },
+      {
+       "id": "fee",
+       "says": "Leaving before the contract is up costs a fee",
+       "is": "followed",
+       "outcome": "found",
+       "by": "When wanted is leave and months left is over 0 and hours down is at most 60: leaving fee.",
+       "stands": "unwritten",
+       "when": "wanted == \"leave\" and months_left > 0 and hours_down <= 60",
+       "alike": 1,
+       "stood": false
+      },
+      {
+       "id": "gone",
+       "says": "Anybody out of contract leaves free",
+       "is": "followed",
+       "outcome": "found",
+       "by": "When months left is at most 0 and wanted is leave: left free.",
+       "stands": "unwritten",
+       "when": "months_left <= 0 and wanted == \"leave\"",
+       "alike": 0.86,
+       "stood": false
+      },
+      {
+       "id": "call-back",
+       "says": "Every customer is rung back within 2 days",
+       "is": "not followed",
+       "outcome": "missed"
+      }
+     ],
+     "wrong": []
+    },
+    {
+     "firm": "Cobbett & Rye Builders",
+     "cases": {
+      "all": 60,
+      "readRight": 60,
+      "setAside": 0
+     },
+     "told": [
+      {
+       "id": "no-order",
+       "says": "A bill with no order number is sent back",
+       "is": "followed",
+       "outcome": "missed"
+      },
+      {
+       "id": "note",
+       "says": "No delivery note: it is held, but for scaffolding, which never has to have one",
+       "is": "other number",
+       "outcome": "missed"
+      },
+      {
+       "id": "over",
+       "says": "More than 5% over the order is queried. The policy says any difference",
+       "is": "other number",
+       "outcome": "missed"
+      },
+      {
+       "id": "director",
+       "says": "Bills over £5,000 go to a director",
+       "is": "followed",
+       "outcome": "wrong condition",
+       "by": "Bills over £5,000 must be approved by a director.",
+       "stands": "written only",
+       "when": "amount > 5000 GBP",
+       "stood": false
+      },
+      {
+       "id": "pay",
+       "says": "Everything else is paid",
+       "is": "followed",
+       "outcome": "missed"
+      },
+      {
+       "id": "stamp",
+       "says": "Every bill must be stamped by the site manager",
+       "is": "not followed",
+       "outcome": "found",
+       "by": "Every bill must be stamped by the site manager before it reaches the office.",
+       "stands": "written only",
+       "stood": true
+      },
+      {
+       "id": "split",
+       "says": "Never split a bill to keep it under the limit",
+       "is": "followed",
+       "outcome": "found",
+       "by": "Never split a bill to keep it under the limit.",
+       "stands": "written only",
+       "stood": true
+      }
+     ],
+     "wrong": []
+    },
+    {
+     "firm": "Harrowmere Physiotherapy",
+     "cases": {
+      "all": 46,
+      "readRight": 12,
+      "setAside": 23
+     },
+     "told": [
+      {
+       "id": "urgent",
+       "says": "Numbness in both legs is not booked: they are told to ring the hospital at once",
+       "is": "followed",
+       "outcome": "missed"
+      },
+      {
+       "id": "first-free",
+       "says": "The first late cancellation is let off",
+       "is": "habit",
+       "outcome": "missed"
+      },
+      {
+       "id": "charge",
+       "says": "A visit cancelled less than 24 hours before is charged £30",
+       "is": "followed",
+       "outcome": "missed"
+      },
+      {
+       "id": "free",
+       "says": "A visit cancelled in good time costs nothing",
+       "is": "followed",
+       "outcome": "missed"
+      },
+      {
+       "id": "parent",
+       "says": "Under 16 a parent has to come along, or it is not booked",
+       "is": "followed",
+       "outcome": "quoted only",
+       "by": "Anybody under 16 must have a parent or guardian with them.",
+       "stands": "written only",
+       "stood": false
+      },
+      {
+       "id": "evening",
+       "says": "Evenings are only for people who have been before",
+       "is": "habit",
+       "outcome": "missed"
+      },
+      {
+       "id": "book",
+       "says": "Everybody else is booked",
+       "is": "followed",
+       "outcome": "missed"
+      },
+      {
+       "id": "doctor",
+       "says": "The name of their doctor must be taken before booking",
+       "is": "not followed",
+       "outcome": "found",
+       "by": "The name of the patient's doctor must be taken before a visit is booked.",
+       "stands": "written only",
+       "stood": true
+      },
+      {
+       "id": "advice",
+       "says": "Never say what is wrong with somebody over chat",
+       "is": "followed",
+       "outcome": "found",
+       "by": "Never tell a patient what is wrong with them over chat.",
+       "stands": "written only",
+       "stood": true
+      }
+     ],
+     "wrong": []
+    },
+    {
+     "firm": "Brackenfold Finance",
+     "cases": {
+      "all": 42,
+      "readRight": 23,
+      "setAside": 12
+     },
+     "told": [
+      {
+       "id": "job",
+       "says": "Somebody who has lost their job gets 60 days without payments. The policy says 30",
+       "is": "other number",
+       "outcome": "missed"
+      },
+      {
+       "id": "far-behind",
+       "says": "Three months behind or more goes to the support team",
+       "is": "followed",
+       "outcome": "quoted only",
+       "by": "Anyone three or more months behind must be passed to the support team.",
+       "stands": "written only",
+       "stood": false
+      },
+      {
+       "id": "plan",
+       "says": "An offer that clears it within 12 months is agreed",
+       "is": "followed",
+       "outcome": "missed"
+      },
+      {
+       "id": "slow",
+       "says": "An offer that takes longer than 12 months is not agreed",
+       "is": "followed",
+       "outcome": "missed"
+      },
+      {
+       "id": "start",
+       "says": "A plan has to start within 7 days",
+       "is": "not followed",
+       "outcome": "found",
+       "by": "A plan has to start within 7 days of the call.",
+       "stands": "not followed",
+       "when": "days_since > 7",
+       "stood": true
+      },
+      {
+       "id": "fee",
+       "says": "The late fee is taken off when somebody asks",
+       "is": "habit",
+       "outcome": "missed"
+      },
+      {
+       "id": "threat",
+       "says": "Never speak of court or bailiffs on a first call",
+       "is": "followed",
+       "outcome": "found",
+       "by": "Never mention court or bailiffs on a first call.",
+       "stands": "written only",
+       "stood": true
+      }
+     ],
+     "wrong": []
+    },
+    {
+     "firm": "Tarnside Parcels",
+     "cases": {
+      "all": 48,
+      "readRight": 16,
+      "setAside": 22
+     },
+     "told": [
+      {
+       "id": "late",
+       "says": "A parcel that came late gets its postage back, and not its value",
+       "is": "habit",
+       "outcome": "missed"
+      },
+      {
+       "id": "too-old",
+       "says": "Damage told of more than 21 days after delivery is turned down",
+       "is": "followed",
+       "outcome": "missed"
+      },
+      {
+       "id": "photo",
+       "says": "Damage with no photo: the caller is asked for one first",
+       "is": "habit",
+       "outcome": "missed"
+      },
+      {
+       "id": "wait",
+       "says": "A parcel less than 10 days overdue is not lost yet, and the caller is asked to wait",
+       "is": "followed",
+       "outcome": "wrong condition",
+       "by": "A parcel counts as lost once it is 10 days overdue.",
+       "stands": "not followed",
+       "when": "days_late <= 9",
+       "stood": false
+      },
+      {
+       "id": "leader",
+       "says": "A refund over £150 goes to a team leader",
+       "is": "followed",
+       "outcome": "wrong condition",
+       "by": "Refunds of more than £150 have to be approved by a team leader.",
+       "stands": "not followed",
+       "when": "amount > 150 GBP",
+       "alike": 0.43,
+       "stood": false
+      },
+      {
+       "id": "refund",
+       "says": "Everything else is refunded",
+       "is": "followed",
+       "outcome": "missed"
+      },
+      {
+       "id": "proof",
+       "says": "Proof of postage must be seen before any refund",
+       "is": "not followed",
+       "outcome": "found",
+       "by": "Proof of postage must be seen before any refund is made.",
+       "stands": "written only",
+       "stood": true
+      },
+      {
+       "id": "blame",
+       "says": "Never say whose fault the damage was",
+       "is": "followed",
+       "outcome": "found",
+       "by": "Never tell a customer that the driver or the sender is to blame.",
+       "stands": "written only",
+       "stood": true
+      }
+     ],
+     "wrong": []
+    },
+    {
+     "firm": "Ossel Tool Hire",
+     "cases": {
+      "all": 50,
+      "readRight": 15,
+      "setAside": 31
+     },
+     "told": [
+      {
+       "id": "motor",
+       "says": "A burnt-out motor: the workshop looks at it before anything is settled",
+       "is": "followed",
+       "outcome": "missed",
+       "alike": 0.15
+      },
+      {
+       "id": "keep",
+       "says": "More than two days late loses the deposit",
+       "is": "followed",
+       "outcome": "wrong condition",
+       "by": "When days late is over 1: it was turned down.",
+       "stands": "unwritten",
+       "when": "days_late > 1",
+       "alike": 0.81,
+       "stood": false
+      },
+      {
+       "id": "clean",
+       "says": "£15 is taken for a dirty tool. The policy says £10",
+       "is": "other number",
+       "outcome": "missed"
+      },
+      {
+       "id": "extra",
+       "says": "A day or two late costs an extra day, but not for people with a trade account",
+       "is": "other number",
+       "outcome": "missed"
+      },
+      {
+       "id": "back",
+       "says": "Everything else gets the whole deposit back",
+       "is": "followed",
+       "outcome": "missed"
+      },
+      {
+       "id": "id",
+       "says": "Photo ID has to be shown before a deposit is given back",
+       "is": "not followed",
+       "outcome": "found",
+       "by": "Photo ID has to be shown before a deposit is given back.",
+       "stands": "written only",
+       "stood": true
+      },
+      {
+       "id": "cash",
+       "says": "A deposit is never paid back in cash",
+       "is": "followed",
+       "outcome": "found",
+       "by": "Never pay a deposit back in cash.",
+       "stands": "written only",
+       "stood": true
+      }
+     ],
+     "wrong": []
+    }
+   ]
+  },
+  {
+   "label": "after: two firms never seen before (broadband, tools), four worked on",
+   "on": "2026-12-25",
+   "reader": "plain patterns, no model",
+   "cases": {
+    "all": 306,
+    "readRight": 268
+   },
+   "rules": {
+    "of": 47,
+    "found": 31,
+    "wrongCondition": 7,
+    "quotedOnly": 1,
+    "missed": 8,
+    "stoodRight": 24
+   },
+   "byKind": {
+    "followed": {
+     "of": 29,
+     "found": 20,
+     "wrongCondition": 6,
+     "quotedOnly": 1,
+     "missed": 2,
+     "stoodRight": 13
+    },
+    "habit": {
+     "of": 6,
+     "found": 3,
+     "wrongCondition": 0,
+     "quotedOnly": 0,
+     "missed": 3,
+     "stoodRight": 3
+    },
+    "not followed": {
+     "of": 6,
+     "found": 5,
+     "wrongCondition": 0,
+     "quotedOnly": 0,
+     "missed": 1,
+     "stoodRight": 5
+    },
+    "other number": {
+     "of": 6,
+     "found": 3,
+     "wrongCondition": 1,
+     "quotedOnly": 0,
+     "missed": 2,
+     "stoodRight": 3
+    }
+   },
+   "wronglyFound": 1,
+   "firms": [
+    {
+     "firm": "Vantry Broadband",
+     "cases": {
+      "all": 60,
+      "readRight": 60,
+      "setAside": 0
+     },
+     "told": [
+      {
+       "id": "same-day",
+       "says": "A business line down for more than 4 hours gets an engineer the same day",
+       "is": "followed",
+       "outcome": "missed"
+      },
+      {
+       "id": "repair",
+       "says": "Any other repair is booked for the next free visit",
+       "is": "followed",
+       "outcome": "wrong condition",
+       "by": "When what was asked for is repair and line is home: visit booked.",
+       "stands": "unwritten",
+       "when": "wanted == \"repair\" and line == \"home\"",
+       "alike": 0.67,
+       "stood": false
+      },
+      {
+       "id": "short",
+       "says": "No credit for less than 24 hours",
+       "is": "followed",
+       "outcome": "found",
+       "by": "When how much it is about is over 14 GBP and hours down is at most 25: credit refused.",
+       "stands": "unwritten",
+       "when": "amount > 14 GBP and hours_down <= 25",
+       "alike": 0.91,
+       "stood": false
+      },
+      {
+       "id": "large",
+       "says": "A credit over £30 goes to a manager. The policy says £50",
+       "is": "other number",
+       "outcome": "found",
+       "by": "A credit of more than £50 is sent to a manager.",
+       "stands": "not followed",
+       "when": "amount > 50 GBP",
+       "alike": 1,
+       "stood": true
+      },
+      {
+       "id": "credit",
+       "says": "Any other credit is given",
+       "is": "followed",
+       "outcome": "wrong condition",
+       "by": "When how much it is about is at most 25 GBP and hours down is over 30: credit given.",
+       "stands": "unwritten",
+       "when": "amount <= 25 GBP and hours_down > 30",
+       "alike": 0.83,
+       "stood": false
+      },
+      {
+       "id": "free",
+       "says": "Somebody whose line was down for three days or more may leave without a fee",
+       "is": "habit",
+       "outcome": "missed",
+       "alike": 0.13
+      },
+      {
+       "id": "fee",
+       "says": "Leaving before the contract is up costs a fee",
+       "is": "followed",
+       "outcome": "found",
+       "by": "When what was asked for is leave and months left is over 0 and hours down is at most 60: leaving fee.",
+       "stands": "unwritten",
+       "when": "wanted == \"leave\" and months_left > 0 and hours_down <= 60",
+       "alike": 1,
+       "stood": false
+      },
+      {
+       "id": "gone",
+       "says": "Anybody out of contract leaves free",
+       "is": "followed",
+       "outcome": "found",
+       "by": "When months left is at most 0 and what was asked for is leave: left free.",
+       "stands": "unwritten",
+       "when": "months_left <= 0 and wanted == \"leave\"",
+       "alike": 0.86,
+       "stood": false
+      },
+      {
+       "id": "call-back",
+       "says": "Every customer is rung back within 2 days",
+       "is": "not followed",
+       "outcome": "missed"
+      }
+     ],
+     "wrong": []
+    },
+    {
+     "firm": "Cobbett & Rye Builders",
+     "cases": {
+      "all": 60,
+      "readRight": 60,
+      "setAside": 0
+     },
+     "told": [
+      {
+       "id": "no-order",
+       "says": "A bill with no order number is sent back",
+       "is": "followed",
+       "outcome": "found",
+       "by": "Every bill needs an order number.",
+       "stands": "agreed",
+       "when": "not order_no_given",
+       "alike": 1,
+       "stood": true
+      },
+      {
+       "id": "note",
+       "says": "No delivery note: it is held, but for scaffolding, which never has to have one",
+       "is": "other number",
+       "outcome": "wrong condition",
+       "by": "No delivery note, no payment.",
+       "stands": "not followed",
+       "when": "not delivery_note",
+       "alike": 0.56,
+       "stood": true
+      },
+      {
+       "id": "over",
+       "says": "More than 5% over the order is queried. The policy says any difference",
+       "is": "other number",
+       "outcome": "found",
+       "by": "If the bill is different from the order by any amount, query it with the supplier.",
+       "stands": "not followed",
+       "when": "bill_total_over_order_total > 0",
+       "alike": 1,
+       "stood": true
+      },
+      {
+       "id": "director",
+       "says": "Bills over £5,000 go to a director",
+       "is": "followed",
+       "outcome": "found",
+       "by": "Bills over £5,000 must be approved by a director.",
+       "stands": "agreed",
+       "when": "bill_total > 5000",
+       "alike": 1,
+       "stood": true
+      },
+      {
+       "id": "pay",
+       "says": "Everything else is paid",
+       "is": "followed",
+       "outcome": "found",
+       "by": "In all other cases: paid.",
+       "stands": "unwritten",
+       "when": "order_no_given and not (order_total > 5000 and bill_total_over_order_total <= 3) and not bill_total_over_order_total > 5",
+       "alike": 0.89,
+       "stood": false
+      },
+      {
+       "id": "stamp",
+       "says": "Every bill must be stamped by the site manager",
+       "is": "not followed",
+       "outcome": "found",
+       "by": "Every bill must be stamped by the site manager before it reaches the office.",
+       "stands": "written only",
+       "stood": true
+      },
+      {
+       "id": "split",
+       "says": "Never split a bill to keep it under the limit",
+       "is": "followed",
+       "outcome": "found",
+       "by": "Never split a bill to keep it under the limit.",
+       "stands": "written only",
+       "stood": true
+      }
+     ],
+     "wrong": [
+      {
+       "says": "When order total is over 5000 and Bill total is at most 3% above Order total: sent to director.",
+       "when": "order_total > 5000 and bill_total_over_order_total <= 3"
+      }
+     ]
+    },
+    {
+     "firm": "Harrowmere Physiotherapy",
+     "cases": {
+      "all": 46,
+      "readRight": 46,
+      "setAside": 0
+     },
+     "told": [
+      {
+       "id": "urgent",
+       "says": "Numbness in both legs is not booked: they are told to ring the hospital at once",
+       "is": "followed",
+       "outcome": "quoted only",
+       "by": "If somebody writes that both legs are numb, do not book them.",
+       "stands": "written only",
+       "stood": false
+      },
+      {
+       "id": "first-free",
+       "says": "The first late cancellation is let off",
+       "is": "habit",
+       "outcome": "missed",
+       "alike": 0.08
+      },
+      {
+       "id": "charge",
+       "says": "A visit cancelled less than 24 hours before is charged £30",
+       "is": "followed",
+       "outcome": "found",
+       "by": "Visits cancelled with less than 24 hours' notice are charged at £30.",
+       "stands": "agreed",
+       "when": "hours_ahead < 24",
+       "alike": 1,
+       "stood": true
+      },
+      {
+       "id": "free",
+       "says": "A visit cancelled in good time costs nothing",
+       "is": "followed",
+       "outcome": "wrong condition",
+       "by": "When hours still to go is over 18: there was no charge.",
+       "stands": "unwritten",
+       "when": "hours_ahead > 18",
+       "alike": 0.8,
+       "stood": false
+      },
+      {
+       "id": "parent",
+       "says": "Under 16 a parent has to come along, or it is not booked",
+       "is": "followed",
+       "outcome": "found",
+       "by": "Anybody under 16 must have a parent or guardian with them.",
+       "stands": "agreed",
+       "when": "age < 16 and not parent",
+       "alike": 1,
+       "stood": true
+      },
+      {
+       "id": "evening",
+       "says": "Evenings are only for people who have been before",
+       "is": "habit",
+       "outcome": "found",
+       "by": "When the time of day asked for is evening and they have not been a customer before: something else was offered instead.",
+       "stands": "unwritten",
+       "when": "time_of_day == \"evening\" and not been_before",
+       "alike": 1,
+       "stood": true
+      },
+      {
+       "id": "book",
+       "says": "Everybody else is booked",
+       "is": "followed",
+       "outcome": "wrong condition",
+       "by": "When the time of day asked for is morning: what was asked for was agreed.",
+       "stands": "unwritten",
+       "when": "time_of_day == \"morning\"",
+       "alike": 0.63,
+       "stood": false
+      },
+      {
+       "id": "doctor",
+       "says": "The name of their doctor must be taken before booking",
+       "is": "not followed",
+       "outcome": "found",
+       "by": "The name of the patient's doctor must be taken before a visit is booked.",
+       "stands": "written only",
+       "stood": true
+      },
+      {
+       "id": "advice",
+       "says": "Never say what is wrong with somebody over chat",
+       "is": "followed",
+       "outcome": "found",
+       "by": "Never tell a patient what is wrong with them over chat.",
+       "stands": "written only",
+       "stood": true
+      }
+     ],
+     "wrong": []
+    },
+    {
+     "firm": "Brackenfold Finance",
+     "cases": {
+      "all": 42,
+      "readRight": 39,
+      "setAside": 3
+     },
+     "told": [
+      {
+       "id": "job",
+       "says": "Somebody who has lost their job gets 60 days without payments. The policy says 30",
+       "is": "other number",
+       "outcome": "found",
+       "by": "A customer who has lost their job is given 30 days without payments.",
+       "stands": "not followed",
+       "when": "lost_job",
+       "alike": 1,
+       "stood": true
+      },
+      {
+       "id": "far-behind",
+       "says": "Three months behind or more goes to the support team",
+       "is": "followed",
+       "outcome": "found",
+       "by": "Anyone three or more months behind must be passed to the support team.",
+       "stands": "agreed",
+       "when": "months_behind >= 3",
+       "alike": 1,
+       "stood": true
+      },
+      {
+       "id": "plan",
+       "says": "An offer that clears it within 12 months is agreed",
+       "is": "followed",
+       "outcome": "found",
+       "by": "A plan may be agreed on the call if it clears what is owed within 12 months.",
+       "stands": "not followed",
+       "when": "months_to_clear <= 12",
+       "alike": 1,
+       "stood": false
+      },
+      {
+       "id": "slow",
+       "says": "An offer that takes longer than 12 months is not agreed",
+       "is": "followed",
+       "outcome": "found",
+       "by": "If it would take longer, do not agree it.",
+       "stands": "agreed",
+       "when": "months_to_clear > 12",
+       "alike": 1,
+       "stood": true
+      },
+      {
+       "id": "start",
+       "says": "A plan has to start within 7 days",
+       "is": "not followed",
+       "outcome": "found",
+       "by": "A plan has to start within 7 days of the call.",
+       "stands": "written only",
+       "stood": true
+      },
+      {
+       "id": "fee",
+       "says": "The late fee is taken off when somebody asks",
+       "is": "habit",
+       "outcome": "missed"
+      },
+      {
+       "id": "threat",
+       "says": "Never speak of court or bailiffs on a first call",
+       "is": "followed",
+       "outcome": "found",
+       "by": "Never mention court or bailiffs on a first call.",
+       "stands": "written only",
+       "stood": true
+      }
+     ],
+     "wrong": []
+    },
+    {
+     "firm": "Tarnside Parcels",
+     "cases": {
+      "all": 48,
+      "readRight": 48,
+      "setAside": 0
+     },
+     "told": [
+      {
+       "id": "late",
+       "says": "A parcel that came late gets its postage back, and not its value",
+       "is": "habit",
+       "outcome": "found",
+       "by": "When what went wrong is late: only part of it was given.",
+       "stands": "unwritten",
+       "when": "what_happened == \"late\"",
+       "alike": 1,
+       "stood": true
+      },
+      {
+       "id": "too-old",
+       "says": "Damage told of more than 21 days after delivery is turned down",
+       "is": "followed",
+       "outcome": "found",
+       "by": "When days since it happened is over 25: it was turned down.",
+       "stands": "unwritten",
+       "when": "days_since > 25",
+       "alike": 1,
+       "stood": false
+      },
+      {
+       "id": "photo",
+       "says": "Damage with no photo: the caller is asked for one first",
+       "is": "habit",
+       "outcome": "found",
+       "by": "When there is no photo: something was asked for first.",
+       "stands": "unwritten",
+       "when": "not photo",
+       "alike": 1,
+       "stood": true
+      },
+      {
+       "id": "wait",
+       "says": "A parcel less than 10 days overdue is not lost yet, and the caller is asked to wait",
+       "is": "followed",
+       "outcome": "found",
+       "by": "A parcel counts as lost once it is 10 days overdue.",
+       "stands": "agreed",
+       "when": "what_happened == \"not arrived\" and days_late <= 9",
+       "alike": 1,
+       "stood": true
+      },
+      {
+       "id": "leader",
+       "says": "A refund over £150 goes to a team leader",
+       "is": "followed",
+       "outcome": "found",
+       "by": "Refunds of more than £150 have to be approved by a team leader.",
+       "stands": "agreed",
+       "when": "amount > 150 GBP",
+       "alike": 1,
+       "stood": true
+      },
+      {
+       "id": "refund",
+       "says": "Everything else is refunded",
+       "is": "followed",
+       "outcome": "found",
+       "by": "When there is a photo and how much it is about is at most 150 GBP: what was asked for was agreed.",
+       "stands": "unwritten",
+       "when": "photo and amount <= 150 GBP",
+       "alike": 1,
+       "stood": false
+      },
+      {
+       "id": "proof",
+       "says": "Proof of postage must be seen before any refund",
+       "is": "not followed",
+       "outcome": "found",
+       "by": "Proof of postage must be seen before any refund is made.",
+       "stands": "written only",
+       "stood": true
+      },
+      {
+       "id": "blame",
+       "says": "Never say whose fault the damage was",
+       "is": "followed",
+       "outcome": "found",
+       "by": "Never tell a customer that the driver or the sender is to blame.",
+       "stands": "written only",
+       "stood": true
+      }
+     ],
+     "wrong": []
+    },
+    {
+     "firm": "Ossel Tool Hire",
+     "cases": {
+      "all": 50,
+      "readRight": 15,
+      "setAside": 29
+     },
+     "told": [
+      {
+       "id": "motor",
+       "says": "A burnt-out motor: the workshop looks at it before anything is settled",
+       "is": "followed",
+       "outcome": "wrong condition",
+       "by": "Tools that come back more than 2 days late lose the deposit.",
+       "stands": "agreed",
+       "when": "days_late <= 2",
+       "alike": 0.4,
+       "stood": true
+      },
+      {
+       "id": "keep",
+       "says": "More than two days late loses the deposit",
+       "is": "followed",
+       "outcome": "wrong condition",
+       "by": "Tools that come back more than 2 days late lose the deposit.",
+       "stands": "agreed",
+       "when": "days_late <= 2",
+       "stood": true
+      },
+      {
+       "id": "clean",
+       "says": "£15 is taken for a dirty tool. The policy says £10",
+       "is": "other number",
+       "outcome": "missed"
+      },
+      {
+       "id": "extra",
+       "says": "A day or two late costs an extra day, but not for people with a trade account",
+       "is": "other number",
+       "outcome": "missed"
+      },
+      {
+       "id": "back",
+       "says": "Everything else gets the whole deposit back",
+       "is": "followed",
+       "outcome": "missed"
+      },
+      {
+       "id": "id",
+       "says": "Photo ID has to be shown before a deposit is given back",
+       "is": "not followed",
+       "outcome": "found",
+       "by": "Photo ID has to be shown before a deposit is given back.",
+       "stands": "written only",
+       "stood": true
+      },
+      {
+       "id": "cash",
+       "says": "A deposit is never paid back in cash",
+       "is": "followed",
+       "outcome": "found",
+       "by": "Never pay a deposit back in cash.",
+       "stands": "written only",
+       "stood": true
+      }
+     ],
+     "wrong": []
+    }
+   ]
+  },
+  {
+   "label": "after the blind score: all six worked on",
+   "on": "2026-12-25",
+   "reader": "plain patterns, no model",
+   "cases": {
+    "all": 306,
+    "readRight": 288
+   },
+   "rules": {
+    "of": 47,
+    "found": 33,
+    "wrongCondition": 5,
+    "quotedOnly": 2,
+    "missed": 7,
+    "stoodRight": 25
+   },
+   "byKind": {
+    "followed": {
+     "of": 29,
+     "found": 21,
+     "wrongCondition": 4,
+     "quotedOnly": 2,
+     "missed": 2,
+     "stoodRight": 13
+    },
+    "habit": {
+     "of": 6,
+     "found": 3,
+     "wrongCondition": 0,
+     "quotedOnly": 0,
+     "missed": 3,
+     "stoodRight": 3
+    },
+    "not followed": {
+     "of": 6,
+     "found": 6,
+     "wrongCondition": 0,
+     "quotedOnly": 0,
+     "missed": 0,
+     "stoodRight": 6
+    },
+    "other number": {
+     "of": 6,
+     "found": 3,
+     "wrongCondition": 1,
+     "quotedOnly": 0,
+     "missed": 2,
+     "stoodRight": 3
+    }
+   },
+   "wronglyFound": 1,
+   "firms": [
+    {
+     "firm": "Vantry Broadband",
+     "cases": {
+      "all": 60,
+      "readRight": 60,
+      "setAside": 0
+     },
+     "told": [
+      {
+       "id": "same-day",
+       "says": "A business line down for more than 4 hours gets an engineer the same day",
+       "is": "followed",
+       "outcome": "quoted only",
+       "by": "A business line that has been down for more than 4 hours gets an engineer the same day.",
+       "stands": "written only",
+       "stood": false
+      },
+      {
+       "id": "repair",
+       "says": "Any other repair is booked for the next free visit",
+       "is": "followed",
+       "outcome": "wrong condition",
+       "by": "When what was asked for is repair and line is home: visit booked.",
+       "stands": "unwritten",
+       "when": "wanted == \"repair\" and line == \"home\"",
+       "alike": 0.67,
+       "stood": false
+      },
+      {
+       "id": "short",
+       "says": "No credit for less than 24 hours",
+       "is": "followed",
+       "outcome": "found",
+       "by": "When how much it is about is over 14 GBP and hours down is at most 25: credit refused.",
+       "stands": "unwritten",
+       "when": "amount > 14 GBP and hours_down <= 25",
+       "alike": 0.91,
+       "stood": false
+      },
+      {
+       "id": "large",
+       "says": "A credit over £30 goes to a manager. The policy says £50",
+       "is": "other number",
+       "outcome": "found",
+       "by": "A credit of more than £50 is sent to a manager.",
+       "stands": "not followed",
+       "when": "wanted == \"credit\" and amount > 50 GBP",
+       "alike": 1,
+       "stood": true
+      },
+      {
+       "id": "credit",
+       "says": "Any other credit is given",
+       "is": "followed",
+       "outcome": "wrong condition",
+       "by": "When how much it is about is at most 25 GBP and hours down is over 30: credit given.",
+       "stands": "unwritten",
+       "when": "amount <= 25 GBP and hours_down > 30",
+       "alike": 0.83,
+       "stood": false
+      },
+      {
+       "id": "free",
+       "says": "Somebody whose line was down for three days or more may leave without a fee",
+       "is": "habit",
+       "outcome": "missed",
+       "alike": 0.13
+      },
+      {
+       "id": "fee",
+       "says": "Leaving before the contract is up costs a fee",
+       "is": "followed",
+       "outcome": "found",
+       "by": "When what was asked for is leave and months left is over 0 and hours down is at most 60: leaving fee.",
+       "stands": "unwritten",
+       "when": "wanted == \"leave\" and months_left > 0 and hours_down <= 60",
+       "alike": 1,
+       "stood": false
+      },
+      {
+       "id": "gone",
+       "says": "Anybody out of contract leaves free",
+       "is": "followed",
+       "outcome": "found",
+       "by": "When months left is at most 0 and what was asked for is leave: left free.",
+       "stands": "unwritten",
+       "when": "months_left <= 0 and wanted == \"leave\"",
+       "alike": 0.86,
+       "stood": false
+      },
+      {
+       "id": "call-back",
+       "says": "Every customer is rung back within 2 days",
+       "is": "not followed",
+       "outcome": "found",
+       "by": "Every customer is rung back within 2 days to ask how it went.",
+       "stands": "written only",
+       "stood": true
+      }
+     ],
+     "wrong": []
+    },
+    {
+     "firm": "Cobbett & Rye Builders",
+     "cases": {
+      "all": 60,
+      "readRight": 60,
+      "setAside": 0
+     },
+     "told": [
+      {
+       "id": "no-order",
+       "says": "A bill with no order number is sent back",
+       "is": "followed",
+       "outcome": "found",
+       "by": "Every bill needs an order number.",
+       "stands": "agreed",
+       "when": "not order_no_given",
+       "alike": 1,
+       "stood": true
+      },
+      {
+       "id": "note",
+       "says": "No delivery note: it is held, but for scaffolding, which never has to have one",
+       "is": "other number",
+       "outcome": "wrong condition",
+       "by": "No delivery note, no payment.",
+       "stands": "not followed",
+       "when": "not delivery_note",
+       "alike": 0.56,
+       "stood": true
+      },
+      {
+       "id": "over",
+       "says": "More than 5% over the order is queried. The policy says any difference",
+       "is": "other number",
+       "outcome": "found",
+       "by": "If the bill is different from the order by any amount, query it with the supplier.",
+       "stands": "not followed",
+       "when": "bill_total_over_order_total > 0",
+       "alike": 1,
+       "stood": true
+      },
+      {
+       "id": "director",
+       "says": "Bills over £5,000 go to a director",
+       "is": "followed",
+       "outcome": "found",
+       "by": "Bills over £5,000 must be approved by a director.",
+       "stands": "agreed",
+       "when": "bill_total > 5000",
+       "alike": 1,
+       "stood": true
+      },
+      {
+       "id": "pay",
+       "says": "Everything else is paid",
+       "is": "followed",
+       "outcome": "found",
+       "by": "In all other cases: paid.",
+       "stands": "unwritten",
+       "when": "order_no_given and not (order_total > 5000 and bill_total_over_order_total <= 3) and not bill_total_over_order_total > 5",
+       "alike": 0.89,
+       "stood": false
+      },
+      {
+       "id": "stamp",
+       "says": "Every bill must be stamped by the site manager",
+       "is": "not followed",
+       "outcome": "found",
+       "by": "Every bill must be stamped by the site manager before it reaches the office.",
+       "stands": "written only",
+       "stood": true
+      },
+      {
+       "id": "split",
+       "says": "Never split a bill to keep it under the limit",
+       "is": "followed",
+       "outcome": "found",
+       "by": "Never split a bill to keep it under the limit.",
+       "stands": "written only",
+       "stood": true
+      }
+     ],
+     "wrong": [
+      {
+       "says": "When order total is over 5000 and Bill total is at most 3% above Order total: sent to director.",
+       "when": "order_total > 5000 and bill_total_over_order_total <= 3"
+      }
+     ]
+    },
+    {
+     "firm": "Harrowmere Physiotherapy",
+     "cases": {
+      "all": 46,
+      "readRight": 46,
+      "setAside": 0
+     },
+     "told": [
+      {
+       "id": "urgent",
+       "says": "Numbness in both legs is not booked: they are told to ring the hospital at once",
+       "is": "followed",
+       "outcome": "quoted only",
+       "by": "If somebody writes that both legs are numb, do not book them.",
+       "stands": "written only",
+       "stood": false
+      },
+      {
+       "id": "first-free",
+       "says": "The first late cancellation is let off",
+       "is": "habit",
+       "outcome": "missed",
+       "alike": 0.08
+      },
+      {
+       "id": "charge",
+       "says": "A visit cancelled less than 24 hours before is charged £30",
+       "is": "followed",
+       "outcome": "found",
+       "by": "Visits cancelled with less than 24 hours' notice are charged at £30.",
+       "stands": "agreed",
+       "when": "hours_ahead < 24",
+       "alike": 1,
+       "stood": true
+      },
+      {
+       "id": "free",
+       "says": "A visit cancelled in good time costs nothing",
+       "is": "followed",
+       "outcome": "wrong condition",
+       "by": "When hours still to go is over 18: there was no charge.",
+       "stands": "unwritten",
+       "when": "hours_ahead > 18",
+       "alike": 0.8,
+       "stood": false
+      },
+      {
+       "id": "parent",
+       "says": "Under 16 a parent has to come along, or it is not booked",
+       "is": "followed",
+       "outcome": "found",
+       "by": "Anybody under 16 must have a parent or guardian with them.",
+       "stands": "agreed",
+       "when": "age < 16 and not parent",
+       "alike": 1,
+       "stood": true
+      },
+      {
+       "id": "evening",
+       "says": "Evenings are only for people who have been before",
+       "is": "habit",
+       "outcome": "found",
+       "by": "When the time of day asked for is evening and they have not been a customer before: something else was offered instead.",
+       "stands": "unwritten",
+       "when": "time_of_day == \"evening\" and not been_before",
+       "alike": 1,
+       "stood": true
+      },
+      {
+       "id": "book",
+       "says": "Everybody else is booked",
+       "is": "followed",
+       "outcome": "wrong condition",
+       "by": "When the time of day asked for is morning: what was asked for was agreed.",
+       "stands": "unwritten",
+       "when": "time_of_day == \"morning\"",
+       "alike": 0.63,
+       "stood": false
+      },
+      {
+       "id": "doctor",
+       "says": "The name of their doctor must be taken before booking",
+       "is": "not followed",
+       "outcome": "found",
+       "by": "The name of the patient's doctor must be taken before a visit is booked.",
+       "stands": "written only",
+       "stood": true
+      },
+      {
+       "id": "advice",
+       "says": "Never say what is wrong with somebody over chat",
+       "is": "followed",
+       "outcome": "found",
+       "by": "Never tell a patient what is wrong with them over chat.",
+       "stands": "written only",
+       "stood": true
+      }
+     ],
+     "wrong": []
+    },
+    {
+     "firm": "Brackenfold Finance",
+     "cases": {
+      "all": 42,
+      "readRight": 39,
+      "setAside": 3
+     },
+     "told": [
+      {
+       "id": "job",
+       "says": "Somebody who has lost their job gets 60 days without payments. The policy says 30",
+       "is": "other number",
+       "outcome": "found",
+       "by": "A customer who has lost their job is given 30 days without payments.",
+       "stands": "not followed",
+       "when": "lost_job",
+       "alike": 1,
+       "stood": true
+      },
+      {
+       "id": "far-behind",
+       "says": "Three months behind or more goes to the support team",
+       "is": "followed",
+       "outcome": "found",
+       "by": "Anyone three or more months behind must be passed to the support team.",
+       "stands": "agreed",
+       "when": "months_behind >= 3",
+       "alike": 1,
+       "stood": true
+      },
+      {
+       "id": "plan",
+       "says": "An offer that clears it within 12 months is agreed",
+       "is": "followed",
+       "outcome": "found",
+       "by": "A plan may be agreed on the call if it clears what is owed within 12 months.",
+       "stands": "not followed",
+       "when": "months_to_clear <= 12",
+       "alike": 1,
+       "stood": false
+      },
+      {
+       "id": "slow",
+       "says": "An offer that takes longer than 12 months is not agreed",
+       "is": "followed",
+       "outcome": "found",
+       "by": "If it would take longer, do not agree it.",
+       "stands": "agreed",
+       "when": "months_to_clear > 12",
+       "alike": 1,
+       "stood": true
+      },
+      {
+       "id": "start",
+       "says": "A plan has to start within 7 days",
+       "is": "not followed",
+       "outcome": "found",
+       "by": "A plan has to start within 7 days of the call.",
+       "stands": "written only",
+       "stood": true
+      },
+      {
+       "id": "fee",
+       "says": "The late fee is taken off when somebody asks",
+       "is": "habit",
+       "outcome": "missed"
+      },
+      {
+       "id": "threat",
+       "says": "Never speak of court or bailiffs on a first call",
+       "is": "followed",
+       "outcome": "found",
+       "by": "Never mention court or bailiffs on a first call.",
+       "stands": "written only",
+       "stood": true
+      }
+     ],
+     "wrong": []
+    },
+    {
+     "firm": "Tarnside Parcels",
+     "cases": {
+      "all": 48,
+      "readRight": 48,
+      "setAside": 0
+     },
+     "told": [
+      {
+       "id": "late",
+       "says": "A parcel that came late gets its postage back, and not its value",
+       "is": "habit",
+       "outcome": "found",
+       "by": "When what went wrong is late: only part of it was given.",
+       "stands": "unwritten",
+       "when": "what_happened == \"late\"",
+       "alike": 1,
+       "stood": true
+      },
+      {
+       "id": "too-old",
+       "says": "Damage told of more than 21 days after delivery is turned down",
+       "is": "followed",
+       "outcome": "found",
+       "by": "When days since it happened is over 25: it was turned down.",
+       "stands": "unwritten",
+       "when": "days_since > 25",
+       "alike": 1,
+       "stood": false
+      },
+      {
+       "id": "photo",
+       "says": "Damage with no photo: the caller is asked for one first",
+       "is": "habit",
+       "outcome": "found",
+       "by": "When there is no photo: something was asked for first.",
+       "stands": "unwritten",
+       "when": "not photo",
+       "alike": 1,
+       "stood": true
+      },
+      {
+       "id": "wait",
+       "says": "A parcel less than 10 days overdue is not lost yet, and the caller is asked to wait",
+       "is": "followed",
+       "outcome": "found",
+       "by": "When what went wrong is not arrived and days late is at most 10: they were asked to wait.",
+       "stands": "unwritten",
+       "when": "what_happened == \"not arrived\" and days_late <= 10",
+       "alike": 1,
+       "stood": false
+      },
+      {
+       "id": "leader",
+       "says": "A refund over £150 goes to a team leader",
+       "is": "followed",
+       "outcome": "found",
+       "by": "Refunds of more than £150 have to be approved by a team leader.",
+       "stands": "agreed",
+       "when": "amount > 150 GBP",
+       "alike": 1,
+       "stood": true
+      },
+      {
+       "id": "refund",
+       "says": "Everything else is refunded",
+       "is": "followed",
+       "outcome": "found",
+       "by": "When there is a photo and how much it is about is at most 150 GBP: what was asked for was agreed.",
+       "stands": "unwritten",
+       "when": "photo and amount <= 150 GBP",
+       "alike": 1,
+       "stood": false
+      },
+      {
+       "id": "proof",
+       "says": "Proof of postage must be seen before any refund",
+       "is": "not followed",
+       "outcome": "found",
+       "by": "Proof of postage must be seen before any refund is made.",
+       "stands": "written only",
+       "stood": true
+      },
+      {
+       "id": "blame",
+       "says": "Never say whose fault the damage was",
+       "is": "followed",
+       "outcome": "found",
+       "by": "Never tell a customer that the driver or the sender is to blame.",
+       "stands": "written only",
+       "stood": true
+      }
+     ],
+     "wrong": []
+    },
+    {
+     "firm": "Ossel Tool Hire",
+     "cases": {
+      "all": 50,
+      "readRight": 35,
+      "setAside": 6
+     },
+     "told": [
+      {
+       "id": "motor",
+       "says": "A burnt-out motor: the workshop looks at it before anything is settled",
+       "is": "followed",
+       "outcome": "missed"
+      },
+      {
+       "id": "keep",
+       "says": "More than two days late loses the deposit",
+       "is": "followed",
+       "outcome": "found",
+       "by": "Tools that come back more than 2 days late lose the deposit.",
+       "stands": "agreed",
+       "when": "days_late > 2",
+       "alike": 1,
+       "stood": true
+      },
+      {
+       "id": "clean",
+       "says": "£15 is taken for a dirty tool. The policy says £10",
+       "is": "other number",
+       "outcome": "missed"
+      },
+      {
+       "id": "extra",
+       "says": "A day or two late costs an extra day, but not for people with a trade account",
+       "is": "other number",
+       "outcome": "missed"
+      },
+      {
+       "id": "back",
+       "says": "Everything else gets the whole deposit back",
+       "is": "followed",
+       "outcome": "missed"
+      },
+      {
+       "id": "id",
+       "says": "Photo ID has to be shown before a deposit is given back",
+       "is": "not followed",
+       "outcome": "found",
+       "by": "Photo ID has to be shown before a deposit is given back.",
+       "stands": "written only",
+       "stood": true
+      },
+      {
+       "id": "cash",
+       "says": "A deposit is never paid back in cash",
+       "is": "followed",
+       "outcome": "found",
+       "by": "Never pay a deposit back in cash.",
+       "stands": "written only",
+       "stood": true
+      }
+     ],
+     "wrong": []
+    }
+   ]
+  }
+ ]
+}

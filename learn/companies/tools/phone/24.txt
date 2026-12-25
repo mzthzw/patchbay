@@ -1,0 +1,11 @@
+Wilf: Hello, Ossel's, Wilf here.
+Customer: Hi Wilf, Joss Merriden. I dropped a tile saw back yesterday and I'm after my deposit.
+Wilf: One moment. What was the deposit?
+Customer: 40 pounds.
+Wilf: Do you have a trade account with us?
+Customer: Nope, only me.
+Wilf: Did it come back on the day it was due?
+Customer: Not quite, I was three days over.
+Customer: My brother-in-law got his back the same afternoon, just saying.
+Wilf: With it being that late we keep the deposit, I'm afraid.
+Customer: Cheers.

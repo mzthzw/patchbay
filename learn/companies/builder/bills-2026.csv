@@ -1,0 +1,61 @@
+Date,Supplier,Trade,Site,Order no,Order total,Bill total,Delivery note,Handled by,Decision
+2026-04-01,Lumley Glass,Glazing,Orchard Close,PO-3100,760.00,775.20,yes,Nesta,paid
+2026-04-03,Highcrag Scaffold,Scaffolding,Mill Lane,PO-3101,950.00,988.00,yes,Nesta,paid
+2026-04-05,Lumley Glass,Glazing,Station Yard,PO-3102,4800.00,4800.00,yes,Bram,paid
+2026-04-07,Lumley Glass,Glazing,Orchard Close,,,3131.00,yes,Nesta,sent back
+2026-04-09,Oxbow Aggregates,Aggregates,Orchard Close,,,4326.00,yes,Nesta,sent back
+2026-04-11,Roddick Electrical,Electrical,Quarry Road,PO-3105,950.00,950.00,yes,Bram,paid
+2026-04-13,Pellow Timber,Timber,Quarry Road,PO-3106,5600.00,5600.00,no,Nesta,held
+2026-04-15,Gantry & Vane,Scaffolding,Quarry Road,PO-3107,5600.00,5768.00,yes,Bram,sent to director
+2026-04-17,Lumley Glass,Glazing,Quarry Road,PO-3108,7400.00,7400.00,no,Nesta,paid
+2026-04-19,Lumley Glass,Glazing,Station Yard,PO-3109,420.00,420.00,yes,Bram,paid
+2026-04-21,Staveley Pipe Co,Plumbing,Station Yard,,,4848.00,yes,Bram,sent back
+2026-04-23,Pellow Timber,Timber,Quarry Road,PO-3111,9800.00,9800.00,yes,Nesta,sent to director
+2026-04-25,Highcrag Scaffold,Scaffolding,Orchard Close,PO-3112,420.00,428.40,yes,Bram,paid
+2026-04-27,Oxbow Aggregates,Aggregates,Quarry Road,PO-3113,7400.00,7400.00,yes,Nesta,sent to director
+2026-04-29,Lumley Glass,Glazing,Station Yard,PO-3114,5600.00,5600.00,yes,Nesta,sent to director
+2026-05-01,Roddick Electrical,Electrical,Station Yard,PO-3115,2300.00,2990.00,yes,Nesta,queried
+2026-05-03,Staveley Pipe Co,Plumbing,Mill Lane,PO-3116,1400.00,1414.00,yes,Nesta,paid
+2026-05-05,Lumley Glass,Glazing,Mill Lane,,,185.40,yes,Bram,sent back
+2026-05-07,Lumley Glass,Glazing,Orchard Close,,,4800.00,yes,Nesta,sent back
+2026-05-09,Staveley Pipe Co,Plumbing,Mill Lane,,,3224.00,no,Nesta,sent back
+2026-05-11,Lumley Glass,Glazing,Orchard Close,,,1442.00,no,Bram,sent back
+2026-05-13,Oxbow Aggregates,Aggregates,Quarry Road,PO-3121,950.00,959.50,yes,Nesta,paid
+2026-05-15,Gantry & Vane,Scaffolding,Orchard Close,PO-3122,420.00,432.60,no,Bram,queried
+2026-05-17,Highcrag Scaffold,Scaffolding,Orchard Close,PO-3123,7400.00,7400.00,yes,Nesta,sent to director
+2026-05-19,Lumley Glass,Glazing,Mill Lane,PO-3124,3100.00,3100.00,yes,Nesta,paid
+2026-05-21,Gantry & Vane,Scaffolding,Mill Lane,PO-3125,760.00,782.80,yes,Nesta,paid
+2026-05-23,Roddick Electrical,Electrical,Orchard Close,PO-3126,2300.00,2300.00,yes,Bram,paid
+2026-05-25,Pellow Timber,Timber,Orchard Close,PO-3127,180.00,187.20,yes,Bram,paid
+2026-05-27,Pellow Timber,Timber,Mill Lane,PO-3128,180.00,207.00,no,Bram,held
+2026-05-29,Oxbow Aggregates,Aggregates,Mill Lane,PO-3129,7400.00,7548.00,yes,Nesta,sent to director
+2026-05-31,Oxbow Aggregates,Aggregates,Orchard Close,PO-3130,180.00,187.20,yes,Nesta,paid
+2026-06-02,Pellow Timber,Timber,Station Yard,PO-3131,760.00,767.60,yes,Nesta,paid
+2026-06-04,Highcrag Scaffold,Scaffolding,Mill Lane,PO-3132,950.00,969.00,no,Bram,paid
+2026-06-06,Staveley Pipe Co,Plumbing,Mill Lane,PO-3133,2300.00,2461.00,yes,Bram,queried
+2026-06-08,Staveley Pipe Co,Plumbing,Orchard Close,PO-3134,4200.00,4284.00,yes,Bram,paid
+2026-06-10,Pellow Timber,Timber,Mill Lane,PO-3135,4200.00,4326.00,no,Nesta,held
+2026-06-12,Oxbow Aggregates,Aggregates,Quarry Road,PO-3136,4200.00,4200.00,yes,Nesta,paid
+2026-06-14,Staveley Pipe Co,Plumbing,Quarry Road,PO-3137,7400.00,7400.00,yes,Bram,sent to director
+2026-06-16,Lumley Glass,Glazing,Orchard Close,PO-3138,9800.00,11270.00,yes,Nesta,queried
+2026-06-18,Staveley Pipe Co,Plumbing,Quarry Road,PO-3139,180.00,192.60,yes,Bram,queried
+2026-06-20,Gantry & Vane,Scaffolding,Orchard Close,PO-3140,4200.00,5460.00,yes,Nesta,queried
+2026-06-22,Roddick Electrical,Electrical,Orchard Close,PO-3141,420.00,420.00,yes,Bram,paid
+2026-06-24,Staveley Pipe Co,Plumbing,Station Yard,PO-3142,1400.00,1400.00,yes,Bram,paid
+2026-06-26,Lumley Glass,Glazing,Station Yard,PO-3143,3100.00,3100.00,yes,Bram,paid
+2026-06-28,Lumley Glass,Glazing,Orchard Close,,,7280.00,no,Nesta,sent back
+2026-06-30,Gantry & Vane,Scaffolding,Quarry Road,PO-3145,7400.00,8510.00,no,Bram,queried
+2026-07-02,Staveley Pipe Co,Plumbing,Mill Lane,PO-3146,9800.00,11270.00,yes,Bram,queried
+2026-07-04,Roddick Electrical,Electrical,Orchard Close,PO-3147,3100.00,3379.00,yes,Bram,paid
+2026-07-06,Roddick Electrical,Electrical,Orchard Close,PO-3148,3100.00,3100.00,no,Nesta,held
+2026-07-08,Staveley Pipe Co,Plumbing,Mill Lane,PO-3149,2300.00,2990.00,yes,Nesta,queried
+2026-07-10,Pellow Timber,Timber,Mill Lane,PO-3150,950.00,950.00,yes,Bram,paid
+2026-07-12,Roddick Electrical,Electrical,Mill Lane,PO-3151,5600.00,7280.00,yes,Nesta,queried
+2026-07-14,Staveley Pipe Co,Plumbing,Quarry Road,PO-3152,5600.00,5600.00,yes,Bram,sent to director
+2026-07-16,Gantry & Vane,Scaffolding,Mill Lane,PO-3153,950.00,950.00,no,Bram,paid
+2026-07-18,Staveley Pipe Co,Plumbing,Orchard Close,PO-3154,950.00,959.50,yes,Nesta,paid
+2026-07-20,Gantry & Vane,Scaffolding,Station Yard,PO-3155,7400.00,7622.00,no,Nesta,sent to director
+2026-07-22,Gantry & Vane,Scaffolding,Mill Lane,PO-3156,3100.00,3317.00,no,Nesta,queried
+2026-07-24,Staveley Pipe Co,Plumbing,Station Yard,PO-3157,950.00,1035.50,yes,Nesta,queried
+2026-07-26,Roddick Electrical,Electrical,Station Yard,PO-3158,9800.00,9800.00,no,Bram,held
+2026-07-28,Gantry & Vane,Scaffolding,Mill Lane,PO-3159,950.00,950.00,no,Bram,paid

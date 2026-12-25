@@ -1,0 +1,11 @@
+Yasmin: Hello, Tarnside claims, this is Yasmin, what can I do for you?
+Customer: Yeah hello, my name's Imke Sorrell, I had a delivery from you and the thing inside is smashed to bits.
+Yasmin: And where was it going?
+Customer: To Port Lorne, it was.
+Yasmin: How long ago was it delivered?
+Customer: Five weeks ago today.
+Yasmin: What did it cost, roughly?
+Customer: I paid £60 for it.
+Yasmin: I'm really sorry, but that's too long ago for us to pay out.
+Customer: Okay. Bye now.
+Yasmin: Thanks for calling.

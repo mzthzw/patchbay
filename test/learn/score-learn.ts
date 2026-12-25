@@ -1,0 +1,58 @@
+// How much of what the invented companies go by is found: node --import ./src/cli/strip.js test/learn/score-learn.ts "a label" [firm…]
+// Read with plain patterns and no model. A rule is matched by the cases it speaks of and by what happens in them, never by its wording,
+// so that a rule in other words counts and the right words with the wrong limit do not. Kept in learn/scores/learn.json, misses included.
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { Catalogue } from "../../src/catalogue/index.ts";
+import { begin, Learner, nobody } from "../../src/learn/index.ts";
+import { judge, went } from "../../src/learn/judge.ts";
+import type { Case, Found, Reading } from "../../src/learn/types.ts";
+
+const ROOT = join(import.meta.dirname, "../.."), [label = "unnamed", ...only] = process.argv.slice(2), AT = join(ROOT, "learn/scores/learn.json");
+interface Told { id: string; says: string; is: string; end?: string; words?: string; speaks?: string[]; decides?: string[] }
+interface Truth { firm: string; asked: string; rules: Told[]; traps: { id: string; says: string; speaks: string[] }[]; ends: Record<string, string>; odd: string[] }
+type Outcome = "found" | "wrong condition" | "quoted only" | "missed";
+
+/** The file and place the truth knows a case by. */
+const placeOf = (r: Reading, c: Case): string => { const s = r.sources.find((x) => x.id === c.source)!, row = /^row (\d+)$/.exec(Object.values(c.saw ?? {})[0]?.at ?? c.endAt?.at ?? ""); return row ? `${s.file}#${+row[1]! - 2}` : s.nth !== undefined ? `${s.file}#${s.nth}` : s.file; };
+const alike = (a: Set<string>, b: Set<string>) => { const both = [...a].filter((x) => b.has(x)).length; return both / (a.size + b.size - both || 1); };
+const most = (l: string[]) => { const n = new Map<string, number>(); for (const x of l) n.set(x, (n.get(x) ?? 0) + 1); return [...n].sort((a, b) => b[1] - a[1])[0]; };
+
+async function score(firm: string) {
+  const root = mkdtempSync(join(tmpdir(), "score-")), at = join(ROOT, "learn/companies", firm);
+  try {
+    mkdirSync(join(root, "agents")); const l = new Learner(root, begin(root, { title: firm }).name, { catalogue: new Catalogue(join(ROOT, "catalogue")) });
+    for (const n of (readdirSync(at, { recursive: true }) as string[]).sort()) if (/\.\w+$/.test(n)) await l.add(n, new Uint8Array(readFileSync(join(at, n))));
+    const r = await l.read(nobody), truth = JSON.parse(readFileSync(join(ROOT, "test/learn/truth", `${firm}.json`), "utf8")) as Truth, place = new Map(r.cases.map((c) => [c.id, placeOf(r, c)]));
+    if ([...place.values()].some((p) => !truth.ends[p])) throw new Error(`a case nobody wrote: ${[...place.values()].find((p) => !truth.ends[p])}`);
+    // An ending is read right where the cases that end so in truth are told apart from the others, whatever it is called.
+    const called = new Map<string, string>(); for (const e of new Set(r.cases.filter((c) => !c.aside).map((c) => c.end))) called.set(e, most(r.cases.filter((c) => c.end === e && !c.aside).map((c) => truth.ends[place.get(c.id)!]!))![0]);
+    const right = r.cases.filter((c) => !c.aside && called.get(c.end) === truth.ends[place.get(c.id)!]).length;
+    // Where the policy says one number and people go by another, the finding asks which, and the number people go by is what is scored.
+    const rules = r.found.filter((f) => f.kind === "rule" && f.tells).map((f) => {
+      const other = f.ask?.choices.map((c) => c.gives.rule?.when).find((w) => w && w !== f.tells!.when), j = other ? judge(other, r.sheet!) : undefined;
+      const on = r.cases.map((c) => { const t = l.tryOn(f.id, c.id); if (!j || typeof j === "string" || !t) return { p: place.get(c.id)!, t }; const is = j.on(c); return { p: place.get(c.id)!, t: is === null ? undefined : { is: is ? "applies" as const : "does not apply" as const, same: is && went(f.tells!.then, c) } }; }), knows = new Set(on.filter((x) => x.t?.is).map((x) => x.p)), speaks = new Set(on.filter((x) => x.t?.is === "applies").map((x) => x.p)), end = most(on.filter((x) => x.t?.is === "applies" && x.t.same).map((x) => truth.ends[x.p]!));
+      return { f, knows, speaks, end: end?.[0] };
+    });
+    const near = (x: (typeof rules)[number], t: { speaks?: string[]; decides?: string[] }) => Math.max(...[t.speaks, t.decides].flatMap((s) => (s ? [alike(x.speaks, new Set(s.filter((p) => x.knows.has(p))))] : [])), 0);
+    const used = new Set<Found>(), quoted = (t: Told, f: Found) => !!t.words && [...f.written.map((p) => p.words), ...(f.written.length ? [f.says] : [])].some((w) => new RegExp(t.words!, "i").test(w));
+    const told = truth.rules.map((t) => {
+      const best = t.speaks ? rules.filter((x) => x.end === t.end && x.speaks.size >= 2).map((x) => ({ x, n: near(x, t) })).sort((a, b) => b.n - a.n)[0] : undefined, line = r.found.find((f) => quoted(t, f));
+      const outcome: Outcome = best && best.n >= 0.85 ? "found" : best && best.n >= 0.4 ? "wrong condition" : line ? (t.speaks ? (line.tells ? "wrong condition" : "quoted only") : "found") : "missed";
+      const f = best && best.n >= 0.4 ? best.x.f : line; if (f) used.add(f); const stands = f?.stands, want = t.is === "followed" ? ["agreed", ...(t.speaks ? [] : ["written only"])] : t.is === "habit" ? ["unwritten"] : ["not followed", "disagrees", ...(t.speaks ? [] : ["written only"])];
+      return { id: t.id, says: t.says, is: t.is, outcome, ...(f ? { by: f.says, stands, ...(f.tells?.when ? { when: f.tells.when } : {}) } : {}), ...(best ? { alike: +best.n.toFixed(2) } : {}), ...(f ? { stood: want.includes(stands!) } : {}) };
+    });
+    // A line of the policy that states a true rule is not made up, even where another finding fits it better.
+    const extra = rules.filter((x) => !used.has(x.f)), wrong = extra.filter((x) => !truth.rules.some((t) => t.speaks && x.end === t.end && near(x, t) >= 0.85) && !truth.rules.some((t) => quoted(t, x.f))).map((x) => { const trap = truth.traps.find((t) => near(x, t) >= 0.85); return { says: x.f.says, when: x.f.tells?.when, ...(trap ? { trap: trap.id } : {}) }; });
+    return { firm: truth.firm, cases: { all: r.cases.length, readRight: right, setAside: r.cases.filter((c) => c.aside).length }, told, wrong };
+  } finally { rmSync(root, { recursive: true, force: true }); }
+}
+
+const firms = only.length ? only : readdirSync(join(ROOT, "learn/companies")).sort(), out = []; for (const f of firms) out.push(await score(f));
+const all = out.flatMap((o) => o.told), n = (l: typeof all, o: Outcome) => l.filter((t) => t.outcome === o).length, sum = (l: typeof all) => ({ of: l.length, found: n(l, "found"), wrongCondition: n(l, "wrong condition"), quotedOnly: n(l, "quoted only"), missed: n(l, "missed"), stoodRight: l.filter((t) => t.outcome === "found" && t.stood).length });
+const result = { label, on: new Date().toISOString().slice(0, 10), reader: "plain patterns, no model", cases: { all: out.reduce((s, o) => s + o.cases.all, 0), readRight: out.reduce((s, o) => s + o.cases.readRight, 0) }, rules: sum(all), byKind: Object.fromEntries(["followed", "habit", "not followed", "other number"].map((k) => [k, sum(all.filter((t) => t.is === k))])), wronglyFound: out.reduce((s, o) => s + o.wrong.length, 0), firms: out };
+const had = existsSync(AT) ? (JSON.parse(readFileSync(AT, "utf8")) as { about?: string; runs: { label: string }[] }) : { about: undefined, runs: [] };
+if (label !== "try") writeFileSync(AT, `${JSON.stringify({ about: had.about ?? "How much of what invented companies really go by is found, with plain patterns and no model: test/learn/score-learn.ts.", runs: [...had.runs.filter((x) => x.label !== label), result] }, null, 1)}\n`);
+for (const o of out) { console.log(`\n${o.firm}: ${o.cases.readRight} of ${o.cases.all} cases read right, ${o.cases.setAside} set aside`); for (const t of o.told) console.log(`  ${t.outcome.padEnd(16)}${t.id.padEnd(12)}${t.is.padEnd(14)}${t.stands ?? ""}${t.when ? `  [${t.when}]` : ""}${t.alike !== undefined ? ` ${t.alike}` : ""}`); for (const w of o.wrong) console.log(`  WRONGLY FOUND   ${w.says} [${w.when}]${"trap" in w ? ` trap ${w.trap}` : ""}`); }
+console.log(JSON.stringify({ ...result, firms: undefined }));

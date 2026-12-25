@@ -1,0 +1,10 @@
+Anneka: Ossel Tool Hire, it's Anneka.
+Customer: Hello, I brought your cement mixer back and nobody's given me the deposit yet. Petra Lindqvist.
+Anneka: Let me find the ticket. How much did you leave with us?
+Customer: £80.
+Anneka: Do you have a trade account with us?
+Customer: No.
+Anneka: Did it come back on the day it was due?
+Customer: No, it was 1 day late.
+Anneka: You'll get it back less an extra day.
+Customer: Cheers.

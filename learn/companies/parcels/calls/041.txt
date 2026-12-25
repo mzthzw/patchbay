@@ -1,0 +1,12 @@
+Yasmin: Tarnside Parcels, Yasmin speaking.
+Customer: Yeah hello, my name's Farid Benning, I had a delivery from you and the thing inside is smashed to bits.
+Yasmin: And where was it going?
+Customer: To Kestle Bay, it was.
+Yasmin: What day did you get it?
+Customer: Eighteen days ago, I think.
+Yasmin: Do you know the value of what was in it?
+Customer: It was sixty pounds, I've still got the receipt.
+Yasmin: Have you got a photo of it?
+Customer: Yeah, I took one when I opened it.
+Yasmin: Right, I'm refunding that now, the full amount.
+Customer: Alright, thanks.

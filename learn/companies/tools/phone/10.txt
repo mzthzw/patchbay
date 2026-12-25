@@ -1,0 +1,11 @@
+Wilf: Ossel Tool Hire, it's Wilf.
+Customer: Hi Wilf, Osian Trewell. I dropped a tile saw back yesterday and I'm after my deposit.
+Wilf: Let me find the ticket. How much did you leave with us?
+Customer: 60 pounds.
+Wilf: And is that on a trade account?
+Customer: No.
+Wilf: Did it come back on the day it was due?
+Customer: No, it was 1 day late.
+Customer: My brother-in-law got his back the same afternoon, just saying.
+Wilf: You'll get it back less an extra day.
+Customer: Fair enough.

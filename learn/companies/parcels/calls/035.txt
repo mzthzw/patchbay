@@ -1,0 +1,11 @@
+Bridget: Hello, Tarnside claims, this is Bridget, what can I do for you?
+Customer: Hello, Una Corrigan. I've got a cracked lamp here that was fine when it was sent.
+Bridget: I can see it here, the one for Port Lorne.
+Bridget: When did it arrive?
+Customer: Thirteen days ago, I think.
+Bridget: Do you know the value of what was in it?
+Customer: £48.
+Bridget: Have you got a photo of it?
+Customer: Yeah, I took one when I opened it.
+Bridget: I'll give you your money back on that, it's done.
+Customer: Right. Well, thank you.

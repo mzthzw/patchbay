@@ -1,0 +1,10 @@
+Anneka: Hello, Ossel's, Anneka here.
+Customer: Hello, I brought your hedge cutter back and nobody's given me the deposit yet. Yusra Haddow.
+Anneka: One moment. What was the deposit?
+Customer: I think it was one hundred pounds.
+Anneka: Do you have a trade account with us?
+Customer: No, it was just for the house.
+Anneka: Was it back on time?
+Customer: No, it was nine days late.
+Anneka: I'm sorry, you've lost the deposit on that one, it was too late coming back.
+Customer: Right you are, bye.

@@ -1,0 +1,10 @@
+Bridget: Good morning, claims desk, you're talking to Bridget.
+Customer: Hello, I'm Una Corrigan, I'm still waiting on something that should have been here ages ago.
+Bridget: And where was it going?
+Customer: Kestle Bay.
+Bridget: When should you have had it?
+Customer: It was due 3 days ago.
+Bridget: What did it cost, roughly?
+Customer: One hundred and ten pounds.
+Bridget: They do still turn up at this stage. Can you hang on until next week and ring us then?
+Customer: Alright, thanks.

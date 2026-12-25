@@ -6,7 +6,7 @@
 import { asFact, count, factsOf, shown, sized, turns, withNumber } from "./judge.ts";
 import type { Case, Found, Sheet } from "./types.ts";
 
-export interface Induced { when: string; then: { end?: string; step?: string }; /** Of the cases it holds for. */ kept: number; of: number; /** Other conditions that pick out the same cases. */ rivals: string[]; facts: string[] }
+export interface Induced { when: string; then: { end?: string; step?: string }; /** Of the cases it holds for. */ kept: number; of: number; /** Other conditions that pick out the same cases. */ rivals: string[]; facts: string[]; /** It speaks of all that no other rule does. */ rest?: true }
 interface Atom { fact: string; says: string; is: Uint8Array; /** The number it turns on. */ at?: number; /** How plain it is: less is better. */ cost: number }
 
 /** ln of n over k. */
@@ -70,7 +70,14 @@ export function induce(all: Case[], sheet: Sheet, said: Record<string, number[]>
       left = left.map((x, i) => x && !(top.on[i] && good[i])); if (left.filter((x, i) => x && good[i]).length < 3) break;
     }
   }
-  return settled(out, cases, sheet, said);
+  return otherwise(settled(out, cases, sheet, said), cases, sheet);
+}
+/** What happens to all the rest. Where nearly every case that no other rule speaks of ends one way, that is the rule for them, and it stands in place of what was made out for that ending alone. */
+function otherwise(rules: Induced[], cases: Case[], sheet: Sheet): Induced[] {
+  const n = new Map<string, number>(); for (const c of cases) n.set(c.end, (n.get(c.end) ?? 0) + 1); const end = [...n].sort((a, b) => b[1] - a[1])[0]?.[0], firm = rules.filter((r) => r.then.end !== undefined && r.then.end !== end && r.kept / r.of >= 0.8); if (!end || !firm.length || firm.length > 6) return rules;
+  const when = firm.map((r) => (/^not \w+$/.test(r.when) ? r.when.slice(4) : /^\w+$/.test(r.when) ? `not ${r.when}` : `not (${r.when})`)).join(" and "), got = count(when, { end }, cases, sheet), of = got.yes.length + got.no.length, was = rules.filter((r) => r.then.end === end), best = Math.max(0, ...was.map((r) => r.kept));
+  if (of < 4 || got.yes.length / of < 0.8 || got.yes.length < best || chance(cases.length, n.get(end)!, of, got.yes.length) > 0.05) return rules;
+  return [...rules.filter((r) => !was.includes(r)), { when, then: { end }, kept: got.yes.length, of, rivals: [], facts: [...new Set(firm.flatMap((r) => r.facts))], rest: true }];
 }
 /** One limit stands in several rules more often than several near one another do: a limit is moved to one that is there already, or that somebody named, where nothing speaks against it. */
 function settled(rules: Induced[], cases: Case[], sheet: Sheet, said: Record<string, number[]>): Induced[] {

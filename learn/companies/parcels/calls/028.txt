@@ -1,0 +1,14 @@
+Colin: Good morning, claims desk, you're talking to Colin.
+Customer: Hello, Farid Benning. I've got a cracked lamp here that was fine when it was sent.
+Colin: Oh no. Have you got the number on the label?
+Customer: It's T P 9697.
+Colin: And where was it going?
+Customer: Nether Wick.
+Colin: How long ago was it delivered?
+Customer: 2 days ago, I think.
+Colin: What did it cost, roughly?
+Customer: It was £48, I've still got the receipt.
+Colin: Have you got a photo of it?
+Customer: I haven't, sorry.
+Colin: Okay, get me a photo first and then we'll sort it.
+Customer: Fine.

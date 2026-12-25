@@ -1,0 +1,8 @@
+Colin: Good morning, claims desk, you're talking to Colin.
+Customer: Oh hi. Piers Lodden here. The parcel you brought me was soaking wet and it's ruined.
+Colin: What day did you get it?
+Customer: Must be 26 days. No, sorry, 23 days ago, I've got the card here.
+Colin: What did it cost, roughly?
+Customer: £180.
+Colin: I can't refund that one I'm afraid, you've gone past the time for telling us.
+Customer: Okay. Bye now.

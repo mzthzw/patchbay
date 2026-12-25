@@ -1,0 +1,10 @@
+Colin: Tarnside Parcels, Colin speaking.
+Customer: Oh hi. Tobiah Marsh here. The parcel you brought me was soaking wet and it's ruined.
+Colin: What day did you get it?
+Customer: About 2 days back.
+Colin: What did it cost, roughly?
+Customer: I paid one hundred and eighty pounds for it.
+Colin: Have you got a photo of it?
+Customer: Yeah, I took one when I opened it.
+Colin: I'll have to get my team leader to approve that one.
+Customer: Fine.

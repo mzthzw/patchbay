@@ -1,0 +1,11 @@
+Anneka: Hello, Ossel's, Anneka here.
+Customer: Hi Anneka, Osian Trewell. I dropped a cement mixer back yesterday and I'm after my deposit.
+Anneka: Let me find the ticket. How much did you leave with us?
+Customer: £50.
+Anneka: Do you have a trade account with us?
+Customer: Nope, only me.
+Anneka: Was it back on time?
+Customer: Yes, on the dot.
+Anneka: It says here it came back caked in muck.
+Anneka: There's fifteen pounds to come off for cleaning. You'll get what's left tomorrow.
+Customer: Right you are, bye.

@@ -1,0 +1,13 @@
+Colin: Hello, Tarnside claims, this is Colin, what can I do for you?
+Customer: Hello, I'm Una Corrigan, I'm still waiting on something that should have been here ages ago.
+Colin: Oh no. Have you got the number on the label?
+Customer: Hang on, let me find it. TP2101.
+Colin: And where was it going?
+Customer: To Aldmere, it was.
+Colin: When should you have had it?
+Customer: Should've been here 15 days ago.
+Colin: Do you know the value of what was in it?
+Customer: £180.
+Colin: I'll have to get my team leader to approve that one.
+Customer: Oh that's a pity. Bye.
+Colin: Take care.

@@ -1,0 +1,14 @@
+Colin: Tarnside Parcels, Colin speaking.
+Customer: Yeah hello, my name's Greta Holm, I had a delivery from you and the thing inside is smashed to bits.
+Colin: Right, let me get that up. What's the consignment number?
+Customer: It's T P 3689.
+Colin: I can see it here, the one for Nether Wick.
+Colin: What day did you get it?
+Customer: It came twenty days ago.
+Colin: Do you know the value of what was in it?
+Customer: Fourteen pounds.
+Colin: Did you take a picture of the damage?
+Customer: Yes, I sent it over this morning.
+Colin: I'll give you your money back on that, it's done.
+Customer: Alright, thanks.
+Colin: Thanks for calling.

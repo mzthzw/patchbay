@@ -1,0 +1,13 @@
+Colin: Good morning, claims desk, you're talking to Colin.
+Customer: It's Una Corrigan. I think you've lost my parcel.
+Colin: Right, let me get that up. What's the consignment number?
+Customer: It's T P 6397.
+Colin: And where was it going?
+Customer: To Aldmere, it was.
+Colin: How late is it now?
+Customer: It was due three days ago.
+Colin: Do you know the value of what was in it?
+Customer: I paid £145 for it.
+Customer: My neighbour had one six weeks old and you paid her, you know.
+Colin: They do still turn up at this stage. Can you hang on until next week and ring us then?
+Customer: Fine.

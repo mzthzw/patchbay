@@ -1,0 +1,9 @@
+Yasmin: Tarnside Parcels, Yasmin speaking.
+Customer: Hi, Imke Sorrell here, my parcel never came.
+Yasmin: When should you have had it?
+Customer: It was due twenty-four days ago.
+Yasmin: What did it cost, roughly?
+Customer: I paid £48 for it.
+Yasmin: Right, I'm refunding that now, the full amount.
+Customer: Fine.
+Yasmin: Take care.

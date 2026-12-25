@@ -1,0 +1,12 @@
+Colin: Tarnside Parcels, Colin speaking.
+Customer: Hello, Una Corrigan. It did come but it came late, and I'd paid for next day.
+Colin: I can see it here, the one for Port Lorne.
+Colin: How late was it?
+Customer: A day.
+Colin: What did it cost, roughly?
+Customer: I paid £60 for it.
+Customer: My neighbour had one six weeks old and you paid her, you know.
+Colin: What I can do is give you back what you paid for the postage. Not the item itself, since you've got it.
+Customer: When will I see the money?
+Colin: It's three to five working days, back on the same card.
+Customer: Okay. Bye now.

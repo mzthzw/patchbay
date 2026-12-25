@@ -1,0 +1,12 @@
+Colin: Tarnside Parcels, Colin speaking.
+Customer: Hello, I'm Tobiah Marsh, I'm still waiting on something that should have been here ages ago.
+Colin: Right, let me get that up. What's the consignment number?
+Customer: It's T P 7098.
+Colin: And where was it going?
+Customer: To Nether Wick, it was.
+Colin: How late is it now?
+Customer: It was due seven days ago.
+Colin: Do you know the value of what was in it?
+Customer: It was £210, I've still got the receipt.
+Colin: It's not counted as lost yet, so I'd ask you to give it a few more days.
+Customer: Oh that's a pity. Bye.

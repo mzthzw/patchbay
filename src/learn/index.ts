@@ -14,8 +14,10 @@ import { rowsOf, sheets } from "./cases.ts";
 import { bookOf, freeName, givenOf, keptOf, openOf, testsOf, writeBase, writeBook } from "./give.ts";
 import { induce } from "./induce.ts";
 import { judge, went } from "./judge.ts";
-import { answersIn, caseOf, document, limitsSaid, plainSheet, sentencesOf, type Claim } from "./patterns.ts";
-import { against, borne, joined, stood, type Proof } from "./prove.ts";
+import { answersIn, document, limitsSaid, sentencesOf, type Claim } from "./patterns.ts";
+import { limitsOf, meet } from "./meet.ts";
+import { talksOf } from "./talk.ts";
+import { against, borne, joined, ordered, stood, type Proof } from "./prove.ts";
 import { api, every, price, reader, tokensOf, Unread, Waiting, type Send } from "./reader.ts";
 import { begin, keyFor, names, Shelf } from "./store.ts";
 import type { Case, Found, LearnEvent, OnCase, Opened, Price, Reader, Reading, Sheet, Source, Work } from "./types.ts";
@@ -91,7 +93,7 @@ export class Learner {
       step = "rules"; part("rules", "running"); const cases = got.cases.map((c) => borne(c, clean)); r.cases = cases; r.sheet = got.sheet;
       const proof: Proof = { sheet: got.sheet, cases, texts: clean, sources: r.sources, said: limitsSaid(talks.filter((s) => !s.source.held).map(pure)) };
       const back = cases.filter((c) => c.held).length; step = "testing"; part("rules", "done"); part("testing", "running", back ? { says: `Trying each rule on ${back} ${back === 1 ? "case" : "cases"} that ${back === 1 ? "was" : "were"} kept back` } : { says: "Too few cases to keep any back" });
-      const claims = [...got.claims, ...this.#platforms([...docs, ...talks].map(pure))], stands = against(joined(claims.flatMap((c) => stood(c, proof) ?? []), proof), proof);
+      const claims = [...got.claims, ...this.#platforms([...docs, ...talks].map(pure))], stands = against(ordered(joined(claims.flatMap((c) => stood(c, proof) ?? []), proof), proof), proof);
       const said = new Map(this.shelf.now().found.map((f) => [f.id, f.decided])), had = this.shelf.made().found.map((f): Found => ({ ...f, ...(said.get(f.id) ? { decided: said.get(f.id)! } : {}) })); r.found = [...givenOf(stands, { sheet: got.sheet, title: r.title, sources: r.sources, had: had.filter((f) => f.kind !== "test"), asked: r.asked })];
       part("testing", "done"); step = "tests"; part("tests", "running");
       const tests = testsOf({ cases, sheet: got.sheet, sources: r.sources }, clean); r.found.push(...tests, ...had.filter((f) => f.kind === "test" && f.decided && !tests.some((t) => t.id === f.id)));
@@ -111,11 +113,11 @@ export class Learner {
   async #plain(docs: Text[], talks: Text[], tables: Rows[], part: Part): Promise<Got> {
     const of = docs.length + talks.length + tables.length, made: Case[] = [], claims: Claim[] = []; let done = 0;
     for (const d of docs) { this.#source(d.source.id, { state: "reading" }); claims.push(...document(d)); this.#source(d.source.id, { state: "read" }); part("reading", "running", { done: ++done, of }); }
-    for (const t of talks) { const c = caseOf(t); made.push(c); this.#source(t.source.id, { state: "read" }); this.#tell({ type: "case", reading: this.#r.name, case: c }); part("reading", "running", { done: ++done, of }); if (done % 20 === 0) await new Promise((r) => setImmediate(r)); }
+    await new Promise((r) => setImmediate(r)); const heard = talksOf(talks); for (const [i, c] of heard.cases.entries()) { made.push(c); this.#source(talks[i]!.source.id, { state: "read" }); this.#tell({ type: "case", reading: this.#r.name, case: c }); part("reading", "running", { done: ++done, of }); if (done % 20 === 0) await new Promise((r) => setImmediate(r)); }
     for (const t of tables) { made.push(...t.cases); done++; } part("reading", "done", { done, of });
-    const sheet = sheets(plainSheet(made.filter((c) => talks.some((t) => t.source.id === c.source))), ...tables.map((t) => t.sheet)), said = numbers(limitsSaid(talks.filter((t) => !t.source.held))), seen = induce(made.filter((c) => !c.held && !c.aside), sheet, said);
-    for (const x of seen) claims.push({ kind: "rule", says: spoken(x.when, x.then, sheet), written: [], done: [], when: x.when, then: x.then, rivals: x.rivals });
-    return { sheet, cases: made, claims: [...claims, ...answersIn(talks)], open: [] };
+    const sheet = sheets(heard.sheet, ...tables.map((t) => t.sheet)), met = meet(claims, docs, sheet, made.filter((c) => !c.held)), said = both(numbers(limitsSaid(talks.filter((t) => !t.source.held))), limitsOf(met, sheet)), seen = induce(made.filter((c) => !c.held && !c.aside), sheet, said);
+    for (const x of seen) met.push({ kind: "rule", says: spoken(x.when, x.then, sheet, x.rest), written: [], done: [], when: x.when, then: x.then, rivals: x.rivals, ...(x.rest ? { rest: true as const } : {}) });
+    return { sheet, cases: made, claims: [...met, ...answersIn(talks)], open: [] };
   }
 
   // ---- with a model
@@ -177,7 +179,17 @@ const firstOf = (s?: string) => (s ? sentencesOf(s)[0] : undefined);
 /** Some of them, from the whole length of the list. */
 const spread = <T>(l: T[], n: number): T[] => (l.length <= n ? l : Array.from({ length: n }, (_, i) => l[Math.floor((i * l.length) / n)]!));
 /** A condition as a sentence, for a reader who has no model to word it. */
-const spoken = (when: string, then: { end?: string; step?: string }, sheet: Sheet) => `When ${when.replace(/\b[a-z][a-z_\d]*\b/g, (w) => (sheet.facts[w] ? sheet.facts[w]!.about.toLowerCase().replace(/[.,].*$/, "") : w)).replace(/ == true\b/g, "").replace(/ > /g, " is over ").replace(/ >= /g, " is at least ").replace(/ < /g, " is under ").replace(/ <= /g, " is at most ").replace(/ == /g, " is ").replace(/"/g, "")}: ${lead(sheet.ends.find((e) => e.id === then.end)?.says ?? sheet.steps.find((e) => e.id === then.step)?.says ?? then.end ?? then.step ?? "")}.`;
+const both = (a: Record<string, number[]>, b: Record<string, number[]>) => Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map((k) => [k, [...(a[k] ?? []), ...(b[k] ?? [])]]));
+/** A condition in words: "bill total is over 5000 and there is no photo". */
+function inPlain(when: string, sheet: Sheet): string {
+  const about = (k: string) => lead((sheet.facts[k]?.about ?? k.replace(/_/g, " ")).replace(/[.:].*$/, "").replace(/,(?! in per cent).*$/, "")), so = (k: string, not: boolean) => { const w = about(k).replace(/^whether /i, ""), f = w === about(k) ? `${w} is so` : w; return !not ? f : /\bthere is an? /.test(f) ? f.replace(/\bthere is an? /, "there is no ") : f.replace(/\b(is|are|has|have|was|were)\b/, "$1 not"); };
+  return when.split(" and ").map((p) => {
+    const bare = /^(not )?(\w+)$/.exec(p), m = /^(\w+) (>=|<=|>|<|==|!=|in) (.+)$/.exec(p); if (bare && sheet.facts[bare[2]!]?.type === "yes/no") return so(bare[2]!, !!bare[1]); if (!m) return p;
+    const [, k = "", op = "", v = ""] = m, value = v.replace(/^\[|\]$/g, "").replace(/"/g, "").replace(/, /g, " or ").replace(/_/g, " "), apart = /^how far (.+) is above (.+), in per cent$/i.exec(about(k)); if (apart) return `${apart[1]} is ${op[0] === ">" ? "more than" : "at most"} ${value}% above ${apart[2]}`;
+    return `${k === "wanted" ? "what was asked for" : about(k)} ${({ ">": "is over", ">=": "is at least", "<": "is under", "<=": "is at most", "!=": "is not" } as Record<string, string>)[op] ?? "is"} ${value}`;
+  }).join(" and ");
+}
+const spoken = (when: string, then: { end?: string; step?: string }, sheet: Sheet, rest = false) => `${rest ? "In all other cases" : `When ${inPlain(when, sheet)}`}: ${lead(sheet.ends.find((e) => e.id === then.end)?.says ?? sheet.steps.find((e) => e.id === then.step)?.says ?? then.end ?? then.step ?? "")}.`;
 /** Steps seen in enough of the calls, in the order they usually come. */
 function stepsOf(sheet: Sheet, cases: Case[]): Claim[] {
   const n = cases.filter((c) => c.did.length).length; if (n < 2) return [];

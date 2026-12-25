@@ -4,10 +4,27 @@ import { createHash } from "node:crypto";
 import { slug, uniq } from "../guide/words.ts";
 import type { Fact } from "../rules/types.ts";
 import { ENOUGH, SHARE, type Settled } from "./bring.ts";
-import { asFact, shown } from "./judge.ts";
+import { asFact, shown, sized } from "./judge.ts";
 import type { Case, Passage, Sheet } from "./types.ts";
 
 const END = /^(outcome|decision|result|resolution|verdict|status|ended|what (we did|happened)|action( taken)?|approved\??|paid\??)\b/i, WHY = /\b(reason|why|notes?|comments?|remarks?)\b/i, WANTED = /^(type|request|category|topic|subject|matter|wanted|asked for|kind|query)\b/i, DAY = /\b(date|day|opened|closed|created|received|when)\b$|\bon$/i, MARK = /\[(?:person|staff|address|phone|email|card|account|id number|date of birth|health)\b/;
+/** Headings of things that have a number, such as an order or a note. */
+const NUMBER_OF = /\b(no|number|ref|reference|id)\b\.?$|#/i;
+/** Headings of amounts, where the cells show no currency. */
+const MONEYISH = /\b(amount|total|price|cost|value|sum|invoiced?|billed?|quoted?|charged?|paid)\b/i;
+/** What another amount is held against: what was ordered, quoted or allowed. */
+const BASE = /\b(order\w*|quot\w*|estimat\w*|agreed|expected|budget\w*|limit|list|allow\w*|contract\w*|planned|original)\b/i, DATED = /(\d{4})-(\d\d)-(\d\d)|\b(\d{1,2})[/.](\d{1,2})[/.](\d{4})\b/;
+const dayOf = (c: string): number | undefined => { const m = DATED.exec(c); if (!m) return undefined; const t = m[1] ? Date.UTC(+m[1], +m[2]! - 1, +m[3]!) : Date.UTC(+m[6]!, +m[5]! - 1, +m[4]!); return Number.isFinite(t) ? t / 864e5 : undefined; };
+/** What a row says without a column for it: that a cell was left empty, how far one amount is from another, how many days lie between two dates. */
+interface Worked { name: string; f: Fact; of(cells: string[]): number | boolean | undefined }
+function worked(heads: string[], rows: string[][], skip: number[], money: { i: number; h: string; f: Fact }[]): Worked[] {
+  const out: Worked[] = [], used = (i: number) => !skip.includes(i);
+  for (const [i, h] of heads.entries()) { const there = rows.filter((r) => (r[i] ?? "").trim()).length; if (h.trim() && used(i) && there >= 3 && rows.length - there >= Math.max(2, rows.length * 0.04)) out.push({ name: `${snake(h)}_given`, f: { type: "yes/no", about: `Whether ${h.trim()} is filled in` }, of: (r) => !!(r[i] ?? "").trim() }); }
+  for (const [n, x] of money.entries()) for (const y of money.slice(n + 1).slice(0, 2)) { const [base, other] = BASE.test(y.h) && !BASE.test(x.h) ? [y, x] : [x, y]; out.push({ name: `${snake(other.h)}_over_${snake(base.h)}`.slice(0, 60), f: { type: "number", about: `How far ${other.h.trim()} is above ${base.h.trim()}, in per cent` }, of: (r) => { const a = asFact(base.f, (r[base.i] ?? "").trim()), b = asFact(other.f, (r[other.i] ?? "").trim()), x = sized(a), z = sized(b); return x && x > 0 && z !== undefined && (typeof a !== "object" || typeof b !== "object" || a.currency === b.currency) ? Math.round(((z - x) / x) * 1000) / 10 : undefined; } }); }
+  const dates = heads.flatMap((h, i) => (rows.filter((r) => dayOf(r[i] ?? "") !== undefined).length >= Math.max(3, rows.length * 0.5) ? [{ h, i }] : [])).slice(0, 3);
+  for (const [n, x] of dates.entries()) for (const y of dates.slice(n + 1)) { const gaps = rows.map((r) => (dayOf(r[y.i] ?? "") ?? NaN) - (dayOf(r[x.i] ?? "") ?? NaN)).filter(Number.isFinite), [from, to] = gaps.filter((g) => g < 0).length > gaps.length / 2 ? [y, x] : [x, y]; out.push({ name: `days_from_${snake(from.h)}_to_${snake(to.h)}`.slice(0, 60), f: { type: "whole", about: `Days from ${from.h.trim()} to ${to.h.trim()}` }, of: (r) => { const a = dayOf(r[from.i] ?? ""), b = dayOf(r[to.i] ?? ""); return a === undefined || b === undefined ? undefined : b - a; } }); }
+  return out;
+}
 const snake = (s: string) => slug(s).replace(/-/g, "_").slice(0, 40).replace(/_+$/, "");
 /** Headings that mean what plain patterns look for in calls and documents too. */
 const nameOf = (head: string, type: Fact["type"], lone: boolean) => (type === "money" && lone ? "amount" : /\bdays? (late|overdue)|\blate by\b/i.test(head) ? "days_late" : /\bdays? (since|after|ago|old|from)|\bage\b/i.test(head) ? "days_since" : snake(head));
@@ -23,17 +40,19 @@ export function rowsOf(s: Settled): { cases: Case[]; sheet: Sheet } | undefined 
   const heads = s.columns, rows = s.opened.lines.filter((l) => l.kind === "cells" && l.cells && l.at); if (!heads || rows.length < 3) return undefined;
   const col = (i: number) => rows.map((r) => (r.cells![i] ?? "").trim()), at = (re: RegExp, not = -1) => heads.findIndex((h, i) => i !== not && re.test(h.trim()));
   const end = heads.findIndex((h, i) => END.test(h.trim()) && uniq(col(i).filter(Boolean)).length <= Math.max(4, rows.length / 3)); if (end < 0) return undefined;
-  const wanted = at(WANTED, end), why = at(WHY, end), day = heads.findIndex((h, i) => i !== end && DAY.test(h.trim()) && col(i).some((c) => /\d/.test(c)));
+  const wanted = at(WANTED, end), why = heads.findIndex((h, i) => i !== end && WHY.test(h.trim()) && typeOf(h, col(i))?.type !== "yes/no" && !NUMBER_OF.test(h)), day = heads.findIndex((h, i) => i !== end && DAY.test(h.trim()) && col(i).some((c) => /\d/.test(c)));
   const facts = heads.flatMap((h, i) => { if ([end, wanted, why, day].includes(i) || DAY.test(h.trim()) || col(i).some((c) => MARK.test(c))) return []; const f = typeOf(h, col(i)); return f ? [{ i, h, f }] : []; }), lone = facts.filter((x) => x.f.type === "money").length === 1, cols = uniq(facts.map((x) => ({ ...x, name: nameOf(x.h, x.f.type, lone) })).filter((x) => x.name && x.name !== "wanted"), (x) => x.name);
+  const more = worked(heads, rows.map((r) => r.cells!), [end, wanted, why].filter((i) => i >= 0), facts.filter((x) => x.f.type === "money" || (x.f.type !== "yes/no" && x.f.type !== "choice" && MONEYISH.test(x.h))).slice(0, 3)).filter((w) => !cols.some((c) => c.name === w.name));
   const kind = (c: string) => snake(c) || "not_settled", asked = wanted < 0 ? [snake(s.source.title) || "matter"] : uniq(col(wanted).map((c) => snake(c) || "other"));
   const back = new Set(rows.length < ENOUGH ? [] : rows.map((r, i) => ({ i, n: createHash("sha256").update(`${s.source.file} ${r.cells!.join("|")}`).digest().readUInt32BE(0) })).sort((a, b) => a.n - b.n).slice(0, Math.round(rows.length * SHARE)).map((x) => x.i));
   const cases = rows.map((r, n): Case => {
     const cell = (i: number) => (r.cells![i] ?? "").trim(), p = (i: number): Passage => ({ source: s.source.id, at: r.at, words: cell(i) }), had: Case["facts"] = {}, saw: NonNullable<Case["saw"]> = {};
     for (const c of cols) { const v = cell(c.i) ? asFact(c.f, cell(c.i)) : undefined; if (v !== undefined) { had[c.name] = typeof v === "object" ? shown(v) : v; saw[c.name] = p(c.i); } }
+    for (const w of more) { const v = w.of(r.cells!); if (v !== undefined) { had[w.name] = v; saw[w.name] = { source: s.source.id, at: r.at, words: r.cells!.join(" | ") }; } }
     const on = day < 0 ? undefined : /\d{4}-\d\d-\d\d/.exec(cell(day))?.[0], ended = cell(end);
     return { id: `case-${s.source.id}-${slug(r.at)}`, source: s.source.id, ...(on ? { on } : {}), wanted: wanted < 0 ? asked[0]! : snake(cell(wanted)) || "other", facts: had, saw, did: [], end: kind(ended), ...(ended ? { endAt: p(end) } : {}), ...(why >= 0 && cell(why) ? { why: p(why) } : {}), held: back.has(n), ...(ended ? {} : { aside: "The row does not say how it ended" }) };
   });
-  return { cases, sheet: { wanted: asked.map((id) => ({ id, says: id.replace(/_/g, " ") })), steps: [], ends: uniq(col(end).filter(Boolean).map((c) => ({ id: kind(c), says: c })), (x) => x.id), facts: Object.fromEntries(cols.map((c) => [c.name, c.f])) } };
+  return { cases, sheet: { wanted: asked.map((id) => ({ id, says: id.replace(/_/g, " ") })), steps: [], ends: uniq(col(end).filter(Boolean).map((c) => ({ id: kind(c), says: c })), (x) => x.id), facts: Object.fromEntries([...cols.map((c) => [c.name, c.f] as const), ...more.map((w) => [w.name, w.f] as const)]) } };
 }
 /** Several sheets as one. The first one's word stands where two say something of the same name. */
 export function sheets(...all: (Sheet | undefined)[]): Sheet {

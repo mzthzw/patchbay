@@ -1,0 +1,10 @@
+Anneka: Hello, Ossel's, Anneka here.
+Customer: Hi Anneka, Yusra Haddow. I dropped a pressure washer back yesterday and I'm after my deposit.
+Anneka: One moment. What was the deposit?
+Customer: I think it was one hundred pounds.
+Anneka: Do you have a trade account with us?
+Customer: No, it was just for the house.
+Anneka: Was it back on time?
+Customer: No, it was 9 days late.
+Anneka: No bother, you'll have all of it back by the morning.
+Customer: Fair enough.

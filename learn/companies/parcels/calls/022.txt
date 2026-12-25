@@ -1,0 +1,11 @@
+Colin: Tarnside Parcels, Colin speaking.
+Customer: Hi, Joan Tipple here, my parcel never came.
+Colin: And where was it going?
+Customer: To Kestle Bay, it was.
+Colin: How late is it now?
+Customer: It's three days overdue.
+Colin: And what was it worth?
+Customer: It was £110, I've still got the receipt.
+Colin: They do still turn up at this stage. Can you hang on until next week and ring us then?
+Customer: Fine.
+Colin: Bye.

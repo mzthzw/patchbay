@@ -1,0 +1,10 @@
+Wilf: Hello, Ossel's, Wilf here.
+Customer: Hello, I brought your cement mixer back and nobody's given me the deposit yet. Joss Merriden.
+Wilf: Let me find the ticket. How much did you leave with us?
+Customer: 120 pounds.
+Wilf: And is that on a trade account?
+Customer: Nope, only me.
+Wilf: Did it come back on the day it was due?
+Customer: Not quite, I was 6 days over.
+Wilf: I'm sorry, you've lost the deposit on that one, it was too late coming back.
+Customer: Cheers.

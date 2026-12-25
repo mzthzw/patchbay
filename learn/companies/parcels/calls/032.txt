@@ -1,0 +1,14 @@
+Bridget: Tarnside Parcels, Bridget speaking.
+Customer: Hello, Una Corrigan. It did come but it came late, and I'd paid for next day.
+Bridget: Oh no. Have you got the number on the label?
+Customer: Hang on, let me find it. TP8003.
+Bridget: And where was it going?
+Customer: Kestle Bay.
+Bridget: How late was it?
+Customer: Three days late.
+Bridget: And what was it worth?
+Customer: It was two hundred and ten pounds, I've still got the receipt.
+Customer: My neighbour had one six weeks old and you paid her, you know.
+Bridget: Unfortunately the answer's no on this, it needed to be reported sooner.
+Customer: Okay. Bye now.
+Bridget: Thanks for calling.

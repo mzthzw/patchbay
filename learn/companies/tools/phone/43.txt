@@ -1,0 +1,11 @@
+Wilf: Ossel Tool Hire, it's Wilf.
+Customer: Hello, I brought your pressure washer back and nobody's given me the deposit yet. Joss Merriden.
+Wilf: One moment. What was the deposit?
+Customer: 60 pounds.
+Wilf: Do you have a trade account with us?
+Customer: Nope, only me.
+Wilf: Did it come back on the day it was due?
+Customer: Yes, on the dot.
+Customer: My brother-in-law got his back the same afternoon, just saying.
+Wilf: Lovely, I've just sent the whole lot back to you.
+Customer: Cheers.

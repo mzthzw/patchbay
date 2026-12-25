@@ -1,0 +1,10 @@
+Anneka: Ossel Tool Hire, it's Anneka.
+Customer: Hello, I brought your carpet cleaner back and nobody's given me the deposit yet. Joss Merriden.
+Anneka: Let me find the ticket. How much did you leave with us?
+Customer: 120 pounds.
+Anneka: Do you have a trade account with us?
+Customer: No, it was just for the house.
+Anneka: Did it come back on the day it was due?
+Customer: Not quite, I was 4 days over.
+Anneka: With it being that late we keep the deposit, I'm afraid.
+Customer: Fair enough.

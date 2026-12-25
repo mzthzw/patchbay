@@ -1,0 +1,8 @@
+Yasmin: Good morning, claims desk, you're talking to Yasmin.
+Customer: Yeah hello, my name's Tobiah Marsh, I had a delivery from you and the thing inside is smashed to bits.
+Yasmin: What day did you get it?
+Customer: 26 days ago, I think.
+Yasmin: And what was it worth?
+Customer: It was 35 quid, I've still got the receipt.
+Yasmin: I'm really sorry, but that's too long ago for us to pay out.
+Customer: Oh that's a pity. Bye.
