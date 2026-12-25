@@ -2,11 +2,9 @@
 
 For a company whose large customers write in when a service is down. The company, its customers and all people in it are made up.
 
-Take a copy, have its two knowledge bases read, and run its tests. None of this needs a model or an account.
+Take a copy and run its tests. None of this needs a model or an account.
 
     patchbay new my-desk --from customer-incident-desk
-    patchbay kb build customer-incident-desk-handbook
-    patchbay kb build customer-incident-desk-contracts
     patchbay test my-desk
 
 ## What it does
