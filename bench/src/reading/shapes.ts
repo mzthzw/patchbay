@@ -2,16 +2,13 @@
 import type { Blueprint } from "../../../src/blueprint/types.ts";
 import type { Effect } from "../../../src/catalogue/types.ts";
 import type { Plan } from "../../../src/guide/types.ts";
-import type { Decide as Said, LearnEvent, Passage, Reading as Kept, Untaken as Offered } from "../../../src/learn/types.ts";
+import type { LearnEvent, Reading as Kept, Untaken } from "../../../src/learn/types.ts";
 import type { AgentFull, Logo } from "../../../src/server/api.ts";
-export type { Found, LearnEvent, Line, OnCase, Open, Opened, Passage, Source, Strip, Who } from "../../../src/learn/types.ts";
+export type { Decide, Found, LearnEvent, Line, OnCase, Open, Opened, Passage, Source, Strip, Untaken, Who } from "../../../src/learn/types.ts";
 export type { Logo, Plan };
 
 /** As it is read here: with the version a save is made from. */
-export type Reading = Omit<Kept, "untaken"> & { revision?: string; untaken?: Untaken[] };
-/** Offered by the reader and no finding. One with no id comes from a reading made before it could be decided on. It never stands among the findings, taken in or not. */
-export type Untaken = Offered & { id?: string; done?: Passage[]; otherwise?: Passage[]; count?: { kept: number; of: number }; decided?: { by: "person" | "guide"; is: "kept" | "left out" } };
-export type Decide = Said & { untaken?: Record<string, { is: "kept" | "left out" } | null> };
+export type Reading = Kept & { revision?: string };
 /** Somebody decided something: told to every page that has it open. */
 export type Decided = Extract<LearnEvent, { type: "decided" }>;
 export interface ReadingRow { name: string; title: string; begun: string; state: Reading["state"]; sources: number; found: number; undecided: number; agent?: string }
