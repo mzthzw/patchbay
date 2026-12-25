@@ -31,7 +31,7 @@ flows:
     about: Makes the account, orders the laptop and asks the yard what else is needed, all by the first day.
     starts:
       - { on: message }
-      - { on: event, platform: jira, event: issue.created, do: Get ready for the person the ticket names., input: { name: = event.issue.fields.summary, first_day: = event.issue.fields.duedate, yard: Falmouth } }
+      - { on: event, platform: jira, event: "jira:issue_created", do: Get ready for the person the ticket names., input: { name: = event.issue.fields.summary, first_day: = event.issue.fields.duedate, yard: Falmouth } }
       - { on: webhook, path: /hooks/new-starter, do: Get ready for them., input: { name: = event.name, first_day: = event.start, yard: = event.yard } }
     input:
       name: { type: text, about: Their full name, required: true }
@@ -104,7 +104,7 @@ flows:
             - { id: order, title: Order the laptop, do: [{ id: ticket, call: jira.issue.create, with: { fields: { project: { key: IT }, issuetype: { name: Task }, summary: "Laptop for {input.name}", duedate: = dates.start } } }] }
             - id: sent
               title: Wait until it is sent
-              wait: { event: jira.issue.updated, that: event.issue.key == steps.order.ticket.key, within: 8 working days, late: { go: came } }
+              wait: { event: "jira.jira:issue_updated", that: event.issue.key == steps.order.ticket.key, within: 8 working days, late: { go: came } }
               pauses: [answer]
             - { id: came, title: Stop counting IT's time, clock: laptop, set: stop }
             - id: got
@@ -166,7 +166,7 @@ tests:
       - { after: 3 working days }
       - { answers: needs, by: corin, yes: true, form: { tools: Oilskins, boat: true } }
       - { moves: start, to: "2026-07-20" }
-      - { event: jira.issue.updated, body: { issue: { key: IT-1 } } }
+      - { event: "jira.jira:issue_updated", body: { webhookEvent: "jira:issue_updated", issue: { key: IT-1 } } }
       - { answers: got, by: corin, yes: true, form: { serial: PB-0042 } }
       - { until: "2026-08-03" }
     then:

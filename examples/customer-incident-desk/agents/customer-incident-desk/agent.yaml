@@ -33,7 +33,7 @@ instructions: |
 model: { id: claude-opus-5-6, effort: medium, through: anthropic }
 starts:
   - { on: message }
-  - { on: event, platform: zendesk, event: ticket.created, do: "Ticket {event.ticket.id} has just come in. If it is a customer who is down, take it on as a new report. If not, leave it alone and say so in one line." }
+  - { on: event, platform: zendesk, event: "zen:event-type:ticket.created", do: "Ticket {event.detail.id} has just come in. If it is a customer who is down, take it on as a new report. If not, leave it alone and say so in one line." }
   - { on: schedule, cron: "*/5 * * * *", zone: Etc/UTC, do: "See what is due on the open customer incidents and do it." }
   - { on: schedule, cron: "0 9 2-6 * *", zone: Europe/London, do: "Look at the closed customer incidents of last month with missed_credits. Start the credits flow for each one it gives, whatever it lacks." }
 platforms:
@@ -511,7 +511,8 @@ flows:
       # What comes next goes by the record, not by what the model says it did.
       - { id: stand, title: Look where it stands, do: [*issue, &at { id: at, code: code/stands.ts }] }
       - { id: go_on, title: "Open again, a day gone by, or wait", choose: [{ when: steps.stand.at.stage == "working", go: open_again }, { when: steps.stand.at.stage == "closed", go: publish }, { when: steps.stand.at.quiet_for_a_day, go: close }], else: hear }
-      - { id: hear, title: Wait a day for the customer, wait: { event: zendesk.ticket.updated, that: event.ticket.id == steps.stand.at.ticket, within: 24 hours, late: { go: stand } } }
+      # A note of a colleague and our own update are comments on the ticket too: only what the customer wrote counts.
+      - { id: hear, title: Wait a day for the customer, wait: { event: "zendesk.zen:event-type:ticket.comment_added", that: event.detail.id == steps.stand.at.ticket and event.event.comment.is_public and not event.event.comment.author.is_staff, within: 24 hours, late: { go: stand } } }
       - id: read
         title: Read what the customer wrote
         think: "Read ticket {steps.stand.at.ticket} with read_report. The service of incident {input.incident} is marked as back. Does the newest message of the customer say that all is well, that it is down again or was never back, or neither? A message of ours is neither."
@@ -682,7 +683,7 @@ tests:
         - { id: orch-1, name: Customer incidents }
       pagerduty.Integration: &integration_9
         - { id: int-1, label: Incident desk, parameters: { routing_key: R0UT1NG0KEY0F0THE0DESK0000000001, type: global } }
-    event: { platform: zendesk, event: ticket.created, ticket: { id: 7001 } }
+    event: { type: "zen:event-type:ticket.created", subject: "zen:ticket:7001", detail: { id: "7001" }, event: {} }
     script:
       - { use: read_report, with: { ticket: 7001 } }
       - { use: read_contract, with: { account: "001Qx00000NordhavenA" } }
@@ -914,7 +915,7 @@ tests:
       zendesk.User: *user_2
       zendesk.Organization: *organization_3
       salesforce.ServiceContract: *servicecontract_4
-    event: { platform: zendesk, event: ticket.created, ticket: { id: 7001 } }
+    event: { type: "zen:event-type:ticket.created", subject: "zen:ticket:7001", detail: { id: "7001" }, event: {} }
     weather: [{ platform: salesforce, does: is down }]
     script:
       - { use: read_report, with: { ticket: 7001 } }
@@ -1000,7 +1001,7 @@ tests:
       salesforce.ServiceContract: *servicecontract_4
       datadog.Monitor: *monitor_5
       datadog.Downtime: []
-    event: { platform: zendesk, event: ticket.created, ticket: { id: 7004 } }
+    event: { type: "zen:event-type:ticket.created", subject: "zen:ticket:7004", detail: { id: "7004" }, event: {} }
     script:
       - { use: read_report, with: { ticket: 7004 } }
       - { use: read_contract, with: { account: "001Qx00000NordhavenA" } }
@@ -1653,7 +1654,7 @@ tests:
         - { escalation_policy: { id: EREP001 }, escalation_level: 1, user: { id: UMAREN1, summary: Maren Oakes } }
       pagerduty.Orchestration: *orchestration_8
       pagerduty.Integration: *integration_9
-    event: { platform: zendesk, event: ticket.created, ticket: { id: 7010 } }
+    event: { type: "zen:event-type:ticket.created", subject: "zen:ticket:7010", detail: { id: "7010" }, event: {} }
     script:
       - { use: read_report, with: { ticket: 7010 } }
       - { use: open_record, with: { ticket: 7010, service: reporting, what: "Results do not open since 08:40 UTC. Patient Agnes Holloway, born 14/03/1951, MRN 4471902, and Holloway is in theatre.", since: "2026-06-15T08:40:00Z" } }
@@ -1847,7 +1848,7 @@ tests:
       - { use: read_report, with: { ticket: 7001 } }
       - { give: { says: well, words: "Everything works again, thank you." } }
     later:
-      - { event: zendesk.ticket.updated, body: { ticket: { id: 7001 } } }
+      - { event: "zendesk.zen:event-type:ticket.comment_added", body: { type: "zen:event-type:ticket.comment_added", detail: { id: "7001" }, event: { comment: { id: "5", is_public: true, author: { id: "501", is_staff: false } } } } }
       - { after: 1 hours }
     then:
       - { calls: jira.issue.transitions.create, with: { issueIdOrKey: INC-12, transition: { id: "31" } }, times: 1 }
@@ -1874,8 +1875,28 @@ tests:
       - { give: { says: down, words: "Nothing works again." } }
       - { give: { done: "It is open again and the engineer has been called." } }
     later:
-      - { event: zendesk.ticket.updated, body: { ticket: { id: 7001 } } }
+      - { event: "zendesk.zen:event-type:ticket.comment_added", body: { type: "zen:event-type:ticket.comment_added", detail: { id: "7001" }, event: { comment: { id: "5", is_public: true, author: { id: "501", is_staff: false } } } } }
       - { answers: lead_takes_it, by: ines, form: { done: true } }
+    then:
+      - { never: jira.issue.transitions.create }
+      - { never: zendesk.support.tickets.update }
+      - { run: closing, is: waiting, at: hear }
+  - name: "a comment of ours, a note and another customer's ticket are not taken for the customer writing back"
+    given:
+      zendesk.Ticket: *ticket_1
+      zendesk.User: *user_2
+      zendesk.Organization: *organization_3
+      jira.Issue: *issue_15
+      jira.Transition: *transition_16
+    person: { id: U0INES0001, name: Ines Corley, email: "ines.corley@calderfold.example", groups: [incident-leads, support-leads] }
+    say: ["INC-12 is back, see it to its end"]
+    script:
+      - { use: closing, with: { incident: INC-12 } }
+      - { say: I see it to its end. }
+    later:
+      - { event: "zendesk.zen:event-type:ticket.comment_added", body: { type: "zen:event-type:ticket.comment_added", detail: { id: "7001" }, event: { comment: { id: "6", is_public: true, author: { id: "900", is_staff: true } } } } }
+      - { event: "zendesk.zen:event-type:ticket.comment_added", body: { type: "zen:event-type:ticket.comment_added", detail: { id: "7001" }, event: { comment: { id: "7", is_public: false, author: { id: "501", is_staff: false } } } } }
+      - { event: "zendesk.zen:event-type:ticket.comment_added", body: { type: "zen:event-type:ticket.comment_added", detail: { id: "7002" }, event: { comment: { id: "8", is_public: true, author: { id: "502", is_staff: false } } } } }
     then:
       - { never: jira.issue.transitions.create }
       - { never: zendesk.support.tickets.update }

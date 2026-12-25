@@ -12,7 +12,7 @@ model: { id: claude-opus-5-6, effort: high, through: anthropic }
 starts:
   - { on: message }
   - { on: email, address: orders@fernhollow.example, do: Find the ticket this mail belongs to and say what the customer wants. }
-  - { on: event, platform: zendesk, event: ticket.created, do: Read the ticket and write a first answer for the desk to look over. }
+  - { on: event, platform: zendesk, event: "zen:event-type:ticket.created", do: "Read ticket {event.detail.id} and write a first answer for the desk to look over." }
   - { on: webhook, path: /hooks/parcel-back, do: Look up the ticket for the parcel that came back and say whether a refund is due. }
   - { on: file, where: returns/, do: Read the returns list and say which tickets it settles. }
   - on: nothing
@@ -186,7 +186,7 @@ tests:
       - { answer: The shade was cracked }
   - name: a new ticket is read by itself
     today: "2026-06-15"
-    event: { ticket: { id: 35436 } }
+    event: { type: "zen:event-type:ticket.created", detail: { id: "35436" } }
     given:
       zendesk.Ticket: [{ id: 35436, subject: Shade came cracked, description: The shade was cracked when I opened the box. }]
     script:

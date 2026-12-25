@@ -125,7 +125,7 @@ const actor = object({ id: text("Their id in the front end they write from"), na
 const start: Schema = { oneOf: [
   object({ on: one(["message"]) }, ["on"]),
   object({ on: one(["schedule"]), cron: text("Five parts: minute hour day month weekday"), zone: text("e.g. Europe/London"), do: text("What to do then") }, ["on", "cron", "zone", "do"]),
-  object({ on: one(["event"]), platform: text("One of its platforms"), event: text("e.g. ticket.created"), do: text("What to do then") }, ["on", "platform", "event", "do"]),
+  object({ on: one(["event"]), platform: text("One of its platforms"), event: text("By the platform's own name for it, e.g. zen:event-type:ticket.created"), do: text("What to do then") }, ["on", "platform", "event", "do"]),
   object({ on: one(["webhook"]), path: text("e.g. /hooks/new-starter", { pattern: "^/" }), do: text("What to do then") }, ["on", "path", "do"]),
   object({ on: one(["email"]), address: text("The address that people write to"), do: text("What to do then") }, ["on", "address", "do"]),
   object({ on: one(["file"]), where: text("The folder it comes into, e.g. returns/"), do: text("What to do then") }, ["on", "where", "do"]),
