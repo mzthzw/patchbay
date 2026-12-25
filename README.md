@@ -78,4 +78,4 @@ claude mcp add patchbay -- ./patchbay mcp
 
 ## Licence
 
-The code is under the [MIT licence](LICENSE). The catalogue is made from descriptions the vendors publish, each on its own terms: [catalogue/NOTICE.md](catalogue/NOTICE.md). Logos are trade marks of their owners and are used only to show which platform is meant: [catalogue/logos/NOTICE.md](catalogue/logos/NOTICE.md). No company named here has a part in this project.
+The code is under the [MIT licence](LICENSE). What it does not cover is listed in [NOTICE.md](NOTICE.md). The catalogue is made from descriptions the vendors publish, each on its own terms: [catalogue/NOTICE.md](catalogue/NOTICE.md). Logos are trade marks of their owners and are used only to show which platform is meant: [catalogue/logos/NOTICE.md](catalogue/logos/NOTICE.md). No company named here has a part in this project.
