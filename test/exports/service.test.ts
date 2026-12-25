@@ -17,7 +17,7 @@ import { signed } from "../../src/runtime/signed.ts";
 
 const text = { type: "string" as const }, folder = mkdtempSync(join(tmpdir(), "sign-in-"));
 const heard: { method: string; url: string; headers: IncomingMessage["headers"]; body: string }[] = [], tokens: URLSearchParams[] = [];
-let site: Server, run: ChildProcess, at = "", here = "", turned = 0, dir = "", vars: Record<string, string> = {};
+let site: Server, run: ChildProcess, at = "", here = "", old = "", dir = "", vars: Record<string, string> = {};
 const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048, privateKeyEncoding: { type: "pkcs8", format: "pem" }, publicKeyEncoding: { type: "spki", format: "pem" } });
 
 const op = (id: string, call: Partial<Operation["call"]>, more: Partial<Operation> = {}) => ({ id, title: id, record: "Order", effect: "read", params: [], call: { protocol: "rest", method: "GET", ...call }, ...more }) as unknown as Operation;
@@ -64,7 +64,7 @@ before(async () => {
       return say(200, { access_token: `of ${mail}`, refresh_token: `again ${mail}`, expires_in: 3600, id_token: `x.${Buffer.from(JSON.stringify({ email: mail })).toString("base64url")}.x` });
     }
     heard.push({ method: req.method!, url: req.url!, headers: req.headers, body });
-    if (turned > 0) { turned--; return say(401, { message: "old" }); }
+    if (old && req.headers.authorization === old) return say(401, { message: "old" });
     if (req.url === "/soap") return say(200, `<e:Envelope xmlns:e="http://schemas.xmlsoap.org/soap/envelope/"><e:Body><AddEntryResponse><EntryId>E-7</EntryId></AddEntryResponse></e:Body></e:Envelope>`, "text/xml");
     return say(200, { ok: true });
   });
@@ -94,7 +94,7 @@ test("only the agent's own calls, and only with the key", async () => {
   assert.equal((await ask("/shop/api/orders/%2e%2e", jo)).status, 403); assert.equal((await ask("/shop/api/orders/a%2Fb", jo)).status, 403); assert.equal((await ask("/toString/x", jo)).status, 404); assert.equal(heard.length, n);
 });
 test("a sign-in that has run out is renewed once, and is still there after a restart", async () => {
-  turned = 2; const all = await Promise.all([ask("/shop/api/orders/7", jo), ask("/shop/api/orders/7", jo)]); assert.ok(all.every((r) => r.status === 200)); assert.equal(heard.at(-1)!.headers.authorization, `Bearer again ${jo.email}-new`);
+  old = `Bearer of ${jo.email}`; const all = await Promise.all([ask("/shop/api/orders/7", jo), ask("/shop/api/orders/7", jo)]); assert.ok(all.every((r) => r.status === 200)); assert.equal(heard.at(-1)!.headers.authorization, `Bearer again ${jo.email}-new`);
   assert.equal(tokens.filter((t) => t.get("grant_type") === "refresh_token").length, 1);
   run.kill(); await new Promise((ok) => run.once("exit", ok)); await start();
   assert.equal((await ask("/shop/api/orders", jo, { method: "POST", body: '{"note":"a"}', headers: { "content-type": "application/json" } })).status, 200); assert.equal(heard.at(-1)!.headers.authorization, `Bearer again ${jo.email}-new`); assert.equal(heard.at(-1)!.body, '{"note":"a"}');
