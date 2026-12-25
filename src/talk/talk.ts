@@ -31,7 +31,7 @@ export class Talk {
   private readonly ears = new Set<(t: Told) => void>();
   private offers: State["offers"] = [];
   private work: { id: string; kind: Kind; stop: AbortController; over: Promise<void> } | undefined;
-  private timer: NodeJS.Timeout | undefined; private off: () => void; private closed = false; private last = ""; private had = new Set<string>();
+  private timer: NodeJS.Timeout | undefined; private off: () => void; private closed = false; private last = ""; private had = new Set<string>(); private pages = 0;
 
   constructor(o: TalkOptions) {
     this.o = o; this.now = o.now ?? Date.now;
@@ -40,7 +40,8 @@ export class Talk {
     this.off = this.log.on((entry) => { this.tell({ entry }); if (entry.type === "said" || entry.type === "passed" || entry.type === "ended" || entry.type === "stop") queueMicrotask(() => void this.pump()); });
     // What was being answered here when this last closed will not be answered now.
     for (const m of open(this.log.all())) if (toWhom(this.log.all(), m) !== "joined" && this.sessions.isTaken(m.id)) this.log.add({ type: "ended", set: m.id, how: "failed", says: "Patchbay was closed while this was being answered. What it changed is here." });
-    this.timer = setInterval(() => void this.look(), o.every ?? 2000); this.timer.unref();
+    // With no page to tell and nothing being answered there is nothing to look for: a page that comes looks at once.
+    this.timer = setInterval(() => { if (this.pages || this.work) void this.look(); }, o.every ?? 2000); this.timer.unref();
   }
 
   // ---- settings
@@ -84,7 +85,8 @@ export class Talk {
     if (tell || now !== this.last) { this.last = now; this.tell({ live: { type: "state", state: s } }); }
     return s;
   }
-  on(hear: (t: Told) => void): () => void { this.ears.add(hear); return () => { this.ears.delete(hear); }; }
+  /** `page`: a page is there to see it, so the chat keeps looking for as long as it is. */
+  on(hear: (t: Told) => void, page = false): () => void { this.ears.add(hear); if (page && ++this.pages === 1) void this.look(); return () => { if (this.ears.delete(hear) && page) this.pages--; }; }
   private tell(t: Told): void { for (const hear of [...this.ears]) try { hear(t); } catch { /* A page that has gone. */ } }
 
   // ---- what a person does

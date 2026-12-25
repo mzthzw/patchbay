@@ -52,6 +52,8 @@ test("a session is there while it says so, and a message is taken once", () => {
   now += 60_000; assert.equal(s.all().length, 0);
   s.beat({ id: "s_1", name: "Claude Code", how: "wait", free: true, since: 1 }); up = false; assert.equal(s.all().length, 0);
   assert.equal(s.take("m_1"), true); assert.equal(sessionsAt(root).take("m_1"), false); assert.equal(s.isTaken("m_1"), true);
+  // Late to say it is there, it still holds what it took. Gone, it does not, whoever else is there.
+  up = true; s.beat({ id: "s_2", name: "Codex", how: "wait", free: true, since: 1 }); s.take("m_2", "s_2"); now += 60_000; assert.equal(s.all().length, 0); assert.equal(s.holds("m_2"), true); s.beat({ id: "s_3", name: "Codex", how: "wait", free: true, since: 1 }); s.gone("s_2"); assert.equal(s.holds("m_2"), false);
   assert.equal(s.take("../../x"), false); assert.throws(() => s.beat({ id: "../x", name: "", how: "wait", free: true, since: 1 }));
 });
 test("a change that two of them found is on the list once, with the same number for both", () => {

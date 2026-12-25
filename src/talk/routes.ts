@@ -32,7 +32,7 @@ export function talkRoutes(talk: Talk): (q: IncomingMessage, r: ServerResponse) 
       const after = Number(q.headers["last-event-id"]) || number("after");
       if (after) for (const entry of talk.log.all().filter((e) => e.n > after)) send({ entry });
       send({ live: { type: "state", state: talk.state() } });
-      const off = talk.on(send), beat = setInterval(() => r.write(": here\n\n"), 20_000); beat.unref();
+      const off = talk.on(send, true), beat = setInterval(() => r.write(": here\n\n"), 20_000); beat.unref();
       r.on("close", () => { off(); clearInterval(beat); });
       return true;
     }

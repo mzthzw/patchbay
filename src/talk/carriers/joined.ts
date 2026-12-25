@@ -34,9 +34,9 @@ export function joined(o: JoinedOptions): Carrier {
         signal.addEventListener("abort", stop);
         const already = o.log.all().findLast((e) => e.type === "ended" && e.set === m.id);
         if (already?.type === "ended") { finish({ how: already.how }); return; }
-        if (s?.how === "queue" && s.thread && o.sessions.take(m.id)) (o.queue ?? queueCodex(o.root))(s.thread, `${given(m)}\n\n(From the Patchbay page. Answer with chat_say, set ${m.id}.)`).catch((e: Error) => finish({ how: "failed", says: `The message could not be put in the session's queue: ${e.message}` }));
-        // Taken by a session that has gone since: say so, instead of waiting for good.
-        timer = setInterval(() => { o.log.look(); if (o.sessions.isTaken(m.id) && !first()) finish({ how: "failed", says: "The session in the terminal closed before it answered. What it changed is above." }); }, o.every ?? 3000); timer.unref();
+        if (s?.how === "queue" && s.thread && o.sessions.take(m.id, s.id)) (o.queue ?? queueCodex(o.root))(s.thread, `${given(m)}\n\n(From the Patchbay page. Answer with chat_say, set ${m.id}.)`).catch((e: Error) => finish({ how: "failed", says: `The message could not be put in the session's queue: ${e.message}` }));
+        // Taken by a session that has gone since: say so, instead of waiting for good. Another that is there does not have the message.
+        timer = setInterval(() => { o.log.look(); if (o.sessions.isTaken(m.id) && !o.sessions.holds(m.id)) finish({ how: "failed", says: "The session in the terminal closed before it answered. What it changed is above." }); }, o.every ?? 3000); timer.unref();
       });
     },
     close: async () => {},

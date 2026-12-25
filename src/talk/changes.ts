@@ -1,5 +1,7 @@
 // What was changed for a message, as rows a person can read, and taking all of it back at once. A change is found from the
 // copies the blueprint keeps of itself, so it is on the list whichever tool or file it came through.
+import { readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
 import { Mistake } from "../cli/types.ts";
 import { agentsIn, openAgent, patchAgent } from "../blueprint/agents.ts";
 import { patched } from "../blueprint/file.ts";
@@ -66,11 +68,20 @@ export function rowsOf(was: Blueprint, now: Blueprint): Row[] {
   return [...rows.values()];
 }
 
+/** Every file in a folder by its size, its place on the disk and when it was last written. */
+const stamp = (dir: string): string => readdirSync(dir, { withFileTypes: true }).map((f) => { const at = join(dir, f.name); if (f.isDirectory()) return `${f.name}/(${stamp(at)})`; const s = statSync(at); return `${f.name}:${s.size}:${s.ino}:${s.mtimeMs}:${s.ctimeMs}`; }).join("|");
 const OURS: ReadonlySet<string> = new Set<By>(["coding agent", "chat"]);
 /** Puts on the list what the chat has changed since it last looked. `set`: the message being answered, or nothing where a session changed something by itself. */
 export function recorder(root: string, log: Log, set: (by: By) => string | undefined) {
   const last = new Map<string, string>();
-  const newest = (name: string) => { try { return openAgent(root, name).sheet.revision; } catch { return undefined; } };
+  // Looked at every second or two for as long as the page is open, so an agent is only read again when one of its files is another.
+  const read = new Map<string, { files: string; revision: string | undefined }>();
+  const newest = (name: string) => {
+    let files = ""; try { files = stamp(join(root, "agents", name)); } catch { /* A file went while it looked. It is read, and looked at again next time. */ }
+    const had = read.get(name); if (files && had?.files === files) return had.revision;
+    let revision: string | undefined; try { revision = openAgent(root, name).sheet.revision; } catch { /* It cannot be read as it stands. */ }
+    read.set(name, { files, revision }); return revision;
+  };
   for (const e of log.all()) if (e.type === "changed") last.set(e.agent, e.now);
   for (const name of agentsIn(root)) { const r = newest(name); if (r && !last.has(name)) last.set(name, r); }
   return {

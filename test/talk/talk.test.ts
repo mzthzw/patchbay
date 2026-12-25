@@ -6,7 +6,7 @@ import { joined } from "../../src/talk/carriers/joined.ts";
 import { logAt } from "../../src/talk/log.ts";
 import { talkRoutes } from "../../src/talk/routes.ts";
 import { sessionsAt } from "../../src/talk/sessions.ts";
-import { Talk, type TalkOptions } from "../../src/talk/talk.ts";
+import { Talk, type TalkOptions, type Told } from "../../src/talk/talk.ts";
 import type { Carrier, EntryOf, Kind } from "../../src/talk/types.ts";
 import { blueprint, change, clear, played, repo, until, withAgent, type Played } from "./help.ts";
 const talks: Talk[] = []; after(async () => { for (const t of talks) await t.close(); clear(); });
@@ -68,4 +68,9 @@ test("two pages open at once are told the same, and one that comes back is told 
   assert.equal((await post("undo", { set: "m_http" })).status, 400); assert.equal((await post("nothing", {})).status, 404); assert.equal((await fetch(`${at}/api/talk/say`, { method: "POST", body: "{" })).status, 400); assert.equal((await fetch(`${at}/api/other`)).status, 404);
   const g = await (await fetch(`${at}/api/talk`)).json() as any; assert.equal(g.entries.length, t.log.all().length); assert.equal(g.state.carrier, "none");
   stop.abort(); server.close();
+});
+test("with no page and nothing being answered it does not look, and a page that comes is told at once how things stand", async () => {
+  const root = repo(); let looks = 0; const c = played("none", () => []), open = c.open; c.open = () => { looks++; return open(); };
+  const t = new Talk({ root, every: 5, carriers: { none: c } }); await new Promise((r) => setTimeout(r, 80)); assert.equal(looks, 0);
+  const told: Told[] = [], off = t.on((x) => told.push(x), true); assert.equal(looks, 1); await until(() => looks > 2 && told.length); off(); await new Promise((r) => setTimeout(r, 30)); const n = looks; await new Promise((r) => setTimeout(r, 80)); assert.equal(looks, n); await t.close();
 });

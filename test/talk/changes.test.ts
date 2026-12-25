@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { utimesSync } from "node:fs";
+import { join } from "node:path";
 import { after, test } from "node:test";
 import { recorder, rowsOf, undoSet, undoable } from "../../src/talk/changes.ts";
 import { logAt } from "../../src/talk/log.ts";
@@ -51,4 +53,8 @@ test("no rows for the marks alone", () => { const { root } = setUp(), b = bluepr
 test("a start that changes is said in days and times, without those that stayed", () => {
   const { root } = setUp(), b = blueprint(root), at = (cron: string) => ({ ...b, starts: [{ on: "schedule" as const, cron, zone: "Europe/London", do: "List what is overdue" }, { on: "message" as const }] });
   assert.deepEqual(rowsOf(at("30 8 * * 1-5"), at("30 8 * * 1")), [{ part: "starts", at: "starts", says: "What sets it going", was: "Weekdays at 08:30", now: "Mondays at 08:30" }]);
+});
+test("agents that stay as they are are not read again, and one that is written is seen, whichever file it was", () => {
+  const { root, r } = setUp(); r.look(); const t = performance.now(); for (let i = 0; i < 200; i++) assert.deepEqual(r.look(), []); const each = (performance.now() - t) / 200;
+  assert.ok(each < 5, `${each} ms a look`); change(root, { tools: { find_overdue: { use: "Oldest first" } } }, "chat"); assert.equal(r.look().length, 1); utimesSync(join(root, "agents/invoice-chaser/agent.yaml"), 1, 1); assert.deepEqual(r.look(), []);
 });

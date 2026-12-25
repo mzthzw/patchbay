@@ -1,6 +1,6 @@
 // Sessions a person has open in a terminal and has brought into the chat. Each keeps a small file that says it is there and
 // whether it is free; one that has not said so for a while, or whose process has gone, is no longer there.
-import { existsSync, readdirSync, readFileSync, renameSync, unlinkSync, writeFileSync, mkdirSync, closeSync, openSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, renameSync, unlinkSync, writeFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { folderFor } from "./log.ts";
 import type { Session } from "./types.ts";
@@ -25,13 +25,15 @@ export function sessionsAt(root: string, options: { now?: () => number; alive?: 
         try {
           const k = JSON.parse(readFileSync(join(dir, f), "utf8")) as Kept;
           // A queue belongs to the vendor's own session. Nothing of ours runs in it to say it is still there.
-          if (k.how === "wait" ? now() - k.seen < GONE && lives(k.pid) : lives(k.pid)) { const { pid, seen, ...s } = k; out.push(s); } else unlinkSync(join(dir, f));
+          if (k.how === "wait" ? now() - k.seen < GONE && lives(k.pid) : lives(k.pid)) { const { pid, seen, ...s } = k; out.push(s); } else if (!lives(k.pid)) unlinkSync(join(dir, f));
         } catch { /* Half gone. The next look settles it. */ }
       }
       return out.sort((a, b) => b.since - a.since || a.id.localeCompare(b.id));
     },
-    /** Takes a message, once: of two sessions that ask for the same one, only the first is told yes. */
-    take(message: string): boolean { if (!NAME.test(message)) return false; try { closeSync(openSync(join(taken, message), "wx", 0o600)); return true; } catch { return false; } },
+    /** Takes a message, once: of two sessions that ask for the same one, only the first is told yes. `by`: the session it goes to. */
+    take(message: string, by = ""): boolean { if (!NAME.test(message)) return false; try { writeFileSync(join(taken, message), by, { flag: "wx", mode: 0o600 }); return true; } catch { return false; } },
+    /** Whether whoever took a message may still answer it. One that is only late to say it is there, as after the machine slept, still holds it. */
+    holds(message: string): boolean { try { const by = readFileSync(join(taken, message), "utf8"); return by ? lives((JSON.parse(readFileSync(place(by), "utf8")) as Kept).pid) : this.all().length > 0; } catch { return false; } },
     /** A conversation of the vendor's is open in a terminal, joined or not, so nobody else may write to it. */
     opened(thread: string, pid = process.pid): void { if (NAME.test(thread)) { mkdirSync(join(dir, "..", "open"), { recursive: true, mode: 0o700 }); writeFileSync(join(dir, "..", "open", thread), String(pid), { mode: 0o600 }); } },
     isOpen(thread: string): boolean { try { return NAME.test(thread) && lives(Number(readFileSync(join(dir, "..", "open", thread), "utf8"))); } catch { return false; } },

@@ -58,7 +58,7 @@ const wait: Command = {
     log.look(); record(h.root); setAnswering(h.root, undefined); here(h.root, true);
     // Codex gives a tool a minute, and has a queue of its own that the page can write into.
     if (nameOf() === "Codex") { if (thread()) { here(h.root, true, "queue"); return { text: "Joined. What the person types on the page will arrive here as a message, with an id to give to chat_say. Say \"Joined.\" and stop.", data: null }; } }
-    const take = (): Said | undefined => { const list = log.all(); return open(list).find((m) => toWhom(list, m) === "joined" && !me.seen.has(m.id) && s.take(m.id)); };
+    const take = (): Said | undefined => { const list = log.all(); return open(list).find((m) => toWhom(list, m) === "joined" && !me.seen.has(m.id) && s.take(m.id, me.id)); };
     const got = h.signal.aborted ? undefined : take() ?? await new Promise<Said | undefined>((done) => {
       const end = (m?: Said) => { off(); clearInterval(tick); h.signal.removeEventListener("abort", gone); done(m); }, gone = () => end();
       const off = log.on(() => { if (!h.signal.aborted) { const m = take(); if (m) end(m); } });

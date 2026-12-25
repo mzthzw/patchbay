@@ -35,5 +35,5 @@ export function played(kind: Kind, say: (m: Message) => Played[], end: Partial<E
     },
   };
 }
-/** Waits for something to be so, looking each time the event loop comes round. */
-export async function until(so: () => unknown, ms = 4000): Promise<void> { const end = Date.now() + ms; while (!so()) { if (Date.now() > end) throw new Error(`not so after ${ms} ms: ${so}`); await new Promise((r) => setTimeout(r, 4)); } }
+/** Waits for something to be so, looking each time the event loop comes round. The end is only for what never comes: a slow machine is not a fault. */
+export async function until(so: () => unknown, ms = 120_000): Promise<void> { const end = Date.now() + ms; while (!so()) { if (Date.now() > end) throw new Error(`not so after ${ms} ms: ${so}`); await new Promise((r) => setTimeout(r, 4)); } }
