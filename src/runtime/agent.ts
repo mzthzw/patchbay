@@ -28,7 +28,9 @@ import { update } from "./stores.ts";
 import { deliver, hear, notices, tellWaiting } from "./telling.ts";
 import { fill, text, ValueError, type Scope } from "./values.ts";
 import type { FileValue } from "./wire.ts";
-import { counts, needsFor, type Need } from "./who.ts";
+import { tooMany } from "./caps.ts";
+import { NotYet } from "../flows/uses.ts";
+import { calledAs, counts, needsFor, type Need } from "./who.ts";
 import type { Known, Origin, Out, Tell, World } from "./world.ts";
 
 /** A question that waits, with all that is needed to go on. */
@@ -37,7 +39,7 @@ interface Pending {
   since: number; until?: number;
   kept: Kept;
   /** sign in: the person has to sign in to this platform. member: another agent of the team waits for a yes. */
-  kind: "yes" | "sign in" | "member"; platform?: string; member?: { agent: string; talk: string };
+  kind: "yes" | "sign in" | "member" | "time"; platform?: string; /** Nothing is wrong and nobody is asked: it goes on by itself then. */ time?: { until: number; says: string }; member?: { agent: string; talk: string };
   /** All were given the same work, and `left` are not done. */
   side?: { say: string; left: string[]; gave: Record<string, unknown>; missing: { agent: string; says: string }[] };
   writes: Planned[]; needs: Need[]; by: Yeses["by"];
@@ -101,6 +103,13 @@ export class Agent {
       if (held && !isOpen(held)) { content.push(givenBack(held)); delete talk.handed; }
       await this.#now(talk, content, m.person);
       for (const f of m.files ?? []) content.push(...await this.#file(talk, f));
+      const no = await tooMany(this.w, talk, m.person);
+      if (no !== undefined) {
+        content.push({ type: "text", text: "[Somebody wrote, and a limit keeps this from starting. They were told so.]" });
+        talk.messages.push({ role: "user", content }, { role: "assistant", content: [{ type: "text", text: no }] });
+        tell({ type: "text", text: no }); rec.step({ kind: "agent", says: no });
+        return this.#end(talk, rec, tell, "stopped", no, [], no);
+      }
       talk.said.push(m.text);
       content.push({ type: "text", text: m.shared && m.person ? `${m.person.name}: ${m.text}` : m.text });
       const cause = this.w.blueprint.handover && !isOpen(held) ? causeIn(this.w.blueprint.handover, m.text) : undefined;
@@ -158,6 +167,8 @@ export class Agent {
         const now = this.#now_();
         for (const r of need?.rules ?? []) p.by.push({ rule: r.rule, by: a.person, at: this.#iso() });
         p.needs.shift();
+        // The second of two has to be somebody else.
+        for (const n of p.needs) if (n.other) n.not = [...new Set([...(n.not ?? []), ...calledAs(a.person)])];
         if (p.needs.length) { const waiting = await this.#ask(talk, p, rec, tell); await this.#keep(talk, rec); return { run: rec.run, text: "", waiting: [waiting], parts: [] }; }
         // What was read for it long ago may have changed.
         const old = now - p.since > STALE;
@@ -168,6 +179,7 @@ export class Agent {
           if (away) talk.away.splice(talk.away.indexOf(p), 1, r.pending); else talk.open!.pending.splice(talk.open!.pending.indexOf(p), 1, r.pending);
           await this.w.store.delete(`waiting/${this.w.blueprint.name}/${id}`);
           await this.#keep(talk, rec);
+          if (r.pending.time) return { run: rec.run, text: "", waiting: [], parts: [] };
           throw new TooLate("What would be written has changed since you were asked, so nothing was written. Look at it again.", this.#waiting(talk, r.pending));
         }
         result = r;
@@ -195,6 +207,27 @@ export class Agent {
     return out;
   }
 
+  /** What waited for its hour goes on, once that has come. */
+  async #due(tell: Tell): Promise<Turned[]> {
+    const out: Turned[] = [];
+    for (const { key, talk: id, then } of await this.#held()) if (then <= this.#now_()) out.push(await this.#alone(id, async (talk) => {
+      const p = [...(talk?.open?.pending ?? []), ...(talk?.away ?? [])].find((x) => key.endsWith(`/${x.id}`)), away = !!p && !!talk?.away.includes(p);
+      if (!talk || !p) { await this.w.store.delete(key); throw new TooLate("That is no longer waiting."); }
+      const rec = await this.#again(p.run, tell), who = this.w.blueprint.rules?.runs === "approver" && p.by.length ? p.by.at(-1)!.by : p.asker;
+      rec.more(p.step, { state: "running" });
+      if (this.#now_() - p.since > STALE) freshen(p.kept);
+      const r = await this.#tool(talk, this.#scene(talk, rec, who), rec, tell, { type: "tool_use", id: p.use, name: p.tool, input: p.input }, p);
+      if ("pending" in r) { const of = away ? talk.away : talk.open!.pending; of.splice(of.indexOf(p), 1, r.pending); await this.w.store.delete(key); await this.#keep(talk, rec); return { run: rec.run, text: "", waiting: r.pending.kind === "yes" ? [this.#waiting(talk, r.pending)] : [], parts: [] }; }
+      return this.#settled(talk, rec, tell, p, away, r);
+    }));
+    return out;
+  }
+  async #held(): Promise<{ key: string; talk: string; then: number }[]> {
+    const out: { key: string; talk: string; then: number }[] = [];
+    for (const key of await this.w.store.list(`waiting/${this.w.blueprint.name}/`)) { const v = (await this.w.store.get(key))?.value as { talk: string; then?: number } | undefined; if (v?.then !== undefined) out.push({ key, talk: v.talk, then: v.then }); }
+    return out;
+  }
+
   /** Everything that waits for somebody. */
   async waiting(seen: string[] = []): Promise<Waiting[]> {
     const out: Waiting[] = [];
@@ -212,19 +245,23 @@ export class Agent {
   async late(tell?: Tell): Promise<Turned[]> {
     const out: Turned[] = [];
     for (const m of await this.#members()) out.push(...await m.late(tell));
+    out.push(...await this.#due(tell ?? this.w.tell ?? (() => {})));
     // Those of a flow are the flow's to deal with: goOn.
     for (const w of await this.waiting()) if (w.agent === this.w.blueprint.name && w.conversation && w.until && Date.parse(w.until) <= this.#now_()) out.push(await this.#alone(w.conversation, async (talk) => {
       const t = tell ?? this.w.tell ?? (() => {}), away = talk?.away.find((x) => x.id === w.id), p = away ?? talk?.open?.pending.find((x) => x.id === w.id);
       if (!talk || !p) throw new TooLate("That is no longer waiting.");
-      const rec = await this.#again(p.run, t), need = p.needs[0]!, late = need.late as { do?: string; who?: Need["who"] } | undefined;
+      const rec = await this.#again(p.run, t), need = p.needs[0]!, late = need.late as { do?: string; who?: Need["who"]; owner?: true } | undefined;
       if (late?.do === "ask" && late.who) {
-        const [next] = await needsFor(this.#scene(talk, rec, p.asker), [{ rule: need.rules[0]!.rule, says: `${need.rules[0]!.says} (${need.label} did not answer in time)`, who: late.who }]);
-        p.needs[0] = { ...next!, rules: need.rules };
+        const [next] = await needsFor(this.#scene(talk, rec, p.asker), [{ rule: need.rules[0]!.rule, says: `${need.rules[0]!.says} (${need.label} did not answer in time)`, who: late.who, ...(need.not ? { not: need.not } : {}) }]);
+        p.needs[0] = { ...next!, rules: need.rules, ...(need.other ? { other: true } : {}) };
+        // Whoever comes after is the last to be asked.
+        delete p.needs[0].late;
         const waiting = await this.#ask(talk, p, rec, t);
         await this.#keep(talk, rec);
         return { run: rec.run, text: "", waiting: [waiting], parts: [] };
       }
       rec.more(p.step, { asked: { who: need.label, answer: "too late", at: this.#iso() } });
+      if (late?.owner) await hear(this.w, { about: "unanswered", same: `expired/${w.id}`, says: `${need.label} was asked on ${w.since.slice(0, 16).replace("T", " at ")} UTC and did not answer in time, so it was not done: ${w.says}`, run: p.run }, rec);
       return this.#settled(talk, rec, t, p, !!away, { content: `Not done: ${need.label} did not answer in time. Say so.`, error: true });
     }));
     return out;
@@ -292,7 +329,7 @@ export class Agent {
         out({ type: "break" });
         const pending = await this.#tools(talk, scene, rec, out, uses);
         if (pending.length) {
-          rec.end("waiting", pending[0]!.kind === "sign in" ? `Waits for ${person?.name ?? "somebody"} to sign in to ${pending[0]!.platform}` : `Waits for ${pending[0]!.needs[0]?.label ?? "a yes"}`);
+          rec.end("waiting", pending[0]!.time ? pending[0]!.time.says : pending[0]!.kind === "sign in" ? `Waits for ${person?.name ?? "somebody"} to sign in to ${pending[0]!.platform}` : `Waits for ${pending[0]!.needs[0]?.label ?? "a yes"}`);
           await this.#keep(talk, rec);
           return { run: rec.run, text: said, waiting: pending.filter((p) => p.kind === "yes").map((p) => this.#waiting(talk, p)), parts };
         }
@@ -382,6 +419,8 @@ export class Agent {
     };
     const no = (says: string, state: "refused" | "failed" = "refused") => { rec.more(step, { state, says }); return { content: this.hider.scrub(says), error: true }; };
     if (!talk.tools.some((t) => t.name === u.name)) return no(`There is no tool "${u.name}".`);
+    // Whoever says yes to it is not the one it is for.
+    if (talk.thought || (was ? !was.asker : !scene.person)) scene.itself = true;
     const kept = was?.kept ?? (talk.kept[u.id] = nothingYet());
     try {
       const mine = talk.parent ?? talk.lead;
@@ -450,6 +489,12 @@ export class Agent {
       return no(`"${u.name}" cannot be used here.`);
     } catch (e) {
       if (e instanceof ValueError) return no(`Not run: ${e.message}.`, "failed");
+      if (e instanceof NotYet) {
+        const p: Pending = { id: randomUUID(), use: u.id, tool: u.name, input: (isObject(u.input) ? u.input : {}), run: rec.run.id, step, since: this.#now_(), kept, kind: "time", time: { until: e.until, says: e.message }, writes: was?.writes ?? [], needs: [], by: was?.by ?? [], ...(was ? (was.asker ? { asker: was.asker } : {}) : scene.person ? { asker: scene.person } : {}) };
+        await w.store.set(`waiting/${b.name}/${p.id}`, { talk: talk.id, then: e.until }, { keep: MONTH });
+        rec.more(step, { state: "asking", says: e.message }); rec.end("waiting", e.message);
+        return { pending: p };
+      }
       if (!(e instanceof Stopped)) { rec.more(step, { state: "failed", says: (e as Error).message }); throw e; }
       if (e.rulings.length) rec.step({ kind: "rule", rulings: e.rulings, in: step });
       if (e.kind === "sign in" && e.use && scene.person && e.use.as === "person") {
@@ -551,9 +596,9 @@ export class Agent {
     ].filter((x) => !had.has(`unanswered/${x.id}`));
   }
   /** When lookAfter next has something to do. */
-  async nextLook(): Promise<number> {
+  async nextLook(seen: string[] = []): Promise<number> {
     const w = this.w;
-    return Math.min(Infinity, ...(await allHanded(w)).flatMap((x) => (x.state === "waiting" && x.next ? [Date.parse(x.next.at)] : [])), ...(w.blueprint.watch ? (await notices(w)).filter((n) => n.times).map((n) => Date.parse(n.due)) : []), ...(await this.#unanswered()).map((x) => x.at));
+    return Math.min(Infinity, ...(await this.#held()).map((x) => x.then), ...await Promise.all((await this.#members(seen)).map((m) => m.nextLook([...seen, w.blueprint.name]))), ...(await allHanded(w)).flatMap((x) => (x.state === "waiting" && x.next ? [Date.parse(x.next.at)] : [])), ...(w.blueprint.watch ? (await notices(w)).filter((n) => n.times).map((n) => Date.parse(n.due)) : []), ...(await this.#unanswered()).map((x) => x.at));
   }
 
   // ---- the team
@@ -757,7 +802,7 @@ export class Agent {
     if (o) {
       for (const p of o.pending) {
         const theirs = p.kind === "yes" && p.needs[0] && person && counts(this.w, p.needs[0], person) !== true;
-        if (theirs || p.kind === "member") { talk.away.push(p); o.results[p.use] = this.#result(p.use, { content: `Not done yet: it waits for ${p.needs[0]?.label ?? p.member?.agent}. You will be told when it is settled. Do not start it again.` }); continue; }
+        if (theirs || p.kind === "member" || p.time) { talk.away.push(p); o.results[p.use] = this.#result(p.use, { content: `Not done yet: ${p.time ? p.time.says.replace(/^W/, "it w") : `it waits for ${p.needs[0]?.label ?? p.member?.agent}`}. You will be told when it is settled. Do not start it again.` }); continue; }
         void this.w.store.delete(`waiting/${this.w.blueprint.name}/${p.id}`);
         o.results[p.use] = this.#result(p.use, { content: `Not done: ${p.kind === "sign in" ? `they have not signed in to ${p.platform}` : "there was no yes"}. The person wrote this instead.`, error: true });
       }

@@ -48,6 +48,8 @@ export interface FlowsAtWork {
 
 /** Longer than any flow may sleep. */
 const KEEP = 500 * 86400, MOST = 300;
+/** So long after somebody set it going, what it does is still their asking. */
+const SOON = 10 * 6e4;
 const cut = (key: string) => { const i = key.indexOf("/"); return { run: key.slice(0, i), path: key.slice(i + 1) }; };
 
 /** Where a call or a step of a run stands in the blueprint: "flows.hire.steps.kit.do". A run's paths hold rounds, lines and items as well. */
@@ -121,7 +123,7 @@ export function flowsOf(w: World, o: Uses): FlowsAtWork {
     if (x.flow && scope) look(x.flow.steps);
     // Calls write into `read` as they go, so it is the book's own list that is handed over.
     for (const c of came) if (!x.book.read.some((r) => r.from === "event" && JSON.stringify(r.value) === JSON.stringify(c.value))) x.book.read.push(c);
-    return { w, rec: x.rec, person, talk: x.book.id, today: todayOf(w), settings, before: x.book.before, known: { said: x.book.said, event: x.book.event, read: x.book.read }, shut: x.book.shut };
+    return { w, rec: x.rec, person, talk: x.book.id, today: todayOf(w), settings, before: x.book.before, known: { said: x.book.said, event: x.book.event, read: x.book.read }, shut: x.book.shut, ...(x.doc.person && now() - Date.parse(x.doc.started) < SOON ? {} : { itself: true as const }) };
   };
   const waitingOf = async (run: string): Promise<{ key: string; ask: FlowAsk }[]> => { const out: { key: string; ask: FlowAsk }[] = []; for (const key of await w.store.list(`waiting/${b.name}/`)) { const v = (await w.store.get(key))?.value as FlowAsk | undefined; if (v?.flow?.run === run) out.push({ key, ask: v }); } return out; };
 

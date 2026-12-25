@@ -16,6 +16,8 @@ export class NeedsYes extends Error implements Needed { override name = "NeedsYe
 
 /** Thrown by `think`: whoever does it waits for a person first. The run sleeps until `wake`, and asks again with the same key. */
 export class Waits extends Error { override name = "Waits"; who: string | undefined; constructor(says: string, who?: string) { super(says); this.who = who; } }
+/** Thrown by `do`: nothing is wrong, and it is not the time for it. It is made again then, looked at anew. */
+export class NotYet extends Error { override name = "NotYet"; until: number; constructor(says: string, until: number) { super(says); this.until = until; } }
 /** An answer that does not count: it was asked of somebody else, or of nobody. */
 export class NotAsked extends Error { override name = "NotAsked"; }
 /** The form of an answer lacks something, or holds what it may not. */

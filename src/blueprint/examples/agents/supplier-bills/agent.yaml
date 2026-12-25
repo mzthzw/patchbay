@@ -14,7 +14,7 @@ starts:
   - { on: message }
   - { on: schedule, cron: "0 8 * * 1-5", zone: Europe/London, do: Find the bills due today and pay each of them. Post what was paid and what was not. }
 platforms:
-  - { id: xero, as: service, auth: oauth-code, money: whole }
+  - { id: xero, as: service, auth: oauth-code, money: whole, perDay: 4000 }
   - { id: slack, as: service, auth: key }
 settings:
   bank_account: { about: "The code of the bank account bills are paid from, in Xero under Chart of accounts", type: text, value: "090" }

@@ -23,6 +23,9 @@ import { originOf } from "./live.ts";
 import { keyed, repeatOf } from "./repeat.ts";
 import { answer, build, listOf, nextPage, rowsOf, WireError, type Answer, type Reply, type Wire } from "./wire.ts";
 import { realClock, type Clock, type Known, type World } from "./world.ts";
+import { agreed } from "./yeses.ts";
+import { caps, counted } from "./caps.ts";
+import { capsOf } from "./settings.ts";
 
 /** What one piece of work happens in: whose it is, what went before it, and where it is written down. */
 export interface Scene {
@@ -40,6 +43,8 @@ export interface Scene {
   shut: { platform: string; record: string; effect: string; ids: string[] }[];
   /** It carries a word to somebody, and what goes wrong with that is not told the same way. always: the blueprint lets it go without a yes. */
   told?: true | "always";
+  /** Nobody is waiting for it there and then: it began by itself, or somebody asked for it long ago. */
+  itself?: true;
   /** A person has the conversation, and what is worked out is for them: nothing is written. */
   draft?: true;
 }
@@ -60,7 +65,7 @@ export interface Want {
   yes?: { rule: string; by: Person; at: string }[] | undefined;
 }
 /** Somebody has to say yes. `rule`: the rule or setting that says so. */
-export interface Asking { rule: string; says: string; who: Who; within?: string; late?: unknown; not?: string[]; from?: Record<string, string> }
+export interface Asking { rule: string; says: string; who: Who; within?: string; late?: unknown; not?: string[]; from?: Record<string, string>; /** Somebody else than whoever said yes before. */ other?: true; /** Not whoever asked for it. */ notOwn?: true }
 export interface Looked { want: Want; may: May; given: Record<string, unknown>; asks: Asking[]; say: string[]; hide: string[]; rulings: Ruling[]; moment: Moment; keepers: RuleKeeper[] }
 
 export type StopKind = "off" | "rule" | "wrong" | "no right" | "sign in" | "limit" | "failed" | "not known" | "gone" | "over";
@@ -157,6 +162,8 @@ export async function look(scene: Scene, want: Want): Promise<Looked> {
     if (m.go === "ask" && m.level === "house" && !looked.asks.length) looked.asks.push({ rule: `setting:${m.from || m.level}`, says: m.says, who: approver(b) });
   }
 
+  if (!read) looked.asks = agreed(scene, op, use, given, looked.asks, open);
+
   const wrong = misfits(op, given, waits).filter((x) => !x.maybe && !op.params.some((p) => p.name === x.at[0] && (isSetting(p) || fixed(op, p))));
   if (wrong.length) throw new Stopped("wrong", `"${op.title}" was not sent, because it would be refused: ${wrong.slice(0, 6).map((x) => x.says).join("; ")}.`);
   if (!read) {
@@ -165,6 +172,7 @@ export async function look(scene: Scene, want: Want): Promise<Looked> {
   }
   await guarded(scene, op, use, given, open, false);
   if (op.effect === "money" && !open) { passes(scene, op, use, given); await spending(scene, op, use, given, false); }
+  if (!open) await caps(scene, op, use, given, () => movedBy(scene, op, use, given, capsOf(b).amount?.currency), false);
   return looked;
 }
 /** Who says yes where no rule names anybody. */
@@ -258,8 +266,9 @@ async function spending(scene: Scene, op: Operation, use: PlatformUse, given: Re
 export async function make(scene: Scene, looked: Looked): Promise<unknown> {
   const { w, rec } = scene, { want, given, may: m } = looked, { op, use } = want;
   const id = rec.step({ kind: "call", call: op.id, platform: nameOf(use), effect: op.effect, title: op.title, state: "running", send: seen(given, m.see).got, may: { go: m.go, from: m.from, says: m.says }, ...(looked.rulings.length ? { rulings: looked.rulings } : {}), ...(want.in ? { in: want.in } : {}), ...(want.step ? { step: want.step } : {}), ...(want.turn !== undefined ? { turn: want.turn } : {}) });
-  let back: (() => Promise<void>) | undefined;
+  let back: (() => Promise<void>) | undefined, uncount: (() => Promise<void>) | undefined;
   try {
+    uncount = await caps(scene, op, use, given, () => movedBy(scene, op, use, given, capsOf(w.blueprint).amount?.currency), true);
     if (op.effect === "money") back = await spending(scene, op, use, given, true);
     await guarded(scene, op, use, given, false, true);
     const { value, login, status, more } = await send(scene, op, use, given, { key: want.key, ...(want.pages ? { pages: want.pages } : {}) });
@@ -277,7 +286,7 @@ export async function make(scene: Scene, looked: Looked): Promise<unknown> {
   } catch (e) {
     const s = e instanceof Stopped ? e : e instanceof WireError ? new Stopped("wrong", `"${op.title}" was not sent: ${e.message}.`) : undefined;
     // What may have gone through counts as if it had.
-    if (back && s?.kind !== "not known") await back();
+    if (s?.kind !== "not known") { await back?.(); await uncount?.(); }
     rec.more(id, { state: s && s.kind !== "failed" && s.kind !== "not known" ? "refused" : "failed", says: (s ?? e as Error).message, ...(s?.status !== undefined ? { status: s.status } : {}) });
     if (s?.kind === "no right") scene.shut.push({ platform: nameOf(use), record: op.record, effect: op.effect, ids: idsIn(op, given) });
     throw s ?? e;
@@ -316,6 +325,7 @@ export async function send(scene: Pick<Scene, "w" | "person" | "settings"> & Par
     let waited = 0, renewed = false, twice = false;
     for (let tries = 1; ; tries++) {
       let reply: Reply | undefined, why = "";
+      await counted(w, use, tries > 1);
       const wire = wireOf(login!, given, url), stop = AbortSignal.any([AbortSignal.timeout(LIMIT), ...(scene.signal ? [scene.signal] : []), ...(o.signal ? [o.signal] : [])]);
       try {
         reply = await w.line(nameOf(use)).send(wire, op, stop);

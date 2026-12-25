@@ -31,6 +31,8 @@ import { needs } from "../rules/needs.ts";
 import type { Place } from "../rules/place.ts";
 import type { Blueprint, Field, PlatformUse, Start, Step, Test, Tool } from "./types.ts";
 import { either, nearest, plural } from "./words.ts";
+import { quietEnd, quietOf } from "../runtime/quiet.ts";
+import { approvalsOf, capsOf } from "../runtime/settings.ts";
 
 export interface CheckOptions {
   /** File and line of a place. */
@@ -490,12 +492,21 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
     const spend = isObject(rules?.spend), over = isObject(b.handover) && isObject((b.handover as { over?: unknown }).over), books = !!rules?.books?.some((n) => typeof n === "string" && Object.values(options.book?.(n)?.book?.facts ?? {}).some((f) => f?.type === "money"));
     for (const id of by.get(name) ?? by.get(`flow ${name}`) ?? []) {
       const op = calls.get(id)!, use = platforms.find((p) => p.id === platformOf(id)), n = use ? platforms.indexOf(use) : -1;
-      const held = op.effect === "money" ? [...(spend ? [`the limit of ${String(rules!.spend!.perDay)} ${rules!.spend!.currency} a day`] : []), ...(over ? ["what is handed over"] : [])] : [];
+      const held = op.effect === "money" ? [...(spend ? [`the limit of ${String(rules!.spend!.perDay)} ${rules!.spend!.currency} a day`] : []), ...(over ? ["what is handed over"] : []), ...(approvalsOf(b).two ? ["asking a second person"] : []), ...(capsOf(b).amount ? ["the largest amount it moves"] : [])] : [];
       if (op.effect !== "read" && isObject(ask) && "over" in ask) held.push(`asking over ${String(ask.over)}`);
       if (!use || (!held.length && !(books && op.effect === "money"))) continue;
       const field = unknownIn(op, use.money);
       if (field) say(["platforms", n, "money"], held.length ? "stop" : "note", `it is not known whether ${home.get(use.alias ?? use.id)?.name ?? use.id} counts "${field}" of ${id} in pounds or in pence: its description does not say, and ${held.length ? `${held.join(" and ")} hangs on it` : "a rule about money may hang on it"}`, [put(["platforms", n, "money"], "whole", "5000 is 5,000 pounds"), put(["platforms", n, "money"], "smallest", "5000 is 50.00 pounds")], { step: "platforms" });
     }
+  }
+  /** Two people for one yes, and nobody for their own request: whether there is anybody left who can say it. */
+  function agreeing() {
+    const a = approvalsOf(b), books = !!rules?.books?.length, mine = !rules?.approver || rules.approver === "person", same = (x?: string, y?: string) => !!x && !!y && x.trim().toLowerCase() === y.trim().toLowerCase();
+    if (!sound(["approvals"])) return;
+    if (a.two && !a.two.who && !a.standIn) say(["approvals", "two"], books ? "note" : "stop", `two people have to say yes over ${a.two.over} ${a.two.currency}, and nobody is named as the second${books ? ", so it is refused wherever no rule names two" : ", so it would be refused every time"}. Name them under "who", or a stand-in`);
+    if (a.notOwn !== "no") return;
+    if (mine && !a.standIn) say(["approvals", "notOwn"], books ? "note" : "stop", `whoever talks to it is the one who says yes, and may not to what they asked for themselves${books ? ", so it is refused wherever no rule names somebody else" : ", so it would be refused every time"}. Name somebody under rules.approver, or a stand-in`);
+    else if (mine && a.two && same(a.two.who ?? a.standIn, a.standIn)) say(["approvals", "two"], "stop", `${a.standIn} stands in for whoever asked and is the second person as well, so over ${a.two.over} ${a.two.currency} there are never two. Name another under "who"`);
   }
   /** Whether what it does is asked about, and what is missing for money. */
   function asking(name: string, did: Effect[], ask: Tool["ask"], askAt: Path) {
@@ -503,6 +514,7 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
     if (strongest(did) === "read" || !rules || !sound(["rules"])) return;
     if (ask === undefined) for (const e of new Set(did)) if (e !== "read" && !rules.ask?.[e] && [...(by.get(name) ?? by.get(`flow ${name}`) ?? [])].some((id) => calls.get(id)?.effect === e && may(settled, calls.get(id)!).level === "rules") && !out.some((p) => p.at === `rules.ask.${e}`)) say(["rules", "ask", e], "note", `"${name}" ${VERB[e]} and no rule says whether to ask first, so it asks every time`, [put(["rules", "ask", e], "always", "Always ask"), put(["rules", "ask", e], "never", "Run without asking")]);
     if (!did.includes("money")) return;
+    agreeing();
     const free = ask !== undefined ? ask === "never" : [...(by.get(name) ?? by.get(`flow ${name}`) ?? [])].some((id) => calls.get(id)?.effect === "money" && may(settled, calls.get(id)!).go === "yes");
     if (free) say(ask === "never" ? askAt : ["rules", "ask", "money"], "note", `"${name}" moves money without asking anyone`, [ask === "never" ? put(askAt, "always", "Always ask") : put(["rules", "ask", "money"], "always", "Always ask")], { step: "rules" });
     else if (!rules.approver && !rules.books?.length) { open.push({ kind: "approver", name: "approver", at: [], says: "Who says yes to money", call: "" }); say(["rules", "approver"], "note", "whoever is talking to it says yes to moving money; name someone else if they may not", [put(["rules", "approver"], "person", "That is right")], { open: "approver" }); }
@@ -702,6 +714,21 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
     }
     // Read only here, but not in what the platform is asked for.
     if (p.access.all === "read" && did.length) for (const w of rights(found.name, did, all).wide) if (w.says.includes("only reads")) say([...at, "all"], "note", w.says, [], { step: "connect" });
+  }
+  // ---- a question nobody answers, and the hours in which it sends nothing by itself
+  if (sound(["approvals"])) {
+    const a = approvalsOf(b);
+    if (a.nobody === "stand-in" && !a.standIn) say(["approvals", "nobody"], "stop", "a question nobody answers goes to the stand-in, and nobody stands in; name somebody, or let it end", [put(["approvals", "nobody"], "stop", "Let it end")]);
+    if (a.nobody === "owner" && !b.watch) say(["approvals", "nobody"], "stop", "a question nobody answers is told to whoever answers for it, and nobody is named under watch; name somebody, or let it end", [put(["approvals", "nobody"], "stop", "Let it end")]);
+  }
+  if (sound(["work"])) {
+    const rows = quietOf(b), zone = starts.find((s) => "zone" in s && s.zone) as { zone?: string } | undefined, no = rows.findIndex((q) => q.zone !== undefined && !isZone(q.zone)), at: Path = ["work", "quiet"];
+    if (no >= 0) say([...at, no, "zone"], "stop", `"${rows[no]!.zone}" is not a time zone; write it as Europe/London`);
+    else if (rows.length && (!zone?.zone || isZone(zone.zone))) {
+      if (lone && quietEnd(rows, zone?.zone ?? "UTC", Date.UTC(2026, 0, 5)) === "never") say(at, "stop", "its quiet hours never end, so nothing it does by itself would ever be sent");
+      else if (!lone) say(at, "note", "nothing starts without somebody there, and what somebody asks for goes at once, so its quiet hours change nothing");
+      else if (!zone?.zone && rows.some((q) => !q.zone)) say(at, "note", "its quiet hours have no time zone, so they are on UTC, an hour off London in summer");
+    }
   }
   if (rules?.runs === "approver" && (rules.approver === undefined || rules.approver === "person") && !rules.books?.length) say(["rules", "runs"], "note", "nobody but the one who asks says yes, so this changes nothing", [put(["rules", "runs"], null, "Take it out")]);
 

@@ -127,6 +127,8 @@ export interface PlatformUse {
   where?: Record<string, string>;
   /** How it counts money, where its own description does not say. smallest: 5000 is 50.00 pounds. whole: 5000 is 5,000 pounds. */
   money?: "smallest" | "whole";
+  /** How many calls it makes there in a day, whoever asks, before it stops. Every page of a list is one. */
+  perDay?: number;
   /** What it may do there, as deep as anyone cares to go. Absent: reads run, the rest as `rules.ask` says. It narrows what the login may do, and never widens it. */
   access?: Access;
 }

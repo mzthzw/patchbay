@@ -318,6 +318,7 @@ export class Walk {
         if (named(e, "Unsure") && writes) continue;
         delete m.sent; delete m.twice;
         if (named(e, "Refused")) return this.#fail(path, says);
+        if (named(e, "NotYet")) { const until = (e as unknown as { until: number }).until; m.s = "again"; m.tries--; this.doc.calls--; m.says = says; m.until = iso(until); await this.#save(); return this.#wait(path, "time", until); }
         if (named(e, "NeedsYes")) {
           const asked = (e as unknown as Needed).ask, fresh = asked.filter((a) => !a.rule || !m.yes?.some((y) => y.rule === a.rule));
           if (!fresh.length || (m.yes?.length ?? 0) > 50) return this.#fail(path, "it was given its yes and still asks for one");

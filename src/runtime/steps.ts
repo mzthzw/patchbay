@@ -5,10 +5,13 @@ import { createHash } from "node:crypto";
 import type { Step, Tool } from "../blueprint/types.ts";
 import type { Effect } from "../catalogue/types.ts";
 import { isObject } from "./calls.ts";
-import { clockOf, find, look, make, onOf, platformName, priced, Stopped, whatOf, type Asking, type Looked, type Scene, type Want } from "./doing.ts";
+import { clockOf, find, look, make, onOf, platformName, priced, Stopped, whatOf, zoneOf, type Asking, type Looked, type Scene, type Want } from "./doing.ts";
 import { repeatOf } from "./repeat.ts";
 import { heardOf } from "./telling.ts";
 import { evaluate, fill, isLater, Later, truthy, ValueError, waits, type Scope } from "./values.ts";
+import { TWO } from "./yeses.ts";
+import { NotYet } from "../flows/uses.ts";
+import { quietEnd, quietOf } from "./quiet.ts";
 
 /** What is remembered of one run of the steps. Kept between a question and its answer, and after each write. */
 export interface Kept { done: Record<string, { got: unknown; read?: true }>; /** Writes that were begun, so one that was cut short is known. */ begun: Record<string, /** When. */ number>; /** Steps that came to nothing and were gone on without, and why. */ lost?: Record<string, string> }
@@ -41,9 +44,18 @@ export async function runSteps(scene: Scene, s: Steps, yes?: Yeses): Promise<Ran
     const plan = new Going(scene, s, true, yes), ran = await plan.all();
     if (!plan.writes.length) return ran;
     if (plan.writes.some((w) => w.asks.length && !covered(w, yes))) return { ask: plan.writes };
+    hushed(scene, plan.writes);
     try { return await new Going(scene, s, false, yes).all(); } catch (e) { if (!(e instanceof Again)) throw e; }
   }
   throw new Stopped("failed", "What would be written kept changing while it was being done, so it was left.");
+}
+
+/** What it sends by itself waits for the end of the quiet hours, and everything else the same tool or step would write with it. */
+function hushed(scene: Scene, writes: Planned[]) {
+  if (!scene.itself || scene.told || !writes.some((x) => x.effect === "send")) return;
+  const rows = quietOf(scene.w.blueprint), own = zoneOf(scene.w), zone = rows.find((q) => q.zone)?.zone ?? own, until = quietEnd(rows, own, clockOf(scene.w).now());
+  if (until === "never") throw new Stopped("rule", "It was not sent: the quiet hours of this agent have no end. Whoever looks after it can change them.");
+  if (until) throw new NotYet(`Waits until ${new Intl.DateTimeFormat("en-GB", { timeZone: zone, weekday: "long", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(until)}, when the quiet hours end`, until);
 }
 
 /** Whether what was shown is what would be written now. A part that was still to come may be anything. */
@@ -57,7 +69,7 @@ const plainly = (v: unknown) => JSON.parse(JSON.stringify(v ?? null));
 // A rule's asking takes the place of the agent's own, so a yes to the first is a yes to the second.
 const covered = (w: Planned, yes?: Yeses): boolean => {
   const was = yes?.writes.find((x) => x.at === w.at && x.call === w.call && !x.open);
-  return !!was && fits(was.given, plainly(w.given)) && w.asks.every((a) => was.asks.some((b) => b.rule === a.rule) || (a.rule.startsWith("setting:") && was.asks.length > 0));
+  return !!was && fits(was.given, plainly(w.given)) && w.asks.every((a) => was.asks.some((b) => b.rule === a.rule) || (a.rule !== TWO && a.rule.startsWith("setting:") && was.asks.length > 0));
 };
 
 class Going {
