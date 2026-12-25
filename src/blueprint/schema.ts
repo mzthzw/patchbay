@@ -58,7 +58,6 @@ whoSays.oneOf!.push(
   one(["person"]),
   object({ platform: text(), call: text("A read that finds who"), with: map(), field: text("Where their e-mail address is in the answer") }, ["platform", "call", "field"]),
   object({ group: text() }, ["group"]),
-  object({ table: text() }, ["table"]),
   list(whoSays),
 );
 const flowStep: Schema = { oneOf: [], tell: ["do", "think", "ask", "wait", "choose", "together", "each", "run", "hand", "clock", "stop"] };
