@@ -6,13 +6,14 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { Catalogue } from "../../src/catalogue/index.ts";
 import { Mistake, type Here } from "../../src/cli/types.ts";
+import { putRight } from "../../src/learn/ask.ts";
 import { undoubled, unsaid } from "../../src/learn/cases.ts";
 import { commands } from "../../src/learn/commands.ts";
 import { begin, byHand, Learner, type Who } from "../../src/learn/index.ts";
 import { renamed } from "../../src/learn/judge.ts";
 import type { Claim } from "../../src/learn/patterns.ts";
 import { doubtOf, stood, wins, type Proof } from "../../src/learn/prove.ts";
-import type { Case, Sheet } from "../../src/learn/types.ts";
+import type { Asked, Case, Reader, Sheet } from "../../src/learn/types.ts";
 import { bytes, CALLS, files } from "./firm.ts";
 
 const SHEET: Sheet = { wanted: [{ id: "collect", says: "Take a bicycle out" }], steps: [{ id: "calls_owner", says: "Calls the owner" }], ends: [{ id: "free", says: "No charge" }, { id: "day_more", says: "A day more" }, { id: "not_settled", says: "Nothing was settled" }], facts: { nights: { type: "whole", about: "Nights it stood here" }, bent_wheel: { type: "yes/no", about: "The wheel is bent" }, member: { type: "yes/no", about: "Whether they are a member" } } };
@@ -71,4 +72,13 @@ test("the reader hands in several pieces at once, and a quote that does not stan
   const call = (t: string, words?: string) => { const m = [...t.matchAll(/^\[([^\]]+)\] staff: (.*)$/gm)].at(-1)!; return { wanted: "refund", facts: [], did: [], end: "refunded", end_at: m[1], end_words: words ?? m[2], why_at: null, why_words: null, aside: null, answers: [] }; };
   writeFileSync(join(l.shelf.dir, "answers-1.json"), JSON.stringify(Object.fromEntries(some.map((p, i) => [p.id, call(p.text, i ? undefined : "Nobody ever said this.")])))); await assert.rejects(async () => run("learn give", { id: "all", file: "learn/.readings/desk/answers-1.json" }), (e: unknown) => e instanceof Mistake && /4 pieces taken/.test(e.message) && e.message.includes(some[0]!.id));
   assert.equal(l.shelf.work().length, 4); for (const file of ["learn/.readings/desk/reading.json", join(tmpdir(), "elsewhere.json")]) await assert.rejects(async () => run("learn give", { id: "all", file }), Mistake);
+});
+
+test("what comes back is mended, stood by or taken back, and each of them is told", async () => {
+  const cases = Array.from({ length: 10 }, (_, i) => one(i, { nights: i }, i < 4 ? "free" : "day_more")), p = proof(cases), doubt = (c: Claim) => doubtOf(c, p), none = { says: null, when: null, end: null, step: null, not: false, at: null, words: null, why: null }; let read = "";
+  const all = [offer("Up to five nights are free.", "nights <= 5", "free"), offer("Most are free.", "nights < 7", "free"), offer("All are free.", "nights >= 0", "free"), offer("Forty nights are free.", "nights > 40", "free"), offer("Never told.", "nights > 50", "free"), { ...offer("Free for a day.", undefined, "free"), wrong: 'its condition “day < 2” cannot be used: there is nothing called day' }].map((claim) => ({ claim, why: doubt(claim) ?? "none" }));
+  const r = { by: "by hand", name: "x", used: () => [], ask: async (a: Asked) => { read = a.text; return { again: [{ ...none, n: 1, do: "mend", says: "Up to three nights are free.", when: "nights <= 3" }, { ...none, n: 2, do: "stand" }, { ...none, n: 3, do: "leave", why: "Too wide." }, { ...none, n: 4, do: "stand" }, { ...none, n: 6, do: "mend", when: "nights < 2" }] }; } } as unknown as Reader;
+  const got = await putRight(r, SHEET, all, cases, doubt); assert.match(read, /went so in 4 of 6 cases/); assert.match(read, /went otherwise:\n  - collect; nights 4/); assert.match(read, /nothing called day/);
+  assert.deepEqual(got.claims.map((c) => [c.says, c.when, !!c.held, !!c.wrong]), [["Up to three nights are free.", "nights <= 3", false, false], ["Most are free.", "nights < 7", true, false], ["Free for a day.", "nights < 2", false, false]]);
+  assert.deepEqual(got.untaken.map((u) => [u.says, u.by]), [["All are free.", "reader"], ["Forty nights are free.", "code"], ["Never told.", "code"]]); assert.ok(got.untaken.every((u) => u.why)); assert.equal(stood(got.claims[1]!, p)!.count!.of, 7, "what is stood by is a finding, with its cases for and against");
 });
