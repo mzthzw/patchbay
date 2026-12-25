@@ -42,7 +42,9 @@ for (const name of names) {
   if (f.always) each("always", f.always, { in: one("header query path"), name: text, value: text, from: link });
   if (f.hello) check("hello", f.hello, { "?call": text, method: one("GET POST"), path: text, "?base": link, name: text, from: link });
   if (f.limits) each("limits", f.limits, { says: text, "?perMinute": number, "?perDay": number, "?atOnce": number, "?wait": text, from: link });
-  each("holds", f.holds, { on: text, "?needs": list, "?when": text, "?after": text, "?field": text, "?moves": any, "?most": number, "?pattern": pattern, "?choices": list, "?effect": one("read create change delete send money access"), says: text, from: link });
+  each("holds", f.holds, { on: text, "?needs": list, "?when": text, "?unless": list, "?after": text, "?field": text, "?moves": any, "?most": number, "?pattern": pattern, "?choices": list, "?effect": one("read create change delete send money access"), says: text, from: link });
+  // Whoever is stopped is told the other way too.
+  for (const [i, h] of ((f.holds ?? []) as Row[]).entries()) for (const u of (h.unless ?? []) as string[]) if (!String(h.says).includes(u)) wrong.push(`holds[${i}].says: names no "${u}", which it may be given instead`);
   if (f.errors) check("errors", f.errors, { shape: one("problem own"), reason: text, example: any, from: link });
   if (f.repeat) {
     const r = f.repeat as Row;

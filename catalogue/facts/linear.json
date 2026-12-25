@@ -112,8 +112,10 @@
       "needs": [
         "title"
       ],
-      "when": "no templateId is given",
-      "says": "A title is required unless a template is used.",
+      "unless": [
+        "templateId"
+      ],
+      "says": "An issue needs a title, or the templateId of a template that gives one.",
       "from": "https://raw.githubusercontent.com/linear/linear/master/packages/sdk/src/schema.graphql"
     },
     {

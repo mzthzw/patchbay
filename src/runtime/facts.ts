@@ -42,6 +42,8 @@ export function breaks(facts: Facts | undefined, op: Operation, record: unknown,
       if ("needs" in hold) {
         // What a new one needs. A change sends only what changes, unless the rule says when it applies.
         if (hold.when === undefined ? op.effect !== "create" && op.effect !== "money" && op.effect !== "send" : !applies(hold.when, op, r, now, unknown)) continue;
+        // A template, a saved form: the same thing given another way.
+        if (hold.unless?.some((name) => [...under(r, name), ...under(now, name)].some((v) => unknown(v) || !empty(v)))) continue;
         for (const need of hold.needs) {
           // Facts sometimes name a field as the screen does. One the call has no field for is told in words, not judged.
           if (!has(op.body, need) && !op.params.some((p) => bare(p.name) === bare(need))) continue;

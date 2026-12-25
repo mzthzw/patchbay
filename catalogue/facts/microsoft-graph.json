@@ -123,7 +123,7 @@
    "from": "https://learn.microsoft.com/en-us/graph/outlook-immutable-id"
   },
   {
-   "on": "user",
+   "on": "microsoft-graph.users.create",
    "needs": [
     "accountEnabled",
     "displayName",
@@ -166,14 +166,12 @@
   },
   {
    "on": "subscription",
-   "needs": [
-    "clientState"
-   ],
-   "says": "Change notification subscriptions need clientState to check where messages come from.",
+   "effect": "create",
+   "says": "Give a clientState with a change notification subscription: it comes back with each notification, so you can check who sent it.",
    "from": "https://learn.microsoft.com/en-us/graph/change-notifications-delivery-webhooks"
   },
   {
-   "on": "group",
+   "on": "microsoft-graph.groups.create",
    "needs": [
     "displayName",
     "mailEnabled",

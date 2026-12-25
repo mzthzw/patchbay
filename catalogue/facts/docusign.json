@@ -134,15 +134,26 @@
  ],
  "holds": [
   {
-   "on": "Envelope",
+   "on": "docusign.esignature.accounts.envelopes.create",
    "needs": [
-    "status",
-    "emailSubject",
+    "emailSubject"
+   ],
+   "when": "status is sent",
+   "says": "To send, a new envelope needs an email subject, also when it is made from a template.",
+   "from": "https://developers.docusign.com/docs/esign-rest-api/reference/envelopes/envelopes/create/"
+  },
+  {
+   "on": "docusign.esignature.accounts.envelopes.create",
+   "needs": [
     "documents",
     "recipients"
    ],
    "when": "status is sent",
-   "says": "To send, an envelope needs status, email subject, documents and recipients.",
+   "unless": [
+    "templateId",
+    "compositeTemplates"
+   ],
+   "says": "To send, a new envelope needs documents and recipients, or a templateId with templateRoles, or compositeTemplates.",
    "from": "https://developers.docusign.com/docs/esign-rest-api/reference/envelopes/envelopes/create/"
   },
   {

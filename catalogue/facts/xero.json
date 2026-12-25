@@ -171,7 +171,10 @@
    "needs": [
     "Name"
    ],
-   "says": "A new contact needs a Name.",
+   "unless": [
+    "ContactID"
+   ],
+   "says": "A new contact needs a Name. One that is there already is given by its ContactID, as when adding it to a group.",
    "from": "https://developer.xero.com/documentation/api/accounting/contacts"
   },
   {
@@ -191,11 +194,35 @@
   {
    "on": "Payment",
    "needs": [
-    "Invoice",
-    "Account",
+    "Invoice"
+   ],
+   "unless": [
+    "InvoiceNumber",
+    "CreditNote",
+    "CreditNoteNumber",
+    "Prepayment",
+    "Overpayment"
+   ],
+   "says": "A payment names what is paid: Invoice or InvoiceNumber, CreditNote or CreditNoteNumber, Prepayment or Overpayment.",
+   "from": "https://developer.xero.com/documentation/api/accounting/payments"
+  },
+  {
+   "on": "Payment",
+   "needs": [
+    "Account"
+   ],
+   "unless": [
+    "Code"
+   ],
+   "says": "A payment names the account it is paid from, as Account or as the account's Code.",
+   "from": "https://developer.xero.com/documentation/api/accounting/payments"
+  },
+  {
+   "on": "Payment",
+   "needs": [
     "Amount"
    ],
-   "says": "A payment names the document paid, the account it is paid from and an amount no more than what is still owing.",
+   "says": "A payment has an amount, no more than what is still owing.",
    "from": "https://developer.xero.com/documentation/api/accounting/payments"
   },
   {

@@ -154,7 +154,7 @@
       "from": "https://developer.monday.com/api-reference/reference/items.md"
     },
     {
-      "on": "board",
+      "on": "monday.board.create",
       "needs": [
         "board_name",
         "board_kind"

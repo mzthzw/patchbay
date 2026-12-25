@@ -124,8 +124,10 @@
    "needs": [
     "title"
    ],
-   "when": "issue is not given",
-   "says": "It needs a title unless it is made from an existing issue.",
+   "unless": [
+    "issue"
+   ],
+   "says": "It needs a title unless it is made from an existing issue, given as issue.",
    "from": "https://docs.github.com/en/rest/pulls/pulls"
   },
   {

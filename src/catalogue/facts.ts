@@ -71,7 +71,7 @@ export interface Way {
 
 export type Hold =
   /** Required by the service, optional in the description. */
-  | { on: string; needs: string[]; when?: string; says: string; from: string }
+  | { on: string; needs: string[]; when?: string; /** Fields that give the same thing another way: with any one of them, nothing is asked for. */ unless?: string[]; says: string; from: string }
   /** The order things must happen in: "An invoice's contact must exist first". */
   | { on: string; after: string; says: string; from: string }
   /** The states a record moves through. */

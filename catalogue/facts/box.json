@@ -119,7 +119,7 @@
  ],
  "holds": [
   {
-   "on": "folder",
+   "on": "box.platform.folders.create",
    "needs": [
     "name",
     "parent.id"

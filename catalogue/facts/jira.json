@@ -176,10 +176,20 @@
   {
    "on": "version",
    "needs": [
-    "name",
+    "name"
+   ],
+   "says": "A new version needs a name.",
+   "from": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json"
+  },
+  {
+   "on": "version",
+   "needs": [
     "projectId"
    ],
-   "says": "A new version needs a name and a project.",
+   "unless": [
+    "project"
+   ],
+   "says": "A new version needs a project: its projectId, or its key in project, which Atlassian calls deprecated.",
    "from": "https://developer.atlassian.com/cloud/jira/platform/swagger-v3.v3.json"
   },
   {
