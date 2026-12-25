@@ -25,7 +25,7 @@ export const from = {
   signOut: (platform: string, whose: "person" | "service") => ask<unknown>("DELETE", `/connections/${e(platform)}?whose=${whose}`),
   settings: () => ask<Settings>("GET", "/settings"),
   keepSettings: (patch: HousePatch) => ask<Settings>("PATCH", "/settings", patch),
-  /** Goes to the keychain of the machine the server runs on, and is never given back. */
+  /** Kept sealed on the machine the server runs on, and never given back. */
   modelKey: (through: string, key: string) => ask<unknown>("POST", `/models/${e(through)}`, { key }),
   dropModelKey: (through: string) => ask<unknown>("DELETE", `/models/${e(through)}`),
   guests: () => ask<Guest[]>("GET", "/people"),
