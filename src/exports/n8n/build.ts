@@ -12,13 +12,14 @@ import { calling, Flow, type Workflow } from "./draw.ts";
 import { handFlow, watchTo, type Hand } from "./hand.ts";
 import { flowFlow, KEPT, startsItself, type FlowFlow } from "./flows.ts";
 import { fronts, mainFlow, settingsFlow, zoneOf, type Main, type MainGiven } from "./main.ts";
+import { knowsOf, type Knows } from "./knows.ts";
 import { MEMORY, memoryFlow, row } from "./memory.ts";
 import { ASKS, rulesFlow, tableName, tells } from "./rules.ts";
 import { toolFlow, type ToolFlow } from "./tools.ts";
 
 export interface Table { name: string; about: string; columns: { name: string; type: string }[] }
 export interface One {
-  whole: Whole; main: Main; tables: Table[]; workflows: { file: string; flow: Workflow }[]; tools: ToolFlow[]; flows: FlowFlow[]; answers?: Answers; hand?: Hand; rules: RulesCode;
+  whole: Whole; main: Main; tables: Table[]; workflows: { file: string; flow: Workflow }[]; tools: ToolFlow[]; flows: FlowFlow[]; answers?: Answers; hand?: Hand; knows?: Knows; rules: RulesCode;
   asking: FrontId[]; back: PlatformUse[]; logins: Logins;
   /** Its team, each once, and those that could not be put beside it since they have it in their own team. */
   team: One[]; round: string[];
@@ -37,7 +38,7 @@ export function build(whole: Whole, logins: Logins, over?: { asking: FrontId[]; 
   if (defs.length) for (const a of calls.asked) if (!people.has(a.key)) people.set(a.key, a);
   const rules: RulesCode = { ...found, asked: [...people.values()] }, back = b.platforms.filter((p) => throughService(whole, p, logins)), secret = b.rules.hide?.length ? { saveDataSuccessExecution: "none" } : {}, ways = { logins };
   const settings = settingsFlow(whole, rules, back.length > 0, key, asking), check = rulesFlow(whole, rules, ways, key, asking);
-  const needs = rules.answers || rules.starts || (b.tools.length > 0 || defs.length > 0) && (found.asked.length > 0 || whole.books.length > 0 || rules.js.includes("limits") || !!b.rules.spend || !!b.handover?.over || / money: \{.*\b(moving|two|twice): /.test(rules.js)), memory = b.memory?.length ? memoryFlow(whole, key) : undefined;
+  const needs = rules.answers || rules.starts || (b.tools.length > 0 || defs.length > 0) && (found.asked.length > 0 || whole.books.length > 0 || rules.js.includes("limits") || !!b.rules.spend || !!b.handover?.over || / money: \{.*\b(moving|two|twice): /.test(rules.js)), memory = b.memory?.length ? memoryFlow(whole, key) : undefined, knows = knowsOf(whole, key);
 
   const team: One[] = [], members: MainGiven["team"] = [], round: string[] = [];
   for (const m of b.team?.members ?? []) {
@@ -50,7 +51,7 @@ export function build(whole: Whole, logins: Logins, over?: { asking: FrontId[]; 
   const reach = Object.fromEntries(members.map((m) => [m.agent, m.to]));
 
   const tools = b.tools.map((t) => toolFlow(whole, t, needs ? check : undefined, ways, key));
-  const flows = defs.map((f) => flowFlow(whole, f, { ways, key, ...(needs ? { rules: check, starts: rules.starts } : {}), settings, fronts: asking, tools, team: reach }));
+  const flows = defs.map((f) => flowFlow(whole, f, { ways, key, ...(needs ? { rules: check, starts: rules.starts } : {}), settings, fronts: asking, tools, team: reach, ...(knows ? { knows } : {}) }));
   const answers = flows.length ? answersFlow(whole, flows, ways, key) : undefined, failed = failedFlow(whole, settings, able[0] ?? over?.asking[0], key, flows.length > 0), hand = b.handover ? handFlow(whole, b.handover, tools, settings, key) : undefined, more = { errorWorkflow: failed.id, ...secret };
   // A flow that its event cannot start by itself is started by the agent, which reads the event first.
   const starts: MainGiven["starts"] = [
@@ -58,7 +59,7 @@ export function build(whole: Whole, logins: Logins, over?: { asking: FrontId[]; 
     ...defs.flatMap((f) => f.starts.flatMap((s, i) => (s.on === "message" || s.on === "agent" || startsItself(f, s) ? [] : [{ at: `flows.${f.id}.starts.${i}`, s: { ...s, do: `Start "${f.title}" for what this says, with the tool ${toolName(f.id)}. Look up what it needs to begin where it is not there.` } }]))),
   ];
   const main = mainFlow(whole, {
-    tools, rules: needs ? rules : undefined, ...(needs ? { check } : {}), settings, key, ...(memory ? { memory } : {}), ...(hand ? { hand: { h: b.handover!, to: hand.flow } } : {}), ways, starts, team: members, entry: !!over || b.starts.some((s) => s.on === "agent"), ...(over?.most ? { most: over.most } : {}),
+    tools, rules: needs ? rules : undefined, ...(needs ? { check } : {}), settings, key, ...(memory ? { memory } : {}), ...(knows ? { knows } : {}), ...(hand ? { hand: { h: b.handover!, to: hand.flow } } : {}), ways, starts, team: members, entry: !!over || b.starts.some((s) => s.on === "agent"), ...(over?.most ? { most: over.most } : {}),
     flows: flows.flatMap((f) => (f.begin ? [{ name: toolName(f.def.id), about: `Starts "${f.def.title}", which then goes on by itself. ${f.def.about}`, input: f.def.input ?? {}, to: f.begin }] : [])),
   });
 
@@ -75,6 +76,7 @@ export function build(whole: Whole, logins: Logins, over?: { asking: FrontId[]; 
     { file: "settings", flow: settings.file() }, { file: "failed", flow: failed.file() },
     ...(needs ? [{ file: "check-and-ask", flow: check.file(more) }] : []),
     ...(memory ? [{ file: "memory", flow: memory.file(more) }] : []),
+    ...(knows?.flow ? [{ file: "look-up", flow: knows.flow.file(more) }] : []),
     ...looks.map((t) => ({ file: slug(t.tool.name), flow: t.flow.file(more) })),
     ...tools.map((t) => ({ file: `tool-${slug(t.tool.name)}`, flow: t.flow.file(more) })),
     ...(hand ? [{ file: "hand-over", flow: hand.flow.file(more) }] : []),
@@ -82,7 +84,7 @@ export function build(whole: Whole, logins: Logins, over?: { asking: FrontId[]; 
     ...(answers ? [{ file: "answers", flow: answers.flow.file(more) }] : []),
     { file: "agent", flow: main.flow.file({ ...more, timezone: zoneOf(whole) }) },
   ].map((w) => (team.some((t) => t.workflows.includes(w)) ? w : { ...w, file: `${pre}${w.file}` }));
-  return { whole, main, tables: [...team.flatMap((t) => t.tables), ...tables], workflows, tools, flows, ...(answers ? { answers } : {}), ...(hand ? { hand } : {}), rules, asking, back, logins, team, round };
+  return { whole, main, tables: [...team.flatMap((t) => t.tables), ...tables], workflows, tools, flows, ...(answers ? { answers } : {}), ...(hand ? { hand } : {}), ...(knows ? { knows } : {}), rules, asking, back, logins, team, round };
 }
 export const toolName = (flow: string) => flow.replaceAll("-", "_");
 /** An agent and everybody in its team. */

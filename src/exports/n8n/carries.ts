@@ -16,6 +16,7 @@ import { DAYS, EARLIER } from "./done.ts";
 import { OWN } from "../../runtime/names.ts";
 import { watchTo } from "./hand.ts";
 import { startsItself, type FlowFlow } from "./flows.ts";
+import type { Kept } from "./knows.ts";
 import { loginOf } from "./logins.ts";
 import { FRONTS, fronts, modelNode } from "./main.ts";
 import { ASKS, tableName } from "./rules.ts";
@@ -57,14 +58,14 @@ export function carriesOf(all: One): Carry[] {
   for (const f of all.flows) flowLines(all, f, add);
   for (const s of Object.keys(b.settings ?? {})) add(`settings.${s}`, "A field in the Settings workflow", "own", { part: "Fill these in" });
   add("rules.ask", `Asked in ${asks} with a yes and a no, and the workflow waits. What each call needs is in Go through the rules`, "own", { part: `Ask in ${ASKS[all.asking[0]!]!.name}`, so: "n8n takes a yes from whoever opens the link in the question, and does not say who it was. Ask in a place only the right people can read." });
-  b.memory?.forEach((m) => add(`memory.${m.about}`, `Kept for ${m.days} days in the data table ${tableName(whole, "memory")}, with tools to keep and to forget`, "own", { part: "What is remembered", ...(m.about === "case" ? { so: "It looks up what is kept about a case with a tool of its own, look_back. In a project the lines come with the record." } : {}) }));
+  b.memory?.forEach((m) => add(`memory.${m.about}`, `Kept for ${m.days} days in the data table ${tableName(whole, "memory")}, with tools to keep and to forget`, "own", { part: "What is remembered", ...(m.about === "case" ? { so: "It looks up what is kept about a case with a tool of its own, look_back. In Patchbay the lines come with the record." } : {}) }));
   if (b.rules.runs === "approver") add("rules.runs", "Calls are made as whoever asked", "not", { so: "n8n does not say who said yes, so it cannot use their sign-in. Let whoever has the rights ask for it themselves." });
   if (b.rules.approver) add("rules.approver", "Who says yes is worked out in Go through the rules", "code", { part: "Go through the rules" });
   if (b.rules.never?.length) add("rules.never", "Calls it may never make are not in the workflows at all, and sentences are in its instructions", "own", { part: "Agent" });
   if (b.guards?.own?.length) add("guards.own", "Written out as code in Go through the rules", "code", { part: "Go through the rules" });
   if (b.guards?.limits?.length) add("guards.limits", `Written out as code in Go through the rules, and counted in the data table ${tableName(whole, "counts")}`, "code", { part: "Go through the rules" });
   if (!b.guards?.links && b.guards?.outside !== "mark") add("guards.links", "Addresses in an answer are not looked at", "not", { so: "Under Guardrails, name the sites it may link to. An answer with another address in it then goes back to be written again." });
-  if (b.guards?.links) add("guards.links", "Looked for in The answer: one with another address in it goes back to be written again, twice at most", "code", { part: "The answer", ...(b.guards.links.length ? {} : { so: "None may be given at all. In a project it may also give one that it found itself." }) });
+  if (b.guards?.links) add("guards.links", "Looked for in The answer: one with another address in it goes back to be written again, twice at most", "code", { part: "The answer", ...(b.guards.links.length ? {} : { so: "None may be given at all. In Patchbay it may also give one that it found itself." }) });
   if (b.tools.length || b.flows?.length || b.guards?.outside) add("guards.outside", "What came from outside is marked as something to read and not to obey", "code", { part: "Before the agent", ...(b.guards?.outside !== "mark" ? { so: "A value that stands only in such text is not held back by itself here. Have every write that could use one ask first." } : {}) });
   for (const m of b.team?.members ?? []) {
     const one = allOf(all).find((o) => o.whole.blueprint.name === m.agent), how = b.team!.how;
@@ -89,12 +90,13 @@ export function carriesOf(all: One): Carry[] {
   if (b.watch) { const to = watchTo(b.watch); add("watch", to ? `When a workflow fails, ${b.watch.tell.who} is told in ${ASKS[to.front]!.name}` : `When a workflow fails, whoever is named in the settings is told in ${ASKS[all.asking[0]!]!.name}`, "own", { part: `${b.title}: when something fails`, so: `${to ? "" : "n8n cannot write to the place that was named. "}Each failure is told by itself, at any hour. A platform that did not answer, a limit that was reached and a start that was missed are not told: the agent says the first two to whoever is there.` }); }
   if (b.watch?.alarm) add("watch.alarm", "Telling somebody when n8n itself is not running", "not", { so: `n8n cannot say that it is down. Have something outside look at its address /healthz and write to ${b.watch.alarm}.` });
   for (const k of whole.books) for (const r of k.rules) add(`rules.books.${k.name}.${r.id}`, heldBy(r) === "read" ? "Read by a second model, which says whether it is kept" : "Written out as code in Go through the rules", "code", { part: "Go through the rules" });
-  for (const f of b.fronts) { const x = FRONTS[f.id]; if (x) add(`fronts.${f.id}`, `${x.name}: ${x.about}`, "own", { part: x.hears[0] }); else add(`fronts.${f.id}`, `People meeting it in ${f.id}`, "not", { so: "n8n has no part for this one. Use the API address with your own front end, or write this agent as a project." }); }
+  for (const f of b.fronts) { const x = FRONTS[f.id]; if (x) add(`fronts.${f.id}`, `${x.name}: ${x.about}`, "own", { part: x.hears[0] }); else add(`fronts.${f.id}`, `People meeting it in ${f.id}`, "not", { so: "n8n has no part for this one. Give the agent a place that has one as well: Slack, Teams, Telegram, WhatsApp, email, a chat page, or an API, whose address your own front end can use." }); }
   for (const t of b.tests) add(`tests.${t.name}`, "Written to tests.json", "not", { so: "n8n has nowhere to run a test against made-up records. They are run here, against the practice platforms, and the file says what each one looks for." });
+  for (const k of all.knows?.kept ?? []) knownLine(all, k, add);
   // Steps of a flow that hold code or a loop.
   for (const f of all.flows) for (const p of partsOf(whole)) if (p.at.startsWith(`flows.${f.def.id}.`) && !out.some((c) => c.at === p.at)) add(p.at, `Worked out in ${NEXT}`, "code", { part: NEXT });
   // Anything there is no line for yet is said to be left out, never left unsaid.
-  for (const p of partsOf(whole)) if (!out.some((c) => c.at === p.at)) add(p.at, p.says[0]!.toUpperCase() + p.says.slice(1), "not", { so: "This part is not written for n8n yet. Write the agent as a project to have it." });
+  for (const p of partsOf(whole)) if (!out.some((c) => c.at === p.at)) add(p.at, p.says[0]!.toUpperCase() + p.says.slice(1), "not", { so: "It is left out of the workflows. Take it out of the agent if it can do without, or add it by hand in n8n. The list for Make says whether the program that goes with Make has it." });
   return out;
 }
 
@@ -146,6 +148,22 @@ function flowLines(all: One, f: FlowFlow, add: (at: string, says: string, how: C
   const walk = (all_: FlowStep[], p: string) => { for (const s of all_) { line(s, `${p}.${s.id}`); if ("together" in s) s.together.forEach((x) => walk(x, `${p}.${s.id}.together`)); if ("steps" in s) walk(s.steps, `${p}.${s.id}.steps`); } };
   walk(d.steps, `${at}.steps`);
   for (const c of Object.keys(d.clocks ?? {})) add(`${at}.clocks.${c}`, `Counted in ${NEXT}`, "code", { part: NEXT });
+}
+
+/** One base that it can look things up in: what went along, who is given which part of it there, and how old it is. */
+function knownLine({ whole }: One, k: Kept, add: (at: string, says: string, how: Carry["how"], more?: Partial<Carry>) => void): void {
+  const at = `knowledge.${k.base}`, title = whole.bases.find((x) => x.name === k.base)?.title ?? k.base, again = `patchbay kb build ${k.base}`;
+  if (k.why === "not read") return add(at, `${title} is not in it`, "not", { so: `Its pages have not been read yet, so there is nothing to look in. Read them on its Knowledge page, or with ${again}, and write the agent out again.` });
+  if (k.why === "too large") return add(at, `${title} is not in it`, "not", { so: "It is too large to stand in a workflow. Make two bases of it, or fewer pages, and write the agent out again." });
+  const b = whole.blueprint, known = new Set(whole.books.flatMap((x) => Object.entries(x.groups ?? {}).filter(([, g]) => g.people?.length).map(([n]) => n))), api = b.fronts.some((f) => f.id === "api"), groups = k.only.filter((l) => l.startsWith("g:")).map((l) => l.slice(2)).filter((g) => !k.only.includes(`p:${g.toLowerCase()}`)), lost = groups.filter((g) => !known.has(g));
+  add(at, `${title}, looked in with Patchbay's own search, which stands in the workflow with the pages`, "code", { part: "Look it up", so: [
+    `It holds the pages as they were read on ${k.head!.at.slice(0, 10)}, and n8n does not read them again. After a change, read them here (${again}), write the agent out again and run set-up.mjs again.`,
+    k.head!.practice ? "Some of them were read from a practice platform and hold made-up records. Read them again from the real one first." : "",
+    k.held ? "What only its own platform can say who may see is left out, since n8n cannot ask it as the person who is asking." : "",
+    k.only.length ? `Parts that are not for everybody are given only to the people they are for, by the address or the groups of whoever is asking. Work that begins by itself is given only what is for everybody.` : "",
+    lost.length ? `Who is in ${lost.join(", ")} is not known there${api ? " unless your own front end says so at the API address" : ""}, so what is for them alone is given to nobody${api ? " else" : ""}. Name their people in a group of the rules.` : "",
+    k.only.length ? "Whoever can open the workflow in n8n can read all of it." : "",
+  ].filter(Boolean).join(" ") });
 }
 
 /** The agent's settings: those that decide about money are held as code, and what n8n has no part for is named with what to do. */

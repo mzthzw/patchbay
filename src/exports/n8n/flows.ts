@@ -11,6 +11,7 @@ import { codeParts, fileName, inline } from "../tool.ts";
 import type { Whole } from "../types.ts";
 import { addCall, type Ways } from "./calls.ts";
 import { calling, code, Flow, made, taking, uuid, ways } from "./draw.ts";
+import type { Knows } from "./knows.ts";
 import { cells, row } from "./memory.ts";
 import { mayStart } from "./done.ts";
 import { modelNode, toolNode, zoneOf } from "./main.ts";
@@ -34,7 +35,7 @@ export interface FlowFlow { flow: Flow; def: FlowDef; read: Read; looks: ToolFlo
 export interface FlowsGiven {
   ways: Omit<Ways, "about">; key: string; rules?: { id: string; name: string }; /** Whether a rule watches what starts it. */ starts?: boolean; settings: { id: string; name: string }; fronts: FrontId[]; tools: ToolFlow[];
   /** How a thinking step reaches an agent of the team, by its name. */ team?: Record<string, { id: string; name: string }>;
-  /** Puts what finds in a base beside a thinking step. */ knows?: (flow: Flow, to: string, bases: string[], about: string, at: [number, number]) => void;
+  /** What finds in a base, put beside a thinking step that has one. */ knows?: Knows;
 }
 
 export function flowFlow(whole: Whole, f: FlowDef, o: FlowsGiven): FlowFlow {
@@ -65,12 +66,12 @@ export function flowFlow(whole: Whole, f: FlowDef, o: FlowsGiven): FlowFlow {
     const member = t.step.agent && t.step.agent !== b.name ? o.team?.[t.step.agent] : undefined;
     if (member) { flow.add(t.node, "executeWorkflow", { ...calling(member, { say: "={{ $json.text }}", gives: text(t.step.gives), about: `={{ ${ABOUT} }}` }, { say: "string", gives: "string", about: "object" }), options: { waitForSubWorkflow: true } }, at, { onError: "continueRegularOutput" }); return loop(t.node, i); }
     const tools = o.tools.filter((x) => t.step.tools?.includes(x.tool.name));
-    flow.add(t.node, "@agent", { promptType: "define", text: "={{ $json.text }}", hasOutputParser: true, options: { systemMessage: `${b.instructions.trim()}\n\nYou are doing one step of a longer piece of work, "${f.title}". Nobody is there to answer you. Give back only what is asked for.`, maxIterations: 20 } }, at, { onError: "continueRegularOutput" });
+    flow.add(t.node, "@agent", { promptType: "define", text: "={{ $json.text }}", hasOutputParser: true, options: { systemMessage: `${b.instructions.trim()}\n\nYou are doing one step of a longer piece of work, "${f.title}". Nobody is there to answer you. Give back only what is asked for.${t.step.bases?.length && o.knows ? `\n\n${o.knows.tells(t.step.bases)}` : ""}`.trimEnd(), maxIterations: 20 } }, at, { onError: "continueRegularOutput" });
     flow.add(`What ${t.node} gives`, "@outputParserStructured", { schemaType: "manual", inputSchema: JSON.stringify(schemaOf(t.step.gives), null, 2) }, [at[0] + 0.55, at[1] + 0.5]); flow.join(`What ${t.node} gives`, t.node, 0, "ai_outputParser");
     if (!flow.nodes.some((n) => n.name === "Model")) flow.add("Model", m.kind, m.parameters, [at[0] - 0.5, at[1] + 0.5], login);
     flow.join("Model", t.node, 0, "ai_languageModel");
     tools.forEach((x, n) => { const name = toolNode(flow, x, `={{ ${ABOUT} }}`, [at[0] + 1.1 + n * 0.55, at[1] + 0.5]); flow.join(name, t.node, 0, "ai_tool"); });
-    if (t.step.bases?.length) o.knows?.(flow, t.node, t.step.bases, `={{ ${ABOUT} }}`, [at[0] + 1.1 + tools.length * 0.55, at[1] + 0.5]);
+    if (t.step.bases?.length) o.knows?.beside(flow, t.node, t.step.bases, `={{ ${ABOUT} }}`, [at[0] + 1.1 + tools.length * 0.55, at[1] + 0.5]);
     loop(t.node, i);
   });
   const types = { writes: "array", before: "array", yes: "object", steps: "object", input: "object", about: "object" };

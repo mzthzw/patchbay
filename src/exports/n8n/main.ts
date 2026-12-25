@@ -14,6 +14,7 @@ import { addStarts, ENTRY, type Began } from "./starts.ts";
 import { mayStart } from "./done.ts";
 import type { Handover } from "../../live/types.ts";
 import { plainly } from "./hand.ts";
+import type { Knows } from "./knows.ts";
 import { memoryTools, remembered } from "./memory.ts";
 import { calling, code, Flow, made, taking, uuid, ways, type Node } from "./draw.ts";
 
@@ -108,7 +109,7 @@ export interface MainGiven {
   team: { agent: string; when: string; gives?: Record<string, Field>; to: { id: string; name: string } }[];
   /** Another agent may ask it. */ entry: boolean; most?: number;
   /** The workflow that hands over to a person. */ hand?: { h: Handover; to: { id: string; name: string } };
-  knows?: (flow: Flow, to: string, bases: string[] | undefined, about: string, at: [number, number]) => void;
+  /** What it can look up. */ knows?: Knows;
 }
 /** One value of a tool, filled in by the model. */
 const byModel = (k: string, f: Field): string => `$fromAI(${quoted(k)}, ${quoted(what(`${f.about}${f.choices?.length ? ` One of: ${f.choices.join(", ")}.` : ""}${f.type === "date" ? " As YYYY-MM-DD." : ""}${f.type === "list" ? " Several with a comma between them." : ""}${f.required ? "" : " Leave it empty where it is not known."}`))}, ${quoted(FROM[f.type] ?? "string")}${f.required ? "" : f.type === "number" || f.type === "whole" || f.type === "yes/no" ? ', "null"' : ', ""'})`;
@@ -118,7 +119,8 @@ export function toolNode(flow: Flow, t: ToolFlow, about: string, at: [number, nu
   const asks = t.code.calls.some((c) => (c.how as { ask?: { go: string } }).ask?.go === "ask" || (!(c.how as { ask?: unknown }).ask && c.may.go === "ask"));
   return workflowNode(flow, t.tool.name, `${t.tool.use}${asks ? " The system shows the person what would be written and waits for a yes before it is done." : ""}`, t.tool.input, t.flow, about, at);
 }
-function workflowNode(flow: Flow, name: string, description: string, input: Record<string, Field>, to: { id: string; name: string }, about: string, at: [number, number], more: Record<string, unknown> = {}): string {
+/** A workflow the model calls, by the name of its node. */
+export function workflowNode(flow: Flow, name: string, description: string, input: Record<string, Field>, to: { id: string; name: string }, about: string, at: [number, number], more: Record<string, unknown> = {}): string {
   return flow.add(name, "@toolWorkflow", { description, ...calling(to, { ...Object.fromEntries(Object.entries(input).map(([k, f]) => [k, `={{ ${byModel(k, f)} }}`])), ...more, about }, { ...Object.fromEntries(Object.keys(input).map((k) => [k, "any"])), ...Object.fromEntries(Object.keys(more).map((k) => [k, "string"])), about: "object" }) }, at);
 }
 export function mainFlow(whole: Whole, given: MainGiven): Main {
@@ -161,7 +163,7 @@ export function mainFlow(whole: Whole, given: MainGiven): Main {
   ].join("\n")), [5, 0]);
   if (memory) { flow.add("What is remembered", "dataTable", remembered(whole), [4.5, 1.1], { alwaysOutputData: true, onError: "continueRegularOutput" }); flow.join("Settings", "What is remembered"); flow.join("What is remembered", "Before the agent"); } else flow.join("Settings", "Before the agent");
 
-  const world = { blueprint: b, calls: { platform: (id: string) => whole.platforms[id], get: (id: string) => whole.calls[id], calls: () => [] } as unknown as Calls, ...(whole.books.length ? { rules: { prompt: promptFor(whole.books.map((k) => ready(k).ready)) } } : {}), ...(whole.told?.length ? { told: whole.told } : {}) } as unknown as World;
+  const world = { blueprint: b, calls: { platform: (id: string) => whole.platforms[id], get: (id: string) => whole.calls[id], calls: () => [] } as unknown as Calls, ...(whole.books.length ? { rules: { prompt: promptFor(whole.books.map((k) => ready(k).ready)) } } : {}), ...(whole.told?.length ? { told: whole.told } : {}), ...(given.knows?.flow ? { knowledge: { prompt: given.knows.tells() } } : {}) } as unknown as World;
   flow.add("Agent", "@agent", { promptType: "define", text: "={{ $json.say }}", options: { systemMessage: systemOf(world, [...tools.map((t) => ({ name: t.tool.name })), ...(memory ? memoryTools(whole) : [])]), maxIterations: given.most ?? 40 } }, [6.3, 0], { onError: "continueErrorOutput" });
   let into = "Before the agent";
   if (given.hand) {
@@ -179,7 +181,7 @@ export function mainFlow(whole: Whole, given: MainGiven): Main {
   for (const f of given.flows) flow.join(workflowNode(flow, f.name, f.about, f.input, f.to, ABOUT, spot()), "Agent", 0, "ai_tool");
   for (const m of given.team) flow.join(workflowNode(flow, OWN.team(m.agent), what(`Hands a part of the work to the agent "${m.agent}": ${m.when} It sees only what you write here, so put in everything it needs.`), { say: { type: "text", about: "What it is to do, with everything it needs to know", required: true } }, m.to, ABOUT, spot(), { from: b.name, ...(m.gives ? { gives: JSON.stringify(m.gives) } : {}) }), "Agent", 0, "ai_tool");
   if (given.hand) flow.join(workflowNode(flow, OWN.hand, "Hands this over to a person. Use it when the person wants to deal with a person, when you are not sure enough of the answer and a wrong one would matter, when the person is upset and you are not helping, or when you could not do it after two tries.", { because: { type: "choice", about: "Why", choices: ["asked", "unsure", "upset", "failed twice"], required: true }, why: { type: "text", about: "One or two sentences for the colleague: what is wanted and what is in the way", required: true } }, given.hand.to, ABOUT, spot(), { said: "={{ $('Settings').first().json.asked.say }}" }), "Agent", 0, "ai_tool");
-  if (whole.blueprint.knowledge?.length) given.knows?.(flow, "Agent", undefined, ABOUT, spot());
+  if (given.knows?.flow) given.knows.beside(flow, "Agent", undefined, ABOUT, spot());
   if (memory) memoryTools(whole).forEach((t) => {
     const given = Object.fromEntries(t.takes.map((x) => [x.name, `={{ $fromAI(${quoted(x.name)}, ${quoted(what(`${x.about}${x.choices ? `. One of: ${x.choices.join(", ")}.` : ""}`))}, "string"${x.name === "case" && t.what !== "look" ? ', ""' : ""}) }}`]));
     flow.add(t.name, "@toolWorkflow", { description: t.about, ...calling(memory, { what: t.what, ...given, about: "={{ $('Before the agent').first().json.about }}" }, { what: "string", ...Object.fromEntries(t.takes.map((x) => [x.name, "any"])), about: "object" }) }, spot());

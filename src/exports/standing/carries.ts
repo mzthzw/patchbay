@@ -48,7 +48,7 @@ export function besideOf(whole: Whole, named: string, own: (at: string) => Line 
     if (k === "work") return back("What it sends by itself waits there until the hours are over");
     if (k === "watch") return back("Whoever is to know is told from there");
     if (k === "handover") return back("Handed to a person from there, with what was said and done");
-    return { says: "This part", how: "not", so: `It is not written for ${named} yet. Write the agent as a project to have it.` };
+    return { says: "This part", how: "not", so: `It is not in what is written for ${named}. Take it out of the agent if it can do without, or do that part by hand there.` };
   };
   const open: Carry[] = unnamed([whole, ...whole.team]) ? [{ at: "approvals.nobody named", says: "Work that starts by itself can be agreed to by whoever has the link to the question", how: "not", so: "Nobody is named who says yes when no person asked for it, so the question goes to the addresses in NEWS_TO. Name somebody: under Rules, who says yes, and in a flow, who each question goes to." }] : [];
   return [...partsOf(whole).map((p) => ({ at: p.at, ...(p.platform ? { platform: p.platform } : {}), ...(own(p.at) ?? line(p.at)) })), ...open];

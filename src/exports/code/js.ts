@@ -177,6 +177,6 @@ export function helpersOf(code: string, also: string[] = [], files = JUDGE): { f
 export function absent(code: string): string[] {
   const bare = code.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "").replace(/"(?:[^"\\\n]|\\.)*"/g, '""'), has = (n: string) => new RegExp(`(?:function\\*?|const|let|class)\\s+${n}\\b|[{,(]\\s*(?:\\w+:\\s*)?${n}\\s*(?:=[^=>][^,)]*)?(?=[,})])|[,;]\\s*${n}\\s*=[^=]`).test(bare);
   const all = [...new Set([...library(CHECK).keys(), ...library([...STEPS, "money.js", "flows.js"]).keys()])];
-  return all.filter((n) => new RegExp(`(?<![.\\w$])${n.replace(/\$/g, "\\$")}\\(`).test(bare) && !has(n));
+  return all.filter((n) => new RegExp(`(?<![.\\w$#]|\\basync )${n.replace(/\$/g, "\\$")}\\(`).test(bare) && !has(n));
 }
 export { readMoney };
