@@ -5,7 +5,7 @@
 
 /**
  * `moment`: { on: { call, platform, record, effect } | { tool } | { answer } | { start: true }, fields, person, conversation, setting, before, today, now,
- *   got: answers to what was asked for in `read`, by key; counts: what a limit has used, by key; readings: the second reader's, by rule; yes: who said yes to what }.
+ *   coin: how an amount of the call is read, see coinOf in money.js; got: answers to what was asked for in `read`, by key; counts: what a limit has used, by key; readings: the second reader's, by rule; yes: who said yes to what }.
  * Gives { go: "yes" | "ask" | "stop" } with tell, ask, set, hide, say and count; or { go: "read", read } or { go: "check", check } where something is needed first.
  */
 function judge(books, moment) {
@@ -239,7 +239,7 @@ function readFact(book, name, s) {
   if (has(got, "unread")) return broken(got.unread);
   const c = openCase(book, { ...s.m, fields: ownFields(got.is), known: {} }, s.place);
   c.bare = true;
-  const v = how.give(c);
+  const v = c.coined(how.give(c), how, book.facts[name], name, { coins: how.coins, platform: how.platform, answer: got.is });
   known[name] = unclear(v) ? new Unclear(v.kind, v.kind === "missing" ? `${name} is not there: ${how.call} gave no ${how.gives}` : `${name}: ${v.why}`, name) : v;
 }
 
@@ -300,7 +300,7 @@ function whoIn(v) { return nothing(v) ? undefined : v === "person" ? "person" : 
 function limited(a, t, s) {
   let n = 1, currency;
   if (t.of !== "calls") {
-    const v = t.of(a.c);
+    const v = a.c.coined(t.of(a.c), t, { type: "money", currency: t.currency }, t.asks);
     if (unclear(v)) return v;
     if (isMoney(v)) { currency = t.currency ?? a.book.currency ?? v.currency; const z = inCurrency(a.c, v, currency); if (unclear(z)) return z; n = z.amount; }
     else { n = toNumber(v); if (unclear(n)) return n; if (t.currency) return new Unclear("kind", `${t.asks} is ${n} with no currency, and the limit is in ${t.currency}`); }

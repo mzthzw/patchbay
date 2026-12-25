@@ -69,8 +69,7 @@ function grouped(n, places) {
 }
 
 function moneyText(m) {
-  const places = /^(BIF|CLP|DJF|GNF|ISK|JPY|KMF|KRW|PYG|RWF|UGX|VND|VUV|XAF|XOF|XPF)$/.test(m.currency) ? 0 : /^(BHD|IQD|JOD|KWD|LYD|OMR|TND)$/.test(m.currency) ? 3 : 2;
-  return `${grouped(m.amount, places)} ${m.currency}`;
+  return `${grouped(m.amount, coinPlaces(m.currency))} ${m.currency}`;
 }
 
 /** Money in another currency, at the book's own rates. */
@@ -270,6 +269,11 @@ function openCase(book, moment, place, elsewhere) {
     if (has(roots, path[0]) && ["person", "setting", "call", "steps", "input", "event", "item", "answer"].includes(path[0])) return nothing(roots[path[0]]) ? missing(path[0]) : follow(roots[path[0]], path.slice(1), path[0]);
     return follow(c.fields, path, "");
   };
+  /** An amount the call itself holds, in pounds where the platform counts in pence. `at`: { as: its path, by: 100 where the rule divides it itself }. */
+  c.coined = (v, at, f, name, from) => {
+    if (!moment.coin || f.type !== "money" || !at?.as || unclear(v) || (!from && has(roots, at.as[0]) && roots[at.as[0]] !== undefined)) return v;
+    return moment.coin(v, !from && at.as[0] === "sent" ? { ...at, as: at.as.slice(1) } : at, f.currency ?? book.currency, name, from);
+  };
   // A fact: where the book says it is in this call, else a field of its own name, else the read that gives it.
   const find = (name) => {
     const f = book.facts[name], at = f.at?.find((x) => x.on.some((on) => on === "*" || watches(on, place)));
@@ -278,11 +282,11 @@ function openCase(book, moment, place, elsewhere) {
       c.frame = undefined; c.saw = undefined; c.bare = true;
       const v = at.is(c);
       c.frame = frame; c.saw = saw; c.bare = false;
-      if (!(unclear(v) && v.kind === "missing")) return v;
+      if (!(unclear(v) && v.kind === "missing")) return c.coined(v, at, f, name);
     }
     let v = c.fields;
     if (Object.hasOwn(c.fields, name)) v = c.fields[name]; else for (const p of name.split(".")) v = has(v, p) && !Array.isArray(v) ? v[p] : undefined;
-    if (!nothing(v)) return v;
+    if (!nothing(v)) return c.coined(v, { as: Object.hasOwn(c.fields, name) ? [name] : name.split(".") }, f, name);
     return f.read?.some((x) => x.on.some((on) => on === "*" || watches(on, place))) ? new Unclear("unread", `${name} has not been read yet`, name) : missing(name);
   };
   const fact = (name) => {
@@ -669,7 +673,7 @@ function rowsOf(c, id, given = {}) {
   if (!t) return { got: new Unclear("unknown", `there is no table "${id}"`, id), rows: [] };
   const values = [], { bare } = c;
   c.bare = false;
-  try { for (const column of t.in) { const v = Object.hasOwn(given, column.name) ? given[column.name] : column.is(c), cell = unclear(v) ? v : asCell(c, column, v); if (unclear(cell)) return { got: cell, rows: [] }; values.push(cell); } } finally { c.bare = bare; }
+  try { for (const column of t.in) { const is = Object.hasOwn(given, column.name) ? given[column.name] : column.is(c), v = typeof is === "number" && column.as && !Object.hasOwn(given, column.name) ? c.coined(is, column, column, column.name) : is, cell = unclear(v) ? v : asCell(c, column, v); if (unclear(cell)) return { got: cell, rows: [] }; values.push(cell); } } finally { c.bare = bare; }
   let rows = t.rows.flatMap((r, i) => (r.if(...values) ? [i] : []));
   if (t.pick === "first") rows = rows.slice(0, 1);
   if (t.pick === "all") return { rows, got: rows.map((i) => t.rows[i].then) };

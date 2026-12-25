@@ -42,7 +42,7 @@ export function partsOf(whole: Whole): Part[] {
   if (b.rules.approver) add("rules.approver", "who says yes");
   if (b.rules.runs === "approver") add("rules.runs", "whose sign-in a call is made with once somebody has said yes");
   if (b.rules.never?.length) add("rules.never", "what it may never do");
-  if (b.rules.spend) add("rules.spend", "the daily limit");
+  if (b.rules.spend) add("rules.spend", "how much money it may move in a day");
   if (b.rules.hide?.length) add("rules.hide", "details kept out of logs");
   if (b.guards?.outside) add("guards.outside", "values that only somebody outside wrote");
   if (b.guards?.links) add("guards.links", "the addresses it may put in an answer");

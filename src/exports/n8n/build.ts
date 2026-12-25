@@ -37,7 +37,7 @@ export function build(whole: Whole, logins: Logins, over?: { asking: FrontId[]; 
   if (defs.length) for (const a of calls.asked) if (!people.has(a.key)) people.set(a.key, a);
   const rules: RulesCode = { ...found, asked: [...people.values()] }, back = b.platforms.filter((p) => throughService(whole, p, logins)), secret = b.rules.hide?.length ? { saveDataSuccessExecution: "none" } : {}, ways = { logins };
   const settings = settingsFlow(whole, rules, back.length > 0, key, asking), check = rulesFlow(whole, rules, ways, key, asking);
-  const needs = rules.answers || rules.starts || (b.tools.length > 0 || defs.length > 0) && (found.asked.length > 0 || whole.books.length > 0 || rules.js.includes("limits")), memory = b.memory?.length ? memoryFlow(whole, key) : undefined;
+  const needs = rules.answers || rules.starts || (b.tools.length > 0 || defs.length > 0) && (found.asked.length > 0 || whole.books.length > 0 || rules.js.includes("limits") || !!b.rules.spend || !!b.handover?.over), memory = b.memory?.length ? memoryFlow(whole, key) : undefined;
 
   const team: One[] = [], members: MainGiven["team"] = [], round: string[] = [];
   for (const m of b.team?.members ?? []) {

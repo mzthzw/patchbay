@@ -3,6 +3,7 @@
 import type { Step } from "../blueprint/types.ts";
 import type { Flow as FlowDef, FlowStep } from "../flows/types.ts";
 import type { Who } from "../rules/types.ts";
+import { countedIn } from "./coins.ts";
 import { toolCode, type Made, type ToolCode } from "./tool.ts";
 import type { Whole } from "./types.ts";
 
@@ -38,7 +39,10 @@ export function readFlow(whole: Whole, f: FlowDef): Read {
       if ("each" in s) return { ...s, do: steps(s.do, `${at}.${s.id}.do`, title) };
       if ("code" in s) { if (!out.code.includes(s.code)) out.code.push(s.code); return s; }
       if (!("call" in s)) return s;
-      const made = madeOf(d, s.id, s), node = own(`${lead}${title}: ${made.title}`);
+      const made = madeOf(d, s.id, s);
+      // Where a flow may move only so much, what it moved is remembered with what each call counts in.
+      if (d.most?.spend && made.op.effect === "money") Object.assign(made.how, { kept: made.op.id, coins: countedIn(made.op, made.use, undefined) ?? {} });
+      const node = own(`${lead}${title}: ${made.title}`);
       out.work.push({ flow: d.id, at: `${at}.${s.id}`, title, step: s, node, made });
       return { ...s, node } as Step;
     });

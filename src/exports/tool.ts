@@ -1,5 +1,6 @@
 // One tool of a blueprint as JavaScript a person can read, for any target that runs code: its steps in order, what each call is
 // and how its request is made. src/exports/code/steps.js goes through it.
+import { currencyless, countedIn, onMoney, written } from "./coins.ts";
 import { repeatOf, type RepeatRule } from "../runtime/repeat.ts";
 import { stripTypeScriptTypes } from "node:module";
 import type { PlatformUse, Step, Tool } from "../blueprint/types.ts";
@@ -34,12 +35,14 @@ export function lookedBack(whole: Whole, op: Operation): boolean {
   let rules = LOOKED.get(whole);
   if (!rules) {
     const all = whole.books.flatMap((b) => b.rules), said = whole.books.map((b) => JSON.stringify([b.words, b.tables, Object.values(b.facts ?? {}).map(({ read, ...f }) => f), b.rules.map(({ when, then }) => [when, then])])).join("\n");
-    rules = { reads: all.some((r) => [r.on].flat().includes("answer") && (r.then?.do === "hide" || heldBy(r) === "read")), named: new Set([...said.matchAll(/[a-z][\w-]*(?:\.[\w*-]+)+/gi)].map((m) => m[0])) };
+    // The currency of what was read earlier says what a refund of it is in, where the refund does not.
+    const minds = onMoney(whole), paid = new Set(written(whole).filter((x) => currencyless(x.with)).flatMap((x) => { const { op, use } = callOf(whole, x.call); return op.effect !== "read" && (minds || [countedIn(op, use, undefined)].some((c) => c?.other === "smallest")) ? [use.id] : []; }));
+    rules = { paid, reads: all.some((r) => [r.on].flat().includes("answer") && (r.then?.do === "hide" || heldBy(r) === "read")), named: new Set([...said.matchAll(/[a-z][\w-]*(?:\.[\w*-]+)+/gi)].map((m) => m[0])) };
     LOOKED.set(whole, rules);
   }
-  return (rules.reads && op.effect === "read") || rules.named.has(op.id) || [...rules.named].some((n) => n.includes("*") && watches(readOn(n), { call: op.id, platform: op.id.split(".")[0]!, record: op.record, effect: op.effect }));
+  return ((rules.reads || rules.paid.has(op.id.split(".")[0]!)) && op.effect === "read") || rules.named.has(op.id) || [...rules.named].some((n) => n.includes("*") && watches(readOn(n), { call: op.id, platform: op.id.split(".")[0]!, record: op.record, effect: op.effect }));
 }
-const LOOKED = new WeakMap<Whole, { reads: boolean; named: Set<string> }>();
+const LOOKED = new WeakMap<Whole, { paid: Set<string>; reads: boolean; named: Set<string> }>();
 
 /** One call of a tool, as its place in the tool, its description, and what steps.js needs to make its request. */
 export interface Made { step: string; id: string; title: string; op: Operation; use: PlatformUse; loops: number; how: Record<string, unknown>; may: May; url: string }
@@ -138,7 +141,7 @@ export function toolCode(whole: Whole, tool: Tool): ToolCode {
     return out;
   };
   const body = lines(tool.steps, 1, "", new Set(), 0), last = tool.steps.filter((s) => !("stop" in s)).map((s) => s.id);
-  const over = typeof tool.ask === "object" ? tool.ask : undefined;
+  const over = typeof tool.ask === "object" ? tool.ask : undefined, goes = over ? pathsOf(tool.steps, over.field, calls) : {};
   const js = [
     `// ${tool.use.split(/\n/)[0]}`,
     `const tool = {`,
@@ -147,12 +150,19 @@ export function toolCode(whole: Whole, tool: Tool): ToolCode {
     ...body.map((l) => l.split("\n").map((x) => `  ${x}`).join("\n")),
     `  },`,
     tool.give ? `  give: ({ input, steps, ${lost ? "failed, " : ""}person, today, now, setting, event, memory }) => (${value(tool.give, 1)}),` : `  last: ${text(last)},`,
-    ...(over && calls.some((c) => c.may.level === "tool") ? [`  // It asks over ${over.over}${over.currency ? ` ${over.currency}` : ""}. An amount that cannot be read is asked about.`, `  asks: ({ input, person, today, setting }, steps) => { let n = NaN; try { const v = ${expression(over.field)}; n = v === "" || v === null || v === undefined ? NaN : Number(v); } catch { /* Asked. */ } return Number.isFinite(n) && Math.abs(n) <= ${over.over} ? "yes" : "ask"; },`] : []),
+    ...(over && calls.some((c) => c.may.level === "tool") ? [`  // It asks over ${over.over}${over.currency ? ` ${over.currency}` : ""}. "at": where the amount goes, which says what it is counted in. One that cannot be read is asked about.`, `  asks: ({ input, person, today, setting }, steps) => { let n; try { n = ${expression(over.field)}; } catch { /* Asked. */ } return { most: ${over.over},${over.currency ? ` currency: ${text(over.currency.toUpperCase())},` : ""} at: ${inline(goes)}, n }; },`] : []),
     `};`,
   ].join("\n");
   const table = `/** The calls it makes: what goes where in each request. */\nconst calls = {\n${calls.map((c) => `  ${text(c.step)}: ${inline(c.how)},`).join("\n")}\n};`;
   const parts = [...new Set(code)].map((f) => plainCode(f, whole.code[f]));
   return { name: tool.name, js: [table, js, ...parts].join("\n\n"), calls, code: [...new Set(code)] };
+}
+
+/** Where the amount a tool asks over goes in its writes: { step: { call, path } }. */
+function pathsOf(steps: Step[], field: string, calls: Made[], at = ""): Record<string, { call: string; path: string[] }> {
+  const bare = (v: string) => v.trim().replace(/^=\s*/, "").replace(/^\{([^{}]*)\}$/, "$1").trim();
+  const find = (v: unknown, path: string[] = []): string[] | undefined => { if (typeof v === "string") return bare(v) === bare(field) ? path : undefined; if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) { const p = find(x, [...path, k]); if (p) return p; } return undefined; };
+  return Object.assign({}, ...steps.map((s) => { if ("each" in s) return pathsOf(s.do, field, calls, `${at}${s.id}.`); if (!("call" in s)) return {}; const c = calls.find((x) => x.step === at + s.id)!, path = c.op.effect === "read" ? undefined : find(s.with); return path ? { [c.step]: { call: c.id, path } } : {}; }));
 }
 
 /** "steps.create.InvoiceNumber" said to a person: "the InvoiceNumber it gets". */

@@ -36,7 +36,7 @@ async function flowTurn(engine, flows, how, was) {
     return never;
   };
   const store = keptStore(kept, () => clock, () => { moves++; }, how.shared?.(outside));
-  const keeper = engine.openFlows(flows, { store, now: () => new Date(clock), setting: how.setting, effect: how.effect, do: (steps, scope, key) => how.do(steps[0], scope, key, outside), ...(how.look ? { look: (step, scope, key) => how.look(step, scope, key, outside) } : {}), think: (a) => how.think(a, outside), ...(how.may ? { may: how.may } : {}), ask: (a) => how.ask(a, outside), hear: (n) => how.hear(n, outside), tell: () => {} });
+  const keeper = engine.openFlows(flows, { store, now: () => new Date(clock), setting: how.setting, effect: how.effect, do: (steps, scope, key) => how.do(steps[0], scope, key, outside), ...(how.look ? { look: (step, scope, key) => how.look(step, scope, key, outside) } : {}), think: (a) => how.think(a, outside), ...(how.may ? { may: how.may } : {}), ...(how.spent ? { spent: how.spent } : {}), ask: (a) => how.ask(a, outside), hear: (n) => how.hear(n, outside), tell: () => {} });
   const work = (async () => {
     for (const t of was.todo) {
       try {
@@ -140,6 +140,7 @@ function flowHow(engine, own) {
     async hear(n, outside) { const m = await meant(n.who, n.key, outside); sent(await outside(`tell ${n.key}`, { do: "tell", messages: places(m, own.front).map((p) => ({ front: p.front, to: p.to, subject: own.title, text: `${own.title}: ${n.say}` })) })); },
     // Where the books do not say who is in a group, whoever has the link in the question is taken to be of it.
     may: async (_, who) => !(who.group && (who.group.includes("@") || own.groups[who.group]?.length)) && who !== "person",
+    ...(own.spent ? { spent: async (run) => own.spent(own.calls, (own.before ?? []).filter((b) => b.key?.startsWith(`${run}/`)), run) } : {}),
     /** Which run has a value, and who holds a thing, is for all runs to see. */
     shared: (outside) => ({
       has: (k) => /^flow\/(one|held)\//.test(k),
@@ -152,6 +153,23 @@ function flowHow(engine, own) {
       },
       async list(prefix) { return [...new Set((await outside(`list ${prefix}`, { do: "find", key: prefix })).map((r) => r?.key?.slice(5)).filter((k) => k?.startsWith(prefix)))].sort(); },
     }),
+  };
+}
+
+/** What a run has moved: { amount, currency }. `limits`: the currency of each flow that has one. Where it cannot be told, the currency says so, and the run goes no further. */
+function movedIn(limits) {
+  return (calls, done, run) => {
+    let amount = 0;
+    const currency = Object.entries(limits).sort(([a], [b]) => b.length - a.length).find(([flow]) => run.startsWith(`${flow}-`))?.[1] ?? "";
+    for (const b of done) {
+      const how = Object.values(calls).find((c) => c.kept === b.call);
+      if (how?.effect !== "money") continue;
+      const a = amountIn(how.coins ?? {}, b.given, currency);
+      if (!a || a.unsure) return { amount: 0, currency: "an amount that cannot be told" };
+      if (a.currency && a.currency !== currency) return { amount: a.amount, currency: a.currency };
+      amount += a.amount;
+    }
+    return { amount, currency };
   };
 }
 

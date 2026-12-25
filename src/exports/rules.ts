@@ -6,7 +6,8 @@ import type { Rule, RuleBook, Who } from "../rules/types.ts";
 import { may } from "../runtime/access.ts";
 import { approver } from "../runtime/doing.ts";
 import { value } from "./code/values.ts";
-import { bookJs } from "./code/js.ts";
+import { bookJs, type ReadCoins } from "./code/js.ts";
+import { bookOnMoney, countedAt, countedIn, onMoney, written, type Counted } from "./coins.ts";
 import { callOf, held, howOf, inline, nameOf, rulesOn, toolCode, type ToolCode } from "./tool.ts";
 import type { Whole } from "./types.ts";
 
@@ -63,18 +64,28 @@ export function rulesCode(whole: Whole, tools: ToolCode[] = whole.blueprint.tool
     }
   }
   const watched = (what: string) => books.some((k) => k.rules.some((r) => [r.on].flat().includes(what)));
-  const line = (id: string, op: Operation, use: PlatformUse, more: Record<string, unknown>) => `    ${text(id)}: ${inline({ id: op.id, ...more, platform: whole.platforms[use.id]!.name, record: op.record, effect: op.effect })},`;
+  // What each call counts its amounts in, where a rule or a limit turns on one or where it counts in pence, which nobody should have to read.
+  const minds = onMoney(whole), spoken = new Set(text(books.map((k) => [k.facts, k.words, k.tables, k.rules])).match(/[\p{L}_$][\p{L}\p{N}_$-]*/gu)), given = written(whole);
+  const coins = (id: string, op: Operation, use: PlatformUse, fixed: string[]): { coins?: Counted } => { const all = given.filter((x) => x.call === id), tops = all.length && all.every((x) => typeof x.with === "object") ? new Set([...fixed, ...all.flatMap((x) => Object.keys(x.with as object))]) : undefined, c = countedIn(op, use, tops, minds ? spoken : undefined); return c && (minds || (op.effect !== "read" && (c.other === "smallest" || Object.values(c.as ?? {}).includes("smallest")))) ? { coins: c } : {}; };
+  const line = (id: string, op: Operation, use: PlatformUse, more: Record<string, unknown>) => `    ${text(id)}: ${inline({ id: op.id, ...more, platform: whole.platforms[use.id]!.name, record: op.record, effect: op.effect, ...coins(id, op, use, Object.keys((more.send as { fixed?: object } | undefined)?.fixed ?? {}).map((k) => k.split(".")[0]!)) })},`;
   const table = made.map((c) => { const m = may(b, c.op, { platform: nameOf(c.use), ...held(whole) }); return line(c.id, c.op, c.use, { title: c.op.title, go: m.go, level: m.level, from: m.from || m.level, says: m.says[0]!.toUpperCase() + m.says.slice(1), ...(m.send ? { send: m.send } : {}) }); });
   for (const r of reads.values()) if (!made.some((c) => c.id === r.id)) table.push(`    ${text(r.id)}: ${inline(r.how)},`); else { const i = made.findIndex((c) => c.id === r.id); table[i] = table[i]!.replace(/ \},$/, `, ...${inline(r.how)} },`); }
   const uses = [`    // ${made.length ? "Each call it may make: whether it goes ahead or asks, and the setting that says so." : "It makes no calls."}`];
+  const readCoins: ReadCoins = (id, path) => { const { op, use } = callOf(whole, id), c = countedAt(op, use, path); return { coins: c, ...((c.as?.[path.join(".")] ?? c.other ?? "unsure") === "unsure" ? { platform: whole.platforms[use.id]!.name } : {}) }; };
+  const { spend } = b.rules, over = b.handover?.over, up = (c: string | undefined) => (c ? { currency: c.toUpperCase() } : {}), counted = table.some((l) => l.includes(" coins: {"));
+  const money = [
+    ...(books.some(bookOnMoney) ? ["coin: coinOf"] : []), ...(counted ? ["written: asWritten"] : []), ...(b.tools.some((t) => typeof t.ask === "object") ? ["over: askOver"] : []),
+    ...(spend || over ? [`moving: (...one) => moving(${inline({ ...(over ? { over: { amount: over.amount, ...up(over.currency) } } : {}), ...(spend ? { spend: { perDay: spend.perDay, ...up(spend.currency) } } : {}) })}, ...one)`] : []),
+  ];
   const js = [
-    ...all.map((k, i) => bookJs(k, i || !own ? `book${all.length > (own ? 2 : 1) ? i + (own ? 0 : 1) : ""}` : "limits")),
+    ...all.map((k, i) => bookJs(k, i || !own ? `book${all.length > (own ? 2 : 1) ? i + (own ? 0 : 1) : ""}` : "limits", readCoins)),
     `const rules = {`,
     `  books: [${all.map((k, i) => (i || !own ? `book${all.length > (own ? 2 : 1) ? i + (own ? 0 : 1) : ""}` : "{ ...limits, own: true }")).join(", ")}],`,
     ...(last === "person" ? [] : [`  approver: ${text(last)},`]),
     `  calls: {`, ...uses, ...table, `  },`,
+    ...(money.length ? [`  // How amounts are read: each platform counts in pounds or in pence, as "coins" says beside its calls.`, `  money: { ${money.join(", ")} },`] : []),
     `  people: {${people.length ? `\n${people.join("\n")}\n  ` : ""}},`,
     `};`,
   ].join("\n");
-  return { js, reads: [...reads.values()], asked: [...asked.values()], counts: !!own?.rules.some((r) => r.then.do === "limit") || acts.some((t) => t.do === "limit"), reader: books.some((k) => k.rules.some((r) => r.held === "read" || (r.when === undefined && [r.on].flat().includes("answer") && ["stop", "ask"].includes(r.then.do)))), only: acts.some((t) => t.do === "only"), answers: watched("answer"), starts: watched("start"), back: made.some((c) => c.how.kept) };
+  return { js, reads: [...reads.values()], asked: [...asked.values()], counts: !!own?.rules.some((r) => r.then.do === "limit") || acts.some((t) => t.do === "limit") || !!spend, reader: books.some((k) => k.rules.some((r) => r.held === "read" || (r.when === undefined && [r.on].flat().includes("answer") && ["stop", "ask"].includes(r.then.do)))), only: acts.some((t) => t.do === "only"), answers: watched("answer"), starts: watched("start"), back: made.some((c) => c.how.kept) };
 }

@@ -2,7 +2,7 @@
 // thing at a time and says what it needs next, so it can run where a program may not wait: between two nodes of a workflow.
 
 /**
- * `rules`: { books, the agent's own limits first; calls: for each its title, platform, record, effect, go ("yes" or "ask"), says and from; people: how to find who must say yes, where a platform knows }.
+ * `rules`: { money: how amounts are read, where anything turns on one (money.js); books, the agent's own limits first; calls: for each its title, platform, record, effect, go ("yes" or "ask"), says and from; people: how to find who must say yes, where a platform knows }.
  * `was`: { writes, yes, scope, conversation, now, before }. `back`: what came of the last thing asked for.
  * Gives { do, state } with, for "read": key and the call with its request; "count": keys; "reader": the rules it is to read; "ask": ask; "yes": writes, yes, count; "stop": tell.
  */
@@ -33,7 +33,8 @@ function check(rules, was, back) {
   const out = [], needs = [], add = new Map(), counts = {};
   for (const w of s.writes) {
     // What is said to a person, and the start of a piece of work, go past the rules too: they are no call, and have no setting of their own.
-    const talks = w.answer !== undefined || w.start, call = talks ? { title: w.start ? "The start" : "The answer", go: "yes" } : calls[w.call], go_ = w.go ?? call.go;
+    const talks = w.answer !== undefined || w.start, call = talks ? { title: w.start ? "The start" : "The answer", go: "yes" } : calls[w.call], earlier = s.before ?? [];
+    const go_ = w.over ? rules.money.over(calls, { ...w, given: sending(w.given, call.send).given }, earlier) : w.go ?? call.go;
     if (w.open || (!talks && /⟦[^⟧]*⟧/.test(JSON.stringify(w.given)))) { out.push({ ...w, later: true }); if (w.open || go_ !== "ask") continue; }
     const shown = s.yes?.writes.find((x) => x.at === w.at && !x.open), stands = !!shown && fits(shown.given, w.given), yes = stands ? s.yes.by : [], before = stands ? shown.asks : [];
     let given = w.given, asks = [], say = [], hide = [], free = false;
@@ -45,7 +46,7 @@ function check(rules, was, back) {
       // The agent's own limits are heard first, and then the rule books, which see what those have set.
       for (const [n, some] of [books.filter((b) => b.own), books.filter((b) => !b.own)].entries()) {
         if (!some.length) continue;
-        const v = judge(some, { on, fields: given, person: person ?? { id: "", name: "nobody" }, conversation: s.conversation, today, now: s.now, setting, before: s.before ?? [], got: s.got, counts: Object.fromEntries(Object.entries(s.counts).map(([k, x]) => [k, x + (counts[k] ?? 0)])), readings: s.readings[`${w.at}/${n}`] ?? {}, yes, roots: { input, steps: s.scope.steps } });
+        const v = judge(some, { on, fields: given, person: person ?? { id: "", name: "nobody" }, conversation: s.conversation, today, now: s.now, setting, before: s.before ?? [], got: s.got, counts: Object.fromEntries(Object.entries(s.counts).map(([k, x]) => [k, x + (counts[k] ?? 0)])), readings: s.readings[`${w.at}/${n}`] ?? {}, yes, roots: { input, steps: s.scope.steps }, ...(rules.money?.coin && !talks ? { coin: rules.money.coin(call, given, earlier) } : {}) });
         if (v.go === "read") {
           const keys = v.read.filter((r) => r.count).map((r) => r.key);
           if (keys.length) return go("count", { keys });
@@ -59,6 +60,17 @@ function check(rules, was, back) {
         asks.push(...(v.ask ?? [])); say.push(...(v.say ?? [])); hide.push(...(v.hide ?? []));
         if (v.free) free = true;
         for (const c of v.count ?? []) { counts[c.key] = plus(counts[c.key] ?? 0, c.n); add.set(c.key, counts[c.key]); }
+      }
+      if (rules.money?.moving && call.effect === "money") {
+        const m = rules.money.moving(call, given, earlier, today);
+        if (m.tell) return stop(m.tell);
+        if (m.count) {
+          const { key, n, most, passed } = m.count;
+          if (s.counts[key] === undefined) return go("count", { keys: [key] });
+          const moved = plus(s.counts[key], counts[key] ?? 0);
+          if (moved + n > most + 1e-9) return stop(passed(moved).tell);
+          counts[key] = plus(counts[key] ?? 0, n); add.set(key, counts[key]);
+        }
       }
       out.push({ at: w.at, of: JSON.stringify(w.given), given, ...(say.length ? { say } : {}), ...(hide.length ? { hide } : {}) });
     }
@@ -84,7 +96,7 @@ function check(rules, was, back) {
       if (!ids.length) return stop(found.unread ? `It was not done: who has to say yes to it could not be looked up (${found.unread}).` : "It was not done: somebody has to say yes to it, and the platform does not say who.");
       Object.assign(ask, { ids, label: ids.join(" or ") }); delete ask.look;
     }
-    return go("ask", { ask: { ...ask, asker: person?.name, text: question(s.writes, calls, ask), ...(ask.within ? { until: untilWhen(ask.within, s.now, books.find((b) => !b.own && b.dated) ?? books[0]) } : {}) } });
+    return go("ask", { ask: { ...ask, asker: person?.name, text: question(s.writes.map((w) => (rules.money?.written && w.call ? { ...w, shown: rules.money.written(calls[w.call], w.shown ?? w.given ?? {}, s.before ?? []) } : w)), calls, ask), ...(ask.within ? { until: untilWhen(ask.within, s.now, books.find((b) => !b.own && b.dated) ?? books[0]) } : {}) } });
   }
 }
 

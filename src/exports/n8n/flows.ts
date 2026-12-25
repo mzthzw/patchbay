@@ -20,7 +20,7 @@ import { LINE, NEXT, WHY, type ToolFlow } from "./tools.ts";
 
 export const BEGUN = "A secret for its links", STARTED = "When it is started", KEPT = [{ name: "key", type: "string" }, { name: "owner", type: "string" }, { name: "value", type: "string" }];
 const ABOUT = `$('${NEXT}').first().json.about`, text = (v: unknown) => JSON.stringify(v);
-const FILES = [...STEPS, "flows.js"];
+const FILES = [...STEPS, "money.js", "flows.js"];
 const like = (keyName: string, keyValue: string, condition = "eq") => ({ keyName, condition, keyValue });
 
 /** The engine and what it reads, once for all flows of one writing. */
@@ -114,7 +114,7 @@ export function flowFlow(whole: Whole, f: FlowDef, o: FlowsGiven): FlowFlow {
     `const about = { person: asked.person ?? undefined, front: asked.front, reply: asked.reply, session: "flow:" + $execution.id, today: new Intl.DateTimeFormat("en-CA", { timeZone: ${text(zone)} }).format(new Date(now)), now: new Date(now).toISOString(), setting };`,
     `const flowEngine = theEngine(), how = flowHow(flowEngine, {`, `  about, calls, before: doneBefore, owner: $execution.id, secret: begun.secret, title: ${text(b.title)}, front: ${text(o.fronts[0])}, fronts: ${text(o.fronts)}, each: ${o.fronts[0] === "email"},`,
     `  codes: {${read.code.map((c) => ` ${text(c)}: ${fileName(c)}`).join(",")} },`, `  thinks: ${text(read.thinks.map((t) => ({ id: t.step.id, node: t.node, gives: t.step.gives })))},`,
-    `  seek: ${text(Object.fromEntries(read.seek.map((s) => [JSON.stringify(s.who), { node: s.node, field: s.who.field.replace(/^result\./, "") }])))},`, `  groups: ${text(groupsOf(whole))},`,
+    `  seek: ${text(Object.fromEntries(read.seek.map((s) => [JSON.stringify(s.who), { node: s.node, field: s.who.field.replace(/^result\./, "") }])))},`, `  groups: ${text(groupsOf(whole))},`, ...(read.json.some((d) => d.most?.spend) ? [`  spent: movedIn(${text(Object.fromEntries(read.json.flatMap((d) => (d.most?.spend ? [[d.id, d.most.spend.currency]] : []))))}),`] : []),
     `  page: $execution.resumeUrl.replace(/\\/webhook-waiting\\/.*$/, ${text(`/webhook/${b.name}/answer`)}), resume: $execution.resumeUrl,`, `});`,
     `const was = before ?? flowFirst(begun.secret, now, ${text(f.id)}, asked.input ?? {}, { start: asked.start, ...(about.person ? { person: about.person } : {}) });`,
     ...(back.length ? [`const inWords = inItsWords[before?.doing?.node];`, `const came = before ? $input.all().map((i) => (!inWords ? i.json : i.json.error ? why(i.json.error) : { statusCode: 200, body: inWords(i.json) })) : [];`] : [`const came = before ? $input.all().map((i) => i.json) : [];`]),

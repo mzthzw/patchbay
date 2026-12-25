@@ -242,7 +242,7 @@ async function turn(tool, calls, was, back) {
 
   if (s.wrong) return no(`Not run: ${s.wrong}.`);
   // What is asked about: the call, its values, and what this tool says about asking where it says anything.
-  const about = (steps) => (w) => ({ ...w, call: calls[w.step].call, ...calls[w.step].ask, ...(tool.asks && !w.open ? { go: tool.asks(s.scope, steps) } : {}) });
+  const about = (steps) => (w) => ({ ...w, call: calls[w.step].call, ...calls[w.step].ask, ...(tool.asks && !w.open && calls[w.step].ask ? { over: tool.asks(s.scope, steps) } : {}) });
   if (had?.do === "wait") return send(had.step, had.calls);
   if (had?.do === "check") {
     const said = back[0] ?? {};
