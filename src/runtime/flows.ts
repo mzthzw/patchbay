@@ -198,7 +198,7 @@ export function flowsOf(w: World, o: Uses): FlowsAtWork {
     async look(s, _scope, _key, sent) { const hit = "call" in s ? find(w, s.call) : undefined, again = hit && repeatOf(hit.op, w.calls.facts(hit.use.id)); return again && now() - Date.parse(sent) < again.lasts * 6e4 ? { same: true } : undefined; },
     ask: (a) => inside(a.run, async (x) => {
       const key = a.key.slice(0, a.key.lastIndexOf("/")), id = short([b.name, key, a.rule ?? ""]), shown = a.rule ? ((await w.store.get(shownKey(`${a.run}/${a.step}`)))?.value as Shown | undefined) : undefined;
-      const had = (await w.store.get(waitingKey(id)))?.value as FlowAsk | undefined, fresh = await needs(x, a.who, a.say, a.not);
+      const had = (await w.store.get(waitingKey(id)))?.value as FlowAsk | undefined, fresh = await needs(x, a.who, a.say, a.not).catch((e) => { throw e instanceof Stopped && e.kind === "rule" ? new Refused(e.message) : e; });
       // Asked as well, once the first was late: either may answer now.
       const all = [...(had?.needs ?? []).filter((n) => !fresh.some((f) => f.label === n.label)), ...fresh], label = labelOf(all), ids = fresh.every((n) => n.ids) ? fresh.flatMap((n) => n.ids!) : undefined;
       const step = x.flow?.steps && find1(x.flow.steps, a.step), place = x.flow ? placeOf(x.flow, a.step) : undefined;
@@ -215,7 +215,7 @@ export function flowsOf(w: World, o: Uses): FlowsAtWork {
       return { who: labelOf(fresh), ...(ids ? { ids } : {}) };
     }),
     async may(person, who, run) { return who !== "person" && anyOf(w, await needsFor({ w, person: ((await store.get(runKey(run)))?.value as Doc | undefined)?.person, settings, today: todayOf(w) } as unknown as Scene, [{ rule: "", says: "", who }], true), person) === true; },
-    hear: (n) => inside(n.run.id, async (x) => { x.rec.step({ kind: "agent", says: `To ${labelOf(await needs(x, n.who, n.say))}: ${n.say}` }); }),
+    hear: (n) => inside(n.run.id, async (x) => { const to = await needs(x, n.who, n.say).then(labelOf, () => "whoever looks after it"); x.rec.step({ kind: "agent", says: `To ${to}: ${n.say}` }); }),
     /** What its calls moved, as far as that can be told. */
     async spent(run) {
       const book = (await w.store.get(bookKey(run)))?.value as Book | undefined, doc = (await store.get(runKey(run)))?.value as Doc | undefined, in1 = flows.find((f) => f.id === doc?.flow)?.most?.spend?.currency ?? "";

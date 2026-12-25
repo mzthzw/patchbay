@@ -5,7 +5,7 @@ import type { Blueprint } from "../../src/blueprint/types.ts";
 import { check } from "../../src/blueprint/check.ts";
 import { read } from "../../src/blueprint/file.ts";
 import { quietEnd, type Quiet } from "../../src/runtime/quiet.ts";
-import { letPass } from "../../src/runtime/trial.ts";
+import { COLLEAGUE, letPass } from "../../src/runtime/trial.ts";
 import { CHASER, shelf } from "../help/ledger.ts";
 import { made, model, on } from "../help/play.ts";
 
@@ -52,8 +52,8 @@ describe("what it sends", () => {
     await letPass(w.agent, w.clock, { until: at("2026-06-16T09:00") }); assert.match(JSON.stringify(w.practice.records("chat.Message")), /INV-0099 is late/);
   });
   it("waits for its yes first, and a yes given at night holds until the morning", async () => {
-    const w = await play("2026-06-15T22:00", NIGHT, [chase, { say: "Told them." }], (b) => { b.rules.ask!.send = "always" as never; }), r = await w.agent.begin(begin); assert.equal(r.waiting.length, 1);
-    const y = await w.agent.answer(r.waiting[0]!.id, { person: w.me, yes: true }); assert.equal(w.n(), 0); assert.equal(y.waiting.length, 0); assert.equal(y.run.state, "waiting");
+    const w = await play("2026-06-15T22:00", NIGHT, [chase, { say: "Told them." }], (b) => { b.rules.ask!.send = "always" as never; (b as { approvals?: object }).approvals = { standIn: COLLEAGUE.email }; }), r = await w.agent.begin(begin); assert.equal(r.waiting.length, 1);
+    const y = await w.agent.answer(r.waiting[0]!.id, { person: COLLEAGUE, yes: true }); assert.equal(w.n(), 0); assert.equal(y.waiting.length, 0); assert.equal(y.run.state, "waiting");
     await letPass(w.agent, w.clock, { until: at("2026-06-16T09:00") }); assert.equal(w.n(), 1); assert.equal((await w.agent.waiting()).length, 0);
   });
   it("in a flow waits as well, and the flow goes on in the morning", async () => {

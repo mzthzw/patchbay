@@ -365,7 +365,7 @@ export class Walk {
       } catch (e) {
         if (named(e, "Lost")) throw e;
         const n = (a.missed = (a.missed ?? 0) + 1), minutes = MISSED[n - 1];
-        if (minutes === undefined) throw new FlowError(`the question could not be sent: ${e instanceof Error ? e.message : String(e)}`);
+        if (minutes === undefined || named(e, "Refused")) throw new FlowError(`the question could not be sent: ${e instanceof Error ? e.message : String(e)}`);
         a.retry = iso(this.#now() + minutes * 6e4);
       }
       await this.#save();

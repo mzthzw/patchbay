@@ -104,6 +104,7 @@ export async function practiceWorld(made: Made, given: Pick<Test, "given" | "tod
     line: (p) => practice.transport(p),
     ...(m.knowledge ? { knowledge: m.knowledge } : {}), ...(m.outside ? { outside: m.outside } : {}), ...(m.house ? { house: m.house } : {}), ...(m.told ? { told: m.told } : {}), ...(m.code ? { code: m.code } : {}),
     team: async (name) => { const up = over.findIndex((x) => x.blueprint.name === name); if (up >= 0) return world(over[up]!, over.slice(0, up)); const t = name === made.blueprint.name ? made : team.get(name); return t && world(t, [...over, m]); },
+    stand: asPerson(me),
     // Every channel is there on practice, and what is answered in it comes back where the blueprint says how the agent behaves meanwhile.
     post: async (to, _text, more) => ({ thread: more?.thread ?? `${to.channel}/${clock.now().toString(36)}`, ...(m.blueprint.handover?.meanwhile ? { live: true as const } : {}) }),
     ...(how.tell ? { tell: how.tell } : {}), ...(how.open ? { hider: hider({ open: true, names: m.blueprint.rules?.hide, secrets: [tokenFor(), ...all.map((p) => tokenFor(p.id))] }) } : {}),

@@ -289,7 +289,7 @@ export function openFlows(flows: Flow[], given: FlowUses): FlowsKeeper {
     if (a.answers.slice(0, a.i).some((x) => same(x.person, p))) return `${p.name} has answered already, and it needs somebody else as well`;
     if (a.ids?.some((x) => me.includes(x.toLowerCase()))) return undefined;
     for (const w of [...people(q.who), ...(a.more ? people(a.more) : [])]) {
-      if (w === "person") { if (!d.person || same(d.person, p)) return undefined; }
+      if (w === "person") { if (d.person && same(d.person, p)) return undefined; }
       else if (typeof w === "object" && "group" in w && (me.includes(w.group.toLowerCase()) || p.groups?.includes(w.group))) return undefined;
       if (await given.may?.(p, w, d.id)) return undefined;
     }

@@ -8,7 +8,7 @@ import type { Hider } from "./hide.ts";
 import type { Logins } from "./logins.ts";
 import type { ModelPort } from "./model.ts";
 import type { Part } from "./parts.ts";
-import type { KnowledgeKeeper, Moment, RuleKeeper, Store, Verdict } from "./ports.ts";
+import type { KnowledgeKeeper, Moment, Person, RuleKeeper, Store, Verdict } from "./ports.ts";
 import type { Changed, On, RunRow, RunStep, Waiting } from "./run.ts";
 import type { Scope } from "./values.ts";
 import type { Transport } from "./wire.ts";
@@ -84,6 +84,8 @@ export interface World {
   tell?: Tell;
   /** Says something in a channel of a front end, or to an address, by code. `live`: what is answered there comes back into the conversation it is about. */
   post?(to: { front: string; channel: string }, text: string, more?: { title?: string; thread?: string }): Promise<{ thread?: string; live?: true }>;
+  /** On practice only: whoever tries it answers for the one who is not named yet. */
+  stand?: Person;
   /** Who is in a group, by email or id, where the rule books say so. A person's sign-in may name groups as well. */
   groups?: Record<string, string[]>;
 }

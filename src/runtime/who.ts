@@ -51,7 +51,7 @@ export async function needsFor(scene: Scene, asks: Asking[], /** What is asked f
 const open = (v: unknown): boolean => { if (typeof v !== "string") return !!v && typeof v === "object" && Object.values(v).some(open); const r = reading(v); return (r.kind === "text" ? [r.text] : r.kind === "mix" ? r.parts.filter((p) => typeof p === "string") : []).some((s) => /\{\s*[\p{L}_][\p{L}\p{N}_.$-]*\s*\}/u.test(s)); };
 
 async function one(scene: Scene, who: Who, filled: boolean): Promise<Omit<Need, "rules">> {
-  if (who === "person") return scene.person ? { who, label: scene.person.name, ids: calledAs(scene.person), sole: true } : { who, label: "whoever looks after it" };
+  if (who === "person") return scene.person ? { who, label: scene.person.name, ids: calledAs(scene.person), sole: true } : alone(scene, filled);
   if (isObject(who) && "group" in who) {
     const g = who.group as string;
     // "person.manager" and an address stand for one person.
@@ -71,11 +71,19 @@ async function one(scene: Scene, who: Who, filled: boolean): Promise<Omit<Need, 
   throw new Stopped("failed", "It was not done: who has to say yes to it is not known.");
 }
 
+/** It began by itself, so there is nobody who asked. Whoever stands in is asked, by name; without one nobody may say yes, and it is not done. */
+async function alone(scene: Scene, filled: boolean): Promise<Omit<Need, "rules">> {
+  const next = standInOf(scene);
+  if (next) return one(scene, next, filled);
+  const { on, stand } = scene.w; if (on === "practice" && stand) return { who: "person", label: stand.name, ids: calledAs(stand), sole: true };
+  throw new Stopped("rule", "It was not done: somebody has to say yes to it, it began with nobody there, and nobody is named who may. Whoever looks after this agent can name them as its stand-in.");
+}
+
 /** Whether this person's yes is one that counts, or why not. */
 export function counts(w: Pick<World, "groups">, need: Need, p: Person): true | string {
   const mine = calledAs(p);
   if (need.not?.some((x) => mine.includes(x))) return `${p.name} may not say yes to this one: it has to be somebody else.`;
   if (need.group && (p.groups ?? []).some((g) => low(g) === low(need.group))) return true;
-  if (!need.ids) return need.group ? `Only ${need.group} can say yes to this.` : true;
+  if (!need.ids) return need.group ? `Only ${need.group} can say yes to this.` : "Nobody is named who may say yes to this.";
   return need.ids.some((x) => mine.includes(x)) ? true : `Only ${need.label} can say yes to this.`;
 }

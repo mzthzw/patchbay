@@ -127,7 +127,7 @@ const LONG = {
 };
 const AGAIN = { id: "again", title: "Look again", about: "Looks at an invoice once more", starts: [], input: { invoice: { type: "text", about: "Its id", required: true } }, stuck: "person", steps: [{ id: "see", title: "See", do: [{ id: "it", call: "ledger.invoices.get", with: { invoiceId: "= input.invoice" } }] }] };
 const OWN = { ledger: { alone: { auth: "key" } }, chat: { alone: { auth: "oauth-client" } } };
-const USED = { platforms: OWN, tests: { "over three weeks": { name: "over three weeks", event: { data: { id: "i-1", due: "2026-06-01" } }, later: [{ answers: "dispute", form: { why: "The price" } }, { after: "3 working days" }, { answers: "paper", yes: false }, { moves: "due", to: "2026-07-01" }, { event: "ledger.invoice.paid" }], then: [{ run: "collect", is: "stopped" }, { run: "again", is: "done" }] } } };
+const USED = { platforms: OWN, approvals: { standIn: "sam@northmoor.example" }, tests: { "over three weeks": { name: "over three weeks", event: { data: { id: "i-1", due: "2026-06-01" } }, later: [{ answers: "dispute", form: { why: "The price" } }, { after: "3 working days" }, { answers: "paper", yes: false }, { moves: "due", to: "2026-07-01" }, { event: "ledger.invoice.paid" }], then: [{ run: "collect", is: "stopped" }, { run: "again", is: "done" }] } } };
 test("flows: a file with every part a flow can have is accepted", () => assert.deepEqual(found({ flows: [LONG, AGAIN], ...USED }).map((x) => `${x.level} ${x.at}: ${x.says}`), []));
 test("flows: what the flow's own checks find is said at its place, once", () => {
   const bend = (step: string, more: Record<string, unknown>) => ({ flows: [{ ...LONG, steps: LONG.steps.map((x) => (x.id === step ? { ...x, ...more } : x)) }, AGAIN], ...USED });

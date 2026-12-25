@@ -28,6 +28,7 @@ export function takesProblems(b: Blueprint, say: Say, effects: (tool: Tool) => E
   const place = (p: Place | undefined, path: (string | number)[], who = "") => {
     if (!isObject(p)) return;
     if ("front" in p && typeof p.front === "string" && !fronts.includes(p.front as never)) say([...path, "front"], "stop", `it has no front end "${p.front}"${fronts.length ? `; it has ${fronts.join(", ")}` : "; add it under fronts, or name one of its tools here"}`);
+    else if ("front" in p) say(path, "note", "written out as a project of its own, it cannot write to a channel by itself yet, and nobody would hear of it there. In n8n it can. Name one of its tools here to have it in both");
     if (!("tool" in p) || typeof p.tool !== "string") return;
     const tool = tools.find((t) => t.name === p.tool);
     if (!tool) return say([...path, "tool"], "stop", `there is no tool "${p.tool}"${names.length ? `; it has ${names.join(", ")}` : ""}`);

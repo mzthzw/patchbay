@@ -170,7 +170,7 @@ describe("what the check says of it", () => {
     const chat = (as: string) => say((b) => { b.platforms.find((x) => x.id === "chat")!.as = as as "person"; b.watch = { tell: { who: "Ops", where: { tool: "open_ticket", always: true } } }; }).filter((x) => x.level === "stop"); assert.equal(chat("service").length, 0); assert.match(chat("person")[0]!.says, /each person signs in to chat themselves, and nobody is there/);
     const [p] = say(tell({ tool: "open_ticket" })).filter((x) => x.level === "stop"); assert.equal(p!.at, "watch.tell.where"); assert.match(p!.says, /"open_ticket" waits for a yes.*Ops would never hear.*always: true/); assert.deepEqual(p!.fixes, [{ label: "Let this message go without a yes", patch: { path: ["watch", "tell", "where", "always"], value: true } }]);
     assert.deepEqual(say(tell({ tool: "open_ticket", always: true })).filter((x) => x.level === "stop"), []);
-    const or = say(tell({ tool: "open_ticket" }, { front: "web", channel: "#ops" })); assert.deepEqual(or.map((x) => x.level), ["note", "note"]);
+    const or = say(tell({ tool: "open_ticket" }, { front: "web", channel: "#ops" })); assert.deepEqual(or.map((x) => x.level), ["note", "note", "note"]); assert.equal(or.filter((x) => x.at === "watch.tell.or" && /cannot write to a channel by itself yet/.test(x.says)).length, 1);
   });
   it("stops a place that is not written out, and takes a setting or a literal", () => {
     const channel = (v: string, w?: object, who = "Ops") => say((b) => { b.watch = { tell: { who, where: { tool: "open_ticket", always: true, ...(w ? { with: w as Record<string, unknown> } : {}) } } }; (b.tools.at(-1)!.steps[0] as { with: Record<string, unknown> }).with.channel = v; }).filter((x) => x.level === "stop").map((x) => x.says);

@@ -36,7 +36,10 @@ import { either, nearest, plural } from "./words.ts";
 import { quietEnd, quietOf } from "../runtime/quiet.ts";
 import { approvalsOf, capsOf } from "../runtime/settings.ts";
 import { namesPlace, namesPlaceAtAll } from "../runtime/sofar.ts";
+import { options as offered } from "../options/index.ts";
+import { spots } from "../options/paths.ts";
 import { GONE } from "../options/read.ts";
+import { used as heldTo } from "../options/shown.ts";
 
 export interface CheckOptions {
   /** File and line of a place. */
@@ -125,6 +128,7 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
     bad.push(path.join("\0")); say(path, "stop", says, fixes);
   });
   const sound = (path: Path) => { const p = path.join("\0"); return !bad.some((x) => x === p || x.startsWith(p + "\0")); };
+  for (const o of offered()) if (!heldTo(o)) for (const s of spots(blueprint, o.at)) if (s.value !== undefined && s.value !== null && sound(s.path)) say(s.path, "note", "nothing is done with this yet: it is kept in the file and changes nothing");
   const list = <T>(v: unknown): T[] => (Array.isArray(v) ? (v.filter(isObject) as T[]) : []);
   const platforms = list<PlatformUse>(b.platforms), tools = list<Tool>(b.tools), flows = list<Flow>(b.flows), tests = list<Test>(b.tests), starts = list<Start>(b.starts);
   const settings = isObject(b.settings) ? b.settings : {};
@@ -777,6 +781,23 @@ export function inspect(blueprint: Blueprint, shelf: Shelf, options: CheckOption
     }
     // Read only here, but not in what the platform is asked for.
     if (p.access.all === "read" && did.length) for (const w of rights(found.name, did, all).wide) if (w.says.includes("only reads")) say([...at, "all"], "note", w.says, [], { step: "connect" });
+  }
+  // ---- a question that comes up with nobody there: somebody has to be named for it
+  if (lone && rules && sound(["approvals"]) && sound(["rules"]) && !approvalsOf(b).standIn) {
+    const mine = !rules.approver || rules.approver === "person", itself = starts.some((s) => LONE[s.on]), books = (rules.books ?? []).flatMap((n) => (typeof n === "string" ? options.book?.(n)?.book?.rules ?? [] : []));
+    const asked: string[] = [], maybe: string[] = [], person = (w: unknown): boolean => w === "person" || (Array.isArray(w) && w.some(person));
+    /** Whether a rule watches this call. */
+    const over = (r: (typeof books)[number], op: Operation) => [r.on].flat().some((x) => x === op.effect || (x === "write" && op.effect !== "read") || (typeof x === "string" && x.includes(".") && (matches(x, op.id) || x === `${platformOf(op.id)}.${op.record}`)));
+    const asks = (name: string, tool?: Tool) => { for (const id of by.get(tool ? name : `flow ${name}`) ?? []) {
+      const op = calls.get(id)!, rule = books.filter((r) => over(r, op));
+      if (rule.some((r) => r.then?.do === "ask" && person(r.then.who))) { asked.push(`"${name}"`); return; }
+      if (mine && may(settled, op, tool ? { tool } : {}).go === "ask") { (rule.some((r) => r.then?.do === "ask" || r.then?.do === "allow") ? maybe : asked).push(`"${name}"`); return; }
+    } };
+    const steps = (v: unknown): boolean => Array.isArray(v) ? v.some(steps) : isObject(v) && (("ask" in v && person(v.who)) || ("hand" in v && person(v.to)) || ("late" in v && isObject(v.late) && person(v.late.ask)) || steps(v.steps) || steps(v.together));
+    if (itself) for (const t of tools) asks(t.name, t);
+    for (const f of flows) if (itself || list<Start>(f.starts).some((s) => LONE[s.on])) { if (steps(f.steps)) asked.push(`"${f.id}"`); else asks(f.id); }
+    const all = [...new Set(asked.length ? asked : maybe)];
+    if (all.length) say(["approvals", "standIn"], "note", `it also starts ${LONE[lone.on]}, with nobody there, and ${all.slice(0, 3).join(", ").replace(/, ([^,]+)$/, " and $1")}${all.length > 3 ? ` and ${all.length - 3} more` : ""} ${all.length > 1 ? "ask" : "asks"} for a yes${asked.length ? "" : " where no rule says otherwise"}. Nobody is named who may say it then, so it would not be done. Name one under approvals, e.g. standIn: name@company.example. When you try it, you answer for them`, [], { step: "rules", open: "approver" });
   }
   // ---- a question nobody answers, and the hours in which it sends nothing by itself
   if (sound(["approvals"])) {
