@@ -11,7 +11,7 @@ The example to copy from is `rules/payables.yaml`, taken from `rules/policies/su
 
 ## With a document
 
-1. `patchbay rules draft <policy file> <book>` shows the first clause and what is already in the book.
+1. `patchbay rules draft <policy file> --book <name>` shows the first clause and what is already in the book.
 2. Answer that clause and no other:
    - with rules: `--give '<a JSON list of rules>'`. Each needs `from.quote`, the words of the clause it comes from, copied and not reworded. A quote that is not in that clause is refused.
    - with none: `--none "<why this clause makes no rule>"`, for a clause that only explains or is about people.
