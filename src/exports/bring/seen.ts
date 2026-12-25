@@ -35,6 +35,10 @@ export interface Seen {
 /** A list looked up by words that come from the file: "constructor" is in none of them. */
 export const table = <T>(x: Record<string, T>): Record<string, T> => Object.assign(Object.create(null) as Record<string, T>, x);
 export class Unread extends Error { override name = "Unread"; }
+/** The longest of the public ones we read has 120 steps. Each step is held against the whole catalogue, so a file made to be long would stop the app for everybody. */
+export const MOST = { letters: 8_500_000, steps: 500, deep: 40 };
+export const tooLong = (file: string) => new Unread(`“${file}” has more than ${MOST.steps} steps, which is more than one agent should do. Take it apart in the tool it is from, and bring one part.`);
+export const tooDeep = (file: string) => new Unread(`“${file}” is nested deeper than n8n or Make ever write.`);
 
 const SECRET_NAME = /pass(word|wd|code|phrase)?$|pwd$|secret$|(^|[^a-z])token$|[a-z]Token$|api[-_ ]?key|access[-_ ]?key|private[-_ ]?key|^authorization$|^cookie$/i;
 const LOGIN_KEY = /^(credentials?|webhookId|instanceId|__IMTCONN__|__IMTHOOK__|__IMTKEY__|makeConnectionId)$/i;
@@ -45,30 +49,39 @@ const words = /^[\p{L}\p{N} .,'’&()/:_-]{1,40}$/u;
 /** Knows what must not go on from this file, and takes it out of any text. */
 export class Clean {
   readonly #out = new Set<string>();
-  /** How many places held a secret written out, as far as that is sure. What only looks like one is left out and not counted. */
-  secrets = 0;
+  /** The steps that held a secret written out, as far as that is sure: in n8n by name, in Make by number, "" where it was in none. What only looks like one is left out and not said. */
+  readonly secrets = new Set<string>();
   constructor(file: unknown) {
-    const all: [unknown, boolean][] = [[file, false]];
+    const all: [unknown, boolean, string][] = [[file, false, ""]];
     // By hand and not by calling itself: a file can be nested as deep as its writer likes.
     while (all.length) {
-      const [v, login] = all.pop()!;
+      const [v, login, was] = all.pop()!;
+      if (typeof v === "string") this.#seen(v, was);
       if (typeof v === "string" || typeof v === "number") { if (login && /[\d@]/.test(String(v))) this.#add(String(v)); continue; }
       if (!v || typeof v !== "object") continue;
-      if (Array.isArray(v)) { for (const x of v) all.push([x, login]); continue; }
-      const o = v as Record<string, unknown>;
+      if (Array.isArray(v)) { for (const x of v) all.push([x, login, was]); continue; }
+      const o = v as Record<string, unknown>, step = typeof o.module === "string" ? String(o.id ?? "") : typeof o.type === "string" && typeof o.name === "string" && o.parameters ? o.name : was;
       // { name: "X-Api-Key", value: "…" }, as headers and fields are kept in both.
       const called = [o.name, o.key].find((x) => typeof x === "string") as string | undefined;
-      if (called && SECRET_NAME.test(called) && typeof o.value === "string") this.#secret(o.value);
+      if (called && SECRET_NAME.test(called) && typeof o.value === "string") this.#secret(o.value, step);
+      // Any header that is called a key is one, where its value looks it: { name: "X-Key", value: "…" }.
+      else if (called && /(^|[-_ ])(key|auth|signature)$/i.test(called) && typeof o.value === "string" && /^=?[\w.+/=-]{12,}$/.test(o.value) && /\d/.test(o.value) && /[a-z]/i.test(o.value)) this.#secret(o.value, step);
       for (const [k, x] of Object.entries(o)) {
-        if (SECRET_NAME.test(k) && typeof x === "string") this.#secret(x);
-        all.push([x, login || LOGIN_KEY.test(k) || (BY_NUMBER.test(k) && /^\d+$/.test(String(x)))]);
+        if (SECRET_NAME.test(k) && typeof x === "string") this.#secret(x, step);
+        all.push([x, login || LOGIN_KEY.test(k) || (BY_NUMBER.test(k) && /^\d+$/.test(String(x))), step]);
       }
     }
   }
-  #secret(v: string) {
+  /** What shows by its own shape, and keys in the part of an address after the "?". */
+  #seen(v: string, step: string) {
+    if (v.length < 8) return; const s = v.slice(0, 44_000);
+    for (const f of secretsIn(s)) if (!/^a (key|password|PIN)$/.test(f.what)) { this.secrets.add(step); this.#add(s.slice(f.from, f.to)); }
+    if (s.includes("?")) for (const m of s.matchAll(/[?&]((?:[\w-]{0,30}[-_])?(?:key|token|secret|password|sig|signature|apikey|code))=([^&#\s"'{}]{8,300})/gi)) if (/\d/.test(m[2]!)) this.#secret(m[2]!, step);
+  }
+  #secret(v: string, step: string) {
     // What is filled in when it runs is no secret by itself: "Bearer {{ $env.key }}".
     const s = v.replace(/^=/, "").replace(/\{\{[^{}]{0,400}\}\}/g, "").replace(/^\s*(Bearer|Basic|Token|Key)\b\s*/i, "").trim(); if (s.length < 4 || /^\$/.test(s)) return;
-    if (!/^\d{1,6}$|your|paste|here|x{4}|[<[*]|\.\.\.|…/i.test(s)) this.secrets++; this.#add(s);
+    if (!/^\d{1,6}$|your|paste|here|x{4}|[<[*]|\.\.\.|…/i.test(s)) this.secrets.add(step); this.#add(s);
   }
   /** Short words and plain numbers of one or two digits are in every text, and tell nobody anything. */
   #add(v: string) { const s = v.trim(); if (s.length >= 5 && s.length <= 4000 && !/^(true|false|null|oAuth2|accessToken|serviceAccount|predefinedCredentialType|genericCredentialType|httpHeaderAuth|headerAuth|basicAuth|none)$/i.test(s)) this.#out.add(s); }
@@ -76,7 +89,7 @@ export class Clean {
     let s = typeof v === "string" ? v : typeof v === "number" || typeof v === "boolean" ? String(v) : "";
     // The longest that is known to be secret is 4000: one that a cut would go through is taken out before the cut.
     s = this.known(s.slice(0, most * 2 + 4000)).slice(0, most * 2);
-    const found = secretsIn(s); if (found.length) { this.secrets += found.filter((f) => !/^a (key|password|PIN)$/.test(f.what)).length; s = without(s, found); }
+    const found = secretsIn(s); if (found.length) s = without(s, found);
     return s.length > most ? `${s.slice(0, most).replace(/\s+\S*$/, "")} …` : s;
   }
   /** Without what the file itself says is a login or a secret. */
@@ -133,3 +146,9 @@ export const slug = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^
 export const way = (s: string) => `/${slug(s)}`;
 export const obj = (v: unknown): Record<string, any> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, any>) : {});
 export const list = (v: unknown): any[] => (Array.isArray(v) ? v : []);
+/** `named`: what a step is called here, by what the file calls it. */
+export const keysIn = (clean: Clean, named: (step: string) => string | undefined): string[] => {
+  if (!clean.secrets.size) return [];
+  const at = [...new Set([...clean.secrets].flatMap((s) => { const n = s && named(s); return n ? [`“${n}”`] : []; }))].slice(0, 6), where = at.length ? at.length === 1 ? at[0] : `${at.slice(0, -1).join(", ")} and ${at.at(-1)}` : "the file";
+  return [at.length < 2 ? `A key or password stands openly in ${where}. It was not kept here. Whoever has the file has it too: make a new one.` : `Keys or passwords stand openly in ${where}. They were not kept here. Whoever has the file has them too: make new ones.`];
+};

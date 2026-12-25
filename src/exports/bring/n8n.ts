@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import type { Start } from "../../blueprint/types.ts";
 import { cap, spaced } from "../../guide/words.ts";
-import { address, Clean, list, long, meant, obj, plainWords, said, secretName, shown, value, way, table, type Seen, type Step } from "./seen.ts";
+import { address, Clean, keysIn, list, long, meant, MOST, obj, plainWords, said, secretName, shown, value, way, table, tooLong, type Seen, type Step } from "./seen.ts";
 
 type Known = { name: string; resource?: string; usual?: Record<string, string> };
 let known: Record<string, Known> | undefined;
@@ -30,14 +30,14 @@ export const knowsN8n = (d: unknown): boolean => Array.isArray(obj(d).nodes);
 export function readN8n(d: Record<string, any>, file: string): { seen: Seen; clean: Clean } {
   const clean = new Clean(d), left: string[] = [], odd = new Map<string, number>(), filled = new Set<string>();
   const nodes: Node[] = [], at = new Map<string, Node>();
-  for (const raw of list(d.nodes).slice(0, 2000)) {
+  for (const raw of list(d.nodes)) {
     const n = obj(raw); if (typeof n.type !== "string" || typeof n.name !== "string") continue;
     let kind = n.type.split(".").pop()!; const own = /^(n8n-nodes-base|@n8n\/n8n-nodes-langchain)\./.test(n.type);
     if (!nodeOf(kind) && /Tool$/.test(kind) && nodeOf(kind.slice(0, -4))) kind = kind.slice(0, -4);
     const node = { name: n.name, kind, p: obj(n.parameters), off: n.disabled === true, own, version: Number(n.typeVersion) || 1 };
     nodes.push(node); at.set(n.name, node);
   }
-  const notes = nodes.filter((n) => n.kind === "stickyNote").length, real = nodes.filter((n) => n.kind !== "stickyNote");
+  const notes = nodes.filter((n) => n.kind === "stickyNote").length, real = nodes.filter((n) => n.kind !== "stickyNote"); if (real.length > MOST.steps) throw tooLong(file);
   const text = (raw: unknown, of: Node, most = 400) => said(raw, clean, { most, odd: () => odd.set(of.name, (odd.get(of.name) ?? 0) + 1) });
   const show = (n: Node) => clean.name(n.name);
 
@@ -115,7 +115,7 @@ export function readN8n(d: Record<string, any>, file: string): { seen: Seen; cle
     if (n.kind === "splitInBatches") { const [each, done] = n.version >= 3 ? [1, 0] : [0, 1]; return { ...base, says: "Take them one after the other", then: [...where(n, each, "for each one"), ...where(n, done, "when all are done")] }; }
     const to = [...new Set(go(n, 0))], fault = go(n, 1), then: Step["then"] = [...(to.length ? to.map((x) => ({ to: x })) : [{ to: "end" as const }]), ...(fault.length ? fault.map((x) => ({ when: "it fails", to: x })) : [])];
     if (n.kind === "wait") {
-      if (n.p.resume === "webhook" || n.p.resume === "form") { left.push(`“${name}” waits for ${n.p.resume === "form" ? "a form" : "another system to call"}. Here work can wait for an event or a person: choose which on the Flows page.`); return { ...base, says: `Wait until ${n.p.resume === "form" ? "the form is filled in" : "the other system answers"}`, then }; }
+      if (n.p.resume === "webhook" || n.p.resume === "form") { left.push(`“${name}” waits for ${n.p.resume === "form" ? "a form" : "another system to call"}. Here work can wait for an event or a person: choose which on the Flow page.`); return { ...base, says: `Wait until ${n.p.resume === "form" ? "the form is filled in" : "the other system answers"}`, then }; }
       if (n.p.resume === "specificTime") return { ...base, says: `Wait until ${value(n.p.dateTime, clean)}`, then };
       const w = long(Math.max(1, Math.round(Number(n.p.amount ?? 1)) || 1), String(n.p.unit ?? "hours").replace(/[^a-z]/g, "") || "hours"); return { ...base, says: `Wait ${w}`, wait: w, then };
     }
@@ -136,8 +136,8 @@ export function readN8n(d: Record<string, any>, file: string): { seen: Seen; cle
       const set = [...v3, ...v1].slice(0, 40).flatMap((x) => { const o = obj(x), key = clean.name(o.name); if (!key) return []; const v = o.value ?? o.stringValue ?? o.numberValue ?? o.booleanValue; return [secretName(key) || typeof v === "object" ? key : `${key}: ${text(v, n, 160).replace(/\n+/g, " / ")}`]; });
       return { ...base, says: set.length ? `Put together ${set.join("; ")}` : "Put together what is needed", then };
     }
-    if (!n.own) left.push(`“${name}” is a node n8n does not make itself (${clean.name(n.kind)}). It is only named.`);
-    const what = deed(n); return { ...base, ...what, says: `${what.says}${details(n)}`, then };
+    // Where it is a deed, the platform it is of is said to be missing further on: once is enough.
+    const what = deed(n); if (!n.own && !what.deed) left.push(`“${name}” is a node n8n does not make itself (${clean.name(n.kind)}). It is only named.`); return { ...base, ...what, says: `${what.says}${details(n)}`, then };
   };
   const steps = order.map(step);
 
@@ -165,23 +165,23 @@ export function readN8n(d: Record<string, any>, file: string): { seen: Seen; cle
     if (s.off) continue;
     const name = show(s), first = go(s, 0)[0], more = first === undefined ? {} : { first }, todo = "Do the work from its first step", front = TALKS[s.kind], add = (start: Start, x: Partial<Seen["starts"][number]> = {}) => begun.push({ start, ...more, ...x });
     if (front) { add({ on: "message" }, { front: s.kind === "chatTrigger" && s.p.public !== true ? "web" : front }); continue; }
-    if (s.kind === "scheduleTrigger" || s.kind === "cron" || s.kind === "interval") { const crons = timesOf(s); if (!crons.length) left.push(`When “${name}” starts could not be read. Set the time on the Starts page.`); for (const cron of crons) { clock = true; add({ on: "schedule", cron, zone: zone ?? "UTC", do: todo }); } continue; }
+    if (s.kind === "scheduleTrigger" || s.kind === "cron" || s.kind === "interval") { const crons = timesOf(s); if (!crons.length) left.push(`When “${name}” starts could not be read. Set the time on the Job page.`); for (const cron of crons) { clock = true; add({ on: "schedule", cron, zone: zone ?? "UTC", do: todo }); } continue; }
     if (s.kind === "manualTrigger" || s.kind === "start") { add({ on: "message" }, { front: "web" }); continue; }
     if (s.kind === "webhook") { add({ on: "webhook", path: way(name === "Webhook" ? file : name), do: todo }); left.push(`“${name}” gets an address of its own here. The systems that call the old one have to be told the new one.`); continue; }
     if (s.kind === "formTrigger" || s.kind === "form") { add({ on: "webhook", path: way(name), do: `${todo}, with what was filled in` }); left.push(`“${name}” was a form. A system can send in what is filled in; the form itself is not made here.`); continue; }
-    if (s.kind === "emailReadImap") { add({ on: "email", address: "", do: todo }); left.push(`Which mailbox “${name}” read is kept in its login. Give the address on the Starts page.`); continue; }
+    if (s.kind === "emailReadImap") { add({ on: "email", address: "", do: todo }); left.push(`Which mailbox “${name}” read is kept in its login. Give the address on the Job page.`); continue; }
     if (s.kind === "executeWorkflowTrigger" || s.kind === "workflowTrigger") { add({ on: "agent" }); continue; }
     if (s.kind === "mcpTrigger" || s.kind === "evaluationTrigger" || s.kind === "simulateTrigger" || s.kind === "n8nTrigger") { left.push(`“${name}” starts it in a way that is n8n's own.`); continue; }
     if (s.kind === "errorTrigger") { left.push(`“${name}” starts it when another workflow in n8n fails. Agents here say so themselves when something goes wrong.`); continue; }
     const app = s.kind.replace(/Trigger$/, ""), ev = s.p.event ?? s.p.events ?? s.p.triggerOn ?? s.p.topic ?? s.p.updates ?? nodeOf(s.kind)?.usual?.["*"], first_ = Array.isArray(ev) ? ev.find((x) => typeof x === "string") : ev;
-    if (Array.isArray(ev) && ev.length > 1) left.push(`“${name}” starts on ${ev.length} kinds of event. The first is here: add the others on the Starts page.`);
+    if (Array.isArray(ev) && ev.length > 1) left.push(`“${name}” starts on ${ev.length} kinds of event. The first is here: add the others on the Job page.`);
     add({ on: "event", platform: "", event: typeof first_ === "string" && plainWords(first_) ? first_ : "", do: todo }, { app });
   }
-  if (clock && !zone) left.push("The file does not say in which time zone it runs. It is set to UTC: change it on the Starts page.");
+  if (clock && !zone) left.push("The file does not say in which time zone it runs. It is set to UTC: change it on the Job page.");
   for (const [name, n] of odd) left.push(`“${clean.name(name)}” has ${n === 1 ? "a formula" : `${n} formulas`} that could not be put in words. ${n === 1 ? "It stands" : "They stand"} in the instructions as [worked out: …].`);
   if (filled.size) left.push(`What was filled in on ${[...filled].slice(0, 4).map((x) => `“${clean.name(x)}”`).join(", ")}${filled.size > 4 ? ` and ${filled.size - 4} more` : ""} was not brought, except names and messages. It may hold what only you know, such as an id or a filter.`);
   if (notes) left.push(`${notes === 1 ? "A note" : `${notes} notes`} on the canvas ${notes === 1 ? "was" : "were"} not brought.`);
-  return { seen: { from: "n8n", name: clean.name(d.name) || file, count: real.length, starts: begun, steps, tools, models: [...new Set(models)], left }, clean };
+  return { seen: { from: "n8n", name: clean.name(d.name) || file, count: real.length, starts: begun, steps, tools, models: [...new Set(models)], left: [...keysIn(clean, (s) => clean.name(s)), ...left] }, clean };
 }
 
 /** Every time a schedule node starts, as cron. */

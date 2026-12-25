@@ -18,7 +18,7 @@ const MODELS = ["claude-opus-5-6", "claude-sonnet-5-6", "claude-haiku-5-5"];
 export function into(seen: Seen, clean: Clean, { shelf, events }: Known): Into {
   const left = [...seen.left], calls: { call: string; from: string }[] = [], platforms: string[] = [], add = (id: string) => { if (!platforms.includes(id)) platforms.push(id); }, unknown = new Map<string, string[]>(), unsure = new Map<string, string[]>();
   const byHand = new Map<string, string[]>();
-  const put = (m: Map<string, string[]>, k: string, v: string) => m.set(k, uniq([...(m.get(k) ?? []), v]));
+  const put = (m: Map<string, string[]>, k: string, v: string) => { const had = m.get(k); if (!had) m.set(k, [v]); else if (!had.includes(v)) had.push(v); };
   const match = (d: Deed, name: string) => {
     if (d.http) { const hit = callAt(shelf, d.http.method, d.http.url), app = hit ? undefined : d.app === "http" ? undefined : appOf(shelf, d.app); if (hit) add(hit.platform); else if (app) add(app.platform); if (hit?.call) calls.push({ call: hit.call, from: name }); else if (hit || app) put(unsure, shelf.platform((hit ?? app)!.platform)!.name, name); else put(unknown, /^https?:\/\/([\w.-]+)/.exec(d.http.url)?.[1] ?? "an address", name); return; }
     const app = appOf(shelf, d.app); if (!app) { put(unknown, d.called || spaced(d.app), name); return; }
@@ -31,9 +31,9 @@ export function into(seen: Seen, clean: Clean, { shelf, events }: Known): Into {
   for (const s of seen.starts) {
     let start: Start = s.start;
     if (start.on === "event") {
-      const app = s.app ? appOf(shelf, s.app) : undefined; if (!app) { left.push(`It started on something new in ${s.app ? spaced(s.app).replace(/\b\w/g, (c) => c.toUpperCase()) : "another system"}, which is not in the catalogue. Choose another start on the Starts page.`); continue; }
+      const app = s.app ? appOf(shelf, s.app) : undefined; if (!app) { left.push(`It started on something new in ${s.app ? spaced(s.app).replace(/\b\w/g, (c) => c.toUpperCase()) : "another system"}, which is not in the catalogue. Choose another start on the Job page.`); continue; }
       add(app.platform); const flat = (x: string) => x.toLowerCase().replace(/[^a-z0-9]/g, ""), all = events(app.platform), hit = all.find((e) => flat(e.id) === flat(start.on === "event" ? start.event : "")), mail = /^(gmail|microsoft-graph)$/.test(app.platform) && !/event|calendar|file/i.test(start.event);
-      const event = hit?.id ?? (mail ? "message.received" : slug(spaced(start.event)).replace(/-/g, "_") || "changed"); if (!hit && !mail) left.push(`It starts on “${spaced(start.event) || "something new"}” in ${app.name}. See on the Starts page that this is the event you mean.`);
+      const event = hit?.id ?? (mail ? "message.received" : slug(spaced(start.event)).replace(/-/g, "_") || "changed"); if (!hit && !mail) left.push(`It starts on “${spaced(start.event) || "something new"}” in ${app.name}. See on the Job page that this is the event you mean.`);
       start = { ...start, platform: app.platform, event };
     }
     if ("do" in start && s.first) start = { ...start, do: `Do the work from step ${s.first + 1}` };
@@ -54,8 +54,8 @@ export function into(seen: Seen, clean: Clean, { shelf, events }: Known): Into {
   const tests = x.tools.length ? jobTests(x, shelf) : []; if (tests.length) { const names = new Set(tests.map((t) => t.name)); x.tests = [...uniq(tests, (t) => t.name), ...x.tests.filter((t) => !names.has(t.name))]; }
   for (const c of calls) if (!toolOf(x, shelf.get(c.call)!.id)) put(broken.has(shelf.get(c.call)!.id) ? byHand : unsure, shelf.platform(c.call.split(".")[0]!)!.name, c.from);
   const some = (all: string[]) => `${all.slice(0, 5).map((n) => `“${n}”`).join(", ")}${all.length > 5 ? ` and ${all.length - 5} more` : ""}`;
-  for (const [app, all] of unsure) left.push(`${some(all)}: which call of ${app} this was is not certain. Choose it on the Tools page.`);
-  for (const [app, all] of byHand) left.push(`${some(all)}: what to send to ${app} depends on your own fields there. Make this tool on the Tools page.`);
+  for (const [app, all] of unsure) left.push(`${some(all)}: which call of ${app} this was is not certain. Choose it on the Actions page.`);
+  for (const [app, all] of byHand) left.push(`${some(all)}: what to send to ${app} depends on your own fields there. Make this tool on the Actions page.`);
   // Where people write to it, it answers there without a call.
   for (const f of x.fronts) for (const [app, all] of unknown) if (app.toLowerCase() === f.id) { unknown.delete(app); left.push(`${some(all)} wrote in ${app}. The agent answers there by itself, and needs no tool for it.`); }
   for (const [app, all] of unknown) left.push(`${some(all)}: ${/^[\w-]+(\.[\w-]+)+$|^localhost$/.test(app) || app === "an address" ? `no platform in the catalogue is at ${app}` : `${app} is not in the catalogue`}. No tool was made for it.`);
@@ -83,11 +83,10 @@ export function into(seen: Seen, clean: Clean, { shelf, events }: Known): Into {
       const told: NonNullable<Plan["flow"]> = seen.steps.map((s, i) => ({ id: `flow.${i}`, says: s.name || s.says, sure: "said", why: "", step: s.wait ? { is: "wait", words: s.says, long: s.wait } : s.asks ? { is: "ask", words: s.asks } : { is: "do", words: s.told ? `${s.says}: ${cut(s.told, 1500)}` : s.says } })) as NonNullable<Plan["flow"]>;
       const f = theWork(x, told, [], seen.name, shelf);
       if (f) { f.steps = f.steps.map((st: FlowStep, i) => { const s = seen.steps[i], c = s && calls.find((y) => y.from === s.name), t = c && toolOf(x, shelf.get(c.call)!.id); return "think" in st && t ? { ...st, tools: [t.name] } : st; }); x.flows = [f]; lines.push("", `The work goes through “${f.title}”, started once for each thing it is about.`); }
-    } else left.push(`It waits in ${some(waits.map((w) => w.name))}, on one of several ways through the work. Lay that out on the Flows page: instructions alone cannot wait.`);
-  } else if (waits.length) left.push(`It waits in ${some(waits.map((w) => w.name))}. Lay that out on the Flows page: instructions alone cannot wait.`);
+    } else left.push(`It waits in ${some(waits.map((w) => w.name))}, on one of several ways through the work. Lay that out on the Flow page: instructions alone cannot wait.`);
+  } else if (waits.length) left.push(`It waits in ${some(waits.map((w) => w.name))}. Lay that out on the Flow page: instructions alone cannot wait.`);
 
-  const claude = seen.models.map((m) => MODELS.find((k) => m.toLowerCase().includes(k.split("-")[1]!) && /claude/i.test(m))).find(Boolean), others = seen.models.filter((m) => !/claude/i.test(m)); if (others.length) left.push(`It asked ${others.slice(0, 3).join(", ")}. Which model answers here is chosen on the Model page.`);
-  if (clean.secrets) left.push(`${clean.secrets === 1 ? "A key or password was" : `${clean.secrets} keys or passwords were`} written out in the file. ${clean.secrets === 1 ? "It was" : "They were"} not kept. Whoever has the file has ${clean.secrets === 1 ? "it" : "them"} too: make new ones.`);
+  const claude = seen.models.map((m) => MODELS.find((k) => m.toLowerCase().includes(k.split("-")[1]!) && /claude/i.test(m))).find(Boolean), others = seen.models.filter((m) => !/claude/i.test(m)); if (others.length) left.push(`It asked ${others.slice(0, 3).join(", ")}. Which model answers here is chosen in Settings, under Models.`);
   if (seen.tools.length || seen.steps.some((s) => s.deed)) left.push("Logins do not come with the file. Sign in to each platform again.");
 
   const why = (from: string) => ({ by: "known" as const, why: `From “${from}” in ${seen.from}` }), guide: NonNullable<Blueprint["guide"]> = { instructions: why(seen.name) };

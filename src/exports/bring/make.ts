@@ -2,7 +2,7 @@
 // picked on it stand in metadata.restore, beside those of its logins, which are never read.
 import type { Start } from "../../blueprint/types.ts";
 import { cap, spaced } from "../../guide/words.ts";
-import { address, Clean, list, obj, plainWords, said, secretName, seconds, shown, value, way, table, type Seen, type Step } from "./seen.ts";
+import { address, Clean, keysIn, list, MOST, obj, plainWords, said, secretName, seconds, shown, value, way, table, tooDeep, tooLong, type Seen, type Step } from "./seen.ts";
 
 interface Mod { id: string; app: string; does: string; m: Record<string, any>; p: Record<string, any>; meta: Record<string, any>; raw: Record<string, any>; name: string; routes: Mod[][]; tools: { name: string; about: string; flow: Mod[] }[] }
 /** What Make's own small parts do. The others are an app and a verb. */
@@ -25,12 +25,12 @@ export function readMake(d0: Record<string, any>, file: string): { seen: Seen; c
   const appName = (app: string) => { const s = spaced(app); return table({ "google email": "Gmail", "microsoft email": "Outlook", "openai gpt 3": "OpenAI", "anthropic claude": "Claude", "openai": "OpenAI", "http": "a web address", "hubspotcrm": "HubSpot", "ai local agent": "AI agent", "gemini ai": "Gemini" } as Record<string, string>)[s] ?? s.replace(/\b\w/g, (c) => c.toUpperCase()); };
   const taken = new Set<string>(), free = (name: string) => { let n = name, i = 2; while (taken.has(n)) n = `${name} ${i++}`; taken.add(n); return n; };
   const calledBy = (app: string, does: string, m: Record<string, any>) => does === "BasicRouter" ? "Router" : app === "http" ? `Request to ${/^https?:\/\/([\w.-]+)/.exec(address(m.url))?.[1] ?? "an address"}` : thinks(app, does) ? appName(app) : cap(OWN[`${app}:${does}`] ?? `${words(app, does)} in ${appName(app)}`);
-  const read = (flow: unknown, deep: number): Mod[] => (deep > 40 ? [] : list(flow)).slice(0, 2000).flatMap((x) => {
-    const o = obj(x); if (typeof o.module !== "string" || count >= 2000) return []; count++;
+  const read = (flow: unknown, deep: number): Mod[] => { if (deep > MOST.deep) throw tooDeep(file); return list(flow).flatMap((x) => {
+    const o = obj(x); if (typeof o.module !== "string" ) return []; if (++count > MOST.steps) throw tooLong(file);
     const [app = "", does = ""] = o.module.slice(0, 120).split(":"), meta = obj(o.metadata), id = String(o.id ?? ""), name = free(clean.name(obj(meta.designer).name) || calledBy(app, does, obj(o.mapper))); names.set(id, name);
     if (list(o.onerror).length) left.push(`“${name}” had its own way on when it fails. An agent here is told what went wrong, and tries again by itself where a call may be made twice.`);
     return [{ id, app, does, m: obj(o.mapper), p: obj(o.parameters), meta, raw: o, name, routes: list(o.routes).map((r) => read(obj(r).flow, deep + 1)), tools: list(o.tools).map((t) => { const y = obj(t); return { name: clean.name(y.name), about: clean.text(y.description, 300), flow: read(y.flow, deep + 1) }; }) }];
-  });
+  }); };
   const flow = read(d.flow, 0), of = (id: string) => names.get(id);
   const text = (raw: unknown, x: Mod, most = 400) => said(raw, clean, { most, of, odd: () => odd.set(x.name, (odd.get(x.name) ?? 0) + 1) });
   const filter = (x: Mod | undefined): string | undefined => { const f = obj(x?.raw.filter), any = list(f.conditions).slice(0, 10).map((all) => list(all).slice(0, 10).map((c) => { const y = obj(c), [, op = "", how = ""] = /^(?:(?:text|number|date|time|boolean|array|semver):)?(\w+)(?::(\w+))?$/.exec(String(y.o ?? "")) ?? []; void how; return op === "exist" ? `there is ${value(y.a, clean, of)}` : op === "notexist" ? `there is no ${value(y.a, clean, of).replace(/^the /, "")}` : `${value(y.a, clean, of)} ${COMPARE[op] ?? spaced(op || "is")} ${value(y.b, clean, of)}`; }).join(" and ")).filter(Boolean).join(", or "); return any || (f.name ? clean.name(f.name) : undefined); };
@@ -42,11 +42,11 @@ export function readMake(d0: Record<string, any>, file: string): { seen: Seen; c
   if (first && isStart(first)) {
     rest = flow.slice(1); const name = first.name, instant = !!first.p.__IMTHOOK__ || !!first.p.hook, add = (start: Start, app?: string) => begun.push({ start, first: 0, ...(app ? { app } : {}) });
     if (first.app === "gateway" && first.does === "CustomWebHook") { add({ on: "webhook", path: way(/webhook/i.test(name) ? file : name), do: todo }); left.push(`“${name}” gets an address of its own here. The systems that call the old one have to be told the new one.`); }
-    else if (first.does === "CustomMailHook") { add({ on: "email", address: "", do: todo }); left.push(`“${name}” had an address at Make. Give the one it is to read on the Starts page.`); }
+    else if (first.does === "CustomMailHook") { add({ on: "email", address: "", do: todo }); left.push(`“${name}” had an address at Make. Give the one it is to read on the Job page.`); }
     else if (first.does === "BasicTrigger") { add({ on: "message" }); left.push(`“${name}” started it by hand, with values typed in. Here people ask it.`); }
     else if (/^(google-drive|onedrive|microsoft-one-drive|dropbox|sftp|ftp|box)$/.test(first.app) && /file/i.test(first.does)) { const where = clean.name(obj(obj(obj(first.meta.restore).parameters).folderId).label ?? obj(obj(obj(first.meta.restore).expect).folderId).label); add({ on: "file", where: where && where !== "" ? `${appName(first.app)}: ${where}` : appName(first.app), do: todo }); }
     else { add({ on: "event", platform: "", event: spaced(first.does.replace(/^(action|trigger)?(watch|polling|new)(new)?/i, "")) || spaced(first.does), do: todo }, first.app); if (!instant) left.push("A Make file does not say how often it looked for something new."); }
-  } else if (flow.length) left.push("When it ran is not in a Make file. Set the time on the Starts page.");
+  } else if (flow.length) left.push("When it ran is not in a Make file. Set the time on the Job page.");
 
   // ---- the steps, routes after each other
   const steps: Step[] = [], tools: Seen["tools"] = [], models: string[] = [];
@@ -103,5 +103,5 @@ export function readMake(d0: Record<string, any>, file: string): { seen: Seen; c
   lay(rest);
   for (const [name, n] of odd) left.push(`“${name}” has ${n === 1 ? "a formula" : `${n} formulas`} that could not be put in words. ${n === 1 ? "It stands" : "They stand"} in the instructions as [worked out: …].`);
   if (filled.size) left.push(`What was filled in on ${[...filled].slice(0, 4).map((x) => `“${x}”`).join(", ")}${filled.size > 4 ? ` and ${filled.size - 4} more` : ""} was not brought, except names and messages. It may hold what only you know, such as an id or a filter.`);
-  return { seen: { from: "Make", name: clean.name(d.name) || file, count, starts: begun, steps, tools, models: [...new Set(models)], left }, clean };
+  return { seen: { from: "Make", name: clean.name(d.name) || file, count, starts: begun, steps, tools, models: [...new Set(models)], left: [...keysIn(clean, (s) => names.get(s)), ...left] }, clean };
 }

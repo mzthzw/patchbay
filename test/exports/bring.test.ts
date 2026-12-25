@@ -42,13 +42,21 @@ test("an n8n workflow: its start, its steps in order, the calls that are sure, a
   assert.deepEqual(p.tools!.map((t) => (t.steps[0] as { call: string }).call).sort(), ["google-sheets.spreadsheets.values.append", "slack.chat.post-message", "xero.invoices.list"].map((c) => shelf.get(c)!.id).sort());
   assert.match(p.instructions!, /2\. Is it late\?: see whether the amount due is over 500 and the status is not “PAID”\. If yes, go to step 3\. If no, it is done\./);
   assert.match(p.instructions!, /Tell credit control: post message in Slack \(channel: credit-control; text: \[the contact name from “Get invoices”\] still owes \[the amount due\]\)\. Use \w+\./);
-  assert(b.left.some((l) => /“Work out the days” is code/.test(l))); assert(b.left.some((l) => /“Old step” was switched off/.test(l))); assert(b.left.some((l) => /A note on the canvas was not brought/.test(l))); assert(b.left.some((l) => /A key or password was written out in the file/.test(l)));
+  assert(b.left.some((l) => /“Work out the days” is code/.test(l))); assert(b.left.some((l) => /“Old step” was switched off/.test(l))); assert(b.left.some((l) => /A note on the canvas was not brought/.test(l))); assert.equal(b.left[0], "A key or password stands openly in “Get invoices”. It was not kept here. Whoever has the file has it too: make a new one.");
   // Whatever writes to a platform waits for a yes, as in any new agent.
   assert.equal(p.rules!.ask.send, "always"); assert.deepEqual(stops(p), []);
 });
 test("no key, login, id of a login or address that is a secret goes on", () => {
   const all = JSON.stringify([take("a.json", ORDERS), take("b.json", MAKE), take("c.json", { nodes: [node("Post", "httpRequest", { method: "POST", url: "https://hooks.slack.com/services/T0AAAAAAA/B0BBBBBBB/zzTop8Hq2LmN4rXw" }), node("Say", "set", { assignments: { assignments: [{ name: "api_key", value: "hunter-two-22" }, { name: "note", value: "use hunter-two-22 or Bearer abcdefghijklmnop1234" }, { name: "long", value: `={{ ${"concat($json.a, ".repeat(7)} 'Wq7Rt5Yu9Io2Pa4Sd' }}` }, { name: "password", value: "Wq7Rt5Yu9Io2Pa4Sd" }] } })], connections: { Post: { main: [to("Say")] } } })]);
   for (const bad of [KEY, HOOK, "Zq81LmPx03", "tamsin@", "9f2d7c51ab34", "key=abc123", "C0ABCDE12", "zzTop8Hq2LmN4rXw", "hunter-two-22", "abcdefghijklmnop1234", "4417203", "petra@", "991155", "s3cr3t-Pa55", "process.exit", "Wq7Rt"]) assert(!all.includes(bad), `${bad} is in the answer`);
+});
+
+test("what was left is said once for a step, keys first, and by the names of the pages", () => {
+  const key = (value: string) => ({ url: "https://stock.example/x", sendHeaders: true, headerParameters: { parameters: [{ name: "X-Key", value }] } });
+  const b = take("labels.json", { name: "Labels", nodes: [node("When asked", "manualTrigger", {}), node("Old warehouse", "httpRequest", key("wh91Kx7PqZ42mmTr")), node("New warehouse", "httpRequest", key("={{ $env.WAREHOUSE }}")), node("Print label", "n8n-nodes-labels.labelprinter", {})],
+    connections: { "When asked": { main: [to("Old warehouse")] }, "Old warehouse": { main: [to("New warehouse")] }, "New warehouse": { main: [to("Print label")] } } });
+  assert.match(b.left[0]!, /^A key or password stands openly in “Old warehouse”\./); assert.equal(b.left.filter((l) => l.includes("Print label")).length, 1, b.left.join("\n")); assert(!JSON.stringify(b).includes("wh91Kx7PqZ42mmTr"));
+  const m = take("m.json", MAKE), all = [...b.left, ...m.left]; assert.match(m.left[0]!, /stands? openly in “/); assert(!all.some((l) => /(Starts|Flows|Tools|Model) page/.test(l)), all.join("\n"));
 });
 
 test("an agent in n8n keeps what it was told, its model, its tools and where people are", () => {
@@ -93,10 +101,21 @@ test("a broken file, one of another kind and an empty one are refused in plain w
 test("a file made to do harm does none", () => {
   const odd = take("odd.json", `{"name":"{{evil}}","nodes":[{"name":"__proto__","type":"n8n-nodes-base.set","parameters":{"__proto__":{"x":1}}},{"name":"constructor","type":"n8n-nodes-base.constructor","parameters":null},{"name":"toString","type":"hasOwnProperty","parameters":7},{"name":5},null],"connections":{"__proto__":{"main":[[{"node":"constructor"}]]},"constructor":{"main":[[{"node":"__proto__"}],null,[null]]}}}`);
   assert.equal(odd.steps, 3); assert.equal(({} as { x?: number }).x, undefined); assert.equal(odd.name, "evil");
-  const deep = (n: number) => `${'{"flow":[{"id":1,"module":"builtin:BasicRouter","routes":['.repeat(n)}${"]}]}".repeat(n)}`; assert(take("deep.json", deep(3000)).steps <= 42);
+  const deep = (n: number) => `${'{"flow":[{"id":1,"module":"builtin:BasicRouter","routes":['.repeat(n)}${"]}]}".repeat(n)}`; assert.equal(take("deep.json", deep(30)).steps, 30); assert.throws(() => take("deep.json", deep(60)), /^Unread: “deep” is nested deeper/);
   try { take("deeper.json", deep(200_000)); } catch (e) { assert.equal((e as Error).name, "Unread"); }
   const loop = take("loop.json", { nodes: Array.from({ length: 400 }, (_, i) => node(`n${i}`, "noOp", {})), connections: Object.fromEntries(Array.from({ length: 400 }, (_, i) => [`n${i}`, { main: [to(...Array.from({ length: 20 }, (_, k) => `n${(i + k) % 400}`))] }])) }); assert.equal(loop.steps, 400);
   const t0 = performance.now(); take("long.json", { nodes: [node("a", "set", { assignments: { assignments: [{ name: "x", value: `={{ ${"$json.".repeat(20_000)}` }, { name: "y", value: "{{".repeat(40_000) }, { name: "z", value: "a.".repeat(40_000) }] } }), node("b", "gmail", { message: "<".repeat(100_000) })], connections: {} }); assert(performance.now() - t0 < 4000);
+});
+
+test("a file too long is refused at once and in plain words, not read in part", () => {
+  const n8n = (n: number) => ({ nodes: Array.from({ length: n }, (_, i) => node(`Tell ${i}`, "httpRequest", { method: "POST", url: "https://slack.com/api/chat.postMessage", jsonBody: "x" })), connections: {} });
+  const make = (n: number) => ({ name: "Long", metadata: {}, flow: Array.from({ length: n }, (_, i) => ({ id: i + 1, module: "http:ActionSendData", version: 3, mapper: { url: "https://slack.com/api/chat.postMessage", method: "post" } })) });
+  for (const file of [n8n, make]) {
+    assert.equal(take("whole.json", file(500)).steps, 500);
+    assert.throws(() => take("long.json", file(501)), { name: "Unread", message: "“long” has more than 500 steps, which is more than one agent should do. Take it apart in the tool it is from, and bring one part." });
+  }
+  const t0 = performance.now(); assert.throws(() => take("long.json", make(20_000)), /more than 500 steps/); assert(performance.now() - t0 < 3000);
+  assert.throws(() => take("wide.json", `{"nodes":[],"x":"${"a".repeat(8_500_000)}"}`), /“wide” is over 8 MB/);
 });
 
 test("what an expression stands for, and which call an address is", () => {
