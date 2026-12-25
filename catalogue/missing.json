@@ -1,0 +1,2197 @@
+[
+ {
+  "name": "1C",
+  "offers": "Each installation serves its own OData and web service descriptions; no public file",
+  "docs": "https://1c-dn.com/"
+ },
+ {
+  "name": "8x8",
+  "offers": "Per-operation definitions inside reference pages; no whole file found",
+  "docs": "https://developer.8x8.com/llms.txt"
+ },
+ {
+  "name": "Absorb",
+  "offers": "Reference refused by robots file",
+  "docs": "https://docs.myabsorb.com/"
+ },
+ {
+  "name": "Acumatica",
+  "offers": "Swagger from the customer's own instance; help site disallows fetching",
+  "docs": "https://help.acumatica.com/"
+ },
+ {
+  "name": "Adobe Workfront",
+  "offers": "No public description found; developer.workfront.com robots check returns 403",
+  "docs": "https://developer.adobe.com/workfront/"
+ },
+ {
+  "name": "ADP",
+  "offers": "Guides only publicly; API details need partner access",
+  "docs": "https://developers.adp.com/"
+ },
+ {
+  "name": "AFAS",
+  "offers": "Help centre documentation; connectors are described per customer environment, no public file",
+  "docs": "https://help.afas.nl/"
+ },
+ {
+  "name": "Affirm",
+  "offers": "Web API reference pages only; no downloadable description found",
+  "docs": "https://docs.affirm.com/developers/reference/introduction"
+ },
+ {
+  "name": "Afterpay",
+  "offers": "Web reference and documentation server; no downloadable description found",
+  "docs": "https://developers.afterpay.com/"
+ },
+ {
+  "name": "AfterShip",
+  "offers": "Reference pages and SDKs; no description file found",
+  "docs": "https://www.aftership.com/docs/tracking/reference/api-overview"
+ },
+ {
+  "name": "Airbase",
+  "offers": "Invite-only Guided Procurement API, docs behind the programme manager",
+  "docs": "https://developer.airbase.io/"
+ },
+ {
+  "name": "Aircall",
+  "offers": "HTML API reference only",
+  "docs": "https://developer.aircall.io/api-references/"
+ },
+ {
+  "name": "Alation",
+  "offers": "Robots file forbids its description files",
+  "docs": "https://documentation.alation.com/"
+ },
+ {
+  "name": "Alipay",
+  "offers": "SDKs and Markdown docs (Antom); no description file found",
+  "docs": "https://docs.antom.com"
+ },
+ {
+  "name": "Alpha Vantage",
+  "offers": "Reference page only",
+  "docs": "https://www.alphavantage.co/documentation/"
+ },
+ {
+  "name": "Amplitude",
+  "offers": "Reference pages per API; no description file found",
+  "docs": "https://amplitude.com/docs/apis"
+ },
+ {
+  "name": "Anaplan",
+  "offers": "HTML docs and Apiary pages; Apiary robots answers 403",
+  "docs": "https://help.anaplan.com/"
+ },
+ {
+  "name": "Anthropic",
+  "offers": "Reference pages; only a gzipped test copy in the SDK, unreadable by checker",
+  "docs": "https://platform.claude.com/docs/en/api/overview"
+ },
+ {
+  "name": "AppFolio",
+  "offers": "Partner-only API, no description file",
+  "docs": "https://developer.appfolio.com/"
+ },
+ {
+  "name": "Appian",
+  "offers": "Web APIs are defined by each customer; no public vendor file found",
+  "docs": "https://docs.appian.com"
+ },
+ {
+  "name": "Arbor",
+  "offers": "GraphQL for partners; developer site unreadable",
+  "docs": "https://arbor-education.com"
+ },
+ {
+  "name": "Aspel",
+  "offers": "Desktop software; developer address did not answer, no description found",
+  "docs": "https://www.aspel.com.mx/"
+ },
+ {
+  "name": "Atera",
+  "offers": "Refused: the Swagger file's host forbids it in its robots file",
+  "docs": "https://app.atera.com/apidocs/"
+ },
+ {
+  "name": "athenahealth",
+  "offers": "Developer docs; robots file forbids them",
+  "docs": "https://docs.athenahealth.com/api"
+ },
+ {
+  "name": "Atlan",
+  "offers": "Developer docs and SDKs; no description file found",
+  "docs": "https://docs.atlan.com/"
+ },
+ {
+  "name": "Atlassian Statuspage",
+  "offers": "REST reference page with the description built in; no downloadable file found",
+  "docs": "https://developer.statuspage.io/"
+ },
+ {
+  "name": "Australia Post",
+  "offers": "Definition embedded in the Delivery Partner reference page, not a standalone file; shipping APIs need a contract",
+  "docs": "https://auspost.com.au/developers/"
+ },
+ {
+  "name": "Automation Anywhere",
+  "offers": "Swagger served on each Control Room; no public file, docs index refused by robots",
+  "docs": "https://docs.automationanywhere.com/bundle/enterprise-v2019/page/enterprise-cloud/topics/control-room/control-room-api/cloud-control-room-apis.html"
+ },
+ {
+  "name": "Avalara",
+  "offers": "Robots rules block the address that serves its Swagger file",
+  "docs": "https://developer.avalara.com/"
+ },
+ {
+  "name": "AvidXchange",
+  "offers": "Partner-only integration access, no public description",
+  "docs": "https://www.avidxchange.com"
+ },
+ {
+  "name": "BaseLinker",
+  "offers": "One-page HTML method reference; no description file",
+  "docs": "https://api.baselinker.com/"
+ },
+ {
+  "name": "Bayzat",
+  "offers": "Partner access only; the API host refuses anonymous requests",
+  "docs": "https://www.bayzat.com"
+ },
+ {
+  "name": "Bitrix24",
+  "offers": "Markdown method reference (MIT, bitrix24/b24restdocs); no description file",
+  "docs": "https://apidocs.bitrix24.com/"
+ },
+ {
+  "name": "Bitwarden",
+  "offers": "Public API with a swagger.json produced by the running server; no published file found",
+  "docs": "https://bitwarden.com/help/public-api/"
+ },
+ {
+  "name": "Bizzabo",
+  "offers": "Reference refused by robots file",
+  "docs": "https://bizzabo.readme.io/reference"
+ },
+ {
+  "name": "Blackboard Learn",
+  "offers": "Swagger file on a host whose robots file refuses it",
+  "docs": "https://developer.blackboard.com/portal/displayApi"
+ },
+ {
+  "name": "BlackLine",
+  "offers": "Developer portal pages; no downloadable spec found",
+  "docs": "https://developer.blackline.com/"
+ },
+ {
+  "name": "Bloomerang",
+  "offers": "Swagger file on a host whose robots file refuses it",
+  "docs": "https://bloomerang.com/api/rest-api"
+ },
+ {
+  "name": "Blue Prism (SS&C)",
+  "offers": "Redoc web page with the description embedded; no separate file found",
+  "docs": "https://documentation.blueprism.com/bp-7-3/en-us/bp-api/api-spec-home.htm"
+ },
+ {
+  "name": "Blue Yonder",
+  "offers": "Developer site could not be reached",
+  "docs": "https://developer.blueyonder.com/"
+ },
+ {
+  "name": "Bluebeam",
+  "offers": "Developer portal is a script app with no public description file found",
+  "docs": "https://developers.bluebeam.com/"
+ },
+ {
+  "name": "BMC Helix",
+  "offers": "REST documentation per product; documentation host answered 403, no public file found",
+  "docs": "https://docs.bmc.com/"
+ },
+ {
+  "name": "Bol.com",
+  "offers": "File host refuses the robots request, so not fetched",
+  "docs": "https://api.bol.com"
+ },
+ {
+  "name": "Breathe HR",
+  "offers": "Swagger file sits on API hosts that could not be fetched: robots.txt forbids or is unreadable",
+  "docs": "https://developer.breathehr.com"
+ },
+ {
+  "name": "Brightpearl",
+  "offers": "REST API described in web pages only",
+  "docs": "https://api-docs.brightpearl.com/"
+ },
+ {
+  "name": "Buffer",
+  "offers": "GraphQL API with web reference; no vendor schema file found.",
+  "docs": "https://developers.buffer.com/"
+ },
+ {
+  "name": "Buildertrend",
+  "offers": "No public API documentation found",
+  "docs": "https://buildertrend.com/"
+ },
+ {
+  "name": "Buildkite",
+  "offers": "Refused: robots.txt forbids the API host that serves its OpenAPI file; REST reference pages otherwise",
+  "docs": "https://buildkite.com/docs/apis/rest-api"
+ },
+ {
+  "name": "Buk",
+  "offers": "Refused: the robots file forbids the API documentation page of the demo copy",
+  "docs": "https://demo.buk.cl/apidocs"
+ },
+ {
+  "name": "Bullhorn",
+  "offers": "HTML REST reference only",
+  "docs": "https://bullhorn.github.io/rest-api-docs/"
+ },
+ {
+  "name": "Campaign Monitor",
+  "offers": "HTML reference only",
+  "docs": "https://www.campaignmonitor.com/api/v3-3/getting-started/"
+ },
+ {
+  "name": "Canvas LMS",
+  "offers": "Swagger 1.2 files at /doc/api and a newer OpenAPI file whose host's robots file refuses it; the older host answers its robots file with 503, so held back",
+  "docs": "https://developerdocs.instructure.com/services/canvas"
+ },
+ {
+  "name": "Capsule",
+  "offers": "HTML reference pages only; no downloadable description found",
+  "docs": "https://developer.capsulecrm.com/"
+ },
+ {
+  "name": "Carbon Intensity",
+  "offers": "HTML reference pages only",
+  "docs": "https://carbon-intensity.github.io/api-definitions/"
+ },
+ {
+  "name": "Cegid",
+  "offers": "Rendered HTML reference pages only; no file found",
+  "docs": "https://developers.cegid.com/"
+ },
+ {
+  "name": "Census",
+  "offers": "Reference now on Fivetran's site; its robots file forbids it",
+  "docs": "https://fivetran.com/docs/activations/rest-api"
+ },
+ {
+  "name": "Certn",
+  "offers": "Guides and reference pages; no description file found",
+  "docs": "https://docs.certn.co/api/"
+ },
+ {
+  "name": "CharlieHR",
+  "offers": "Developer site forbidden by robots.txt",
+  "docs": "https://developers.charliehr.com"
+ },
+ {
+  "name": "Cin7",
+  "offers": "Documented REST APIs; the documentation host's robots check refuses fetching",
+  "docs": "https://dearinventory.docs.apiary.io/"
+ },
+ {
+  "name": "CircleCI",
+  "offers": "Refused: robots.txt forbids the published OpenAPI file",
+  "docs": "https://circleci.com/docs/api/v2/"
+ },
+ {
+  "name": "Clear Books",
+  "offers": "The robots file forbids the API and WSDL addresses",
+  "docs": "https://api.clearbooks.co.uk/"
+ },
+ {
+  "name": "Clearbit",
+  "offers": "No vendor description found; only a community-made Power Platform connector",
+  "docs": "https://clearbit.com/docs"
+ },
+ {
+  "name": "CleverTap",
+  "offers": "Reference pages and a Postman guide, no file found",
+  "docs": "https://developer.clevertap.com/docs/api-overview"
+ },
+ {
+  "name": "Cloudinary",
+  "offers": "HTML API references; spec repository is private",
+  "docs": "https://cloudinary.com/documentation/admin_api"
+ },
+ {
+  "name": "Clover",
+  "offers": "ReadMe reference pages; download address blocked by robots",
+  "docs": "https://docs.clover.com/reference"
+ },
+ {
+  "name": "Coda",
+  "offers": "Refused: robots file forbids the description address",
+  "docs": "https://coda.io/developers/apis/v1"
+ },
+ {
+  "name": "Collibra",
+  "offers": "Reference pages; no description file found",
+  "docs": "https://developer.collibra.com/api"
+ },
+ {
+  "name": "Comarch ERP",
+  "offers": "No public description file found; developer host unreadable",
+  "docs": "https://www.comarch.com/erp/"
+ },
+ {
+  "name": "Comeet",
+  "offers": "Per-call reference pages (Spark Hire Recruit); full file 404",
+  "docs": "https://developers.comeet.com/"
+ },
+ {
+  "name": "ConnectWise",
+  "offers": "Developer portal; no public description file found without signing in",
+  "docs": "https://developer.connectwise.com/"
+ },
+ {
+  "name": "Constant Contact",
+  "offers": "Swagger file whose robots file forbids fetching",
+  "docs": "https://developer.constantcontact.com/api_reference/index"
+ },
+ {
+  "name": "Contentful",
+  "offers": "OpenAPI files listed in docs; server rate-limited us (429)",
+  "docs": "https://www.contentful.com/developers/docs/references/"
+ },
+ {
+  "name": "CONTPAQi",
+  "offers": "Desktop software with SDKs; no web API description found",
+  "docs": "https://www.contpaqi.com/"
+ },
+ {
+  "name": "Coupa",
+  "offers": "HTML Core API documentation; Compass answered 403",
+  "docs": "https://docs.coupa.com/en/developer-documentation"
+ },
+ {
+  "name": "Coursera",
+  "offers": "Script-rendered reference, no file found",
+  "docs": "https://dev.coursera.com/"
+ },
+ {
+  "name": "CrowdStrike Falcon",
+  "offers": "Swagger file served only inside a signed-in Falcon console; SDKs are public",
+  "docs": "https://developer.crowdstrike.com/"
+ },
+ {
+  "name": "Crunchbase",
+  "offers": "Robots rules block the API address that serves its OpenAPI file",
+  "docs": "https://data.crunchbase.com/docs"
+ },
+ {
+  "name": "D2L Brightspace",
+  "offers": "HTML reference for the Valence API",
+  "docs": "https://docs.valence.desire2learn.com/reference.html"
+ },
+ {
+  "name": "Darktrace",
+  "offers": "Documentation is in the customer portal",
+  "docs": "https://www.darktrace.com/"
+ },
+ {
+  "name": "Darwinbox",
+  "offers": "No public API reference found",
+  "docs": "https://darwinbox.com"
+ },
+ {
+  "name": "Databricks",
+  "offers": "REST reference pages and SDKs; no public description file found",
+  "docs": "https://docs.databricks.com/api/workspace/"
+ },
+ {
+  "name": "Dataverse Web API",
+  "offers": "OData $metadata is served only by a signed-in environment.",
+  "docs": "https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/overview"
+ },
+ {
+  "name": "DATEV",
+  "offers": "Developer portal behind a script-built page; no public description file found",
+  "docs": "https://developer.datev.de/en"
+ },
+ {
+  "name": "Datto Autotask",
+  "offers": "Refused: the Swagger file's host forbids it in its robots file",
+  "docs": "https://webservices5.autotask.net/ATServicesRest/swagger/ui/index"
+ },
+ {
+  "name": "Dayforce",
+  "offers": "Developer site with sign-in; no public file found",
+  "docs": "https://developers.dayforce.com/"
+ },
+ {
+  "name": "Defender for Endpoint",
+  "offers": "Reference pages only; no public description file found.",
+  "docs": "https://learn.microsoft.com/en-us/defender-endpoint/api/apis-intro"
+ },
+ {
+  "name": "Deliverect",
+  "offers": "ReadMe reference pages; download address blocked by robots",
+  "docs": "https://developers.deliverect.com/reference"
+ },
+ {
+  "name": "Deutsche Post",
+  "offers": "No public file found; its portal is the DHL one, which rejected the request",
+  "docs": "https://developer.dhl.com/"
+ },
+ {
+  "name": "DHL Express and DHL eCommerce (developer.dhl.com)",
+  "offers": "Portal rejected the request; only the Netherlands parcel file was read from another DHL host",
+  "docs": "https://developer.dhl.com/"
+ },
+ {
+  "name": "DingTalk",
+  "offers": "SDKs and web reference pages; no public API description file found",
+  "docs": "https://open.dingtalk.com/document/"
+ },
+ {
+  "name": "Docebo",
+  "offers": "API browser inside each customer's own site",
+  "docs": "https://www.docebo.com"
+ },
+ {
+  "name": "DocuWare",
+  "offers": "HTML REST docs and SDKs; no public spec",
+  "docs": "https://developer.docuware.com/rest/index.html"
+ },
+ {
+  "name": "Donorbox",
+  "offers": "README describing a few read calls",
+  "docs": "https://github.com/donorbox/donorbox-api"
+ },
+ {
+  "name": "DoorDash Drive",
+  "offers": "Reference page rendered inline; no standalone file found",
+  "docs": "https://developer.doordash.com/en-US/api/drive/"
+ },
+ {
+  "name": "Douyin",
+  "offers": "Web reference pages only",
+  "docs": "https://developer.open-douyin.com/"
+ },
+ {
+  "name": "Douzone",
+  "offers": "Developer host could not be reached; no public description found",
+  "docs": "https://www.douzone.com/main/index.jsp"
+ },
+ {
+  "name": "DPD",
+  "offers": "Country portals with PDF guides and customer-only web services; no public file found",
+  "docs": "https://integrations.dpd.nl/"
+ },
+ {
+  "name": "Drata",
+  "offers": "OpenAPI is offered by a download button built in the browser; data sits inside the reference page, no plain file address",
+  "docs": "https://developers.drata.com/openapi/reference/v2/overview/"
+ },
+ {
+  "name": "Drupal",
+  "offers": "JSON:API; a module generates OpenAPI per site",
+  "docs": "https://www.drupal.org/docs/develop/decoupled-drupal"
+ },
+ {
+  "name": "Duck Creek",
+  "offers": "Documentation for licensed customers and partners only",
+  "docs": "https://www.duckcreek.com/"
+ },
+ {
+  "name": "Duffel",
+  "offers": "REST reference pages and client libraries, no description file",
+  "docs": "https://duffel.com/docs/api/overview/welcome"
+ },
+ {
+  "name": "Dun & Bradstreet",
+  "offers": "Direct+ reference pages, no public description file found",
+  "docs": "https://directplus.documentation.dnb.com/"
+ },
+ {
+  "name": "Duo",
+  "offers": "Admin and Auth APIs documented on web pages, with official client libraries; no description file found",
+  "docs": "https://duo.com/docs/adminapi"
+ },
+ {
+  "name": "Dynamics 365 Finance and Operations",
+  "offers": "OData $metadata from each customer's own environment only",
+  "docs": "https://learn.microsoft.com/en-us/dynamics365/fin-ops-core/dev-itpro/data-entities/odata"
+ },
+ {
+  "name": "Dynatrace",
+  "offers": "REST APIs; no public file found, only reference pages",
+  "docs": "https://docs.dynatrace.com/latest/reference"
+ },
+ {
+  "name": "EasyPost",
+  "offers": "Markdown documentation; no description file found",
+  "docs": "https://docs.easypost.com/"
+ },
+ {
+  "name": "Ebanx",
+  "offers": "Web documentation only; no description file found",
+  "docs": "https://docs.ebanx.com/"
+ },
+ {
+  "name": "Ecwid",
+  "offers": "OpenAPI fragments embedded in each reference page; no single file.",
+  "docs": "https://docs.ecwid.com/api-reference"
+ },
+ {
+  "name": "Eightfold",
+  "offers": "Per-call reference pages; full file 404",
+  "docs": "https://apidocs.eightfold.ai/"
+ },
+ {
+  "name": "Elation",
+  "offers": "Reference pages; no description file found",
+  "docs": "https://docs.elationhealth.com/reference"
+ },
+ {
+  "name": "ElevenLabs",
+  "offers": "Publishes an OpenAPI file, but its robots file forbids fetching it",
+  "docs": "https://elevenlabs.io/docs/api-reference"
+ },
+ {
+  "name": "Emburse",
+  "offers": "Product API pages only; developer docs refused or unavailable",
+  "docs": "https://www.emburse.com/api-docs"
+ },
+ {
+  "name": "Employment Hero",
+  "offers": "Markdown reference pages; no file found",
+  "docs": "https://developer.employmenthero.com"
+ },
+ {
+  "name": "Entrata",
+  "offers": "Documentation behind partner access, no description file",
+  "docs": "https://docs.entrata.com/"
+ },
+ {
+  "name": "Environment Agency",
+  "offers": "HTML reference; the water quality openapi.json is forbidden by robots",
+  "docs": "https://environment.data.gov.uk/flood-monitoring/doc/reference"
+ },
+ {
+  "name": "Epic on FHIR",
+  "offers": "FHIR reference pages per resource; no downloadable description found",
+  "docs": "https://fhir.epic.com/Specifications"
+ },
+ {
+  "name": "Epicor",
+  "offers": "Swagger help pages on the customer's own Kinetic server",
+  "docs": "https://www.epicor.com/en-us/products/enterprise-resource-planning-erp/kinetic/"
+ },
+ {
+  "name": "Equifax",
+  "offers": "YAML download from the portal for registered business users only",
+  "docs": "https://developer.equifax.com/"
+ },
+ {
+  "name": "ERPNext (Frappe)",
+  "offers": "HTML REST guide; endpoints generated per site from DocTypes",
+  "docs": "https://docs.frappe.io/framework/user/en/api/rest"
+ },
+ {
+  "name": "Eventbrite",
+  "offers": "Web reference only.",
+  "docs": "https://www.eventbrite.com/platform/api"
+ },
+ {
+  "name": "Everhour",
+  "offers": "Apiary reference; robots file refuses automated reading",
+  "docs": "https://everhour.docs.apiary.io/"
+ },
+ {
+  "name": "Evri",
+  "offers": "No public developer portal or description found",
+  "docs": "https://www.evri.com/"
+ },
+ {
+  "name": "Exact Online",
+  "offers": "REST and OData reference; the robots file forbids it",
+  "docs": "https://start.exactonline.nl/docs/HlpRestAPIResources.aspx"
+ },
+ {
+  "name": "Exchange",
+  "offers": "Mail is served through Microsoft Graph; no public EWS or admin description file found.",
+  "docs": "https://learn.microsoft.com/en-us/exchange/client-developer/exchange-web-services/explore-the-ews-managed-api-ews-and-web-services-in-exchange"
+ },
+ {
+  "name": "Expensify",
+  "offers": "Integration Server reference page only, no description file",
+  "docs": "https://integrations.expensify.com/Integration-Server/doc/"
+ },
+ {
+  "name": "Experian",
+  "offers": "Developer portal with reference pages, no public file found",
+  "docs": "https://developer.experian.com/"
+ },
+ {
+  "name": "Extensiv",
+  "offers": "Developer site refuses fetching through its robots check",
+  "docs": "https://developer.extensiv.com/"
+ },
+ {
+  "name": "Factorial",
+  "offers": "SDKs built from a spec whose address robots.txt forbids",
+  "docs": "https://apidoc.factorialhr.com"
+ },
+ {
+  "name": "Faire",
+  "offers": "Developer site answered 403; no public file found.",
+  "docs": "https://developer.faire.com/"
+ },
+ {
+  "name": "Fastly",
+  "offers": "Reference pages and a Postman-hosted collection; no public file found",
+  "docs": "https://www.fastly.com"
+ },
+ {
+  "name": "FedEx",
+  "offers": "Reference pages and JSON collections behind a developer sign-in; no public file found",
+  "docs": "https://developer.fedex.com/"
+ },
+ {
+  "name": "Fiken",
+  "offers": "Robots file of the API host refuses access, so nothing was fetched",
+  "docs": "https://api.fiken.no/api/v2/docs/"
+ },
+ {
+  "name": "Filevine",
+  "offers": "Export from developer portal; no address found that serves it",
+  "docs": "https://support.filevine.com/hc/en-us/articles/28680844158619-Testing-with-Filevine-s-API"
+ },
+ {
+  "name": "Fiserv",
+  "offers": "Developer Studio reference; only portal tooling and test files public on GitHub",
+  "docs": "https://developer.fiserv.com"
+ },
+ {
+  "name": "Fishbowl",
+  "offers": "REST API described in web pages; own server per customer",
+  "docs": "https://help.fishbowlinventory.com/advanced/s/apidocs/introduction.html"
+ },
+ {
+  "name": "Fivetran",
+  "offers": "Robots file forbids its description files",
+  "docs": "https://fivetran.com/docs/rest-api"
+ },
+ {
+  "name": "Flexport",
+  "offers": "Reference page; the Logistics API file is disallowed by robots",
+  "docs": "https://apidocs.flexport.com/"
+ },
+ {
+  "name": "Flipkart",
+  "offers": "HTML seller API reference and Java SDK",
+  "docs": "https://seller.flipkart.com/api-docs"
+ },
+ {
+  "name": "Foodics",
+  "offers": "Robots file on the documentation site forbids fetching",
+  "docs": "https://apidocs.foodics.com"
+ },
+ {
+  "name": "Fortinet",
+  "offers": "FortiOS API files are behind the developer network sign-in",
+  "docs": "https://fndn.fortinet.net/"
+ },
+ {
+  "name": "FourKites",
+  "offers": "Developer site; no description file found",
+  "docs": "https://developer.fourkites.com/"
+ },
+ {
+  "name": "FreeAgent",
+  "offers": "REST reference pages only",
+  "docs": "https://dev.freeagent.com/docs"
+ },
+ {
+  "name": "FreshBooks",
+  "offers": "REST docs and SDKs; no description found (docs site refused or unreachable)",
+  "docs": "https://www.freshbooks.com/api/start"
+ },
+ {
+  "name": "Freshdesk",
+  "offers": "REST v2 reference pages; no public description file found",
+  "docs": "https://developers.freshdesk.com/api/"
+ },
+ {
+  "name": "Freshsales",
+  "offers": "HTML reference page only",
+  "docs": "https://developers.freshworks.com/crm/api/"
+ },
+ {
+  "name": "Freshservice",
+  "offers": "REST v2 reference pages; no public description file found",
+  "docs": "https://api.freshservice.com/"
+ },
+ {
+  "name": "Gem",
+  "offers": "Reference page exists; robots file answers 403, not fetched",
+  "docs": "https://api.gem.com/ats/v0/reference"
+ },
+ {
+  "name": "Ghost",
+  "offers": "HTML docs and JavaScript clients; no spec file",
+  "docs": "https://docs.ghost.org/admin-api"
+ },
+ {
+  "name": "GLPI",
+  "offers": "REST reference in the repository (apirest.md); no static description file found",
+  "docs": "https://github.com/glpi-project/glpi/blob/main/apirest.md"
+ },
+ {
+  "name": "GoCardless Bank Account Data",
+  "offers": "Refused: robots file disallows its Swagger file; also a Postman collection page",
+  "docs": "https://docs.gocardless.com/docs/bank-account-data/postman-collection"
+ },
+ {
+  "name": "GoTo",
+  "offers": "OpenAPI and Postman text embedded inside each reference page's data file (page-data.json), not as a file of its own",
+  "docs": "https://developer.goto.com/GoToConnect/"
+ },
+ {
+  "name": "greytHR",
+  "offers": "Developer portal that ends at an account error page without sign-in",
+  "docs": "https://apidocs.greythr.com/"
+ },
+ {
+  "name": "Guidewire",
+  "offers": "Swagger served by each customer's own running system; no public file",
+  "docs": "https://www.guidewire.com/developers/apis/cloud-apis"
+ },
+ {
+  "name": "Gumroad",
+  "offers": "One written API page.",
+  "docs": "https://gumroad.com/api"
+ },
+ {
+  "name": "HackerOne",
+  "offers": "HTML API reference; no file found",
+  "docs": "https://api.hackerone.com/"
+ },
+ {
+  "name": "HaloITSM",
+  "offers": "Refused: the offered Postman collection's host forbids it in its robots file",
+  "docs": "https://haloitsm.com/apidoc/"
+ },
+ {
+  "name": "Harness",
+  "offers": "Refused: robots.txt on app.harness.io forbids the OpenAPI files its reference loads",
+  "docs": "https://apidocs.harness.io"
+ },
+ {
+  "name": "Harvest",
+  "offers": "REST docs and a Postman run button; no downloadable file",
+  "docs": "https://help.getharvest.com/api-v2/"
+ },
+ {
+  "name": "HCP Terraform",
+  "offers": "Reference pages only",
+  "docs": "https://developer.hashicorp.com/terraform/cloud-docs/api-docs"
+ },
+ {
+  "name": "Healthie",
+  "offers": "GraphQL reference pages; schema only by live introspection",
+  "docs": "https://docs.gethealthie.com/"
+ },
+ {
+  "name": "Help Scout",
+  "offers": "HTML reference for Inbox, Chat and Docs APIs; no machine-readable file found",
+  "docs": "https://developer.helpscout.com/"
+ },
+ {
+  "name": "Heroku",
+  "offers": "JSON hyper-schema (not OpenAPI) in heroku/platform-api schema.json on GitHub",
+  "docs": "https://devcenter.heroku.com/articles/platform-api-reference"
+ },
+ {
+  "name": "Hex",
+  "offers": "Robots file forbids its description file",
+  "docs": "https://learn.hex.tech/docs/api-integrations/api/reference"
+ },
+ {
+  "name": "HireVue",
+  "offers": "No public description reachable",
+  "docs": "https://www.hirevue.com"
+ },
+ {
+  "name": "Holded",
+  "offers": "OpenAPI exists but the robots file forbids fetching it",
+  "docs": "https://www.holded.com/es/desarrolladores/referencia-api"
+ },
+ {
+  "name": "Home Assistant",
+  "offers": "Hand-written REST and WebSocket docs; no description file",
+  "docs": "https://developers.home-assistant.io/docs/api/rest/"
+ },
+ {
+  "name": "Homebase",
+  "offers": "No open file found; the one address tried asked for sign-in",
+  "docs": "https://app.joinhomebase.com"
+ },
+ {
+  "name": "Hootsuite",
+  "offers": "Robots request for the API docs site is refused; not fetched.",
+  "docs": "https://github.com/hootsuite"
+ },
+ {
+  "name": "Hopin (RingCentral Events)",
+  "offers": "Script-rendered reference, no file found",
+  "docs": "https://developers.ringcentral.com/events/api-reference"
+ },
+ {
+  "name": "Hospitable",
+  "offers": "Developer site unreadable, no description file found",
+  "docs": ""
+ },
+ {
+  "name": "Hostaway",
+  "offers": "One long documentation page, no description file",
+  "docs": "https://api.hostaway.com/documentation"
+ },
+ {
+  "name": "Housecall Pro",
+  "offers": "Stoplight reference pages; export address blocked by robots rules",
+  "docs": "https://docs.housecallpro.com/"
+ },
+ {
+  "name": "Huawei Cloud",
+  "offers": "SDKs and an interactive API Explorer; no public description file found",
+  "docs": "https://console.huaweicloud.com/apiexplorer/"
+ },
+ {
+  "name": "Humaans",
+  "offers": "Single-page web reference; no file found",
+  "docs": "https://docs.humaans.io/api"
+ },
+ {
+  "name": "Hyland OnBase",
+  "offers": "No public API description found",
+  "docs": "https://www.hyland.com"
+ },
+ {
+  "name": "Icertis",
+  "offers": "No public developer documentation found",
+  "docs": "https://www.icertis.com/"
+ },
+ {
+  "name": "iCIMS",
+  "offers": "Developer community site; no public description found",
+  "docs": "https://developer-community.icims.com/"
+ },
+ {
+  "name": "IFS",
+  "offers": "Per-projection OpenAPI from the customer's own server",
+  "docs": "https://docs.ifs.com/"
+ },
+ {
+  "name": "iManage",
+  "offers": "Work API reference not public; developer site unreachable",
+  "docs": "https://docs.imanage.com"
+ },
+ {
+  "name": "Indeed",
+  "offers": "GraphQL docs; site refused the request (403), no schema found",
+  "docs": "https://docs.indeed.com/"
+ },
+ {
+  "name": "Infor",
+  "offers": "Swagger downloaded from the customer's own API Gateway",
+  "docs": "https://developer.infor.com/"
+ },
+ {
+  "name": "Intune",
+  "offers": "Served through Microsoft Graph, covered by the Graph description done elsewhere.",
+  "docs": "https://learn.microsoft.com/en-us/graph/api/resources/intune-graph-overview"
+ },
+ {
+  "name": "Ivalua",
+  "offers": "No public API documentation found",
+  "docs": "https://www.ivalua.com/technology/"
+ },
+ {
+  "name": "Ivanti",
+  "offers": "Product documentation only; no public description file found",
+  "docs": "https://www.ivanti.com/support/product-documentation"
+ },
+ {
+  "name": "Jaggaer",
+  "offers": "Public HTML REST reference for Sourcing Optimizer only; no spec file found",
+  "docs": "https://asodocs.jaggaer.com/"
+ },
+ {
+  "name": "JD.com",
+  "offers": "Open platform web pages; no description file found",
+  "docs": "https://open.jd.com/v2/"
+ },
+ {
+  "name": "Jenkins",
+  "offers": "Each server describes itself at /api; no published OpenAPI file found",
+  "docs": "https://www.jenkins.io/doc/book/using/remote-access-api/"
+ },
+ {
+  "name": "JFrog Artifactory",
+  "offers": "OpenAPI shown inside reference pages; no downloadable file found",
+  "docs": "https://docs.jfrog.com/integrations/docs/openapi-specifications"
+ },
+ {
+  "name": "Jobber",
+  "offers": "GraphQL API; no public schema file found",
+  "docs": "https://developer.getjobber.com/docs/"
+ },
+ {
+  "name": "Jobvite",
+  "offers": "No public developer site reachable",
+  "docs": "https://www.jobvite.com"
+ },
+ {
+  "name": "Jotform",
+  "offers": "SDKs and web reference; only a small Enterprise connector file.",
+  "docs": "https://github.com/jotform/jotform-api-python"
+ },
+ {
+  "name": "Juro",
+  "offers": "HTML reference; its robots file answers 403, so not fetched",
+  "docs": "https://api-docs.juro.com/"
+ },
+ {
+  "name": "Justworks",
+  "offers": "Developer site forbidden by robots.txt",
+  "docs": "https://developer.justworks.com"
+ },
+ {
+  "name": "KashFlow",
+  "offers": "SOAP service; the robots file forbids its WSDL",
+  "docs": "https://securedwebapp.com/api/service.asmx"
+ },
+ {
+  "name": "Kingdee",
+  "offers": "Refused: open.kingdee.com robots file forbids it; other developer hosts unreachable",
+  "docs": "https://www.kingdee.com/global"
+ },
+ {
+  "name": "Klarna",
+  "offers": "Web reference and guides only; no downloadable description found",
+  "docs": "https://docs.klarna.com/"
+ },
+ {
+  "name": "KnowBe4",
+  "offers": "Developer site's robots rules refused access",
+  "docs": "https://www.knowbe4.com/"
+ },
+ {
+  "name": "Lansweeper",
+  "offers": "GraphQL API documentation; no public schema file found",
+  "docs": "https://developer.lansweeper.com/"
+ },
+ {
+  "name": "Lazada",
+  "offers": "Web reference and no published description found",
+  "docs": "https://open.lazada.com"
+ },
+ {
+  "name": "LeadSquared",
+  "offers": "Reference pages and a Postman workspace, no downloadable file",
+  "docs": "https://apidocs.leadsquared.com/leadsquared-run-in-postman/"
+ },
+ {
+  "name": "LearnUpon",
+  "offers": "HTML reference only",
+  "docs": "https://docs.learnupon.com/api/"
+ },
+ {
+  "name": "Lemon Squeezy",
+  "offers": "Web reference and SDKs only",
+  "docs": "https://docs.lemonsqueezy.com/api"
+ },
+ {
+  "name": "Lever",
+  "offers": "HTML reference only; no description file found",
+  "docs": "https://hire.lever.co/developer/documentation"
+ },
+ {
+  "name": "LexisNexis",
+  "offers": "No public description file found",
+  "docs": "https://developer.lexisnexis.com/"
+ },
+ {
+  "name": "Lexoffice",
+  "offers": "Lexware API docs page only",
+  "docs": "https://developers.lexware.io/docs/"
+ },
+ {
+  "name": "LINE WORKS",
+  "offers": "Web reference pages only; no description file found",
+  "docs": "https://developers.worksmobile.com/kr/docs/api"
+ },
+ {
+  "name": "LinkedIn Marketing",
+  "offers": "Reference pages and a hosted Postman workspace; no vendor file found.",
+  "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/"
+ },
+ {
+  "name": "LinkedIn Talent",
+  "offers": "HTML documentation, partner access; no description file",
+  "docs": "https://learn.microsoft.com/en-us/linkedin/talent/"
+ },
+ {
+  "name": "LinkSquares",
+  "offers": "OpenAPI file downloadable only after sign-in",
+  "docs": "https://help.linksquares.com/hc/en-us/articles/10550275687063"
+ },
+ {
+  "name": "LiveChat",
+  "offers": "HTML reference (Text platform) and example payloads; no description file found",
+  "docs": "https://platform.text.com/docs/"
+ },
+ {
+  "name": "LSEG (Refinitiv)",
+  "offers": "API playground and libraries, no public file found",
+  "docs": "https://developers.lseg.com/"
+ },
+ {
+  "name": "Lucid",
+  "offers": "Definitions embedded per reference page only; no single file found",
+  "docs": "https://developer.lucid.co"
+ },
+ {
+  "name": "Lyft Business",
+  "offers": "Its robots file forbids the spec address",
+  "docs": ""
+ },
+ {
+  "name": "M-Files",
+  "offers": "HTML docs for REST, COM and gRPC; no spec file",
+  "docs": "https://developer.m-files.com/APIs/"
+ },
+ {
+  "name": "M-Pesa",
+  "offers": "Daraja developer portal with reference pages; no downloadable description found",
+  "docs": "https://developer.safaricom.co.ke/apis"
+ },
+ {
+  "name": "Maersk",
+  "offers": "Developer portal built in the browser; no public file found",
+  "docs": "https://developer.maersk.com/api-catalogue"
+ },
+ {
+  "name": "MailerLite",
+  "offers": "HTML reference only",
+  "docs": "https://developers.mailerlite.com/getting-started"
+ },
+ {
+  "name": "ManageEngine ServiceDesk Plus",
+  "offers": "V3 REST reference pages; no public description file found",
+  "docs": "https://www.manageengine.com/products/service-desk/sdpop-v3-api/"
+ },
+ {
+  "name": "Manhattan Active",
+  "offers": "Developer portal with no public description file found",
+  "docs": "https://developer.manh.com/"
+ },
+ {
+  "name": "Mattermost",
+  "offers": "OpenAPI YAML only as part files in api/v4/source, joined by their Makefile; no built file found published",
+  "docs": "https://github.com/mattermost/mattermost/tree/master/api"
+ },
+ {
+  "name": "Maxio",
+  "offers": "Developer portal and generated SDKs; no downloadable description found",
+  "docs": "https://developers.maxio.com/"
+ },
+ {
+  "name": "Medplum",
+  "offers": "Generated openapi.json forbidden by robots; FHIR schema only in repository",
+  "docs": "https://www.medplum.com/docs"
+ },
+ {
+  "name": "Meetup",
+  "offers": "GraphQL API, schema address refused by robots file",
+  "docs": "https://www.meetup.com/graphql/"
+ },
+ {
+  "name": "Mekari",
+  "offers": "Developer site's robots file request is refused (403), so not read",
+  "docs": "https://developers.mekari.com/"
+ },
+ {
+  "name": "Mercado Libre",
+  "offers": "Web reference pages only; no public description found",
+  "docs": "https://developers.mercadolivre.com.br"
+ },
+ {
+  "name": "Mesh Payments",
+  "offers": "No public API documentation found",
+  "docs": "https://meshpayments.com"
+ },
+ {
+  "name": "Messenger (Meta)",
+  "offers": "HTML reference; Meta's published OpenAPI repository covers WhatsApp only",
+  "docs": "https://developers.facebook.com/documentation/business-messaging/messenger-platform/reference/send-api"
+ },
+ {
+  "name": "Mews",
+  "offers": "Connector API; its robots file forbids the Swagger file",
+  "docs": "https://github.com/MewsSystems/open-api-docs"
+ },
+ {
+  "name": "MHR iTrent",
+  "offers": "No public API documentation found",
+  "docs": "https://mhrglobal.com/"
+ },
+ {
+  "name": "Mimecast",
+  "offers": "Script-drawn developer portal; no public file found",
+  "docs": "https://developer.services.mimecast.com/"
+ },
+ {
+  "name": "Mirakl",
+  "offers": "Developer portal pages in Markdown; no public description file found.",
+  "docs": "https://developer.mirakl.com/"
+ },
+ {
+  "name": "MISA",
+  "offers": "No description file found",
+  "docs": "https://actapp.misa.vn"
+ },
+ {
+  "name": "Mode",
+  "offers": "Reference pages only",
+  "docs": "https://mode.com/developer/api-reference/introduction/"
+ },
+ {
+  "name": "Money Forward",
+  "offers": "Swagger reference pages linked from GitHub, but the hosts answered 503 and 403 to us",
+  "docs": "https://github.com/moneyforward/expense-api-doc"
+ },
+ {
+  "name": "Monzo",
+  "offers": "Written API reference only; no machine-readable description found",
+  "docs": "https://docs.monzo.com/"
+ },
+ {
+  "name": "Moodle",
+  "offers": "Web service functions and WSDL generated by each site; no vendor file",
+  "docs": "https://docs.moodle.org/dev/Web_services"
+ },
+ {
+  "name": "Moody's",
+  "offers": "Code samples on GitHub, no public description file found",
+  "docs": "https://github.com/moodysanalytics"
+ },
+ {
+  "name": "Motive",
+  "offers": "Developer site robots file refuses automated reading",
+  "docs": "https://developer.gomotive.com/"
+ },
+ {
+  "name": "Moz",
+  "offers": "Web reference only.",
+  "docs": "https://moz.com/api"
+ },
+ {
+  "name": "MRPeasy",
+  "offers": "REST API; robots file forbids fetching the app host",
+  "docs": "https://app.mrpeasy.com/"
+ },
+ {
+  "name": "MTN MoMo",
+  "offers": "Developer portal with API collections page; no file reachable without sign-in found",
+  "docs": "https://momodeveloper.mtn.com/API-collections"
+ },
+ {
+  "name": "MyCase",
+  "offers": "Stoplight reference pages; no downloadable file found",
+  "docs": "https://mycaseapi.stoplight.io/"
+ },
+ {
+  "name": "MYOB",
+  "offers": "Reference pages and a Postman guide; no collection file found",
+  "docs": "https://developer.myob.com/"
+ },
+ {
+  "name": "Namely",
+  "offers": "Hosted Stoplight reference; no file found",
+  "docs": "https://developers.namely.com"
+ },
+ {
+  "name": "National Grid ESO and NESO",
+  "offers": "CKAN data portal guidance, no description file",
+  "docs": "https://www.neso.energy/data-portal/api-guidance"
+ },
+ {
+  "name": "Navan",
+  "offers": "robots.txt disallows the API reference; not fetched",
+  "docs": "https://developer.navan.com/api"
+ },
+ {
+  "name": "Naver Works",
+  "offers": "Former name of LINE WORKS; same web pages, no description file",
+  "docs": "https://developers.worksmobile.com/kr/docs/api"
+ },
+ {
+  "name": "NetDocuments",
+  "offers": "robots file forbids fetching the API description",
+  "docs": "https://support.netdocuments.com"
+ },
+ {
+  "name": "New Relic",
+  "offers": "NerdGraph GraphQL and REST v2; schema and explorer need an account or key",
+  "docs": "https://docs.newrelic.com/docs/apis/rest-api-v2/get-started/introduction-new-relic-rest-api-v2/"
+ },
+ {
+  "name": "Nuvemshop (Tiendanube)",
+  "offers": "REST documentation pages only; no description file found",
+  "docs": "https://tiendanube.github.io/api-documentation/intro"
+ },
+ {
+  "name": "Octopus Deploy",
+  "offers": "Each server serves its own swagger.json; no public copy found",
+  "docs": "https://octopus.com/docs/api"
+ },
+ {
+  "name": "Octopus Energy",
+  "offers": "REST and GraphQL documentation, no public schema file",
+  "docs": "https://developer.octopus.energy/"
+ },
+ {
+  "name": "Odoo",
+  "offers": "HTML guide to the external API; models are per database",
+  "docs": "https://www.odoo.com/documentation/19.0/developer/reference/external_api.html"
+ },
+ {
+  "name": "Olo",
+  "offers": "Partner APIs; robots check refused the developer site",
+  "docs": ""
+ },
+ {
+  "name": "OneLogin",
+  "offers": "REST API documented on web pages only; no public description file found",
+  "docs": "https://developers.onelogin.com/api-docs/2/getting-started/dev-overview/"
+ },
+ {
+  "name": "OneSpan",
+  "offers": "HTML guides and SDKs; no public description file found",
+  "docs": "https://docs.onespan.com/"
+ },
+ {
+  "name": "OpenCart",
+  "offers": "Written docs only.",
+  "docs": "https://docs.opencart.com/"
+ },
+ {
+  "name": "OpenCorporates",
+  "offers": "REST reference pages only",
+  "docs": "https://api.opencorporates.com/documentation/API-Reference"
+ },
+ {
+  "name": "openFDA",
+  "offers": "Site forbids automated fetching; repository has no description",
+  "docs": "https://open.fda.gov/apis/"
+ },
+ {
+  "name": "OpenTable",
+  "offers": "Partner APIs by approval, no description file",
+  "docs": "https://docs.opentable.com/"
+ },
+ {
+  "name": "Optimizely",
+  "offers": "Spec address forbidden by robots file; HTML reference",
+  "docs": "https://docs.optimizely.com/"
+ },
+ {
+  "name": "Oracle Aconex",
+  "offers": "Per-module guides; its Swagger page is forbidden by robots file",
+  "docs": "https://help.aconex.com/apis/getting-started-with-apis/"
+ },
+ {
+  "name": "Order.co",
+  "offers": "No public API documentation found",
+  "docs": "https://www.order.co"
+ },
+ {
+  "name": "Ordnance Survey",
+  "offers": "Markdown reference pages; no description file found",
+  "docs": "https://docs.os.uk/os-apis"
+ },
+ {
+  "name": "osTicket",
+  "offers": "Ticket-creation API reference pages only",
+  "docs": "https://docs.osticket.com/en/latest/Developer%20Documentation/API%20Docs.html"
+ },
+ {
+  "name": "OTTO",
+  "offers": "File host refuses the robots request, so not fetched",
+  "docs": "https://api.otto.market"
+ },
+ {
+  "name": "Palo Alto Cortex",
+  "offers": "No Cortex file found in the pan.dev specs folder",
+  "docs": "https://docs-cortex.paloaltonetworks.com/"
+ },
+ {
+  "name": "Papaya Global",
+  "offers": "GitBook reference embedding a file that is not publicly served",
+  "docs": "https://docs.papayaglobal.com"
+ },
+ {
+  "name": "Patreon",
+  "offers": "Reference refused by robots file",
+  "docs": "https://docs.patreon.com/"
+ },
+ {
+  "name": "Paycom",
+  "offers": "No public developer documentation found",
+  "docs": "https://www.paycom.com/"
+ },
+ {
+  "name": "Paycor",
+  "offers": "Reference app on developer site; no file address found",
+  "docs": "https://developers.paycor.com/"
+ },
+ {
+  "name": "PayFast",
+  "offers": "Developer documentation site only; no description file found",
+  "docs": "https://developers.payfast.co.za/docs"
+ },
+ {
+  "name": "Payoneer",
+  "offers": "Checkout web docs; no description file found",
+  "docs": "https://checkoutdocs.payoneer.com"
+ },
+ {
+  "name": "PaySpace",
+  "offers": "OData API; no public vendor metadata found, only a third-party connector",
+  "docs": "https://developer-api.payspace.com"
+ },
+ {
+  "name": "Paytm",
+  "offers": "Reference pages and Postman setup guide; no description file found",
+  "docs": "https://www.paytmpayments.com/docs/postman-setup"
+ },
+ {
+  "name": "PayU",
+  "offers": "Developer site robots request refused; India site has Markdown docs only",
+  "docs": "https://developers.payu.com"
+ },
+ {
+  "name": "Pega",
+  "offers": "DX API served from each customer's own system; docs refused by robots",
+  "docs": "https://docs.pega.com"
+ },
+ {
+  "name": "Phenom",
+  "offers": "Developer site with no public description found",
+  "docs": "https://developer.phenom.com/"
+ },
+ {
+  "name": "Philips Hue",
+  "offers": "Reference behind a developer sign-in; no public file found",
+  "docs": "https://developers.meethue.com/"
+ },
+ {
+  "name": "PhonePe",
+  "offers": "Reference pages only",
+  "docs": "https://developer.phonepe.com/"
+ },
+ {
+  "name": "Pipefy",
+  "offers": "GraphQL reference pages; no schema file, and the API address forbids fetching",
+  "docs": "https://developers.pipefy.com/reference"
+ },
+ {
+  "name": "PitchBook",
+  "offers": "No public description file found",
+  "docs": "https://pitchbook.com/"
+ },
+ {
+  "name": "PlanetScale",
+  "offers": "Robots file forbids the description address",
+  "docs": "https://planetscale.com/docs/api/reference/getting-started-with-planetscale-api"
+ },
+ {
+  "name": "PlanGrid",
+  "offers": "Retiring REST API; developer site robots file forbids fetching",
+  "docs": "https://developer.plangrid.com/"
+ },
+ {
+  "name": "Planview",
+  "offers": "AgilePlace reference pages only; no vendor description file",
+  "docs": "https://success.planview.com/Planview_AgilePlace/AgilePlace_API"
+ },
+ {
+  "name": "Plivo",
+  "offers": "HTML and Markdown docs with an llms.txt index; no description file found",
+  "docs": "https://www.plivo.com/docs/llms.txt"
+ },
+ {
+  "name": "Police UK",
+  "offers": "HTML documentation only",
+  "docs": "https://data.police.uk/docs/"
+ },
+ {
+  "name": "Postman",
+  "offers": "Reference pages and a Postman workspace; no downloadable file found",
+  "docs": "https://learning.postman.com/docs/reference/postman-api/intro-api/"
+ },
+ {
+  "name": "Power Automate",
+  "offers": "No public description of the management API found; flows are managed through connectors and the Dataverse Web API.",
+  "docs": "https://learn.microsoft.com/en-us/power-automate/web-api"
+ },
+ {
+  "name": "PowerSchool",
+  "offers": "Developer pages behind sign-in",
+  "docs": "https://support.powerschool.com/developer/"
+ },
+ {
+  "name": "PracticePanther",
+  "offers": "Static HTML reference; no description file found",
+  "docs": "https://app.practicepanther.com/content/apidocs/index.html"
+ },
+ {
+  "name": "PrestaShop",
+  "offers": "Written docs; the webservice describes itself on each store only.",
+  "docs": "https://devdocs.prestashop-project.org/"
+ },
+ {
+  "name": "Proofpoint",
+  "offers": "Written API guides only",
+  "docs": "https://help.proofpoint.com/"
+ },
+ {
+  "name": "PTC Windchill",
+  "offers": "OData services described by each customer's own server; no public file",
+  "docs": "https://www.ptc.com/en/products/windchill"
+ },
+ {
+  "name": "Qonto",
+  "offers": "Per-endpoint OpenAPI inside documentation pages; the full files it lists answer 404",
+  "docs": "https://docs.qonto.com/"
+ },
+ {
+  "name": "Qualtrics",
+  "offers": "Web reference; only a small connector file in a Microsoft repository.",
+  "docs": "https://github.com/microsoft/powerplatform-qualtrics-api"
+ },
+ {
+  "name": "Qualys",
+  "offers": "XML and REST guides as documents; no file found",
+  "docs": "https://docs.qualys.com/"
+ },
+ {
+  "name": "QuickBooks Online",
+  "offers": "REST reference pages and SDKs with XML schemas; no public API description file found",
+  "docs": "https://developer.intuit.com/app/developer/qbo/docs/api/accounting/all-entities/account"
+ },
+ {
+  "name": "Railway",
+  "offers": "GraphQL API with live introspection; no published schema file found",
+  "docs": "https://docs.railway.com/reference/public-api"
+ },
+ {
+  "name": "Rakuten",
+  "offers": "Developer site answered 503; no file found",
+  "docs": "https://webservice.rakuten.co.jp"
+ },
+ {
+  "name": "Rapid7",
+  "offers": "InsightVM file address answered 403; guides online",
+  "docs": "https://docs.rapid7.com/"
+ },
+ {
+  "name": "Re:amaze",
+  "offers": "Hand-written HTML API page",
+  "docs": "https://www.reamaze.com/api"
+ },
+ {
+  "name": "Reckon",
+  "offers": "Developer portal listing APIs; no public description file found",
+  "docs": "https://developer.reckon.com/apis"
+ },
+ {
+  "name": "Reddit",
+  "offers": "Robots file forbids the API reference; not fetched. No ads file found.",
+  "docs": "https://github.com/reddit"
+ },
+ {
+  "name": "Relativity",
+  "offers": "OASFiles.zip on a site whose robots file forbids fetching",
+  "docs": "https://platform.relativity.com/RelativityOne/Content/Explore/Platform-APIs.htm"
+ },
+ {
+  "name": "Resy",
+  "offers": "No public API documentation found",
+  "docs": ""
+ },
+ {
+  "name": "Rightmove",
+  "offers": "Data feed documentation portal, no description file",
+  "docs": "https://api-docs.rightmove.co.uk/"
+ },
+ {
+  "name": "Rippling",
+  "offers": "Web and markdown reference; no whole file found",
+  "docs": "https://developer.rippling.com"
+ },
+ {
+  "name": "Sabre",
+  "offers": "Developer portal; no public description file found",
+  "docs": "https://developer.sabre.com/"
+ },
+ {
+  "name": "Sage 50",
+  "offers": "Desktop product with SDKs; no web API description found",
+  "docs": "https://www.sage.com/"
+ },
+ {
+  "name": "Sage Accounting",
+  "offers": "Refused: developer and API hosts answer 403 to the robots file",
+  "docs": "https://developer.sage.com/accounting/"
+ },
+ {
+  "name": "Sage Intacct",
+  "offers": "OpenAPI download page on developer.sage.com, whose robots file answers 403",
+  "docs": "https://developer.sage.com/intacct/docs/openapi/"
+ },
+ {
+  "name": "Sage X3",
+  "offers": "GraphQL reference on developer.sage.com, whose robots file answers 403",
+  "docs": "https://developer.sage.com/x3/graphql"
+ },
+ {
+  "name": "Sansan",
+  "offers": "Refused: the API reference host's robots file forbids it",
+  "docs": "https://jp.sansan.com/"
+ },
+ {
+  "name": "SAP Ariba",
+  "offers": "Specs on api.sap.com, whose robots file forbids fetching",
+  "docs": "https://api.sap.com/package/SAPAribaOpenAPIs/rest"
+ },
+ {
+  "name": "SAP Business One",
+  "offers": "Service Layer OData metadata from each customer's own server",
+  "docs": "https://help.sap.com"
+ },
+ {
+  "name": "SAP S/4HANA Cloud",
+  "offers": "Specs on api.sap.com, whose robots file forbids fetching",
+  "docs": "https://api.sap.com"
+ },
+ {
+  "name": "SAP SuccessFactors",
+  "offers": "OData metadata from own tenant; API hub blocked by robots",
+  "docs": "https://api.sap.com/"
+ },
+ {
+  "name": "Saviynt",
+  "offers": "No public description file found; docs site robots file could not be read, so it was not fetched",
+  "docs": "https://docs.saviynt.com"
+ },
+ {
+  "name": "Scaleway",
+  "offers": "Robots file answered 403, so nothing was fetched",
+  "docs": "https://github.com/scaleway/scaleway-sdk-go"
+ },
+ {
+  "name": "Schoology",
+  "offers": "REST reference pages; robots file refuses them",
+  "docs": "https://developers.schoology.com/api-documentation/"
+ },
+ {
+  "name": "SCIM standard",
+  "offers": "A standard (RFC 7643 and 7644) with JSON schemas in the text; no official machine-readable API description",
+  "docs": "https://www.rfc-editor.org/rfc/rfc7644"
+ },
+ {
+  "name": "SEC EDGAR",
+  "offers": "Documentation page forbidden by robots",
+  "docs": "https://www.sec.gov/search-filings/edgar-application-programming-interfaces"
+ },
+ {
+  "name": "Secureframe",
+  "offers": "OpenAPI YAML is embedded inside the reference page; no separate file found",
+  "docs": "https://api.secureframe.com/docs"
+ },
+ {
+  "name": "Sendle",
+  "offers": "Developer hub disallowed by robots",
+  "docs": "https://developers.sendle.com/"
+ },
+ {
+  "name": "SentinelOne",
+  "offers": "API reference only inside the signed-in management console",
+  "docs": ""
+ },
+ {
+  "name": "Service NSW",
+  "offers": "No public description found",
+  "docs": "https://api.nsw.gov.au/"
+ },
+ {
+  "name": "ServiceMax",
+  "offers": "No public description found",
+  "docs": "https://www.servicemax.com"
+ },
+ {
+  "name": "ServiceTitan",
+  "offers": "REST reference on a developer portal; no open file found",
+  "docs": "https://developer.servicetitan.io/"
+ },
+ {
+  "name": "ShareFile",
+  "offers": "HTML API reference with OData conventions; no spec file",
+  "docs": "https://api.sharefile.com/docs"
+ },
+ {
+  "name": "SharePoint REST",
+  "offers": "OData $metadata is served only by a signed-in site.",
+  "docs": "https://learn.microsoft.com/en-us/sharepoint/dev/sp-add-ins/get-to-know-the-sharepoint-rest-service"
+ },
+ {
+  "name": "ShipHero",
+  "offers": "GraphQL API with prose docs; no public schema file found",
+  "docs": "https://developer.shiphero.com/"
+ },
+ {
+  "name": "Shiprocket",
+  "offers": "Developer portal pages; no description file found",
+  "docs": "https://apidocs.shiprocket.in/"
+ },
+ {
+  "name": "Shopee",
+  "offers": "Web reference in a script-built portal; no file found",
+  "docs": "https://open.shopee.com"
+ },
+ {
+  "name": "Siemens Teamcenter",
+  "offers": "Services documented with the licensed product; no public file found",
+  "docs": "https://developer.siemens.com/"
+ },
+ {
+  "name": "Sigma",
+  "offers": "Robots file forbids its description file",
+  "docs": "https://help.sigmacomputing.com/reference/get-started-sigma-api"
+ },
+ {
+  "name": "Siigo",
+  "offers": "Refused: the robots check on its developer sites forbids fetching",
+  "docs": "https://siigoapi.docs.apiary.io/"
+ },
+ {
+  "name": "SIMS",
+  "offers": "No public API reference found",
+  "docs": "https://www.parentpaygroup.com/"
+ },
+ {
+  "name": "SiteMinder",
+  "offers": "pmsXchange and other reference pages, no description file",
+  "docs": "https://developer.siteminder.com/llms.txt"
+ },
+ {
+  "name": "Slab",
+  "offers": "GraphQL API shown in Apollo Studio; no downloadable schema found",
+  "docs": "https://studio.apollographql.com/public/Slab"
+ },
+ {
+  "name": "SmartThings",
+  "offers": "OpenAPI file exists but its host's robots file refuses reading",
+  "docs": "https://developer.smartthings.com/docs/api/public"
+ },
+ {
+  "name": "SolarWinds Service Desk",
+  "offers": "Refused: the API documentation host answers 403 to the robots file",
+  "docs": "https://apidoc.samanage.com/"
+ },
+ {
+  "name": "SonarQube",
+  "offers": "Each server lists its own web services; no published file found",
+  "docs": "https://docs.sonarsource.com"
+ },
+ {
+  "name": "Sonatype Nexus",
+  "offers": "Refused: robots.txt forbids the public server's swagger.json; each install serves its own",
+  "docs": "https://help.sonatype.com"
+ },
+ {
+  "name": "Sophos",
+  "offers": "Web reference for Sophos Central; no file found",
+  "docs": "https://developer.sophos.com/intro"
+ },
+ {
+  "name": "Spacelift",
+  "offers": "GraphQL API, schema only by introspection of an account",
+  "docs": "https://docs.spacelift.io/integrations/api"
+ },
+ {
+  "name": "Sprout Social",
+  "offers": "Web reference only.",
+  "docs": "https://api.sproutsocial.com/docs/"
+ },
+ {
+  "name": "Squarespace",
+  "offers": "HTML docs for commerce APIs; no spec file",
+  "docs": "https://developers.squarespace.com"
+ },
+ {
+  "name": "Stampli",
+  "offers": "No public API reference found",
+  "docs": "https://www.stampli.com"
+ },
+ {
+  "name": "Storyblok",
+  "offers": "HTML reference; spec repository is private",
+  "docs": "https://www.storyblok.com/docs/api/management"
+ },
+ {
+  "name": "Strapi",
+  "offers": "Each installation generates its own OpenAPI",
+  "docs": "https://docs.strapi.io"
+ },
+ {
+  "name": "Streak",
+  "offers": "Hosted reference pages; description download is switched off",
+  "docs": "https://streak.readme.io/"
+ },
+ {
+  "name": "SugarCRM",
+  "offers": "REST docs as web pages; each instance serves its own help behind sign-in",
+  "docs": "https://support.sugarcrm.com/documentation/"
+ },
+ {
+  "name": "SurveyMonkey",
+  "offers": "Web and Markdown reference; only a partial Microsoft connector file.",
+  "docs": "https://github.com/SurveyMonkey/public_api_docs"
+ },
+ {
+  "name": "Swell",
+  "offers": "Written docs and SDKs only.",
+  "docs": "https://developers.swell.is/"
+ },
+ {
+  "name": "SysAid",
+  "offers": "REST documentation; developer host's robots file unreadable, no public file found",
+  "docs": "https://documentation.sysaid.com/"
+ },
+ {
+  "name": "Syspro",
+  "offers": "HTML business object and OData help; no spec file found",
+  "docs": "https://help.syspro.com/"
+ },
+ {
+  "name": "TalentLMS",
+  "offers": "HTML and PDF reference only",
+  "docs": "https://api.talentlms.com/"
+ },
+ {
+  "name": "TallyPrime",
+  "offers": "XML and JSON requests to the local Tally server, documented as pages only",
+  "docs": "https://help.tallysolutions.com/xml-integration/"
+ },
+ {
+  "name": "Taobao and Tmall",
+  "offers": "Open platform web pages and SDK downloads; no description file found",
+  "docs": "https://open.taobao.com/index.htm"
+ },
+ {
+  "name": "TaxJar",
+  "offers": "Reference pages and client libraries; its openapi repository is empty",
+  "docs": "https://developers.taxjar.com/api/reference/"
+ },
+ {
+  "name": "Teamleader",
+  "offers": "API Blueprint source on GitHub (teamleadercrm/api), not one of the accepted kinds",
+  "docs": "https://developer.focus.teamleader.eu/"
+ },
+ {
+  "name": "TeamSystem",
+  "offers": "Developer site; documentation host unreadable and no public file found",
+  "docs": "https://development.teamsystem.com/"
+ },
+ {
+  "name": "Teamwork",
+  "offers": "Refused: the host of its swagger files fails the robots check (403)",
+  "docs": "https://apidocs.teamwork.com"
+ },
+ {
+  "name": "Telegram Bot API",
+  "offers": "HTML reference only; machine-readable copies found are third-party",
+  "docs": "https://core.telegram.org/bots/api"
+ },
+ {
+  "name": "Tesla Fleet API",
+  "offers": "HTML reference only; no public file found",
+  "docs": "https://developer.tesla.com/docs/fleet-api"
+ },
+ {
+  "name": "The Access Group",
+  "offers": "Developer site unreachable; no public file found",
+  "docs": "https://developer.accessacloud.com/"
+ },
+ {
+  "name": "Tipalti",
+  "offers": "Developer hub and reference pages; no description file found, robots.txt disallows the openapi path tried",
+  "docs": "https://documentation.tipalti.com/reference/introduction"
+ },
+ {
+  "name": "Toast",
+  "offers": "Partner APIs; robots check refused the spec pages",
+  "docs": ""
+ },
+ {
+  "name": "Todoist",
+  "offers": "Refused: developer site robots file forbids fetching",
+  "docs": "https://developer.todoist.com"
+ },
+ {
+  "name": "Tradeshift",
+  "offers": "Script-rendered developer centre, no description file found",
+  "docs": "https://developers.tradeshift.com/docs/api"
+ },
+ {
+  "name": "Travis CI",
+  "offers": "Reference pages only",
+  "docs": "https://developer.travis-ci.com"
+ },
+ {
+  "name": "Trend Micro",
+  "offers": "Vision One reference sits in the product portal",
+  "docs": "https://automation.trendmicro.com/"
+ },
+ {
+  "name": "Trendyol",
+  "offers": "Per-page reference and sample Postman collections; no whole file found",
+  "docs": "https://developers.trendyol.com"
+ },
+ {
+  "name": "TriNet Zenefits",
+  "offers": "ReadMe reference with file download disabled",
+  "docs": "https://developers.zenefits.com/"
+ },
+ {
+  "name": "Trustly",
+  "offers": "Web docs and SDKs; European developer site robots request refused",
+  "docs": "https://amer.developers.trustly.com"
+ },
+ {
+  "name": "Trustpilot",
+  "offers": "HTML reference and a Bruno collection folder without request files in its repository",
+  "docs": "https://developers.trustpilot.com/"
+ },
+ {
+  "name": "Twitch",
+  "offers": "Web reference only; the downloadable files found are unofficial.",
+  "docs": "https://github.com/twitchdev"
+ },
+ {
+  "name": "Typeform",
+  "offers": "Web reference only.",
+  "docs": "https://www.typeform.com/developers/"
+ },
+ {
+  "name": "Uber",
+  "offers": "No public business API description found",
+  "docs": ""
+ },
+ {
+  "name": "Uber Direct",
+  "offers": "Reference pages; no description file found",
+  "docs": "https://developer.uber.com/docs/deliveries"
+ },
+ {
+  "name": "Udemy Business",
+  "offers": "Reference behind a robots refusal",
+  "docs": "https://business-api.udemy.com/"
+ },
+ {
+  "name": "UiPath",
+  "offers": "Swagger served inside each customer's own tenant; no public file found",
+  "docs": "https://docs.uipath.com/orchestrator/automation-cloud/latest/api-guide/read-me"
+ },
+ {
+  "name": "UKG",
+  "offers": "Pro reference pages only; Ready docs blocked by robots",
+  "docs": "https://developer.ukg.com/"
+ },
+ {
+  "name": "Ultimate Kronos timekeeping",
+  "offers": "UKG Pro WFM reference pages only; no file",
+  "docs": "https://developer.ukg.com/wfm/reference"
+ },
+ {
+  "name": "Unit4",
+  "offers": "Swagger from the customer's own web API; HTML reference",
+  "docs": "https://ap.unit4.com/rest.html"
+ },
+ {
+  "name": "Unleashed",
+  "offers": "REST API described in web pages only",
+  "docs": "https://apidocs.unleashedsoftware.com/"
+ },
+ {
+  "name": "Veeva Vault",
+  "offers": "Reference pages and a Postman collection behind Postman's site",
+  "docs": "https://general.veevavault.dev/vault-api/api-reference"
+ },
+ {
+  "name": "Veriff",
+  "offers": "OpenAPI fragments inside single reference pages, no complete file",
+  "docs": "https://devdocs.veriff.com/apidocs"
+ },
+ {
+  "name": "Verizon Connect",
+  "offers": "No public description found",
+  "docs": "https://www.verizonconnect.com"
+ },
+ {
+  "name": "Vertex",
+  "offers": "Robots rules block the registry holding the full OpenAPI files",
+  "docs": "https://developer.vertexinc.com/oseries/"
+ },
+ {
+  "name": "Viber",
+  "offers": "HTML reference only",
+  "docs": "https://developers.viber.com/docs/api/rest-bot-api/"
+ },
+ {
+  "name": "Viva",
+  "offers": "Served through Microsoft Graph and Viva Engage reference pages; no own description file found.",
+  "docs": "https://learn.microsoft.com/en-us/viva/"
+ },
+ {
+  "name": "Vonage Contact Center",
+  "offers": "No contact centre file found; the general Vonage APIs are listed under vonage",
+  "docs": "https://developer.vonage.com/en/api"
+ },
+ {
+  "name": "Vultr (main API)",
+  "offers": "Reference page answered 403; only the IAM file is listed",
+  "docs": "https://github.com/vultr"
+ },
+ {
+  "name": "Vyapar",
+  "offers": "No public API documentation found; docs address did not answer",
+  "docs": "https://docs.vyapar.com"
+ },
+ {
+  "name": "Wafeq",
+  "offers": "Reference pages only; no description file found",
+  "docs": "https://docs.wafeq.com"
+ },
+ {
+  "name": "Walmart Marketplace",
+  "offers": "OpenAPI shown per reference page; no public file found.",
+  "docs": "https://developer.walmart.com/"
+ },
+ {
+  "name": "Wave",
+  "offers": "GraphQL API with a reference page; no schema file published",
+  "docs": "https://developer.waveapps.com/hc/en-us/articles/360019968212-API-Reference"
+ },
+ {
+  "name": "Webfleet",
+  "offers": "WEBFLEET.connect documentation only; no machine-readable file found",
+  "docs": "https://www.webfleet.com"
+ },
+ {
+  "name": "WeChat Pay",
+  "offers": "SDKs, Postman signing script and Markdown docs; no description file",
+  "docs": "https://pay.weixin.qq.com"
+ },
+ {
+  "name": "WeCom",
+  "offers": "Web reference pages only",
+  "docs": "https://developer.work.weixin.qq.com/document/path/90664"
+ },
+ {
+  "name": "Windows 365",
+  "offers": "Cloud PC calls are served through Microsoft Graph, done elsewhere.",
+  "docs": "https://learn.microsoft.com/en-us/graph/api/resources/cloudpc-api-overview"
+ },
+ {
+  "name": "Wix",
+  "offers": "Reference and Markdown pages only; no description file found.",
+  "docs": "https://dev.wix.com/docs"
+ },
+ {
+  "name": "Wiz",
+  "offers": "GraphQL API documented behind sign-in",
+  "docs": "https://www.wiz.io/"
+ },
+ {
+  "name": "WooCommerce",
+  "offers": "Written REST reference pages only; each store serves its own route index.",
+  "docs": "https://woocommerce.github.io/woocommerce-rest-api-docs/"
+ },
+ {
+  "name": "WordPress",
+  "offers": "Each site describes itself at /wp-json; no vendor file",
+  "docs": "https://developer.wordpress.org/rest-api/"
+ },
+ {
+  "name": "Workato",
+  "offers": "Developer API reference as web and markdown pages; no file for it",
+  "docs": "https://docs.workato.com/en/workato-api"
+ },
+ {
+  "name": "Workday Adaptive Planning",
+  "offers": "HTML documentation of the XML API; no schema found",
+  "docs": "https://doc.workday.com/adaptive-planning/"
+ },
+ {
+  "name": "Workhuman",
+  "offers": "No public API documentation found",
+  "docs": "https://www.workhuman.com/"
+ },
+ {
+  "name": "Yardi",
+  "offers": "Partner interfaces only, developer site unreadable",
+  "docs": ""
+ },
+ {
+  "name": "Yonyou",
+  "offers": "Developer portal with web pages; no description file found",
+  "docs": "https://developer.yonyou.com/home"
+ },
+ {
+  "name": "Zabbix",
+  "offers": "JSON-RPC API documented as web pages only",
+  "docs": "https://www.zabbix.com/documentation/current/en/manual/api"
+ },
+ {
+  "name": "Zalando",
+  "offers": "Old schema address answered 403; no other file found",
+  "docs": "https://developers.merchants.zalando.com"
+ },
+ {
+  "name": "Zalo",
+  "offers": "Reference pages only",
+  "docs": "https://developers.zalo.me/docs"
+ },
+ {
+  "name": "Zammad",
+  "offers": "REST reference pages; no description file in the vendor repository",
+  "docs": "https://docs.zammad.org/en/latest/api/intro.html"
+ },
+ {
+  "name": "Zellis",
+  "offers": "No public API documentation found",
+  "docs": "https://www.zellis.com/"
+ },
+ {
+  "name": "Zillow (Bridge)",
+  "offers": "RESO Web API reference; metadata needs a token",
+  "docs": "https://bridgedataoutput.com/docs/platform/"
+ },
+ {
+  "name": "Zip",
+  "offers": "Help centre only, no public description found",
+  "docs": "https://docs.ziphq.com/"
+ },
+ {
+  "name": "Zoho People",
+  "offers": "REST reference pages only; no description file found",
+  "docs": "https://www.zoho.com/people/api/overview.html"
+ },
+ {
+  "name": "Zoho Projects",
+  "offers": "Reference with a per-module YAML button; the address behind it refused a plain fetch (HTTP 400)",
+  "docs": "https://projects.zoho.com/api-docs"
+ },
+ {
+  "name": "Zoho Recruit",
+  "offers": "HTML guide; vendor's recruit-oas repository is empty",
+  "docs": "https://www.zoho.com/recruit/developer-guide/apiv2/"
+ },
+ {
+  "name": "Zoho Sign",
+  "offers": "HTML API reference only; no description file found",
+  "docs": "https://www.zoho.com/sign/api/"
+ },
+ {
+  "name": "Zscaler",
+  "offers": "Web reference and SDKs; no downloadable file found",
+  "docs": "https://automate.zscaler.com/"
+ },
+ {
+  "name": "Zucchetti",
+  "offers": "No public developer documentation or file found",
+  "docs": "https://www.zucchetti.it/"
+ },
+ {
+  "name": "Basware",
+  "offers": "OpenAPI files on api.basware.com, which gives no readable robots file",
+  "docs": "https://api.basware.com/swagger/"
+ },
+ {
+  "name": "Insightly",
+  "offers": "A Swagger file on api.insightly.com, whose robots file cannot be read",
+  "docs": "https://api.insightly.com/v3.1/Help"
+ },
+ {
+  "name": "Paylocity",
+  "offers": "A Swagger file on api.paylocity.com, whose robots file cannot be read",
+  "docs": "https://developer.paylocity.com"
+ },
+ {
+  "name": "JobAdder",
+  "offers": "An OpenAPI file on api.jobadder.com, whose robots file cannot be read",
+  "docs": "https://api.jobadder.com/v2/docs"
+ },
+ {
+  "name": "Pipedream",
+  "offers": "An OpenAPI file that the site's robots file forbids fetching",
+  "docs": "https://pipedream.com/docs/api-reference"
+ },
+ {
+  "name": "Takealot Seller",
+  "offers": "A Swagger file on seller-api.takealot.com, whose robots file cannot be read",
+  "docs": "https://seller-api.takealot.com/api-docs/"
+ },
+ {
+  "name": "ClinicalTrials.gov",
+  "offers": "An OpenAPI file that the site's robots file forbids fetching",
+  "docs": "https://clinicaltrials.gov/data-api/api"
+ },
+ {
+  "name": "Forgejo",
+  "offers": "A Swagger file on codeberg.org, whose robots file forbids fetching; every Forgejo server has its own at /swagger.v1.json",
+  "docs": "https://forgejo.org/docs/latest/user/api-usage/"
+ },
+ {
+  "name": "Berlin Group openFinance",
+  "offers": "OpenAPI files on gitlab.com, whose robots file forbids fetching",
+  "docs": "https://gitlab.com/the-berlin-group/openfinance"
+ },
+ {
+  "name": "Lark (Feishu)",
+  "offers": "Its own list of calls in the repository of its command line tool; no reader for it yet",
+  "docs": "https://open.larksuite.com/document"
+ },
+ {
+  "name": "Alibaba Cloud",
+  "offers": "Its own list of calls per product; no reader for it yet",
+  "docs": "https://api.aliyun.com/"
+ },
+ {
+  "name": "Tencent Cloud",
+  "offers": "Its own list of calls in the repository of its command line tool; no reader for it yet",
+  "docs": "https://github.com/TencentCloud/tencentcloud-cli"
+ },
+ {
+  "name": "Chatwork",
+  "offers": "A RAML file in Japanese; no reader for it yet",
+  "docs": "https://developer.chatwork.com/reference"
+ },
+ {
+  "name": "US Census Data",
+  "offers": "A list of data sets, each with its own list of variables; no description of calls",
+  "docs": "https://www.census.gov/data/developers/guidance/api-user-guide.html"
+ }
+]

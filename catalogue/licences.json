@@ -1,0 +1,1232 @@
+{
+ "AdobeDocs/commerce-webapi": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/AdobeDocs/commerce-webapi/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright 2020 Adobe"
+  ]
+ },
+ "AdobeDocs/marketo-apis": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/AdobeDocs/marketo-apis/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright 2020 Adobe"
+  ]
+ },
+ "Adyen/adyen-openapi": {
+  "licence": "MIT",
+  "url": "https://github.com/Adyen/adyen-openapi/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2017 Adyen bv"
+  ]
+ },
+ "Alfresco/rest-api-explorer": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/Alfresco/rest-api-explorer/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "Asana/openapi": {},
+ "Azure/azure-rest-api-specs": {
+  "licence": "MIT",
+  "url": "https://github.com/Azure/azure-rest-api-specs/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2017 Microsoft"
+  ]
+ },
+ "BambooHR/bhr-api-php": {
+  "licence": "MIT",
+  "url": "https://github.com/BambooHR/bhr-api-php/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2025 BambooHR"
+  ]
+ },
+ "BeyondTrust/terraform-provider-sra": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/BeyondTrust/terraform-provider-sra/blob/HEAD/LICENSE.md",
+  "notice": []
+ },
+ "CMSgov/bcda-app": {
+  "licence": "CC0-1.0",
+  "url": "https://github.com/CMSgov/bcda-app/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "CMSgov/bluebutton-web-server": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/CMSgov/bluebutton-web-server/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright 2015-2018 Videntity Systems, Inc."
+  ]
+ },
+ "DataDog/datadog-api-client-python": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/DataDog/datadog-api-client-python/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "DeepLcom/openapi": {
+  "licence": "MIT",
+  "url": "https://github.com/DeepLcom/openapi/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright 2022 DeepL SE (https://www.deepl.com)"
+  ]
+ },
+ "DelineaXPM/delinea-mcp": {
+  "licence": "MIT",
+  "url": "https://github.com/DelineaXPM/delinea-mcp/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2026 Delinea (originally written by Gal Diskin, 2025)"
+  ]
+ },
+ "Dwolla/dwolla-openapi": {
+  "licence": "MIT",
+  "url": "https://github.com/Dwolla/dwolla-openapi/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2019 Dwolla"
+  ]
+ },
+ "ExpediaGroup/rapid-java-sdk": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/ExpediaGroup/rapid-java-sdk/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright 2019 Expedia, Inc"
+  ]
+ },
+ "ExpediaGroup/xap-java-sdk": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/ExpediaGroup/xap-java-sdk/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "FacturAPI/facturapi-docs": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/FacturAPI/facturapi-docs/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright 2017 Facturapi"
+  ]
+ },
+ "Five9DeveloperProgram/Five9-Cloud-API-Python-SDK": {
+  "licence": "MIT",
+  "url": "https://github.com/Five9DeveloperProgram/Five9-Cloud-API-Python-SDK/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright 2026 Andrew Willey"
+  ]
+ },
+ "Five9DeveloperProgram/Five9-Configuration-Webservices-API-Samples": {
+  "licence": "MIT",
+  "url": "https://github.com/Five9DeveloperProgram/Five9-Configuration-Webservices-API-Samples/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright 2022 Andrew Willey"
+  ]
+ },
+ "FusionAuth/fusionauth-openapi": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/FusionAuth/fusionauth-openapi/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "Geotab/data-intake-gateway": {
+  "licence": "MIT",
+  "url": "https://github.com/Geotab/data-intake-gateway/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright 2021 Geotab Inc."
+  ]
+ },
+ "GoHighLevel/highlevel-api-docs": {
+  "licence": "CC0-1.0",
+  "url": "https://github.com/GoHighLevel/highlevel-api-docs/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "Mastercard/open-banking-us-openapi": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/Mastercard/open-banking-us-openapi/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "Modern-Treasury/modern-treasury-openapi": {
+  "licence": "MIT",
+  "url": "https://github.com/Modern-Treasury/modern-treasury-openapi/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2022 Modern Treasury"
+  ]
+ },
+ "NHSDigital/communications-manager-api": {
+  "licence": "MIT",
+  "url": "https://github.com/NHSDigital/communications-manager-api/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "NHSDigital/e-referrals-service-api": {
+  "licence": "MIT",
+  "url": "https://github.com/NHSDigital/e-referrals-service-api/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "NHSDigital/e-referrals-service-patient-care-api": {
+  "licence": "MIT",
+  "url": "https://github.com/NHSDigital/e-referrals-service-patient-care-api/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "NHSDigital/nhs-app-api": {
+  "licence": "MIT",
+  "url": "https://github.com/NHSDigital/nhs-app-api/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "OpenBankingUK/Commercial-VRP-API-Spec": {},
+ "OpenBankingUK/directory-api-specs": {
+  "licence": "MIT",
+  "url": "https://github.com/OpenBankingUK/directory-api-specs/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2018 Open Banking"
+  ]
+ },
+ "PaddleHQ/paddle-openapi": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/PaddleHQ/paddle-openapi/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "PaloAltoNetworks/pan.dev": {
+  "licence": "MIT",
+  "url": "https://github.com/PaloAltoNetworks/pan.dev/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2021 Palo Alto Networks"
+  ]
+ },
+ "PandaDoc/pandadoc-openapi-specification": {
+  "licence": "MIT",
+  "url": "https://github.com/PandaDoc/pandadoc-openapi-specification/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2021 PandaDoc"
+  ]
+ },
+ "PaystackOSS/openapi": {
+  "licence": "MIT",
+  "url": "https://github.com/PaystackOSS/openapi/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2022 PaystackOSS"
+  ]
+ },
+ "SAP-docs/preview.developer.concur.com": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/SAP-docs/preview.developer.concur.com/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "SAP-samples/byd-api-samples": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/SAP-samples/byd-api-samples/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "SalesforceCommerceCloud/commerce-sdk": {
+  "licence": "BSD-3-Clause",
+  "url": "https://github.com/SalesforceCommerceCloud/commerce-sdk/blob/HEAD/LICENSE.txt",
+  "notice": [
+   "Copyright (c) 2022 Salesforce, Inc."
+  ]
+ },
+ "SalesforceCommerceCloud/commerce-sdk-isomorphic": {
+  "licence": "BSD-3-Clause",
+  "url": "https://github.com/SalesforceCommerceCloud/commerce-sdk-isomorphic/blob/HEAD/LICENSE.txt",
+  "notice": [
+   "Copyright (c) 2023, Salesforce, Inc."
+  ]
+ },
+ "Shopify/hydrogen": {
+  "licence": "MIT",
+  "url": "https://github.com/Shopify/hydrogen/blob/HEAD/LICENSE.md",
+  "notice": [
+   "Copyright 2023-present, Shopify Inc."
+  ]
+ },
+ "SigNoz/signoz": {
+  "licence": "MIT",
+  "url": "https://github.com/SigNoz/signoz/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2020-present SigNoz Inc."
+  ]
+ },
+ "SparkPost/postman-collection": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/SparkPost/postman-collection/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "SquadcastHub/squadcast-sdk-go": {
+  "licence": "MIT",
+  "url": "https://github.com/SquadcastHub/squadcast-sdk-go/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2025 SolarWinds Worldwide, LLC"
+  ]
+ },
+ "Terminal49/API": {
+  "licence": "MIT",
+  "url": "https://github.com/Terminal49/API/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2026 Terminal49, Inc."
+  ]
+ },
+ "Trulioo/sdk-java-v3": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/Trulioo/sdk-java-v3/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "UPS-API/api-documentation": {
+  "licence": "MIT",
+  "url": "https://github.com/UPS-API/api-documentation/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2023 UPS-API"
+  ]
+ },
+ "XeroAPI/Xero-OpenAPI": {
+  "licence": "MIT",
+  "url": "https://github.com/XeroAPI/Xero-OpenAPI/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2017 Xero Developer API"
+  ]
+ },
+ "airwallex/airwallex-openapi": {
+  "licence": "MIT",
+  "url": "https://github.com/airwallex/airwallex-openapi/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2026 Airwallex"
+  ]
+ },
+ "algolia/api-clients-automation": {
+  "licence": "MIT",
+  "url": "https://github.com/algolia/api-clients-automation/blob/HEAD/LICENSE.md",
+  "notice": [
+   "Copyright (c) 2015-present Algolia, Inc."
+  ]
+ },
+ "alpacahq/cli": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/alpacahq/cli/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright 2026 Alpaca"
+  ]
+ },
+ "alphagov/notifications-tech-docs": {
+  "licence": "MIT",
+  "url": "https://github.com/alphagov/notifications-tech-docs/blob/HEAD/LICENCE",
+  "notice": [
+   "Copyright (c) 2017 Crown Copyright (Government Digital Service)"
+  ]
+ },
+ "alphagov/pay-publicapi": {
+  "licence": "MIT",
+  "url": "https://github.com/alphagov/pay-publicapi/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2015 Crown Copyright (Government Digital Service)"
+  ]
+ },
+ "amadeus4dev/amadeus-open-api-specification": {
+  "licence": "MIT",
+  "url": "https://github.com/amadeus4dev/amadeus-open-api-specification/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2017 Amadeus IT Group SA"
+  ]
+ },
+ "amzn/ads-advanced-tools-docs": {
+  "licence": "MIT-0",
+  "url": "https://github.com/amzn/ads-advanced-tools-docs/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "amzn/selling-partner-api-models": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/amzn/selling-partner-api-models/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "argoproj/argo-cd": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/argoproj/argo-cd/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright 2017-2018 The Argo Authors"
+  ]
+ },
+ "asaasdev/postman-collection": {
+  "licence": "MIT",
+  "url": "https://github.com/asaasdev/postman-collection/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2022 Asaas"
+  ]
+ },
+ "auth0/docs-v2": {
+  "licence": "MIT",
+  "url": "https://github.com/auth0/docs-v2/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2025 Auth0"
+  ]
+ },
+ "authorizenet/webhooks-postman-collection": {
+  "licence": "MIT",
+  "url": "https://github.com/authorizenet/webhooks-postman-collection/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2016 Authorize.Net"
+  ]
+ },
+ "autodesk-platform-services/aps-sdk-openapi": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/autodesk-platform-services/aps-sdk-openapi/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "aws/api-models-aws": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/aws/api-models-aws/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "axiomhq/docs": {
+  "licence": "MIT",
+  "url": "https://github.com/axiomhq/docs/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2024 Axiom, Inc."
+  ]
+ },
+ "backstage/backstage": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/backstage/backstage/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright 2020 The Backstage Authors"
+  ]
+ },
+ "basecamp/basecamp-sdk": {
+  "licence": "MIT",
+  "url": "https://github.com/basecamp/basecamp-sdk/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 37signals LLC"
+  ]
+ },
+ "bbernhard/signal-cli-rest-api": {
+  "licence": "MIT",
+  "url": "https://github.com/bbernhard/signal-cli-rest-api/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2020 bbernhard"
+  ]
+ },
+ "blackboard/BBDN-Collab-Postman-REST": {
+  "licence": "MIT",
+  "url": "https://github.com/blackboard/BBDN-Collab-Postman-REST/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2019 Blackboard Inc."
+  ]
+ },
+ "box/box-openapi": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/box/box-openapi/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "browserbase/docs": {},
+ "browserbase/stagehand": {
+  "licence": "MIT",
+  "url": "https://github.com/browserbase/stagehand/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2024 Browserbase Inc."
+  ]
+ },
+ "chargebee/openapi": {
+  "licence": "MIT",
+  "url": "https://github.com/chargebee/openapi/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2023 - Chargebee, Inc. (https://www.chargebee.com)"
+  ]
+ },
+ "chatwoot/chatwoot": {
+  "licence": "MIT",
+  "url": "https://github.com/chatwoot/chatwoot/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2017-2026 Chatwoot Inc."
+  ]
+ },
+ "clerk/openapi-specs": {
+  "licence": "MIT",
+  "url": "https://github.com/clerk/openapi-specs/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2025 Clerk"
+  ]
+ },
+ "cloudbeds/openapi-specs": {
+  "licence": "MIT",
+  "url": "https://github.com/cloudbeds/openapi-specs/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2025 Cloudbeds (http://cloudbeds.com)"
+  ]
+ },
+ "cloudflare/api-schemas": {
+  "licence": "BSD-3-Clause",
+  "url": "https://github.com/cloudflare/api-schemas/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2022, Cloudflare"
+  ]
+ },
+ "coinbase/cdp-sdk": {
+  "licence": "MIT",
+  "url": "https://github.com/coinbase/cdp-sdk/blob/HEAD/LICENSE.md",
+  "notice": [
+   "Copyright (c) 2025 Coinbase"
+  ]
+ },
+ "coinbase/prime-sdk-py": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/coinbase/prime-sdk-py/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright 2024 Coinbase Global, Inc."
+  ]
+ },
+ "conekta/openapi": {
+  "licence": "MIT",
+  "url": "https://github.com/conekta/openapi/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2014 - Conekta, Inc. (https://www.conekta.io)"
+  ]
+ },
+ "coralogix/coralogix-management-sdk": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/coralogix/coralogix-management-sdk/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright [2024] [Coralogix Ltd.]"
+  ]
+ },
+ "cyberark/conjur-openapi-spec": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/cyberark/conjur-openapi-spec/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2020 CyberArk Software Ltd. All rights reserved."
+  ]
+ },
+ "deepgram/deepgram-api-specs": {
+  "licence": "CC-BY-4.0",
+  "url": "https://github.com/deepgram/deepgram-api-specs/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "dialpad/dialpad-python-sdk": {
+  "licence": "MIT",
+  "url": "https://github.com/dialpad/dialpad-python-sdk/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright 2020 Dialpad, Inc."
+  ]
+ },
+ "digitalocean/openapi": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/digitalocean/openapi/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "discord/discord-api-spec": {
+  "licence": "MIT",
+  "url": "https://github.com/discord/discord-api-spec/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright 2023 Discord"
+  ]
+ },
+ "docker/docs": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/docker/docs/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright 2016 Docker, Inc."
+  ]
+ },
+ "docusign/OpenAPI-Specifications": {
+  "licence": "MIT",
+  "url": "https://github.com/docusign/OpenAPI-Specifications/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2017- DocuSign, Inc. (https://www.docusign.com)"
+  ]
+ },
+ "docusign/postman-collections": {
+  "licence": "MIT",
+  "url": "https://github.com/docusign/postman-collections/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2016- DocuSign, Inc. (https://www.docusign.com)"
+  ]
+ },
+ "elastic/elasticsearch-specification": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/elastic/elasticsearch-specification/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright 2021 Elastic and contributors"
+  ]
+ },
+ "elasticpath/composable-frontend": {
+  "licence": "MIT",
+  "url": "https://github.com/elasticpath/composable-frontend/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) Elastic Path Software Inc"
+  ]
+ },
+ "factset/enterprise-sdk": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/factset/enterprise-sdk/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "fattureincloud/openapi-fattureincloud": {
+  "licence": "MIT",
+  "url": "https://github.com/fattureincloud/openapi-fattureincloud/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2021 Fatture in Cloud"
+  ]
+ },
+ "figma/rest-api-spec": {
+  "licence": "MIT",
+  "url": "https://github.com/figma/rest-api-spec/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2023 Figma"
+  ]
+ },
+ "freee/freee-api-schema": {
+  "licence": "MIT",
+  "url": "https://github.com/freee/freee-api-schema/blob/HEAD/MIT-LICENCE",
+  "notice": [
+   "Copyright (c) 2019 freee K.K."
+  ]
+ },
+ "fylein/fyle-platform-docs": {
+  "licence": "MIT",
+  "url": "https://github.com/fylein/fyle-platform-docs/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2020 Fyle Technologies Pvt Ltd"
+  ]
+ },
+ "github/rest-api-description": {
+  "licence": "MIT",
+  "url": "https://github.com/github/rest-api-description/blob/HEAD/LICENSE.md",
+  "notice": [
+   "Copyright (c) 2020 GitHub"
+  ]
+ },
+ "go-gitea/gitea": {
+  "licence": "MIT",
+  "url": "https://github.com/go-gitea/gitea/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2016 The Gitea Authors",
+   "Copyright (c) 2015 The Gogs Authors"
+  ]
+ },
+ "goauthentik/authentik": {
+  "licence": "MIT",
+  "url": "https://github.com/goauthentik/authentik/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2023 Jens Langhammer"
+  ]
+ },
+ "googleapis/google-api-go-client": {
+  "licence": "BSD-3-Clause",
+  "url": "https://github.com/googleapis/google-api-go-client/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2011 Google Inc. All rights reserved."
+  ]
+ },
+ "googlemaps/openapi-specification": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/googlemaps/openapi-specification/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright 2026 Google LLC"
+  ]
+ },
+ "hashicorp/vault-client-go": {
+  "url": "https://github.com/hashicorp/vault-client-go/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright IBM Corp. 2022, 2025"
+  ]
+ },
+ "hellosign/hellosign-openapi": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/hellosign/hellosign-openapi/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2022 Dropbox, Inc."
+  ]
+ },
+ "hmrc/agent-authorisation-api": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/hmrc/agent-authorisation-api/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "hmrc/business-details-api": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/hmrc/business-details-api/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "hmrc/customs-financials-api": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/hmrc/customs-financials-api/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "hmrc/individuals-capital-gains-income-api": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/hmrc/individuals-capital-gains-income-api/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "hmrc/individuals-charges-api": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/hmrc/individuals-charges-api/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "hmrc/individuals-details-api": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/hmrc/individuals-details-api/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "hmrc/individuals-disclosures-api": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/hmrc/individuals-disclosures-api/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "hmrc/individuals-dividends-income-api": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/hmrc/individuals-dividends-income-api/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "hmrc/individuals-employments-api": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/hmrc/individuals-employments-api/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "hmrc/individuals-employments-income-api": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/hmrc/individuals-employments-income-api/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "hmrc/individuals-expenses-api": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/hmrc/individuals-expenses-api/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "hmrc/individuals-foreign-income-api": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/hmrc/individuals-foreign-income-api/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "hmrc/individuals-income-api": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/hmrc/individuals-income-api/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "hmrc/individuals-pensions-income-api": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/hmrc/individuals-pensions-income-api/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "hmrc/individuals-reliefs-api": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/hmrc/individuals-reliefs-api/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "hmrc/individuals-savings-income-api": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/hmrc/individuals-savings-income-api/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "hmrc/individuals-state-benefits-api": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/hmrc/individuals-state-benefits-api/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "hmrc/obligations-api": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/hmrc/obligations-api/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "hmrc/other-deductions-api": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/hmrc/other-deductions-api/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "hmrc/property-business-api": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/hmrc/property-business-api/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "hmrc/self-assessment-accounts-api": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/hmrc/self-assessment-accounts-api/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "hmrc/self-assessment-biss-api": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/hmrc/self-assessment-biss-api/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "hmrc/self-assessment-bsas-api": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/hmrc/self-assessment-bsas-api/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "hmrc/self-assessment-individual-details-api": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/hmrc/self-assessment-individual-details-api/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "hmrc/self-employment-business-api": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/hmrc/self-employment-business-api/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "hmrc/vat-api": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/hmrc/vat-api/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "imagekit-developer/openapi": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/imagekit-developer/openapi/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright 2026 Image Kit"
+  ]
+ },
+ "incident-io/sdk-go": {
+  "licence": "MIT",
+  "url": "https://github.com/incident-io/sdk-go/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2026 incident.io"
+  ]
+ },
+ "intercom/Intercom-OpenAPI": {
+  "licence": "MIT",
+  "url": "https://github.com/intercom/Intercom-OpenAPI/blob/HEAD/LICENSE.md",
+  "notice": [
+   "Copyright (c) 2022 Intercom, Inc."
+  ]
+ },
+ "jamf/RADAR_API_Postman_Collection": {
+  "licence": "MIT",
+  "url": "https://github.com/jamf/RADAR_API_Postman_Collection/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright 2023 JAMF Software, LLC"
+  ]
+ },
+ "jsforce/jsforce": {
+  "licence": "MIT",
+  "url": "https://github.com/jsforce/jsforce/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2011 Shinichi Tomita <shinichi.tomita@gmail.com>;"
+  ]
+ },
+ "juspay/hyperswitch": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/juspay/hyperswitch/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "kintone/openapi-spec": {
+  "licence": "MIT-0",
+  "url": "https://github.com/kintone/openapi-spec/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2026 Cybozu, Inc."
+  ]
+ },
+ "klaviyo/openapi": {
+  "licence": "MIT",
+  "url": "https://github.com/klaviyo/openapi/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2022 Klaviyo"
+  ]
+ },
+ "koyeb/koyeb-api-client-go": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/koyeb/koyeb-api-client-go/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "kubernetes/kubernetes": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/kubernetes/kubernetes/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "langchain-ai/docs": {
+  "licence": "MIT",
+  "url": "https://github.com/langchain-ai/docs/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2025 LangChain"
+  ]
+ },
+ "langfuse/langfuse": {
+  "licence": "MIT",
+  "url": "https://github.com/langfuse/langfuse/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2023-2026 ClickHouse, Inc."
+  ]
+ },
+ "line/line-openapi": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/line/line-openapi/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (C) 2016 LINE Corp."
+  ]
+ },
+ "linear/linear": {
+  "licence": "MIT",
+  "url": "https://github.com/linear/linear/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2019 Linear"
+  ]
+ },
+ "linode/linode-api-openapi": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/linode/linode-api-openapi/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "lithic-com/lithic-openapi": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/lithic-com/lithic-openapi/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "logzio/logz-api": {
+  "licence": "MIT",
+  "url": "https://github.com/logzio/logz-api/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2022 Palo Alto Networks"
+  ]
+ },
+ "medusajs/medusa": {
+  "licence": "MIT",
+  "url": "https://github.com/medusajs/medusa/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2021 Medusajs"
+  ]
+ },
+ "mercadopago/openapi": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/mercadopago/openapi/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "microsoft/PowerBI-CSharp": {
+  "licence": "MIT",
+  "url": "https://github.com/microsoft/PowerBI-CSharp/blob/HEAD/license.txt",
+  "notice": [
+   "Copyright (c) Microsoft Corporation"
+  ]
+ },
+ "microsoft/PowerPlatformConnectors": {
+  "licence": "MIT",
+  "url": "https://github.com/microsoft/PowerPlatformConnectors/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) Microsoft Corporation. All rights reserved."
+  ]
+ },
+ "microsoft/botbuilder-dotnet": {
+  "licence": "MIT",
+  "url": "https://github.com/microsoft/botbuilder-dotnet/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) Microsoft Corporation. All rights reserved."
+  ]
+ },
+ "microsoft/botframework-sdk": {
+  "licence": "MIT",
+  "url": "https://github.com/microsoft/botframework-sdk/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2016 Microsoft"
+  ]
+ },
+ "microsoft/fabric-rest-api-specs": {
+  "licence": "MIT",
+  "url": "https://github.com/microsoft/fabric-rest-api-specs/blob/HEAD/LICENSE.txt",
+  "notice": [
+   "Copyright (c) Microsoft Corporation."
+  ]
+ },
+ "microsoftgraph/msgraph-metadata": {
+  "licence": "MIT",
+  "url": "https://github.com/microsoftgraph/msgraph-metadata/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2018 Microsoft Graph"
+  ]
+ },
+ "miroapp/api-clients": {
+  "licence": "MIT",
+  "url": "https://github.com/miroapp/api-clients/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2022 Miro"
+  ]
+ },
+ "mixpanel/docs": {},
+ "moby/moby": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/moby/moby/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright 2013-2018 Docker, Inc."
+  ]
+ },
+ "mxenabled/openapi": {
+  "licence": "MIT",
+  "url": "https://github.com/mxenabled/openapi/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2021 MX"
+  ]
+ },
+ "netlify/open-api": {
+  "licence": "MIT",
+  "url": "https://github.com/netlify/open-api/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2016 Netlify."
+  ]
+ },
+ "npm/api-documentation": {
+  "licence": "CC-BY-4.0",
+  "url": "https://github.com/npm/api-documentation/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "okta/okta-management-openapi-spec": {},
+ "onfido/onfido-openapi-spec": {},
+ "onshape-public/go-client": {
+  "licence": "MIT",
+  "url": "https://github.com/onshape-public/go-client/blob/HEAD/LICENSE.md",
+  "notice": [
+   "Copyright (c) 2022 Onshape Inc. Public Repositories"
+  ]
+ },
+ "openai/openai-openapi": {
+  "licence": "MIT",
+  "url": "https://github.com/openai/openai-openapi/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) OpenAI (https://openai.com)"
+  ]
+ },
+ "opentext/OT-CMS-postman-collections": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/opentext/OT-CMS-postman-collections/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "opsgenie/opsgenie-oas": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/opsgenie/opsgenie-oas/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "ory/hydra": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/ory/hydra/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "ory/keto": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/ory/keto/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "ory/kratos": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/ory/kratos/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "paypal/paypal-rest-api-specifications": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/paypal/paypal-rest-api-specifications/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright 2023 PayPal"
+  ]
+ },
+ "persona-id/persona-openapi": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/persona-id/persona-openapi/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "pinecone-io/pinecone-api": {},
+ "pingidentity/pingone-openapi-specifications": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/pingidentity/pingone-openapi-specifications/blob/HEAD/LICENSE.md",
+  "notice": []
+ },
+ "pinterest/api-description": {
+  "licence": "MIT",
+  "url": "https://github.com/pinterest/api-description/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright © 2021 Pinterest, Inc."
+  ]
+ },
+ "prometheus/alertmanager": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/prometheus/alertmanager/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "prometheus/prometheus": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/prometheus/prometheus/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "qdrant/qdrant": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/qdrant/qdrant/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright 2026 Qdrant Solutions GmbH"
+  ]
+ },
+ "recurly/recurly-client-python": {
+  "licence": "MIT",
+  "url": "https://github.com/recurly/recurly-client-python/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2019 Recurly, Inc."
+  ]
+ },
+ "resend/resend-openapi": {
+  "licence": "MIT",
+  "url": "https://github.com/resend/resend-openapi/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright 2026 Plus Five Five, Inc"
+  ]
+ },
+ "ringcentral/engage-digital-api-docs": {
+  "licence": "MIT",
+  "url": "https://github.com/ringcentral/engage-digital-api-docs/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2019-2021 RingCentral, Inc.",
+   "Copyright (c) 2015-2018 Dimelo"
+  ]
+ },
+ "ringcentral/engage-voice-api-docs": {
+  "licence": "MIT",
+  "url": "https://github.com/ringcentral/engage-voice-api-docs/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 1999-2021 RingCentral, Inc."
+  ]
+ },
+ "rootlyhq/rootly-go": {
+  "licence": "MIT",
+  "url": "https://github.com/rootlyhq/rootly-go/blob/HEAD/LICENCE",
+  "notice": [
+   "Copyright 2025 Rootly Inc."
+  ]
+ },
+ "sailpoint-oss/api-specs": {
+  "licence": "MIT",
+  "url": "https://github.com/sailpoint-oss/api-specs/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2022 SailPoint"
+  ]
+ },
+ "saleor/saleor": {
+  "licence": "BSD-3-Clause",
+  "url": "https://github.com/saleor/saleor/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2020-2023, Saleor Commerce",
+   "Copyright (c) 2010-2020, Mirumee Software"
+  ]
+ },
+ "semrush/app-center-openapi": {
+  "licence": "MIT",
+  "url": "https://github.com/semrush/app-center-openapi/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright ©, 2023, Semrush Inc. (written by Mykola Kalion, Andrew Vorobyev,"
+  ]
+ },
+ "shopware/admin-api-reference": {},
+ "shopware/store-api-reference": {},
+ "slackapi/node-slack-sdk": {
+  "licence": "MIT",
+  "url": "https://github.com/slackapi/node-slack-sdk/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2014- Slack Technologies, LLC"
+  ]
+ },
+ "snowflakedb/snowflake-rest-api-specs": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/snowflakedb/snowflake-rest-api-specs/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2023 Snowflake Inc."
+  ]
+ },
+ "spree/spree": {
+  "licence": "BSD-3-Clause",
+  "url": "https://github.com/spree/spree/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2024-present, Vendo Sp. z o.o., Vendo Connect Inc.",
+   "Copyright (c) 2015-2024, Spark Solutions Sp. z o.o.",
+   "Copyright (c) 2007-2015, Spree Commerce Inc."
+  ]
+ },
+ "square/connect-api-specification": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/square/connect-api-specification/blob/HEAD/LICENSE.txt",
+  "notice": []
+ },
+ "stripe/openapi": {
+  "licence": "MIT",
+  "url": "https://github.com/stripe/openapi/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2011- Stripe, Inc. (https://stripe.com)"
+  ]
+ },
+ "stytchauth/stytch-management-openapi": {
+  "licence": "MIT",
+  "url": "https://github.com/stytchauth/stytch-management-openapi/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2025 Stytch"
+  ]
+ },
+ "stytchauth/stytch-openapi": {
+  "licence": "MIT",
+  "url": "https://github.com/stytchauth/stytch-openapi/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2025 Stytch"
+  ]
+ },
+ "sumup/sumup-openapi": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/sumup/sumup-openapi/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright 2019 SumUp Ltd"
+  ]
+ },
+ "supabase/supabase": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/supabase/supabase/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright 2024 Supabase"
+  ]
+ },
+ "tableau/VizQL-Data-Service": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/tableau/VizQL-Data-Service/blob/HEAD/LICENSE.txt",
+  "notice": [
+   "Copyright (c) 2024 Salesforce, Inc."
+  ]
+ },
+ "team-plain/sdk": {
+  "licence": "MIT",
+  "url": "https://github.com/team-plain/sdk/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2025 Not Just Tickets Ltd."
+  ]
+ },
+ "tiktok/tiktok-business-api-sdk": {
+  "licence": "MIT",
+  "url": "https://github.com/tiktok/tiktok-business-api-sdk/blob/HEAD/LICENSE.md",
+  "notice": [
+   "Copyright 2023 TikTok Pte. Ltd."
+  ]
+ },
+ "totvs/apis": {},
+ "traccar/traccar": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/traccar/traccar/blob/HEAD/LICENSE.txt",
+  "notice": []
+ },
+ "twilio/sendgrid-oai": {
+  "licence": "MIT",
+  "url": "https://github.com/twilio/sendgrid-oai/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2024 Twilio"
+  ]
+ },
+ "twilio/twilio-oai": {
+  "licence": "MIT",
+  "url": "https://github.com/twilio/twilio-oai/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (C) 2023, Twilio, Inc. <help@twilio.com>"
+  ]
+ },
+ "upstash/docs": {},
+ "weaviate/weaviate": {
+  "url": "https://github.com/weaviate/weaviate/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright Weaviate BV 2026-present, all rights reserved, and is only"
+  ]
+ },
+ "webex/webex-openapi-specs": {
+  "licence": "CC-BY-4.0",
+  "url": "https://github.com/webex/webex-openapi-specs/blob/HEAD/LICENSE",
+  "notice": []
+ },
+ "webflow/openapi-spec": {
+  "licence": "MIT",
+  "url": "https://github.com/webflow/openapi-spec/blob/HEAD/LICENSE",
+  "notice": [
+   "Copyright (c) 2024 Webflow"
+  ]
+ },
+ "workos/openapi-spec": {
+  "licence": "MIT",
+  "url": "https://github.com/workos/openapi-spec/blob/HEAD/LICENSE.txt",
+  "notice": [
+   "Copyright (c) 2025 WorkOS"
+  ]
+ },
+ "zulip/zulip": {
+  "licence": "Apache-2.0",
+  "url": "https://github.com/zulip/zulip/blob/HEAD/LICENSE",
+  "notice": []
+ }
+}

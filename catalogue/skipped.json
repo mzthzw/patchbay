@@ -1,0 +1,2796 @@
+{
+ "alegra-pages": {
+  "a parameter points at nothing: #/paths/~1payments~1%7Bid%7D/get/parameters/0": [
+   "PUT /payments/{id}",
+   "DELETE /payments/{id}",
+   "POST /payments/{id}/void",
+   "POST /payments/{id}/open",
+   "POST /payments/{id}/attachment"
+  ]
+ },
+ "amazon-ads-api": {
+  "the same call as one before it": [
+   "Auth / Access token from refresh token",
+   "Amazon Marketing Cloud / Administration / Instances / Gets advertiser information about the requested AMC instance",
+   "Amazon Marketing Cloud / Reporting / Workflows / Create a workflow with custom parameters",
+   "Sponsored Products / Campaigns / List campaigns",
+   "Sponsored Brands / Campaigns / List campaigns",
+   "Sponsored Display / Campaigns / List campaigns",
+   "Budget rules / SP / Create budget rules",
+   "Budget rules / SP / Get recommended events",
+   "Budget rules / SP / All budget rules",
+   "Budget rules / SP / Rules associated with a campaign",
+   "Budget rules / SB / Associate budget rules to campaign",
+   "Budget rules / SB / Update budget rules",
+   "Budget usage / Sponsored Brands",
+   "Exports / Request ad export"
+  ]
+ },
+ "amazon-ads-unified": {
+  "the same call as one before it": [
+   "Auth / Access token from refresh token"
+  ]
+ },
+ "apaleo-booking": {
+  "asks about a call, does no work": [
+   "HEAD /booking/v1/blocks/{id}",
+   "HEAD /booking/v1/groups/{id}"
+  ]
+ },
+ "apaleo-finance": {
+  "asks about a call, does no work": [
+   "HEAD /finance/v1/folios/{id}"
+  ]
+ },
+ "apaleo-inventory": {
+  "asks about a call, does no work": [
+   "HEAD /inventory/v1/properties/{id}",
+   "HEAD /inventory/v1/units/{id}",
+   "HEAD /inventory/v1/unit-attributes/{id}",
+   "HEAD /inventory/v1/unit-groups/{id}"
+  ]
+ },
+ "apaleo-operations": {
+  "asks about a call, does no work": [
+   "HEAD /operations/v1/maintenances/{id}"
+  ]
+ },
+ "apaleo-rateplan": {
+  "asks about a call, does no work": [
+   "HEAD /rateplan/v1/rate-plans/{id}",
+   "HEAD /rateplan/v1/services/{id}"
+  ]
+ },
+ "apaleo-settings": {
+  "asks about a call, does no work": [
+   "HEAD /settings/v1/sub-accounts/{id}",
+   "HEAD /settings/v1/market-segments/{id}"
+  ]
+ },
+ "apify-api": {
+  "asks about a call, does no work": [
+   "HEAD /v2/key-value-stores/{storeId}/records/{recordKey}",
+   "HEAD /v2/datasets/{datasetId}/items"
+  ]
+ },
+ "asaas-api": {
+  "the same call as one before it": [
+   "Cobranças / Criar cobrança com cartão de crédito",
+   "Cobranças / Criar uma cobrança parcelada",
+   "Cobranças / Criar cobrança com split",
+   "Assinaturas / Criar assinatura com cartão de crédito",
+   "Assinaturas / Atualizar configuração para emissão de notas fiscais",
+   "Transferências / Transferir para conta bancária via Pix manual",
+   "Transferências / Transferir via Pix com Chave",
+   "Transferências / Transferir para conta bancária via Pix manual (agendado)",
+   "Transferências / Transferir para conta ASAAS",
+   "Pix / Listar transações"
+  ]
+ },
+ "authorize-net-webhooks": {
+  "the same call as one before it": [
+   "Get Notifications by Date"
+  ]
+ },
+ "autodesk-modelderivative": {
+  "asks about a call, does no work": [
+   "HEAD /modelderivative/v2/designdata/{urn}/manifest/{derivativeUrn}"
+  ]
+ },
+ "axiom-edge-query": {
+  "asks about a call, does no work": [
+   "OPTIONS /query/_mpl"
+  ]
+ },
+ "azure-app-configuration-settings": {
+  "asks about a call, does no work": [
+   "HEAD /keys",
+   "HEAD /kv",
+   "HEAD /kv/{key}",
+   "HEAD /labels",
+   "HEAD /revisions",
+   "HEAD /snapshots",
+   "HEAD /snapshots/{name}"
+  ]
+ },
+ "azure-blob-storage-blob": {
+  "asks about a call, does no work": [
+   "HEAD /{containerName}/{blob}"
+  ]
+ },
+ "azure-blob-storage-data-lake": {
+  "asks about a call, does no work": [
+   "HEAD /{filesystem}",
+   "HEAD /{filesystem}/{path}"
+  ]
+ },
+ "azure-blob-storage-files": {
+  "asks about a call, does no work": [
+   "HEAD /{shareName}/{directory}/{fileName}",
+   "HEAD /{shareName}"
+  ]
+ },
+ "azure-container-registry-registry": {
+  "asks about a call, does no work": [
+   "HEAD /v2/{name}/blobs/{digest}",
+   "HEAD /v2/{name}/blobs/{digest}?_overload=checkChunkExists"
+  ]
+ },
+ "azure-devops-graph": {
+  "asks about a call, does no work": [
+   "HEAD /{organization}/_apis/graph/memberships/{subjectDescriptor}/{containerDescriptor}"
+  ]
+ },
+ "azure-devops-symbol": {
+  "asks about a call, does no work": [
+   "HEAD /{organization}/_apis/symbol/client"
+  ]
+ },
+ "azure-devops-wit-work-item-tracking": {
+  "asks about a call, does no work": [
+   "HEAD /{organization}/{project}/{team}/_apis/wit/wiql/{id}"
+  ]
+ },
+ "azure-resource-manager-api-management": {
+  "asks about a call, does no work": [
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/workspaces/{workspaceId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/workspaces/{workspaceId}/policies/{policyId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/workspaces/{workspaceId}/namedValues/{namedValueId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/workspaces/{workspaceId}/schemas/{schemaId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/workspaces/{workspaceId}/notifications/{notificationName}/recipientUsers/{userId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/workspaces/{workspaceId}/notifications/{notificationName}/recipientEmails/{email}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/workspaces/{workspaceId}/policyFragments/{id}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/workspaces/{workspaceId}/groups/{groupId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/workspaces/{workspaceId}/groups/{groupId}/users/{userId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/workspaces/{workspaceId}/subscriptions/{sid}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/workspaces/{workspaceId}/apiVersionSets/{versionSetId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/workspaces/{workspaceId}/apis/{apiId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/workspaces/{workspaceId}/apis/{apiId}/releases/{releaseId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/workspaces/{workspaceId}/apis/{apiId}/operations/{operationId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/workspaces/{workspaceId}/apis/{apiId}/operations/{operationId}/policies/{policyId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/workspaces/{workspaceId}/apis/{apiId}/policies/{policyId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/workspaces/{workspaceId}/apis/{apiId}/schemas/{schemaId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/workspaces/{workspaceId}/products/{productId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/workspaces/{workspaceId}/products/{productId}/policies/{policyId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/workspaces/{workspaceId}/tags/{tagId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/apis/{apiId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/apis/{apiId}/releases/{releaseId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/apis/{apiId}/operations/{operationId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/apis/{apiId}/operations/{operationId}/policies/{policyId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/apis/{apiId}/operations/{operationId}/tags/{tagId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/apis/{apiId}/resolvers/{resolverId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/apis/{apiId}/resolvers/{resolverId}/policies/{policyId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/apis/{apiId}/policies/{policyId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/apis/{apiId}/schemas/{schemaId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/apis/{apiId}/diagnostics/{diagnosticId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/apis/{apiId}/issues/{issueId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/apis/{apiId}/issues/{issueId}/comments/{commentId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/apis/{apiId}/issues/{issueId}/attachments/{attachmentId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/apis/{apiId}/tagDescriptions/{tagDescriptionId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/apis/{apiId}/tags/{tagId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/apis/{apiId}/wikis/default",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/products/{productId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/products/{productId}/apis/{apiId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/products/{productId}/groups/{groupId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/products/{productId}/policies/{policyId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/products/{productId}/tags/{tagId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/products/{productId}/wikis/default",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/gateways/{gatewayId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/gateways/{gatewayId}/hostnameConfigurations/{hcId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/gateways/{gatewayId}/apis/{apiId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/gateways/{gatewayId}/certificateAuthorities/{certificateId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/tags/{tagId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/portalsettings/signin",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/portalsettings/signup",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/portalsettings/delegation",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/tenant/{accessName}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/users/{userId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/workspaces/{workspaceId}/diagnostics/{diagnosticId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/workspaces/{workspaceId}/apis/{apiId}/diagnostics/{diagnosticId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/notifications/{notificationName}/recipientUsers/{userId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/notifications/{notificationName}/recipientEmails/{email}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/groups/{groupId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/groups/{groupId}/users/{userId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/contentTypes/{contentTypeId}/contentItems/{contentItemId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/subscriptions/{sid}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/namedValues/{namedValueId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/authorizationServers/{authsid}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/backends/{backendId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/identityProviders/{identityProviderName}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/openidConnectProviders/{opid}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/apiVersionSets/{versionSetId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/caches/{cacheId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/certificates/{certificateId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/diagnostics/{diagnosticId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/documentations/{documentationId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/templates/{templateName}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/loggers/{loggerId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/policyFragments/{id}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/policyRestrictions/{policyRestrictionId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/workspaces/{workspaceId}/backends/{backendId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/workspaces/{workspaceId}/certificates/{certificateId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/workspaces/{workspaceId}/loggers/{loggerId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/policies/{policyId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/portalconfigs/{portalConfigId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/portalRevisions/{portalRevisionId}",
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ApiManagement/service/{serviceName}/schemas/{schemaId}"
+  ]
+ },
+ "azure-resource-manager-cosmos-db": {
+  "asks about a call, does no work": [
+   "HEAD /providers/Microsoft.DocumentDB/databaseAccountNames/{accountName}"
+  ]
+ },
+ "azure-resource-manager-resources": {
+  "asks about a call, does no work": [
+   "HEAD /{scope}/providers/Microsoft.Resources/deployments/{deploymentName}",
+   "HEAD /providers/Microsoft.Management/managementGroups/{groupId}/providers/Microsoft.Resources/deployments/{deploymentName}",
+   "HEAD /providers/Microsoft.Resources/deployments/{deploymentName}",
+   "HEAD /subscriptions/{subscriptionId}/providers/Microsoft.Resources/deployments/{deploymentName}",
+   "HEAD /subscriptions/{subscriptionId}/resourcegroups/{resourceGroupName}/providers/Microsoft.Resources/deployments/{deploymentName}",
+   "HEAD /{resourceId}",
+   "HEAD /subscriptions/{subscriptionId}/resourcegroups/{resourceGroupName}",
+   "HEAD /subscriptions/{subscriptionId}/resourcegroups/{resourceGroupName}/providers/{resourceProviderNamespace}/{parentResourcePath}/{resourceType}/{resourceName}"
+  ]
+ },
+ "azure-resource-manager-security-center": {
+  "asks about a call, does no work": [
+   "HEAD /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.Security/privateLinks/{privateLinkName}"
+  ]
+ },
+ "boomi-aft-content": {
+  "asks about a call, does no work": [
+   "OPTIONS /api/Files/1.0/Content"
+  ]
+ },
+ "boomi-control-plane": {
+  "asks about a call, does no work": [
+   "HEAD /error",
+   "OPTIONS /error"
+  ]
+ },
+ "box-platform": {
+  "asks about a call, does no work": [
+   "OPTIONS /files/content",
+   "OPTIONS /events"
+  ]
+ },
+ "braze-endpoints": {
+  "the same call as one before it": [
+   "Subscription Groups / SMS / List User's  Subscription Group Status - SMS",
+   "Subscription Groups / SMS / List User's Subscription Group - SMS",
+   "Subscription Groups / SMS / Update User's Subscription Group Status - SMS"
+  ]
+ },
+ "brex-webhooks": {
+  "an event whose name as it arrives is not given": [
+   "/x-webhooks/accountingRecordReadyForExport"
+  ]
+ },
+ "cisco-umbrella-api": {
+  "the same call as one before it": [
+   "Deployments / 5. Tunnels / Get All Sites",
+   "Deployments / 6. Tagging / Remove Tags from Devices",
+   "Reports / Utility / Networks",
+   "Reports / Utility / Mobile Devices",
+   "Reports / Utility / AD Users",
+   "Reports / App Discovery / App Risk Details"
+  ]
+ },
+ "cisco-umbrella-secure-access": {
+  "the same call as one before it": [
+   "Admin / VPN Sessions / Remove a Users VPN Sessions",
+   "Admin / VPN Sessions / Remove Multiple Users VPN Sessions Copy",
+   "Policies / Rules / Example: Destination Lists and Roaming Computers / List Roaming Computers",
+   "Policies / Rules / Example: Destination Lists and Roaming Computers / List all Destination Lists",
+   "Policies / Rules / Example: Tunnels and Public Applications / Find a Rule",
+   "Policies / Rules / Example: Tunnels and Public Applications / Get the Rule Details",
+   "Policies / Rules / Example: Tunnels and Public Applications / List Tunnel Groups",
+   "Policies / Rules / Example: Tunnels and Public Applications / Update a Rule",
+   "Policies / Rules / List all Rules",
+   "Policies / Rules / Get a Specific Rule",
+   "Policies / Rules / Update a Rule",
+   "Policies / Application Lists / List all Application Lists",
+   "Policies / Application Lists / Get a specific Application List",
+   "Policies / Do Not Decrypt Lists / DnD List - Collection",
+   "Policies / Do Not Decrypt Lists / DnD List - Single",
+   "Policies / Do Not Decrypt Lists / Create DnD List",
+   "Policies / Do Not Decrypt Lists / Create DnD List Copy",
+   "Policies / Do Not Decrypt Lists / Create DnD List 500",
+   "Policies / Do Not Decrypt Lists / Update DnD List",
+   "Policies / Do Not Decrypt Lists / Update DnD List Copy",
+   "Policies / Do Not Decrypt Lists / Update DnD List 500. Add",
+   "Policies / Do Not Decrypt Lists / Update DnD List 500 Remove",
+   "Policies / Do Not Decrypt Lists / Delete DnD List",
+   "Policies / Security Profiles / Security Profiles Collection",
+   "Policies / Security Profiles / Security Profiles Collection - no meta data",
+   "Policies / Security Profiles / Security Profiles - Single",
+   "Policies / Security Profiles / Security Profiles - Single Copy",
+   "Policies / Security Profiles / Security Profiles",
+   "Policies / Security Profiles / Security Profiles Update",
+   "Policies / Security Profiles / Security Profiles Delete",
+   "Policies / Threat Categories / Threat Categories",
+   "Reports / Destinations / Top Destinations Proxy",
+   "Reports / Destinations / Top Destinations Firewall",
+   "Reports / Total Requests / Total Requests Proxy",
+   "Reports / Total Requests / Total Requests Firewall",
+   "Reports / Utility / Networks",
+   "Reports / Utility / Mobile Devices",
+   "Reports / Utility / AD Users",
+   "Reports / App Discovery / App Risk Details",
+   "Reports / Total Requests"
+  ]
+ },
+ "codat-assess": {
+  "an event whose name as it arrives is not given": [
+   "Account categories updated"
+  ]
+ },
+ "codat-bank-feeds-v2": {
+  "an event whose name as it arrives is not given": [
+   "Client rate limit reached",
+   "Client rate limit reset"
+  ]
+ },
+ "codat-lending": {
+  "an event whose name as it arrives is not given": [
+   "Account categories updated"
+  ]
+ },
+ "codat-sync-payroll": {
+  "an event whose name as it arrives is not given": [
+   "Client rate limit reached",
+   "Client rate limit reset"
+  ]
+ },
+ "commercetools-api": {
+  "asks about a call, does no work": [
+   "HEAD /{projectKey}",
+   "HEAD /{projectKey}/api-clients",
+   "HEAD /{projectKey}/api-clients/{ID}",
+   "HEAD /{projectKey}/as-associate/{associateId}/business-units",
+   "HEAD /{projectKey}/as-associate/{associateId}/business-units/key={key}",
+   "HEAD /{projectKey}/as-associate/{associateId}/business-units/{ID}",
+   "HEAD /{projectKey}/as-associate/{associateId}/in-business-unit/key={businessUnitKey}/carts",
+   "HEAD /{projectKey}/as-associate/{associateId}/in-business-unit/key={businessUnitKey}/carts/key={key}",
+   "HEAD /{projectKey}/as-associate/{associateId}/in-business-unit/key={businessUnitKey}/carts/{ID}",
+   "HEAD /{projectKey}/as-associate/{associateId}/in-business-unit/key={businessUnitKey}/orders",
+   "HEAD /{projectKey}/as-associate/{associateId}/in-business-unit/key={businessUnitKey}/orders/order-number={orderNumber}",
+   "HEAD /{projectKey}/as-associate/{associateId}/in-business-unit/key={businessUnitKey}/orders/{ID}",
+   "HEAD /{projectKey}/as-associate/{associateId}/in-business-unit/key={businessUnitKey}/quote-requests",
+   "HEAD /{projectKey}/as-associate/{associateId}/in-business-unit/key={businessUnitKey}/quote-requests/key={key}",
+   "HEAD /{projectKey}/as-associate/{associateId}/in-business-unit/key={businessUnitKey}/quote-requests/{ID}",
+   "HEAD /{projectKey}/as-associate/{associateId}/in-business-unit/key={businessUnitKey}/quotes",
+   "HEAD /{projectKey}/as-associate/{associateId}/in-business-unit/key={businessUnitKey}/quotes/key={key}",
+   "HEAD /{projectKey}/as-associate/{associateId}/in-business-unit/key={businessUnitKey}/quotes/{ID}",
+   "HEAD /{projectKey}/as-associate/{associateId}/in-business-unit/key={businessUnitKey}/shopping-lists",
+   "HEAD /{projectKey}/as-associate/{associateId}/in-business-unit/key={businessUnitKey}/shopping-lists/key={key}",
+   "HEAD /{projectKey}/as-associate/{associateId}/in-business-unit/key={businessUnitKey}/shopping-lists/{ID}",
+   "HEAD /{projectKey}/associate-roles",
+   "HEAD /{projectKey}/associate-roles/key={key}",
+   "HEAD /{projectKey}/associate-roles/{ID}",
+   "HEAD /{projectKey}/attribute-groups",
+   "HEAD /{projectKey}/attribute-groups/key={key}",
+   "HEAD /{projectKey}/attribute-groups/{ID}",
+   "HEAD /{projectKey}/business-units",
+   "HEAD /{projectKey}/business-units/key={key}",
+   "HEAD /{projectKey}/business-units/search",
+   "HEAD /{projectKey}/business-units/{ID}",
+   "HEAD /{projectKey}/cart-discounts",
+   "HEAD /{projectKey}/cart-discounts/key={key}",
+   "HEAD /{projectKey}/cart-discounts/{ID}",
+   "HEAD /{projectKey}/carts",
+   "HEAD /{projectKey}/carts/customer-id={customerId}",
+   "HEAD /{projectKey}/carts/key={key}",
+   "HEAD /{projectKey}/carts/{ID}",
+   "HEAD /{projectKey}/categories",
+   "HEAD /{projectKey}/categories/key={key}",
+   "HEAD /{projectKey}/categories/{ID}",
+   "HEAD /{projectKey}/channels",
+   "HEAD /{projectKey}/channels/key={key}",
+   "HEAD /{projectKey}/channels/{ID}",
+   "HEAD /{projectKey}/custom-objects",
+   "HEAD /{projectKey}/customer-groups",
+   "HEAD /{projectKey}/customer-groups/key={key}",
+   "HEAD /{projectKey}/customer-groups/{ID}",
+   "HEAD /{projectKey}/customers",
+   "HEAD /{projectKey}/customers/key={key}",
+   "HEAD /{projectKey}/customers/search",
+   "HEAD /{projectKey}/customers/{ID}",
+   "HEAD /{projectKey}/discount-codes",
+   "HEAD /{projectKey}/discount-codes/key={key}",
+   "HEAD /{projectKey}/discount-codes/{ID}",
+   "HEAD /{projectKey}/discount-groups",
+   "HEAD /{projectKey}/discount-groups/key={key}",
+   "HEAD /{projectKey}/discount-groups/{ID}",
+   "HEAD /{projectKey}/extensions",
+   "HEAD /{projectKey}/extensions/key={key}",
+   "HEAD /{projectKey}/extensions/{ID}",
+   "HEAD /{projectKey}/in-store/key={storeKey}/business-units",
+   "HEAD /{projectKey}/in-store/key={storeKey}/business-units/key={key}",
+   "HEAD /{projectKey}/in-store/key={storeKey}/business-units/{ID}",
+   "HEAD /{projectKey}/in-store/key={storeKey}/cart-discounts",
+   "HEAD /{projectKey}/in-store/key={storeKey}/cart-discounts/key={key}",
+   "HEAD /{projectKey}/in-store/key={storeKey}/cart-discounts/{ID}",
+   "HEAD /{projectKey}/in-store/key={storeKey}/carts",
+   "HEAD /{projectKey}/in-store/key={storeKey}/carts/customer-id={customerId}",
+   "HEAD /{projectKey}/in-store/key={storeKey}/carts/key={key}",
+   "HEAD /{projectKey}/in-store/key={storeKey}/carts/{ID}",
+   "HEAD /{projectKey}/in-store/key={storeKey}/categories",
+   "HEAD /{projectKey}/in-store/key={storeKey}/categories/key={key}",
+   "HEAD /{projectKey}/in-store/key={storeKey}/categories/{ID}",
+   "HEAD /{projectKey}/in-store/key={storeKey}/customers",
+   "HEAD /{projectKey}/in-store/key={storeKey}/customers/key={key}",
+   "HEAD /{projectKey}/in-store/key={storeKey}/customers/{ID}",
+   "HEAD /{projectKey}/in-store/key={storeKey}/discount-codes",
+   "HEAD /{projectKey}/in-store/key={storeKey}/discount-codes/key={key}",
+   "HEAD /{projectKey}/in-store/key={storeKey}/discount-codes/{ID}",
+   "HEAD /{projectKey}/in-store/key={storeKey}/me/active-cart",
+   "HEAD /{projectKey}/in-store/key={storeKey}/me/carts",
+   "HEAD /{projectKey}/in-store/key={storeKey}/me/carts/{ID}",
+   "HEAD /{projectKey}/in-store/key={storeKey}/me/orders",
+   "HEAD /{projectKey}/in-store/key={storeKey}/me/orders/{ID}",
+   "HEAD /{projectKey}/in-store/key={storeKey}/me/shopping-lists",
+   "HEAD /{projectKey}/in-store/key={storeKey}/me/shopping-lists/key={key}",
+   "HEAD /{projectKey}/in-store/key={storeKey}/me/shopping-lists/{ID}",
+   "HEAD /{projectKey}/in-store/key={storeKey}/orders",
+   "HEAD /{projectKey}/in-store/key={storeKey}/orders/order-number={orderNumber}",
+   "HEAD /{projectKey}/in-store/key={storeKey}/orders/{ID}",
+   "HEAD /{projectKey}/in-store/key={storeKey}/product-projections/key={key}",
+   "HEAD /{projectKey}/in-store/key={storeKey}/product-projections/{ID}",
+   "HEAD /{projectKey}/in-store/key={storeKey}/quote-requests",
+   "HEAD /{projectKey}/in-store/key={storeKey}/quote-requests/key={key}",
+   "HEAD /{projectKey}/in-store/key={storeKey}/quote-requests/{ID}",
+   "HEAD /{projectKey}/in-store/key={storeKey}/quotes",
+   "HEAD /{projectKey}/in-store/key={storeKey}/quotes/key={key}",
+   "HEAD /{projectKey}/in-store/key={storeKey}/quotes/{ID}",
+   "HEAD /{projectKey}/in-store/key={storeKey}/shipping-methods/matching-cart",
+   "HEAD /{projectKey}/in-store/key={storeKey}/shopping-lists",
+   "HEAD /{projectKey}/in-store/key={storeKey}/shopping-lists/key={key}",
+   "HEAD /{projectKey}/in-store/key={storeKey}/shopping-lists/{ID}",
+   "HEAD /{projectKey}/in-store/key={storeKey}/staged-quotes",
+   "HEAD /{projectKey}/in-store/key={storeKey}/staged-quotes/key={key}",
+   "HEAD /{projectKey}/in-store/key={storeKey}/staged-quotes/{ID}",
+   "HEAD /{projectKey}/in-store/key={storeKey}/variant-projections",
+   "HEAD /{projectKey}/in-store/key={storeKey}/variant-projections/key={key}",
+   "HEAD /{projectKey}/in-store/key={storeKey}/variant-projections/{ID}",
+   "HEAD /{projectKey}/inventory",
+   "HEAD /{projectKey}/inventory/key={key}",
+   "HEAD /{projectKey}/inventory/{ID}",
+   "HEAD /{projectKey}/me/active-cart",
+   "HEAD /{projectKey}/me/business-units",
+   "HEAD /{projectKey}/me/business-units/key={key}",
+   "HEAD /{projectKey}/me/business-units/{ID}",
+   "HEAD /{projectKey}/me/carts",
+   "HEAD /{projectKey}/me/carts/{ID}",
+   "HEAD /{projectKey}/me/orders",
+   "HEAD /{projectKey}/me/orders/{ID}",
+   "HEAD /{projectKey}/me/payments",
+   "HEAD /{projectKey}/me/payments/{ID}",
+   "HEAD /{projectKey}/me/quote-requests",
+   "HEAD /{projectKey}/me/quote-requests/key={key}",
+   "HEAD /{projectKey}/me/quote-requests/{ID}",
+   "HEAD /{projectKey}/me/quotes",
+   "HEAD /{projectKey}/me/quotes/key={key}",
+   "HEAD /{projectKey}/me/quotes/{ID}",
+   "HEAD /{projectKey}/me/shopping-lists",
+   "HEAD /{projectKey}/me/shopping-lists/key={key}",
+   "HEAD /{projectKey}/me/shopping-lists/{ID}",
+   "HEAD /{projectKey}/messages",
+   "HEAD /{projectKey}/messages/{ID}",
+   "HEAD /{projectKey}/orders",
+   "HEAD /{projectKey}/orders/edits",
+   "HEAD /{projectKey}/orders/edits/key={key}",
+   "HEAD /{projectKey}/orders/edits/{ID}",
+   "HEAD /{projectKey}/orders/order-number={orderNumber}",
+   "HEAD /{projectKey}/orders/search",
+   "HEAD /{projectKey}/orders/{ID}",
+   "HEAD /{projectKey}/payment-methods",
+   "HEAD /{projectKey}/payment-methods/key={key}",
+   "HEAD /{projectKey}/payment-methods/{ID}",
+   "HEAD /{projectKey}/payments",
+   "HEAD /{projectKey}/payments/key={key}",
+   "HEAD /{projectKey}/payments/{ID}",
+   "HEAD /{projectKey}/product-discounts",
+   "HEAD /{projectKey}/product-discounts/key={key}",
+   "HEAD /{projectKey}/product-discounts/{ID}",
+   "HEAD /{projectKey}/product-projections",
+   "HEAD /{projectKey}/product-projections/key={key}",
+   "HEAD /{projectKey}/product-projections/{ID}",
+   "HEAD /{projectKey}/product-selections",
+   "HEAD /{projectKey}/product-selections/key={key}",
+   "HEAD /{projectKey}/product-selections/{ID}",
+   "HEAD /{projectKey}/product-tailoring",
+   "HEAD /{projectKey}/product-types",
+   "HEAD /{projectKey}/product-types/key={key}",
+   "HEAD /{projectKey}/product-types/{ID}",
+   "HEAD /{projectKey}/products",
+   "HEAD /{projectKey}/products/key={key}",
+   "HEAD /{projectKey}/products/{ID}",
+   "HEAD /{projectKey}/quote-requests",
+   "HEAD /{projectKey}/quote-requests/key={key}",
+   "HEAD /{projectKey}/quote-requests/{ID}",
+   "HEAD /{projectKey}/quotes",
+   "HEAD /{projectKey}/quotes/key={key}",
+   "HEAD /{projectKey}/quotes/{ID}",
+   "HEAD /{projectKey}/recurrence-policies",
+   "HEAD /{projectKey}/recurrence-policies/key={key}",
+   "HEAD /{projectKey}/recurrence-policies/{ID}",
+   "HEAD /{projectKey}/recurring-orders",
+   "HEAD /{projectKey}/recurring-orders/key={key}",
+   "HEAD /{projectKey}/recurring-orders/{ID}",
+   "HEAD /{projectKey}/reviews",
+   "HEAD /{projectKey}/reviews/key={key}",
+   "HEAD /{projectKey}/reviews/{ID}",
+   "HEAD /{projectKey}/shipping-methods",
+   "HEAD /{projectKey}/shipping-methods/key={key}",
+   "HEAD /{projectKey}/shipping-methods/matching-cart",
+   "HEAD /{projectKey}/shipping-methods/matching-cart-location",
+   "HEAD /{projectKey}/shipping-methods/matching-location",
+   "HEAD /{projectKey}/shipping-methods/matching-orderedit",
+   "HEAD /{projectKey}/shipping-methods/{ID}",
+   "HEAD /{projectKey}/shopping-lists",
+   "HEAD /{projectKey}/shopping-lists/key={key}",
+   "HEAD /{projectKey}/shopping-lists/{ID}",
+   "HEAD /{projectKey}/staged-quotes",
+   "HEAD /{projectKey}/staged-quotes/key={key}",
+   "HEAD /{projectKey}/staged-quotes/{ID}",
+   "HEAD /{projectKey}/standalone-prices",
+   "HEAD /{projectKey}/standalone-prices/key={key}",
+   "HEAD /{projectKey}/standalone-prices/{ID}",
+   "HEAD /{projectKey}/states",
+   "HEAD /{projectKey}/states/key={key}",
+   "HEAD /{projectKey}/states/{ID}",
+   "HEAD /{projectKey}/stores",
+   "HEAD /{projectKey}/stores/key={key}",
+   "HEAD /{projectKey}/stores/{ID}",
+   "HEAD /{projectKey}/subscriptions",
+   "HEAD /{projectKey}/subscriptions/key={key}",
+   "HEAD /{projectKey}/subscriptions/{ID}",
+   "HEAD /{projectKey}/tax-categories",
+   "HEAD /{projectKey}/tax-categories/key={key}",
+   "HEAD /{projectKey}/tax-categories/{ID}",
+   "HEAD /{projectKey}/types",
+   "HEAD /{projectKey}/types/key={key}",
+   "HEAD /{projectKey}/types/{ID}",
+   "HEAD /{projectKey}/variant-projections",
+   "HEAD /{projectKey}/variant-projections/key={key}",
+   "HEAD /{projectKey}/variant-projections/{ID}",
+   "HEAD /{projectKey}/variants",
+   "HEAD /{projectKey}/variants/key={key}",
+   "HEAD /{projectKey}/variants/{ID}",
+   "HEAD /{projectKey}/zones",
+   "HEAD /{projectKey}/zones/key={key}",
+   "HEAD /{projectKey}/zones/{ID}"
+  ]
+ },
+ "commercetools-checkout": {
+  "asks about a call, does no work": [
+   "HEAD /{projectKey}/applications/key={key}",
+   "HEAD /{projectKey}/applications/{id}",
+   "HEAD /{projectKey}/payment-integrations/key={key}",
+   "HEAD /{projectKey}/payment-integrations/{id}"
+  ]
+ },
+ "connecteam-api": {
+  "an event whose name as it arrives is not given": [
+   "Time activity clock in",
+   "Time activity clock out",
+   "Time activity auto clock out",
+   "Time activity admin add",
+   "Time activity admin edit",
+   "Time activity admin delete",
+   "Time activity admin approved clock out outside geo fence request",
+   "Time activity admin approved add request",
+   "Time activity admin approved edit request",
+   "Time activity admin approved delete request",
+   "Time activity admin declined request",
+   "Time activity auto approved add request",
+   "Time activity auto approved edit request",
+   "Time activity auto approved delete request",
+   "Time activity auto approved clock out outside geo fence request",
+   "Time activity admin approved clock out without NFC request",
+   "Time activity auto approved clock out without NFC request",
+   "Time activity user add request",
+   "Time activity user edit request",
+   "Time activity user delete request",
+   "Time activity admin declined add request",
+   "Time activity admin declined edit request",
+   "Time activity admin declined delete request",
+   "Timesheet period admin day locked",
+   "Timesheet period admin day unlocked",
+   "Timesheet period user timesheet submitted",
+   "Timesheet period user timesheet unsubmitted",
+   "Timesheet period user timesheet approved",
+   "Timesheet period user timesheet reopened",
+   "Availability status created",
+   "Availability status updated",
+   "Availability status deleted",
+   "Shifts created",
+   "Shifts updated",
+   "Shifts deleted",
+   "User created",
+   "User updated",
+   "User deleted",
+   "User archived",
+   "User restored",
+   "User promoted",
+   "User demoted",
+   "Task Published",
+   "Task Completed",
+   "Form Submission",
+   "Manager Field Updated",
+   "Form submission Edited",
+   "Chat message created",
+   "Chat message updated",
+   "Chat message deleted",
+   "Chat conversation created",
+   "Chat conversation updated",
+   "Chat conversation deleted"
+  ]
+ },
+ "copper-developer": {
+  "the same call as one before it": [
+   "2. Leads / UPSERT a Lead (by custom field)",
+   "4. Companies / List Contact Types",
+   "5. Opportunities / Search Opportunities by Name",
+   "5. Opportunities / List Customer Sources",
+   "File Upload / Delete a file"
+  ]
+ },
+ "cornerstone-connectors": {
+  "the vendor calls this one at an address of yours": [
+   "GET /course-asset-connector-course-list",
+   "GET /aicc-connector-course-list",
+   "GET /online-content-connector-course-list",
+   "GET /lti/v1/connect/{courseId}",
+   "GET /lti/api/authenticate",
+   "GET /lti/public-key/jwks",
+   "POST /lti/api/token",
+   "POST /lti/api/progress/{contextId}/lineitems/{lineItemId}/scores",
+   "GET /login",
+   "POST /api/deep-link-return",
+   "GET /lti-connector-course-list",
+   "POST /progress",
+   "POST /token",
+   "POST /instructor",
+   "PUT /instructor",
+   "POST /session",
+   "PUT /session/{SessionId}",
+   "DELETE /session/{SessionId}",
+   "GET /session/{SessionId}/user/{base64EncodedEmail}/url",
+   "GET /session/{SessionId}/attendees",
+   "GET /session/{SessionId}/extendedoptions"
+  ]
+ },
+ "crisp-rest": {
+  "method HEAD": [
+   "Website / Base / Check If Website Exists",
+   "Website / Base / Check If Website Can Be Accessed",
+   "Website / Conversation / Check If Conversation Exists",
+   "Website / People / ⭐ Check If People Profile Exists",
+   "Website / Team / Check If Team Exists",
+   "Website / Helpdesk / Check If Helpdesk Exists",
+   "Website / Helpdesk / Check If Helpdesk Locale Exists",
+   "Website / Helpdesk / Check If Helpdesk Redirection Exists",
+   "Website / Campaigns / Check If Campaign Template Exists",
+   "Website / Inbox / Check If Website Inbox Exists",
+   "Plugin / Connect Session / ⭐ Check Connect Session Validity"
+  ]
+ },
+ "deel-api": {
+  "an event whose name as it arrives is not given": [
+   "atsApplications_webhookAtsApplicationCreated",
+   "atsApplications_webhookAtsApplicationTransitioned",
+   "atsJobPostings_webhookAtsJobPostingCreated",
+   "atsJobPostings_webhookAtsJobPostingPublicationCreated",
+   "atsJobPostings_webhookAtsJobPostingPublicationUpdated",
+   "atsJobPostings_webhookAtsJobPostingUpdated",
+   "contracts_webhookContractAmended",
+   "contracts_webhookContractCreated",
+   "contracts_webhookContractDuplicated",
+   "contracts_webhookContractSignTeamMemberInvited",
+   "contracts_webhookContractStatusUpdated",
+   "eor_webhookEorProjectAssignmentCheckinCreated",
+   "eor_webhookEorProjectAssignmentCreated",
+   "eor_webhookEorQuoteCreated",
+   "eorAmendments_webhookEorAmendmentStatusUpdated",
+   "eorPayslips_webhookEorPayslipsAvailable",
+   "globalPayroll_webhookGpPayslipsAvailable",
+   "globalPayroll_webhookGpTerminationConfirmed",
+   "hris_webhookEmployeeCreatedContractor",
+   "hris_webhookEmployeeCreatedDirect",
+   "hris_webhookEmployeeCreatedEor",
+   "hris_webhookEmployeeUpdatedDirect",
+   "hris_webhookWorkerCreated",
+   "hris_webhookWorkerV2Created",
+   "hris_webhookWorkerV2Deleted",
+   "hris_webhookWorkerV2Updated",
+   "immigration_webhookImmigrationCaseProcessStatusUpdate",
+   "immigration_webhookImmigrationCaseRenewalCreated",
+   "invoiceAdjustments_webhookInvoiceAdjustmentCreated",
+   "invoiceAdjustments_webhookInvoiceAdjustmentPendingForApproval",
+   "invoiceAdjustments_webhookInvoiceAdjustmentReviewed",
+   "itAssets_webhookItAssetArchived",
+   "itAssets_webhookItAssetCreated",
+   "itAssets_webhookItAssetLocationUpdated",
+   "itOrders_webhookItOrderCreated",
+   "itOrders_webhookItOrderUpdated",
+   "learning_webhookEngageLearningJourneysAssignmentsCreated",
+   "learning_webhookEngageLearningJourneysAssignmentsReminded",
+   "legalEntities_webhookLegalEntityKybChanged",
+   "oauth_webhookOauth2TokenRevoked",
+   "onboarding_webhookOnboardingChecklistUpdated",
+   "onboarding_webhookOnboardingStatusUpdated",
+   "payments_webhookPaymentStatementInitiated",
+   "payments_webhookPaymentStatementMarkPaid",
+   "payslips_webhookPayslipDocumentDeleted",
+   "profile_webhookProfileKycChanged",
+   "screenings_webhookBgcheckResultAvailable",
+   "shifts_webhookShiftCreated",
+   "shifts_webhookShiftDeleted",
+   "shifts_webhookShiftReviewReset",
+   "shifts_webhookShiftReviewed",
+   "shifts_webhookShiftUpdated",
+   "taxDocuments_webhookTaxDocumentAvailable",
+   "taxDocuments_webhookTaxDocumentDeleted",
+   "terminations_webhookContractTerminated",
+   "timeOff_webhookTimeOffCreated",
+   "timeOff_webhookTimeOffDeleted",
+   "timeOff_webhookTimeOffReviewed",
+   "timeOff_webhookTimeOffUpdated",
+   "timesheets_webhookTimesheetCreated",
+   "timesheets_webhookTimesheetReviewed"
+  ]
+ },
+ "digitalocean-api": {
+  "goes to an address of your own, or to one another call hands out": [
+   "PUT /<upload_url>"
+  ]
+ },
+ "docker-engine": {
+  "asks about a call, does no work": [
+   "HEAD /containers/{id}/archive",
+   "HEAD /_ping"
+  ]
+ },
+ "docker-hub": {
+  "asks about a call, does no work": [
+   "HEAD /v2/namespaces/{namespace}/repositories/{repository}/tags",
+   "HEAD /v2/namespaces/{namespace}/repositories/{repository}/tags/{tag}",
+   "HEAD /v2/namespaces/{namespace}/repositories/{repository}"
+  ]
+ },
+ "docuseal-api": {
+  "an event whose name as it arrives is not given": [
+   "formViewedWebhook",
+   "formStartedWebhook",
+   "formCompletedWebhook",
+   "formDeclinedWebhook",
+   "submissionCreatedWebhook",
+   "submissionCompletedWebhook",
+   "submissionExpiredWebhook",
+   "submissionArchivedWebhook",
+   "templateCreatedWebhook",
+   "templateUpdatedWebhook",
+   "templateArchivedWebhook"
+  ]
+ },
+ "docusign-clm": {
+  "the same call as one before it": [
+   "🔐 Quick Auth Setup → Then Run APIs /  02 - Authorization Code Grant (Confidential Client) / 02-1 - Construct Authorization URL",
+   "🔐 Quick Auth Setup → Then Run APIs /  02 - Authorization Code Grant (Confidential Client) / 02-2 - Exchange Authorization Code for Tokens",
+   "🔐 Quick Auth Setup → Then Run APIs / 03 - Authorization Code Grant with PKCE (Public Client) / 03-1 - Construct Authorization URL with PKCE",
+   "🔐 Quick Auth Setup → Then Run APIs / 03 - Authorization Code Grant with PKCE (Public Client) / 03-2 - Exchange Authorization Code for Tokens (PKCE)",
+   "🔐 Quick Auth Setup → Then Run APIs / 04 - Refresh Access Token"
+  ],
+  "method HEAD": [
+   "Content / Content Head"
+  ]
+ },
+ "elasticsearch-api": {
+  "asks about a call, does no work": [
+   "HEAD /_component_template/{name}",
+   "HEAD /{index}/_doc/{id}",
+   "HEAD /{index}/_source/{id}",
+   "HEAD /{index}",
+   "HEAD /{index}/_alias/{name}",
+   "HEAD /_index_template/{name}",
+   "HEAD /_template/{name}",
+   "HEAD /_alias/{name}",
+   "HEAD /"
+  ]
+ },
+ "factset-quotesapifordigitalportals-v3": {
+  "the same call is in factset-quotesapifordigitalportals-v2": [
+   "GET /basic/assetClass/list",
+   "POST /basic/backgroundText/type/list",
+   "GET /basic/benchmark/type/list",
+   "POST /basic/delivery/list",
+   "GET /basic/frequency/type/list",
+   "GET /basic/language/get",
+   "GET /basic/language/getByCode",
+   "GET /basic/language/list",
+   "GET /basic/market/get",
+   "POST /basic/market/list",
+   "GET /basic/market/group/list",
+   "GET /basic/market/type/list",
+   "GET /basic/media/kind/list",
+   "POST /basic/media/type/list",
+   "POST /basic/mic/operating/list",
+   "GET /basic/region/get",
+   "GET /basic/region/list",
+   "GET /basic/region/continent/get",
+   "GET /basic/region/continent/list",
+   "GET /basic/region/country/get",
+   "GET /basic/region/country/getByCode",
+   "GET /basic/region/country/list",
+   "GET /basic/timezone/get",
+   "GET /basic/timezone/getByName",
+   "POST /basic/timezone/list",
+   "GET /basic/valueUnit/get",
+   "POST /basic/valueUnit/list",
+   "GET /basic/valueUnit/alternative/list",
+   "POST /basic/valueUnit/currency/list",
+   "GET /basic/valueUnit/currency/fractional/get",
+   "GET /basic/valueUnit/currency/fractional/list",
+   "POST /basic/valueUnit/currency/main/list",
+   "GET /category/get",
+   "GET /category/list",
+   "GET /category/listByLevel",
+   "GET /category/listBySystem",
+   "GET /category/dataset/list",
+   "GET /category/instrument/list",
+   "GET /category/level/get",
+   "GET /category/path/get",
+   "GET /category/system/get",
+   "GET /category/system/list",
+   "GET /category/system/type/list",
+   "GET /instrument/get",
+   "GET /instrument/getByNotation",
+   "GET /instrument/backgroundText/listByInstrument",
+   "POST /instrument/backgroundText/type/list",
+   "POST /instrument/benchmark/list",
+   "POST /instrument/category/list",
+   "POST /instrument/complianceProperty/list",
+   "GET /instrument/complianceProperty/listByInstrument",
+   "GET /instrument/composite/get",
+   "GET /instrument/coupon/list",
+   "GET /instrument/coupon/dayCountConvention/type/list",
+   "GET /instrument/coupon/interestRate/type/list",
+   "GET /instrument/coupon/keyData/get",
+   "GET /instrument/crossReference/getByISIN",
+   "GET /instrument/crossReference/getByWKN",
+   "POST /instrument/crossReference/listByISIN",
+   "POST /instrument/crossReference/listByWKN",
+   "GET /instrument/crossReference/history/getByISIN",
+   "GET /instrument/crossReference/history/getByWKN",
+   "GET /instrument/exchangeRate/get",
+   "GET /instrument/exchangeRate/getByISOCode",
+   "GET /instrument/legalEntity/backgroundText/listByInstrument",
+   "GET /instrument/legalEntity/complianceProperty/listByInstrument",
+   "GET /instrument/mifid/get",
+   "POST /instrument/rating/grade/list",
+   "GET /notation/get",
+   "GET /notation/list",
+   "GET /notation/crossReference/getByFactSetMarketSymbol",
+   "POST /notation/crossReference/listByInstrument",
+   "POST /notation/crossReference/listByISIN",
+   "POST /notation/crossReference/listBySymbol",
+   "GET /notation/crossReference/factSetIdentifier/get",
+   "POST /notation/crossReference/factSetIdentifier/listByFactSetIdentifier",
+   "POST /notation/crossReference/factSetIdentifier/listByInstrument",
+   "GET /notation/keyFigures/month/1/get",
+   "GET /notation/keyFigures/month/1/list",
+   "GET /notation/keyFigures/week/1/get",
+   "GET /notation/keyFigures/week/1/list",
+   "GET /notation/keyFigures/year/1/get",
+   "GET /notation/keyFigures/year/1/list",
+   "GET /notation/keyFigures/month/3/get",
+   "GET /notation/keyFigures/month/3/list",
+   "GET /notation/keyFigures/year/3/get",
+   "GET /notation/keyFigures/year/3/list",
+   "GET /notation/keyFigures/year/5/get",
+   "GET /notation/keyFigures/year/5/list",
+   "GET /notation/keyFigures/month/6/get",
+   "GET /notation/keyFigures/month/6/list",
+   "GET /notation/keyFigures/yearToDate/get",
+   "GET /notation/keyFigures/yearToDate/list",
+   "GET /notation/status/get",
+   "GET /prices/get",
+   "GET /prices/list",
+   "GET /prices/bidAsk/get",
+   "GET /prices/bidAsk/list",
+   "GET /prices/orderbook/aggregated/get",
+   "GET /prices/orderbook/full/get",
+   "POST /prices/tradingSchedule/event/list",
+   "GET /prices/tradingSchedule/event/type/list",
+   "GET /instrument/search/basic",
+   "GET /notation/search/basic",
+   "POST /notation/searchByText",
+   "GET /notation/searchByTextRankedByVolume"
+  ]
+ },
+ "factset-timeseriesapifordigitalportals-v3": {
+  "the same call is in factset-timeseriesapifordigitalportals-v2": [
+   "POST /vendor/chartIQ/timeSeries/eod/list",
+   "POST /vendor/chartIQ/timeSeries/eod/subsample/get",
+   "POST /vendor/chartIQ/timeSeries/eod/subsample/list",
+   "POST /vendor/chartIQ/timeSeries/intraday/subsample/list",
+   "POST /prices/timeSeries/eod/list",
+   "POST /prices/timeSeries/eod/subsample/get",
+   "POST /prices/timeSeries/eod/subsample/list",
+   "POST /prices/timeSeries/intraday/list",
+   "POST /prices/timeSeries/intraday/subsample/list"
+  ]
+ },
+ "genesys-cloud-platform": {
+  "asks about a call, does no work": [
+   "HEAD /api/v2/tokens/me",
+   "HEAD /api/v2/notifications/channels/{channelId}"
+  ]
+ },
+ "gitlab-rest": {
+  "asks about a call, does no work": [
+   "HEAD /api/v4/projects/{id}/repository/files/{file_path}/blame",
+   "HEAD /api/v4/projects/{id}/repository/files/{file_path}",
+   "HEAD /api/v4/projects/{id}/repository/branches/{branch}"
+  ]
+ },
+ "hubspot-associations": {
+  "the same call is in hubspot-appointments": [
+   "PUT /crm/objects/2026-09/{fromObjectType}/{fromObjectId}/associations/default/{toObjectType}/{toObjectId}",
+   "PUT /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}",
+   "DELETE /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}"
+  ]
+ },
+ "hubspot-calls": {
+  "the same call is in hubspot-appointments": [
+   "PUT /crm/objects/2026-09/{fromObjectType}/{fromObjectId}/associations/default/{toObjectType}/{toObjectId}",
+   "PUT /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}",
+   "DELETE /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}"
+  ]
+ },
+ "hubspot-commerce-payments": {
+  "the same call is in hubspot-appointments": [
+   "PUT /crm/objects/2026-09/{fromObjectType}/{fromObjectId}/associations/default/{toObjectType}/{toObjectId}",
+   "PUT /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}",
+   "DELETE /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}"
+  ]
+ },
+ "hubspot-commerce-subscriptions": {
+  "the same call is in hubspot-appointments": [
+   "GET /crm/objects/2026-09/{objectType}",
+   "POST /crm/objects/2026-09/{objectType}",
+   "POST /crm/objects/2026-09/{objectType}/batch/archive",
+   "POST /crm/objects/2026-09/{objectType}/batch/create",
+   "POST /crm/objects/2026-09/{objectType}/batch/read",
+   "POST /crm/objects/2026-09/{objectType}/batch/update",
+   "POST /crm/objects/2026-09/{objectType}/batch/upsert",
+   "POST /crm/objects/2026-09/{objectType}/search",
+   "GET /crm/objects/2026-09/{objectType}/{objectId}",
+   "DELETE /crm/objects/2026-09/{objectType}/{objectId}",
+   "PATCH /crm/objects/2026-09/{objectType}/{objectId}"
+  ]
+ },
+ "hubspot-communications": {
+  "the same call is in hubspot-appointments": [
+   "PUT /crm/objects/2026-09/{fromObjectType}/{fromObjectId}/associations/default/{toObjectType}/{toObjectId}",
+   "PUT /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}",
+   "DELETE /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}"
+  ]
+ },
+ "hubspot-companies": {
+  "the same call is in hubspot-appointments": [
+   "PUT /crm/objects/2026-09/{fromObjectType}/{fromObjectId}/associations/default/{toObjectType}/{toObjectId}",
+   "PUT /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}",
+   "DELETE /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}"
+  ]
+ },
+ "hubspot-contracts": {
+  "the same call is in hubspot-appointments": [
+   "PUT /crm/objects/2026-09/{fromObjectType}/{fromObjectId}/associations/default/{toObjectType}/{toObjectId}",
+   "PUT /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}",
+   "DELETE /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}"
+  ]
+ },
+ "hubspot-courses": {
+  "the same call is in hubspot-appointments": [
+   "PUT /crm/objects/2026-09/{fromObjectType}/{fromObjectId}/associations/default/{toObjectType}/{toObjectId}",
+   "PUT /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}",
+   "DELETE /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}"
+  ]
+ },
+ "hubspot-custom-objects": {
+  "the same call is in hubspot-appointments": [
+   "GET /crm/objects/2026-09/{objectType}",
+   "POST /crm/objects/2026-09/{objectType}",
+   "POST /crm/objects/2026-09/{objectType}/batch/archive",
+   "POST /crm/objects/2026-09/{objectType}/batch/create",
+   "POST /crm/objects/2026-09/{objectType}/batch/read",
+   "POST /crm/objects/2026-09/{objectType}/batch/update",
+   "POST /crm/objects/2026-09/{objectType}/batch/upsert",
+   "POST /crm/objects/2026-09/{objectType}/merge",
+   "POST /crm/objects/2026-09/{objectType}/search",
+   "GET /crm/objects/2026-09/{objectType}/{objectId}",
+   "DELETE /crm/objects/2026-09/{objectType}/{objectId}",
+   "PATCH /crm/objects/2026-09/{objectType}/{objectId}"
+  ]
+ },
+ "hubspot-deals": {
+  "the same call is in hubspot-appointments": [
+   "PUT /crm/objects/2026-09/{fromObjectType}/{fromObjectId}/associations/default/{toObjectType}/{toObjectId}",
+   "PUT /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}",
+   "DELETE /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}"
+  ]
+ },
+ "hubspot-discounts": {
+  "the same call is in hubspot-appointments": [
+   "PUT /crm/objects/2026-09/{fromObjectType}/{fromObjectId}/associations/default/{toObjectType}/{toObjectId}",
+   "PUT /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}",
+   "DELETE /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}"
+  ]
+ },
+ "hubspot-emails": {
+  "the same call is in hubspot-appointments": [
+   "PUT /crm/objects/2026-09/{fromObjectType}/{fromObjectId}/associations/default/{toObjectType}/{toObjectId}",
+   "PUT /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}",
+   "DELETE /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}"
+  ]
+ },
+ "hubspot-events-send-event-completions": {
+  "the same call is in hubspot-events-manage-event-definitions": [
+   "POST /events/2026-09/send/batch"
+  ]
+ },
+ "hubspot-feedback-submissions": {
+  "the same call is in hubspot-appointments": [
+   "PUT /crm/objects/2026-09/{fromObjectType}/{fromObjectId}/associations/default/{toObjectType}/{toObjectId}",
+   "PUT /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}",
+   "DELETE /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}"
+  ]
+ },
+ "hubspot-fees": {
+  "the same call is in hubspot-appointments": [
+   "PUT /crm/objects/2026-09/{fromObjectType}/{fromObjectId}/associations/default/{toObjectType}/{toObjectId}",
+   "PUT /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}",
+   "DELETE /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}"
+  ]
+ },
+ "hubspot-forecasts": {
+  "the same call is in hubspot-appointments": [
+   "GET /crm/objects/2026-09/{objectType}",
+   "POST /crm/objects/2026-09/{objectType}/search",
+   "GET /crm/objects/2026-09/{objectType}/{objectId}"
+  ]
+ },
+ "hubspot-goal-targets": {
+  "the same call is in hubspot-appointments": [
+   "PUT /crm/objects/2026-09/{fromObjectType}/{fromObjectId}/associations/default/{toObjectType}/{toObjectId}",
+   "PUT /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}",
+   "DELETE /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}"
+  ]
+ },
+ "hubspot-invoices": {
+  "the same call is in hubspot-appointments": [
+   "PUT /crm/objects/2026-09/{fromObjectType}/{fromObjectId}/associations/default/{toObjectType}/{toObjectId}",
+   "PUT /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}",
+   "DELETE /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}"
+  ]
+ },
+ "hubspot-leads": {
+  "the same call is in hubspot-appointments": [
+   "PUT /crm/objects/2026-09/{fromObjectType}/{fromObjectId}/associations/default/{toObjectType}/{toObjectId}",
+   "PUT /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}",
+   "DELETE /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}"
+  ]
+ },
+ "hubspot-line-items": {
+  "the same call is in hubspot-appointments": [
+   "PUT /crm/objects/2026-09/{fromObjectType}/{fromObjectId}/associations/default/{toObjectType}/{toObjectId}",
+   "PUT /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}",
+   "DELETE /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}"
+  ]
+ },
+ "hubspot-listings": {
+  "the same call is in hubspot-appointments": [
+   "PUT /crm/objects/2026-09/{fromObjectType}/{fromObjectId}/associations/default/{toObjectType}/{toObjectId}",
+   "PUT /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}",
+   "DELETE /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}"
+  ]
+ },
+ "hubspot-meetings": {
+  "the same call is in hubspot-appointments": [
+   "PUT /crm/objects/2026-09/{fromObjectType}/{fromObjectId}/associations/default/{toObjectType}/{toObjectId}",
+   "PUT /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}",
+   "DELETE /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}"
+  ]
+ },
+ "hubspot-notes": {
+  "the same call is in hubspot-appointments": [
+   "PUT /crm/objects/2026-09/{fromObjectType}/{fromObjectId}/associations/default/{toObjectType}/{toObjectId}",
+   "PUT /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}",
+   "DELETE /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}"
+  ]
+ },
+ "hubspot-objects": {
+  "the same call is in hubspot-appointments": [
+   "GET /crm/objects/2026-09/{objectType}",
+   "POST /crm/objects/2026-09/{objectType}",
+   "POST /crm/objects/2026-09/{objectType}/batch/archive",
+   "POST /crm/objects/2026-09/{objectType}/batch/create",
+   "POST /crm/objects/2026-09/{objectType}/batch/read",
+   "POST /crm/objects/2026-09/{objectType}/batch/update",
+   "POST /crm/objects/2026-09/{objectType}/batch/upsert",
+   "POST /crm/objects/2026-09/{objectType}/search",
+   "GET /crm/objects/2026-09/{objectType}/{objectId}",
+   "DELETE /crm/objects/2026-09/{objectType}/{objectId}",
+   "PATCH /crm/objects/2026-09/{objectType}/{objectId}"
+  ]
+ },
+ "hubspot-orders": {
+  "the same call is in hubspot-appointments": [
+   "PUT /crm/objects/2026-09/{fromObjectType}/{fromObjectId}/associations/default/{toObjectType}/{toObjectId}",
+   "PUT /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}",
+   "DELETE /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}"
+  ]
+ },
+ "hubspot-partner-services": {
+  "the same call is in hubspot-appointments": [
+   "PUT /crm/objects/2026-09/{fromObjectType}/{fromObjectId}/associations/default/{toObjectType}/{toObjectId}",
+   "PUT /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}",
+   "DELETE /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}"
+  ]
+ },
+ "hubspot-postal-mail": {
+  "the same call is in hubspot-appointments": [
+   "PUT /crm/objects/2026-09/{fromObjectType}/{fromObjectId}/associations/default/{toObjectType}/{toObjectId}",
+   "PUT /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}",
+   "DELETE /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}"
+  ]
+ },
+ "hubspot-price-book-items-reads": {
+  "the same call is in hubspot-appointments": [
+   "GET /crm/objects/2026-09/{objectType}",
+   "POST /crm/objects/2026-09/{objectType}/batch/read",
+   "GET /crm/objects/2026-09/{objectType}/{objectId}"
+  ]
+ },
+ "hubspot-price-books-reads": {
+  "the same call is in hubspot-appointments": [
+   "GET /crm/objects/2026-09/{objectType}",
+   "POST /crm/objects/2026-09/{objectType}/batch/read",
+   "GET /crm/objects/2026-09/{objectType}/{objectId}"
+  ]
+ },
+ "hubspot-products": {
+  "the same call is in hubspot-appointments": [
+   "PUT /crm/objects/2026-09/{fromObjectType}/{fromObjectId}/associations/default/{toObjectType}/{toObjectId}",
+   "PUT /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}",
+   "DELETE /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}"
+  ]
+ },
+ "hubspot-projects": {
+  "the same call is in hubspot-appointments": [
+   "PUT /crm/objects/2026-09/{fromObjectType}/{fromObjectId}/associations/default/{toObjectType}/{toObjectId}",
+   "PUT /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}",
+   "DELETE /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}"
+  ],
+  "the same call is in hubspot-custom-objects": [
+   "POST /crm/objects/2026-09/{objectType}/gdpr-delete"
+  ]
+ },
+ "hubspot-services": {
+  "the same call is in hubspot-appointments": [
+   "PUT /crm/objects/2026-09/{fromObjectType}/{fromObjectId}/associations/default/{toObjectType}/{toObjectId}",
+   "PUT /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}",
+   "DELETE /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}"
+  ]
+ },
+ "hubspot-tasks": {
+  "the same call is in hubspot-appointments": [
+   "PUT /crm/objects/2026-09/{fromObjectType}/{fromObjectId}/associations/default/{toObjectType}/{toObjectId}",
+   "PUT /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}",
+   "DELETE /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}"
+  ]
+ },
+ "hubspot-taxes": {
+  "the same call is in hubspot-appointments": [
+   "PUT /crm/objects/2026-09/{fromObjectType}/{fromObjectId}/associations/default/{toObjectType}/{toObjectId}",
+   "PUT /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}",
+   "DELETE /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}"
+  ]
+ },
+ "hubspot-tickets": {
+  "the same call is in hubspot-appointments": [
+   "PUT /crm/objects/2026-09/{fromObjectType}/{fromObjectId}/associations/default/{toObjectType}/{toObjectId}",
+   "PUT /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}",
+   "DELETE /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}"
+  ]
+ },
+ "hubspot-transcriptions": {
+  "the same call is in hubspot-calling-extensions": [
+   "POST /crm/extensions/calling/2026-09/inbound-call"
+  ]
+ },
+ "hubspot-users": {
+  "the same call is in hubspot-appointments": [
+   "PUT /crm/objects/2026-09/{fromObjectType}/{fromObjectId}/associations/default/{toObjectType}/{toObjectId}",
+   "PUT /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}",
+   "DELETE /crm/objects/2026-09/{objectType}/{objectId}/associations/{toObjectType}/{toObjectId}"
+  ]
+ },
+ "hubspot-webhooks": {
+  "the same call is in hubspot-webhooks-journal": [
+   "GET /webhooks-journal/journal-local/2026-09/batch/earliest/{count}",
+   "GET /webhooks-journal/journal-local/2026-09/batch/latest/{count}",
+   "POST /webhooks-journal/journal-local/2026-09/batch/read",
+   "GET /webhooks-journal/journal-local/2026-09/batch/{offset}/next/{count}",
+   "GET /webhooks-journal/journal-local/2026-09/earliest",
+   "GET /webhooks-journal/journal-local/2026-09/latest",
+   "GET /webhooks-journal/journal-local/2026-09/offset/{offset}/next",
+   "GET /webhooks-journal/journal-local/2026-09/status/{statusId}",
+   "GET /webhooks-journal/journal/2026-09/batch/earliest/{count}",
+   "GET /webhooks-journal/journal/2026-09/batch/latest/{count}",
+   "POST /webhooks-journal/journal/2026-09/batch/read",
+   "GET /webhooks-journal/journal/2026-09/batch/{offset}/next/{count}",
+   "GET /webhooks-journal/journal/2026-09/earliest",
+   "GET /webhooks-journal/journal/2026-09/latest",
+   "GET /webhooks-journal/journal/2026-09/offset/{offset}/next",
+   "GET /webhooks-journal/journal/2026-09/status/{statusId}",
+   "POST /webhooks-journal/snapshots/2026-09/crm",
+   "GET /webhooks-journal/subscriptions/2026-09",
+   "POST /webhooks-journal/subscriptions/2026-09",
+   "POST /webhooks-journal/subscriptions/2026-09/filters",
+   "GET /webhooks-journal/subscriptions/2026-09/filters/subscription/{subscriptionId}",
+   "GET /webhooks-journal/subscriptions/2026-09/filters/{filterId}",
+   "DELETE /webhooks-journal/subscriptions/2026-09/filters/{filterId}",
+   "DELETE /webhooks-journal/subscriptions/2026-09/portals/{portalId}",
+   "GET /webhooks-journal/subscriptions/2026-09/{subscriptionId}",
+   "DELETE /webhooks-journal/subscriptions/2026-09/{subscriptionId}"
+  ]
+ },
+ "incident-io-api": {
+  "an event whose name as it arrives is not given": [
+   "/x-webhooks/private_alert.alert_created_v1",
+   "/x-webhooks/private_alert.alert_resolved_v1",
+   "/x-webhooks/private_escalation.escalation_created_v1",
+   "/x-webhooks/private_escalation.escalation_created_v2",
+   "/x-webhooks/private_escalation.escalation_status_updated_v1",
+   "/x-webhooks/private_escalation.escalation_status_updated_v2",
+   "/x-webhooks/private_incident.action_created_v1",
+   "/x-webhooks/private_incident.action_updated_v1",
+   "/x-webhooks/private_incident.follow_up_created_v1",
+   "/x-webhooks/private_incident.follow_up_created_v2",
+   "/x-webhooks/private_incident.follow_up_updated_v1",
+   "/x-webhooks/private_incident.follow_up_updated_v2",
+   "/x-webhooks/private_incident.incident_created_v2",
+   "/x-webhooks/private_incident.incident_updated_v2",
+   "/x-webhooks/private_incident.membership_granted_v1",
+   "/x-webhooks/private_incident.membership_revoked_v1",
+   "/x-webhooks/private_incident.postmortem_document_status_updated_v1",
+   "/x-webhooks/public_alert.alert_created_v1",
+   "/x-webhooks/public_alert.alert_resolved_v1",
+   "/x-webhooks/public_escalation.escalation_created_v1",
+   "/x-webhooks/public_escalation.escalation_created_v2",
+   "/x-webhooks/public_escalation.escalation_status_updated_v1",
+   "/x-webhooks/public_escalation.escalation_status_updated_v2",
+   "/x-webhooks/public_incident.action_created_v1",
+   "/x-webhooks/public_incident.action_updated_v1",
+   "/x-webhooks/public_incident.follow_up_created_v1",
+   "/x-webhooks/public_incident.follow_up_created_v2",
+   "/x-webhooks/public_incident.follow_up_updated_v1",
+   "/x-webhooks/public_incident.follow_up_updated_v2",
+   "/x-webhooks/public_incident.incident_created_v2",
+   "/x-webhooks/public_incident.incident_status_updated_v2",
+   "/x-webhooks/public_incident.incident_updated_v2",
+   "/x-webhooks/public_incident.postmortem_document_status_updated_v1",
+   "/x-webhooks/schedule.created_v1",
+   "/x-webhooks/schedule.deleted_v1",
+   "/x-webhooks/schedule.shift_change_v1",
+   "/x-webhooks/schedule.updated_v1",
+   "/x-webhooks/status_page_incident.update_shared_v1"
+  ]
+ },
+ "increase-api": {
+  "an event whose name as it arrives is not given": [
+   "newEvent"
+  ]
+ },
+ "infobip": {
+  "asks about a call, does no work": [
+   "HEAD /whatsapp/1/senders/{sender}/media/{mediaId}"
+  ],
+  "an event whose name as it arrives is not given": [
+   "cdp-event-webhook",
+   "conversation-event-webhook",
+   "calls-event-webhook",
+   "receive-blocklist-event"
+  ]
+ },
+ "jumia-vendor": {
+  "the file could not be read: not an OpenAPI file": [
+   "https://vendorcenter.jumia.com/api-docs/paths/shops/shops.yaml",
+   "https://vendorcenter.jumia.com/api-docs/paths/shops/shops-of-master-shop.yaml",
+   "https://vendorcenter.jumia.com/api-docs/paths/catalog/catalog@brands.yaml",
+   "https://vendorcenter.jumia.com/api-docs/paths/catalog/catalog@categories.yaml",
+   "https://vendorcenter.jumia.com/api-docs/paths/catalog/catalog@products.yaml",
+   "https://vendorcenter.jumia.com/api-docs/paths/feeds/feeds@products@stock.yaml",
+   "https://vendorcenter.jumia.com/api-docs/paths/feeds/feeds@products@price.yaml",
+   "https://vendorcenter.jumia.com/api-docs/paths/feeds/feeds@products@status.yaml",
+   "https://vendorcenter.jumia.com/api-docs/paths/feeds/feeds@products@create.yaml",
+   "https://vendorcenter.jumia.com/api-docs/paths/feeds/feeds@products@update.yaml",
+   "https://vendorcenter.jumia.com/api-docs/paths/consignment/consignment-order.yaml",
+   "https://vendorcenter.jumia.com/api-docs/paths/consignment/consignment-stock.yaml",
+   "https://vendorcenter.jumia.com/api-docs/paths/stock-recommendations/stock-recommendations.yaml",
+   "https://vendorcenter.jumia.com/api-docs/paths/stock-recommendations/stock-recommendations@consignment-order.yaml",
+   "https://vendorcenter.jumia.com/api-docs/paths/price-recommendations/price-recommendations.yaml",
+   "https://vendorcenter.jumia.com/api-docs/paths/price-recommendations/price-recommendations@summary.yaml",
+   "https://vendorcenter.jumia.com/api-docs/paths/price-recommendations/price-recommendations@apply.yaml",
+   "https://vendorcenter.jumia.com/api-docs/paths/payments/payout-statement.yaml",
+   "https://vendorcenter.jumia.com/api-docs/paths/catalog/catalog@stock.yaml",
+   "https://vendorcenter.jumia.com/api-docs/paths/authentication/login.yaml",
+   "https://vendorcenter.jumia.com/api-docs/paths/authentication/application-redirect-uri.yaml",
+   "https://vendorcenter.jumia.com/api-docs/paths/authentication/token.yaml",
+   "https://vendorcenter.jumia.com/api-docs/paths/orders/orders.yaml",
+   "https://vendorcenter.jumia.com/api-docs/paths/orders/orders@cancel.yaml",
+   "https://vendorcenter.jumia.com/api-docs/paths/orders/orders@items.yaml",
+   "https://vendorcenter.jumia.com/api-docs/paths/orders/orders@pack.yaml",
+   "https://vendorcenter.jumia.com/api-docs/paths/orders/orders@print-labels.yaml",
+   "https://vendorcenter.jumia.com/api-docs/paths/orders/orders@ready-to-ship.yaml",
+   "https://vendorcenter.jumia.com/api-docs/paths/orders/orders@shipment-providers.yaml",
+   "https://vendorcenter.jumia.com/api-docs/paths/orders/v2@orders@pack.yaml",
+   "https://vendorcenter.jumia.com/api-docs/components/responses/gpm-api/error400.yaml",
+   "https://vendorcenter.jumia.com/api-docs/components/responses/gpm-api/error401.yaml",
+   "https://vendorcenter.jumia.com/api-docs/components/responses/gpm-api/error403.yaml",
+   "https://vendorcenter.jumia.com/api-docs/components/responses/gpm-api/error404.yaml",
+   "https://vendorcenter.jumia.com/api-docs/components/responses/gpm-api/error405.yaml",
+   "https://vendorcenter.jumia.com/api-docs/components/responses/gpm-api/error500.yaml",
+   "https://vendorcenter.jumia.com/api-docs/components/responses/gpm-api/error501.yaml",
+   "https://vendorcenter.jumia.com/api-docs/components/responses/gpm-api/error422.yaml",
+   "https://vendorcenter.jumia.com/api-docs/components/schemas/stock-recommendation.yaml",
+   "https://vendorcenter.jumia.com/api-docs/components/responses/stock-recommendations-api/error400.yaml",
+   "https://vendorcenter.jumia.com/api-docs/components/responses/stock-recommendations-api/error401.yaml",
+   "https://vendorcenter.jumia.com/api-docs/components/responses/stock-recommendations-api/error403.yaml",
+   "https://vendorcenter.jumia.com/api-docs/components/responses/stock-recommendations-api/error500.yaml",
+   "https://vendorcenter.jumia.com/api-docs/components/schemas/stock-recommendations-consignment-order-result.yaml",
+   "https://vendorcenter.jumia.com/api-docs/components/schemas/price-recommendation.yaml",
+   "https://vendorcenter.jumia.com/api-docs/components/responses/price-recommendations-api/error400.yaml",
+   "https://vendorcenter.jumia.com/api-docs/components/responses/price-recommendations-api/error401.yaml",
+   "https://vendorcenter.jumia.com/api-docs/components/responses/price-recommendations-api/error403.yaml",
+   "https://vendorcenter.jumia.com/api-docs/components/responses/price-recommendations-api/error500.yaml",
+   "https://vendorcenter.jumia.com/api-docs/components/schemas/price-recommendations-apply-result.yaml",
+   "https://vendorcenter.jumia.com/api-docs/components/responses/auth/oauth-error400.yaml",
+   "https://vendorcenter.jumia.com/api-docs/components/responses/auth/oauth-error401.yaml",
+   "https://vendorcenter.jumia.com/api-docs/components/responses/auth/oauth-error403.yaml",
+   "https://vendorcenter.jumia.com/api-docs/components/responses/auth/oauth-error500.yaml",
+   "https://vendorcenter.jumia.com/api-docs/components/schemas/oauth-error.yaml",
+   "https://vendorcenter.jumia.com/api-docs/components/responses/gop-api/error400.yaml",
+   "https://vendorcenter.jumia.com/api-docs/components/responses/gop-api/error401.yaml",
+   "https://vendorcenter.jumia.com/api-docs/components/responses/gop-api/error403.yaml",
+   "https://vendorcenter.jumia.com/api-docs/components/responses/gop-api/error404.yaml",
+   "https://vendorcenter.jumia.com/api-docs/components/responses/gop-api/error405.yaml",
+   "https://vendorcenter.jumia.com/api-docs/components/responses/gop-api/error422.yaml",
+   "https://vendorcenter.jumia.com/api-docs/components/responses/gop-api/error500.yaml",
+   "https://vendorcenter.jumia.com/api-docs/components/responses/gop-api/error501.yaml",
+   "https://vendorcenter.jumia.com/api-docs/components/schemas/error-code-message.yaml",
+   "https://vendorcenter.jumia.com/api-docs/components/schemas/error-timestamp-message.yaml",
+   "https://vendorcenter.jumia.com/api-docs/components/schemas/error-status-message.yaml",
+   "https://vendorcenter.jumia.com/api-docs/components/schemas/stock-recommendation-base.yaml",
+   "https://vendorcenter.jumia.com/api-docs/components/schemas/error-code-name-details.yaml"
+  ]
+ },
+ "kubernetes-api": {
+  "asks about a call, does no work": [
+   "HEAD /api/v1/namespaces/{namespace}/pods/{name}/proxy",
+   "OPTIONS /api/v1/namespaces/{namespace}/pods/{name}/proxy",
+   "HEAD /api/v1/namespaces/{namespace}/pods/{name}/proxy/{path}",
+   "OPTIONS /api/v1/namespaces/{namespace}/pods/{name}/proxy/{path}",
+   "HEAD /api/v1/namespaces/{namespace}/services/{name}/proxy",
+   "OPTIONS /api/v1/namespaces/{namespace}/services/{name}/proxy",
+   "HEAD /api/v1/namespaces/{namespace}/services/{name}/proxy/{path}",
+   "OPTIONS /api/v1/namespaces/{namespace}/services/{name}/proxy/{path}",
+   "HEAD /api/v1/nodes/{name}/proxy",
+   "OPTIONS /api/v1/nodes/{name}/proxy",
+   "HEAD /api/v1/nodes/{name}/proxy/{path}",
+   "OPTIONS /api/v1/nodes/{name}/proxy/{path}"
+  ]
+ },
+ "kustomer-api": {
+  "the same call as one before it": [
+   "Settings and configurations / Snoozes / Get all snoozes",
+   "Settings and configurations / Snoozes / Create a snooze",
+   "Settings and configurations / Snoozes / Get snooze by ID",
+   "Settings and configurations / Snoozes / Update snooze by ID",
+   "Settings and configurations / Snoozes / Delete snooze"
+  ]
+ },
+ "langsmith-platform": {
+  "asks about a call, does no work": [
+   "HEAD /api/v2/sandboxes/{sandbox_id}/download"
+  ]
+ },
+ "laserfiche-repository-v1": {
+  "asks about a call, does no work": [
+   "HEAD /v1/Repositories/{repoId}/Entries/{entryId}/Laserfiche.Repository.Document/edoc"
+  ]
+ },
+ "lexware-office-api": {
+  "the same call as one before it": [
+   "Articles / API Article GET filter",
+   "Contacts / API Contact GET filter",
+   "Invoices / API Invoice POST finalize",
+   "Invoices / API Invoice POST pursue",
+   "Credit Notes / API Credit Note POST finalize",
+   "Credit Notes / API Credit Note POST precedingSalesVoucherId",
+   "Order Confirmations / API Order Confirmations POST pursue",
+   "Delivery Notes / API Delivery Notes POST pursue"
+  ]
+ },
+ "logz-io-public": {
+  "the path has no readable description": [
+   "paths"
+  ]
+ },
+ "loops-api": {
+  "an event whose name as it arrives is not given": [
+   "testingTestEvent"
+  ]
+ },
+ "mailgun-validate": {
+  "asks about a call, does no work": [
+   "OPTIONS /v4/address/validate/bulk/{list_id}",
+   "OPTIONS /v4/address/validate/bulk"
+  ]
+ },
+ "meta-graph": {
+  "the method is not one that is known": [
+   "HEAD AdsPixelActivities/activities",
+   "PUT ProductCatalogProfessionalServicesItem/"
+  ]
+ },
+ "microsoft-partner-center-referrals": {
+  "written twice in one file": [
+   "PATCH /referrals/{id}/"
+  ]
+ },
+ "midtrans-payment": {
+  "the same call as one before it": [
+   "1. SNAP API Sandbox / 1.b.  SNAP transaction token request",
+   "1. SNAP API Sandbox / 1.c.  Full Custom SNAP transaction token request (include optionals)",
+   "1.1 SNAP API Sandbox - Additional feature / SNAP Custom Enabled Payment",
+   "1.1 SNAP API Sandbox - Additional feature / SNAP TwoClick Credit Card",
+   "1.1 SNAP API Sandbox - Additional feature / SNAP OneClick Credit Card",
+   "1.1 SNAP API Sandbox - Additional feature / SNAP Pre-Authorization Credit Card",
+   "1.1 SNAP API Sandbox - Additional feature / SNAP Custom Expiry",
+   "1.1 SNAP API Sandbox - Additional feature / SNAP Callback Gopay",
+   "1.1 SNAP API Sandbox - Additional feature / SNAP Installment Online Credit Card",
+   "1.1 SNAP API Sandbox - Additional feature / SNAP Installment Offline Credit Card",
+   "1.1 SNAP API Sandbox - Additional feature / SNAP Custom Acquring bank Credit Card",
+   "1.1 SNAP API Sandbox - Additional feature / SNAP Custom Acquring bank & channel Credit Card",
+   "1.1 SNAP API Sandbox - Additional feature / SNAP Custom allowed CC BIN number",
+   "1.1 SNAP API Sandbox - Additional feature / SNAP Custom Virtual Account Number Bank Transfer",
+   "2. Core API Sandbox / Charge Bank Transfer Transaction (Permata VA, can be paid on all bank)",
+   "2. Core API Sandbox / Charge Bank Transfer Transaction (BNI VA, can be paid on all bank)",
+   "2. Core API Sandbox / Charge BCA VA Bank Transfer Transaction",
+   "2. Core API Sandbox / Charge Mandiri Bill Payment Transaction",
+   "2. Core API Sandbox / Charge BCA Klikpay Payment Transaction",
+   "2. Core API Sandbox / Charge Klikbca Payment Transaction",
+   "2. Core API Sandbox / Charge Epay BRI Payment Transaction",
+   "2. Core API Sandbox / Charge GO-PAY Payment Transaction",
+   "2. Core API Sandbox / Charge Mandiri Clickpay Payment Transaction",
+   "2. Core API Sandbox / Charge CIMB Clicks Payment Transaction",
+   "2. Core API Sandbox / Charge Danamon Online Banking Payment Transaction",
+   "2. Core API Sandbox / Charge Telkomsel Cash Payment Transaction",
+   "2. Core API Sandbox / Charge Mandiri Ecash Payment Transaction",
+   "2. Core API Sandbox / Charge Indomaret Payment Transaction",
+   "2. Core API Sandbox / Charge Alfamart Payment Transaction",
+   "2. Core API Sandbox / Charge Akulaku Payment Transaction",
+   "2. Core API Sandbox / Pre-Authorize Credit Card Transaction",
+   "2. Core API Sandbox / GET transaction status",
+   "2. Core API Sandbox / APPROVE transaction that suspected as fraud (challange status)",
+   "2. Core API Sandbox / DENY transaction that suspected as fraud (challange status)",
+   "2. Core API Sandbox / CANCEL transaction",
+   "2. Core API Sandbox / Refund transaction",
+   "2.1 Core API Sandbox - Additional Feature / Core API Custom allowed CC BIN number",
+   "2.1 Core API Sandbox - Additional Feature / Core API Credit Card Installment",
+   "2.1 Core API Sandbox - Additional Feature / Core API Credit Card Pre-Authorize transaction",
+   "2.1 Core API Sandbox - Additional Feature / Core API Credit Card One Click 1st Transaction",
+   "2.1 Core API Sandbox - Additional Feature / Core API Credit Card One Click following Transaction",
+   "2.1 Core API Sandbox - Additional Feature / Core API Credit Card Two Click following Transaction",
+   "2.1 Core API Sandbox - Additional Feature / Core API Credit Card Custom Acquiring Bank",
+   "2.1 Core API Sandbox - Additional Feature / Core API Credit Card Custom Acquiring Bank & channel",
+   "2.1 Core API Sandbox - Additional Feature / Core API Custom Expiry",
+   "2.1 Core API Sandbox - Additional Feature / Core API Custom Field",
+   "2.2 Core API Credit Card Recurring Flow / Step 2 - Charge non 3DS",
+   "2.3 Core API Credit Card Saved Card 3DS Transaction Flow / Step 1 - 1st transaction Retrieve one-time Card token",
+   "2.3 Core API Credit Card Saved Card 3DS Transaction Flow / Step 2 - 1st transaction Charge 3DS",
+   "2.3 Core API Credit Card Saved Card 3DS Transaction Flow / Step 3 - Next Transaction Retrieve one-time Card token",
+   "2.3 Core API Credit Card Saved Card 3DS Transaction Flow / Step 4 - Next transaction Charge 3DS"
+  ]
+ },
+ "moengage-api": {
+  "the file is broken and may have lost calls: All mapping items must start at the same column at line 4671, column 1": [
+   "https://www.moengage.com/docs/api/data/data.yaml"
+  ]
+ },
+ "mulesoft-api-manager": {
+  "asks about a call, does no work": [
+   "HEAD /organizations/{organizationId}/environments/{environmentId}/apis/{environmentApiId}/tiers",
+   "HEAD /organizations/{organizationId}/environments/{environmentId}/apis/{environmentApiId}/group-tiers",
+   "HEAD /organizations/{organizationId}/environments/{environmentId}/groupInstances/{groupInstanceId}/contracts",
+   "HEAD /organizations/{organizationId}/automated-policies"
+  ]
+ },
+ "mulesoft-object-store-v2": {
+  "asks about a call, does no work": [
+   "HEAD /organizations/{organizationId}/environments/{environmentId}/stores/{storeId}/partitions/{partitionId}",
+   "HEAD /organizations/{organizationId}/environments/{environmentId}/stores/{storeId}/partitions/{partitionId}/keys/{keyId}"
+  ]
+ },
+ "mx-platform-v20111101": {
+  "the same call is in mx-platform-v20250224": [
+   "POST /authorization_code",
+   "GET /ach_returns/{ach_return_guid}",
+   "GET /ach_returns",
+   "POST /ach_returns",
+   "GET /categories/default",
+   "GET /categories/{category_guid}",
+   "GET /institutions",
+   "GET /institutions/favorites",
+   "GET /institutions/{institution_code}",
+   "GET /institutions/{institution_code}/credentials",
+   "GET /managed_institutions",
+   "GET /merchant_locations/{merchant_location_guid}",
+   "GET /merchants",
+   "GET /merchants/{merchant_guid}",
+   "POST /transactions/enhance",
+   "GET /users",
+   "POST /users",
+   "DELETE /users/{user_guid}",
+   "GET /users/{user_guid}",
+   "PUT /users/{user_guid}",
+   "GET /users/{user_guid}/accounts",
+   "POST /users/{user_guid}/accounts",
+   "GET /users/{user_guid}/accounts/{account_guid}",
+   "DELETE /users/{user_guid}/accounts/{account_guid}",
+   "GET /users/{user_guid}/accounts/{account_guid}/account_numbers",
+   "GET /users/{user_guid}/accounts/{account_guid}/insights",
+   "POST /users/{user_guid}/accounts/{account_guid}/transactions",
+   "GET /users/{user_guid}/accounts/{account_guid}/transactions",
+   "GET /users/{user_guid}/categories",
+   "POST /users/{user_guid}/categories",
+   "GET /users/{user_guid}/categories/default",
+   "DELETE /users/{user_guid}/categories/{category_guid}",
+   "GET /users/{user_guid}/categories/{category_guid}",
+   "PUT /users/{user_guid}/categories/{category_guid}",
+   "GET /users/{user_guid}/insights",
+   "GET /users/{user_guid}/insights/{insight_guid}/categories",
+   "GET /users/{user_guid}/insights/{insight_guid}/accounts",
+   "GET /users/{user_guid}/insights/{insight_guid}/merchants",
+   "GET /users/{user_guid}/insights/{insight_guid}/scheduled_payments",
+   "GET /users/{user_guid}/insights/{insight_guid}/transactions",
+   "GET /users/{user_guid}/insights/{insight_guid}",
+   "PUT /users/{user_guid}/insights/{insight_guid}",
+   "GET /users/{user_guid}/managed_members",
+   "POST /users/{user_guid}/managed_members",
+   "DELETE /users/{user_guid}/managed_members/{member_guid}",
+   "GET /users/{user_guid}/managed_members/{member_guid}",
+   "PUT /users/{user_guid}/managed_members/{member_guid}",
+   "GET /users/{user_guid}/managed_members/{member_guid}/accounts",
+   "POST /users/{user_guid}/managed_members/{member_guid}/accounts",
+   "DELETE /users/{user_guid}/managed_members/{member_guid}/accounts/{account_guid}",
+   "GET /users/{user_guid}/managed_members/{member_guid}/accounts/{account_guid}",
+   "PUT /users/{user_guid}/managed_members/{member_guid}/accounts/{account_guid}",
+   "GET /users/{user_guid}/managed_members/{member_guid}/accounts/{account_guid}/transactions",
+   "POST /users/{user_guid}/managed_members/{member_guid}/accounts/{account_guid}/transactions",
+   "DELETE /users/{user_guid}/managed_members/{member_guid}/accounts/{account_guid}/transactions/{transaction_guid}",
+   "GET /users/{user_guid}/managed_members/{member_guid}/accounts/{account_guid}/transactions/{transaction_guid}",
+   "PUT /users/{user_guid}/managed_members/{member_guid}/accounts/{account_guid}/transactions/{transaction_guid}",
+   "GET /users/{user_guid}/members",
+   "POST /users/{user_guid}/members",
+   "DELETE /users/{user_guid}/members/{member_guid}",
+   "GET /users/{user_guid}/members/{member_guid}",
+   "PUT /users/{user_guid}/members/{member_guid}",
+   "GET /users/{user_guid}/members/{member_guid}/account_numbers",
+   "GET /users/{user_guid}/members/{member_guid}/account_owners",
+   "GET /users/{user_guid}/members/{member_guid}/accounts",
+   "GET /users/{user_guid}/members/{member_guid}/accounts/{account_guid}",
+   "PUT /users/{user_guid}/members/{member_guid}/accounts/{account_guid}",
+   "PUT /users/{user_guid}/members/{member_guid}/accounts/{account_guid}/transactions/{transaction_guid}",
+   "POST /users/{user_guid}/members/{member_guid}/aggregate",
+   "GET /users/{user_guid}/members/{member_guid}/challenges",
+   "POST /users/{user_guid}/members/{member_guid}/check_balance",
+   "GET /users/{user_guid}/members/{member_guid}/credentials",
+   "POST /users/{user_guid}/members/{member_guid}/extend_history",
+   "POST /users/{user_guid}/members/{member_guid}/fetch_statements",
+   "GET /users/{user_guid}/members/{member_guid}/investment_holdings",
+   "GET /users/{user_guid}/investment_holdings",
+   "GET /users/{user_guid}/investment_holdings/{holding_guid}",
+   "GET /users/{user_guid}/accounts/{account_guid}/investment_holdings",
+   "GET /users/{user_guid}/investment_holdings_deactivate",
+   "POST /users/{user_guid}/members/{member_guid}/identify",
+   "GET /users/{user_guid}/members/{member_guid}/oauth_window_uri",
+   "PUT /users/{user_guid}/members/{member_guid}/resume",
+   "GET /users/{user_guid}/members/{member_guid}/statements",
+   "GET /users/{user_guid}/members/{member_guid}/statements/{statement_guid}",
+   "GET /users/{user_guid}/members/{member_guid}/statements/{statement_guid}.pdf",
+   "GET /users/{user_guid}/members/{member_guid}/status",
+   "GET /users/{user_guid}/members/{member_guid}/transactions",
+   "POST /users/{user_guid}/members/{member_guid}/verify",
+   "POST /users/{user_guid}/spending_plans/{spending_plan_guid}/iterations/current/iteration_items",
+   "GET /users/{user_guid}/spending_plans/{spending_plan_guid}/iterations/current/iteration_items",
+   "POST /users/{user_guid}/spending_plans",
+   "GET /users/{user_guid}/spending_plans",
+   "DELETE /users/{user_guid}/spending_plans/{spending_plan_guid}/spending_plan_accounts/{spending_plan_account_guid}",
+   "GET /users/{user_guid}/spending_plans/{spending_plan_guid}/spending_plan_accounts/{spending_plan_account_guid}",
+   "DELETE /users/{user_guid}/spending_plans/{spending_plan_guid}/iterations/current/iteration_items/{iteration_item_guid}",
+   "GET /users/{user_guid}/spending_plans/{spending_plan_guid}/iterations/current/iteration_items/{iteration_item_guid}",
+   "PUT /users/{user_guid}/spending_plans/{spending_plan_guid}/iterations/current/iteration_items/{iteration_item_guid}",
+   "DELETE /users/{user_guid}/spending_plans/{spending_plan_guid}",
+   "GET /users/{user_guid}/spending_plans/{spending_plan_guid}",
+   "GET /users/{user_guid}/spending_plans/{spending_plan_guid}/spending_plan_accounts",
+   "GET /users/{user_guid}/spending_plans/{spending_plan_guid}/iterations",
+   "GET /users/{user_guid}/spending_plans/{spending_plan_guid}/iterations/current",
+   "GET /users/{user_guid}/spending_plans/{spending_plan_guid}/iterations/{iteration_number}",
+   "GET /users/{user_guid}/taggings",
+   "POST /users/{user_guid}/taggings",
+   "DELETE /users/{user_guid}/taggings/{tagging_guid}",
+   "GET /users/{user_guid}/taggings/{tagging_guid}",
+   "PUT /users/{user_guid}/taggings/{tagging_guid}",
+   "GET /users/{user_guid}/tags",
+   "POST /users/{user_guid}/tags",
+   "DELETE /users/{user_guid}/tags/{tag_guid}",
+   "GET /users/{user_guid}/tags/{tag_guid}",
+   "PUT /users/{user_guid}/tags/{tag_guid}",
+   "GET /users/{user_guid}/tags/{tag_guid}/transactions",
+   "GET /users/{user_guid}/transaction_rules",
+   "POST /users/{user_guid}/transaction_rules",
+   "DELETE /users/{user_guid}/transaction_rules/{transaction_rule_guid}",
+   "GET /users/{user_guid}/transaction_rules/{transaction_rule_guid}",
+   "PUT /users/{user_guid}/transaction_rules/{transaction_rule_guid}",
+   "GET /users/{user_guid}/transactions",
+   "GET /users/{user_guid}/transactions/{transaction_guid}",
+   "PUT /users/{user_guid}/transactions/{transaction_guid}",
+   "DELETE /users/{user_guid}/transactions/{transaction_guid}",
+   "POST /users/{user_guid}/widget_urls",
+   "POST /users/{user_guid}/budgets/generate",
+   "POST /users/{user_guid}/budgets",
+   "GET /users/{user_guid}/budgets",
+   "GET /users/{user_guid}/budgets/{budget_guid}",
+   "PUT /users/{user_guid}/budgets/{budget_guid}",
+   "DELETE /users/{user_guid}/budgets/{budget_guid}",
+   "POST /users/{user_guid}/goals",
+   "GET /users/{user_guid}/goals",
+   "DELETE /users/{user_guid}/goals/{goal_guid}",
+   "GET /users/{user_guid}/goals/{goal_guid}",
+   "PUT /users/{user_guid}/goals/{goal_guid}",
+   "PUT /users/{user_guid}/goals/reposition",
+   "POST /users/{user_guid}/notifications",
+   "GET /users/{user_guid}/notifications",
+   "GET /users/{user_guid}/notifications/{notification_guid}",
+   "GET /users/{user_guid}/repeating_transactions",
+   "GET /users/{user_guid}/repeating_transactions/{repeating_transaction_guid}",
+   "GET /users/{user_guid}/transactions/{transaction_guid}/insights",
+   "DELETE /users/{user_guid}/transactions/{transaction_guid}/split",
+   "POST /users/{user_guid}/transactions/{transaction_guid}/split",
+   "GET /users/{user_guid}/monthly_cash_flow_profile",
+   "PUT /users/{user_guid}/monthly_cash_flow_profile",
+   "GET /tokens",
+   "GET /account/account_numbers",
+   "POST /account/check_balance",
+   "GET /payment_account",
+   "GET /account/transactions",
+   "GET /users/{user_guid}/micro_deposits",
+   "POST /users/{user_guid}/micro_deposits",
+   "DELETE /users/{user_guid}/micro_deposits/{micro_deposit_guid}",
+   "GET /users/{user_guid}/micro_deposits/{micro_deposit_guid}",
+   "PUT /micro_deposits/{micro_deposit_guid}/verify",
+   "GET /users/{user_guid}/account_verifications",
+   "POST /users/{user_guid}/members/{member_guid}/fetch_rewards",
+   "GET /users/{user_guid}/members/{member_guid}/rewards",
+   "GET /users/{user_guid}/members/{member_guid}/rewards/{reward_guid}",
+   "GET /credit_card_products/{credit_card_product_guid}",
+   "GET /vc/users/{user_guid}/members/{member_guid}/customers",
+   "GET /vc/users/{user_guid}/members/{member_guid}/accounts",
+   "GET /vc/users/{user_guid}/accounts/{account_guid}/transactions"
+  ]
+ },
+ "netsuite-rest": {
+  "its page gives no record id": [
+   "Vendor Category",
+   "Bin",
+   "Account",
+   "Advanced Intercompany Journal Entry",
+   "Analytical Impact",
+   "Automated Clearing House",
+   "Billing Revenue Event",
+   "Blanket Purchase Order",
+   "Budget Exchange Rate",
+   "Fair Value Price",
+   "Impact Subcategory",
+   "Inventory Adjustment",
+   "Inventory Count",
+   "Inventory Number",
+   "Inventory Transfer",
+   "Item Receipt",
+   "Payment Card",
+   "Payment Card Token",
+   "Purchase Contract",
+   "Requisition",
+   "Revenue Recognition Schedule",
+   "Revenue Recognition Template",
+   "Transfer Order",
+   "Vendor Credit",
+   "Vendor Payment",
+   "Vendor Prepayment",
+   "Vendor Prepayment Application",
+   "Vendor Return Authorization",
+   "Price Book",
+   "Price Plan",
+   "Subscription",
+   "Subscription Line",
+   "Subscription Plan",
+   "Subscription Term",
+   "Consolidated Exchange Rate",
+   "Price Level"
+  ],
+  "inventorydetail is already there": [
+   "Bin Transfer"
+  ],
+  "metadata is already there": [
+   "Credit Card Charge",
+   "Credit Card Refund"
+  ]
+ },
+ "nhs-e-referrals": {
+  "asks about a call, does no work": [
+   "HEAD /R4/HealthcareService/{id}"
+  ]
+ },
+ "nhs-notify": {
+  "goes to an address of your own, or to one another call hands out": [
+   "POST /{client-provided-message-status-URI}",
+   "POST /{client-provided-channel-status-URI}",
+   "POST /{client-provided-recipient-response-URI}",
+   "POST /{client-provided-returned-mail-URI}"
+  ]
+ },
+ "okta-oauth": {
+  "asks about a call, does no work": [
+   "OPTIONS /oauth2/v1/par",
+   "OPTIONS /oauth2/v1/token",
+   "OPTIONS /oauth2/{authorizationServerId}/v1/par",
+   "OPTIONS /oauth2/{authorizationServerId}/v1/token"
+  ]
+ },
+ "open-banking-uk-open-data": {
+  "asks about a call, does no work": [
+   "HEAD /branches",
+   "HEAD /atms",
+   "HEAD /personal-current-accounts",
+   "HEAD /business-current-accounts",
+   "HEAD /unsecured-sme-loans",
+   "HEAD /commercial-credit-cards"
+  ]
+ },
+ "opentext-cms-examples": {
+  "the same call as one before it": [
+   "#6 Clean types / Delete folder"
+  ]
+ },
+ "opentext-workspace": {
+  "the same call as one before it": [
+   "Workspace types / Create and updated workspace type / Update display name",
+   "Workspace types / Create and updated workspace type / Update description",
+   "Workspace types / Create and updated workspace type / Update roles",
+   "Workspace types / Create and update localized workspace type / Create workspace type (localized)",
+   "Workspace types / Create and update localized workspace type / Update role localization",
+   "Workspace types / Create and update localized workspace type / Update workspace type locations",
+   "Workspace types / Read workspace type(s) / Get workspace type",
+   "Workspace types / Update attributes and permission templates / Create workspace type EmployeeAttr",
+   "Workspace types / Update attributes and permission templates / Update permission templates",
+   "Workspace types / Picklist / Create workspace type EmployeePick",
+   "Workspace types / Picklist / Add new picklist",
+   "Workspace types / Picklist / Delete Picklist",
+   "Workspace templates / Update display name",
+   "Workspace instances / Retrieve instances (localized) / Get instances (no language)",
+   "Workspace instances / Retrieve instances (localized) / Get instances with locale parameter (German)",
+   "Workspace instances / Retrieve instances (localized) / Get instances (prefer French)",
+   "Delete/cleanup / Dummy to cleanup remaining Postman variables"
+  ]
+ },
+ "oracle-cloud-data-science": {
+  "asks about a call, does no work": [
+   "HEAD /jobs/{jobId}/artifact/content",
+   "HEAD /modelGroups/{modelGroupId}/artifact/content",
+   "HEAD /models/{modelId}/artifact/content",
+   "HEAD /pipelines/{pipelineId}/steps/{stepName}/artifact/content"
+  ]
+ },
+ "oracle-cloud-jms-java-download": {
+  "asks about a call, does no work": [
+   "HEAD /java/{javaVersion}/{category}/{identifier}"
+  ]
+ },
+ "oracle-cloud-objectstorage": {
+  "asks about a call, does no work": [
+   "HEAD /n/{namespaceName}/b/{bucketName}/",
+   "HEAD /n/{namespaceName}/b/{bucketName}/o/{objectName}"
+  ]
+ },
+ "oracle-cloud-operations-insights": {
+  "asks about a call, does no work": [
+   "HEAD /awrHubObjects/awrHubSources/{awrHubSourceId}/o/{objectName}"
+  ]
+ },
+ "oracle-cloud-s3objectstorage": {
+  "asks about a call, does no work": [
+   "HEAD /{bucketName}",
+   "HEAD /{bucketName}/{objectName}"
+  ]
+ },
+ "oracle-fusion-procurement": {
+  "its address is broken in the vendor's file": [
+   "POST /i>/fscmRestApi/supplierNegotiations/11.13.18.05/awardSupplierNegotiationResponses/{auctionHeaderId}/AwardSupplierResponse",
+   "POST /i>/fscmRestApi/supplierNegotiations/11.13.18.05/awardSupplierNegotiationResponses/{auctionHeaderId}/AwardSupplierResponseLine",
+   "POST /i>/fscmRestApi/supplierNegotiations/11.13.18.05/awardSupplierNegotiationResponses/{auctionHeaderId}/EditAwardAmount"
+  ]
+ },
+ "oracle-opera-blkasync": {
+  "asks about a call, does no work": [
+   "HEAD /externalSystems/{extSystemCode}/hotels/{hotelId}/blocks/allocationSummary/{requestId}",
+   "HEAD /hotels/{hotelId}/blocks/{blockId}/allocation/{requestId}",
+   "HEAD /hotels/{hotelId}/blocks/{blockId}/allocationRanges/{requestId}",
+   "HEAD /hotels/{hotelId}/blocks/{blockId}/shift/{requestId}",
+   "HEAD /hotels/{hotelId}/blocks/{blockId}/recalculateRoomForecast/{requestId}",
+   "HEAD /hotels/{hotelId}/blocks/{blockId}/refreshProjectedRevenues/{requestId}",
+   "HEAD /hotels/{hotelId}/blocks/{blockId}/async/{requestId}",
+   "HEAD /hotels/{hotelId}/blocks/{blockId}/status/{requestId}",
+   "HEAD /hotels/{hotelId}/blocks/{blockId}/cateringStatus/{requestId}"
+  ]
+ },
+ "oracle-opera-crmasync": {
+  "asks about a call, does no work": [
+   "HEAD /stayRecords/{requestId}",
+   "HEAD /deleteSuspendedStays/{requestId}"
+  ]
+ },
+ "oracle-opera-cshasync": {
+  "asks about a call, does no work": [
+   "HEAD /hotels/{hotelId}/financialPostingsNetVat/{statusId}",
+   "HEAD /hotels/{hotelId}/reservations/{reservationId}/proformaFolio/{statusId}"
+  ]
+ },
+ "oracle-opera-evmasync": {
+  "asks about a call, does no work": [
+   "HEAD /blocks/{blockId}/cateringPackages/{requestId}"
+  ]
+ },
+ "oracle-opera-fofasync": {
+  "asks about a call, does no work": [
+   "HEAD /hotels/{hotelId}/serviceOrderTickets/delete/{statusId}",
+   "HEAD /hotels/{hotelId}/serviceOrderTickets/{statusId}"
+  ]
+ },
+ "oracle-opera-invasync": {
+  "asks about a call, does no work": [
+   "HEAD /externalSystems/{extSystemCode}/hotels/{hotelId}/revenueInventoryStatistics/{requestId}",
+   "HEAD /externalSystems/{extSystemCode}/hotels/{hotelId}/inventoryStatistics/{requestId}",
+   "HEAD /externalSystems/{extSystemCode}/hotels/{hotelId}/sellLimits/{requestId}"
+  ]
+ },
+ "oracle-opera-parasync": {
+  "asks about a call, does no work": [
+   "HEAD /externalSystems/{extSystemCode}/hotels/{hotelId}/restrictions/{requestId}"
+  ]
+ },
+ "oracle-opera-rsvasync": {
+  "asks about a call, does no work": [
+   "HEAD /externalSystems/{extSystemCode}/hotels/{hotelId}/reservations/dailySummary/{summaryId}",
+   "HEAD /hotels/{hotelId}/massUpdate/{massUpdateId}",
+   "HEAD /hotels/{hotelId}/roominglistvalidation/{requestId}",
+   "HEAD /hotels/{hotelId}/roominglistcreation/{requestId}"
+  ]
+ },
+ "oracle-opera-rtpasync": {
+  "asks about a call, does no work": [
+   "HEAD /hotels/{hotelId}/ratePlans/dailySchedules/{requestId}",
+   "HEAD /externalSystems/{extSystemCode}/hotels/{hotelId}/ratePlans/dailySchedules/{requestId}",
+   "HEAD /externalSystems/{extSystemCode}/hotels/{hotelId}/ratePlans/bestAvailableLOS/{requestId}",
+   "HEAD /externalSystems/{extSystemCode}/hotels/{hotelId}/rates/hurdles/{requestId}",
+   "HEAD /externalSystems/{extSystemCode}/hotels/{hotelId}/ratePlans/headers/{requestId}",
+   "HEAD /hotels/{hotelId}/ratePlans/roomTypes/{requestId}",
+   "HEAD /hotels/{hotelId}/ratePlans/deletions/{requestId}",
+   "HEAD /hotels/{hotelId}/ratePlans/schedules/deletions/{requestId}",
+   "HEAD /hotels/{hotelId}/ratePlans/schedules/sync/{requestId}",
+   "HEAD /hotels/{hotelId}/ratePlans/copy/{requestId}",
+   "HEAD /hotels/{hotelId}/ratePlans/{ratePlanCode}/schedules/set/{requestId}"
+  ]
+ },
+ "palo-alto-mssp-mssp-spec": {
+  "asks about a call, does no work": [
+   "HEAD /api/v1/proxy/tenant/{prisma-id}/**",
+   "OPTIONS /api/v1/proxy/tenant/{prisma-id}/**"
+  ]
+ },
+ "paymob-apis": {
+  "the same call as one before it": [
+   "Post-Onboarding Sample Requests / Get Transaction by Special Reference",
+   "CIT  (customer initiated transaction ) / Create intention",
+   "CIT  (customer initiated transaction ) / Unified checkout redirection",
+   "MIT (merchant initiated transaction) / Create intention",
+   "Subscriptions / Add Secondary Card",
+   "Auth / refresh_token",
+   "Cashin / Instant Cashin etisalat",
+   "Cashin / Instant Cashin orange",
+   "Cashin / Instant Cashin bank wallet",
+   "Cashin / Instant Cashin bank card",
+   "Cashin / Instant Cashin instant_bank",
+   "Cashin / Instant Cashin post",
+   "Inquiries / Bulk Transaction Inquiry banking",
+   "Topup / Topup Request accept balance"
+  ]
+ },
+ "paytabs-pt2": {
+  "the same call as one before it": [
+   "Hosted Payment Page / Create Payment Page - Hide shipping",
+   "Hosted Payment Page / Create Payment Page - Card approval",
+   "Hosted Payment Page / Create Payment Page - with Invoice",
+   "Hosted Payment Page / Create Payment Page - With custom params",
+   "Hosted Payment Page / Create Payment Page - With Card Discounts Amount",
+   "Hosted Payment Page / Create Payment Page - With Card Discounts Percent and Flat Amount",
+   "Hosted Payment Page / Create Payment Page - With Card Filter",
+   "Hosted Payment Page / Create payment page - Framed",
+   "Hosted Payment Page / Create payment page - Framed (iFrame postMessage)",
+   "Hosted Payment Page / Create payment page - Tokenization",
+   "Hosted Payment Page / Create payment page - Tokenization (new format)",
+   "Hosted Payment Page / Create payment page - Tokenization (optional)",
+   "Hosted Payment Page / Create Payment Page - Theme select",
+   "Hosted Payment Page / Create Payment Page - Donation",
+   "Hosted Payment Page / Create Payment Page - Alternate currency",
+   "Hosted Payment Page - with payment methods / Create Payment Page - KNET",
+   "Hosted Payment Page - with payment methods / Create Payment Page - PayPal",
+   "Hosted Payment Page - with payment methods / Create Payment Page - ADCB TouchPoints",
+   "Hosted Payment Page - with payment methods / Create payment page - Aman",
+   "Hosted Payment Page - with payment methods / Create payment page - Tabby",
+   "Hosted Payment Page - with payment methods / Create payment page - Halan",
+   "Hosted Payment Page - with payment methods / Create payment page - Tamara",
+   "Token based transactions / Create merchant initiated recurring payment",
+   "Token based transactions / Create customer initiated token based payment",
+   "Token based transactions / Create customer initiated token based payment (new format)",
+   "Follow-up Transaction / Query Transaction - by Tran ref (Shopify items)",
+   "Follow-up Transaction / Query Transaction - by Cart id",
+   "Follow-up Transaction / Capture",
+   "Follow-up Transaction / Auth Extension",
+   "Follow-up Transaction / Refund",
+   "Follow-up Transaction / Void",
+   "Own Form-PCISAQD_or_PCIDSS / Own Form - Payment Request",
+   "Own Form-PCISAQD_or_PCIDSS / MOTO - Non 3DS",
+   "Own Form-PCISAQD_or_PCIDSS / MOTO - Non 3DS/ Non CVV",
+   "Managed Form-PCISAQAEP / Managed Form - Payment Request",
+   "Apple Pay / Payment Request",
+   "Samsung Pay / Payment Request",
+   "Invoice / Create Invoice with Payment methods",
+   "Sadad / Payment Request - Split payout"
+  ]
+ },
+ "precoro-integration": {
+  "the same call as one before it": [
+   "Request for Proposals / Get Request For Proposals list with filters",
+   "Purchase Orders / Update Purchase Order",
+   "Purchase Orders / Create Purchase Order (from PR items)",
+   "Receipts / Create Receipt from Service Purchase Order",
+   "Invoices and Credit Notes / Get Credit Notes list",
+   "Invoices and Credit Notes / Update Invoice",
+   "Invoices and Credit Notes / Create Invoice (standalone)",
+   "Configuration / Item Сustom Fields / Add DCF-ICF Depend",
+   "Configuration / Item Сustom Fields / Remove DCF-ICF Depend",
+   "Configuration / Document Сustom Fields / Add DCF-DCF Depend",
+   "Configuration / Document Сustom Fields / Remove DCF-DCF Depend"
+  ]
+ },
+ "printful-api": {
+  "the same call as one before it": [
+   "V1 / Orders / Create Order (with sync variant)"
+  ]
+ },
+ "project44-rest-v4": {
+  "goes to an address of your own, or to one another call hands out": [
+   "POST /{webhook_endpoint_path_for_facilities}",
+   "POST /{webhook_endpoint_path_for_loads}",
+   "POST /{webhook_endpoint_path_for_orders}",
+   "POST /{webhook_endpoint_path_legacy_FTL}",
+   "POST /{webhook_endpoint_path}"
+  ]
+ },
+ "salesforce-platform": {
+  "the same call as one before it": [
+   "Auth / Headless Identity API Demo / Username Password Login - Authorize",
+   "Auth / Headless Identity API Demo / Username Password Login - Token Exchange",
+   "Auth / Headless Identity API Demo / Forgot Password - Change Password",
+   "Auth / Headless Identity API Demo / Passwordless Login - Authorize",
+   "Auth / Headless Identity API Demo / Passwordless Login - Token Exchange",
+   "Auth / JWT Bearer Token Flow",
+   "Auth / Username Password Flow",
+   "Auth / Web Server Flow 1",
+   "Auth / Web Server Flow 2",
+   "Auth / Client Credentials Flow",
+   "Auth / Client Credentials Flow - basic authorization header",
+   "Auth / Device Flow 1",
+   "Auth / Device Flow 2",
+   "Auth / Asset Token Flow",
+   "Auth / Refresh Token",
+   "Auth / Revoke Token",
+   "Auth / User Info",
+   "Bulk v2 / Query / Successful Get Job Info Query",
+   "Bulk v2 / Query / Get Job Query Result",
+   "Bulk v2 / Query / Get All Query Jobs",
+   "Connect / Chatter / Feed Elements / Feed Elements, Post and Search",
+   "Connect / Industries / Fundraising / Commitments / Create Pledge Commitments",
+   "Event Platform / Custom Channels / Platform Event / Create channel",
+   "Event Platform / Custom Channels / Platform Event / Update channel",
+   "Event Platform / Custom Channels / Platform Event / Create channel member",
+   "Event Platform / Custom Channels / Platform Event / Add filter expression in channel member",
+   "Event Platform / Custom Channels / List channel members",
+   "Event Platform / Publish Platform Events / Publish multiple events",
+   "Event Platform / Event Relay Configuration / Named Credential / List named credentials",
+   "Event Platform / Event Relay Configuration / Event Relay Config / List event relays",
+   "Event Platform / Event Relay Configuration / Event Relay Config / Update event relay",
+   "Event Platform / Managed Event Subscriptions / Get all managed event subscriptions",
+   "Industries / CPQ / Configuration API / Configuration Load Rule Executor API",
+   "Industries / CPQ / Configuration API / Configuration Validator API",
+   "Industries / CPQ / Contract API / Contract Amender API",
+   "Industries / CPQ / Contract API / Contract Renewer API",
+   "Industries / CPQ / Quote API / Calculate Quote API",
+   "Industries / CPQ / Quote API / Validate Quote API",
+   "Industries / CPQ / Quote API / Add Products API",
+   "Industries / CPQ / Quote API / Read Product API",
+   "Industries / CPQ / Quote API / Create and Save Quote Proposal API",
+   "Industries / CPQ / Quote API / Quote Term Reader API",
+   "Industries / CPQ / Generate Quote Document API",
+   "Industries / Loyalty Management / Basic Resources / Transaction Journals Simulation",
+   "Industries / Loyalty Management / Loyalty Program Process / Credit Points to Members",
+   "Industries / Loyalty Management / Loyalty Program Process / Debit Points from Members",
+   "Industries / Loyalty Management / Loyalty Program Process / Enroll for Promotions",
+   "Industries / Loyalty Management / Loyalty Program Process / Get Member Promotions",
+   "Industries / Loyalty Management / Loyalty Program Process / Issue a Voucher",
+   "Industries / Loyalty Management / Loyalty Program Process / Unenroll a Member",
+   "Industries / Loyalty Management / Loyalty Program Process / Opt Out from a Promotion",
+   "Industries / Loyalty Management / Loyalty Program Process / Update Member Details",
+   "Industries / Loyalty Management / Loyalty Program Process / Update Member Tier",
+   "GraphQL / UI / Account by Id",
+   "GraphQL / UI / Accounts with Filter",
+   "GraphQL / UI / Accounts with Cursors (Pagination)",
+   "GraphQL / UI / Contacts",
+   "GraphQL / UI / Contacts Ordered",
+   "GraphQL / UI / Contacts with Account Name",
+   "GraphQL / UI / Opportunities Closing Soon",
+   "GraphQL / UI / Opportunities Closing Soon (Explicit AND)",
+   "GraphQL / UI / Opportunities Early Stage",
+   "GraphQL / UI / Opportunities Not Closed",
+   "GraphQL / Introspection / Introspection Query",
+   "GraphQL / Mutation / Create Account",
+   "GraphQL / Mutation / Delete Account",
+   "GraphQL / Mutation / Update Account",
+   "REST / Lightning Metrics / Lightning Usage by Browser",
+   "REST / Logs / Get event logs",
+   "REST / Search / Search Suggested Article Title Matches",
+   "REST / Query",
+   "Subscription Management / Query Org [Postman Runner] / Get Latest Release Version",
+   "Subscription Management / Query Org [Postman Runner] / Get Default Account",
+   "Subscription Management / Query Org [Postman Runner] / Get Default Billing Contact",
+   "Subscription Management / Query Org [Postman Runner] / Get Standard Pricebook",
+   "Subscription Management / Query Org [Postman Runner] / Get Default Tax Treatment",
+   "Subscription Management / Query Org [Postman Runner] / Get Products",
+   "Subscription Management / Query Org [Postman Runner] / GetProductSellingModels",
+   "Subscription Management / Query Org [Postman Runner] / GetPBE (Single Selling Model)",
+   "Subscription Management / Query Org [Postman Runner] / GetPBEs(VirtualRouter)",
+   "Subscription Management / Query Org [Postman Runner] / Get Product Relationship Type",
+   "Subscription Management / Query Org [Postman Runner] / Get Default Payment Method",
+   "Subscription Management / Products / Query Eligible Products",
+   "Subscription Management / Products / Request Product Information (Bundled Components)",
+   "Subscription Management / Pricing / Calculate Price (New Sale Bundles)",
+   "Subscription Management / Pricing / Calculate Price (New Sale with Discounts)",
+   "Subscription Management / Orders / Create Order (One-Time)",
+   "Subscription Management / Orders / Create Order With Bundle",
+   "Subscription Management / Orders / Create Order (Evergreen & Termed)",
+   "Tooling / Sandbox / List Sandboxes",
+   "Tooling / Sandbox / Get Sandbox Status",
+   "Tooling / Tooling Query"
+  ]
+ },
+ "sanity-media-library": {
+  "asks about a call, does no work": [
+   "HEAD /media-libraries/{libraryId}/video/{videoId}/playback-info",
+   "HEAD /media-libraries/{libraryId}/video/{videoId}/playback/{type}",
+   "HEAD /media-libraries/{libraryId}/video/{videoId}/renditions/{name}"
+  ]
+ },
+ "sap-byd-analytics-data-sources": {
+  "the same call as one before it": [
+   "Stock overview (aggregated by company)",
+   "Stock overview and expand",
+   "G/L Account Items and expand"
+  ]
+ },
+ "sap-byd-analytics-kpis": {
+  "the same call as one before it": [
+   "Get KPI value - Overdue Receivables",
+   "Get KPI value - Net Invoice Value"
+  ]
+ },
+ "sap-byd-analytics-reports": {
+  "the same call as one before it": [
+   "Report: Invoice Volume / Select properties and aggregate key figures (BA)",
+   "Report: Invoice Volume / Filter by report selection parameter of type datetime (BA)",
+   "Report: Invoice Volume / Filter by report characteristic  (BA)",
+   "Report: Invoice Volume / Filter by master data characteristic (BA)",
+   "Report: Complete Employee Overview: Key date / Get metadata",
+   "Report: Inventory Report / Get metadata",
+   "Report: Inventory Report / Get Stock Overview with details",
+   "Report: Monitoring Purchase Orders / Get metadata",
+   "Report: G/L Accounts - Line Items / G/L Accounts - Line Items | GL Accounts Line Items",
+   "Report: G/L Accounts - Line Items / G/L Accounts - Line Items | General Ledger Line Items - Assignments",
+   "Report: G/L Accounts - Line Items / G/L Accounts - Line Items | Filter by posting date and fiscal period",
+   "Report: G/L Accounts - Line Items / G/L Accounts - Line Items | General Ledger Line Items - Invoices",
+   "Report: All Current Access Rights / Current Access Rights by user role and work center",
+   "Report: Sales Order Volume Extended / Get aggregated data overwriting the report default filter",
+   "Report: Employee Lifecycle Events / Get metadata"
+  ]
+ },
+ "sap-byd-master-data": {
+  "the same call as one before it": [
+   "Material (read) / Get material purchasing data",
+   "Material (read) / Get material logistics data",
+   "Material (read) / Get material planning data",
+   "Material (read) / Get material availability confirmation data",
+   "Material (read) / Get material sales data",
+   "Material (read) / Get material valuation data",
+   "Material (read) / Get material tax data",
+   "Material (write) / Get xsrf-token",
+   "Material (write) / Create purchasing internal comment",
+   "Material (write) / Get material purchasing data",
+   "Material (write) / Get material logistics data",
+   "Material (write) / Get material planning data",
+   "Material (write) / Get material sales data",
+   "Material (write) / Update valuation level type",
+   "Material (write) / Get material valuation and tax data",
+   "Service Product (read) / Get service general data",
+   "Service Product (read) / Get service purchasing data",
+   "Service Product (read) / Get service sales data",
+   "Service Product (read) / Get service valuation data",
+   "Service Product (read) / Get service tax data",
+   "Service Product (write) / Get xsrf-token",
+   "Service Product (write) / Create purchasing internal comment",
+   "Service Product (write) / Get service purchasing data",
+   "Service Product (write) / Get service sales data",
+   "Service Product (write) / Get service product financial valuation data",
+   "Service Product (write) / Get service product",
+   "Sales Prices (SOAP Web Service APIs) / Manage gross price lists / Create/Update base price list (Soap 1.1)",
+   "Sales Prices (SOAP Web Service APIs) / Manage gross price lists / Create/Update base price list product category (Soap 1.1)",
+   "Sales Prices (SOAP Web Service APIs) / Manage gross price lists / Create/Update distribution chain price list (Soap 1.1)",
+   "Sales Prices (SOAP Web Service APIs) / Manage gross price lists / Create/Update distribution chain price list by product category (Soap 1.1)",
+   "Sales Prices (SOAP Web Service APIs) / Manage gross price lists / Create/Update customer group price list (Soap 1.1)",
+   "Sales Prices (SOAP Web Service APIs) / Manage gross price lists / Create/Update customer specific price list (Soap 1.1)",
+   "Sales Prices (SOAP Web Service APIs) / Manage gross discount lists / Create/Update overall customer discount (Soap 1.1)",
+   "Sales Prices (SOAP Web Service APIs) / Manage gross discount lists / Create/Update customer hierarchy specific discount (Soap 1.1)",
+   "Sales Prices (SOAP Web Service APIs) / Manage gross discount lists / Create/Update customer specific discount (Soap 1.1)",
+   "Sales Prices (SOAP Web Service APIs) / Manage gross discount lists / Create/Update customer specific discount product category (Soap 1.1)",
+   "Sales Prices (SOAP Web Service APIs) / Manage gross discount lists / Create/Update customer hierarchy specific discount product category (Soap 1.1)",
+   "Business Partner (read) / Get employee",
+   "Business Partner (read) / Get contact person",
+   "Business Partner (write) / Get business partner",
+   "Business Partner (write) / Create business partner (person)",
+   "Business Partner (write) / Get business partner",
+   "Customer (read) / Get customer address information",
+   "Customer (read) / Get customer tax data",
+   "Customer (read) / Get customer bank data",
+   "Customer (read) / Get customer responsible employees",
+   "Customer (read) / Get cross-account sales data",
+   "Customer (read) / Get customer relationships and contact persons",
+   "Customer (write) / Get metadata and xsrf-token",
+   "Customer (write) / Create prospect (corporate account)",
+   "Customer (write) / Create customer (private account)",
+   "Customer (write) / Create prospect (private account)",
+   "Customer (write) / Get customers by creation date",
+   "Customer (write) / Get customer by business partner ID",
+   "Customer from Business Partner (write) / Get metadata and xsrf-token",
+   "Customer from Business Partner (write) / Create business partner (organisation) with main address",
+   "Customer from Business Partner (write) / Get customer",
+   "Customer from Business Partner (write) / Get customer",
+   "Customer from Business Partner (write) / Create business partner with role \"Contact Person\"",
+   "Customer from Business Partner (write) / Get contact person",
+   "Customer from Business Partner (write) / Get contact person relationship",
+   "Customer from Business Partner (write) / Get employee UUID",
+   "Customer from Business Partner (write) / Get customer",
+   "Customer from Business Partner (write) / Get sales organization UUID",
+   "Customer from Business Partner (write) / Get customer sales data",
+   "Supplier (read) / Get supplier address information",
+   "Supplier (read) / Get supplier bank data",
+   "Supplier (read) / Get supplier tax data",
+   "Supplier (read) / Get supplier purchasing data",
+   "Supplier (read) / Get supplier tax data by tax number",
+   "Employee and Position / Get employee",
+   "Address Snapshot / Get sales order with document address"
+  ]
+ },
+ "sap-byd-new-business": {
+  "the same call as one before it": [
+   "Create Sales Quote with net price components / Create item product discount",
+   "Create Sales Quote with net price components / Create item surcharge",
+   "Create Sales Quote with net price components / Create item surcharge (%)",
+   "Create Sales Quote with net price components / Get sales quote with header price components",
+   "Create Sales Quote with net price components / Create freight surcharge",
+   "Create Sales Quote with net price components / Create surcharge"
+  ]
+ },
+ "sap-byd-projects": {
+  "the same call as one before it": [
+   "Cost Collecting Project with Task Hierarchy / Move task (neighbour)",
+   "Cost Collecting Project with Task Hierarchy / Add task relationship T1-T3",
+   "Cost Collecting Project with Task Hierarchy / Get project and expand",
+   "Cost Collecting Project with Team and Work / Get metadata",
+   "Cost Collecting Project with Team and Work / Create project with tasks and team",
+   "Cost Collecting Project with Team and Work / Get project and expand",
+   "Cost Collecting Project with Team and Work / Create task services (batch)",
+   "Cost Collecting Project with Team and Work / Get project and expand",
+   "Customer Project with Planning Data / Get metadata",
+   "Customer Project with Planning Data / Create customer project with tasks",
+   "Customer Project with Planning Data / Get project and expand",
+   "Customer Project with Planning Data / Create task material (non-stock)",
+   "Customer Project with Planning Data / Create task service (intercompany resource)",
+   "Customer Project with Planning Data / Create task service (external resource)",
+   "Customer Project with Planning Data / Get project and expand",
+   "Sell Project-based Services / Add task relationship T1-T2",
+   "Sell Project-based Services / Add task relationship T2-T3",
+   "Sell Project-based Services / Start and release project",
+   "Sell Project-based Services / Get project"
+  ]
+ },
+ "sap-byd-reference-scenarios": {
+  "the same call as one before it": [
+   "Order to Cash for Services / Complete execution of sales order item 2",
+   "Order to Cash for Services / Get customer invoice request and check result",
+   "Procure to Pay for Services / Get purchase order and expand",
+   "Procure to Pay for Services / Get purchase order and check status",
+   "Field Service and Repair / Get customer invoice request",
+   "Field Service and Repair / Release customer invoice request",
+   "Field Service and Repair / Get customer invoice request and check result",
+   "Field Service and Repair / Query customer invoice",
+   "Field Service and Repair / Release customer invoice",
+   "Field Service and Repair / Get customer invoice, check result",
+   "Procure to Stock / Get entity sets and CSRF-token",
+   "Procure to Stock / Create purchase order",
+   "Procure to Stock / Get purchase order employee responsible, buyer and bill-to party",
+   "Procure to Stock / Update purchase order buyer party",
+   "Procure to Stock / Update purchase order bill-to party",
+   "Procure to Stock / Update purchase order employee responsible",
+   "Procure to Stock / Get purchase order and expand",
+   "Procure to Stock / Submit purchase order",
+   "Procure to Stock / Confirm purchase order by supplier",
+   "Procure to Stock / Create supplier invoice",
+   "Procure to Stock / Calculate supplier invoice total gross amount",
+   "Procure to Stock / Calculate supplier invoice total tax amount",
+   "Procure to Stock / Get supplier invoice exceptions (key access)",
+   "Procure to Stock / Post supplier invoice",
+   "Procure to Stock / Get supplier invoice",
+   "Procure to Stock / Get purchase order and check status",
+   "Sell from Stock / Get entity sets and CSRF-token",
+   "Sell from Stock / Create sales order",
+   "Sell from Stock / Get sales order",
+   "Sell from Stock / Release sales order",
+   "Sell from Stock / Release all items to execution",
+   "Sell from Stock / Get customer invoice request",
+   "Sell from Stock / Release customer invoice request",
+   "Sell from Stock / Get customer invoice request and check result",
+   "Sell from Stock / Query customer invoice",
+   "Sell from Stock / Release customer invoice",
+   "Sell from Stock / Get customer invoice (key access) and check result",
+   "Sell from Stock / Get sales order and check",
+   "Drop Shipment / Get entity sets and CSRF-token",
+   "Drop Shipment / Create sales order",
+   "Drop Shipment / Get sales order",
+   "Drop Shipment / Release sales order",
+   "Drop Shipment / Release all items to execution",
+   "Drop Shipment / Query inbound delivery request",
+   "Drop Shipment / Get inbound delivery request (key access)",
+   "Drop Shipment / Create third-party delivery notification",
+   "Drop Shipment / Get third-party delivery notification",
+   "Drop Shipment / Create supplier invoice",
+   "Drop Shipment / Calculate supplier invoice total gross amount",
+   "Drop Shipment / Calculate supplier invoice total tax amount",
+   "Drop Shipment / Post supplier invoice",
+   "Drop Shipment / Get supplier invoice",
+   "Drop Shipment / Get purchase order and check status",
+   "Drop Shipment / Query outbound delivery",
+   "Drop Shipment / Get customer invoice request",
+   "Drop Shipment / Release customer invoice request",
+   "Drop Shipment / Query customer invoice",
+   "Drop Shipment / Release customer invoice",
+   "Drop Shipment / Get customer invoice (key access) and check result",
+   "Drop Shipment / Get sales order and check",
+   "Make to Stock / Create purchase order for production materials",
+   "Make to Stock / Get purchase order and expand",
+   "Make to Stock / Submit purchase order",
+   "Make to Stock / Confirm purchase order by supplier",
+   "Make to Stock / Query inbound delivery request",
+   "Make to Stock / Get inbound delivery request and expand (key access)",
+   "Make to Stock / Create inbound delivery notification",
+   "Make to Stock / Post goods receipt",
+   "Make to Stock / Get purchase order and check status",
+   "Clear Due Items using Bank Statements / Get bank statement",
+   "Metadata and code lists / Get code list - item processing types (Header: Accept-Language)"
+  ]
+ },
+ "sap-byd-sales-and-commerce-scenarios": {
+  "the same call as one before it": [
+   "eCommerce / Sell from stock with external payment / Get customer invoice request and check result",
+   "eCommerce / Sell from stock with external payment / Get sales order and check",
+   "eCommerce / Customer return to stock / Get sales order from scenario \"Sell from Stock with External Payment\"",
+   "eCommerce / Customer return to stock / Query outbound delivery  from scenario \"Sell from Stock with External Payment\"",
+   "eCommerce / Customer return to stock / Get outbound delivery (key access)",
+   "eCommerce / Customer return to stock / Get customer invoice request",
+   "eCommerce / Customer return to stock / Release customer invoice request",
+   "eCommerce / Customer return to stock / Get customer invoice request and check result",
+   "eCommerce / Customer return to stock / Query customer credit memo",
+   "eCommerce / Customer return to stock / Release customer credit memo",
+   "eCommerce / Customer return to stock / Get customer credit memo and check result",
+   "eCommerce / Customer return to stock / Get customer return and check result",
+   "eCommerce / Confirm payments using bank statements / Get bank statement",
+   "Invoice External Billing Documents / Customer invoice with external payment / Get customer invoice request",
+   "Invoice External Billing Documents / Customer invoice with external payment / Query customer invoice",
+   "Invoice External Billing Documents / Customer invoice with external payment / Get customer invoice (key access) and check result",
+   "Invoice External Billing Documents / Pre-confirm payments using clearing house statements / Get customer invoice and create clearing house statement file",
+   "Invoice External Billing Documents / Pre-confirm payments using clearing house statements / Query house bank account",
+   "Invoice External Billing Documents / Pre-confirm payments using clearing house statements / Query company payment file register",
+   "Invoice External Billing Documents / Pre-confirm payments using clearing house statements / Get company payment file register",
+   "Invoice External Billing Documents / Pre-confirm payments using clearing house statements / Create clearing house statement as incoming file",
+   "Invoice External Billing Documents / Pre-confirm payments using clearing house statements / Start payment update",
+   "Invoice External Billing Documents / Pre-confirm payments using clearing house statements / Get incoming file",
+   "Invoice External Billing Documents / Confirm payments using bank statements / Get previous bank statement",
+   "Invoice External Billing Documents / Confirm payments using bank statements / Query house bank account",
+   "Invoice External Billing Documents / Confirm payments using bank statements / Get house bank account",
+   "Invoice External Billing Documents / Confirm payments using bank statements / Query company payment file register",
+   "Invoice External Billing Documents / Confirm payments using bank statements / Get company payment file register",
+   "Invoice External Billing Documents / Confirm payments using bank statements / Create bank statement as incoming file",
+   "Invoice External Billing Documents / Confirm payments using bank statements / Start payment update",
+   "Invoice External Billing Documents / Confirm payments using bank statements / Get incoming file",
+   "Invoice External Billing Documents / Confirm payments using bank statements / Get bank statement",
+   "Invoice External Billing Documents with Payment Monitor / Customer invoice with external payment / Create customer invoice with external payment (SOAP 1.1)",
+   "Invoice External Billing Documents with Payment Monitor / Customer invoice with external payment / Get customer invoice request",
+   "Invoice External Billing Documents with Payment Monitor / Customer invoice with external payment / Query customer invoice",
+   "Invoice External Billing Documents with Payment Monitor / Customer invoice with external payment / Get customer invoice (key access) and check result",
+   "Invoice External Billing Documents with Payment Monitor / Pre-confirm payments using clearing house statements / Query house bank account",
+   "Invoice External Billing Documents with Payment Monitor / Pre-confirm payments using clearing house statements / Query company payment file register",
+   "Invoice External Billing Documents with Payment Monitor / Pre-confirm payments using clearing house statements / Get company payment file register",
+   "Invoice External Billing Documents with Payment Monitor / Pre-confirm payments using clearing house statements / Create clearing house statement as incoming file",
+   "Invoice External Billing Documents with Payment Monitor / Pre-confirm payments using clearing house statements / Start payment update",
+   "Invoice External Billing Documents with Payment Monitor / Pre-confirm payments using clearing house statements / Get incoming file",
+   "Invoice External Billing Documents with Payment Monitor / Confirm payments using bank statements / Get previous bank statement",
+   "Invoice External Billing Documents with Payment Monitor / Confirm payments using bank statements / Get clearing house statement and create bank statement file",
+   "Invoice External Billing Documents with Payment Monitor / Confirm payments using bank statements / Query house bank account",
+   "Invoice External Billing Documents with Payment Monitor / Confirm payments using bank statements / Get house bank account",
+   "Invoice External Billing Documents with Payment Monitor / Confirm payments using bank statements / Query company payment file register",
+   "Invoice External Billing Documents with Payment Monitor / Confirm payments using bank statements / Get company payment file register",
+   "Invoice External Billing Documents with Payment Monitor / Confirm payments using bank statements / Create bank statement as incoming file",
+   "Invoice External Billing Documents with Payment Monitor / Confirm payments using bank statements / Start payment update",
+   "Invoice External Billing Documents with Payment Monitor / Confirm payments using bank statements / Get incoming file",
+   "Invoice External Billing Documents with Payment Monitor / Confirm payments using bank statements / Get bank statement",
+   "Create Sales Order using nested create / Get collections",
+   "Create Sales Order using nested create / Get sales order and expand",
+   "Create Sales Order using nested create / Get sales order (expand and select)",
+   "Create Follow-up Sales Order / Get collections",
+   "Create Follow-up Sales Order / Get metadata",
+   "Create Follow-up Sales Order / Create sales order",
+   "Create Follow-up Sales Order / Get sales order and expand",
+   "Create Follow-up Sales Order / Release customer request (submit internet order)",
+   "Create Follow-up Sales Order / Release sales order",
+   "Create Follow-up Sales Order / Get sales order",
+   "Create Follow-up Sales Order / Create follow-up sales order",
+   "Create Follow-up Sales Order / Get follow-up order",
+   "Create Sales Order using batch / Get collections",
+   "Create Sales Order using batch / Get metadata",
+   "Create Sales Order using batch / Create and update sales orders + get (batch)",
+   "Create Sales Order node by node / Get metadata",
+   "Create Sales Order node by node / Create sales order root",
+   "Create Sales Order node by node / Get sales order and expand",
+   "Create Sales Order node by node / Get sales order and expand (with item)",
+   "Create Sales Order node by node / Get sales order and expand (with item schedule line)",
+   "Create Sales Order node by node / Release customer request (submit internet order)",
+   "Create Sales Order node by node / Get sales order and expand all",
+   "Create Sales Order with Attachments / Get metadata",
+   "Create Sales Order with Attachments / Create sales order with attachment",
+   "Create Sales Order with Attachments / Get sales order and expand",
+   "Create Sales Order with price components (net) / Get xsrf-token",
+   "Create Sales Order with price components (net) / Create sales order with net pricing",
+   "Create Sales Order with price components (net) / Get sales order with item price components",
+   "Create Sales Order with price components (net) / Create item product discount",
+   "Create Sales Order with price components (net) / Create item surcharge",
+   "Create Sales Order with price components (net) / Create item surcharge (%)",
+   "Create Sales Order with price components (net) / Get sales order with header price components",
+   "Create Sales Order with price components (net) / Create freight surcharge",
+   "Create Sales Order with price components (net) / Create surcharge",
+   "Create Sales Order with price components (net) / Get sales order prices",
+   "Create Sales Order with price components (gross) / Get xsrf-token",
+   "Create Sales Order with price components (gross) / Create sales order with gross princing",
+   "Create Sales Order with price components (gross) / Get sales order with item price components",
+   "Create Sales Order with price components (gross) / Update item tax code",
+   "Create Sales Order with price components (gross) / Create item custom gross list price",
+   "Create Sales Order with price components (gross) / Create item gross product discount",
+   "Create Sales Order with price components (gross) / Create item gross surcharge",
+   "Create Sales Order with price components (gross) / Create item gross surcharge (%)",
+   "Create Sales Order with price components (gross) / Get sales order with header price components",
+   "Create Sales Order with price components (gross) / Create gross overall discount",
+   "Create Sales Order with price components (gross) / Create gross freight surcharge",
+   "Create Sales Order with price components (gross) / Create gross restocking fee",
+   "Create Sales Order with price components (gross) / Get sales order prices",
+   "Miscellaneous Samples / Get metadata",
+   "Miscellaneous Samples / Get sales order using filter",
+   "Miscellaneous Samples / Get sales order using search",
+   "Miscellaneous Samples / Get payments (new payment monitor)"
+  ]
+ },
+ "servicenow-rest": {
+  "the same method and address twice": [
+   "GET /agents/policy/deactivate/{policy_id} in agnt_clnt_cll-api.md",
+   "PUT /sn_cdm/versions/unpublish in versions-api.md",
+   "POST /xcc-ingest in custom-connector-gateway-api.md",
+   "POST /xcc-ingest in custom-connector-gateway-api.md",
+   "POST /xcc-ingest in custom-connector-gateway-api.md",
+   "POST /xcc-ingest in custom-connector-gateway-api.md",
+   "POST /xcc-ingest in custom-connector-gateway-api.md",
+   "POST /xcc-ingest in custom-connector-gateway-api.md",
+   "GET /api/sn_tmf_api/catalogmanagement/serviceCategory/{id} in service-catalog-open-api.md"
+  ],
+  "no address on its page": [
+   "PATCH /api/sn_tmf_api/appointment/appointment/{id} in appointment-open-api.md",
+   "GET /now/attachment in c_AttachmentAPI.md",
+   "POST sn_cdm/applications/uploads/components/file in applications-api.md",
+   "POST /sn_cdm/applications/uploads/collections/file in applications-api.md",
+   "POST /sn_cdm/applications/uploads/deployables/file in applications-api.md",
+   "POST /now/sn_atf_tg/test_runner in cloudrunner-testrunner-api.md",
+   "POST instance_name/scope_id/GUID in event_open-api.md",
+   "GET /sn_prd_invt/product in product-inventory-open-api.md",
+   "GET /sn_prd_invt/productinventory in product-inventory-open-api.md",
+   "PATCH /{userId} in reassign-assessment-api.md",
+   "GET /api/sn_sales_agmt_core/salesagreement/{id} in sales_agreement-api.md",
+   "GET /sn_sprb_mgmt/servicetestmanagement/serviceTestSpecification in service-test-management-api.md",
+   "POST /sn_wsd_rsv/v2/reservable/list_reservables in wsd_reservable-V2-api.md"
+  ]
+ },
+ "shopware-admin": {
+  "asks about a call, does no work": [
+   "OPTIONS /_mcp"
+  ]
+ },
+ "siemens-insights-hub-notification": {
+  "the file is broken and may have lost calls: Sequence item without - indicator at line 2718, column 1": [
+   "https://developer.siemens.com/insights-hub/api_specs/notification-fds-v4-4-2-xcelerator.yaml"
+  ]
+ },
+ "siemens-insights-hub-visual-flow-creator": {
+  "the file is broken and may have lost calls: Flow map in block collection must be sufficiently indented and end with a } at line 644, column 1": [
+   "https://developer.siemens.com/insights-hub/api_specs/vfc-api-insights-hub-xcelerator.yaml"
+  ]
+ },
+ "sparkpost-api": {
+  "the same call as one before it": [
+   "Relay Webhooks / Create a Relay Webhook (OAUTH2)",
+   "Sending Domains / Create a Sending Domain (specified DKIM)",
+   "Sending Domains / List all Sending Domains (with search params)",
+   "Templates / Create a Template (RFC822 content)",
+   "Templates / Update a Template (draft->published)",
+   "Transmissions / Create a Transmission (inline RFC822 content and recipients)",
+   "Transmissions / Create a Transmission (stored template, inline recips, override)",
+   "Transmissions / Create a Transmission (metadata with stored template and inline recipients)",
+   "Transmissions / Create a Scheduled Transmission (stored template, inline recips)",
+   "Users / Invite a User (subaccount access)",
+   "Webhooks / Create a Webhook (Basic Auth, selected events, https)",
+   "Webhooks / Create a Webhook (OAUTH2, selected events, https)"
+  ]
+ },
+ "sterling": {
+  "the same call as one before it": [
+   "API Endpoints / Candidates / /candidates/?clientReferenceId={clientReferenceId}",
+   "API Endpoints / Screenings / /screenings (Sterling Data Collection)",
+   "API Endpoints / Screenings / /screenings (Global Products)",
+   "API Endpoints / Á la Carte Ordering / /screenings",
+   "API Endpoints / Á la Carte Ordering / /screenings (Package + A la Carte)"
+  ]
+ },
+ "sumsub-monitoring": {
+  "the same call as one before it": [
+   "Travel Rule / Submit transaction",
+   "Travel Rule / Submit transaction for non-existing applicant"
+  ]
+ },
+ "supabase-management-api-v1": {
+  "asks about a call, does no work": [
+   "HEAD /v1/projects/{ref}/actions"
+  ]
+ },
+ "supabase-storage-api": {
+  "asks about a call, does no work": [
+   "OPTIONS /upload/resumable/",
+   "HEAD /upload/resumable/{+path}",
+   "OPTIONS /upload/resumable/{+path}",
+   "OPTIONS /upload/resumable/sign/",
+   "HEAD /upload/resumable/sign/{+path}",
+   "OPTIONS /upload/resumable/sign/{+path}",
+   "HEAD /bucket/",
+   "HEAD /bucket",
+   "HEAD /bucket/{bucketId}",
+   "HEAD /object/{bucketName}/{+path}",
+   "HEAD /object/authenticated/{bucketName}/{+path}",
+   "HEAD /object/sign/{bucketName}/{+path}",
+   "HEAD /object/info/authenticated/{bucketName}/{+path}",
+   "HEAD /object/info/{bucketName}/{+path}",
+   "HEAD /object/public/{bucketName}/{+path}",
+   "HEAD /render/image/authenticated/{bucketName}/{+path}",
+   "HEAD /render/image/sign/{bucketName}/{+path}",
+   "HEAD /render/image/public/{bucketName}/{+path}",
+   "HEAD /s3/{Bucket}/{+path}",
+   "HEAD /s3/{Bucket}",
+   "HEAD /s3/{Bucket}/",
+   "HEAD /health/",
+   "HEAD /health",
+   "HEAD /iceberg/bucket",
+   "HEAD /iceberg/v1/config",
+   "HEAD /iceberg/v1/{prefix}/namespaces",
+   "HEAD /iceberg/v1/{prefix}/namespaces/{namespace}",
+   "HEAD /iceberg/v1/{prefix}/namespaces/{namespace}/tables",
+   "HEAD /iceberg/v1/{prefix}/namespaces/{namespace}/tables/{table}"
+  ]
+ },
+ "talkdesk-api": {
+  "asks about a call, does no work": [
+   "OPTIONS /external-credentials/certs",
+   "OPTIONS /life-sciences/pre-detection/interactions",
+   "OPTIONS /life-sciences/pre-detection/interactions/{id}",
+   "OPTIONS /omnichannel/tracking/execute/action",
+   "OPTIONS /outbound/notifications",
+   "OPTIONS /campaign/messages"
+  ]
+ },
+ "teamtailor": {
+  "the same call as one before it": [
+   "Interviews / Show Interview",
+   "Scorecard Criteria / Show Scorecard Criterium",
+   "Scorecard Picks / Show Scorecard Pick",
+   "Scorecard Scores / Show Scorecard Score"
+  ]
+ },
+ "telnyx": {
+  "an event whose name as it arrives is not given": [
+   "TexmlAiGatherWebhook",
+   "TexmlCallAmdWebhook",
+   "TexmlCallAnsweredWebhook",
+   "TexmlCallCompletedWebhook",
+   "TexmlCallDtmfWebhook",
+   "TexmlCallInitiatedWebhook",
+   "TexmlCallRingingWebhook",
+   "TexmlConferenceEndWebhook",
+   "TexmlConferenceJoinWebhook",
+   "TexmlConferenceLeaveWebhook",
+   "TexmlConferenceSpeakerWebhook",
+   "TexmlConferenceStartWebhook",
+   "TexmlConversationMessageHistoryUpdatedWebhook",
+   "TexmlConversationMessagesAddedWebhook",
+   "TexmlGatherWebhook",
+   "TexmlHttpRequestWebhook",
+   "TexmlQueueWebhook",
+   "TexmlRecordingCompletedWebhook",
+   "TexmlRecordingInProgressWebhook",
+   "TexmlReferStatusWebhook",
+   "TexmlSiprecWebhook",
+   "TexmlStreamWebhook",
+   "TexmlTranscriptionWebhook"
+  ]
+ },
+ "tink-account-check-and-transactions-continuous-access": {
+  "the same call as one before it": [
+   "1. Create and authenticate user / c. Generate the code",
+   "2. Fetch user data / b. Get a user access token"
+  ]
+ },
+ "tink-account-check-with-user-match": {
+  "the same call as one before it": [
+   "Retrieve Account Check Report / 1. Get Token to Retrieve Account Verification Report"
+  ]
+ },
+ "tink-accountcheck-us": {
+  "the same call as one before it": [
+   "Generate the Reports / 2.2 Get Token to Retrieve Account Verification Report"
+  ]
+ },
+ "tink-balance-check": {
+  "the same call as one before it": [
+   "1. Create and authenticate user / c. Generate the code",
+   "2. Fetching the initial AC report / a. Authorize your app",
+   "3. Refreshing and fetching balance data / a. Authorize your app",
+   "3. Refreshing and fetching balance data / c. Get a user access token",
+   "4. Updating the user’s consent / a. Authorize your app",
+   "4. Updating the user’s consent / b. Generate the code",
+   "4. Updating the user’s consent / d. Update consent"
+  ]
+ },
+ "tink-balancecheck-us": {
+  "the same call as one before it": [
+   "Setting up Continuous Access / 1.1 Authorize app",
+   "Generate the Reports / 2.2 Get Token to Retrieve Account Verification Report",
+   "Refresh and Fetch Balance Data / 3.0 Authorize your app",
+   "Refresh and Fetch Balance Data / 3.2 Generate user token",
+   "Refresh and Fetch Balance Data / 3.5 Fetch the refreshed balance"
+  ]
+ },
+ "tink-budgets-bfm": {
+  "the same call as one before it": [
+   "Create recurring budget",
+   "List Business Budget History"
+  ]
+ },
+ "tink-get-provider-scenario-test": {
+  "the same call as one before it": [
+   "Get providers (authenticated)"
+  ]
+ },
+ "tink-guaranteedpayments-us": {
+  "the same call as one before it": [
+   "Mandate Flow / 02B - Create Mandate for an existing user (Optional)",
+   "Payments Flow / 01 - Create client token",
+   "Webhooks / 01 - Create client token"
+  ]
+ },
+ "tink-manageconsents-us": {
+  "the same call as one before it": [
+   "Delete Consents / 1. Generate a Client Token",
+   "Delete Consents / 3. Generate a User Token",
+   "Delete Users / 1. Generate a Client Token",
+   "Delete Users / 2. Generate Authorization Code",
+   "Delete Users / 3. Generate a User Token",
+   "Fetch Credentials / 1. Generate Client Token",
+   "Fetch Credentials / 2. Generate Authorization Code",
+   "Fetch Credentials / 3. Generate User Token",
+   "Fetch Provider Consents / 1. Generate Client Token",
+   "Fetch Provider Consents / 2. Generate Authorization Code",
+   "Fetch Provider Consents / 3. Generate User Token"
+  ]
+ },
+ "tink-transactions-continuous-access": {
+  "the same call as one before it": [
+   "1. Create and authenticate user / c. Generate the code",
+   "2. Fetch user data / b. Get a user access token"
+  ]
+ },
+ "tink-transactions-us": {
+  "the same call as one before it": [
+   "3. Fetch user data / 3.1 Create a client access token",
+   "3. Fetch user data / 3.3 Create a user access token",
+   "5. Refresh data / 5.2 Create an authorization code",
+   "5. Refresh data / 5.3 Create a user access token",
+   "6. Configure webhooks / 6.1 Create a client access token"
+  ]
+ },
+ "uploadcare-upload": {
+  "goes to an address of your own, or to one another call hands out": [
+   "PUT /<presigned-url-x>"
+  ]
+ },
+ "ups-shipping": {
+  "the file is broken and may have lost calls: Missing closing \"quote at line 4790, column 94": [
+   "https://raw.githubusercontent.com/UPS-API/api-documentation/main/Shipping.yaml"
+  ]
+ },
+ "ups-upstrack-alert": {
+  "the path has no readable description": [
+   "webhooks"
+  ]
+ },
+ "ups-upstrack-alert-enhanced": {
+  "the path has no readable description": [
+   "webhooks"
+  ]
+ },
+ "vercel-api": {
+  "asks about a call, does no work": [
+   "HEAD /v8/artifacts/{hash}",
+   "HEAD /v1/installations/{integrationConfigurationId}/resources/{resourceId}/experimentation/global-config",
+   "HEAD /v2/{teamSlug}/{projectSlug}/{repositoryName}/blobs/{digest}",
+   "HEAD /v2/{teamSlug}/{projectSlug}/{repositoryName}/manifests/{reference}"
+  ]
+ },
+ "vonage-audit": {
+  "asks about a call, does no work": [
+   "OPTIONS /events"
+  ]
+ },
+ "vonage-verify-v2": {
+  "an event whose name as it arrives is not given": [
+   "events",
+   "silent-auth-callback"
+  ]
+ },
+ "weaviate-api": {
+  "asks about a call, does no work": [
+   "HEAD /objects/{id}",
+   "HEAD /objects/{className}/{id}",
+   "HEAD /schema/{className}/tenants/{tenantName}"
+  ]
+ },
+ "when-i-work-api": {
+  "a parameter points at nothing: unreadable": [
+   "GET /2/payrolls/{id}"
+  ]
+ },
+ "wise-platform": {
+  "an event whose name as it arrives is not given": [
+   "transfers#active-cases",
+   "transfers#refund",
+   "transfers#payout-failure",
+   "account-details-order#order-state-change",
+   "cards#card-status-change",
+   "cards#card-production-status-change",
+   "cards#3ds-challenge",
+   "cards#card-order-status-change",
+   "cards#transaction-state-change",
+   "cards#manual-provisioning-verification",
+   "profiles#cdd-check-state-change",
+   "profiles#overdraft-limit-threshold",
+   "profiles#state-change",
+   "profiles#verification-state-change",
+   "kyc-reviews#state-change",
+   "users#state-change",
+   "batch-payment-initiations#state-change",
+   "settlement#funds-received",
+   "swift-in#credit",
+   "swift#message-received",
+   "bulk-settlement#payment-received",
+   "incoming-transfer#credited",
+   "recipients#state-change",
+   "payment-instruments#status-change",
+   "payment-instruments-payins#status-change"
+  ]
+ },
+ "zapier-proxy": {
+  "asks about a call, does no work": [
+   "HEAD /beta/proxy/v1/run/{domain}/{path}",
+   "OPTIONS /beta/proxy/v1/run/{domain}/{path}"
+  ]
+ },
+ "zendesk-sunshine": {
+  "an event whose name as it arrives is not given": [
+   "Webhook Event"
+  ]
+ },
+ "zid-pages": {
+  "goes to an address of your own, or to one another call hands out": [
+   "POST /{ProviderUrl}/tokens",
+   "POST /{ProviderUrl}/payments",
+   "GET /{ProviderUrl}/payments/{Provider paymentId}",
+   "POST /{ProviderUrl}/applepay/register",
+   "POST /{providerBaseURL}/applepay/initiate",
+   "POST /{ProviderUrl}/refund"
+  ]
+ }
+}
